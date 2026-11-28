@@ -1,6 +1,6 @@
 ---
 name: write-migration
-description: "Write a mantle migration guide and the ast-grep codemod that ships with it. Use WHENEVER a change takes a breaking minor bump (a removed or renamed export, a renamed or newly required prop, a behavior change that breaks existing use), when you add or edit a page under apps/www/app/docs/migrations, or when you add or edit rules under packages/mantle/migrations. Skip it for a new component or a preview promotion: those minors need no guide."
+description: "Write a mantle migration guide and the ast-grep codemod that ships with it. Use WHENEVER a change takes a breaking minor bump (a removed or renamed export, a renamed or newly required prop, a behavior change that breaks existing use), when an additive patch adds a new spelling for an old one, such as a new prop, when you add or edit a page under apps/www/app/docs/migrations, or when you add or edit rules under packages/mantle/migrations. Skip it for a new component or a preview promotion: those minors need no guide."
 ---
 
 # Write a migration
@@ -10,7 +10,9 @@ and a codemod under `packages/mantle/migrations/`. The guide tells an agent what
 the syntactic part of it, so a consumer migrates with one command instead of a hand edit across a hundred
 files. `/scaffold-migration` lays the files down in order; this file holds the rules the files must meet.
 
-[VERSIONING.md](../../../VERSIONING.md) decides that a change is a breaking `minor`.
+[VERSIONING.md](../../../VERSIONING.md) decides that a change is a breaking `minor`. An additive `patch` that
+adds a new spelling for an old one that still works can ship the same guide and codemod, with a `patch`
+changeset.
 [CONVENTIONS.md § Writing](../../../CONVENTIONS.md#writing) governs every sentence in the guide.
 
 ## The deliverable
@@ -22,7 +24,7 @@ files. `/scaffold-migration` lays the files down in order; this file holds the r
 | `packages/mantle/migrations/<slug>/before.tsx`               | With the rules. One case per rule, plus one negative case per guard.                     |
 | `packages/mantle/migrations/<slug>/after.tsx`                | With the rules. The real output of the rules on `before.tsx`, then formatted with oxfmt. |
 | `packages/mantle/migrations/<slug>/before.ts` and `after.ts` | With a `language: typescript` rule. The same pair for a `.ts` module.                    |
-| A `minor` changeset that links the guide                     | Always. The changeset names `https://mantle.ngrok.com/migrations/<slug>-migration`.      |
+| A changeset that links the guide                             | Always. The changeset names `https://mantle.ngrok.com/migrations/<slug>-migration`.      |
 
 `pnpm -w run test:scripts` pins the pair: every guide carries a `## Codemod` section that names
 `pnpm -w run migrate <slug>` and the consumer command with the `@ast-grep/cli` version the root `package.json`
@@ -172,5 +174,5 @@ the rest.
 - The codemod is idempotent, or the guide says "run once" and the test exempts it with a reason.
 - A dry run over `local/frontend/apps` found the expected shapes and nothing else.
 - The `In tests:` step in section 5 has a sub-bullet, with the old and the new line, for each kind of test change.
-- The changeset is `minor` and links the guide.
+- The changeset links the guide. It is `minor` for a breaking change, and `patch` for an additive one.
 - Every sentence passes [CONVENTIONS.md § Self-check](../../../CONVENTIONS.md#self-check).
