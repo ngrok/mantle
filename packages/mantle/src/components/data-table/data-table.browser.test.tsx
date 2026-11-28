@@ -613,9 +613,11 @@ describe("DataTable.EmptyRow (browser): a table wider than its container", () =>
 			.toBeLessThanOrEqual(0);
 	});
 
-	test("keeps empty actions wider than the view reachable", async () => {
+	// Why two widths: at 680px, the centered actions overflow each side of the
+	// content, and the end side alone fits the cap.
+	test.each([560, 680])("keeps empty actions wider than a %ipx view reachable", async (width) => {
 		render(
-			<WideEmptyHarness width={560}>
+			<WideEmptyHarness width={width}>
 				<Empty.Root>
 					<Empty.Title>No results</Empty.Title>
 					<Empty.Actions>

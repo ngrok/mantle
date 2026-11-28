@@ -1442,10 +1442,7 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		// Why min-content: content that cannot fit in the cap, on either side,
 		// stays static so that the table scroll reaches each part of it.
 		style.width = "min-content";
-		// Why `scrollWidth`: it counts children that overflow the content, such as
-		// wide actions in a capped `Empty.Root`. Unlike a client rect, it ignores
-		// ancestor transforms, as `clientWidth` does.
-		const minWidth = content.scrollWidth;
+		const minWidth = measureWidth(content);
 		style.width = "";
 		if (minWidth > cap) {
 			return;
@@ -1458,6 +1455,11 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		// ancestor's scrollbar, which narrows the scroller.
 		const narrowedBy = cap + start + end - scroller.clientWidth;
 		if (narrowedBy > 0) {
+			if (minWidth > cap - narrowedBy) {
+				style.position = "static";
+				style.maxWidth = "none";
+				return;
+			}
 			style.maxWidth = `${cap - narrowedBy}px`;
 		}
 	};
@@ -1477,36 +1479,24 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		}
 	};
 
-	// Why each element: a new width, new columns, or new padding can each change
-	// the result. Why only a new inline size: a height change alone, such as the
-	// wrap that the cap causes, does not change the result.
-	const inlineSizes = new Map<Element, number>();
-	const resizeObserver = new ResizeObserver((entries) => {
-		let changed = false;
-		for (const { target, borderBoxSize } of entries) {
-			const inlineSize = borderBoxSize[0]?.inlineSize ?? 0;
-			const previous = inlineSizes.get(target);
-			inlineSizes.set(target, inlineSize);
-			changed ||= previous !== inlineSize;
-		}
-		if (changed) {
-			schedule();
-		}
-	});
+	// Why each element: a new width, new columns, new padding, or a new height
+	// that a child's aspect ratio turns into width can each change the result.
+	const resizeObserver = new ResizeObserver(schedule);
 	for (const element of [scroller, table, cell, content]) {
 		resizeObserver.observe(element);
 	}
 
 	// Why a MutationObserver: capped content that grows wider in place, at the
-	// same height, resizes nothing that the ResizeObserver watches. Why skip the
-	// content's own attributes: the update writes its style.
+	// same height, resizes nothing that the ResizeObserver watches. Why each
+	// attribute: `hidden`, `class`, and others can each show a wider child. Why
+	// skip the content's own attributes: the update writes its style.
 	const mutationObserver = new MutationObserver((records) => {
 		if (records.some((record) => record.type !== "attributes" || record.target !== content)) {
 			schedule();
 		}
 	});
 	mutationObserver.observe(content, {
-		attributeFilter: ["class", "style"],
+		attributes: true,
 		characterData: true,
 		childList: true,
 		subtree: true,
@@ -1517,6 +1507,30 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		resizeObserver.disconnect();
 		mutationObserver.disconnect();
 	};
+}
+
+/**
+ * Measures the width that `content` and every descendant span, on both sides.
+ * `scrollWidth` alone misses a child that overflows toward the start, such as
+ * centered `Empty.Actions` wider than a capped `Empty.Root`.
+ *
+ * @private
+ */
+function measureWidth(content: HTMLElement) {
+	const box = content.getBoundingClientRect();
+	let { left, right } = box;
+	for (const element of content.querySelectorAll("*")) {
+		const rect = element.getBoundingClientRect();
+		// Why the guard: an element with `display: none` has an empty rect at 0.
+		if (rect.width > 0) {
+			left = Math.min(left, rect.left);
+			right = Math.max(right, rect.right);
+		}
+	}
+	// Why the scale: client rects include ancestor transforms; `offsetWidth`,
+	// like the `clientWidth` it is compared with, does not.
+	const scale = box.width > 0 ? content.offsetWidth / box.width : 1;
+	return Math.max(content.scrollWidth, (right - left) * scale);
 }
 
 /**
