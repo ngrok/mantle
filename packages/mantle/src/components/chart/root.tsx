@@ -136,9 +136,10 @@ const DEFAULT_KEY_NAMES: ChartKeyNames = { x: "xKey", series: "dataKey" };
 /**
  * Detect the x scale kind from the first row whose x value is present. A
  * leading null/missing x (a gap row the engine drops anyway) must not
- * misclassify a numeric or time series as categorical.
+ * misclassify a numeric or time series as categorical. `null` when no row
+ * has an x value.
  */
-const detectXScale = (data: readonly ChartDatum[], xKey: string): ContinuousXScale => {
+const detectXScale = (data: readonly ChartDatum[], xKey: string): ContinuousXScale | null => {
 	for (const row of data) {
 		const value = datumValue(row, xKey);
 		if (value == null) {
@@ -152,7 +153,7 @@ const detectXScale = (data: readonly ChartDatum[], xKey: string): ContinuousXSca
 		}
 		return "point";
 	}
-	return "point";
+	return null;
 };
 
 /**
@@ -484,7 +485,9 @@ const ChartRootPrimitive = ({
 		() => yScaleOf(store.getSnapshot()),
 		() => undefined,
 	);
-	const resolvedXScale: XScaleKind = kind === "bar" ? "band" : (xScale ?? detectXScale(data, xKey));
+	// Why `null`: with no x value present, no scale is known yet.
+	const detectedXScale = kind === "bar" ? "band" : (xScale ?? detectXScale(data, xKey));
+	const resolvedXScale: XScaleKind = detectedXScale ?? "point";
 	// Why a hoisted ref: the context object is a memo, so a write through
 	// `context.dataRef.current` reads as a mutation to the React Compiler.
 	const dataRef = useRef({ data, xKey, xScale: resolvedXScale, zKey });
@@ -748,8 +751,8 @@ const ChartRootPrimitive = ({
 			stacked,
 			threeD: kind === "scatter" && zKey != null,
 			horizontal: kind === "bar" && orientation === "horizontal",
-			// Why unknown when empty: empty data detects as a point scale before the numbers load.
-			xScale: data.length === 0 ? null : resolvedXScale,
+			// Why unknown with no x value: such data detects as a point scale before the numbers load.
+			xScale: detectedXScale,
 		});
 		const engine = engineRef.current;
 		if (engine != null) {

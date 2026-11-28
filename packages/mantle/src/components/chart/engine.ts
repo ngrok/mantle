@@ -20,6 +20,7 @@ import type {
 	SeriesMark,
 	SeriesMeta,
 	SeriesSpec,
+	XScaleKind,
 	XValue,
 	YAxisSide,
 	YDomain,
@@ -41,6 +42,7 @@ import type {
 import { decimateColumns, shouldDecimate } from "./decimate.js";
 import { formatNumber, formatXValue, tickFractionDigits } from "./format.js";
 import type { ChartNames } from "./datum.js";
+import { datumValue } from "./datum.js";
 import { ingestRows, type ValueExtent } from "./ingest.js";
 import { lowerBound, nearestIndex } from "./hit-test.js";
 import {
@@ -354,10 +356,10 @@ class ChartEngine {
 	#rightAlign: { k: number; b: number } | null = null;
 	/** The last y target domains, so a re-aim knows whether any mark moves. */
 	#yTargetKey = "";
-	// Why the tiny epsilon: a zoom's journey can be thousands of times its final
-	// span, so a threshold relative to the journey would end it far short. The
+	// Why no epsilon: a zoom's journey can be billions of times its final span,
+	// so a threshold relative to the journey would end it far short. The
 	// half-pixel settle distance decides instead.
-	#xTween = new ChaseTween({ speed: 0.2, epsilon: 1e-9 });
+	#xTween = new ChaseTween({ speed: 0.2, epsilon: 0 });
 	/** The `XAxis` domain the x tween last aimed at, as a string. */
 	#xFixedKey = "";
 	/** Whether the x domain glides back to the data after an `XAxis` domain went away. */
@@ -932,10 +934,8 @@ class ChartEngine {
 			return;
 		}
 		this.#xFixedKey = key;
-		if (!this.#hasIngested) {
-			return;
-		}
-		if (this.#tweenDuration() === 0) {
+		// Why jump with no data: the axis and reference lines still paint at a fixed domain.
+		if (!this.#hasIngested || this.#tweenDuration() === 0) {
 			this.#xTween.jump(this.#targetXDomain());
 		} else {
 			this.#xTween.aim(this.#targetXDomain(), performance.now());
@@ -1439,7 +1439,7 @@ class ChartEngine {
 			stacked: this.#options.stacked,
 			threeD: this.#is3d(),
 			horizontal: this.#horizontalBars(),
-			xScale: this.#rowCount === 0 ? null : this.#options.xScale,
+			xScale: this.#knownXScale(),
 		});
 		this.#zs = ingested.zs;
 		this.#zDomain = ingested.zExtent == null ? [0, 1] : niceDomain(ingested.zExtent, Y_TICK_COUNT);
@@ -1747,7 +1747,10 @@ class ChartEngine {
 			return [minOverride, maxOverride];
 		}
 		if (this.#rowCount === 0) {
-			return [0, 1];
+			if (minFixed) {
+				return [minOverride, minOverride + 1];
+			}
+			return maxFixed ? [maxOverride - 1, maxOverride] : [0, 1];
 		}
 		const first = minFixed ? minOverride : (this.#xs[0] ?? 0);
 		const last = maxFixed ? maxOverride : (this.#xs[this.#rowCount - 1] ?? 0);
@@ -1792,6 +1795,20 @@ class ChartEngine {
 			lowerBound(this.#rowCount, (index) => (xs[index] ?? 0) < min),
 			lowerBound(this.#rowCount, (index) => (xs[index] ?? 0) <= max) - 1,
 		];
+	}
+
+	/**
+	 * The x scale, or `null` while no row has an x value, as the Root infers
+	 * no scale from such data. Why the scan on a point scale only: it keeps a
+	 * row with no x value, and the other scales drop it.
+	 */
+	#knownXScale(): XScaleKind | null {
+		const { xScale, xKey } = this.#options;
+		const known =
+			xScale === "point"
+				? this.#rows.some((row) => datumValue(row, xKey) != null)
+				: this.#rowCount > 0;
+		return known ? xScale : null;
 	}
 
 	/** How many rows the painted x domain shows. */
@@ -2073,7 +2090,7 @@ class ChartEngine {
 				stacked: this.#options.stacked,
 				threeD: this.#is3d(),
 				horizontal: this.#horizontalBars(),
-				xScale: this.#rowCount === 0 ? null : this.#options.xScale,
+				xScale: this.#knownXScale(),
 			});
 		}
 		if (this.#needsPaint && !this.#inView && !this.#printing) {
@@ -2099,8 +2116,12 @@ class ChartEngine {
 					this.#yTweens.right.tick(now, this.#settleDistance(this.#yTweens.right, valueExtent)) ||
 					animating;
 			}
-			animating =
-				this.#xTween.tick(now, this.#settleDistance(this.#xTween, this.#plot.width)) || animating;
+			if (this.#xTween.active) {
+				animating =
+					this.#xTween.tick(now, this.#settleDistance(this.#xTween, this.#plot.width)) || animating;
+				// Why: a zoom that glides back over the active row shows it again.
+				this.#publishSnapshot();
+			}
 			for (const tween of this.#valueTweens.values()) {
 				animating = tween.tick(now) || animating;
 			}
@@ -2730,23 +2751,25 @@ class ChartEngine {
 		// vertical line when horizontal, horizontal otherwise. An `x` line marks
 		// a place on the x axis, so it runs down the plot. Skipped when off its
 		// axis (an unclipped line would strike the label strip) and in 3D.
+		const [xMin = 0, xMax = 1] = this.#xTween.values();
 		for (const reference of frameless ? [] : snapshot.referenceLines) {
 			const vertical = horizontal || reference.x != null;
 			let position: number;
+			let outside: boolean;
 			if (reference.x != null) {
 				position = reference.x * xCo.k + xCo.b;
+				// Why the domain: an epoch projection of the domain end can round past a pixel tolerance.
+				outside = reference.x < xMin || reference.x > xMax;
 			} else {
 				const y = this.#plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
 				position = reference.yAxis === "right" ? y * yCos.right.k + yCos.right.b : valuePosition(y);
+				// Why the tolerance: a log projection of a fixed end lands a hair outside the plot.
+				outside = vertical
+					? position < plot.left - 1e-6 || position > plot.left + plot.width + 1e-6
+					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6;
 			}
 			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
-			// Why the tolerance: a log projection of a fixed end lands a hair outside the plot.
-			const outOfRange =
-				Number.isNaN(position) ||
-				(vertical
-					? position < plot.left - 1e-6 || position > plot.left + plot.width + 1e-6
-					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6);
-			if (outOfRange) {
+			if (Number.isNaN(position) || outside) {
 				continue;
 			}
 			const color =
@@ -2972,6 +2995,41 @@ class ChartEngine {
 			}
 		}
 		return indexes;
+	}
+
+	/**
+	 * The rows from `first` to `last` that `keep` keeps (all rows when `keep` is
+	 * `null`), and two kept rows past each end at x values of their own. Why the
+	 * neighbors: a curve reads them for its slope at the window edge. Why x
+	 * values of their own: a curve skips a duplicate point, and a duplicate
+	 * would take the place of a neighbor.
+	 */
+	#windowIndexes(
+		[first, last]: readonly [number, number],
+		keep: ((index: number) => boolean) | null,
+	): number[] {
+		const xs = this.#xs;
+		const neighbors = (from: number, step: -1 | 1): number[] => {
+			const found: number[] = [];
+			for (
+				let index = from;
+				index >= 0 && index < this.#rowCount && found.length < 2;
+				index += step
+			) {
+				const previous = found.at(-1);
+				if ((keep == null || keep(index)) && (previous == null || xs[index] !== xs[previous])) {
+					found.push(index);
+				}
+			}
+			return found;
+		};
+		const indexes = neighbors(first - 1, -1).toReversed();
+		for (let index = first; index <= last; index++) {
+			if (keep == null || keep(index)) {
+				indexes.push(index);
+			}
+		}
+		return [...indexes, ...neighbors(last + 1, 1)];
 	}
 
 	/** `0..count-1`, built once per row count and shared by every series and frame. */
@@ -3307,16 +3365,14 @@ class ChartEngine {
 			const definedAt = (index: number): boolean => !Number.isNaN(upper[index] ?? Number.NaN);
 			// connectNulls joins across gaps by drawing only the finite indexes;
 			// without it, NaN indexes stay in the list and defined() breaks the path.
-			let indexes = spec.connectNulls
-				? this.#definedIndexes(upper)
-				: this.#allIndexesUpTo(this.#rowCount);
 			const window = this.#xWindow(true);
+			let indexes: readonly number[];
 			if (window != null) {
-				// Why two rows past each end: a curve reads the neighbors of the rows it draws.
-				const all = indexes;
-				const first = lowerBound(all.length, (at) => (all[at] ?? 0) < window[0]);
-				const end = lowerBound(all.length, (at) => (all[at] ?? 0) <= window[1]);
-				indexes = all.slice(Math.max(0, first - 2), end + 2);
+				indexes = this.#windowIndexes(window, spec.connectNulls ? definedAt : null);
+			} else {
+				indexes = spec.connectNulls
+					? this.#definedIndexes(upper)
+					: this.#allIndexesUpTo(this.#rowCount);
 			}
 			const yAt = (index: number): number => (upper[index] ?? 0) * yCo.k + yCo.b;
 			if (mark === "area") {
@@ -3373,6 +3429,8 @@ class ChartEngine {
 			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
 		// Why the axes: a label kept off a gutter's tick labels, and free to use the padding of a side without them.
 		const { yAxes } = this.#store.getSnapshot();
+		// Why the window: a row just past a fixed end projects inside the half-pixel tolerance of the label painter.
+		const [first, last] = this.#xWindow(true) ?? [0, this.#rowCount - 1];
 		const span = {
 			left: yAxes.left == null ? 0 : this.#plot.left,
 			right: yAxes.right == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
@@ -3392,7 +3450,8 @@ class ChartEngine {
 				rowCount: this.#rowCount,
 				xAt,
 				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
-				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
+				definedAt: (index) =>
+					index >= first && index <= last && !Number.isNaN(painted[index] ?? Number.NaN),
 				connectNulls: spec.connectNulls,
 				plot: this.#plot,
 				span,

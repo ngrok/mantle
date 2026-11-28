@@ -15,6 +15,7 @@ import { ChartEngine } from "./engine.js";
 import { GeoScene } from "./geo-view.js";
 import type { PaintBackendFactory } from "./paint-backend.js";
 import { ChartStore } from "./store.js";
+import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
 import { ChaseTween, PER_DATUM_TWEEN_LIMIT, ValueTween } from "./tween.js";
 import type { ChartDatumEvent, ChartOptions, SeriesMark, SeriesSpec, YDomain } from "./types.js";
 
@@ -3209,6 +3210,21 @@ describe("ChartEngine x domain", () => {
 		expect(mount.store.getSnapshot().hover?.index).toBe(5);
 	});
 
+	test("a zoom that glides back over the active row shows it again", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({ animate: true });
+		frames.settle();
+		mount.engine.handleKeyDown("End");
+		setXDomain(mount, [3, 6]);
+		frames.settle();
+		expect(mount.store.getSnapshot().hover).toBeNull();
+
+		setXDomain(mount, [0, 10]);
+		frames.settle();
+
+		expect(mount.store.getSnapshot().hover?.index).toBe(10);
+	});
+
 	test("the keys stay inside the old domain while it glides back to the data", () => {
 		const frames = installFrameClock();
 		const mount = mountLine({ animate: true });
@@ -3245,30 +3261,41 @@ describe("ChartEngine x domain", () => {
 		expect(() => frames.settle()).toThrow(/need a linear or time x scale/);
 	});
 
-	test("a deep zoom ends at its target with no jump in the last frame", () => {
-		const frames = installFrameClock();
-		const mount = mountLine({
-			animate: true,
-			rows: [0, 1, 1_000_000].map((x) => ({ x, a: 1 })),
-		});
-		frames.settle();
+	test.each([
+		{ scale: "linear", start: 0, far: 1_000_000 },
+		// Why a year of epoch milliseconds: the journey is 3e10 times the 1ms target span.
+		{ scale: "time", start: Date.UTC(2026, 0, 1), far: Date.UTC(2026, 0, 1) + 366 * 86_400_000 },
+	] as const)(
+		"a deep $scale zoom ends at its target with no jump in the last frame",
+		({ scale, start, far }) => {
+			const frames = installFrameClock();
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				series: [makeSeries("a", "line")],
+				rows: [start, start + 1, far].map((x) => ({ x: scale === "time" ? new Date(x) : x, a: 1 })),
+				options: { xScale: scale, animate: true },
+				size: { width: 400, height: 200 },
+			});
+			frames.settle();
 
-		setXDomain(mount, [0, 1]);
-		let previous = vertexXs(mount)[1] ?? 0;
-		let largest = 0;
-		while (frames.pending()) {
-			frames.step();
-			const now = vertexXs(mount)[1] ?? 0;
-			largest = Math.max(largest, Math.abs(now - previous));
-			previous = now;
-		}
+			setXDomain(mount, [start, start + 1]);
+			let previous = vertexXs(mount)[1] ?? 0;
+			let largest = 0;
+			while (frames.pending()) {
+				frames.step();
+				const now = vertexXs(mount)[1] ?? 0;
+				largest = Math.max(largest, Math.abs(now - previous));
+				previous = now;
+			}
 
-		expect(previous).toBe(392);
-		// Why 100px: a chase that stops short of a domain a million times smaller
-		// snaps the point across the 384px plot in one frame; an eased chase moves
-		// it about 21px at most.
-		expect(largest).toBeLessThan(100);
-	});
+			expect(previous).toBe(392);
+			// Why 100px: a chase that stops short of a domain a million times smaller
+			// snaps the point across the 384px plot in one frame; an eased chase moves
+			// it about 21px at most.
+			expect(largest).toBeLessThan(100);
+		},
+	);
 
 	test("removing a domain that was set before the first data restores the data extent", () => {
 		const frames = installFrameClock();
@@ -3342,5 +3369,90 @@ describe("ChartEngine x domain", () => {
 		expect(vertexXs(mount)[5]).not.toBeCloseTo(target ?? 0, 1);
 		expect(frames.settle()).toBeGreaterThan(1);
 		expect(vertexXs(mount)[5]).toBeCloseTo(target ?? 0, 3);
+	});
+
+	test("a fixed end paints with no data, and follows a new domain", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({ rows: [] });
+		mount.store.registerXAxis({
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [100, "auto"],
+		});
+		mount.store.registerReferenceLine("start", { x: 100, label: "Start", color: undefined });
+		frames.settle();
+		const texts = (): string[] =>
+			[...mount.elements.plot.querySelectorAll("svg text")].map((text) => text.textContent ?? "");
+		expect(texts()).toContain("Start");
+
+		setXDomain(mount, [200, 300]);
+		frames.settle();
+
+		expect(texts()).not.toContain("Start");
+		expect(texts()).toContain("300");
+	});
+
+	test("a row just past a fixed end takes no value label from the last row inside", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [
+				{ x: 0, a: 99 },
+				{ x: 10, a: 111 },
+				{ x: 10.001, a: 999 },
+			],
+			options: { xScale: "linear", animate: false },
+			xDomain: [0, 10],
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerValueLabels("a", {
+			dataKey: "a",
+			format: String,
+			paint: paintValueLabels,
+			headroom: VALUE_LABEL_HEADROOM,
+		});
+		frames.settle();
+
+		const texts = [...mount.elements.plot.querySelectorAll("svg text")].map(
+			(text) => text.textContent,
+		);
+		expect(texts).toContain("111");
+		expect(texts).not.toContain("999");
+	});
+
+	test("duplicate rows past the domain leave the monotone curve as it is", () => {
+		const draw = (points: readonly (readonly [number, number])[]): string | undefined => {
+			const frames = installFrameClock();
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				series: [makeSeries("a", "line", { curve: "monotone" })],
+				rows: points.map(([x, a]) => ({ x, a })),
+				options: { xScale: "linear", animate: false },
+				xDomain: [1, 9],
+				size: { width: 400, height: 200 },
+			});
+			frames.settle();
+			return paintedPaths(mount)[0];
+		};
+		const single = draw([
+			[-1, 10],
+			[0, 0],
+			[10, 10],
+			[11, 0],
+		]);
+		expect(single).toMatch(/C/);
+		expect(
+			draw([
+				[-1, 10],
+				[0, 0],
+				[0, 0],
+				[10, 10],
+				[10, 10],
+				[11, 0],
+			]),
+		).toBe(single);
 	});
 });

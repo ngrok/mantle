@@ -163,9 +163,12 @@ describe("LineChart.Root", () => {
 		);
 	});
 
-	test("an XAxis domain waits for data to know the scale", () => {
+	test.each([
+		{ name: "no rows", rows: [] },
+		{ name: "only rows with no x", rows: [{ time: null, p50: 1 }] },
+	])("an XAxis domain waits for an x value to know the scale: $name", ({ rows }) => {
 		render(
-			<LineChart.Root data={[]} xKey="time" aria-label="Latency">
+			<LineChart.Root data={rows} xKey="time" aria-label="Latency">
 				<LineChart.XAxis domain={[0, 1]} />
 				<LineChart.ReferenceLine x={0} />
 				<LineChart.Line dataKey="p50" color="blue" />
