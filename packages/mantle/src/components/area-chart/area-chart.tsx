@@ -18,8 +18,8 @@ import {
 } from "../chart/registration.js";
 import type {
 	GridPrimitiveProps,
-	ReferenceLinePrimitiveProps,
-	XAxisPrimitiveProps,
+	ContinuousReferenceLinePrimitiveProps,
+	ContinuousXAxisPrimitiveProps,
 	YAxisPrimitiveProps,
 } from "../chart/registration.js";
 import { ChartRootPrimitive } from "../chart/root.js";
@@ -123,9 +123,10 @@ type AreaChartGridProps = GridPrimitiveProps;
 /**
  * Props for {@link AreaChart.XAxis}. The tick formatter receives the row's x
  * value: the category value on point scales, a `Date` on time scales, and a
- * number on linear scales.
+ * number on linear scales. On a linear or time scale, `domain` fixes either
+ * end of the axis.
  */
-type AreaChartXAxisProps = XAxisPrimitiveProps;
+type AreaChartXAxisProps = ContinuousXAxisPrimitiveProps;
 
 /**
  * Props for {@link AreaChart.YAxis}. Areas fill from a shared zero baseline,
@@ -135,9 +136,10 @@ type AreaChartXAxisProps = XAxisPrimitiveProps;
 type AreaChartYAxisProps = YAxisPrimitiveProps<[0, number | "auto"]>;
 
 /**
- * Props for {@link AreaChart.ReferenceLine}.
+ * Props for {@link AreaChart.ReferenceLine}: `y` for a horizontal line, or `x`
+ * for a vertical one on a linear or time scale.
  */
-type AreaChartReferenceLineProps = ReferenceLinePrimitiveProps;
+type AreaChartReferenceLineProps = ContinuousReferenceLinePrimitiveProps;
 
 /**
  * Props for {@link AreaChart.Tooltip}.
@@ -358,7 +360,8 @@ const AxisTitle = (props: AreaChartAxisTitleProps) => (
 
 /**
  * A dashed horizontal marker at a y value, such as an SLO threshold, a budget,
- * or a limit (renderless; the chart paints it).
+ * or a limit, or a vertical marker at an x value, such as zero or a deploy
+ * (renderless; the chart paints it).
  *
  * @see https://mantle.ngrok.com/components/charts/area-chart#areachartreferenceline
  *

@@ -225,6 +225,8 @@ type YTickContext = {
 type XAxisSpec = {
 	tickFormat: ((value: XValue, context: XTickContext) => string) | undefined;
 	tickCount: number | undefined;
+	/** The fixed ends of the x domain, a `Date` as its epoch milliseconds; an `"auto"` end follows the data. */
+	domain?: [number | "auto", number | "auto"];
 };
 
 /**
@@ -274,11 +276,13 @@ type YScalePlot = {
  * Registered reference line configuration.
  */
 type ReferenceLineSpec = {
-	y: number;
-	yAxis: YAxisSide;
 	label: string | undefined;
 	color: SeriesColor | undefined;
-};
+} & (
+	| { y: number; yAxis: YAxisSide; x?: undefined }
+	/** A vertical line at an x value, a `Date` as its epoch milliseconds. */
+	| { x: number; y?: undefined; yAxis?: undefined }
+);
 
 /**
  * The hover/keyboard snapshot published by the engine. One snapshot describes
@@ -349,6 +353,12 @@ type ChartDatumEvent<TDatum extends ChartDatum = ChartDatum> = {
 type YDomain = [number | "auto", number | "auto"];
 
 /**
+ * The domain of a continuous x axis: a number on a linear scale, a `Date` on
+ * a time scale, or `"auto"` to follow the data at that end.
+ */
+type XDomain = readonly [number | Date | "auto", number | Date | "auto"];
+
+/**
  * Everything the engine needs that comes from Root props (as opposed to
  * registered parts).
  */
@@ -389,6 +399,7 @@ export type {
 	SeriesMeta,
 	SeriesSpec,
 	XAxisSpec,
+	XDomain,
 	XScaleKind,
 	XTickContext,
 	XValue,

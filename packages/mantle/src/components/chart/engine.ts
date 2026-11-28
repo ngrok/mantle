@@ -42,7 +42,7 @@ import { decimateColumns, shouldDecimate } from "./decimate.js";
 import { formatNumber, formatXValue, tickFractionDigits } from "./format.js";
 import type { ChartNames } from "./datum.js";
 import { ingestRows, type ValueExtent } from "./ingest.js";
-import { nearestIndex } from "./hit-test.js";
+import { lowerBound, nearestIndex } from "./hit-test.js";
 import {
 	alignedDomain,
 	bandCenter,
@@ -355,6 +355,8 @@ class ChartEngine {
 	/** The last y target domains, so a re-aim knows whether any mark moves. */
 	#yTargetKey = "";
 	#xTween = new ChaseTween({ speed: 0.2 });
+	/** The `XAxis` domain the x tween last aimed at, as a string. */
+	#xFixedKey = "";
 	#valueTweens = new Map<string, ValueTween>();
 	#revealTweens = new Map<string, ValueTween>();
 	#hasIngested = false;
@@ -548,6 +550,7 @@ class ChartEngine {
 			// Why re-aim: a bar chart's domain depends on whether an axis or a grid
 			// draws ticks. Aiming at an unchanged target does nothing.
 			this.#aimYDomain();
+			this.#aimXDomain();
 			// Why publish: the snapshot of an active empty row carries the EmptySlot
 			// label, and an EmptySlot registration does not move the index. A
 			// pending ingest publishes after it reads the new series instead.
@@ -911,6 +914,28 @@ class ChartEngine {
 	}
 
 	/**
+	 * Move the x tween to a new `XAxis` domain: a chase, or a jump under
+	 * reduced motion. Another part's registration aims nothing.
+	 */
+	#aimXDomain(): void {
+		const key = String(this.#store.getSnapshot().xAxis?.domain ?? "");
+		if (key === this.#xFixedKey) {
+			return;
+		}
+		this.#xFixedKey = key;
+		if (!this.#hasIngested) {
+			return;
+		}
+		if (this.#tweenDuration() === 0) {
+			this.#xTween.jump(this.#targetXDomain());
+		} else {
+			this.#xTween.aim(this.#targetXDomain(), performance.now());
+		}
+		// Why: a new domain moves every mark, as a resize does.
+		this.#activeScreen = null;
+	}
+
+	/**
 	 * Move each value tween to its target: a chase from `now`, or a jump when
 	 * `now` is `null`. The right target follows the left one.
 	 */
@@ -1146,33 +1171,36 @@ class ChartEngine {
 	 * ```
 	 */
 	handleKeyDown(key: string, { repeat = false }: { repeat?: boolean } = {}): boolean {
-		if (this.#rowCount === 0) {
+		// Why the window: a fixed x domain clips the rows past its ends, so the keys step only the rows inside it.
+		const [first, last] = this.#xWindow() ?? [0, this.#rowCount - 1];
+		const count = last - first + 1;
+		if (count <= 0) {
 			return false;
 		}
-		const last = this.#rowCount - 1;
 		const current = this.#effectiveIndex();
 		const stride = this.#decimated
-			? Math.max(1, Math.floor(this.#rowCount / Math.max(1, this.#plot.width * this.#dpr)))
+			? Math.max(1, Math.floor(count / Math.max(1, this.#plot.width * this.#dpr)))
 			: 1;
-		const pageStride = Math.max(1, Math.floor(this.#rowCount / 10));
+		const pageStride = Math.max(1, Math.floor(count / 10));
 		const stepKey = this.#horizontalBars() ? (HORIZONTAL_BAR_KEYS.get(key) ?? key) : key;
+		const within = (index: number): number => Math.min(last, Math.max(first, index));
 
 		const target = (() => {
 			switch (stepKey) {
 				case "ArrowLeft": {
-					return Math.max(0, (current ?? this.#rowCount) - stride);
+					return within((current ?? last + 1) - stride);
 				}
 				case "ArrowRight": {
-					return Math.min(last, (current ?? -1) + stride);
+					return within((current ?? first - 1) + stride);
 				}
 				case "PageUp": {
-					return Math.min(last, (current ?? 0) + pageStride);
+					return within((current ?? first) + pageStride);
 				}
 				case "PageDown": {
-					return Math.max(0, (current ?? last) - pageStride);
+					return within((current ?? last) - pageStride);
 				}
 				case "Home": {
-					return 0;
+					return first;
 				}
 				case "End": {
 					return last;
@@ -1697,8 +1725,10 @@ class ChartEngine {
 		if (this.#rowCount === 0) {
 			return [0, 1];
 		}
-		const first = this.#xs[0] ?? 0;
-		const last = this.#xs[this.#rowCount - 1] ?? 0;
+		const [minOverride, maxOverride] = this.#store.getSnapshot().xAxis?.domain ?? AUTO_DOMAIN;
+		const first = typeof minOverride === "number" ? minOverride : (this.#xs[0] ?? 0);
+		const last =
+			typeof maxOverride === "number" ? maxOverride : (this.#xs[this.#rowCount - 1] ?? 0);
 		if (first === last) {
 			return [first - 0.5, last + 0.5];
 		}
@@ -1708,6 +1738,24 @@ class ChartEngine {
 			return niceDomain([first, last], Y_TICK_COUNT);
 		}
 		return [first, last];
+	}
+
+	/**
+	 * The first and last rows inside the painted x domain, when the `XAxis`
+	 * fixes it; `null` when every row is inside. Hover, the arrow keys, and the
+	 * decimation count read only these rows, so none lands on a clipped mark.
+	 * The window is empty when `first > last`.
+	 */
+	#xWindow(): [number, number] | null {
+		if (this.#store.getSnapshot().xAxis?.domain == null) {
+			return null;
+		}
+		const [min = 0, max = 1] = this.#xTween.values();
+		const xs = this.#xs;
+		return [
+			lowerBound(this.#rowCount, (index) => (xs[index] ?? 0) < min),
+			lowerBound(this.#rowCount, (index) => (xs[index] ?? 0) <= max) - 1,
+		];
 	}
 
 	/**
@@ -2169,10 +2217,12 @@ class ChartEngine {
 			this.#bandLayout = null;
 		}
 
+		const window = this.#xWindow();
 		this.#decimated =
 			this.#kind !== "scatter" &&
 			shouldDecimate({
-				pointCount: this.#rowCount,
+				// Why the window: the rows past a fixed x domain take no column.
+				pointCount: window == null ? this.#rowCount : window[1] - window[0] + 1,
 				columnCount: Math.max(1, Math.round(this.#plot.width * this.#dpr)),
 				wasDecimated: this.#decimated,
 			});
@@ -2605,17 +2655,23 @@ class ChartEngine {
 		}
 
 		// reference lines mark a value, so they run across the value axis: a
-		// vertical line when horizontal, horizontal otherwise. Skipped when off the
-		// value axis (an unclipped line would strike the label strip) and in 3D.
+		// vertical line when horizontal, horizontal otherwise. An `x` line marks
+		// a place on the x axis, so it runs down the plot. Skipped when off its
+		// axis (an unclipped line would strike the label strip) and in 3D.
 		for (const reference of frameless ? [] : snapshot.referenceLines) {
-			const y = this.#plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
-			const position =
-				reference.yAxis === "right" ? y * yCos.right.k + yCos.right.b : valuePosition(y);
+			const vertical = horizontal || reference.x != null;
+			let position: number;
+			if (reference.x != null) {
+				position = reference.x * xCo.k + xCo.b;
+			} else {
+				const y = this.#plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
+				position = reference.yAxis === "right" ? y * yCos.right.k + yCos.right.b : valuePosition(y);
+			}
 			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
 			// Why the tolerance: a log projection of a fixed end lands a hair outside the plot.
 			const outOfRange =
 				Number.isNaN(position) ||
-				(horizontal
+				(vertical
 					? position < plot.left - 1e-6 || position > plot.left + plot.width + 1e-6
 					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6);
 			if (outOfRange) {
@@ -2623,7 +2679,7 @@ class ChartEngine {
 			}
 			const color =
 				reference.color == null ? colors.chrome.reference : colors.resolve(reference.color);
-			if (horizontal) {
+			if (vertical) {
 				drawVerticalReferenceLine(ctx, {
 					plot,
 					color,
@@ -2648,14 +2704,16 @@ class ChartEngine {
 		// category set fills the left gutter (right-aligned, `yLabels`) when
 		// horizontal and the bottom strip (`xLabels`) when vertical; value swaps
 		// the other way.
-		const categoryLabels =
-			snapshot.xAxis == null || frameless
-				? []
-				: [...this.#xLabelFade.entries()].map(([key, entry]) => ({
+		let categoryLabels: Array<{ position: number; text: string; alpha: number }> = [];
+		if (snapshot.xAxis != null && !frameless) {
+			categoryLabels = horizontal
+				? [...this.#xLabelFade.entries()].map(([key, entry]) => ({
 						position: categoryPosition(key),
 						text: entry.text,
 						alpha: entry.alpha,
-					}));
+					}))
+				: this.#xLabelsToDraw(ctx, categoryPosition, colors.fontFamily());
+		}
 		const valueLabels =
 			snapshot.yAxes.left == null || frameless
 				? []
@@ -2682,6 +2740,38 @@ class ChartEngine {
 			});
 		}
 		return labelsAnimating;
+	}
+
+	/**
+	 * The x labels to draw this frame: each held or entering label, and each
+	 * exiting label that overlaps no label placed before it. Why: a zoom
+	 * slides the exiting labels together faster than they fade, so they would
+	 * pile up as one smear of text.
+	 */
+	#xLabelsToDraw(
+		ctx: PaintContext,
+		position: (key: number) => number,
+		fontFamily: string,
+	): Array<{ position: number; text: string; alpha: number }> {
+		ctx.font = `${AXIS_FONT_SIZE}px ${fontFamily}`;
+		const placed: Array<{ position: number; text: string; alpha: number; half: number }> = [];
+		for (const exiting of [false, true]) {
+			for (const [key, entry] of this.#xLabelFade) {
+				if ((entry.target === 0) !== exiting) {
+					continue;
+				}
+				const at = position(key);
+				const half = this.#textWidth(ctx, entry.text) / 2;
+				if (
+					exiting &&
+					placed.some((label) => Math.abs(label.position - at) < label.half + half + 8)
+				) {
+					continue;
+				}
+				placed.push({ position: at, text: entry.text, alpha: entry.alpha, half });
+			}
+		}
+		return placed;
 	}
 
 	/**
@@ -3348,7 +3438,13 @@ class ChartEngine {
 			const column = Math.floor((cssX - this.#plot.left) * this.#dpr);
 			x = this.#plot.left + (column + 0.5) / this.#dpr;
 		}
-		return nearestIndex(this.#xs, this.#rowCount, (x - b) / k);
+		const index = nearestIndex(this.#xs, this.#rowCount, (x - b) / k);
+		const window = this.#xWindow();
+		if (window == null || index == null) {
+			return index;
+		}
+		// Why clamp: the nearest row can sit just past a fixed end, where the plot clips it.
+		return window[0] > window[1] ? null : Math.min(window[1], Math.max(window[0], index));
 	}
 
 	#nearestSeries(index: number, cssX: number, cssY: number): string | null {

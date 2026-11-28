@@ -125,6 +125,30 @@ describe("LineChart.Root", () => {
 		).toThrow(/LineChart\.Line dataKey "p95" does not match any key.*time, p50, p99/);
 	});
 
+	test.each([
+		{ name: "an XAxis domain", part: <LineChart.XAxis domain={[0, 1]} /> },
+		{ name: "a ReferenceLine x", part: <LineChart.ReferenceLine x={1} /> },
+	])("$name on a point scale throws", ({ part }) => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<LineChart.Root
+					data={[
+						{ route: "/a", p50: 1 },
+						{ route: "/b", p50: 2 },
+					]}
+					xKey="route"
+					aria-label="Latency by route"
+				>
+					{part}
+					<LineChart.Line dataKey="p50" color="blue" />
+				</LineChart.Root>,
+			),
+		).toThrow(
+			"An XAxis domain and a ReferenceLine x need a linear or time x scale, and LineChart.Root has a point scale.",
+		);
+	});
+
 	test("a right-axis line without a right axis throws", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		expect(() =>
@@ -1280,3 +1304,28 @@ describe("LineChart.AxisTitle", () => {
 		).toThrow(/LineChart\.AxisTitle must be composed inside LineChart\.XAxis or LineChart\.YAxis/);
 	});
 });
+
+/**
+ * Type-level contracts, owned by `pnpm typecheck` and not by a `test()`. A
+ * `@ts-expect-error` that compiles is the assertion.
+ *
+ * A reference line takes `x` or `y`, never both, and `yAxis` places only a
+ * `y`. A time axis takes a `Date` domain. A bar chart's axis and reference
+ * line take no x value.
+ */
+export function xDomainTypeContracts() {
+	return (
+		<>
+			<LineChart.XAxis domain={[new Date("2026-07-18T10:00:00Z"), "auto"]} />
+			<LineChart.ReferenceLine x={new Date("2026-07-18T10:01:00Z")} label="Deploy" />
+			{/* @ts-expect-error -- a line marks one axis */}
+			<LineChart.ReferenceLine x={0} y={1} />
+			{/* @ts-expect-error -- `yAxis` places a `y` */}
+			<LineChart.ReferenceLine x={0} yAxis="right" />
+			{/* @ts-expect-error -- a band axis has no place between its categories */}
+			<BarChart.XAxis domain={[0, 1]} />
+			{/* @ts-expect-error -- a band axis has no place between its categories */}
+			<BarChart.ReferenceLine x={0} />
+		</>
+	);
+}

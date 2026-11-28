@@ -211,6 +211,64 @@ function ReferenceLineExample() {
 
 </Example>
 
+## X domain
+
+`domain` on `LineChart.XAxis` fixes either end of a linear or time x axis, as it does on `YAxis`. Marks past a fixed end clip at the plot edge. Hover and the arrow keys stop at the last row inside the domain, and the data table keeps every row. A new domain glides, so a range control zooms the chart in place.
+
+`LineChart.ReferenceLine` takes `x` instead of `y` for a dashed vertical marker, such as zero on a distribution or a deploy on a time axis (pass a `Date`). A line past a fixed end is not drawn.
+
+<Example name="components/charts/line-chart/x-domain" title="Line Chart x domain example">
+
+```tsx
+import { LineChart } from "@ngrok/mantle/line-chart";
+import { SegmentedControl } from "@ngrok/mantle/segmented-control";
+import { useState } from "react";
+
+const weightDistribution = Array.from({ length: 401 }, (_, index) => {
+	const weight = Number(((index - 200) / 100).toFixed(2));
+	return {
+		weight,
+		fp16: Math.round(1200 * Math.exp(-(weight ** 2) / 0.02)),
+		int4: Math.round(960 * Math.exp(-(weight ** 2) / 0.05)),
+	};
+});
+
+const weightRanges = { "2": [-2, 2], "0.5": [-0.5, 0.5], "0.1": [-0.1, 0.1] } as const;
+
+function XDomainLineChartExample() {
+	const [range, setRange] = useState<keyof typeof weightRanges>("0.5");
+	return (
+		<div className="w-full space-y-3">
+			<SegmentedControl.Root
+				aria-label="Weight range"
+				value={range}
+				onValueChange={(value) => {
+					if (value === "2" || value === "0.5" || value === "0.1") {
+						setRange(value);
+					}
+				}}
+			>
+				<SegmentedControl.Item value="2">±2</SegmentedControl.Item>
+				<SegmentedControl.Item value="0.5">±0.5</SegmentedControl.Item>
+				<SegmentedControl.Item value="0.1">±0.1</SegmentedControl.Item>
+			</SegmentedControl.Root>
+			<LineChart.Root data={weightDistribution} xKey="weight" aria-label="Weights by value">
+				<LineChart.Grid />
+				<LineChart.XAxis domain={weightRanges[range]} />
+				<LineChart.YAxis domain={[0, "auto"]} />
+				<LineChart.Line dataKey="fp16" label="FP16" color="blue" />
+				<LineChart.Line dataKey="int4" label="INT4" color="emerald" />
+				<LineChart.ReferenceLine x={0} />
+				<LineChart.Tooltip />
+				<LineChart.Legend />
+			</LineChart.Root>
+		</div>
+	);
+}
+```
+
+</Example>
+
 ## Log scale
 
 When values span orders of magnitude, `scale={logScale}` on `LineChart.YAxis` spaces each power of ten evenly, so a tail of rare values reads beside the counts above it. The ticks are powers of ten with compact labels (`1K`, `1M`). A positive `domain` end is kept, and an `"auto"` end follows the data: the minimum is a power of ten at least one decade below the smallest positive value. A value at or below zero has no place on a log axis, so the line has a gap there; the tooltip, the data table, and the announcements still read the `0`. Switch `scale` to toggle the axis, and the lines glide to their new heights.
@@ -725,11 +783,12 @@ Horizontal hairline gridlines behind the lines (renderless; the chart paints it)
 
 Tick labels along the bottom of the plot (renderless; the chart paints it). Labels that would collide are skipped, never rotated.
 
-| Prop          | Type                                                                             | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------- | -------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` | scale-dependent | Format a tick label. Receives the row's x value: a `Date` on time scales, a number on linear scales, and the category value on point scales. Defaults to calendar-aware formatting on time scales and thousands-separated numbers on linear scales. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount?`  | `number`                                                                         | density-derived | Target tick count (continuous scales only). Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `children?`   | `ReactElement`                                                                   |                 | The axis's [`LineChart.AxisTitle`](#linechartaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Prop          | Type                                                                             | Default            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tickFormat?` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` | scale-dependent    | Format a tick label. Receives the row's x value: a `Date` on time scales, a number on linear scales, and the category value on point scales. Defaults to calendar-aware formatting on time scales and thousands-separated numbers on linear scales. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
+| `domain?`     | `[number \| Date \| "auto", number \| Date \| "auto"]`                           | `["auto", "auto"]` | Fix either end of a linear or time x axis: a number, or a `Date` on a time scale. An `"auto"` end follows the data. Marks past a fixed end clip at the plot edge, and hover and the arrow keys stop at the last row inside it. See [X domain](/components/charts/line-chart#x-domain).                                                                                                                                                                                                                                                                              |
+| `tickCount?`  | `number`                                                                         | density-derived    | Target tick count (continuous scales only). Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `children?`   | `ReactElement`                                                                   |                    | The axis's [`LineChart.AxisTitle`](#linechartaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ### LineChart.YAxis
 
@@ -766,14 +825,15 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### LineChart.ReferenceLine
 
-A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit (renderless; the chart paints it).
+A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit, or a vertical marker at an x value, such as zero or a deploy (renderless; the chart paints it). Pass `y` or `x`, not both.
 
-| Prop     | Type                | Default           | Description                                                              |
-| -------- | ------------------- | ----------------- | ------------------------------------------------------------------------ |
-| `y`      | `number`            |                   | The y value the line marks.                                              |
-| `label?` | `string`            |                   | A short label painted above the line's right end.                        |
-| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme. |
-| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`.                                       |
+| Prop     | Type                | Default           | Description                                                                                                           |
+| -------- | ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `y`      | `number`            |                   | The y value a horizontal line marks.                                                                                  |
+| `x`      | `number \| Date`    |                   | The x value a vertical line marks, on a linear or time scale. See [X domain](/components/charts/line-chart#x-domain). |
+| `label?` | `string`            |                   | A short label painted above the line's right end, or beside the top end of an `x` line.                               |
+| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                              |
+| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`. A `y` line only.                                                                   |
 
 ### LineChart.Tooltip
 

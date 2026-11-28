@@ -740,6 +740,15 @@ const ChartRootPrimitive = ({
 				store.seriesSpecs().every((spec) => spec.mark === "bar"),
 			`A line or an area cannot be composed inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.`,
 		);
+		// Why: a point scale spaces its categories evenly, so a value between two
+		// has no place on it.
+		invariant(
+			resolvedXScale !== "point" ||
+				(store.getSnapshot().xAxis?.domain == null &&
+					store.getSnapshot().referenceLines.every((line) => line.x == null)),
+			() =>
+				`An XAxis domain and a ReferenceLine x need a linear or time x scale, and ${names.root} has a point scale.`,
+		);
 		// Why every commit: removing a right YAxis starts no ingest, so the
 		// engine's ingest check would miss it.
 		store.assertYAxes({

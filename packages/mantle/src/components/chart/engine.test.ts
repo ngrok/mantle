@@ -3047,3 +3047,130 @@ describe("ChartEngine log y axis", () => {
 		}).toThrow(/YAxis scale only unstacked/);
 	});
 });
+
+describe("ChartEngine x domain", () => {
+	/** Rows at x = 0..10 whose value is their x. */
+	const rows = Array.from({ length: 11 }, (_, x) => ({ x, a: x }));
+	const setXDomain = (mount: Pick<Mounted, "store">, domain: [number, number]): void => {
+		mount.store.registerXAxis({ tickFormat: undefined, tickCount: undefined, domain });
+	};
+	/** The x of each vertex of the first painted path. */
+	const vertexXs = (mount: Pick<Mounted, "elements">): number[] =>
+		[...(paintedPaths(mount)[0] ?? "").matchAll(/[ML]\s*([-\d.e]+)[ ,]/g)].map((match) =>
+			Number(match[1]),
+		);
+	const mountLine = (config: { rows?: readonly object[]; animate?: boolean } = {}): Mounted =>
+		mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: config.rows ?? rows,
+			options: { xScale: "linear", animate: config.animate ?? false },
+			size: { width: 400, height: 200 },
+		});
+
+	test("an x reference line paints at its value on the line, and not past a fixed end", () => {
+		const frames = installFrameClock();
+		const mount = mountLine();
+		setXDomain(mount, [2.4, 5.6]);
+		mount.store.registerReferenceLine("zero", { x: 4, label: "Zero", color: undefined });
+		mount.store.registerReferenceLine("late", { x: 8, label: "Late", color: undefined });
+		frames.settle();
+
+		const texts = [...mount.elements.plot.querySelectorAll("svg text")].map(
+			(text) => text.textContent,
+		);
+		expect(texts).toContain("Zero");
+		// Why: 8 is past the fixed maximum, so its line would strike the label strip.
+		expect(texts).not.toContain("Late");
+		const lineX = vertexXs(mount)[4];
+		const vertical = paintedPaths(mount).find((d) => {
+			const match = /^M\s*([-\d.e]+)[ ,]([-\d.e]+)\s*L\s*([-\d.e]+)[ ,]/.exec(d);
+			return (
+				match != null && match[1] === match[3] && Math.abs(Number(match[1]) - (lineX ?? 0)) < 1
+			);
+		});
+		expect(vertical).toBeDefined();
+	});
+
+	test("hover and the keys stop at the rows inside a fixed x domain", () => {
+		const frames = installFrameClock();
+		const mount = mountLine();
+		setXDomain(mount, [2.4, 5.6]);
+		frames.settle();
+
+		mount.engine.handleKeyDown("Home");
+		expect(mount.store.getSnapshot().hover?.index).toBe(3);
+		mount.engine.handleKeyDown("End");
+		expect(mount.store.getSnapshot().hover?.index).toBe(5);
+		mount.engine.handleKeyDown("ArrowRight");
+		expect(mount.store.getSnapshot().hover?.index).toBe(5);
+		// Why the left edge: the row nearest it, at x = 2, is clipped.
+		mount.engine.handlePointerMove(0, 100);
+		expect(mount.store.getSnapshot().hover?.index).toBe(3);
+	});
+
+	test("a dense line zoomed to a few rows paints one unbroken stroke", () => {
+		const frames = installFrameClock();
+		// Why 4000 rows: past 4 rows for each of the 400 columns, the full line decimates.
+		const mount = mountLine({ rows: Array.from({ length: 4000 }, (_, x) => ({ x, a: x % 7 })) });
+		setXDomain(mount, [0, 99]);
+		frames.settle();
+
+		// Why one move: 100 rows over 400 columns leave empty columns, which a decimated paint draws as gaps.
+		expect(paintedPaths(mount)[0]?.match(/M/g)).toHaveLength(1);
+	});
+
+	test("a zoom out draws no exiting x label over another label", () => {
+		const frames = installFrameClock();
+		// Why half steps: an axis over whole x values ticks no fraction, and the
+		// narrow domain needs fractional labels to fade out.
+		const mount = mountLine({
+			animate: true,
+			rows: Array.from({ length: 21 }, (_, index) => ({ x: index / 2, a: index })),
+		});
+		mount.store.registerXAxis({ tickFormat: undefined, tickCount: undefined, domain: [4, 5] });
+		frames.settle();
+
+		setXDomain(mount, [0, 10]);
+		let exiting = 0;
+		for (let frame = 0; frame < 12; frame++) {
+			frames.step();
+			const xs = [...mount.elements.plot.querySelectorAll("svg text")]
+				.filter(
+					(text) =>
+						text instanceof SVGElement && text.style.getPropertyValue("text-anchor") === "middle",
+				)
+				.map((text) => Number(text.getAttribute("x")))
+				.toSorted((a, b) => a - b);
+			exiting = Math.max(
+				exiting,
+				[...mount.elements.plot.querySelectorAll("svg text")].filter((text) =>
+					text.textContent?.includes("."),
+				).length,
+			);
+			// Why 12px: the gap between two of these short labels, which no two labels may share.
+			for (let index = 1; index < xs.length; index++) {
+				expect((xs[index] ?? 0) - (xs[index - 1] ?? 0)).toBeGreaterThanOrEqual(12);
+			}
+		}
+		// Why: a fractional label of the old domain still fades out where it has room.
+		expect(exiting).toBeGreaterThan(0);
+	});
+
+	test("a new x domain glides to its target", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({ animate: true });
+		frames.settle();
+		const reference = mountLine();
+		setXDomain(reference, [0, 5]);
+		frames.settle();
+		const target = vertexXs(reference)[5];
+
+		setXDomain(mount, [0, 5]);
+		frames.step();
+		expect(vertexXs(mount)[5]).not.toBeCloseTo(target ?? 0, 1);
+		expect(frames.settle()).toBeGreaterThan(1);
+		expect(vertexXs(mount)[5]).toBeCloseTo(target ?? 0, 3);
+	});
+});
