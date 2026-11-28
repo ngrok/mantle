@@ -1442,7 +1442,9 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		// Why min-content: content that cannot fit in the cap, on either side,
 		// stays static so that the table scroll reaches each part of it.
 		style.width = "min-content";
-		const minWidth = measureWidth(content);
+		// Why `scrollWidth` first: content that overflows the cap at its end needs
+		// no walk of its descendants.
+		const minWidth = content.scrollWidth > cap ? content.scrollWidth : measureWidth(content);
 		style.width = "";
 		if (minWidth > cap) {
 			return;
