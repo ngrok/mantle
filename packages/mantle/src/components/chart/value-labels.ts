@@ -24,8 +24,8 @@ const valueLabelFont = (fontFamily: string): string => `600 ${AXIS_FONT_SIZE}px 
 type ValueLabelTexts = {
 	texts: readonly string[];
 	widths: Float64Array;
-	/** The narrowest label, which bounds the stride from below. */
-	minWidth: number;
+	/** The rows with a label, in order. Thinning walks these, so a gap takes no place. */
+	labeled: Int32Array;
 };
 
 /**
@@ -40,19 +40,21 @@ const measureValueLabels = (
 ): ValueLabelTexts => {
 	const texts: string[] = [];
 	const widths = new Float64Array(rowCount);
-	let minWidth = Number.POSITIVE_INFINITY;
+	const labeled: number[] = [];
 	for (let index = 0; index < rowCount; index++) {
 		const value = values[index] ?? Number.NaN;
 		const text = Number.isNaN(value) ? "" : format(value);
 		texts.push(text);
 		if (text !== "") {
-			const width = ctx.measureText(text).width;
-			widths[index] = width;
-			minWidth = Math.min(minWidth, width);
+			widths[index] = ctx.measureText(text).width;
+			labeled.push(index);
 		}
 	}
-	return { texts, widths, minWidth: Number.isFinite(minWidth) ? minWidth : 0 };
+	return { texts, widths, labeled: Int32Array.from(labeled) };
 };
+
+/** The plot rect, in CSS pixels. */
+type ValueLabelPlot = { left: number; top: number; width: number; height: number };
 
 /** What the engine knows about one line paint, which places its labels. */
 type ValueLabelPaintInput = ValueLabelTexts & {
@@ -65,70 +67,79 @@ type ValueLabelPaintInput = ValueLabelTexts & {
 	surfaceWidth: number;
 	/** The right edge of the line's enter reveal: a label past it waits for the sweep. */
 	revealRight: number;
-	/** The bottom of the plot. A label below its point stays above it. */
-	plotBottom: number;
+	/** A point outside the plot paints no label, as its line is clipped there. */
+	plot: ValueLabelPlot;
 	color: string;
 	fontFamily: string;
 };
 
-/** Whether two labels clear each other. A row with no label clears any. */
+/** Whether a label fits the surface at all. A wider label paints nowhere. */
+const fitsSurface = (input: ValueLabelPaintInput, row: number): boolean =>
+	(input.widths[row] ?? 0) <= input.surfaceWidth;
+
+/** The center a label paints at: its point, moved inward to keep the label on the surface. */
+const labelX = (input: ValueLabelPaintInput, row: number): number => {
+	const half = (input.widths[row] ?? 0) / 2;
+	return Math.min(Math.max(input.xAt(row), half), input.surfaceWidth - half);
+};
+
+/** Whether two labels clear each other where they paint. A label that paints nowhere clears any. */
 const apart = (input: ValueLabelPaintInput, a: number, b: number): boolean =>
-	input.texts[a] === "" ||
-	input.texts[b] === "" ||
-	Math.abs(input.xAt(b) - input.xAt(a)) >=
+	!fitsSurface(input, a) ||
+	!fitsSurface(input, b) ||
+	Math.abs(labelX(input, b) - labelX(input, a)) >=
 		((input.widths[a] ?? 0) + (input.widths[b] ?? 0)) / 2 + VALUE_LABEL_GAP;
 
 /**
- * Visit each row whose label a stride keeps: `0`, `stride`, `2 × stride`, …,
- * and the last row. A last label that collides with the stride step before it
- * replaces that step. Stops when `visit` returns `false`. Allocates nothing.
+ * Visit each row whose label a stride keeps: the labeled rows at `0`,
+ * `stride`, `2 × stride`, …, and the last labeled row. A last label that
+ * collides with the stride step before it replaces that step. Stops when
+ * `visit` returns `false`. Allocates nothing.
  */
 const visitKept = (
 	input: ValueLabelPaintInput,
 	stride: number,
-	visit: (index: number) => boolean,
+	visit: (row: number) => boolean,
 ): void => {
-	const last = input.rowCount - 1;
+	const { labeled } = input;
+	const last = labeled.length - 1;
+	if (last < 0) {
+		return;
+	}
 	const lastStep = last - (last % stride);
-	const dropStep = lastStep !== last && !apart(input, lastStep, last);
-	for (let index = 0; index <= last; index += stride) {
-		if (!(dropStep && index === lastStep) && !visit(index)) {
+	const dropStep = lastStep !== last && !apart(input, labeled[lastStep] ?? 0, labeled[last] ?? 0);
+	for (let position = 0; position <= last; position += stride) {
+		if (!(dropStep && position === lastStep) && !visit(labeled[position] ?? 0)) {
 			return;
 		}
 	}
 	if (lastStep !== last) {
-		visit(last);
+		visit(labeled[last] ?? 0);
 	}
 };
 
-/** The smallest stride whose kept labels all clear their neighbors. */
+/**
+ * The smallest stride whose kept labels all clear their neighbors. Why each
+ * stride from 1: labels of unequal width on unequal spacing have no closed
+ * bound. A stride fails on its first collision, so most fail in one step.
+ * When even the first and the last label collide, the stride passes the last
+ * labeled row, and the last label alone paints.
+ */
 const valueLabelStride = (input: ValueLabelPaintInput): number => {
-	const { rowCount, xAt, minWidth, texts } = input;
-	const last = rowCount - 1;
-	if (last <= 0) {
-		return 1;
-	}
-	// Why a start above 1: `count` labels need `(count - 1) × (minWidth + gap)`
-	// of the span, so no smaller stride can fit. On a long line, this skips
-	// the strides that cannot fit instead of testing each one.
-	const span = Math.abs(xAt(last) - xAt(0));
-	const fit = Math.floor(span / (minWidth + VALUE_LABEL_GAP));
-	for (let stride = Math.max(1, Math.floor(last / (fit + 1)) + 1); stride < last; stride++) {
+	const last = input.labeled.length - 1;
+	for (let stride = 1; stride <= last; stride++) {
 		let previous = -1;
 		let fits = true;
-		visitKept(input, stride, (index) => {
-			if (texts[index] === "") {
-				return true;
-			}
-			fits = previous < 0 || apart(input, previous, index);
-			previous = index;
+		visitKept(input, stride, (row) => {
+			fits = previous < 0 || apart(input, previous, row);
+			previous = row;
 			return fits;
 		});
 		if (fits) {
 			return stride;
 		}
 	}
-	return last;
+	return last + 1;
 };
 
 /**
@@ -137,7 +148,7 @@ const valueLabelStride = (input: ValueLabelPaintInput): number => {
  * climbs out of a dip on both sides, so it crosses a label above it.
  */
 const below = (input: ValueLabelPaintInput, index: number): boolean => {
-	const { rowCount, yAt, definedAt, plotBottom } = input;
+	const { rowCount, yAt, definedAt, plot } = input;
 	if (index === 0 || index === rowCount - 1 || !definedAt(index - 1) || !definedAt(index + 1)) {
 		return false;
 	}
@@ -145,9 +156,16 @@ const below = (input: ValueLabelPaintInput, index: number): boolean => {
 	return (
 		y > yAt(index - 1) &&
 		y > yAt(index + 1) &&
-		y + VALUE_LABEL_OFFSET + AXIS_FONT_SIZE <= plotBottom
+		y + VALUE_LABEL_OFFSET + AXIS_FONT_SIZE <= plot.top + plot.height
 	);
 };
+
+/** Whether a point lies in the plot, with the reference lines' tolerance for float error. */
+const inPlot = (plot: ValueLabelPlot, x: number, y: number): boolean =>
+	x >= plot.left - 1e-6 &&
+	x <= plot.left + plot.width + 1e-6 &&
+	y >= plot.top - 1e-6 &&
+	y <= plot.top + plot.height + 1e-6;
 
 /**
  * Paint a formatted label centered above each kept point of one line, or
@@ -155,24 +173,23 @@ const below = (input: ValueLabelPaintInput, index: number): boolean => {
  * too narrow for all of them.
  */
 const paintValueLabels = (ctx: PaintContext, input: ValueLabelPaintInput): void => {
-	const { rowCount, xAt, yAt, definedAt, texts, widths, surfaceWidth, revealRight } = input;
-	if (rowCount === 0) {
+	const { xAt, yAt, definedAt, texts, revealRight, plot } = input;
+	if (input.labeled.length === 0) {
 		return;
 	}
 	ctx.font = valueLabelFont(input.fontFamily);
 	ctx.fillStyle = input.color;
 	ctx.textAlign = "center";
-	visitKept(input, valueLabelStride(input), (index) => {
-		const text = texts[index] ?? "";
-		const x = xAt(index);
-		if (text !== "" && definedAt(index) && x <= revealRight + 0.5) {
-			const half = (widths[index] ?? 0) / 2;
-			const dip = below(input, index);
+	visitKept(input, valueLabelStride(input), (row) => {
+		const x = xAt(row);
+		const y = yAt(row);
+		if (definedAt(row) && fitsSurface(input, row) && x <= revealRight + 0.5 && inPlot(plot, x, y)) {
+			const dip = below(input, row);
 			ctx.textBaseline = dip ? "top" : "bottom";
 			ctx.fillText(
-				text,
-				Math.min(Math.max(x, half), surfaceWidth - half),
-				yAt(index) + (dip ? VALUE_LABEL_OFFSET : -VALUE_LABEL_OFFSET),
+				texts[row] ?? "",
+				labelX(input, row),
+				y + (dip ? VALUE_LABEL_OFFSET : -VALUE_LABEL_OFFSET),
 			);
 		}
 		return true;
@@ -190,5 +207,4 @@ export {
 	measureValueLabels,
 	paintValueLabels,
 	valueLabelFont,
-	valueLabelStride,
 };

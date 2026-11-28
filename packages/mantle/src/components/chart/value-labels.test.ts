@@ -30,17 +30,18 @@ const line = (options: {
 }): ValueLabelPaintInput => {
 	const { count, spacing, width, values } = options;
 	const defined = (index: number) => values == null || values[index] != null;
+	const rows = Array.from({ length: count }, (_, index) => index);
 	return {
-		texts: Array.from({ length: count }, (_, index) => (defined(index) ? `row ${index}` : "")),
+		texts: rows.map((index) => (defined(index) ? `row ${index}` : "")),
 		widths: new Float64Array(count).fill(width),
-		minWidth: width,
+		labeled: Int32Array.from(rows.filter(defined)),
 		rowCount: count,
 		xAt: (index) => 100 + index * spacing,
 		yAt: () => 50,
 		definedAt: defined,
 		surfaceWidth: 100 + count * spacing + 100,
 		revealRight: Number.POSITIVE_INFINITY,
-		plotBottom: 200,
+		plot: { left: 0, top: 0, width: 100 + count * spacing + 100, height: 200 },
 		color: "black",
 		fontFamily: "sans-serif",
 	};
@@ -134,6 +135,62 @@ describe("paintValueLabels", () => {
 			yAt: (index) => ys[index] ?? 0,
 		});
 		expect(draws[1]).toEqual({ text: "row 1", y: 189, baseline: "bottom" });
+	});
+
+	test("a lone label between two gaps paints", () => {
+		const values = [null, 5, null];
+		expect(painted(line({ count: 3, spacing: 10, width: 40, values }))).toEqual(["row 1"]);
+	});
+
+	test("thinning skips the gaps, so sparse labels that clear each other all paint", () => {
+		// Labels only at rows 0, 4, and 9: 40px and 50px apart clear 20px labels.
+		const values = [0, null, null, null, 4, null, null, null, null, 9];
+		expect(painted(line({ count: 10, spacing: 10, width: 20, values }))).toEqual([
+			"row 0",
+			"row 4",
+			"row 9",
+		]);
+	});
+
+	test("labels moved inward from the edges check their collisions where they paint", () => {
+		// Points at 8, 160, and 312 on a 320px surface paint 140px labels at 70,
+		// 160, and 250, which collide; stride 2 keeps rows 0 and 2.
+		const input = line({ count: 3, spacing: 0, width: 140 });
+		const xs = [8, 160, 312];
+		expect(
+			painted({
+				...input,
+				xAt: (index) => xs[index] ?? 0,
+				surfaceWidth: 320,
+				plot: { left: 0, top: 0, width: 320, height: 200 },
+			}),
+		).toEqual(["row 0", "row 2"]);
+	});
+
+	test("when even the first and the last label collide, the last alone paints", () => {
+		const input = line({ count: 2, spacing: 0, width: 200 });
+		const xs = [40, 280];
+		expect(
+			painted({
+				...input,
+				xAt: (index) => xs[index] ?? 0,
+				surfaceWidth: 320,
+				plot: { left: 0, top: 0, width: 320, height: 200 },
+			}),
+		).toEqual(["row 1"]);
+	});
+
+	test("a label wider than the surface paints nowhere and takes no room", () => {
+		const input = line({ count: 3, spacing: 60, width: 40 });
+		const widths = Float64Array.from([40, 500, 40]);
+		expect(painted({ ...input, widths })).toEqual(["row 0", "row 2"]);
+	});
+
+	test("a point outside the plot paints no label", () => {
+		// Row 1 sits under a fixed y domain, below the plot bottom.
+		const ys = [50, 260, 50];
+		const input = line({ count: 3, spacing: 60, width: 40 });
+		expect(painted({ ...input, yAt: (index) => ys[index] ?? 0 })).toEqual(["row 0", "row 2"]);
 	});
 
 	test("a label past the enter reveal waits for the sweep", () => {

@@ -593,6 +593,8 @@ class ChartEngine {
 
 		this.#fontsCleanup = onFontsLoaded(options.elements.root.ownerDocument, () => {
 			this.#textWidths.clear();
+			// Why: a web font keeps its font string, so the key does not see it load.
+			this.#valueLabelTexts.clear();
 			// Why the guard: a chart with no text paints the same frame again.
 			if (this.#drawsText()) {
 				this.#schedule();
@@ -1917,6 +1919,7 @@ class ChartEngine {
 		return (
 			this.#hasTicks() ||
 			this.#is3d() ||
+			this.#valueLabelHeadroom() > 0 ||
 			this.#store
 				.getSnapshot()
 				.referenceLines.some((line) => line.label != null && line.label.length > 0)
@@ -2101,12 +2104,8 @@ class ChartEngine {
 				: PLOT_PADDING;
 		// Why the headroom: a label paints above its point, so the top point
 		// needs room for its label inside the surface.
-		const top = Math.max(
-			padding,
-			...(this.#kind === "line" && !this.#store.decorative
-				? snapshot.valueLabels.map((labels) => labels.headroom)
-				: []),
-		);
+		const headroom = this.#valueLabelHeadroom();
+		const top = Math.max(padding, headroom);
 		const bottom = bottomAxis ? X_AXIS_BAND : padding;
 		const height = Math.max(0, this.#cssHeight - top - bottom);
 		// Publish top/height (which don't depend on the left gutter) before
@@ -2193,6 +2192,37 @@ class ChartEngine {
 				columnCount: Math.max(1, Math.round(this.#plot.width * this.#dpr)),
 				wasDecimated: this.#decimated,
 			});
+		// Why a frame: the headroom above reads the decimation before this
+		// layout set it, so a flip lays the plot out again.
+		if (this.#valueLabelHeadroom() !== headroom) {
+			this.#schedule();
+		}
+	}
+
+	/**
+	 * The room above the plot that value labels need: the most any composed
+	 * `LineChart.ValueLabels` of a painted line asks for, else `0`. A label for
+	 * no line, a decimated line, or a decorative chart paints nothing.
+	 */
+	#valueLabelHeadroom(): number {
+		const { valueLabels } = this.#store.getSnapshot();
+		if (
+			valueLabels.length === 0 ||
+			this.#kind !== "line" ||
+			this.#decimated ||
+			this.#store.decorative
+		) {
+			return 0;
+		}
+		let headroom = 0;
+		for (const spec of this.#store.seriesSpecs()) {
+			for (const labels of valueLabels) {
+				if (spec.mark === "line" && labels.dataKey === spec.dataKey) {
+					headroom = Math.max(headroom, labels.headroom);
+				}
+			}
+		}
+		return headroom;
 	}
 
 	#yCoefficients(side: YAxisSide = "left"): { k: number; b: number } {
@@ -3206,14 +3236,7 @@ class ChartEngine {
 	#paintValueLabels(ctx: PaintContext, specs: readonly SeriesSpec[], yCos: YCoefficients): void {
 		const colors = this.#colors;
 		const { valueLabels } = this.#store.getSnapshot();
-		if (
-			valueLabels.length === 0 ||
-			colors == null ||
-			this.#kind !== "line" ||
-			this.#decimated ||
-			this.#store.decorative ||
-			this.#rowCount === 0
-		) {
+		if (colors == null || this.#rowCount === 0 || this.#valueLabelHeadroom() === 0) {
 			return;
 		}
 		const xCo = this.#xCoefficients();
@@ -3248,7 +3271,7 @@ class ChartEngine {
 				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
 				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
 				surfaceWidth: this.#cssWidth,
-				plotBottom: this.#plot.top + this.#plot.height,
+				plot: this.#plot,
 				revealRight:
 					this.#plot.left + this.#plot.width * easeOutStrong(this.#enterProgress(spec.dataKey)),
 				color: colors.chrome.tickText,
