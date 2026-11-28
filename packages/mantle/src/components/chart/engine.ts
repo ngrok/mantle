@@ -79,6 +79,7 @@ import {
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import { computeStackBoundaries } from "./stack.js";
 import type { StackBoundaries } from "./stack.js";
+import type { ValueLabelTexts } from "./value-labels.js";
 import {
 	CHART_ENTER_DURATION_MS,
 	CHART_TWEEN_DURATION_MS,
@@ -389,6 +390,15 @@ class ChartEngine {
 	 * because the font family resolves with the colors.
 	 */
 	#textWidths = new Map<string, number>();
+	/**
+	 * The label texts and widths of each `LineChart.ValueLabels`, by `dataKey`.
+	 * A new column, formatter, or font formats them again, so a frame formats
+	 * nothing.
+	 */
+	#valueLabelTexts = new Map<
+		string,
+		{ values: Float64Array; format: unknown; font: string; texts: ValueLabelTexts }
+	>();
 
 	/**
 	 * Whether the marks paint one column per device pixel, which also widens
@@ -2089,7 +2099,14 @@ class ChartEngine {
 			(this.#kind === "bar" && !this.#hasTicks()) || this.#scatter?.kind === "geo"
 				? 0
 				: PLOT_PADDING;
-		const top = padding;
+		// Why the headroom: a label paints above its point, so the top point
+		// needs room for its label inside the surface.
+		const top = Math.max(
+			padding,
+			...(this.#kind === "line" && !this.#store.decorative
+				? snapshot.valueLabels.map((labels) => labels.headroom)
+				: []),
+		);
 		const bottom = bottomAxis ? X_AXIS_BAND : padding;
 		const height = Math.max(0, this.#cssHeight - top - bottom);
 		// Publish top/height (which don't depend on the left gutter) before
@@ -2644,6 +2661,8 @@ class ChartEngine {
 			}
 		}
 
+		this.#paintValueLabels(ctx, specs, yCos);
+
 		// axis labels (2D only), drawn from the fade maps so exits fade out. The
 		// category set fills the left gutter (right-aligned, `yLabels`) when
 		// horizontal and the bottom strip (`xLabels`) when vertical; value swaps
@@ -3176,6 +3195,65 @@ class ChartEngine {
 				}
 			}
 			ctx.restore();
+		});
+	}
+
+	/**
+	 * Paint the labels of each composed `LineChart.ValueLabels` above its line,
+	 * at the line's painted values, so they move with its tween. A decimated
+	 * line paints no labels: its points are closer than a label is wide.
+	 */
+	#paintValueLabels(ctx: PaintContext, specs: readonly SeriesSpec[], yCos: YCoefficients): void {
+		const colors = this.#colors;
+		const { valueLabels } = this.#store.getSnapshot();
+		if (
+			valueLabels.length === 0 ||
+			colors == null ||
+			this.#kind !== "line" ||
+			this.#decimated ||
+			this.#store.decorative ||
+			this.#rowCount === 0
+		) {
+			return;
+		}
+		const xCo = this.#xCoefficients();
+		const layout = this.#bandLayout;
+		const xAt = (index: number): number =>
+			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
+		const fontFamily = colors.fontFamily();
+		specs.forEach((spec, seriesIndex) => {
+			const labels = valueLabels.findLast((entry) => entry.dataKey === spec.dataKey);
+			const values = this.#columnOf(spec.dataKey);
+			if (labels == null || values == null || spec.mark !== "line") {
+				return;
+			}
+			const font = labels.font(fontFamily);
+			let cached = this.#valueLabelTexts.get(spec.dataKey);
+			if (cached?.values !== values || cached.format !== labels.format || cached.font !== font) {
+				ctx.font = font;
+				cached = {
+					values,
+					format: labels.format,
+					font,
+					texts: labels.measure(ctx, values, this.#rowCount, labels.format),
+				};
+				this.#valueLabelTexts.set(spec.dataKey, cached);
+			}
+			const painted = this.#paintedValues(spec, "value", seriesIndex);
+			const yCo = yCos[spec.yAxis];
+			labels.paint(ctx, {
+				...cached.texts,
+				rowCount: this.#rowCount,
+				xAt,
+				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
+				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
+				surfaceWidth: this.#cssWidth,
+				plotBottom: this.#plot.top + this.#plot.height,
+				revealRight:
+					this.#plot.left + this.#plot.width * easeOutStrong(this.#enterProgress(spec.dataKey)),
+				color: colors.chrome.tickText,
+				fontFamily,
+			});
 		});
 	}
 

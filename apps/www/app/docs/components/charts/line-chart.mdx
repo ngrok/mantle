@@ -211,6 +211,51 @@ function ReferenceLineExample() {
 
 </Example>
 
+## Value labels
+
+`LineChart.ValueLabels` paints a formatted label above each point of one line, such as the cost of each week. Compose one for each line to label, with the line's `dataKey`. The labels fit the chart's own width with no breakpoint: when the plot is too narrow to show every label apart, the chart keeps the first label and every Nth one after it, with the smallest N that keeps them apart, and always the last. Narrow this page to see the labels thin.
+
+The labels are painted, so screen readers do not read them twice: the data table, the announcements, and the tooltip each read the value once.
+
+<Example name="components/charts/line-chart/value-labels" title="Line Chart value labels example">
+
+```tsx
+import { LineChart } from "@ngrok/mantle/line-chart";
+
+const weeklyTokenCosts = [
+	{ week: "Apr 20", costUsd: 40.52 },
+	{ week: "Apr 27", costUsd: 187.26 },
+	{ week: "May 4", costUsd: 83.42 },
+	{ week: "May 11", costUsd: 248.87 },
+	{ week: "May 18", costUsd: 436.61 },
+	{ week: "May 25", costUsd: 241.53 },
+	{ week: "Jun 1", costUsd: 670.91 },
+	{ week: "Jun 8", costUsd: 613.95 },
+	{ week: "Jun 15", costUsd: 1_811.64 },
+];
+
+const usd = new Intl.NumberFormat("en-US", {
+	style: "currency",
+	currency: "USD",
+	maximumFractionDigits: 0,
+});
+const formatUsd = (value: number) => usd.format(value);
+
+function ValueLabelsExample() {
+	return (
+		<LineChart.Root data={weeklyTokenCosts} xKey="week" aria-label="Token cost by week">
+			<LineChart.Grid />
+			<LineChart.XAxis />
+			<LineChart.Line dataKey="costUsd" label="Cost" color="emerald" markers />
+			<LineChart.ValueLabels dataKey="costUsd" format={formatUsd} />
+			<LineChart.Tooltip valueFormat={formatUsd} />
+		</LineChart.Root>
+	);
+}
+```
+
+</Example>
+
 ## Log scale
 
 When values span orders of magnitude, `scale={logScale}` on `LineChart.YAxis` spaces each power of ten evenly, so a tail of rare values reads beside the counts above it. The ticks are powers of ten with compact labels (`1K`, `1M`). A positive `domain` end is kept, and an `"auto"` end follows the data: the minimum is a power of ten at least one decade below the smallest positive value. A value at or below zero has no place on a log axis, so the line has a gap there; the tooltip, the data table, and the announcements still read the `0`. Switch `scale` to toggle the axis, and the lines glide to their new heights.
@@ -594,6 +639,7 @@ LineChart.Root
 │   └── LineChart.AxisTitle
 ├── LineChart.Line (one per series)
 ├── LineChart.ReferenceLine
+├── LineChart.ValueLabels (one per labeled line)
 ├── LineChart.Tooltip
 ├── LineChart.Legend
 └── LineChart.CopyButton
@@ -657,7 +703,7 @@ The Bar Chart page lists the [accessibility limits](/components/charts/bar-chart
 
 ## API Reference
 
-`LineChart.Line`, `LineChart.Grid`, `LineChart.XAxis`, `LineChart.YAxis`, and `LineChart.ReferenceLine` are renderless: they register configuration with the `Root`, which paints everything on one surface: an `<svg>`. They accept no `className` and no DOM props. `LineChart.Tooltip`, `LineChart.Legend`, and `LineChart.CopyButton` are the parts that touch real DOM. The first two accept `div` props, and `CopyButton` accepts `button` props. `LineChart.List` also renders real DOM: a `div` around a list of Roots.
+`LineChart.Line`, `LineChart.Grid`, `LineChart.XAxis`, `LineChart.YAxis`, `LineChart.ReferenceLine`, and `LineChart.ValueLabels` are renderless: they register configuration with the `Root`, which paints everything on one surface: an `<svg>`. They accept no `className` and no DOM props. `LineChart.Tooltip`, `LineChart.Legend`, and `LineChart.CopyButton` are the parts that touch real DOM. The first two accept `div` props, and `CopyButton` accepts `button` props. `LineChart.List` also renders real DOM: a `div` around a list of Roots.
 
 ### LineChart.Root
 
@@ -774,6 +820,15 @@ A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or 
 | `label?` | `string`            |                   | A short label painted above the line's right end.                        |
 | `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme. |
 | `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`.                                       |
+
+### LineChart.ValueLabels
+
+A formatted value label above each point of one line (renderless; the chart paints it). A line long enough that the chart draws it one column per device pixel paints no labels. The labels are painted text, so they have no `data-slot` and no data attributes.
+
+| Prop      | Type                        | Default                     | Description                                                                                                 |
+| --------- | --------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dataKey` | `string`                    |                             | The `dataKey` of the line to label. A key that matches no line paints nothing.                              |
+| `format?` | `(value: number) => string` | thousands-separated numbers | Format each label. The chart compares the function by identity, so a new function formats the labels again. |
 
 ### LineChart.Tooltip
 

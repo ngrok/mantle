@@ -19,6 +19,13 @@ import type {
 } from "./types.js";
 import { ChartAxisContext, useChartContext } from "./context.js";
 import { paintEmptySlots } from "./empty-slot.js";
+import { formatNumber } from "./format.js";
+import {
+	VALUE_LABEL_HEADROOM,
+	measureValueLabels,
+	paintValueLabels,
+	valueLabelFont,
+} from "./value-labels.js";
 
 /**
  * The renderless parts (series, grid, axes, reference lines, empty slots)
@@ -317,12 +324,53 @@ const useEmptySlotPrimitive = (partName: string, props: EmptySlotPrimitiveProps)
 	return null;
 };
 
+type ValueLabelsPrimitiveProps = {
+	/** The `dataKey` of the line to label. A key that matches no line paints nothing. */
+	dataKey: string;
+	/**
+	 * Format each label. Defaults to the thousands-separated number format of
+	 * the y axis. The chart compares the function by identity, so a new
+	 * function formats the labels again. The React Compiler in your build
+	 * keeps an inline function stable. Without it, define the function outside
+	 * the component.
+	 */
+	format?: (value: number) => string;
+};
+
+/**
+ * Register value labels for one line (renderless). Line charts only: the
+ * engine paints a label above each point it keeps.
+ */
+const useValueLabelsPrimitive = (partName: string, props: ValueLabelsPrimitiveProps): null => {
+	const context = useChartContext(partName);
+	invariant(
+		context.kind === "line",
+		() => `${partName} cannot be composed inside ${context.componentName}.Root.`,
+	);
+	const id = useId();
+	const { dataKey, format = formatNumber } = props;
+	useLayoutEffect(
+		() =>
+			context.store.registerValueLabels(id, {
+				dataKey,
+				format,
+				measure: measureValueLabels,
+				paint: paintValueLabels,
+				font: valueLabelFont,
+				headroom: VALUE_LABEL_HEADROOM,
+			}),
+		[context.store, id, dataKey, format],
+	);
+	return null;
+};
+
 export type {
 	//,
 	EmptySlotPrimitiveProps,
 	GridPrimitiveProps,
 	ReferenceLinePrimitiveProps,
 	SeriesPrimitiveProps,
+	ValueLabelsPrimitiveProps,
 	XAxisPrimitiveProps,
 	YAxisPrimitiveProps,
 };
@@ -333,6 +381,7 @@ export {
 	useGridPrimitive,
 	useReferenceLinePrimitive,
 	useSeriesPrimitive,
+	useValueLabelsPrimitive,
 	useXAxisPrimitive,
 	useYAxisPrimitive,
 };
