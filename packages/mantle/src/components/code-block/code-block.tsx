@@ -5,8 +5,10 @@ import { FileTextIcon } from "@phosphor-icons/react/FileText";
 import { TerminalIcon } from "@phosphor-icons/react/Terminal";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
 import {
+	Children,
 	createContext,
 	Fragment,
+	isValidElement,
 	memo,
 	useCallback,
 	useContext,
@@ -52,6 +54,7 @@ import type { MantleCodeBlockValue } from "./mantle-code.js";
 type CodeBlockContextType = {
 	codeId: string;
 	copyTextRef: { current: string };
+	hasExpanderButton: boolean;
 	isCodeExpanded: boolean;
 	registerCode: () => void;
 	setIsCodeExpanded: Dispatch<SetStateAction<boolean>>;
@@ -120,6 +123,20 @@ type CodeBlockRootProps = Omit<ComponentProps<"div">, "align"> &
 	} & WithDataSlot;
 
 /**
+ * Whether `node` holds a `CodeBlock.ExpanderButton` element, in up to `depth`
+ * levels of elements. Why from the elements and not from an effect: the
+ * server renders no effect, and a stream can flush the code before the button.
+ */
+function holdsExpanderButton(node: ReactNode, depth: number): boolean {
+	return Children.toArray(node).some(
+		(child) =>
+			isValidElement<{ children?: ReactNode }>(child) &&
+			(child.type === ExpanderButton ||
+				(depth > 1 && holdsExpanderButton(child.props.children, depth - 1))),
+	);
+}
+
+/**
  * Shiki-powered code blocks with build-time syntax highlighting and zero browser bundle.
  * This is the root component for all CodeBlock components.
  *
@@ -165,6 +182,8 @@ const Root = ({
 	const codeId = useId();
 	const mountedCodeCount = useRef(0);
 	const [isCodeExpanded, setIsCodeExpanded] = useState(false);
+	// Why three levels: the button, and up to two wrappers, as the `mantle.css` rule finds.
+	const hasExpanderButton = holdsExpanderButton(props.children, 3);
 
 	const registerCode = useCallback(() => {
 		assert(
@@ -183,12 +202,13 @@ const Root = ({
 			({
 				codeId,
 				copyTextRef,
+				hasExpanderButton,
 				isCodeExpanded,
 				registerCode,
 				setIsCodeExpanded,
 				unregisterCode,
 			}) as const,
-		[codeId, isCodeExpanded, registerCode, unregisterCode],
+		[codeId, hasExpanderButton, isCodeExpanded, registerCode, unregisterCode],
 	);
 
 	const hasTabs = defaultTab != null || activeTab != null;
@@ -634,7 +654,7 @@ const CodeLineGroup = memo(function CodeLineGroup({
 const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProps) => {
 	const preRef = useRef<HTMLPreElement>(null);
 	const composedRef = useComposedRefs(preRef, ref);
-	const { codeId, copyTextRef, isCodeExpanded, registerCode, unregisterCode } =
+	const { codeId, copyTextRef, hasExpanderButton, isCodeExpanded, registerCode, unregisterCode } =
 		useCodeBlockContext();
 	const {
 		language,
@@ -764,6 +784,10 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 				!isPreRendered && "pr-14",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",
+				// Why a class and not only the `mantle.css` rule: that rule waits for the
+				// button, which a stream can flush after the code. Why `noscript:`: with
+				// scripting off, the button cannot expand the code.
+				hasExpanderButton && !isCodeExpanded && "max-h-[13.6rem] noscript:max-h-none",
 				className,
 			)}
 			data-syntax-highlighted={isPreRendered ? "" : undefined}

@@ -997,6 +997,25 @@ describe("CodeBlock (browser)", () => {
 			expect(Number.parseFloat(getComputedStyle(pre).maxHeight)).toBeCloseTo(217.6, 2);
 		});
 
+		// Why: a streamed response can flush the code before the button, and the
+		// browser paints what it has. The code must paint collapsed already.
+		test("a stream that flushes before the ExpanderButton paints the code collapsed", () => {
+			const html = renderToString(block());
+			const container = document.createElement("div");
+			container.innerHTML = html.slice(0, html.indexOf("<button"));
+			document.body.append(container);
+			onTestFinished(() => {
+				container.remove();
+			});
+			const pre = container.querySelector("pre");
+			if (pre == null) {
+				throw new Error("expected the <pre> in the first chunk");
+			}
+			expect(container.querySelector("button")).toBeNull();
+			// Why close to: WebKit computes 217.600006px.
+			expect(Number.parseFloat(getComputedStyle(pre).maxHeight)).toBeCloseTo(217.6, 2);
+		});
+
 		test("a max-h class on CodeBlock.Code wins over the collapsed height", () => {
 			expect(getComputedStyle(serverPre(block({ className: "max-h-20" }))).maxHeight).toBe("80px");
 		});
