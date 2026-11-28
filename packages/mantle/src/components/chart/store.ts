@@ -10,6 +10,7 @@ import type {
 	SeriesMeta,
 	SeriesSpec,
 	XAxisSpec,
+	XScaleKind,
 	XValue,
 	YAxisSide,
 	YAxisSpec,
@@ -274,22 +275,32 @@ class ChartStore {
 	}
 
 	/**
-	 * Throw when the y axes and the parts that read them do not fit: a `YAxis`
-	 * domain that leaves out zero under a bar or an area; a right axis, series, or
-	 * reference line on horizontal bars; a right-axis part with no `YAxis
-	 * side="right"`; or a right-axis series with no left-axis series beside it,
-	 * in a 3D plot, or in the left axis's stack. The Root's commit, the engine's
-	 * ingest, and the engine's commit all check it, once every part has
-	 * registered.
+	 * Throw when the axes and the parts that read them do not fit: an `XAxis`
+	 * domain or a `ReferenceLine x` on an x scale that is not linear or time; a
+	 * `YAxis` domain that leaves out zero under a bar or an area; a right axis,
+	 * series, or reference line on horizontal bars; a right-axis part with no
+	 * `YAxis side="right"`; or a right-axis series with no left-axis series
+	 * beside it, in a 3D plot, or in the left axis's stack. The Root's commit,
+	 * the engine's ingest, and the engine's commit all check it, once every part
+	 * has registered.
 	 */
-	assertYAxes(options: {
+	assertAxes(options: {
 		root: string;
 		kind: SeriesMark;
 		stacked: boolean;
 		threeD: boolean;
 		horizontal: boolean;
+		/** The resolved x scale; `null` while `data` is empty and the scale is unknown. */
+		xScale: XScaleKind | null;
 	}): void {
-		const { root, kind, stacked, threeD, horizontal } = options;
+		const { root, kind, stacked, threeD, horizontal, xScale } = options;
+		// Why: a band or a point scale spaces its categories evenly, so a value between two has no place on it.
+		invariant(
+			(xScale !== "band" && xScale !== "point") ||
+				(this.#xAxis?.domain == null &&
+					[...this.#referenceLines.values()].every(({ spec }) => spec.x == null)),
+			() => `An XAxis domain and a ReferenceLine x need a linear or time x scale inside ${root}.`,
+		);
 		const specs = this.seriesSpecs();
 		// Why at runtime too: the types hold only for the family's own YAxis, and
 		// a domain that leaves out zero cuts every bar or area on that side short.

@@ -157,7 +157,8 @@ type ContinuousXAxisPrimitiveProps = XAxisPrimitiveProps & {
 	 * Fix either end of the x domain on a linear or time scale: a number, or a
 	 * `Date` on a time scale. An `"auto"` end follows the data. The plot clips
 	 * the marks past a fixed end, and hover and the arrow keys stop at the last
-	 * row inside it. The data table keeps every row.
+	 * row inside it. The data table ignores the domain, and holds the same rows
+	 * as without one.
 	 *
 	 * @example
 	 * ```tsx
@@ -187,7 +188,9 @@ const useXAxisPrimitive = (
 			context.store.registerXAxis({
 				tickFormat,
 				tickCount,
-				domain: min == null || max == null ? undefined : [min, max],
+				// Why no domain for two "auto" ends: it fixes nothing, so it must not window the rows.
+				domain:
+					min == null || max == null || (min === "auto" && max === "auto") ? undefined : [min, max],
 			}),
 		[context.store, tickFormat, tickCount, min, max],
 	);

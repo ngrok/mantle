@@ -145,8 +145,33 @@ describe("LineChart.Root", () => {
 				</LineChart.Root>,
 			),
 		).toThrow(
-			"An XAxis domain and a ReferenceLine x need a linear or time x scale, and LineChart.Root has a point scale.",
+			"An XAxis domain and a ReferenceLine x need a linear or time x scale inside LineChart.Root.",
 		);
+	});
+
+	test("a ReferenceLine x over bars throws", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<BarChart.Root data={[{ month: "Jan", visits: 1 }]} xKey="month" aria-label="Visits">
+					<BarChart.Bar dataKey="visits" color="blue" />
+					<LineChart.ReferenceLine x={0} />
+				</BarChart.Root>,
+			),
+		).toThrow(
+			"An XAxis domain and a ReferenceLine x need a linear or time x scale inside BarChart.Root.",
+		);
+	});
+
+	test("an XAxis domain waits for data to know the scale", () => {
+		render(
+			<LineChart.Root data={[]} xKey="time" aria-label="Latency">
+				<LineChart.XAxis domain={[0, 1]} />
+				<LineChart.ReferenceLine x={0} />
+				<LineChart.Line dataKey="p50" color="blue" />
+			</LineChart.Root>,
+		);
+		expect(screen.getByRole("application", { name: "Latency" })).toBeInTheDocument();
 	});
 
 	test("a right-axis line without a right axis throws", () => {

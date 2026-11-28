@@ -152,6 +152,8 @@ const mountEngine = (config: {
 	yDomain?: YDomain;
 	/** Register a right `YAxis` with this domain before the first ingest. */
 	rightYDomain?: YDomain;
+	/** Register an `XAxis` with this domain before the engine exists. */
+	xDomain?: [number, number];
 	/** `null` leaves the plot unsized, as before the observer's first entry. */
 	size?: PlotSize | null;
 	/** The Root passes `false` and reports the real state through `setInView`. */
@@ -164,6 +166,10 @@ const mountEngine = (config: {
 	scatter?: ScatterViewFactory;
 }): Mounted => {
 	const store = new ChartStore();
+	// Why before the engine: a dormant Root's parts register before it builds the engine.
+	if (config.xDomain != null) {
+		store.registerXAxis({ tickFormat: undefined, tickCount: undefined, domain: config.xDomain });
+	}
 	const elements = createElements();
 	const engine = new ChartEngine({
 		kind: config.kind,
@@ -3083,7 +3089,8 @@ describe("ChartEngine x domain", () => {
 		expect(texts).toContain("Zero");
 		// Why: 8 is past the fixed maximum, so its line would strike the label strip.
 		expect(texts).not.toContain("Late");
-		const lineX = vertexXs(mount)[4];
+		// Why 3: the path starts two rows before the first row inside the domain, at row 1.
+		const lineX = vertexXs(mount)[3];
 		const vertical = paintedPaths(mount).find((d) => {
 			const match = /^M\s*([-\d.e]+)[ ,]([-\d.e]+)\s*L\s*([-\d.e]+)[ ,]/.exec(d);
 			return (
@@ -3119,6 +3126,8 @@ describe("ChartEngine x domain", () => {
 
 		// Why one move: 100 rows over 400 columns leave empty columns, which a decimated paint draws as gaps.
 		expect(paintedPaths(mount)[0]?.match(/M/g)).toHaveLength(1);
+		// Why 102: the 100 rows inside, and the two past the right end that a curve reads.
+		expect(vertexXs(mount)).toHaveLength(102);
 	});
 
 	test("a zoom out draws no exiting x label over another label", () => {
@@ -3132,6 +3141,12 @@ describe("ChartEngine x domain", () => {
 		mount.store.registerXAxis({ tickFormat: undefined, tickCount: undefined, domain: [4, 5] });
 		frames.settle();
 
+		const texts = (): string[] =>
+			[...mount.elements.plot.querySelectorAll("svg text")].map((text) => text.textContent ?? "");
+		// Why off the half steps: the new domain's own ticks during the chase land on them.
+		const oldOnly = new Set(texts().filter((text) => !Number.isInteger(Number(text) * 2)));
+		expect(oldOnly.size).toBeGreaterThan(0);
+
 		setXDomain(mount, [0, 10]);
 		let exiting = 0;
 		for (let frame = 0; frame < 12; frame++) {
@@ -3143,19 +3158,174 @@ describe("ChartEngine x domain", () => {
 				)
 				.map((text) => Number(text.getAttribute("x")))
 				.toSorted((a, b) => a - b);
-			exiting = Math.max(
-				exiting,
-				[...mount.elements.plot.querySelectorAll("svg text")].filter((text) =>
-					text.textContent?.includes("."),
-				).length,
-			);
+			exiting = Math.max(exiting, texts().filter((text) => oldOnly.has(text)).length);
 			// Why 12px: the gap between two of these short labels, which no two labels may share.
 			for (let index = 1; index < xs.length; index++) {
 				expect((xs[index] ?? 0) - (xs[index - 1] ?? 0)).toBeGreaterThanOrEqual(12);
 			}
 		}
-		// Why: a fractional label of the old domain still fades out where it has room.
+		// Why: a label only the old domain has still fades out where it has room.
 		expect(exiting).toBeGreaterThan(0);
+	});
+
+	test("a new x domain jumps under reduced motion", () => {
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: query === REDUCED_MOTION_QUERY,
+			media: query,
+			onchange: null,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+			// oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
+			addListener: () => {},
+			// oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
+			removeListener: () => {},
+			dispatchEvent: () => false,
+		}));
+		const frames = installFrameClock();
+		const mount = mountLine({ animate: true });
+		frames.settle();
+		const reference = mountLine();
+		setXDomain(reference, [0, 5]);
+		frames.settle();
+
+		setXDomain(mount, [0, 5]);
+		frames.step();
+
+		expect(vertexXs(mount)[5]).toBeCloseTo(vertexXs(reference)[5] ?? 0, 3);
+	});
+
+	test("a zoom that clips the active row hides it, and the keys start inside the domain", () => {
+		const frames = installFrameClock();
+		const mount = mountLine();
+		frames.settle();
+		mount.engine.handleKeyDown("End");
+		expect(mount.store.getSnapshot().hover?.index).toBe(10);
+
+		setXDomain(mount, [2.4, 5.6]);
+		frames.settle();
+
+		expect(mount.store.getSnapshot().hover).toBeNull();
+		mount.engine.handleKeyDown("ArrowLeft");
+		expect(mount.store.getSnapshot().hover?.index).toBe(5);
+	});
+
+	test("the keys stay inside the old domain while it glides back to the data", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({ animate: true });
+		setXDomain(mount, [4.4, 5.6]);
+		frames.settle();
+
+		mount.store.registerXAxis({ tickFormat: undefined, tickCount: undefined, domain: undefined });
+		frames.step();
+
+		// Why: one frame of the glide still clips the rows at 0 and at 10.
+		mount.engine.handleKeyDown("Home");
+		expect(mount.store.getSnapshot().hover?.index).toBeGreaterThan(0);
+		frames.settle();
+		mount.engine.handleKeyDown("Home");
+		expect(mount.store.getSnapshot().hover?.index).toBe(0);
+	});
+
+	test("an x reference line on a point scale throws when it registers after the mount", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [
+				{ x: "a", a: 1 },
+				{ x: "b", a: 2 },
+			],
+			options: { xScale: "point" },
+		});
+		frames.settle();
+
+		mount.store.registerReferenceLine("zero", { x: 0, label: undefined, color: undefined });
+
+		expect(() => frames.settle()).toThrow(/need a linear or time x scale/);
+	});
+
+	test("a deep zoom ends at its target with no jump in the last frame", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({
+			animate: true,
+			rows: [0, 1, 1_000_000].map((x) => ({ x, a: 1 })),
+		});
+		frames.settle();
+
+		setXDomain(mount, [0, 1]);
+		let previous = vertexXs(mount)[1] ?? 0;
+		let largest = 0;
+		while (frames.pending()) {
+			frames.step();
+			const now = vertexXs(mount)[1] ?? 0;
+			largest = Math.max(largest, Math.abs(now - previous));
+			previous = now;
+		}
+
+		expect(previous).toBe(392);
+		// Why 100px: a chase that stops short of a domain a million times smaller
+		// snaps the point across the 384px plot in one frame; an eased chase moves
+		// it about 21px at most.
+		expect(largest).toBeLessThan(100);
+	});
+
+	test("removing a domain that was set before the first data restores the data extent", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [0, 2, 4, 6].map((x) => ({ x, a: x })),
+			options: { xScale: "linear", animate: false },
+			xDomain: [2, 4],
+			size: { width: 400, height: 200 },
+		});
+		frames.settle();
+		mount.store.registerXAxis({ tickFormat: undefined, tickCount: undefined, domain: undefined });
+		frames.settle();
+
+		const xs = vertexXs(mount);
+		expect([xs[0], xs.at(-1)]).toEqual([8, 392]);
+	});
+
+	test("a row just past a fixed maximum paints no spike in the last column", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [
+				...Array.from({ length: 1001 }, (_, index) => ({ x: index / 1000, a: 0 })),
+				{ x: 1.001, a: 100 },
+			],
+			options: { xScale: "linear" },
+			yDomain: [0, 100],
+			size: { width: 100, height: 200 },
+		});
+		setXDomain(mount, [0, 1]);
+		frames.settle();
+
+		// Why the bottom: every row inside the domain is 0; only the clipped row is 100.
+		const ys = [...(paintedPaths(mount)[0] ?? "").matchAll(/[ML]\s*[-\d.e]+[ ,]([-\d.e]+)/g)].map(
+			(match) => Number(match[1]),
+		);
+		expect(ys.length).toBeGreaterThan(0);
+		expect(Math.min(...ys)).toBe(Math.max(...ys));
+	});
+
+	test("a fixed minimum stays put when the data ends at or before it", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({ rows: [-0.25, 0, 0.25].map((x) => ({ x, a: 1 })) });
+		mount.store.registerXAxis({
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0.25, "auto"],
+		});
+		frames.settle();
+
+		mount.engine.handleKeyDown("Home");
+		expect(mount.store.getSnapshot().hover?.index).toBe(2);
 	});
 
 	test("a new x domain glides to its target", () => {

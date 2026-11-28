@@ -213,7 +213,7 @@ function ReferenceLineExample() {
 
 ## X domain
 
-`domain` on `LineChart.XAxis` fixes either end of a linear or time x axis, as it does on `YAxis`. Marks past a fixed end clip at the plot edge. Hover and the arrow keys stop at the last row inside the domain, and the data table keeps every row. A new domain glides, so a range control zooms the chart in place.
+`domain` on `LineChart.XAxis` fixes either end of a linear or time x axis, as it does on `YAxis`. Marks past a fixed end clip at the plot edge. Hover and the arrow keys stop at the last row inside the domain. The data table ignores the domain: it holds the same first 150 rows as before, and `LineChart.CopyButton` copies every row. A new domain glides, so a range control zooms the chart in place.
 
 `LineChart.ReferenceLine` takes `x` instead of `y` for a dashed vertical marker, such as zero on a distribution or a deploy on a time axis (pass a `Date`). A line past a fixed end is not drawn.
 
