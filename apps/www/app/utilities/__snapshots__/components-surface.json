@@ -5550,6 +5550,12 @@
         "description": "On the `<span>` that wraps each run of text in `children`, also under `asChild`. Ends a long name in an ellipsis."
       },
       {
+        "part": "Sidebar.ItemButton",
+        "name": "data-slot",
+        "value": "`\"sidebar-item-button-content\"`",
+        "description": "Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`."
+      },
+      {
         "part": "Sidebar.Disclosure",
         "name": "data-slot",
         "value": "`\"sidebar-disclosure\"`",
@@ -5566,6 +5572,12 @@
         "name": "data-slot",
         "value": "`\"sidebar-disclosure-trigger-label\"`",
         "description": "On the `<span>` that wraps `children`. Absent under `asChild`. A flex row that keeps the caret beside a long name."
+      },
+      {
+        "part": "Sidebar.DisclosureTrigger",
+        "name": "data-slot",
+        "value": "`\"sidebar-disclosure-trigger-content\"`",
+        "description": "Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`."
       },
       {
         "part": "Sidebar.DisclosureTrigger",
