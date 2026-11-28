@@ -492,6 +492,38 @@ describe("Command.Item icon", () => {
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
 	});
 
+	// Red if the implicit value reads the whole item: a titled icon makes it "AdminCalendar".
+	test("a titled icon stays out of the implicit value that the query and onSelect see", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item
+						icon={
+							<svg>
+								<title>Admin</title>
+							</svg>
+						}
+						onSelect={onSelect}
+					>
+						Calendar
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+		expect(screen.getByRole("option", { name: "Admin Calendar" })).toBeInTheDocument();
+
+		await user.type(input(), "admin");
+		expect(screen.queryByRole("option")).not.toBeInTheDocument();
+		await user.clear(input());
+		await user.type(input(), "cal{Enter}");
+
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
+	});
+
 	test("keeps rendering when a translated item's icon goes from false to an element", () => {
 		const renderTree = (icon: ReactNode) => (
 			<Command.Root>

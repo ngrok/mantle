@@ -681,6 +681,30 @@ describe("Item asChild with no icon", () => {
 		expect(item.tagName).toBe("A");
 	});
 
+	test.each([
+		["an icon", <svg key="icon" data-testid="icon" />],
+		["icon={false}", false],
+	])("keeps a NavLink-style function child's label with %s", (_, icon) => {
+		render(
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item asChild icon={icon}>
+						<NavLinkish href="/endpoints">
+							{({ isActive }) => (isActive ? "Endpoints (current)" : "Endpoints")}
+						</NavLinkish>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+
+		const item = screen.getByRole("menuitem", { name: "Endpoints" });
+		expect(item.tagName).toBe("A");
+		expect(item.querySelector("[data-slot=dropdown-menu-item-label]")?.textContent).toBe(
+			"Endpoints",
+		);
+	});
+
 	test("chains through a Button asChild onto the anchor", async () => {
 		const user = userEvent.setup();
 		const onSelect = vi.fn<(event: Event) => void>();

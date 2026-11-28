@@ -338,6 +338,31 @@ describe("Sidebar.Disclosure in the expanded sidebar", () => {
 		expect(listOf(ai).hasAttribute("popover")).toBe(false);
 	});
 
+	test("folds at once under reduced motion", async () => {
+		await commands.emulateMedia({ reducedMotion: "reduce" });
+		onTestFinished(async () => {
+			await commands.emulateMedia({ reducedMotion: "no-preference" });
+		});
+		render(<Nav expanded />);
+		const mcp = screen.getByRole("button", { name: "MCP Gateway", expanded: true });
+		const list = listOf(mcp);
+
+		await userEvent.click(mcp);
+
+		expect(mcp.getAttribute("aria-expanded")).toBe("false");
+		expect(list.getAnimations()).toHaveLength(0);
+		expect(list.getBoundingClientRect().height).toBe(0);
+		// Why a poll: the fold drops `inert` once its transitions settle, and there are none.
+		await expect.poll(() => list.hasAttribute("inert")).toBe(false);
+
+		await userEvent.click(mcp);
+
+		expect(mcp.getAttribute("aria-expanded")).toBe("true");
+		expect(list.getAnimations()).toHaveLength(0);
+		expect(list.hasAttribute("inert")).toBe(false);
+		expect(list.getBoundingClientRect().height).toBeGreaterThan(0);
+	});
+
 	test("opens the group of a row that becomes current, and marks a closed group", async () => {
 		render(<Nav expanded />);
 		const ai = screen.getByRole("button", { name: "AI Gateway" });

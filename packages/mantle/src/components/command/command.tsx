@@ -1163,8 +1163,9 @@ const CommandItem = ({
 		onSelect?: (value: string) => void;
 		/**
 		 * The item's value, which the query matches and `onSelect` receives.
-		 * When omitted, the item's trimmed text is the value. Pass a stable,
-		 * unique value when the text changes or repeats.
+		 * When omitted, the item's trimmed text is the value. With `icon` set,
+		 * only the label span's text counts, so an icon's `<title>` does not.
+		 * Pass a stable, unique value when the text changes or repeats.
 		 */
 		value?: string;
 		/**
@@ -1203,8 +1204,16 @@ const CommandItem = ({
 		if (node == null) {
 			command.schedule();
 		} else {
+			// Why the label span: with `icon` set, the item's own text would also hold an icon's
+			// `<title>`. React attaches a parent's ref after its children mount, so the span exists here.
+			const label =
+				icon === undefined
+					? undefined
+					: Array.from(node.children).find(
+							(child) => child.getAttribute("data-slot") === "command-item-label",
+						);
 			command.register(node, {
-				value,
+				value: value ?? label?.textContent ?? undefined,
 				keywords: keywords?.map((keyword) => keyword.trim()) ?? [],
 				forceMount: forceMount ?? groupForceMount,
 				disabled,

@@ -654,9 +654,13 @@ describe("Escape in Popover.Content", () => {
 });
 
 describe("Popover in a native dialog", () => {
-	test.each([false, true])(
-		"stays hidden when the dialog that holds its trigger closes (exit transition %s)",
-		async (transition) => {
+	test.each([
+		[false, false],
+		[true, false],
+		[true, true],
+	])(
+		"stays hidden when the dialog that holds its trigger closes (exit transition %s, nested dialog first %s)",
+		async (transition, nestedFirst) => {
 			if (transition) {
 				const style = document.createElement("style");
 				style.textContent =
@@ -668,6 +672,7 @@ describe("Popover in a native dialog", () => {
 				<>
 					<button type="button">Opener</button>
 					<dialog id="host" aria-label="Host">
+						<dialog id="nested" aria-label="Nested" />
 						<Popover.Root>
 							<Popover.Trigger>Details</Popover.Trigger>
 							<Popover.Content aria-label="Details">
@@ -683,6 +688,12 @@ describe("Popover in a native dialog", () => {
 			host.showModal();
 			const details = screen.getByRole("button", { name: "Details" });
 			await browserUser.click(details);
+			// Why: a confirmation that closes in the same handler fires `close` before its host.
+			if (nestedFirst) {
+				const nested = document.getElementById("nested") as HTMLDialogElement;
+				nested.showModal();
+				nested.close();
+			}
 			host.close();
 			// Why: the float shows, if at all, from the `close` event, and an exit
 			// transition keeps the trigger's box until it ends.

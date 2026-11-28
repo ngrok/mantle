@@ -415,6 +415,34 @@ describe("Combobox", () => {
 			expect(input).toHaveValue("Grace Hopper");
 		});
 
+		// Red if a pick reads the whole option: the input then shows "AdminGrace Hopper".
+		test("a pick writes the label text and none from a titled icon, which still names the option", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item
+							value="usr_7f"
+							icon={
+								<svg>
+									<title>Admin</title>
+								</svg>
+							}
+						>
+							Grace Hopper
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+			const input = screen.getByRole("combobox", { name: "Owner" });
+
+			await user.type(input, "Gr");
+			await user.click(screen.getByRole("option", { name: "Admin Grace Hopper" }));
+
+			expect(input).toHaveValue("Grace Hopper");
+		});
+
 		test("keeps rendering when a translated item's icon goes from false to an element", () => {
 			const renderTree = (icon: ReactNode) => (
 				<Combobox.Root defaultOpen>

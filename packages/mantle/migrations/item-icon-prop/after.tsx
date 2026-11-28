@@ -15,6 +15,16 @@ import { FolderIcon } from "@phosphor-icons/react/Folder";
 import { ImageIcon } from "@phosphor-icons/react/Image";
 import { GearIcon } from "@phosphor-icons/react/Gear";
 import { TrashIcon } from "@phosphor-icons/react/Trash";
+import { BellIcon as Alerts } from "@phosphor-icons/react/Bell";
+// oxlint-disable-next-line mantle/no-barrel-imports -- pins a dist/csr per-icon path
+import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
+// oxlint-disable-next-line mantle/no-barrel-imports -- pins a dist/ssr per-icon path
+import { UserIcon } from "@phosphor-icons/react/dist/ssr/User";
+/* oxlint-disable mantle/no-barrel-imports, no-unused-vars, no-import-type-side-effects --
+these imports pin type-only bindings that a rule must not read as a component. */
+import type { StarIcon } from "@phosphor-icons/react";
+import { type HeartIcon } from "@phosphor-icons/react/Heart";
+/* oxlint-enable mantle/no-barrel-imports, no-unused-vars, no-import-type-side-effects */
 
 declare const label: string;
 declare const props: { value: string };
@@ -180,7 +190,59 @@ export const BadgeFirst = (
 	</Command.Item>
 );
 
+// The export name decides, so an alias without the Icon suffix moves.
+export const AliasedPhosphor = (
+	<Menu.Content>
+		<Menu.Item icon={<Alerts />}>Alerts</Menu.Item>
+	</Menu.Content>
+);
+
+// Phosphor's dist paths count too.
+export const DistIcons = (
+	<Menu.Content>
+		<Menu.Item icon={<HouseIcon />}>Home</Menu.Item>
+		<Menu.Item icon={<UserIcon />}>Profile</Menu.Item>
+	</Menu.Content>
+);
+
+// Skip: a type-only import binds no component.
+// oxlint-disable react/jsx-no-undef -- the elements read the type-only imports above.
+export const TypeOnly = (
+	<Menu.Content>
+		<Menu.Item>
+			<StarIcon />
+			Favorite
+		</Menu.Item>
+		<Menu.Item>
+			<HeartIcon />
+			Like
+		</Menu.Item>
+	</Menu.Content>
+);
+// oxlint-enable react/jsx-no-undef
+
 // Skip: the icon sits inside a wrapper of your own.
+export const WrappedMenuItem = (
+	<Menu.Item>
+		<span className="flex gap-2">
+			<GearIcon />
+			Settings
+		</span>
+	</Menu.Item>
+);
+
+// Skip: a wrapper inside the slotted child keeps its icon too.
+export const WrappedSlot = (
+	<Menu.Item asChild>
+		<a href="/settings">
+			<span className="flex gap-2">
+				<GearIcon />
+				Settings
+			</span>
+		</a>
+	</Menu.Item>
+);
+
 export const Wrapped = (
 	<Combobox.Item value="settings">
 		<span className="flex gap-2">

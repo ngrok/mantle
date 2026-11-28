@@ -385,12 +385,36 @@ utils:
     has:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
-  # An import from `@phosphor-icons/react`, the barrel or a per-icon subpath.
+  # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
+  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+    not:
+      regex: ^import\s+type\b
+  # A file that uses Phosphor's `IconContext`. A provider can give every icon
+  # below it a name or a role, and the rules cannot see which icons it reaches.
+  # The part's `Icon` sees no name at the call site, so it would hide one.
+  icon-context-file:
+    kind: program
+    any:
+      - has:
+          matches: phosphor-import
+          has:
+            stopBy: end
+            kind: import_specifier
+            has:
+              field: name
+              regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: member_expression
+          has:
+            field: property
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -398,11 +422,12 @@ utils:
   phosphor-icon-element:
     kind: jsx_self_closing_element
     any:
+      # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
+      # A `type` specifier binds no component.
       - all:
           - has:
               field: name
               kind: identifier
-              regex: Icon$
               pattern: $ICON_NAME
           - inside:
               stopBy: end
@@ -412,18 +437,24 @@ utils:
                 has:
                   stopBy: end
                   kind: import_specifier
-                  any:
+                  all:
+                    - not:
+                        regex: ^type\s
                     - has:
-                        field: alias
-                        pattern: $ICON_NAME
-                    - all:
-                        - not:
-                            has:
-                              field: alias
-                              kind: identifier
+                        field: name
+                        regex: ^[A-Z]\w+Icon$
+                    - any:
                         - has:
-                            field: name
+                            field: alias
                             pattern: $ICON_NAME
+                        - all:
+                            - not:
+                                has:
+                                  field: alias
+                                  kind: identifier
+                            - has:
+                                field: name
+                                pattern: $ICON_NAME
           # Why: a parameter or a local under the import's name shadows it, and the
           # rules cannot tell which binding the element reads.
           - not:
@@ -480,7 +511,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: Icon$
+                    regex: ^[A-Z]\w+Icon$
           - inside:
               stopBy: end
               kind: program
@@ -551,7 +582,14 @@ utils:
             kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
-          - matches: phosphor-icon-element
+          # Why a bare `Icon` still moves under `IconContext`: it wraps the
+          # svg in the same `Icon` the part renders, so nothing changes.
+          - all:
+              - matches: phosphor-icon-element
+              - not:
+                  inside:
+                    stopBy: end
+                    matches: icon-context-file
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -597,7 +635,10 @@ utils:
       - precedes:
           stopBy: end
           matches: label-child
+      # Why the direct parent only: an icon inside a wrapper of your own, such
+      # as `<span className="flex gap-2">`, belongs to that wrapper.
       - inside:
+          stopBy: neighbor
           kind: jsx_element
           any:
             - matches: direct-host
@@ -1082,12 +1123,36 @@ utils:
     has:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
-  # An import from `@phosphor-icons/react`, the barrel or a per-icon subpath.
+  # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
+  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+    not:
+      regex: ^import\s+type\b
+  # A file that uses Phosphor's `IconContext`. A provider can give every icon
+  # below it a name or a role, and the rules cannot see which icons it reaches.
+  # The part's `Icon` sees no name at the call site, so it would hide one.
+  icon-context-file:
+    kind: program
+    any:
+      - has:
+          matches: phosphor-import
+          has:
+            stopBy: end
+            kind: import_specifier
+            has:
+              field: name
+              regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: member_expression
+          has:
+            field: property
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -1095,11 +1160,12 @@ utils:
   phosphor-icon-element:
     kind: jsx_self_closing_element
     any:
+      # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
+      # A `type` specifier binds no component.
       - all:
           - has:
               field: name
               kind: identifier
-              regex: Icon$
               pattern: $ICON_NAME
           - inside:
               stopBy: end
@@ -1109,18 +1175,24 @@ utils:
                 has:
                   stopBy: end
                   kind: import_specifier
-                  any:
+                  all:
+                    - not:
+                        regex: ^type\s
                     - has:
-                        field: alias
-                        pattern: $ICON_NAME
-                    - all:
-                        - not:
-                            has:
-                              field: alias
-                              kind: identifier
+                        field: name
+                        regex: ^[A-Z]\w+Icon$
+                    - any:
                         - has:
-                            field: name
+                            field: alias
                             pattern: $ICON_NAME
+                        - all:
+                            - not:
+                                has:
+                                  field: alias
+                                  kind: identifier
+                            - has:
+                                field: name
+                                pattern: $ICON_NAME
           # Why: a parameter or a local under the import's name shadows it, and the
           # rules cannot tell which binding the element reads.
           - not:
@@ -1177,7 +1249,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: Icon$
+                    regex: ^[A-Z]\w+Icon$
           - inside:
               stopBy: end
               kind: program
@@ -1248,7 +1320,14 @@ utils:
             kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
-          - matches: phosphor-icon-element
+          # Why a bare `Icon` still moves under `IconContext`: it wraps the
+          # svg in the same `Icon` the part renders, so nothing changes.
+          - all:
+              - matches: phosphor-icon-element
+              - not:
+                  inside:
+                    stopBy: end
+                    matches: icon-context-file
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -1294,7 +1373,10 @@ utils:
       - precedes:
           stopBy: end
           matches: label-child
+      # Why the direct parent only: an icon inside a wrapper of your own, such
+      # as `<span className="flex gap-2">`, belongs to that wrapper.
       - inside:
+          stopBy: neighbor
           kind: jsx_element
           any:
             - matches: direct-host
@@ -1777,12 +1859,36 @@ utils:
     has:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
-  # An import from `@phosphor-icons/react`, the barrel or a per-icon subpath.
+  # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
+  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+    not:
+      regex: ^import\s+type\b
+  # A file that uses Phosphor's `IconContext`. A provider can give every icon
+  # below it a name or a role, and the rules cannot see which icons it reaches.
+  # The part's `Icon` sees no name at the call site, so it would hide one.
+  icon-context-file:
+    kind: program
+    any:
+      - has:
+          matches: phosphor-import
+          has:
+            stopBy: end
+            kind: import_specifier
+            has:
+              field: name
+              regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: member_expression
+          has:
+            field: property
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -1790,11 +1896,12 @@ utils:
   phosphor-icon-element:
     kind: jsx_self_closing_element
     any:
+      # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
+      # A `type` specifier binds no component.
       - all:
           - has:
               field: name
               kind: identifier
-              regex: Icon$
               pattern: $ICON_NAME
           - inside:
               stopBy: end
@@ -1804,18 +1911,24 @@ utils:
                 has:
                   stopBy: end
                   kind: import_specifier
-                  any:
+                  all:
+                    - not:
+                        regex: ^type\s
                     - has:
-                        field: alias
-                        pattern: $ICON_NAME
-                    - all:
-                        - not:
-                            has:
-                              field: alias
-                              kind: identifier
+                        field: name
+                        regex: ^[A-Z]\w+Icon$
+                    - any:
                         - has:
-                            field: name
+                            field: alias
                             pattern: $ICON_NAME
+                        - all:
+                            - not:
+                                has:
+                                  field: alias
+                                  kind: identifier
+                            - has:
+                                field: name
+                                pattern: $ICON_NAME
           # Why: a parameter or a local under the import's name shadows it, and the
           # rules cannot tell which binding the element reads.
           - not:
@@ -1872,7 +1985,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: Icon$
+                    regex: ^[A-Z]\w+Icon$
           - inside:
               stopBy: end
               kind: program
@@ -1943,7 +2056,14 @@ utils:
             kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
-          - matches: phosphor-icon-element
+          # Why a bare `Icon` still moves under `IconContext`: it wraps the
+          # svg in the same `Icon` the part renders, so nothing changes.
+          - all:
+              - matches: phosphor-icon-element
+              - not:
+                  inside:
+                    stopBy: end
+                    matches: icon-context-file
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -1989,7 +2109,10 @@ utils:
       - precedes:
           stopBy: end
           matches: label-child
+      # Why the direct parent only: an icon inside a wrapper of your own, such
+      # as `<span className="flex gap-2">`, belongs to that wrapper.
       - inside:
+          stopBy: neighbor
           kind: jsx_element
           any:
             - matches: direct-host
@@ -2452,12 +2575,36 @@ utils:
     has:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
-  # An import from `@phosphor-icons/react`, the barrel or a per-icon subpath.
+  # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
+  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+    not:
+      regex: ^import\s+type\b
+  # A file that uses Phosphor's `IconContext`. A provider can give every icon
+  # below it a name or a role, and the rules cannot see which icons it reaches.
+  # The part's `Icon` sees no name at the call site, so it would hide one.
+  icon-context-file:
+    kind: program
+    any:
+      - has:
+          matches: phosphor-import
+          has:
+            stopBy: end
+            kind: import_specifier
+            has:
+              field: name
+              regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: member_expression
+          has:
+            field: property
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -2465,11 +2612,12 @@ utils:
   phosphor-icon-element:
     kind: jsx_self_closing_element
     any:
+      # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
+      # A `type` specifier binds no component.
       - all:
           - has:
               field: name
               kind: identifier
-              regex: Icon$
               pattern: $ICON_NAME
           - inside:
               stopBy: end
@@ -2479,18 +2627,24 @@ utils:
                 has:
                   stopBy: end
                   kind: import_specifier
-                  any:
+                  all:
+                    - not:
+                        regex: ^type\s
                     - has:
-                        field: alias
-                        pattern: $ICON_NAME
-                    - all:
-                        - not:
-                            has:
-                              field: alias
-                              kind: identifier
+                        field: name
+                        regex: ^[A-Z]\w+Icon$
+                    - any:
                         - has:
-                            field: name
+                            field: alias
                             pattern: $ICON_NAME
+                        - all:
+                            - not:
+                                has:
+                                  field: alias
+                                  kind: identifier
+                            - has:
+                                field: name
+                                pattern: $ICON_NAME
           # Why: a parameter or a local under the import's name shadows it, and the
           # rules cannot tell which binding the element reads.
           - not:
@@ -2547,7 +2701,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: Icon$
+                    regex: ^[A-Z]\w+Icon$
           - inside:
               stopBy: end
               kind: program
@@ -2618,7 +2772,14 @@ utils:
             kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
-          - matches: phosphor-icon-element
+          # Why a bare `Icon` still moves under `IconContext`: it wraps the
+          # svg in the same `Icon` the part renders, so nothing changes.
+          - all:
+              - matches: phosphor-icon-element
+              - not:
+                  inside:
+                    stopBy: end
+                    matches: icon-context-file
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -2664,7 +2825,10 @@ utils:
       - precedes:
           stopBy: end
           matches: label-child
+      # Why the direct parent only: an icon inside a wrapper of your own, such
+      # as `<span className="flex gap-2">`, belongs to that wrapper.
       - inside:
+          stopBy: neighbor
           kind: jsx_element
           any:
             - matches: direct-host
@@ -3137,12 +3301,36 @@ utils:
     has:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
-  # An import from `@phosphor-icons/react`, the barrel or a per-icon subpath.
+  # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
+  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+    not:
+      regex: ^import\s+type\b
+  # A file that uses Phosphor's `IconContext`. A provider can give every icon
+  # below it a name or a role, and the rules cannot see which icons it reaches.
+  # The part's `Icon` sees no name at the call site, so it would hide one.
+  icon-context-file:
+    kind: program
+    any:
+      - has:
+          matches: phosphor-import
+          has:
+            stopBy: end
+            kind: import_specifier
+            has:
+              field: name
+              regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: member_expression
+          has:
+            field: property
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -3150,11 +3338,12 @@ utils:
   phosphor-icon-element:
     kind: jsx_self_closing_element
     any:
+      # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
+      # A `type` specifier binds no component.
       - all:
           - has:
               field: name
               kind: identifier
-              regex: Icon$
               pattern: $ICON_NAME
           - inside:
               stopBy: end
@@ -3164,18 +3353,24 @@ utils:
                 has:
                   stopBy: end
                   kind: import_specifier
-                  any:
+                  all:
+                    - not:
+                        regex: ^type\s
                     - has:
-                        field: alias
-                        pattern: $ICON_NAME
-                    - all:
-                        - not:
-                            has:
-                              field: alias
-                              kind: identifier
+                        field: name
+                        regex: ^[A-Z]\w+Icon$
+                    - any:
                         - has:
-                            field: name
+                            field: alias
                             pattern: $ICON_NAME
+                        - all:
+                            - not:
+                                has:
+                                  field: alias
+                                  kind: identifier
+                            - has:
+                                field: name
+                                pattern: $ICON_NAME
           # Why: a parameter or a local under the import's name shadows it, and the
           # rules cannot tell which binding the element reads.
           - not:
@@ -3232,7 +3427,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: Icon$
+                    regex: ^[A-Z]\w+Icon$
           - inside:
               stopBy: end
               kind: program
@@ -3303,7 +3498,14 @@ utils:
             kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
-          - matches: phosphor-icon-element
+          # Why a bare `Icon` still moves under `IconContext`: it wraps the
+          # svg in the same `Icon` the part renders, so nothing changes.
+          - all:
+              - matches: phosphor-icon-element
+              - not:
+                  inside:
+                    stopBy: end
+                    matches: icon-context-file
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -3349,7 +3551,10 @@ utils:
       - precedes:
           stopBy: end
           matches: label-child
+      # Why the direct parent only: an icon inside a wrapper of your own, such
+      # as `<span className="flex gap-2">`, belongs to that wrapper.
       - inside:
+          stopBy: neighbor
           kind: jsx_element
           any:
             - matches: direct-host

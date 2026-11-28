@@ -588,24 +588,41 @@ function useFloat({
 				// Why: a float that stays open under a native modal shows when the
 				// modal closes, and nothing renders it again then.
 				let stop: (() => void) | undefined;
-				const onClose = (event: Event) => {
+				let frame = 0;
+				/** The dialogs that closed while the float waited. */
+				const closed: HTMLDialogElement[] = [];
+				// Why a box, and not in a dialog that closed: an anchor in that dialog
+				// hides with it, also during an exit transition that keeps its box.
+				const show = () => {
+					frame = 0;
 					const next = anchorOf();
-					// Why a box, and not in the dialog that closed: an anchor in that
-					// dialog hides with it, also after an exit transition that keeps its
-					// box for a while, and the float must not show then.
 					if (
 						stop == null &&
 						next != null &&
 						next.getClientRects().length > 0 &&
-						!(event.target instanceof Node && event.target.contains(next)) &&
+						!closed.some((dialog) => !dialog.open && dialog.contains(next)) &&
 						!isUnderNativeModal(floating)
 					) {
 						stop = attach(floating, next) ?? (() => {});
 					}
 				};
+				const onClose = (event: Event) => {
+					if (!(event.target instanceof HTMLDialogElement)) {
+						return;
+					}
+					closed.push(event.target);
+					// Why two frames: dialogs that one handler closes each fire `close`
+					// in a later task, and a host must count as closed too.
+					if (frame === 0) {
+						frame = requestAnimationFrame(() => {
+							frame = requestAnimationFrame(show);
+						});
+					}
+				};
 				// Why the capture phase: `close` does not bubble.
 				floating.ownerDocument.addEventListener("close", onClose, true);
 				return () => {
+					cancelAnimationFrame(frame);
 					floating.ownerDocument.removeEventListener("close", onClose, true);
 					stop?.();
 				};

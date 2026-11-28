@@ -249,10 +249,21 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
  * <Component>{asChild ? slotContent(children, renderContent) : renderContent(children)}</Component>
  * ```
  */
-const slotContent = (children: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode =>
-	isValidElement<{ children?: ReactNode }>(children)
-		? cloneElement(children, undefined, render(children.props.children))
-		: children;
+const slotContent = (children: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode => {
+	if (!isValidElement<{ children?: unknown }>(children)) {
+		return children;
+	}
+	const inner = children.props.children;
+	// Why: a router link, such as `NavLink`, can take a render function as its
+	// children. It stays a function that the element calls, and the part's
+	// content wraps what it returns.
+	if (typeof inner === "function") {
+		const renderInner = (...args: unknown[]) => render(Reflect.apply(inner, undefined, args));
+		return cloneElement(children, { children: renderInner });
+	}
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: anything but a function is a React child here.
+	return cloneElement(children, undefined, render(inner as ReactNode));
+};
 
 export {
 	//,

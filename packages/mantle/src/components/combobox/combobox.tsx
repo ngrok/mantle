@@ -82,6 +82,24 @@ const nodeText = (node: ReactNode): string => {
 	return nodeText(node.props.children);
 };
 
+/** The text that `element` shows, without its `hidden` and `aria-hidden` parts, on one line. */
+const elementText = (element: Element): string => {
+	const read = (each: Node): string => {
+		if (each.nodeType === Node.TEXT_NODE) {
+			return each.textContent ?? "";
+		}
+		if (
+			!(each instanceof Element) ||
+			each.hasAttribute("hidden") ||
+			each.getAttribute("aria-hidden") === "true"
+		) {
+			return "";
+		}
+		return Array.from(each.childNodes, read).join("");
+	};
+	return read(element).replace(/\s+/g, " ").trim();
+};
+
 /**
  * Walks an element tree for the `Combobox.Item` with `value` and returns the
  * text its children show, on one line, else `value`. It reads the elements
@@ -509,7 +527,7 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"combobox-item"` | On the item element. |
  * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
  * | `data-value` | the `value` prop | The option's value. |
- * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
+ * | `data-text-value` | the `value` prop, or the label's text | The `value` prop when `children` is a function. Else, with `icon` set, the label span's text. Omitted otherwise. A pick writes this text into the input. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  * | `data-selected` | present when selected | Presence-only. The item's value is the root's value. |
  *
@@ -552,6 +570,19 @@ const Item = ({
 		// writes `value`, as a preset value does.
 		textValue: typeof children === "function" ? value : undefined,
 	});
+	// Why a new callback each render: it copies the label's latest text. Why the label: a pick
+	// writes `data-text-value` before the option's own text, which also holds an icon's `<title>`.
+	const labelTextRef = useComposedRefs(ref, (node: HTMLElement | null) => {
+		const label =
+			node == null
+				? undefined
+				: Array.from(node.children).find(
+						(child) => child.getAttribute("data-slot") === "combobox-item-label",
+					);
+		if (node != null && label != null) {
+			node.dataset.textValue = elementText(label);
+		}
+	});
 	const elementProps = {
 		...props,
 		...optionProps,
@@ -562,7 +593,8 @@ const Item = ({
 		"aria-selected": undefined,
 		// Why `data-selected`: `aria-selected` follows the highlight, so the picked option needs its own attribute.
 		"data-selected": selected ? "" : undefined,
-		ref,
+		// Why not with a function child: `textValue` already sets `data-text-value` to `value`.
+		ref: hasIcon && typeof children !== "function" ? labelTextRef : ref,
 		"data-slot": joinDataSlot(dataSlot, "combobox-item"),
 		className: cx(
 			"cursor-pointer rounded-md px-2 py-1.5 text-strong text-sm flex min-w-0 gap-2 items-center [&_svg]:shrink-0",
