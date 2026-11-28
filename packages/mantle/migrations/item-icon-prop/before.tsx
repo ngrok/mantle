@@ -1,7 +1,7 @@
 import { Combobox } from "@ngrok/mantle/combobox";
 import { Command } from "@ngrok/mantle/command";
 import { DropdownMenu as Menu } from "@ngrok/mantle/dropdown-menu";
-import { Icon, Icon as MantleIcon } from "@ngrok/mantle/icon";
+import { Icon, Icon as Glyph } from "@ngrok/mantle/icon";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { Tabs } from "@ngrok/mantle/tabs";
 import { Badge } from "@ngrok/mantle/badge";
@@ -55,7 +55,7 @@ export const MenuItems = (
 		</Menu.CheckboxItem>
 		<Menu.RadioItem value="a">
 			<GearIcon />
-			{label}
+			{label} options
 		</Menu.RadioItem>
 		<Menu.SubTrigger>
 			<FolderIcon />
@@ -113,7 +113,7 @@ export const StyledIcon = (
 
 export const AliasedStyledIcon = (
 	<Tabs.Trigger value="settings">
-		<MantleIcon svg={<GearIcon />} className="text-danger-600" />
+		<Glyph svg={<GearIcon />} className="text-danger-600" />
 		Settings
 	</Tabs.Trigger>
 );
@@ -204,6 +204,30 @@ export const Wrapped = (
 			Settings
 		</span>
 	</Combobox.Item>
+);
+
+// A bare `Icon` under an alias without the Icon suffix gives up its svg too.
+export const AliasedBareIcon = (
+	<Tabs.Trigger value="folders">
+		<Glyph svg={<FolderIcon />} />
+		Folders
+	</Tabs.Trigger>
+);
+
+// Skip: the label is only an expression. A null value would leave the part
+// with no children, and the part would show its value instead.
+export const ExpressionLabel = (
+	<Combobox.Item value="acct_7f">
+		<GearIcon />
+		{label}
+	</Combobox.Item>
+);
+
+// Skip: only a `{" "}` follows the icon.
+export const SpaceOnlyLabel = (
+	<Command.Item value="settings">
+		<GearIcon />{" "}
+	</Command.Item>
 );
 
 // Skip: a spread on the icon can carry `data-slot` or a name.

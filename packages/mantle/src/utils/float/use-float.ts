@@ -590,7 +590,14 @@ function useFloat({
 				let stop: (() => void) | undefined;
 				const onClose = () => {
 					const next = anchorOf();
-					if (stop == null && next != null && !isUnderNativeModal(floating)) {
+					// Why a box: an anchor inside the dialog that closed hides with it,
+					// and the float must not show at the edge of the page.
+					if (
+						stop == null &&
+						next != null &&
+						next.getClientRects().length > 0 &&
+						!isUnderNativeModal(floating)
+					) {
 						stop = attach(floating, next) ?? (() => {});
 					}
 				};

@@ -652,3 +652,34 @@ describe("Escape in Popover.Content", () => {
 		expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
 	});
 });
+
+describe("Popover in a native dialog", () => {
+	test("stays hidden when the dialog that holds its trigger closes", async () => {
+		render(
+			<>
+				<button type="button">Opener</button>
+				<dialog id="host" aria-label="Host">
+					<Popover.Root>
+						<Popover.Trigger>Details</Popover.Trigger>
+						<Popover.Content aria-label="Details">
+							<button type="button">Inside</button>
+						</Popover.Content>
+					</Popover.Root>
+				</dialog>
+			</>,
+		);
+		const opener = screen.getByRole("button", { name: "Opener" });
+		const host = document.getElementById("host") as HTMLDialogElement;
+		opener.focus();
+		host.showModal();
+		await browserUser.click(screen.getByRole("button", { name: "Details" }));
+		host.close();
+		// Why two frames: the float shows, if at all, from the `close` event.
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+
+		const content = document.querySelector<HTMLElement>("[aria-label=Details][role=dialog]");
+		expect(content?.matches(":popover-open") ?? false).toBe(false);
+		expect(opener).toHaveFocus();
+	});
+});

@@ -393,18 +393,15 @@ utils:
     regex: \S
     not:
       kind: jsx_opening_element
-  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  # A child that keeps the label visible after the move: text or an element.
+  # Why no expression: with the icon gone, a lone `{name}` or `{" "}` becomes
+  # the whole `children`, and a null value lets a part fall back to its value.
   label-child:
     any:
       - kind: jsx_text
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-      - kind: jsx_expression
-        has:
-          pattern: $_EXPRESSION
-          not:
-            kind: comment
   # Mantle's `Icon` under any local name, with or without other props.
   mantle-icon-element:
     kind: jsx_self_closing_element
@@ -432,9 +429,6 @@ utils:
   icon-element:
     kind: jsx_self_closing_element
     all:
-      - has:
-          field: name
-          regex: ^([A-Z][\w.]*)?Icon$
       - not:
           has:
             matches: named-icon-attribute
@@ -445,6 +439,9 @@ utils:
       - any:
           - matches: bare-mantle-icon
           - all:
+              - has:
+                  field: name
+                  regex: ^([A-Z][\w.]*)?Icon$
               - not:
                   has:
                     field: name
@@ -989,18 +986,15 @@ utils:
     regex: \S
     not:
       kind: jsx_opening_element
-  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  # A child that keeps the label visible after the move: text or an element.
+  # Why no expression: with the icon gone, a lone `{name}` or `{" "}` becomes
+  # the whole `children`, and a null value lets a part fall back to its value.
   label-child:
     any:
       - kind: jsx_text
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-      - kind: jsx_expression
-        has:
-          pattern: $_EXPRESSION
-          not:
-            kind: comment
   # Mantle's `Icon` under any local name, with or without other props.
   mantle-icon-element:
     kind: jsx_self_closing_element
@@ -1028,9 +1022,6 @@ utils:
   icon-element:
     kind: jsx_self_closing_element
     all:
-      - has:
-          field: name
-          regex: ^([A-Z][\w.]*)?Icon$
       - not:
           has:
             matches: named-icon-attribute
@@ -1041,6 +1032,9 @@ utils:
       - any:
           - matches: bare-mantle-icon
           - all:
+              - has:
+                  field: name
+                  regex: ^([A-Z][\w.]*)?Icon$
               - not:
                   has:
                     field: name
@@ -1583,18 +1577,15 @@ utils:
     regex: \S
     not:
       kind: jsx_opening_element
-  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  # A child that keeps the label visible after the move: text or an element.
+  # Why no expression: with the icon gone, a lone `{name}` or `{" "}` becomes
+  # the whole `children`, and a null value lets a part fall back to its value.
   label-child:
     any:
       - kind: jsx_text
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-      - kind: jsx_expression
-        has:
-          pattern: $_EXPRESSION
-          not:
-            kind: comment
   # Mantle's `Icon` under any local name, with or without other props.
   mantle-icon-element:
     kind: jsx_self_closing_element
@@ -1622,9 +1613,6 @@ utils:
   icon-element:
     kind: jsx_self_closing_element
     all:
-      - has:
-          field: name
-          regex: ^([A-Z][\w.]*)?Icon$
       - not:
           has:
             matches: named-icon-attribute
@@ -1635,6 +1623,9 @@ utils:
       - any:
           - matches: bare-mantle-icon
           - all:
+              - has:
+                  field: name
+                  regex: ^([A-Z][\w.]*)?Icon$
               - not:
                   has:
                     field: name
@@ -2157,18 +2148,15 @@ utils:
     regex: \S
     not:
       kind: jsx_opening_element
-  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  # A child that keeps the label visible after the move: text or an element.
+  # Why no expression: with the icon gone, a lone `{name}` or `{" "}` becomes
+  # the whole `children`, and a null value lets a part fall back to its value.
   label-child:
     any:
       - kind: jsx_text
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-      - kind: jsx_expression
-        has:
-          pattern: $_EXPRESSION
-          not:
-            kind: comment
   # Mantle's `Icon` under any local name, with or without other props.
   mantle-icon-element:
     kind: jsx_self_closing_element
@@ -2196,9 +2184,6 @@ utils:
   icon-element:
     kind: jsx_self_closing_element
     all:
-      - has:
-          field: name
-          regex: ^([A-Z][\w.]*)?Icon$
       - not:
           has:
             matches: named-icon-attribute
@@ -2209,6 +2194,9 @@ utils:
       - any:
           - matches: bare-mantle-icon
           - all:
+              - has:
+                  field: name
+                  regex: ^([A-Z][\w.]*)?Icon$
               - not:
                   has:
                     field: name
@@ -2741,18 +2729,15 @@ utils:
     regex: \S
     not:
       kind: jsx_opening_element
-  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  # A child that keeps the label visible after the move: text or an element.
+  # Why no expression: with the icon gone, a lone `{name}` or `{" "}` becomes
+  # the whole `children`, and a null value lets a part fall back to its value.
   label-child:
     any:
       - kind: jsx_text
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-      - kind: jsx_expression
-        has:
-          pattern: $_EXPRESSION
-          not:
-            kind: comment
   # Mantle's `Icon` under any local name, with or without other props.
   mantle-icon-element:
     kind: jsx_self_closing_element
@@ -2780,9 +2765,6 @@ utils:
   icon-element:
     kind: jsx_self_closing_element
     all:
-      - has:
-          field: name
-          regex: ^([A-Z][\w.]*)?Icon$
       - not:
           has:
             matches: named-icon-attribute
@@ -2793,6 +2775,9 @@ utils:
       - any:
           - matches: bare-mantle-icon
           - all:
+              - has:
+                  field: name
+                  regex: ^([A-Z][\w.]*)?Icon$
               - not:
                   has:
                     field: name
