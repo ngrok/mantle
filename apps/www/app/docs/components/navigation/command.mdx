@@ -540,18 +540,20 @@ A labeled section of items; the `heading` prop names it. A query that matches no
 
 One selectable row in the palette's list. A query that does not match it writes `hidden` on it, and it stays mounted, so it keeps its state and leaves the accessibility tree.
 
-| Prop          | Type                      | Default | Description                                                                                                     |
-| :------------ | :------------------------ | :------ | :-------------------------------------------------------------------------------------------------------------- |
-| `value?`      | `string`                  |         | The value the query matches and `onSelect` gets. When omitted, the trimmed text. Set one when the text repeats. |
-| `keywords?`   | `string[]`                |         | More words the query matches.                                                                                   |
-| `onSelect?`   | `(value: string) => void` |         | Called on a click or `Enter`. `Enter` does not click the item, so an `asChild` link navigates in `onSelect`.    |
-| `disabled?`   | `boolean`                 | `false` | Whether the item can be activated and selected.                                                                 |
-| `forceMount?` | `boolean`                 | `false` | Whether the item shows for every query. It does not count as a match.                                           |
+| Prop          | Type                      | Default | Description                                                                                                                                             |
+| :------------ | :------------------------ | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `value?`      | `string`                  |         | The value the query matches and `onSelect` gets. When omitted, the trimmed text. Set one when the text repeats.                                         |
+| `keywords?`   | `string[]`                |         | More words the query matches.                                                                                                                           |
+| `onSelect?`   | `(value: string) => void` |         | Called on a click or `Enter`. `Enter` does not click the item, so an `asChild` link navigates in `onSelect`.                                            |
+| `disabled?`   | `boolean`                 | `false` | Whether the item can be activated and selected.                                                                                                         |
+| `forceMount?` | `boolean`                 | `false` | Whether the item shows for every query. It does not count as a match.                                                                                   |
+| `icon?`       | `ReactNode`               |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. The query does not match it. |
 
-| Data Attribute     | Value               | Description                                                        |
-| :----------------- | :------------------ | :----------------------------------------------------------------- |
-| `data-slot`        | `"command-item"`    | The item.                                                          |
-| `data-highlighted` | present when active | The active item. Presence-only. Style it with `data-highlighted:`. |
+| Data Attribute     | Value                  | Description                                                                                                     |
+| :----------------- | :--------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `data-slot`        | `"command-item"`       | The item.                                                                                                       |
+| `data-slot`        | `"command-item-label"` | On the `display: contents` `<span>` wrapping `children`, after the `icon`. With `asChild`, inside your element. |
+| `data-highlighted` | present when active    | The active item. Presence-only. Style it with `data-highlighted:`.                                              |
 
 ### Command.Separator
 

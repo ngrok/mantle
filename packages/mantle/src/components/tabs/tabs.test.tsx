@@ -738,6 +738,28 @@ describe("Tabs", () => {
 			},
 		);
 
+		test.each([{ asChild: false }, { asChild: true }])(
+			"renders the icon before the label span (asChild: $asChild)",
+			({ asChild }) => {
+				render(
+					<Tabs.Root orientation="horizontal" defaultValue="a">
+						<Tabs.List>
+							<Tabs.Trigger value="a" asChild={asChild} icon={<svg data-testid="glyph" />}>
+								{asChild ? <a href="/a">Tab A</a> : "Tab A"}
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>,
+				);
+
+				const trigger = screen.getByRole("tab", { name: "Tab A" });
+				const label = trigger.querySelector('[data-slot="tabs-trigger-label"]');
+				expect(label).toHaveTextContent("Tab A");
+				// Why document order: the icon before the label span is the documented part order.
+				expect(screen.getByTestId("glyph").parentElement).toBe(trigger);
+				expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+			},
+		);
+
 		test("keeps rendering when a translated label swaps to an element", () => {
 			const renderTree = (label: ReactNode) => (
 				<Tabs.Root orientation="horizontal" defaultValue="a">

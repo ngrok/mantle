@@ -3,7 +3,9 @@ import { userEvent } from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Field from "../field/field-parts.js";
 import * as Combobox from "./combobox-parts.js";
 
@@ -315,6 +317,75 @@ describe("Combobox", () => {
 				expect(input).toHaveValue("Docs");
 			},
 		);
+
+		test.each<{ path: string; children?: ComponentProps<typeof Combobox.Item>["children"] }>([
+			{ path: "plain", children: "Apple" },
+			{ path: "asChild", children: <a href="/apple">Apple</a> },
+			{ path: "function child", children: (props) => <div {...props}>Apple</div> },
+		])("renders the icon before the label span ($path)", ({ path, children }) => {
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item
+							value="Apple"
+							asChild={path === "asChild"}
+							icon={<svg data-testid="glyph" />}
+						>
+							{children}
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			const item = screen.getByRole("option", { name: "Apple" });
+			const label = item.querySelector('[data-slot="combobox-item-label"]');
+			expect(label).toHaveTextContent("Apple");
+			// Why document order: the icon before the label span is the documented part order.
+			expect(screen.getByTestId("glyph").parentElement).toBe(item);
+			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+		});
+
+		test("a pick writes the label text and none from the icon", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item value="usr_7f" icon={<svg aria-label="Admin" data-testid="glyph" />}>
+							Grace Hopper
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+			const input = screen.getByRole("combobox", { name: "Owner" });
+
+			await user.type(input, "Gr");
+			expect(screen.getByTestId("glyph")).toBeInTheDocument();
+			await user.click(screen.getByRole("option", { name: /Grace Hopper/ }));
+
+			expect(input).toHaveValue("Grace Hopper");
+		});
+
+		test("keeps rendering when an icon appears before a translated label", () => {
+			const renderTree = (icon?: ReactNode) => (
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item value="apple" icon={icon}>
+							Apple
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>
+			);
+			const { rerender } = render(renderTree());
+			translateTextNodes(screen.getByRole("option"));
+
+			rerender(renderTree(<svg data-testid="glyph" />));
+
+			expect(screen.getByRole("option")).toHaveTextContent("[Apple-es]");
+			expect(screen.getByTestId("glyph")).toBeInTheDocument();
+		});
 
 		test("renders as an option, and a click writes its value into the input", async () => {
 			const user = userEvent.setup();

@@ -60,6 +60,7 @@ import { Separator } from "../separator/separator.js";
 import { contentSurfaceClassName } from "../sheet/presentation.js";
 import { Slot } from "../slot/index.js";
 import { slotContent } from "../slot/slot.js";
+import { Icon } from "../icon/icon.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 import { SidebarWidthRequestContext } from "./width-request-context.js";
 
@@ -2031,6 +2032,18 @@ function truncateText(children: ReactNode, slot: string, className?: string): Re
 }
 
 /**
+ * Puts a row's `icon` before its content. Why a keyed list: the content keeps
+ * its own keys, so a keyed sibling does not remount when the icon comes and goes.
+ */
+function withIcon(icon: ReactNode, content: ReactNode): ReactNode {
+	// Why: a router link's render function takes no sibling.
+	if (icon == null || typeof content === "function") {
+		return content;
+	}
+	return [<Icon key="icon" svg={icon} />, <Fragment key="content">{content}</Fragment>];
+}
+
+/**
  * Runs `render` on the content of an `asChild` row. Why it follows the chain:
  * a slotted element with its own `asChild`, such as a menu trigger, renders
  * its child, so the text is that child's content.
@@ -2094,6 +2107,16 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
 		 * `current`. This prop is for the rows whose parent knows.
 		 */
 		current?: boolean;
+		/**
+		 * The row's leading icon. Pass the icon here, not as a child: the row
+		 * sizes it to 20px, keeps it from shrinking, and shows it alone as the
+		 * chip in the collapsed sidebar. Under `asChild`, it goes inside your
+		 * element, before the text. A size class on the icon element wins, as in
+		 * `icon={<GearIcon className="size-4" />}`.
+		 *
+		 * An icon passed as the first child still works.
+		 */
+		icon?: ReactNode;
 	};
 
 /**
@@ -2108,11 +2131,8 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  * parent would otherwise re-derive:
  *
  * ```tsx
- * <Sidebar.ItemButton asChild>
- *   <NavLink to="/endpoints">
- *     <GraphIcon />
- *     Endpoints
- *   </NavLink>
+ * <Sidebar.ItemButton asChild icon={<GraphIcon />}>
+ *   <NavLink to="/endpoints">Endpoints</NavLink>
  * </Sidebar.ItemButton>
  * ```
  *
@@ -2191,6 +2211,7 @@ const ItemButton = ({
 	className,
 	current,
 	"data-slot": dataSlot,
+	icon,
 	type,
 	...props
 }: SidebarItemButtonProps) => {
@@ -2198,10 +2219,13 @@ const ItemButton = ({
 	const disclosure = useContext(SidebarDisclosureContext);
 	// Why no rail clip in a group: its rows show in the flyout, with room for an ellipsis.
 	const itemLabel = (content: ReactNode) =>
-		truncateText(
-			content,
-			"sidebar-item-button-label",
-			disclosure == null ? railClipClassName : undefined,
+		withIcon(
+			icon,
+			truncateText(
+				content,
+				"sidebar-item-button-label",
+				disclosure == null ? railClipClassName : undefined,
+			),
 		);
 
 	return (
@@ -2473,12 +2497,25 @@ function useSidebarDisclosureContext(part: string): SidebarDisclosureContextValu
 	return context;
 }
 
-type SidebarDisclosureTriggerProps = ComponentProps<"button"> & WithAsChild & WithDataSlot;
+type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
+	WithAsChild &
+	WithDataSlot & {
+		/**
+		 * The group's icon. Pass the icon here, not as a child: the row
+		 * sizes it to 20px, keeps it from shrinking, and shows it alone as the
+		 * chip in the collapsed sidebar. Under `asChild`, it goes inside your
+		 * element, before the text. A size class on the icon element wins, as in
+		 * `icon={<GearIcon className="size-4" />}`.
+		 *
+		 * An icon passed as the first child still works.
+		 */
+		icon?: ReactNode;
+	};
 
 /**
  * The row that opens a `Sidebar.Disclosure`: a `<button>` with
- * `aria-expanded` and `aria-controls`. Put the group's icon first, then its
- * name. The row adds a caret at its end, which turns while the list shows in
+ * `aria-expanded` and `aria-controls`. Pass the group's icon in `icon`, and
+ * its name as children. The row adds a caret at its end, which turns while the list shows in
  * place.
  *
  * In the collapsed sidebar the row is the group's 28px icon chip, and it opens
@@ -2543,6 +2580,7 @@ const DisclosureTrigger = ({
 	children,
 	className,
 	"data-slot": dataSlot,
+	icon,
 	onClick,
 	onPointerEnter,
 	onPointerLeave,
@@ -2573,7 +2611,7 @@ const DisclosureTrigger = ({
 	// name is not a lone child, and a consumer's own swap throws on a
 	// translated page. decisions/2026-08-04-translation-safe-label-wrappers.md
 	const content = asChild ? (
-		slotText(children, triggerText)
+		slotText(children, (inner) => withIcon(icon, triggerText(inner)))
 	) : (
 		<>
 			<span
@@ -2581,7 +2619,7 @@ const DisclosureTrigger = ({
 				// Why a clipping flex box: a long name clips before the caret, so the caret stays.
 				className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap"
 			>
-				{triggerText(children)}
+				{withIcon(icon, triggerText(children))}
 			</span>
 			<CaretRightIcon
 				aria-hidden

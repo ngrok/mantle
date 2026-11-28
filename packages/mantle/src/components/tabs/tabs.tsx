@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { cloneElement, createContext, isValidElement, useContext, useRef } from "react";
+import { createContext, useContext, useRef } from "react";
 import type { Orientation } from "../../behaviors/use-tabs.js";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -10,7 +10,9 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { cx } from "../../utils/cx/cx.js";
 import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
+import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
+import { slotContent } from "../slot/slot.js";
 import * as HeadlessTabs from "./headless-tabs.js";
 
 type Appearance = "classic" | "pill";
@@ -387,34 +389,37 @@ const classicBarClasses = {
 	vertical: "after:top-0 after:-right-px after:h-full after:w-0.75",
 } as const satisfies Record<Orientation, string>;
 
-/** Wraps a trigger's children in the label span that the variants style through. */
-const label = (children: ReactNode) => (
-	<span data-slot="tabs-trigger-label" className="contents">
-		{children}
-	</span>
-);
-
-/**
- * Wraps the children of an `asChild` trigger's child in the label span. Any
- * other children pass through, so `HeadlessTabs.Trigger` throws for them.
- */
-const labelChild = (child: ReactNode) =>
-	isValidElement<{ children?: ReactNode }>(child)
-		? cloneElement(child, undefined, label(child.props.children))
-		: child;
+type TabsTriggerProps = HeadlessTabs.TriggerProps & {
+	/**
+	 * An icon to render before the trigger's text children.
+	 *
+	 * Pass the icon here, not as a child. The trigger renders it before the
+	 * label span, so an icon that comes and goes never inserts before bare text
+	 * that a browser translation engine has moved. A child icon also takes the
+	 * slot-scoped `size-5`, and a size class on the icon loses to it.
+	 *
+	 * The icon gets `size-5`. A size class on the icon element wins, as in
+	 * `icon={<GearIcon className="size-4" />}`.
+	 */
+	icon?: ReactNode;
+};
 
 /**
  * The button that activates its associated content.
  *
+ * **Icons.** Pass the icon through the `icon` prop, not as a child. It renders
+ * before the label span, and a size class on the icon element wins.
+ *
  * **Structure.** `children` render inside a
  * `<span data-slot="tabs-trigger-label">`, on the plain path and the `asChild`
- * path alike. The active indicator, the bar of the classic appearance or the
+ * path alike. The `icon` renders before that span, inside the `asChild` child
+ * too. The active indicator, the bar of the classic appearance or the
  * pill, is the trigger's `::after`. The span is `display: contents`,
  * so the icon, the label, and `Tabs.Badge` stay flex items of the trigger and
- * keep its `gap`. A `[&>svg]` class of your own no longer reaches an icon you
- * pass as a child, because that icon is now a grandchild. Match the part's own
+ * keep its `gap`. An icon you pass as a child is a grandchild, so a `[&>svg]`
+ * class of your own does not reach it. Match the part's own
  * variant instead: `[&>[data-slot=tabs-trigger-label]>svg]:size-4`. A `[&_svg]`
- * or a class on the icon loses to the default, which is more specific.
+ * or a class on a child icon loses to the default, which is more specific.
  *
  * **Pointer press.** A mouse press focuses the trigger without the focus ring;
  * keyboard focus still shows it. The label text is not selectable. An `asChild`
@@ -426,7 +431,7 @@ const labelChild = (child: ReactNode) =>
  * | Data Attribute | Value                    | Description                          |
  * | -------------- | ------------------------ | ------------------------------------ |
  * | `data-slot`    | `"tabs-trigger"`         | On the trigger element.              |
- * | `data-slot`    | `"tabs-trigger-label"`   | On the `<span>` wrapping `children`. |
+ * | `data-slot`    | `"tabs-trigger-label"`   | On the `display: contents` `<span>` wrapping `children`, after the `icon`. |
  * | `aria-selected` | `"true"` \| `"false"`   | Whether the trigger's panel is shown. Style it with `aria-selected:`. |
  * | `data-thumb-over` | present during a drag | The dragged indicator is over this trigger. Presence-only. |
  *
@@ -450,10 +455,19 @@ const Trigger = ({
 	asChild = false,
 	children,
 	className,
+	icon,
 	ref,
 	...props
-}: HeadlessTabs.TriggerProps) => {
+}: TabsTriggerProps) => {
 	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
+	const renderContent = (inner: ReactNode) => (
+		<>
+			{icon && <Icon svg={icon} />}
+			<span data-slot="tabs-trigger-label" className="contents">
+				{inner}
+			</span>
+		</>
+	);
 	return (
 		<HeadlessTabs.Trigger
 			asChild={asChild}
@@ -467,7 +481,7 @@ const Trigger = ({
 			{...props}
 			ref={useComposedRefs(ref, observeOverflow)}
 		>
-			{asChild ? labelChild(children) : label(children)}
+			{asChild ? slotContent(children, renderContent) : renderContent(children)}
 		</HeadlessTabs.Trigger>
 	);
 };

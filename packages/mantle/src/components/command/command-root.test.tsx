@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { StrictMode, type ComponentProps } from "react";
+import { StrictMode, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Command from "./command-parts.js";
 import { useCommandState } from "./command.js";
 
@@ -427,6 +428,70 @@ describe("Command.Root keyboard", () => {
 		expect(onSelect).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenLastCalledWith("/docs");
 		expect(onClick).toHaveBeenCalledTimes(0);
+	});
+});
+
+describe("Command.Item icon", () => {
+	test.each([{ asChild: false }, { asChild: true }])(
+		"renders the icon before the label span (asChild: $asChild)",
+		({ asChild }) => {
+			render(
+				<Command.Root>
+					<Command.List>
+						<Command.Item asChild={asChild} icon={<svg data-testid="glyph" />}>
+							{asChild ? <a href="/docs">Docs</a> : "Docs"}
+						</Command.Item>
+					</Command.List>
+				</Command.Root>,
+			);
+
+			const item = screen.getByRole("option", { name: "Docs" });
+			const label = item.querySelector('[data-slot="command-item-label"]');
+			expect(label).toHaveTextContent("Docs");
+			// Why document order: the icon before the label span is the documented part order.
+			expect(screen.getByTestId("glyph").parentElement).toBe(item);
+			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+		},
+	);
+
+	test("an icon adds nothing the query matches and does not change the item's value", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item icon={<svg data-testid="glyph" />} onSelect={onSelect}>
+						Calendar
+					</Command.Item>
+					<Command.Item>Billing</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+		expect(screen.getByTestId("glyph")).toBeInTheDocument();
+
+		await user.type(input(), "cal{Enter}");
+
+		expect(optionNames()).toEqual(["Calendar"]);
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
+	});
+
+	test("keeps rendering when an icon appears before a translated label", () => {
+		const renderTree = (icon?: ReactNode) => (
+			<Command.Root>
+				<Command.List>
+					<Command.Item icon={icon}>Calendar</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(renderTree());
+		translateTextNodes(screen.getByRole("option"));
+
+		rerender(renderTree(<svg data-testid="glyph" />));
+
+		expect(screen.getByRole("option")).toHaveTextContent("[Calendar-es]");
+		expect(screen.getByTestId("glyph")).toBeInTheDocument();
 	});
 });
 

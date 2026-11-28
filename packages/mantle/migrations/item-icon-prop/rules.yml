@@ -1,0 +1,2172 @@
+# Every rule binds $PART to the local name of a part's namespace import
+# (`Sidebar`, `DropdownMenu`, `Command`, `Combobox`, or `Tabs`) from its
+# `@ngrok/mantle/<subpath>`, so an aliased import matches and another
+# library's part does not. The rules agree on one icon: the first meaningful
+# child of the part, or of the one child of an `asChild` part. The part gets
+# the prop, so a second run finds an `icon` and matches nothing.
+id: item-icon-add-prop
+language: tsx
+message: pass the leading icon through the part's icon prop
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  sidebar-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/sidebar["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Sidebar$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  dropdown-menu-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/dropdown-menu["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^DropdownMenu$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  command-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/command["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Command$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  combobox-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/combobox["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Combobox$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  tabs-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/tabs["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Tabs$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $MANTLE_ICON
+  # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
+  # $PART to the namespace, and the namespace must come from its own import.
+  part-name:
+    kind: member_expression
+    all:
+      - has:
+          field: object
+          pattern: $PART
+      - any:
+          - all:
+              - has:
+                  field: property
+                  regex: ^(ItemButton|DisclosureTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: sidebar-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item|CheckboxItem|RadioItem|SubTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: dropdown-menu-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: command-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Trigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: tabs-import
+  icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^icon$
+  as-child-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^asChild$
+  # `asChild` or `asChild={true}`. A dynamic value stays manual.
+  as-child-true:
+    matches: as-child-attribute
+    any:
+      - kind: jsx_attribute
+        not:
+          has:
+            kind: jsx_expression
+      - kind: jsx_attribute
+        has:
+          kind: jsx_expression
+          has:
+            kind: "true"
+  # A part with no `icon` prop yet. A spread can carry `icon` or
+  # `children`, so a part with one stays manual.
+  part-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          has:
+            field: name
+            matches: part-name
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $PART
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $PART
+      - not:
+          has:
+            field: open_tag
+            has:
+              matches: icon-attribute
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_expression
+  # A child that renders something. Whitespace-only text does not count.
+  meaningful-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  label-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+        has:
+          pattern: $_EXPRESSION
+          not:
+            kind: comment
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  icon-element:
+    kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^([A-Z][\w.]*)?Icon$
+  # A part without `asChild` holds the icon itself.
+  direct-host:
+    matches: part-element
+    not:
+      has:
+        field: open_tag
+        has:
+          matches: as-child-attribute
+  # An `asChild` part passes its props to its one child, which holds the icon.
+  slot-host:
+    kind: jsx_element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - inside:
+          matches: part-element
+          has:
+            field: open_tag
+            has:
+              matches: as-child-true
+  # The icon that moves: the first meaningful child of its host, with a label
+  # after it. A lone icon is an icon-only item, so it stays.
+  moved-icon:
+    matches: icon-element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - precedes:
+          stopBy: end
+          matches: label-child
+      - inside:
+          kind: jsx_element
+          any:
+            - matches: direct-host
+            - matches: slot-host
+  # Mantle's `<Icon svg={…} />` with no other prop. The part sizes the icon
+  # itself, so only the svg moves. It binds $SVG.
+  bare-mantle-icon:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: icon-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $MANTLE_ICON
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $MANTLE_ICON
+      - has:
+          kind: jsx_attribute
+          pattern:
+            context: <Icon svg={$SVG} />
+            selector: jsx_attribute
+      - not:
+          has:
+            any:
+              - kind: jsx_expression
+              - kind: jsx_attribute
+                not:
+                  has:
+                    kind: property_identifier
+                    regex: ^svg$
+rule:
+  kind: member_expression
+  pattern: $NAME
+  inside:
+    kind: jsx_opening_element
+    field: name
+    inside:
+      field: open_tag
+      matches: part-element
+      any:
+        - has:
+            pattern: $ICON_ELEMENT
+            all:
+              - matches: moved-icon
+              - not:
+                  matches: bare-mantle-icon
+        - has:
+            matches: slot-host
+            has:
+              pattern: $ICON_ELEMENT
+              all:
+                - matches: moved-icon
+                - not:
+                    matches: bare-mantle-icon
+fix: $NAME icon={$ICON_ELEMENT}
+---
+id: item-icon-add-svg-prop
+language: tsx
+message: pass the svg of a bare Icon through the part's icon prop
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  sidebar-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/sidebar["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Sidebar$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  dropdown-menu-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/dropdown-menu["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^DropdownMenu$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  command-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/command["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Command$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  combobox-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/combobox["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Combobox$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  tabs-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/tabs["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Tabs$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $MANTLE_ICON
+  # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
+  # $PART to the namespace, and the namespace must come from its own import.
+  part-name:
+    kind: member_expression
+    all:
+      - has:
+          field: object
+          pattern: $PART
+      - any:
+          - all:
+              - has:
+                  field: property
+                  regex: ^(ItemButton|DisclosureTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: sidebar-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item|CheckboxItem|RadioItem|SubTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: dropdown-menu-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: command-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Trigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: tabs-import
+  icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^icon$
+  as-child-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^asChild$
+  # `asChild` or `asChild={true}`. A dynamic value stays manual.
+  as-child-true:
+    matches: as-child-attribute
+    any:
+      - kind: jsx_attribute
+        not:
+          has:
+            kind: jsx_expression
+      - kind: jsx_attribute
+        has:
+          kind: jsx_expression
+          has:
+            kind: "true"
+  # A part with no `icon` prop yet. A spread can carry `icon` or
+  # `children`, so a part with one stays manual.
+  part-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          has:
+            field: name
+            matches: part-name
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $PART
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $PART
+      - not:
+          has:
+            field: open_tag
+            has:
+              matches: icon-attribute
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_expression
+  # A child that renders something. Whitespace-only text does not count.
+  meaningful-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  label-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+        has:
+          pattern: $_EXPRESSION
+          not:
+            kind: comment
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  icon-element:
+    kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^([A-Z][\w.]*)?Icon$
+  # A part without `asChild` holds the icon itself.
+  direct-host:
+    matches: part-element
+    not:
+      has:
+        field: open_tag
+        has:
+          matches: as-child-attribute
+  # An `asChild` part passes its props to its one child, which holds the icon.
+  slot-host:
+    kind: jsx_element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - inside:
+          matches: part-element
+          has:
+            field: open_tag
+            has:
+              matches: as-child-true
+  # The icon that moves: the first meaningful child of its host, with a label
+  # after it. A lone icon is an icon-only item, so it stays.
+  moved-icon:
+    matches: icon-element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - precedes:
+          stopBy: end
+          matches: label-child
+      - inside:
+          kind: jsx_element
+          any:
+            - matches: direct-host
+            - matches: slot-host
+  # Mantle's `<Icon svg={…} />` with no other prop. The part sizes the icon
+  # itself, so only the svg moves. It binds $SVG.
+  bare-mantle-icon:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: icon-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $MANTLE_ICON
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $MANTLE_ICON
+      - has:
+          kind: jsx_attribute
+          pattern:
+            context: <Icon svg={$SVG} />
+            selector: jsx_attribute
+      - not:
+          has:
+            any:
+              - kind: jsx_expression
+              - kind: jsx_attribute
+                not:
+                  has:
+                    kind: property_identifier
+                    regex: ^svg$
+rule:
+  kind: member_expression
+  pattern: $NAME
+  inside:
+    kind: jsx_opening_element
+    field: name
+    inside:
+      field: open_tag
+      matches: part-element
+      any:
+        - has:
+            pattern: $ICON_ELEMENT
+            all:
+              - matches: moved-icon
+              - matches: bare-mantle-icon
+        - has:
+            matches: slot-host
+            has:
+              pattern: $ICON_ELEMENT
+              all:
+                - matches: moved-icon
+                - matches: bare-mantle-icon
+fix: $NAME icon={$SVG}
+---
+id: item-icon-remove-child
+language: tsx
+message: the icon moves to the part's icon prop
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  sidebar-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/sidebar["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Sidebar$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  dropdown-menu-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/dropdown-menu["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^DropdownMenu$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  command-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/command["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Command$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  combobox-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/combobox["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Combobox$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  tabs-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/tabs["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Tabs$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $MANTLE_ICON
+  # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
+  # $PART to the namespace, and the namespace must come from its own import.
+  part-name:
+    kind: member_expression
+    all:
+      - has:
+          field: object
+          pattern: $PART
+      - any:
+          - all:
+              - has:
+                  field: property
+                  regex: ^(ItemButton|DisclosureTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: sidebar-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item|CheckboxItem|RadioItem|SubTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: dropdown-menu-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: command-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Trigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: tabs-import
+  icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^icon$
+  as-child-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^asChild$
+  # `asChild` or `asChild={true}`. A dynamic value stays manual.
+  as-child-true:
+    matches: as-child-attribute
+    any:
+      - kind: jsx_attribute
+        not:
+          has:
+            kind: jsx_expression
+      - kind: jsx_attribute
+        has:
+          kind: jsx_expression
+          has:
+            kind: "true"
+  # A part with no `icon` prop yet. A spread can carry `icon` or
+  # `children`, so a part with one stays manual.
+  part-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          has:
+            field: name
+            matches: part-name
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $PART
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $PART
+      - not:
+          has:
+            field: open_tag
+            has:
+              matches: icon-attribute
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_expression
+  # A child that renders something. Whitespace-only text does not count.
+  meaningful-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  label-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+        has:
+          pattern: $_EXPRESSION
+          not:
+            kind: comment
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  icon-element:
+    kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^([A-Z][\w.]*)?Icon$
+  # A part without `asChild` holds the icon itself.
+  direct-host:
+    matches: part-element
+    not:
+      has:
+        field: open_tag
+        has:
+          matches: as-child-attribute
+  # An `asChild` part passes its props to its one child, which holds the icon.
+  slot-host:
+    kind: jsx_element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - inside:
+          matches: part-element
+          has:
+            field: open_tag
+            has:
+              matches: as-child-true
+  # The icon that moves: the first meaningful child of its host, with a label
+  # after it. A lone icon is an icon-only item, so it stays.
+  moved-icon:
+    matches: icon-element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - precedes:
+          stopBy: end
+          matches: label-child
+      - inside:
+          kind: jsx_element
+          any:
+            - matches: direct-host
+            - matches: slot-host
+  # Mantle's `<Icon svg={…} />` with no other prop. The part sizes the icon
+  # itself, so only the svg moves. It binds $SVG.
+  bare-mantle-icon:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: icon-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $MANTLE_ICON
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $MANTLE_ICON
+      - has:
+          kind: jsx_attribute
+          pattern:
+            context: <Icon svg={$SVG} />
+            selector: jsx_attribute
+      - not:
+          has:
+            any:
+              - kind: jsx_expression
+              - kind: jsx_attribute
+                not:
+                  has:
+                    kind: property_identifier
+                    regex: ^svg$
+rule:
+  matches: moved-icon
+fix: ""
+---
+id: item-icon-trim-label
+language: tsx
+message: the space after the icon no longer separates anything
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  sidebar-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/sidebar["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Sidebar$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  dropdown-menu-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/dropdown-menu["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^DropdownMenu$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  command-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/command["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Command$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  combobox-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/combobox["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Combobox$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  tabs-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/tabs["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Tabs$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $MANTLE_ICON
+  # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
+  # $PART to the namespace, and the namespace must come from its own import.
+  part-name:
+    kind: member_expression
+    all:
+      - has:
+          field: object
+          pattern: $PART
+      - any:
+          - all:
+              - has:
+                  field: property
+                  regex: ^(ItemButton|DisclosureTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: sidebar-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item|CheckboxItem|RadioItem|SubTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: dropdown-menu-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: command-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Trigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: tabs-import
+  icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^icon$
+  as-child-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^asChild$
+  # `asChild` or `asChild={true}`. A dynamic value stays manual.
+  as-child-true:
+    matches: as-child-attribute
+    any:
+      - kind: jsx_attribute
+        not:
+          has:
+            kind: jsx_expression
+      - kind: jsx_attribute
+        has:
+          kind: jsx_expression
+          has:
+            kind: "true"
+  # A part with no `icon` prop yet. A spread can carry `icon` or
+  # `children`, so a part with one stays manual.
+  part-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          has:
+            field: name
+            matches: part-name
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $PART
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $PART
+      - not:
+          has:
+            field: open_tag
+            has:
+              matches: icon-attribute
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_expression
+  # A child that renders something. Whitespace-only text does not count.
+  meaningful-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  label-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+        has:
+          pattern: $_EXPRESSION
+          not:
+            kind: comment
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  icon-element:
+    kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^([A-Z][\w.]*)?Icon$
+  # A part without `asChild` holds the icon itself.
+  direct-host:
+    matches: part-element
+    not:
+      has:
+        field: open_tag
+        has:
+          matches: as-child-attribute
+  # An `asChild` part passes its props to its one child, which holds the icon.
+  slot-host:
+    kind: jsx_element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - inside:
+          matches: part-element
+          has:
+            field: open_tag
+            has:
+              matches: as-child-true
+  # The icon that moves: the first meaningful child of its host, with a label
+  # after it. A lone icon is an icon-only item, so it stays.
+  moved-icon:
+    matches: icon-element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - precedes:
+          stopBy: end
+          matches: label-child
+      - inside:
+          kind: jsx_element
+          any:
+            - matches: direct-host
+            - matches: slot-host
+  # Mantle's `<Icon svg={…} />` with no other prop. The part sizes the icon
+  # itself, so only the svg moves. It binds $SVG.
+  bare-mantle-icon:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: icon-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $MANTLE_ICON
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $MANTLE_ICON
+      - has:
+          kind: jsx_attribute
+          pattern:
+            context: <Icon svg={$SVG} />
+            selector: jsx_attribute
+      - not:
+          has:
+            any:
+              - kind: jsx_expression
+              - kind: jsx_attribute
+                not:
+                  has:
+                    kind: property_identifier
+                    regex: ^svg$
+rule:
+  kind: jsx_text
+  pattern: $TEXT
+  regex: ^[ \t]+\S
+  follows:
+    matches: moved-icon
+transform:
+  LABEL:
+    replace:
+      source: $TEXT
+      replace: ^[ \t]+
+      by: ""
+fix: $LABEL
+---
+id: item-icon-drop-space
+language: tsx
+message: the {" "} after the icon no longer separates anything
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  sidebar-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/sidebar["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Sidebar$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  dropdown-menu-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/dropdown-menu["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^DropdownMenu$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  command-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/command["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Command$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  combobox-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/combobox["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Combobox$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  tabs-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/tabs["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Tabs$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+  icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $MANTLE_ICON
+  # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
+  # $PART to the namespace, and the namespace must come from its own import.
+  part-name:
+    kind: member_expression
+    all:
+      - has:
+          field: object
+          pattern: $PART
+      - any:
+          - all:
+              - has:
+                  field: property
+                  regex: ^(ItemButton|DisclosureTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: sidebar-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item|CheckboxItem|RadioItem|SubTrigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: dropdown-menu-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: command-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Trigger)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: tabs-import
+  icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^icon$
+  as-child-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^asChild$
+  # `asChild` or `asChild={true}`. A dynamic value stays manual.
+  as-child-true:
+    matches: as-child-attribute
+    any:
+      - kind: jsx_attribute
+        not:
+          has:
+            kind: jsx_expression
+      - kind: jsx_attribute
+        has:
+          kind: jsx_expression
+          has:
+            kind: "true"
+  # A part with no `icon` prop yet. A spread can carry `icon` or
+  # `children`, so a part with one stays manual.
+  part-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          has:
+            field: name
+            matches: part-name
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $PART
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $PART
+      - not:
+          has:
+            field: open_tag
+            has:
+              matches: icon-attribute
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_expression
+  # A child that renders something. Whitespace-only text does not count.
+  meaningful-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+  # A child that can be the label. A comment-only `{/* … */}` is not one.
+  label-child:
+    any:
+      - kind: jsx_text
+        regex: \S
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: jsx_expression
+        has:
+          pattern: $_EXPRESSION
+          not:
+            kind: comment
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  icon-element:
+    kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^([A-Z][\w.]*)?Icon$
+  # A part without `asChild` holds the icon itself.
+  direct-host:
+    matches: part-element
+    not:
+      has:
+        field: open_tag
+        has:
+          matches: as-child-attribute
+  # An `asChild` part passes its props to its one child, which holds the icon.
+  slot-host:
+    kind: jsx_element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - inside:
+          matches: part-element
+          has:
+            field: open_tag
+            has:
+              matches: as-child-true
+  # The icon that moves: the first meaningful child of its host, with a label
+  # after it. A lone icon is an icon-only item, so it stays.
+  moved-icon:
+    matches: icon-element
+    all:
+      - not:
+          follows:
+            stopBy: end
+            matches: meaningful-child
+      - precedes:
+          stopBy: end
+          matches: label-child
+      - inside:
+          kind: jsx_element
+          any:
+            - matches: direct-host
+            - matches: slot-host
+  # Mantle's `<Icon svg={…} />` with no other prop. The part sizes the icon
+  # itself, so only the svg moves. It binds $SVG.
+  bare-mantle-icon:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: icon-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $MANTLE_ICON
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $MANTLE_ICON
+      - has:
+          kind: jsx_attribute
+          pattern:
+            context: <Icon svg={$SVG} />
+            selector: jsx_attribute
+      - not:
+          has:
+            any:
+              - kind: jsx_expression
+              - kind: jsx_attribute
+                not:
+                  has:
+                    kind: property_identifier
+                    regex: ^svg$
+rule:
+  kind: jsx_expression
+  has:
+    kind: string
+    regex: ^["'] +["']$
+  follows:
+    matches: moved-icon
+fix: ""

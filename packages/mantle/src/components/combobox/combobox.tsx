@@ -18,9 +18,11 @@ import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
+import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
 import { OptionSlot } from "../slot/option-slot.js";
+import { slotContent } from "../slot/slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
 const ComboboxContext = createContext<ComboboxContextValue | null>(null);
@@ -459,6 +461,19 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 */
 		disabled?: boolean;
 		/**
+		 * An icon to render before the item's text children. A pick writes no
+		 * text from it into the input.
+		 *
+		 * Pass the icon here, not as a child. The item renders it before the
+		 * label span, so an icon that comes and goes never inserts before bare
+		 * text that a browser translation engine has moved. A child icon also
+		 * takes the slot-scoped `size-5`, and a size class on the icon loses to it.
+		 *
+		 * The icon gets `size-5`. A size class on the icon element wins, as in
+		 * `icon={<GearIcon className="size-4" />}`.
+		 */
+		icon?: ReactNode;
+		/**
 		 * The value that picking the item sets on `Combobox.Root`, such as an ID. An
 		 * item with no value is static text that the keyboard skips.
 		 */
@@ -468,6 +483,20 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 /**
  * Renders a combobox item inside a Combobox.Content component.
  *
+ * **Icons.** Pass the icon through the `icon` prop, not as a child. It renders
+ * before the label span, and a size class on the icon element wins.
+ *
+ * **Structure.** `children`, else `value`, render inside a
+ * `<span data-slot="combobox-item-label">`. The `icon` renders before that
+ * span. On the `asChild` and function-child paths, both go inside the element
+ * you render. The span exists so a newly-appearing icon inserts before an
+ * element sibling: a browser translation engine reparents text nodes, and an
+ * insert aimed at one throws. The span is `display: contents`, so the icon and
+ * the label stay flex items of the item and keep its `gap`. An icon you pass
+ * as a child is a grandchild, so a `[&>svg]` class of your own does not reach
+ * it. Match the part's own variant instead:
+ * `[&>[data-slot=combobox-item-label]>svg]:size-4`.
+ *
  * **Function child.** `(props, { highlighted }) => element` renders the item as
  * the element it returns. Spread `props` on it.
  *
@@ -475,6 +504,8 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
+ * | `data-slot` | `"combobox-item"` | On the item element. |
+ * | `data-slot` | `"combobox-item-label"` | On the `display: contents` `<span>` wrapping `children`, else `value`, after the `icon`. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
@@ -500,6 +531,7 @@ const Item = ({
 	children,
 	className,
 	disabled,
+	icon,
 	onClick,
 	onPointerMove,
 	ref,
@@ -528,19 +560,37 @@ const Item = ({
 		ref,
 		"data-slot": joinDataSlot(dataSlot, "combobox-item"),
 		className: cx(
-			"cursor-pointer rounded-md px-2 py-1.5 text-strong text-sm flex min-w-0 gap-2 items-center [&>svg]:size-5 [&_svg]:shrink-0",
+			"cursor-pointer rounded-md px-2 py-1.5 text-strong text-sm flex min-w-0 gap-2 items-center [&_svg]:shrink-0",
+			// Why slot-scoped: the label span makes a child svg a grandchild. A bare
+			// `[&>svg]` would also beat a size class on the `icon` element.
+			"[&>[data-slot=combobox-item-label]>svg]:size-5",
 			"data-highlighted:bg-active-menu-item",
 			"aria-disabled:cursor-default aria-disabled:opacity-50",
 			className,
 		),
 	};
+	const renderContent = (inner: ReactNode) => (
+		<>
+			{icon && <Icon svg={icon} />}
+			<span data-slot="combobox-item-label" className="contents">
+				{inner}
+			</span>
+		</>
+	);
 	const Component = asChild ? Slot : "div";
 	return (
 		<ItemValueContext value={value}>
 			{typeof children === "function" ? (
-				<OptionSlot {...elementProps} listbox={listbox} render={children} />
+				<OptionSlot
+					{...elementProps}
+					listbox={listbox}
+					render={children}
+					renderContent={renderContent}
+				/>
 			) : (
-				<Component {...elementProps}>{children ?? value}</Component>
+				<Component {...elementProps}>
+					{asChild ? slotContent(children, renderContent) : renderContent(children ?? value)}
+				</Component>
 			)}
 		</ItemValueContext>
 	);

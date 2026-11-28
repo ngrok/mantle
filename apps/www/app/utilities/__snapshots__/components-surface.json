@@ -1705,6 +1705,18 @@
       },
       {
         "part": "Combobox.Item",
+        "name": "data-slot",
+        "value": "`\"combobox-item\"`",
+        "description": "On the item element."
+      },
+      {
+        "part": "Combobox.Item",
+        "name": "data-slot",
+        "value": "`\"combobox-item-label\"`",
+        "description": "On the `display: contents` `<span>` wrapping `children`, else `value`, after the `icon`. With `asChild` or a function child, inside your element."
+      },
+      {
+        "part": "Combobox.Item",
         "name": "data-value",
         "value": "the `value` prop",
         "description": "The option's value."
@@ -1855,6 +1867,12 @@
         "name": "data-slot",
         "value": "`\"command-item\"`",
         "description": "The item."
+      },
+      {
+        "part": "Command.Item",
+        "name": "data-slot",
+        "value": "`\"command-item-label\"`",
+        "description": "On the `display: contents` `<span>` wrapping `children`, after the `icon`. With `asChild`, inside your element."
       },
       {
         "part": "Command.Item",
@@ -2443,6 +2461,18 @@
         "name": "data-overflow-bottom",
         "value": "present while more is below",
         "description": "Presence-only. On the `dropdown-menu-viewport` scroller, without `asChild`. The last item sits past the bottom edge, so `scroll-cue-y` shows a fade there."
+      },
+      {
+        "part": "DropdownMenu.Item",
+        "name": "data-slot",
+        "value": "`\"dropdown-menu-item\"`",
+        "description": "On the item element."
+      },
+      {
+        "part": "DropdownMenu.Item",
+        "name": "data-slot",
+        "value": "`\"dropdown-menu-item-label\"`",
+        "description": "On the `display: contents` `<span>` wrapping `children`."
       },
       {
         "part": "DropdownMenu.Item",
@@ -6185,7 +6215,7 @@
         "part": "Tabs.Trigger",
         "name": "data-slot",
         "value": "`\"tabs-trigger-label\"`",
-        "description": "On the `<span>` wrapping `children`."
+        "description": "On the `display: contents` `<span>` wrapping `children`, after the `icon`."
       },
       {
         "part": "Tabs.Trigger",

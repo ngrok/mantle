@@ -426,7 +426,7 @@ describe("ThemeDropdownMenuItem theme swap in Chromium", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Account" }));
 		const item = await screen.findByRole("menuitem", { name: "Theme: Switch to dark theme" });
-		const icon = item.lastElementChild;
+		const icon = item.querySelector('[data-slot~="theme-switcher-icon"]');
 		if (icon == null) {
 			throw new Error("the item renders no icon");
 		}
@@ -466,7 +466,7 @@ describe("useThemeToggle theme swap in Chromium", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Account" }));
 		const item = await screen.findByRole("menuitem", { name: "Theme" });
-		const icon = item.firstElementChild;
+		const icon = item.querySelector('[data-slot~="theme-switcher-icon"]');
 		if (icon == null) {
 			throw new Error("the item renders no icon");
 		}

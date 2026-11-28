@@ -157,6 +157,54 @@ test("a long name ends in an ellipsis, beside an icon and before the caret", () 
 	expect(caret?.getBoundingClientRect().width).toBeGreaterThan(0);
 });
 
+test("the icon prop leads the row, at 20px, also under asChild and on a group", () => {
+	render(
+		<TooltipProvider>
+			<Sidebar.Root defaultOpen mobileBreakpoint="sm">
+				<div style={{ display: "flex", height: 400 }}>
+					<Sidebar.Nav aria-label="Main">
+						<Sidebar.List>
+							<Sidebar.Item>
+								<Sidebar.ItemButton icon={<svg data-testid="setup" viewBox="0 0 20 20" />}>
+									Setup
+								</Sidebar.ItemButton>
+							</Sidebar.Item>
+							<Sidebar.Item>
+								<Sidebar.ItemButton asChild icon={<svg data-testid="docs" viewBox="0 0 20 20" />}>
+									<a href="/docs">Docs</a>
+								</Sidebar.ItemButton>
+							</Sidebar.Item>
+							<Sidebar.Disclosure>
+								<Sidebar.DisclosureTrigger icon={<svg data-testid="mcp" viewBox="0 0 20 20" />}>
+									MCP Gateway
+								</Sidebar.DisclosureTrigger>
+								<Sidebar.DisclosureList />
+							</Sidebar.Disclosure>
+						</Sidebar.List>
+					</Sidebar.Nav>
+				</div>
+			</Sidebar.Root>
+		</TooltipProvider>,
+	);
+	const cases = [
+		["setup", screen.getByRole("button", { name: "Setup" })],
+		["docs", screen.getByRole("link", { name: "Docs" })],
+		["mcp", screen.getByRole("button", { name: "MCP Gateway" })],
+	] as const;
+	for (const [id, row] of cases) {
+		const icon = screen.getByTestId(id);
+		expect(row.contains(icon)).toBe(true);
+		expect(icon.getAttribute("aria-hidden")).toBe("true");
+		expect(icon.getBoundingClientRect().width).toBe(20);
+		// Why: the icon comes right before the name, and the name keeps its ellipsis span.
+		const text = row.querySelector(
+			"[data-slot=sidebar-item-button-label], [data-slot=sidebar-disclosure-trigger-text]",
+		);
+		expect(text?.textContent).not.toBe("");
+		expect(icon.nextElementSibling).toBe(text);
+	}
+});
+
 /** Presses the sidebar shortcut with this platform's modifier. */
 async function pressChord() {
 	const modifier = isApplePlatform() ? "Meta" : "Control";

@@ -545,6 +545,87 @@ describe.each([{ asChild: false }, { asChild: true }])(
 	},
 );
 
+/** The four parts that take an `icon`. */
+const iconParts = [
+	{ part: "Item", slot: "dropdown-menu-item" },
+	{ part: "SubTrigger", slot: "dropdown-menu-sub-trigger" },
+	{ part: "CheckboxItem", slot: "dropdown-menu-checkbox-item" },
+	{ part: "RadioItem", slot: "dropdown-menu-radio-item" },
+] as const;
+
+/**
+ * An open, non-modal menu holding one `part` with the label "Endpoints".
+ * With `asChild`, the label rides inside a consumer `<a>` the part slots onto.
+ */
+function IconItem({
+	part,
+	icon,
+	asChild,
+}: {
+	part: (typeof iconParts)[number]["part"];
+	icon?: ReactNode;
+	asChild: boolean;
+}) {
+	const props = {
+		asChild,
+		icon,
+		children: asChild ? <a href="#endpoints">Endpoints</a> : "Endpoints",
+	};
+	return (
+		<DropdownMenu.Root open modal={false}>
+			<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+			<DropdownMenu.Content>
+				{part === "Item" && <DropdownMenu.Item {...props} />}
+				{part === "SubTrigger" && (
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger {...props} />
+						<DropdownMenu.SubContent>
+							<DropdownMenu.Item>Copy link</DropdownMenu.Item>
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+				)}
+				{part === "CheckboxItem" && <DropdownMenu.CheckboxItem checked {...props} />}
+				{part === "RadioItem" && (
+					<DropdownMenu.RadioGroup value="endpoints">
+						<DropdownMenu.RadioItem value="endpoints" {...props} />
+					</DropdownMenu.RadioGroup>
+				)}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	);
+}
+
+describe.each([{ asChild: false }, { asChild: true }])(
+	"DropdownMenu icon (asChild: $asChild)",
+	({ asChild }) => {
+		test.each(iconParts)("$part renders `icon` right before its label span", ({ part, slot }) => {
+			render(<IconItem part={part} asChild={asChild} icon={<svg data-testid="icon" />} />);
+
+			const item = getItem(slot);
+			const label = item.querySelector(`[data-slot="${slot}-label"]`);
+			const icon = screen.getByTestId("icon");
+			expect(item.tagName).toBe(asChild ? "A" : "DIV");
+			expect(label).toHaveTextContent("Endpoints");
+			expect(icon.parentElement).toBe(item);
+			expect(icon.nextElementSibling).toBe(label);
+		});
+
+		test("Item keeps rendering when `icon` mounts beside a translated label", () => {
+			const { rerender } = render(<IconItem part="Item" asChild={asChild} />);
+			const item = getItem("dropdown-menu-item");
+			translateTextNodes(item);
+			expect(item).toHaveTextContent("[Endpoints-es]");
+
+			// Without the label span, React inserts the icon before a text node the
+			// engine reparented, and `insertBefore` throws.
+			rerender(<IconItem part="Item" asChild={asChild} icon={<svg data-testid="icon" />} />);
+
+			expect(screen.getByTestId("icon").parentElement).toBe(item);
+			expect(item).toHaveTextContent("[Endpoints-es]");
+		});
+	},
+);
+
 describe("asChild on the parts that wrap their children", () => {
 	test.each([
 		{ slot: "dropdown-menu-sub-trigger", role: "menuitem", href: "#share", text: "Share" },

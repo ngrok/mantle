@@ -1955,10 +1955,11 @@ the shell demo at the top of this page and in the live example under
 
 All props from `button` plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                                        |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Render the single child (e.g. a router link) instead of a `<button>`.                                                                                              |
-| `current?` | `boolean` |         | Marks the current page: sets `aria-current="page"`, which drives the current-row styling. Not needed for a child that marks itself, like react-router's `NavLink`. |
+| Prop       | Type        | Default | Description                                                                                                                                                                                                                  |
+| ---------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `asChild?` | `boolean`   | `false` | Render the single child (e.g. a router link) instead of a `<button>`.                                                                                                                                                        |
+| `current?` | `boolean`   |         | Marks the current page: sets `aria-current="page"`, which drives the current-row styling. Not needed for a child that marks itself, like react-router's `NavLink`.                                                           |
+| `icon?`    | `ReactNode` |         | The leading icon. Pass it here, not as a child: the row sizes it to 20px, keeps it from shrinking, and shows it alone in the collapsed sidebar. Under `asChild`, it goes inside your element. A size class on the icon wins. |
 
 **Data attributes**
 
@@ -1991,15 +1992,16 @@ All props from `li` plus:
 
 ### Sidebar.DisclosureTrigger
 
-The row that opens a group: a `<button>` with `aria-expanded` and `aria-controls`. Put the group's icon first,
-then its name; the row adds a caret at its end. In the collapsed sidebar it is the group's icon chip, and it
+The row that opens a group: a `<button>` with `aria-expanded` and `aria-controls`. Pass the group's icon in `icon`,
+and its name as children; the row adds a caret at its end. In the collapsed sidebar it is the group's icon chip, and it
 opens the flyout. With `asChild`, it clones your element and adds no label wrapper and no caret.
 
 All props from `button` plus:
 
-| Prop       | Type      | Default | Description                                      |
-| ---------- | --------- | ------- | ------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Render the single child instead of a `<button>`. |
+| Prop       | Type        | Default | Description                                                                                                                                                                                                                  |
+| ---------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `asChild?` | `boolean`   | `false` | Render the single child instead of a `<button>`.                                                                                                                                                                             |
+| `icon?`    | `ReactNode` |         | The group's icon. Pass it here, not as a child: the row sizes it to 20px, keeps it from shrinking, and shows it alone in the collapsed sidebar. Under `asChild`, it goes inside your element. A size class on the icon wins. |
 
 **Data attributes**
 

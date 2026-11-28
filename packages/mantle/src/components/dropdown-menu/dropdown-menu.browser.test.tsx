@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useEffect, useState } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent as browserUser } from "vitest/browser";
 import * as Popover from "../popover/popover-parts.js";
@@ -67,6 +67,70 @@ describe("DropdownMenu label slots (browser)", () => {
 		expect(getComputedStyle(label).display).toBe("contents");
 		expect(label.getClientRects()).toHaveLength(0);
 	});
+});
+
+describe("DropdownMenu icon size (browser)", () => {
+	test.each(["Item", "SubTrigger", "CheckboxItem", "RadioItem"] as const)(
+		"%s sizes `icon` at size-5, lets a size class on it win, and keeps a child icon at size-5",
+		async (part) => {
+			// Why compiled CSS: the browser project loads no Tailwind stylesheet. `Icon` sets
+			// the default size, and this file carries the caller's `size-4`.
+			const css = await commands.tailwindCss([
+				"./dropdown-menu.tsx",
+				"../icon/icon.tsx",
+				"./dropdown-menu.browser.test.tsx",
+			]);
+			const renderPart = (icon: ReactNode, label: ReactNode) => {
+				switch (part) {
+					case "Item":
+						return <DropdownMenu.Item icon={icon}>{label}</DropdownMenu.Item>;
+					case "SubTrigger":
+						return (
+							<DropdownMenu.Sub>
+								<DropdownMenu.SubTrigger icon={icon}>{label}</DropdownMenu.SubTrigger>
+								<DropdownMenu.SubContent>
+									<DropdownMenu.Item>Copy link</DropdownMenu.Item>
+								</DropdownMenu.SubContent>
+							</DropdownMenu.Sub>
+						);
+					case "CheckboxItem":
+						return <DropdownMenu.CheckboxItem icon={icon}>{label}</DropdownMenu.CheckboxItem>;
+					case "RadioItem":
+						return (
+							<DropdownMenu.RadioGroup>
+								<DropdownMenu.RadioItem value="item" icon={icon}>
+									{label}
+								</DropdownMenu.RadioItem>
+							</DropdownMenu.RadioGroup>
+						);
+				}
+			};
+			render(
+				<>
+					<style>{css}</style>
+					<DropdownMenu.Root open modal={false}>
+						<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+						<DropdownMenu.Content>
+							{renderPart(<svg data-testid="icon" />, "One")}
+							{renderPart(<svg data-testid="small-icon" className="size-4" />, "Two")}
+							{renderPart(
+								undefined,
+								<>
+									<svg data-testid="child-icon" />
+									Three
+								</>,
+							)}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</>,
+			);
+
+			const width = (testId: string) => screen.getByTestId(testId).getBoundingClientRect().width;
+			expect(width("icon")).toBe(20);
+			expect(width("small-icon")).toBe(16);
+			expect(width("child-icon")).toBe(20);
+		},
+	);
 });
 
 /** A menu with a submenu, a disabled item, and items that typeahead can tell apart. */
@@ -1402,7 +1466,7 @@ describe("DropdownMenu parity with its former Radix menu (browser)", () => {
 		const { rerender } = render(tree({ second: false, replacement: false }));
 		await screen.findByText("Alpha");
 		rerender(tree({ second: true, replacement: false }));
-		const beta = await screen.findByText("Beta");
+		const beta = await screen.findByRole("menuitem", { name: "Beta" });
 		await waitFor(() => expect(beta.closest("[inert]")).toBeNull());
 
 		rerender(tree({ second: true, replacement: true }));
