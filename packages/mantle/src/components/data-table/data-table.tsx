@@ -1442,9 +1442,10 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		// Why min-content: content that cannot fit in the cap, on either side,
 		// stays static so that the table scroll reaches each part of it.
 		style.width = "min-content";
-		// Why `offsetWidth`: unlike a client rect, it ignores ancestor transforms,
-		// as `clientWidth` does.
-		const minWidth = content.offsetWidth;
+		// Why `scrollWidth`: it counts children that overflow the content, such as
+		// wide actions in a capped `Empty.Root`. Unlike a client rect, it ignores
+		// ancestor transforms, as `clientWidth` does.
+		const minWidth = content.scrollWidth;
 		style.width = "";
 		if (minWidth > cap) {
 			return;
@@ -1453,6 +1454,12 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		style.position = "sticky";
 		style.insetInlineStart = `${start}px`;
 		style.maxWidth = `${cap}px`;
+		// Why read again: wrapped content can grow tall enough to bring back an
+		// ancestor's scrollbar, which narrows the scroller.
+		const narrowedBy = cap + start + end - scroller.clientWidth;
+		if (narrowedBy > 0) {
+			style.maxWidth = `${cap - narrowedBy}px`;
+		}
 	};
 
 	// Why the first update runs here: the layout effect lands it before paint.
@@ -1462,21 +1469,53 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 		return;
 	}
 
-	// Why each element: a new width, new columns, new padding, or new children
-	// can each change the result. Why a frame: the update resizes what this
-	// observes, and inside the callback that raises the ResizeObserver loop error.
-	const observer = new ResizeObserver(() => {
+	// Why a frame: the update resizes what the observers watch, and inside a
+	// ResizeObserver callback that raises the ResizeObserver loop error.
+	const schedule = () => {
 		if (frameId === 0) {
 			frameId = requestAnimationFrame(update);
 		}
+	};
+
+	// Why each element: a new width, new columns, or new padding can each change
+	// the result. Why only a new inline size: a height change alone, such as the
+	// wrap that the cap causes, does not change the result.
+	const inlineSizes = new Map<Element, number>();
+	const resizeObserver = new ResizeObserver((entries) => {
+		let changed = false;
+		for (const { target, borderBoxSize } of entries) {
+			const inlineSize = borderBoxSize[0]?.inlineSize ?? 0;
+			const previous = inlineSizes.get(target);
+			inlineSizes.set(target, inlineSize);
+			changed ||= previous !== inlineSize;
+		}
+		if (changed) {
+			schedule();
+		}
 	});
 	for (const element of [scroller, table, cell, content]) {
-		observer.observe(element);
+		resizeObserver.observe(element);
 	}
+
+	// Why a MutationObserver: capped content that grows wider in place, at the
+	// same height, resizes nothing that the ResizeObserver watches. Why skip the
+	// content's own attributes: the update writes its style.
+	const mutationObserver = new MutationObserver((records) => {
+		if (records.some((record) => record.type !== "attributes" || record.target !== content)) {
+			schedule();
+		}
+	});
+	mutationObserver.observe(content, {
+		attributeFilter: ["class", "style"],
+		characterData: true,
+		childList: true,
+		subtree: true,
+	});
 
 	return () => {
 		cancelAnimationFrame(frameId);
-		observer.disconnect();
+		resizeObserver.disconnect();
+		mutationObserver.disconnect();
 	};
 }
 

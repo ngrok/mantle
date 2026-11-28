@@ -932,10 +932,12 @@ describe("Conversation", () => {
 		await browserUser.click(screen.getByRole("button", { name: "Scroll to the latest message" }));
 		await waitFor(() => expect(viewport().scrollTop).toBeGreaterThan(60));
 		expect(distanceFromEnd(viewport())).toBeGreaterThan(100);
-		viewport().scrollTo({ top: viewport().scrollTop - 20, behavior: "instant" });
+		const topBefore = viewport().scrollTop;
+		viewport().scrollTo({ top: topBefore - 20, behavior: "instant" });
 		// Why read it back: Firefox stores a fractional scroll position at a lower
 		// precision than the number that set it.
 		const interruptedTop = viewport().scrollTop;
+		expect(interruptedTop).toBeLessThan(topBefore - 10);
 		rerender(
 			<Transcript
 				turns={[question, { id: "a1", from: "assistant", text: longAnswer + "\nMore" }]}

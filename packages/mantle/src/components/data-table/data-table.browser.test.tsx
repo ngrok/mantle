@@ -590,6 +590,55 @@ describe("DataTable.EmptyRow (browser): a table wider than its container", () =>
 		).toBeLessThanOrEqual(scroller.getBoundingClientRect().right);
 	});
 
+	test("unsticks content that grows wider in place at the same height", async () => {
+		const line = (text: string) => (
+			<div style={{ whiteSpace: "nowrap" }}>
+				{text}
+				<button type="button">Retry</button>
+			</div>
+		);
+		const { rerender } = render(<WideEmptyHarness>{line("No results.")}</WideEmptyHarness>);
+		await settle();
+		rerender(<WideEmptyHarness>{line("No results. ".repeat(40))}</WideEmptyHarness>);
+		const scroller = getScroller();
+
+		await expect
+			.poll(() => {
+				scroller.scrollLeft = scroller.scrollWidth - scroller.clientWidth;
+				return (
+					screen.getByRole("button", { name: "Retry" }).getBoundingClientRect().right -
+					scroller.getBoundingClientRect().right
+				);
+			})
+			.toBeLessThanOrEqual(0);
+	});
+
+	test("keeps empty actions wider than the view reachable", async () => {
+		render(
+			<WideEmptyHarness width={560}>
+				<Empty.Root>
+					<Empty.Title>No results</Empty.Title>
+					<Empty.Actions>
+						<button type="button" style={{ width: 64, flexShrink: 0 }}>
+							Back
+						</button>
+						<span style={{ width: 624, flexShrink: 0 }} />
+						<button type="button" style={{ width: 64, flexShrink: 0 }}>
+							Retry
+						</button>
+					</Empty.Actions>
+				</Empty.Root>
+			</WideEmptyHarness>,
+		);
+		await settle();
+		const scroller = getScroller();
+
+		scroller.scrollLeft = 0;
+		expect(
+			screen.getByRole("button", { name: "Back" }).getBoundingClientRect().left,
+		).toBeGreaterThanOrEqual(scroller.getBoundingClientRect().left);
+	});
+
 	test("sticks at the cell's own padding, not a fixed inset", () => {
 		render(<WideEmptyHarness className="no-cell-padding">No results.</WideEmptyHarness>);
 		const scroller = getScroller();
