@@ -1001,7 +1001,14 @@ describe("CodeBlock (browser)", () => {
 		const firstChunkPre = (element: ReactElement) => {
 			const html = renderToString(element);
 			const container = document.createElement("div");
-			container.innerHTML = html.slice(0, html.indexOf("<button"));
+			const button = html.lastIndexOf(
+				"<button",
+				html.indexOf('data-slot="code-block-expander-button"'),
+			);
+			if (button === -1 || button < html.indexOf("</pre>")) {
+				throw new Error("expected the expander button after the code");
+			}
+			container.innerHTML = html.slice(0, button);
 			document.body.append(container);
 			onTestFinished(() => {
 				container.remove();

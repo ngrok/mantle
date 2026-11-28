@@ -5,7 +5,6 @@ import { FileTextIcon } from "@phosphor-icons/react/FileText";
 import { TerminalIcon } from "@phosphor-icons/react/Terminal";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
 import {
-	Children,
 	createContext,
 	Fragment,
 	isValidElement,
@@ -137,8 +136,14 @@ const EXPANDER_BUTTON_MARK = "~mantleCodeBlockExpanderButton";
  * conditionally, such as an inactive `TabContent`, and code that collapses
  * with no button cannot expand. The `mantle.css` rule finds those buttons.
  */
-function holdsExpanderButton(node: ReactNode, depth: number): boolean {
-	return Children.toArray(node).some((child) => {
+function holdsExpanderButton(node: unknown, depth: number): boolean {
+	// Why not `Children.toArray`: it unwraps a promise child, which suspends the
+	// render, and it drains a one-shot iterator child.
+	const children: readonly unknown[] = Array.isArray(node) ? node : [node];
+	return children.some((child) => {
+		if (Array.isArray(child)) {
+			return holdsExpanderButton(child, depth);
+		}
 		if (!isValidElement<{ children?: ReactNode }>(child)) {
 			return false;
 		}
@@ -1130,6 +1135,59 @@ type CodeBlockExpanderButtonProps = Omit<
 > &
 	WithDataSlot;
 
+/** The component of `ExpanderButton`, declared on its own so the React Compiler checks it. */
+const ExpanderButtonPart = ({
+	"data-slot": dataSlot,
+	className,
+	onClick,
+	ref,
+	...props
+}: CodeBlockExpanderButtonProps) => {
+	const { codeId, isCodeExpanded, setIsCodeExpanded } = useCodeBlockContext();
+
+	// Why: `data-expanded` on the `<pre>` is present only with a composed button.
+	useEffect(
+		() => () => {
+			setIsCodeExpanded(false);
+		},
+		[setIsCodeExpanded],
+	);
+
+	return (
+		<button
+			{...props}
+			data-slot={joinDataSlot(dataSlot, "code-block-expander-button")}
+			aria-controls={codeId}
+			aria-expanded={isCodeExpanded}
+			className={cx(
+				"flex w-full items-center justify-center gap-0.5 border-t border-gray-300 bg-base px-4 py-2 font-sans text-gray-700 hover:bg-base-hover",
+				// Why inset: the button meets three edges of the root's `overflow-hidden`, which
+				// clips a ring or a forced-colors outline drawn outside the button.
+				"focus-visible:focus-ring focus-visible:ring-inset focus-visible:-outline-offset-2",
+				// Why: with scripting off, the click cannot expand the code, and `mantle.css` shows it in full.
+				"noscript:hidden",
+				className,
+			)}
+			ref={ref}
+			type="button"
+			onClick={(event) => {
+				setIsCodeExpanded((prev) => !prev);
+				onClick?.(event);
+			}}
+		>
+			{isCodeExpanded ? "Show less" : "Show more"}{" "}
+			<MantleIcon
+				svg={<CaretDownIcon weight="bold" />}
+				className={cx(
+					"size-4",
+					isCodeExpanded && "rotate-180",
+					"transition-transform duration-200 ease-out-strong motion-reduce:transition-none",
+				)}
+			/>
+		</button>
+	);
+};
+
 /**
  * The (optional) expander button of the `CodeBlock`. Toggles the expanded
  * state of the code block. As a child of `CodeBlock.Root`, it makes the code
@@ -1159,53 +1217,11 @@ type CodeBlockExpanderButtonProps = Omit<
  */
 // Why `defineProperty`: the mark stays out of the exported type, and `Object.assign` does not copy it.
 const ExpanderButton = /* @__PURE__ */ Object.defineProperty(
-	({ "data-slot": dataSlot, className, onClick, ref, ...props }: CodeBlockExpanderButtonProps) => {
-		const { codeId, isCodeExpanded, setIsCodeExpanded } = useCodeBlockContext();
-
-		// Why: `data-expanded` on the `<pre>` is present only with a composed button.
-		useEffect(
-			() => () => {
-				setIsCodeExpanded(false);
-			},
-			[setIsCodeExpanded],
-		);
-
-		return (
-			<button
-				{...props}
-				data-slot={joinDataSlot(dataSlot, "code-block-expander-button")}
-				aria-controls={codeId}
-				aria-expanded={isCodeExpanded}
-				className={cx(
-					"flex w-full items-center justify-center gap-0.5 border-t border-gray-300 bg-base px-4 py-2 font-sans text-gray-700 hover:bg-base-hover",
-					// Why inset: the button meets three edges of the root's `overflow-hidden`, which
-					// clips a ring or a forced-colors outline drawn outside the button.
-					"focus-visible:focus-ring focus-visible:ring-inset focus-visible:-outline-offset-2",
-					// Why: with scripting off, the click cannot expand the code, and `mantle.css` shows it in full.
-					"noscript:hidden",
-					className,
-				)}
-				ref={ref}
-				type="button"
-				onClick={(event) => {
-					setIsCodeExpanded((prev) => !prev);
-					onClick?.(event);
-				}}
-			>
-				{isCodeExpanded ? "Show less" : "Show more"}{" "}
-				<MantleIcon
-					svg={<CaretDownIcon weight="bold" />}
-					className={cx(
-						"size-4",
-						isCodeExpanded && "rotate-180",
-						"transition-transform duration-200 ease-out-strong motion-reduce:transition-none",
-					)}
-				/>
-			</button>
-		);
-	},
+	ExpanderButtonPart,
 	EXPANDER_BUTTON_MARK,
-	{ value: true },
+	{
+		value: true,
+	},
 );
 
 type CodeBlockIconProps = Omit<SvgAttributes, "children"> &
