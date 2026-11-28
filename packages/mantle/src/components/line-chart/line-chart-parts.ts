@@ -12,6 +12,7 @@ export {
 	YAxis,
 	AxisTitle,
 	ReferenceLine,
+	ValueLabels,
 	Tooltip,
 	Legend,
 	CopyButton,

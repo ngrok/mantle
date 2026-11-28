@@ -3017,7 +3017,7 @@
     "summary": "A line chart for trends over a continuous x axis, time above all.",
     "jsdoc": "A line chart for trends over a continuous x, time above all.",
     "examples": [
-      "Composition:\n```\nLineChart.Root\n├── LineChart.Grid\n├── LineChart.XAxis\n│   └── LineChart.AxisTitle\n├── LineChart.YAxis\n│   └── LineChart.AxisTitle\n├── LineChart.Line (one per series)\n├── LineChart.ReferenceLine\n├── LineChart.Tooltip\n├── LineChart.Legend\n└── LineChart.CopyButton\n```\n\nA List groups Roots:\n```\nLineChart.List\n└── LineChart.Root (one per chart)\n```",
+      "Composition:\n```\nLineChart.Root\n├── LineChart.Grid\n├── LineChart.XAxis\n│   └── LineChart.AxisTitle\n├── LineChart.YAxis\n│   └── LineChart.AxisTitle\n├── LineChart.Line (one per series)\n├── LineChart.ReferenceLine\n├── LineChart.ValueLabels (one per labeled line)\n├── LineChart.Tooltip\n├── LineChart.Legend\n└── LineChart.CopyButton\n```\n\nA List groups Roots:\n```\nLineChart.List\n└── LineChart.Root (one per chart)\n```",
       "```tsx\nconst data = [\n  { time: new Date(\"2026-07-18T10:00:00Z\"), p50: 120, p99: 480 },\n  { time: new Date(\"2026-07-18T10:01:00Z\"), p50: 132, p99: 510 },\n  { time: new Date(\"2026-07-18T10:02:00Z\"), p50: 101, p99: 460 },\n];\n\n<LineChart.Root data={data} xKey=\"time\" aria-label=\"Request latency\">\n  <LineChart.Grid />\n  <LineChart.XAxis />\n  <LineChart.YAxis />\n  <LineChart.Line dataKey=\"p50\" label=\"p50\" color=\"blue\" />\n  <LineChart.Line dataKey=\"p99\" label=\"p99\" curve=\"monotone\" color=\"emerald\" />\n  <LineChart.Tooltip />\n  <LineChart.Legend />\n</LineChart.Root>\n```"
     ],
     "aliases": [

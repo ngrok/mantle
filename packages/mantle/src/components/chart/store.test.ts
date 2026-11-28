@@ -270,6 +270,21 @@ describe("ChartStore registrations", () => {
 		expect(store.getSnapshot().referenceLines.map((line) => line.y)).toEqual([15, 20]);
 	});
 
+	test("a value-label part re-registering with new props keeps its place", () => {
+		const store = new ChartStore();
+		const labels = (name: string) => ({
+			dataKey: "cost",
+			format: () => name,
+			paint: () => {},
+			headroom: 0,
+		});
+		const unregisterA = store.registerValueLabels("a", labels("a"));
+		store.registerValueLabels("b", labels("b"));
+		unregisterA();
+		store.registerValueLabels("a", labels("a2"));
+		expect(store.getSnapshot().valueLabels.map((spec) => spec.format(0))).toEqual(["a2", "b"]);
+	});
+
 	test("series meta carries bar textures to DOM consumers", () => {
 		const store = new ChartStore();
 		store.registerSeries(makeSeries("a", { mark: "bar" }));

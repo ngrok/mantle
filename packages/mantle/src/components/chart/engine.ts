@@ -391,6 +391,8 @@ class ChartEngine {
 	 * because the font family resolves with the colors.
 	 */
 	#textWidths = new Map<string, number>();
+	/** Bumped when a web font loads, so value labels measure again. */
+	#fontEpoch = 0;
 
 	/**
 	 * Whether the marks paint one column per device pixel, which also widens
@@ -586,6 +588,8 @@ class ChartEngine {
 
 		this.#fontsCleanup = onFontsLoaded(options.elements.root.ownerDocument, () => {
 			this.#textWidths.clear();
+			// Why: a web font keeps its font string, so a cache key on it does not see the load.
+			this.#fontEpoch += 1;
 			// Why the guard: a chart with no text paints the same frame again.
 			if (this.#drawsText()) {
 				this.#schedule();
@@ -1955,6 +1959,7 @@ class ChartEngine {
 		return (
 			this.#hasTicks() ||
 			this.#is3d() ||
+			(this.#valueLabelHeadroom() > 0 && !this.#decimated) ||
 			this.#store
 				.getSnapshot()
 				.referenceLines.some((line) => line.label != null && line.label.length > 0)
@@ -2137,7 +2142,9 @@ class ChartEngine {
 			(this.#kind === "bar" && !this.#hasTicks()) || this.#scatter?.kind === "geo"
 				? 0
 				: PLOT_PADDING;
-		const top = padding;
+		// Why the headroom: a label paints above its point, so the top point
+		// needs room for its label inside the surface.
+		const top = Math.max(padding, this.#valueLabelHeadroom());
 		const bottom = bottomAxis ? X_AXIS_BAND : padding;
 		const height = Math.max(0, this.#cssHeight - top - bottom);
 		// Publish top/height (which don't depend on the left gutter) before
@@ -2226,6 +2233,33 @@ class ChartEngine {
 				columnCount: Math.max(1, Math.round(this.#plot.width * this.#dpr)),
 				wasDecimated: this.#decimated,
 			});
+	}
+
+	/**
+	 * The room above the plot that value labels need: the most any composed
+	 * `LineChart.ValueLabels` of a line asks for, else `0`. A label for no line
+	 * or on a decorative chart paints nothing. Why not decimation: it depends on
+	 * the plot width, which the headroom changes, so a chart could flip between
+	 * the two on every frame.
+	 */
+	#valueLabelHeadroom(): number {
+		const { valueLabels } = this.#store.getSnapshot();
+		if (valueLabels.length === 0 || this.#kind !== "line" || this.#store.decorative) {
+			return 0;
+		}
+		let headroom = 0;
+		// Why the height: on a sparkline, the headroom would leave no plot for
+		// the line. A short chart paints no labels. It reads no width, so the
+		// plot cannot flip between the two.
+		const short = (labelsHeadroom: number) => this.#cssHeight < labelsHeadroom * 3;
+		for (const spec of this.#store.seriesSpecs()) {
+			for (const labels of valueLabels) {
+				if (spec.mark === "line" && labels.dataKey === spec.dataKey && !short(labels.headroom)) {
+					headroom = Math.max(headroom, labels.headroom);
+				}
+			}
+		}
+		return headroom;
 	}
 
 	#yCoefficients(side: YAxisSide = "left"): { k: number; b: number } {
@@ -2699,6 +2733,8 @@ class ChartEngine {
 				});
 			}
 		}
+
+		this.#paintValueLabels(ctx, specs, yCos);
 
 		// axis labels (2D only), drawn from the fade maps so exits fade out. The
 		// category set fills the left gutter (right-aligned, `yLabels`) when
@@ -3266,6 +3302,59 @@ class ChartEngine {
 				}
 			}
 			ctx.restore();
+		});
+	}
+
+	/**
+	 * Paint the labels of each composed `LineChart.ValueLabels` above its line,
+	 * at the line's painted values, so they move with its tween. A decimated
+	 * line paints no labels: its points are closer than a label is wide.
+	 */
+	#paintValueLabels(ctx: PaintContext, specs: readonly SeriesSpec[], yCos: YCoefficients): void {
+		const colors = this.#colors;
+		const { valueLabels } = this.#store.getSnapshot();
+		if (
+			colors == null ||
+			this.#rowCount === 0 ||
+			this.#decimated ||
+			this.#valueLabelHeadroom() === 0
+		) {
+			return;
+		}
+		const xCo = this.#xCoefficients();
+		const layout = this.#bandLayout;
+		const xAt = (index: number): number =>
+			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
+		// Why the axes: a label kept off a gutter's tick labels, and free to use the padding of a side without them.
+		const { yAxes } = this.#store.getSnapshot();
+		const span = {
+			left: yAxes.left == null ? 0 : this.#plot.left,
+			right: yAxes.right == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
+		};
+		specs.forEach((spec, seriesIndex) => {
+			const labels = valueLabels.findLast((entry) => entry.dataKey === spec.dataKey);
+			const values = this.#columnOf(spec.dataKey);
+			if (labels == null || values == null || spec.mark !== "line") {
+				return;
+			}
+			const painted = this.#paintedValues(spec, "value", seriesIndex);
+			const yCo = yCos[spec.yAxis];
+			labels.paint(ctx, {
+				values,
+				format: labels.format,
+				fontEpoch: this.#fontEpoch,
+				rowCount: this.#rowCount,
+				xAt,
+				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
+				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
+				connectNulls: spec.connectNulls,
+				plot: this.#plot,
+				span,
+				revealRight:
+					this.#plot.left + this.#plot.width * easeOutStrong(this.#enterProgress(spec.dataKey)),
+				color: colors.chrome.tickText,
+				fontFamily: colors.fontFamily(),
+			});
 		});
 	}
 
