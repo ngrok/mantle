@@ -6,4 +6,4 @@
 
 Add `AppLayout.SharedPart` around a part both homes render, such as the title, a header action, or the composer, so it glides from its place in one home to its place in the other at its own size. The panel's close button slides out on its own.
 
-`Sidebar.ItemButton` now closes the mobile sheet when a press on its link starts a navigation, so the sheet never covers a view transition. A press with a modifier key keeps the sheet open.
+`Sidebar.Root` now closes the mobile sheet on every navigation in the document, with no router coupling: a link, a command palette, a router's `navigate()`, Back and Forward, and a search-param change. It listens to the Navigation API's `navigate` event only while the sheet is open, so the sheet starts to close before the router commits and never covers a view transition. A hash jump and a download keep it open. Without the Navigation API, a `Sidebar.ItemButton` link press and Back and Forward close it, and the new `navigationKey` prop covers the rest. Set `closeMobileOnNavigate={false}` to opt out. Apps can delete their own close-on-navigate effects.

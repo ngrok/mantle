@@ -1120,8 +1120,9 @@ that grows from or folds toward the end edge (the left edge in right-to-left tex
 still, with the floating panel's shadow, for 200ms on ease-out-strong. The panel's close button slides out on
 its own. With the panel closed, the page fades instead. A navigation between two other pages, a streaming
 answer, a first load, and a navigation out of the shell run no morph. Under `prefers-reduced-motion: reduce`
-the crossing is a cut. Below the sidebar's mobile breakpoint, a press on a `Sidebar.ItemButton` link closes
-the navigation sheet first, so the sheet never covers the morph. On a React without `<ViewTransition>`, the
+the crossing is a cut. Below the sidebar's mobile breakpoint, `Sidebar.Root` closes the navigation sheet
+on any navigation before the router commits, so the sheet never covers the morph (see
+[Closing the sheet on navigation](/components/navigation/sidebar#closing-the-sheet-on-navigation)). On a React without `<ViewTransition>`, the
 crossing swaps in one frame.
 
 The app holds the conversation above both homes, so it survives the remount. To keep the reader's place in

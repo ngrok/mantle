@@ -237,8 +237,8 @@ function DemoDomainsPage() {
 }
 
 /**
- * The sidebar. Lives inside `Sidebar.Root`, so it can close the mobile sheet when
- * a row "navigates", the same shape a real app uses with its router.
+ * The sidebar, the same shape a real app uses with its router. `Sidebar.Root`
+ * closes the mobile sheet when a row navigates, so the rows need no close.
  */
 function DemoNav({
 	pathname,

@@ -934,6 +934,26 @@ describe("Sidebar.Nav (mobile)", () => {
 		expect(onOpenMobileChange).toHaveBeenCalledWith(false);
 	});
 
+	test("a new navigationKey closes the sheet, and the same key keeps it", () => {
+		const onOpenMobileChange = vi.fn<(open: boolean) => void>();
+		const sheet = (navigationKey: string) => (
+			<Sidebar.Root
+				openMobile
+				navigationKey={navigationKey}
+				onOpenMobileChange={onOpenMobileChange}
+			>
+				<Sidebar.Nav>content</Sidebar.Nav>
+			</Sidebar.Root>
+		);
+		const { rerender } = render(sheet("a"));
+
+		rerender(sheet("a"));
+		expect(onOpenMobileChange).not.toHaveBeenCalled();
+
+		rerender(sheet("b"));
+		expect(onOpenMobileChange).toHaveBeenCalledWith(false);
+	});
+
 	test("controlled openMobile opens the sheet", () => {
 		// Escape and the controlled close are real-browser behavior; see
 		// `sidebar.browser.test.tsx`.

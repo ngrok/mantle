@@ -99,7 +99,7 @@ Mantle does the rest. `AppLayout.Content` and `AppLayout.SidePanel` render React
 - **A closed panel fades.** With the panel closed there is nothing to pair with, so the page fades out on its own, or fades in when the reader comes back.
 - **Nothing else animates.** A navigation between two product pages, a streaming answer, a first load, a reload, and hydration run no morph. Neither does a navigation out of the shell, such as to a sign-in page.
 - **Reduced motion is a cut.** Under `prefers-reduced-motion: reduce` the crossing swaps in one frame, and the browser's own crossfade of the page stops too, so clicks land at once.
-- **The phone's navigation sheet closes first.** A press on a `Sidebar.ItemButton` link closes the sidebar's mobile sheet, so the sheet never covers the morph.
+- **The phone's navigation sheet closes first.** `Sidebar.Root` closes its mobile sheet on any navigation, before the router commits: a link, a command palette, Back and Forward. The sheet never covers the morph, and the shell needs no close-on-navigate effect.
 
 The morph needs a React with `<ViewTransition>`. On an earlier React the parts render as before, and the crossing swaps in one frame. Leave out React Router's `viewTransition` prop and `useViewTransitionState`: the prop starts a transition of the whole document around every navigation it is on, and mantle's boundaries already decide what animates.
 
@@ -1102,8 +1102,8 @@ function DemoDomainsPage() {
 }
 
 /**
- * The sidebar. Lives inside `Sidebar.Root`, so it can close the mobile sheet when
- * a row "navigates", the same shape a real app uses with its router.
+ * The sidebar, the same shape a real app uses with its router. `Sidebar.Root`
+ * closes the mobile sheet when a row navigates, so the rows need no close.
  */
 function DemoNav({
 	pathname,
