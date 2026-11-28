@@ -7,6 +7,7 @@ import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react"
 import {
 	createContext,
 	Fragment,
+	isValidElement,
 	memo,
 	useCallback,
 	useContext,
@@ -52,6 +53,7 @@ import type { MantleCodeBlockValue } from "./mantle-code.js";
 type CodeBlockContextType = {
 	codeId: string;
 	copyTextRef: { current: string };
+	hasExpanderButton: boolean;
 	isCodeExpanded: boolean;
 	registerCode: () => void;
 	setIsCodeExpanded: Dispatch<SetStateAction<boolean>>;
@@ -120,6 +122,49 @@ type CodeBlockRootProps = Omit<ComponentProps<"div">, "align"> &
 	} & WithDataSlot;
 
 /**
+ * The key that marks `CodeBlock.ExpanderButton`. Why a marker and not the
+ * function: a reference from `Root` keeps the button and its icon in every
+ * bundle, also a bundle that never renders the button.
+ */
+const EXPANDER_BUTTON_MARK = "~mantleCodeBlockExpanderButton";
+
+/**
+ * Whether `node` holds a `CodeBlock.ExpanderButton` element, in up to `depth`
+ * levels of elements. Why from the elements and not from an effect: the
+ * server renders no effect, and a stream can flush the code before the button.
+ * Why only host elements and fragments: a component can render its children
+ * conditionally, such as an inactive `TabContent`, and code that collapses
+ * with no button cannot expand. The `mantle.css` rule finds those buttons.
+ */
+function holdsExpanderButton(node: unknown, depth: number): boolean {
+	// Why not `Children.toArray`: it unwraps a promise child, which suspends the
+	// render, and it drains a one-shot iterator child.
+	const children: readonly unknown[] = Array.isArray(node) ? node : [node];
+	return children.some((child) => {
+		if (Array.isArray(child)) {
+			return holdsExpanderButton(child, depth);
+		}
+		if (!isValidElement<{ children?: ReactNode }>(child)) {
+			return false;
+		}
+		if (child.type === Fragment) {
+			return holdsExpanderButton(child.props.children, depth);
+		}
+		// Why not `template` and `noscript`: their children are not live elements when scripting is on.
+		if (typeof child.type === "string") {
+			return (
+				depth > 1 &&
+				child.type !== "template" &&
+				child.type !== "noscript" &&
+				holdsExpanderButton(child.props.children, depth - 1)
+			);
+		}
+		// Why the type check: `Suspense` and `StrictMode` have a symbol type, and `in` throws on it.
+		return typeof child.type === "function" && EXPANDER_BUTTON_MARK in child.type;
+	});
+}
+
+/**
  * Shiki-powered code blocks with build-time syntax highlighting and zero browser bundle.
  * This is the root component for all CodeBlock components.
  *
@@ -165,6 +210,9 @@ const Root = ({
 	const codeId = useId();
 	const mountedCodeCount = useRef(0);
 	const [isCodeExpanded, setIsCodeExpanded] = useState(false);
+	// Why three levels: the button, and up to two wrappers, as the `mantle.css` rule finds.
+	// Why one more with `asChild`: the slotted element is the root, not a wrapper.
+	const hasExpanderButton = holdsExpanderButton(props.children, asChild ? 4 : 3);
 
 	const registerCode = useCallback(() => {
 		assert(
@@ -183,12 +231,13 @@ const Root = ({
 			({
 				codeId,
 				copyTextRef,
+				hasExpanderButton,
 				isCodeExpanded,
 				registerCode,
 				setIsCodeExpanded,
 				unregisterCode,
 			}) as const,
-		[codeId, isCodeExpanded, registerCode, unregisterCode],
+		[codeId, hasExpanderButton, isCodeExpanded, registerCode, unregisterCode],
 	);
 
 	const hasTabs = defaultTab != null || activeTab != null;
@@ -634,7 +683,7 @@ const CodeLineGroup = memo(function CodeLineGroup({
 const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProps) => {
 	const preRef = useRef<HTMLPreElement>(null);
 	const composedRef = useComposedRefs(preRef, ref);
-	const { codeId, copyTextRef, isCodeExpanded, registerCode, unregisterCode } =
+	const { codeId, copyTextRef, hasExpanderButton, isCodeExpanded, registerCode, unregisterCode } =
 		useCodeBlockContext();
 	const {
 		language,
@@ -764,6 +813,11 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 				!isPreRendered && "pr-14",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",
+				// Why a class and not only the `:has()` rule in `mantle.css`: that rule
+				// waits for the button, which a stream can flush after the code. Why not a
+				// utility: `mantle.css` sets the height in `@layer components`, so a
+				// `max-h-*` class on `Code` wins, also with scripting off.
+				hasExpanderButton && "mantle-code-collapsed",
 				className,
 			)}
 			data-syntax-highlighted={isPreRendered ? "" : undefined}
@@ -1081,34 +1135,8 @@ type CodeBlockExpanderButtonProps = Omit<
 > &
 	WithDataSlot;
 
-/**
- * The (optional) expander button of the `CodeBlock`. Toggles the expanded
- * state of the code block. As a child of `CodeBlock.Root`, it makes the code
- * collapsible, and the server HTML paints the code collapsed, so the page does
- * not shift when it hydrates.
- *
- * It carries `aria-expanded` and `aria-controls` that points at the `<pre>`.
- * It does not take `asChild`: it renders its own label and caret, so there is
- * no single child to clone. Style it with `className`.
- *
- * @see https://mantle.ngrok.com/components/data-display/code-block#codeblockexpanderbutton
- *
- * @example
- * ```tsx
- * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
- * </CodeBlock.Root>
- * ```
- */
-const ExpanderButton = ({
+/** The component of `ExpanderButton`, declared on its own so the React Compiler checks it. */
+const ExpanderButtonPart = ({
 	"data-slot": dataSlot,
 	className,
 	onClick,
@@ -1159,6 +1187,42 @@ const ExpanderButton = ({
 		</button>
 	);
 };
+
+/**
+ * The (optional) expander button of the `CodeBlock`. Toggles the expanded
+ * state of the code block. As a child of `CodeBlock.Root`, it makes the code
+ * collapsible, and the server HTML paints the code collapsed, so the page does
+ * not shift when it hydrates.
+ *
+ * It carries `aria-expanded` and `aria-controls` that points at the `<pre>`.
+ * It does not take `asChild`: it renders its own label and caret, so there is
+ * no single child to clone. Style it with `className`.
+ *
+ * @see https://mantle.ngrok.com/components/data-display/code-block#codeblockexpanderbutton
+ *
+ * @example
+ * ```tsx
+ * <CodeBlock.Root>
+ *   <CodeBlock.Header>
+ *     <CodeBlock.Icon preset="file" />
+ *     <CodeBlock.Title>example.ts</CodeBlock.Title>
+ *   </CodeBlock.Header>
+ *   <CodeBlock.Body>
+ *     <CodeBlock.CopyButton />
+ *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
+ *   </CodeBlock.Body>
+ *   <CodeBlock.ExpanderButton />
+ * </CodeBlock.Root>
+ * ```
+ */
+// Why `defineProperty`: the mark stays out of the exported type, and `Object.assign` does not copy it.
+const ExpanderButton = /* @__PURE__ */ Object.defineProperty(
+	ExpanderButtonPart,
+	EXPANDER_BUTTON_MARK,
+	{
+		value: true,
+	},
+);
 
 type CodeBlockIconProps = Omit<SvgAttributes, "children"> &
 	(
