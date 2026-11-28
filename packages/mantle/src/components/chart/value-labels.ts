@@ -40,6 +40,8 @@ type ValueLabelGeometry = {
 	yAt: (index: number) => number;
 	/** Whether the row holds a value this frame. */
 	definedAt: (index: number) => boolean;
+	/** Whether the line joins across rows with no value, so a dip's neighbors lie past a gap. */
+	connectNulls: boolean;
 	/** A point outside the plot paints no label, as its line is clipped there. */
 	plot: ValueLabelPlot;
 	/**
@@ -185,6 +187,9 @@ const definedNeighbor = (input: ValueLabelPaintInput, index: number, step: -1 | 
 		if (input.definedAt(row)) {
 			return row;
 		}
+		if (!input.connectNulls) {
+			return -1;
+		}
 	}
 	return -1;
 };
@@ -210,12 +215,15 @@ const below = (input: ValueLabelPaintInput, index: number): boolean => {
 	);
 };
 
-/** Whether a point lies in the plot, with the reference lines' tolerance for float error. */
+/**
+ * Whether a point lies in the plot. Why half a pixel: a time axis multiplies
+ * an epoch, so a domain end can project a fraction of a pixel outside.
+ */
 const inPlot = (plot: ValueLabelPlot, x: number, y: number): boolean =>
-	x >= plot.left - 1e-6 &&
-	x <= plot.left + plot.width + 1e-6 &&
-	y >= plot.top - 1e-6 &&
-	y <= plot.top + plot.height + 1e-6;
+	x >= plot.left - 0.5 &&
+	x <= plot.left + plot.width + 0.5 &&
+	y >= plot.top - 0.5 &&
+	y <= plot.top + plot.height + 0.5;
 
 /**
  * Paint measured labels: centered above each kept point, or below a dip. Only
@@ -256,6 +264,10 @@ const paintMeasuredLabels = (ctx: PaintContext, input: ValueLabelPaintInput): vo
 
 /** Measure one line's labels, from the cache when nothing changed, and paint them. */
 const paintValueLabels = (ctx: PaintContext, line: ValueLabelLine): void => {
+	// Why before the measure: a chart held at a reveal of 0 paints no label.
+	if (line.revealRight <= line.plot.left) {
+		return;
+	}
 	const font = valueLabelFont(line.fontFamily);
 	ctx.font = font;
 	paintMeasuredLabels(ctx, { ...line, ...measureValueLabels(ctx, line, font) });

@@ -546,9 +546,13 @@ class ChartStore {
 				.toSorted((a, b) => a.sequence - b.sequence)
 				.map((entry) => entry.spec),
 			emptySlot: this.#emptySlot,
-			valueLabels: [...this.#valueLabels.values()]
-				.toSorted((a, b) => a.sequence - b.sequence)
-				.map((entry) => entry.spec),
+			// Why keep the old empty list: a chart without the part allocates nothing.
+			valueLabels:
+				this.#valueLabels.size === 0 && this.#snapshot.valueLabels.length === 0
+					? this.#snapshot.valueLabels
+					: [...this.#valueLabels.values()]
+							.toSorted((a, b) => a.sequence - b.sequence)
+							.map((entry) => entry.spec),
 			tooltip: this.#tooltip,
 			orientation: this.#orientation,
 			xTitle: this.#xTitleText(),

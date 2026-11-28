@@ -40,6 +40,7 @@ const line = (options: {
 		xAt: (index) => 100 + index * spacing,
 		yAt: () => 50,
 		definedAt: defined,
+		connectNulls: true,
 		revealRight: Number.POSITIVE_INFINITY,
 		plot: { left: 0, top: 0, width: 100 + count * spacing + 100, height: 200 },
 		span: { left: 0, right: 100 + count * spacing + 100 },
@@ -262,6 +263,25 @@ describe("paintMeasuredLabels", () => {
 	test("a line at a reveal of 0 paints no label, not even at its first point", () => {
 		const input = { ...line({ count: 3, spacing: 60, width: 40 }), xAt: (i: number) => i * 60 };
 		expect(painted({ ...input, revealRight: 0 })).toEqual([]);
+	});
+
+	test("without connectNulls, a point between gaps is no dip", () => {
+		const ys = [20, 0, 100, 0, 20];
+		const values = [9, null, 5, null, 9];
+		const { ctx, draws } = recorder();
+		paintMeasuredLabels(ctx, {
+			...line({ count: 5, spacing: 60, width: 40, values }),
+			yAt: (index) => ys[index] ?? 0,
+			connectNulls: false,
+		});
+		expect(draws.map(({ baseline }) => baseline)).toEqual(["bottom", "bottom", "bottom"]);
+	});
+
+	test("a point a fraction of a pixel past the plot edge keeps its label", () => {
+		const input = line({ count: 2, spacing: 100, width: 20 });
+		expect(
+			painted({ ...input, plot: { left: 0, top: 0, width: 200.2 - 0.3, height: 200 } }),
+		).toEqual(["row 0", "row 1"]);
 	});
 
 	test("a label past the enter reveal waits for the sweep", () => {

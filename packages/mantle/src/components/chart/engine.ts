@@ -1911,7 +1911,7 @@ class ChartEngine {
 		return (
 			this.#hasTicks() ||
 			this.#is3d() ||
-			this.#valueLabelHeadroom() > 0 ||
+			(this.#valueLabelHeadroom() > 0 && !this.#decimated) ||
 			this.#store
 				.getSnapshot()
 				.referenceLines.some((line) => line.label != null && line.label.length > 0)
@@ -2198,9 +2198,13 @@ class ChartEngine {
 			return 0;
 		}
 		let headroom = 0;
+		// Why the height: on a sparkline, the headroom would leave no plot for
+		// the line. A short chart paints no labels. It reads no width, so the
+		// plot cannot flip between the two.
+		const short = (labelsHeadroom: number) => this.#cssHeight < labelsHeadroom * 3;
 		for (const spec of this.#store.seriesSpecs()) {
 			for (const labels of valueLabels) {
-				if (spec.mark === "line" && labels.dataKey === spec.dataKey) {
+				if (spec.mark === "line" && labels.dataKey === spec.dataKey && !short(labels.headroom)) {
 					headroom = Math.max(headroom, labels.headroom);
 				}
 			}
@@ -3253,6 +3257,7 @@ class ChartEngine {
 				xAt,
 				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
 				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
+				connectNulls: spec.connectNulls,
 				plot: this.#plot,
 				span,
 				revealRight:

@@ -388,7 +388,8 @@ const ReferenceLine = (props: LineChartReferenceLineProps) =>
  * The labels fit the chart's own width with no breakpoint. When the plot is
  * too narrow to show every label apart, the chart keeps the first label and
  * every Nth one after it, with the smallest N that keeps them apart, and
- * always the last. The labels move with the line, and a point with no value
+ * the last. When even the first and the last collide, the last label alone
+ * paints. A chart under about 57px tall paints no labels. The labels move with the line, and a point with no value
  * has no label. A line long enough that the chart draws it one column per
  * device pixel paints no labels. The labels of each line thin on their own, so
  * two labeled lines can paint labels over each other where they meet: label
