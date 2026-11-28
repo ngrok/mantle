@@ -75,4 +75,31 @@ describe("the legend", () => {
 		// The focus ring is a box shadow, which a forced colors mode drops.
 		expect(getComputedStyle(legend).outlineStyle).toBe("solid");
 	});
+
+	test("keeps a wrapped right-axis key at the right edge", async () => {
+		const data = [{ day: "Mon", left: 1, first: 1, second: 1 }];
+		render(
+			<div style={{ width: 205 }}>
+				<BarChart.Root data={data} xKey="day" animate={false} aria-label="Requests">
+					<BarChart.YAxis />
+					<BarChart.YAxis side="right" />
+					<BarChart.Bar dataKey="left" label="Left series" color="blue" />
+					<BarChart.Bar dataKey="first" label="First right series" color="green" yAxis="right" />
+					<BarChart.Bar dataKey="second" label="Second right series" color="red" yAxis="right" />
+					<BarChart.Legend data-testid="legend" />
+				</BarChart.Root>
+			</div>,
+		);
+		const legend = await screen.findByTestId("legend");
+		const edge = legend.getBoundingClientRect().right;
+		const key = (label: string) => screen.getByText(label).getBoundingClientRect();
+
+		// Why 205 px: the keys take three lines. A key that wraps after the first
+		// right-axis key started at the left edge, under the left axis.
+		await waitFor(() => {
+			expect(key("Second right series").top).toBeGreaterThan(key("First right series").top);
+		});
+		expect(Math.abs(key("First right series").right - edge)).toBeLessThanOrEqual(1);
+		expect(Math.abs(key("Second right series").right - edge)).toBeLessThanOrEqual(1);
+	});
 });
