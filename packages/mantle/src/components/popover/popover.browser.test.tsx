@@ -654,32 +654,43 @@ describe("Escape in Popover.Content", () => {
 });
 
 describe("Popover in a native dialog", () => {
-	test("stays hidden when the dialog that holds its trigger closes", async () => {
-		render(
-			<>
-				<button type="button">Opener</button>
-				<dialog id="host" aria-label="Host">
-					<Popover.Root>
-						<Popover.Trigger>Details</Popover.Trigger>
-						<Popover.Content aria-label="Details">
-							<button type="button">Inside</button>
-						</Popover.Content>
-					</Popover.Root>
-				</dialog>
-			</>,
-		);
-		const opener = screen.getByRole("button", { name: "Opener" });
-		const host = document.getElementById("host") as HTMLDialogElement;
-		opener.focus();
-		host.showModal();
-		await browserUser.click(screen.getByRole("button", { name: "Details" }));
-		host.close();
-		// Why two frames: the float shows, if at all, from the `close` event.
-		await new Promise(requestAnimationFrame);
-		await new Promise(requestAnimationFrame);
+	test.each([false, true])(
+		"stays hidden when the dialog that holds its trigger closes (exit transition %s)",
+		async (transition) => {
+			if (transition) {
+				const style = document.createElement("style");
+				style.textContent =
+					"#host { opacity: 0; transition: opacity 220ms, display 220ms allow-discrete, overlay 220ms allow-discrete } #host[open] { opacity: 1 }";
+				document.head.append(style);
+				onTestFinished(() => style.remove());
+			}
+			render(
+				<>
+					<button type="button">Opener</button>
+					<dialog id="host" aria-label="Host">
+						<Popover.Root>
+							<Popover.Trigger>Details</Popover.Trigger>
+							<Popover.Content aria-label="Details">
+								<button type="button">Inside</button>
+							</Popover.Content>
+						</Popover.Root>
+					</dialog>
+				</>,
+			);
+			const opener = screen.getByRole("button", { name: "Opener" });
+			const host = document.getElementById("host") as HTMLDialogElement;
+			opener.focus();
+			host.showModal();
+			const details = screen.getByRole("button", { name: "Details" });
+			await browserUser.click(details);
+			host.close();
+			// Why: the float shows, if at all, from the `close` event, and an exit
+			// transition keeps the trigger's box until it ends.
+			await waitFor(() => expect(details.getClientRects()).toHaveLength(0));
 
-		const content = document.querySelector<HTMLElement>("[aria-label=Details][role=dialog]");
-		expect(content?.matches(":popover-open") ?? false).toBe(false);
-		expect(opener).toHaveFocus();
-	});
+			const content = document.querySelector<HTMLElement>("[aria-label=Details][role=dialog]");
+			expect(content?.matches(":popover-open") ?? false).toBe(false);
+			expect(opener).toHaveFocus();
+		},
+	);
 });

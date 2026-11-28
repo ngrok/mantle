@@ -6,10 +6,13 @@ import { Sidebar } from "@ngrok/mantle/sidebar";
 import { Tabs } from "@ngrok/mantle/tabs";
 import { Badge } from "@ngrok/mantle/badge";
 import { DropdownMenu, type Sidebar as AcmeSidebar } from "@acme/ui";
-import { Phosphor, PhotoIcon } from "./phosphor";
+import { StatusIcon as AcmeStatusIcon } from "@acme/icons";
+// oxlint-disable-next-line mantle/no-barrel-imports -- pins a namespace import of the Phosphor barrel
+import * as Phosphor from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { FolderIcon } from "@phosphor-icons/react/Folder";
+import { ImageIcon } from "@phosphor-icons/react/Image";
 import { GearIcon } from "@phosphor-icons/react/Gear";
 import { TrashIcon } from "@phosphor-icons/react/Trash";
 
@@ -119,7 +122,7 @@ export const NamedIcons = (
 			Settings
 		</Menu.Item>
 		<Menu.Item>
-			<PhotoIcon alt="Photo" />
+			<ImageIcon alt="Photo" />
 			Photo
 		</Menu.Item>
 		<Menu.Item>
@@ -208,6 +211,26 @@ export const SpaceOnlyLabel = (
 	<Command.Item value="settings">
 		<GearIcon />{" "}
 	</Command.Item>
+);
+
+// Skip: an icon component of your own can name itself inside.
+const StatusIcon = (props: { className?: string }) => (
+	<svg {...props} role="img" aria-label="Unsaved changes" />
+);
+
+export const LocalIcon = (
+	<Menu.Item>
+		<StatusIcon />
+		Save
+	</Menu.Item>
+);
+
+// Skip: an icon from another package.
+export const OtherPackageIcon = (
+	<Menu.Item>
+		<AcmeStatusIcon />
+		Save
+	</Menu.Item>
 );
 
 // Skip: a spread on the icon can carry `data-slot` or a name.

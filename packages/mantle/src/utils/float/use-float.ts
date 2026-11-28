@@ -588,14 +588,16 @@ function useFloat({
 				// Why: a float that stays open under a native modal shows when the
 				// modal closes, and nothing renders it again then.
 				let stop: (() => void) | undefined;
-				const onClose = () => {
+				const onClose = (event: Event) => {
 					const next = anchorOf();
-					// Why a box: an anchor inside the dialog that closed hides with it,
-					// and the float must not show at the edge of the page.
+					// Why a box, and not in the dialog that closed: an anchor in that
+					// dialog hides with it, also after an exit transition that keeps its
+					// box for a while, and the float must not show then.
 					if (
 						stop == null &&
 						next != null &&
 						next.getClientRects().length > 0 &&
+						!(event.target instanceof Node && event.target.contains(next)) &&
 						!isUnderNativeModal(floating)
 					) {
 						stop = attach(floating, next) ?? (() => {});
