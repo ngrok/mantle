@@ -13,12 +13,14 @@ import {
 	useGridPrimitive,
 	useReferenceLinePrimitive,
 	useSeriesPrimitive,
+	useValueLabelsPrimitive,
 	useXAxisPrimitive,
 	useYAxisPrimitive,
 } from "../chart/registration.js";
 import type {
 	GridPrimitiveProps,
 	ReferenceLinePrimitiveProps,
+	ValueLabelsPrimitiveProps,
 	XAxisPrimitiveProps,
 	YAxisPrimitiveProps,
 } from "../chart/registration.js";
@@ -144,6 +146,11 @@ type LineChartYAxisProps = YAxisPrimitiveProps;
  * Props for {@link LineChart.ReferenceLine}.
  */
 type LineChartReferenceLineProps = ReferenceLinePrimitiveProps;
+
+/**
+ * Props for {@link LineChart.ValueLabels}.
+ */
+type LineChartValueLabelsProps = ValueLabelsPrimitiveProps;
 
 /**
  * Props for {@link LineChart.Tooltip}.
@@ -374,6 +381,42 @@ const ReferenceLine = (props: LineChartReferenceLineProps) =>
 	useReferenceLinePrimitive("LineChart.ReferenceLine", props);
 
 /**
+ * A formatted value label above each point of one line, such as the cost of
+ * each week (renderless; the chart paints it). Compose one for each line to
+ * label, with the line's `dataKey`.
+ *
+ * The labels fit the chart's own width with no breakpoint. When the plot is
+ * too narrow to show every label apart, the chart keeps the first label and
+ * every Nth one after it, with the smallest N that keeps them apart, and
+ * the last. When even the first and the last collide, the last label alone
+ * paints. A chart under about 57px tall paints no labels. The labels move with the line, and a point with no value
+ * has no label. A line long enough that the chart draws it one column per
+ * device pixel paints no labels. The labels of each line thin on their own, so
+ * two labeled lines can paint labels over each other where they meet: label
+ * one line, or lines that stay apart.
+ *
+ * The labels are part of the painted surface, which assistive technology does
+ * not read: the data table, the announcements, and the tooltip read each
+ * value once. The labels are painted text, so they have no `data-slot`.
+ *
+ * @see https://mantle.ngrok.com/components/charts/line-chart#linechartvaluelabels
+ *
+ * @example
+ * ```tsx
+ * const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+ * const formatUsd = (value: number) => usd.format(value);
+ *
+ * <LineChart.Root data={data} xKey="week" aria-label="Token cost by week">
+ *   <LineChart.XAxis />
+ *   <LineChart.Line dataKey="costUsd" label="Cost" color="green" markers />
+ *   <LineChart.ValueLabels dataKey="costUsd" format={formatUsd} />
+ * </LineChart.Root>
+ * ```
+ */
+const ValueLabels = (props: LineChartValueLabelsProps) =>
+	useValueLabelsPrimitive("LineChart.ValueLabels", props);
+
+/**
  * Customizes the hover/keyboard tooltip readout. The tooltip itself is part
  * of `LineChart.Root`'s interaction contract and renders even when this part
  * is absent. Compose it to format the label or values, append a footer, or
@@ -513,6 +556,7 @@ export type {
 	LineChartReferenceLineProps,
 	LineChartRootProps,
 	LineChartTooltipProps,
+	LineChartValueLabelsProps,
 	LineChartXAxisProps,
 	LineChartYAxisProps,
 };
@@ -525,6 +569,7 @@ export {
 	YAxis,
 	AxisTitle,
 	ReferenceLine,
+	ValueLabels,
 	Tooltip,
 	Legend,
 	CopyButton,

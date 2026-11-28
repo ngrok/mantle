@@ -324,6 +324,22 @@ const scenes: Array<{ name: string; scene: Scene; tolerance: number }> = [
 		),
 	},
 	{
+		name: "value labels over a line",
+		tolerance: 0.03,
+		scene: (surface) => (
+			<LineRoot
+				surface={surface}
+				data={categories}
+				xKey="month"
+				animate={false}
+				aria-label="Value labels"
+			>
+				<LineChart.Line dataKey="desktop" label="Desktop" markers color="blue" />
+				<LineChart.ValueLabels dataKey="desktop" format={(value) => `$${value}`} />
+			</LineRoot>
+		),
+	},
+	{
 		name: "axes and grid labels",
 		tolerance: 0.03,
 		scene: (surface) => (

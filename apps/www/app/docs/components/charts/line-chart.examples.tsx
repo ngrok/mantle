@@ -172,6 +172,38 @@ export function ReferenceLineExample() {
 	);
 }
 
+export const weeklyTokenCosts = [
+	{ week: "Apr 20", costUsd: 40.52 },
+	{ week: "Apr 27", costUsd: 187.26 },
+	{ week: "May 4", costUsd: 83.42 },
+	{ week: "May 11", costUsd: 248.87 },
+	{ week: "May 18", costUsd: 436.61 },
+	{ week: "May 25", costUsd: 241.53 },
+	{ week: "Jun 1", costUsd: 670.91 },
+	{ week: "Jun 8", costUsd: 613.95 },
+	{ week: "Jun 15", costUsd: 1_811.64 },
+];
+
+const usd = new Intl.NumberFormat("en-US", {
+	style: "currency",
+	currency: "USD",
+	maximumFractionDigits: 0,
+});
+
+export const formatUsd = (value: number) => usd.format(value);
+
+export function ValueLabelsLineChartExample() {
+	return (
+		<LineChart.Root data={weeklyTokenCosts} xKey="week" aria-label="Token cost by week">
+			<LineChart.Grid />
+			<LineChart.XAxis />
+			<LineChart.Line dataKey="costUsd" label="Cost" color="emerald" markers />
+			<LineChart.ValueLabels dataKey="costUsd" format={formatUsd} />
+			<LineChart.Tooltip valueFormat={formatUsd} />
+		</LineChart.Root>
+	);
+}
+
 export const trafficPoint = (minute: number) => ({
 	time: new Date(latencyStart + minute * 60_000),
 	requests: Math.round(1200 + 260 * Math.sin(minute / 5) + 90 * Math.sin(minute / 1.9)),
@@ -424,6 +456,15 @@ export function ReferenceLinesExample() {
 	return (
 		<PreviewCanvas>
 			<ReferenceLineExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Value labels" example on the Line Chart docs page. */
+export function ValueLabelsExample() {
+	return (
+		<PreviewCanvas>
+			<ValueLabelsLineChartExample />
 		</PreviewCanvas>
 	);
 }

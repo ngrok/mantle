@@ -16,6 +16,7 @@ import type {
 } from "./types.js";
 import type { EmptySlotPaintInput } from "./empty-slot.js";
 import type { PaintContext } from "./paint-backend.js";
+import type { ValueLabelLine } from "./value-labels.js";
 import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
 
 /**
@@ -25,6 +26,19 @@ import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
 type EmptySlotSpec = {
 	label: string;
 	paint: (ctx: PaintContext, input: EmptySlotPaintInput) => void;
+};
+
+/**
+ * A composed `LineChart.ValueLabels`: the line it labels, its formatter, and
+ * the paint it brings, so a chart without the part ships no label code.
+ */
+type ValueLabelsSpec = {
+	dataKey: string;
+	format: (value: number) => string;
+	/** Measure and paint one line's labels. */
+	paint: (ctx: PaintContext, line: ValueLabelLine) => void;
+	/** The space the plot keeps above its top for the highest label. */
+	headroom: number;
 };
 
 /**
@@ -84,6 +98,8 @@ type StoreSnapshot = {
 	referenceLines: ReferenceLineSpec[];
 	/** The composed EmptySlot part's label and paint, `null` when none is composed. */
 	emptySlot: EmptySlotSpec | null;
+	/** The composed ValueLabels parts in mount order. A later part for one `dataKey` wins. */
+	valueLabels: ValueLabelsSpec[];
 	/** Tooltip customization, `null` when no Tooltip part is composed. */
 	tooltip: TooltipConfig | null;
 	/** The bar direction the Root registered (DOM consumers: legend texture keys). */
@@ -116,6 +132,7 @@ class ChartStore {
 		yAxes: { left: null, right: null },
 		referenceLines: [],
 		emptySlot: null,
+		valueLabels: [],
 		tooltip: null,
 		orientation: "vertical",
 		xTitle: null,
@@ -141,6 +158,8 @@ class ChartStore {
 	#referenceLines = new Map<string, { spec: ReferenceLineSpec; sequence: number }>();
 	#referenceLineSequenceById = new Map<string, number>();
 	#emptySlot: EmptySlotSpec | null = null;
+	#valueLabels = new Map<string, { spec: ValueLabelsSpec; sequence: number }>();
+	#valueLabelSequenceById = new Map<string, number>();
 	#tooltip: TooltipConfig | null = null;
 	/** Each mounted x title's text by its `AxisTitle`, so a survivor takes over when the winner unmounts. */
 	#xTitles = new Map<string, string>();
@@ -422,6 +441,21 @@ class ChartStore {
 		};
 	}
 
+	registerValueLabels(id: string, spec: ValueLabelsSpec): () => void {
+		// A part keeps its first-seen place, so a prop change does not move it
+		// past a part mounted after it.
+		const sequence = this.#valueLabelSequenceById.get(id) ?? this.#nextSequence++;
+		this.#valueLabelSequenceById.set(id, sequence);
+		this.#valueLabels.set(id, { spec, sequence });
+		this.#publishRegistrations();
+		return () => {
+			if (this.#valueLabels.get(id)?.spec === spec) {
+				this.#valueLabels.delete(id);
+				this.#publishRegistrations();
+			}
+		};
+	}
+
 	registerTooltip(config: TooltipConfig): () => void {
 		// Singleton part: last registration wins.
 		this.#tooltip = config;
@@ -512,6 +546,13 @@ class ChartStore {
 				.toSorted((a, b) => a.sequence - b.sequence)
 				.map((entry) => entry.spec),
 			emptySlot: this.#emptySlot,
+			// Why keep the old empty list: a chart without the part allocates nothing.
+			valueLabels:
+				this.#valueLabels.size === 0 && this.#snapshot.valueLabels.length === 0
+					? this.#snapshot.valueLabels
+					: [...this.#valueLabels.values()]
+							.toSorted((a, b) => a.sequence - b.sequence)
+							.map((entry) => entry.spec),
 			tooltip: this.#tooltip,
 			orientation: this.#orientation,
 			xTitle: this.#xTitleText(),
@@ -535,6 +576,7 @@ export type {
 	//,
 	StoreSnapshot,
 	TooltipConfig,
+	ValueLabelsSpec,
 };
 export {
 	//,

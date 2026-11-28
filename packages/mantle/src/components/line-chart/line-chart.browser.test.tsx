@@ -284,3 +284,77 @@ describe("LineChart markers", () => {
 		});
 	});
 });
+
+describe("LineChart.ValueLabels", () => {
+	// The weekly costs of the blog chart these labels replace.
+	const weeklyCosts = [
+		{ week: "Apr 20", costUsd: 40.52 },
+		{ week: "Apr 27", costUsd: 187.26 },
+		{ week: "May 4", costUsd: 83.42 },
+		{ week: "May 11", costUsd: 248.87 },
+		{ week: "May 18", costUsd: 436.61 },
+		{ week: "May 25", costUsd: 241.53 },
+		{ week: "Jun 1", costUsd: 670.91 },
+		{ week: "Jun 8", costUsd: 613.95 },
+		{ week: "Jun 15", costUsd: 1_811.64 },
+	];
+	const usd = new Intl.NumberFormat("en-US", {
+		style: "currency",
+		currency: "USD",
+		maximumFractionDigits: 0,
+	});
+	const formatUsd = (value: number) => usd.format(value);
+
+	/** Paint the chart on its SVG surface at `width`, and return the painted texts. */
+	const paintedTexts = async (width: number, labels = true): Promise<SVGTextElement[]> => {
+		const { container } = render(
+			<div style={{ width, height: 240 }}>
+				<LineChart.Root data={weeklyCosts} xKey="week" animate={false} aria-label="Cost">
+					<LineChart.XAxis />
+					<LineChart.Line dataKey="costUsd" label="Cost" markers color="blue" />
+					{labels && <LineChart.ValueLabels dataKey="costUsd" format={formatUsd} />}
+				</LineChart.Root>
+			</div>,
+		);
+		await waitFor(() => {
+			expect(container.querySelector("svg path[d]")).not.toBeNull();
+		});
+		return [...container.querySelectorAll<SVGTextElement>("svg text")];
+	};
+
+	const valueTexts = (texts: SVGTextElement[]) =>
+		texts.map((text) => text.textContent ?? "").filter((text) => text.startsWith("$"));
+
+	test("a wide chart labels every point with the formatted value", async () => {
+		expect(valueTexts(await paintedTexts(640))).toEqual([
+			"$41",
+			"$187",
+			"$83",
+			"$249",
+			"$437",
+			"$242",
+			"$671",
+			"$614",
+			"$1,812",
+		]);
+	});
+
+	test("a narrow chart keeps every other label and the last", async () => {
+		expect(valueTexts(await paintedTexts(240))).toEqual(["$41", "$83", "$437", "$671", "$1,812"]);
+	});
+
+	test("the label of the highest point stays inside the surface", async () => {
+		const texts = await paintedTexts(640);
+		const top = texts.find((text) => text.textContent === "$1,812");
+		expect(top).toBeDefined();
+		// Why the box: without headroom, the top point sits at the plot's top
+		// padding, and its label paints above the surface.
+		expect(top?.getBBox().y).toBeGreaterThanOrEqual(0);
+	});
+
+	test("a chart without the part paints no value labels", async () => {
+		const texts = await paintedTexts(640, false);
+		expect(texts.length).toBeGreaterThan(0);
+		expect(valueTexts(texts)).toEqual([]);
+	});
+});

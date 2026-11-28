@@ -50,6 +50,7 @@ import * as LineChartParts from "./line-chart-parts.js";
  * │   └── LineChart.AxisTitle
  * ├── LineChart.Line (one per series)
  * ├── LineChart.ReferenceLine
+ * ├── LineChart.ValueLabels (one per labeled line)
  * ├── LineChart.Tooltip
  * ├── LineChart.Legend
  * └── LineChart.CopyButton
@@ -100,6 +101,7 @@ export type {
 	LineChartReferenceLineProps,
 	LineChartRootProps,
 	LineChartTooltipProps,
+	LineChartValueLabelsProps,
 	LineChartXAxisProps,
 	LineChartYAxisProps,
 } from "./line-chart.js";
