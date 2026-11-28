@@ -50,6 +50,7 @@ import {
 } from "react";
 import invariant from "tiny-invariant";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
+import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
@@ -1383,13 +1384,155 @@ function EmptyRow({ "data-slot": dataSlot, children, ...props }: DataTableEmptyR
 		table_getVisibleLeafColumns,
 	).length;
 
+	const contentRef = useRef<HTMLDivElement>(null);
+	useIsomorphicLayoutEffect(() => keepEmptyRowInView(contentRef.current), []);
+
 	return (
 		<Table.Row data-slot={joinDataSlot(dataSlot, "data-table-empty-row")} {...props}>
 			<Table.Cell colSpan={numberOfColumns} width="wrap">
-				{children}
+				{/* Why sticky: a table wider than its scroll container would center
+				    the content in the full scroll width, off screen.
+				    `keepEmptyRowInView` sets the real inset and cap. The classes are
+				    the server-rendered guess, for the default `p-3` cell: `100cqw`
+				    is the nearest container's width, else the viewport's. Why not
+				    a container on the scroll wrapper: inline-size containment gives
+				    the table no intrinsic width, so it collapses in an `auto` track. */}
+				<div ref={contentRef} className="sticky inset-s-3 max-w-[calc(100cqw-1.5rem)]">
+					{children}
+				</div>
 			</Table.Cell>
 		</Table.Row>
 	);
+}
+
+/**
+ * Keeps the content of a `DataTable.EmptyRow` in view when the table is wider
+ * than its scroll container: it caps the content to the visible width, less the
+ * cell's inline padding, and sticks it at the start padding. A table that fits,
+ * or content that cannot fit in the cap, keeps the layout from before the stick.
+ * Returns the cleanup for the effect that calls it.
+ *
+ * @private
+ */
+function keepEmptyRowInView(content: HTMLDivElement | null) {
+	const cell = content?.parentElement;
+	const table = content?.closest("table");
+	const scroller = table?.parentElement;
+	if (content == null || cell == null || table == null || scroller == null) {
+		return;
+	}
+	const { style } = content;
+
+	let frameId = 0;
+	const update = () => {
+		frameId = 0;
+		style.position = "static";
+		style.maxWidth = "none";
+		// Why the natural layout: a table that only the empty content made wide
+		// fits its scroller, so it gets no cap, and a content-sized track can grow.
+		const overflows = scroller.scrollWidth > scroller.clientWidth;
+		if (!overflows) {
+			return;
+		}
+
+		const cellStyle = getComputedStyle(cell);
+		const start = Number.parseFloat(cellStyle.paddingInlineStart) || 0;
+		const end = Number.parseFloat(cellStyle.paddingInlineEnd) || 0;
+		const cap = scroller.clientWidth - start - end;
+		// Why min-content: content that cannot fit in the cap, on either side,
+		// stays static so that the table scroll reaches each part of it.
+		style.width = "min-content";
+		// Why `scrollWidth` first: content that overflows the cap at its end needs
+		// no walk of its descendants.
+		const minWidth = content.scrollWidth > cap ? content.scrollWidth : measureWidth(content);
+		style.width = "";
+		if (minWidth > cap) {
+			return;
+		}
+
+		style.position = "sticky";
+		style.insetInlineStart = `${start}px`;
+		style.maxWidth = `${cap}px`;
+		// Why read again: wrapped content can grow tall enough to bring back an
+		// ancestor's scrollbar, which narrows the scroller.
+		const narrowedBy = cap + start + end - scroller.clientWidth;
+		if (narrowedBy > 0) {
+			if (minWidth > cap - narrowedBy) {
+				style.position = "static";
+				style.maxWidth = "none";
+				return;
+			}
+			style.maxWidth = `${cap - narrowedBy}px`;
+		}
+	};
+
+	// Why the first update runs here: the layout effect lands it before paint.
+	update();
+	// Why the guard: jsdom has no ResizeObserver, and a consumer's test runs there.
+	if (typeof ResizeObserver === "undefined") {
+		return;
+	}
+
+	// Why a frame: the update resizes what the observers watch, and inside a
+	// ResizeObserver callback that raises the ResizeObserver loop error.
+	const schedule = () => {
+		if (frameId === 0) {
+			frameId = requestAnimationFrame(update);
+		}
+	};
+
+	// Why each element: a new width, new columns, new padding, or a new height
+	// that a child's aspect ratio turns into width can each change the result.
+	const resizeObserver = new ResizeObserver(schedule);
+	for (const element of [scroller, table, cell, content]) {
+		resizeObserver.observe(element);
+	}
+
+	// Why a MutationObserver: capped content that grows wider in place, at the
+	// same height, resizes nothing that the ResizeObserver watches. Why each
+	// attribute: `hidden`, `class`, and others can each show a wider child. Why
+	// skip the content's own attributes: the update writes its style.
+	const mutationObserver = new MutationObserver((records) => {
+		if (records.some((record) => record.type !== "attributes" || record.target !== content)) {
+			schedule();
+		}
+	});
+	mutationObserver.observe(content, {
+		attributes: true,
+		characterData: true,
+		childList: true,
+		subtree: true,
+	});
+
+	return () => {
+		cancelAnimationFrame(frameId);
+		resizeObserver.disconnect();
+		mutationObserver.disconnect();
+	};
+}
+
+/**
+ * Measures the width that `content` and every descendant span, on both sides.
+ * `scrollWidth` alone misses a child that overflows toward the start, such as
+ * centered `Empty.Actions` wider than a capped `Empty.Root`.
+ *
+ * @private
+ */
+function measureWidth(content: HTMLElement) {
+	const box = content.getBoundingClientRect();
+	let { left, right } = box;
+	for (const element of content.querySelectorAll("*")) {
+		const rect = element.getBoundingClientRect();
+		// Why the guard: an element with `display: none` has an empty rect at 0.
+		if (rect.width > 0) {
+			left = Math.min(left, rect.left);
+			right = Math.max(right, rect.right);
+		}
+	}
+	// Why the scale: client rects include ancestor transforms; `offsetWidth`,
+	// like the `clientWidth` it is compared with, does not.
+	const scale = box.width > 0 ? content.offsetWidth / box.width : 1;
+	return Math.max(content.scrollWidth, (right - left) * scale);
 }
 
 /**
