@@ -2777,30 +2777,35 @@ pre[data-slot~="code-block-code"] .te {
 }
 
 /*
- * The morph between `AppLayout.Content` and `AppLayout.SidePanel`. Both carry
- * `view-transition-class: app-layout-card`, so a surface that is the page on
- * one route and the panel on the others morphs between them once the app
- * gives both the same `view-transition-name`. A class does nothing without a
- * name, so an unnamed card never takes part.
- *
- * It is a page transition, so it runs for 300ms, on ease-out-strong. The frame
- * clips its snapshots at the card's radius. Each snapshot keeps its own width
- * at the frame's end edge: a 24rem panel stretched across the page reads as a
- * zoom of blurred text, and the panel keeps its edge while the page grows out
- * of it. Reduced motion makes it a cut.
+ * The morph between `AppLayout.Content` and `AppLayout.SidePanel`, which
+ * `AppLayout.SidePanelRoot`'s `homeActive` turns on. The moving card is a layer
+ * over the page: it paints above it with the floating panel's shadow, its
+ * frame grows or shrinks from the start edge while its content keeps the end
+ * edge, and it is opaque the whole way. The new snapshot fills the frame with
+ * the card's surface; the old one fades out on top of it. The page under it
+ * (`app-layout-card-under`) holds still. A card with no pair
+ * (`app-layout-card-alone`) fades. Shared parts and the panel's close control
+ * move on the same clock: the panel's own 200ms slide, on ease-out-strong.
+ * Reduced motion makes all of it a cut.
  */
 ::view-transition-group(*.app-layout-card),
 ::view-transition-old(*.app-layout-card),
-::view-transition-new(*.app-layout-card) {
-	animation-duration: 300ms;
+::view-transition-new(*.app-layout-card),
+::view-transition-group(*.app-layout-card-alone),
+::view-transition-old(*.app-layout-card-alone),
+::view-transition-new(*.app-layout-card-alone),
+::view-transition-group(*.app-layout-shared-part),
+::view-transition-old(*.app-layout-shared-part),
+::view-transition-new(*.app-layout-shared-part),
+::view-transition-group(*.app-layout-side-panel-close),
+::view-transition-old(*.app-layout-side-panel-close),
+::view-transition-new(*.app-layout-side-panel-close) {
+	animation-duration: 200ms;
 	/* ease-out-strong: `@theme inline` emits no variable for the token. */
 	animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/*
- * The frame draws the card's edge, and its snapshots sit 1px out under it, so
- * each snapshot's own border is under the frame's.
- */
+/* The frame draws the card's edge; the snapshots sit 1px out, under it. */
 ::view-transition-group(*.app-layout-card) {
 	box-sizing: border-box;
 	overflow: clip;
@@ -2808,24 +2813,23 @@ pre[data-slot~="code-block-code"] .te {
 	border-radius: var(--radius-xl, 0.75rem);
 }
 
-/*
- * The card that moves is a layer over the page. It paints above every other
- * group and casts the floating panel's shadow while it moves, so the reader
- * sees it slide over the content, not push it aside.
- */
-@media (prefers-reduced-motion: no-preference) {
-	::view-transition-group(*.app-layout-card) {
-		z-index: 1;
-		box-shadow: var(--shadow-lg);
-	}
+/* Each part keeps its own size, so text never stretches, at its end edge. */
+::view-transition-old(*.app-layout-card),
+::view-transition-new(*.app-layout-card),
+::view-transition-old(*.app-layout-shared-part),
+::view-transition-new(*.app-layout-shared-part) {
+	width: auto;
+	height: auto;
+	inset-inline-start: auto;
+	inset-inline-end: 0;
 }
 
-/*
- * The page under the moving card. An app gives a page card this class for the
- * crossing (React: `enter` and `exit` on its `<ViewTransition>`), and the page
- * holds still and opaque beneath the card until the card covers it or leaves
- * it. It does not fade, so nothing shows through the layer above it.
- */
+::view-transition-old(*.app-layout-card),
+::view-transition-new(*.app-layout-card) {
+	inset-block-start: -1px;
+	inset-inline-end: -1px;
+}
+
 ::view-transition-group(*.app-layout-card-under) {
 	z-index: 0;
 }
@@ -2836,43 +2840,32 @@ pre[data-slot~="code-block-code"] .te {
 	mix-blend-mode: normal;
 }
 
-/*
- * A card that enters or leaves with no card to morph into, such as a page
- * that opens no panel. It fades over the page beneath it in 300ms. Why its own
- * class: the class replaces `app-layout-card`, so no frame, edge, or shadow
- * stays behind while it fades.
- */
-::view-transition-group(*.app-layout-card-alone) {
-	z-index: 1;
-}
-
-::view-transition-old(*.app-layout-card-alone),
-::view-transition-new(*.app-layout-card-alone) {
-	animation-duration: 300ms;
-	animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-::view-transition-old(*.app-layout-card),
-::view-transition-new(*.app-layout-card) {
-	width: auto;
-	inset-block-start: -1px;
-	inset-inline-start: auto;
-	inset-inline-end: -1px;
+::view-transition-group(*.app-layout-shared-part) {
+	overflow: clip;
+	border-radius: var(--radius-lg, 0.5rem);
 }
 
 /*
- * When the page and the panel pair, the new snapshot is the card: an outline
- * in the card's surface color fills the frame around it and covers its own
- * border, and it stays opaque, so nothing behind shows through while the frame
- * moves. The old snapshot sits on top without its border and fades out in
- * 150ms, so two layouts of the same text do not show through each other.
- *
- * A card that enters or leaves alone is an only child, and it only fades, so
- * no empty card stays behind. Why not `:not(:only-child)` on the paired rules:
- * a view transition pseudo-element takes no `:not()`, and the browser drops
- * the whole rule.
+ * Why not `:not(:only-child)` on the paired rules: a view transition
+ * pseudo-element takes no `:not()`, and the browser drops the whole rule. The
+ * `:only-child` rules undo them for a lone snapshot instead.
  */
 @media (prefers-reduced-motion: no-preference) {
+	::view-transition-group(*.app-layout-card),
+	::view-transition-group(*.app-layout-card-alone) {
+		z-index: 1;
+	}
+
+	::view-transition-group(*.app-layout-card) {
+		box-shadow: var(--shadow-lg);
+	}
+
+	::view-transition-group(*.app-layout-shared-part),
+	::view-transition-group(*.app-layout-side-panel-close) {
+		z-index: 2;
+	}
+
+	/* Opaque the whole way: an outline in the card's surface fills the frame. */
 	::view-transition-new(*.app-layout-card) {
 		border-radius: var(--radius-xl, 0.75rem);
 		outline: 100vmax solid var(--background-color-card);
@@ -2881,46 +2874,74 @@ pre[data-slot~="code-block-code"] .te {
 		animation: none;
 	}
 
-	::view-transition-old(*.app-layout-card) {
+	::view-transition-old(*.app-layout-card),
+	::view-transition-old(*.app-layout-shared-part) {
 		z-index: 1;
-		clip-path: inset(1px round calc(var(--radius-xl, 0.75rem) - 1px));
 		mix-blend-mode: normal;
-		animation: mantle-app-layout-card-fade-out 150ms cubic-bezier(0.23, 1, 0.32, 1) both;
+		animation: mantle-app-layout-fade-out 100ms cubic-bezier(0.23, 1, 0.32, 1) both;
+	}
+
+	/* The old content leaves in the first frames, so it does not ghost over the new. */
+	::view-transition-old(*.app-layout-card) {
+		clip-path: inset(1px round calc(var(--radius-xl, 0.75rem) - 1px));
+		animation-duration: 60ms;
 	}
 
 	::view-transition-new(*.app-layout-card):only-child {
 		outline: none;
-		animation: mantle-app-layout-card-fade-in 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+		animation: mantle-app-layout-fade-out 200ms cubic-bezier(0.23, 1, 0.32, 1) reverse both;
 	}
 
 	::view-transition-old(*.app-layout-card):only-child {
 		clip-path: none;
-		animation-duration: 300ms;
+		animation-duration: 200ms;
+	}
+
+	/* The close control has no twin on the page: it slides out past the end edge, and back. */
+	::view-transition-old(*.app-layout-side-panel-close):only-child {
+		animation-name: mantle-app-layout-close;
+		animation-direction: normal;
+	}
+
+	::view-transition-new(*.app-layout-side-panel-close):only-child {
+		animation-name: mantle-app-layout-close;
+		animation-direction: reverse;
 	}
 }
 
-@keyframes mantle-app-layout-card-fade-in {
-	from {
-		opacity: 0;
-	}
-}
-
-@keyframes mantle-app-layout-card-fade-out {
+@keyframes mantle-app-layout-fade-out {
 	to {
 		opacity: 0;
 	}
 }
 
+@keyframes mantle-app-layout-close {
+	50%,
+	to {
+		opacity: 0;
+	}
+	to {
+		translate: var(--_app-layout-close-shift, 1.25rem) 0;
+	}
+}
+
+:root:dir(rtl)::view-transition-old(*.app-layout-side-panel-close),
+:root:dir(rtl)::view-transition-new(*.app-layout-side-panel-close) {
+	--_app-layout-close-shift: -1.25rem;
+}
+
+/* `AppLayout.SidePanelTrigger` sets the name inside a morphing panel. A theme swap leaves it in the root's reveal. */
+:root:not([data-theme-transition]) [data-slot~="app-layout-side-panel-trigger"] {
+	view-transition-name: var(--_app-layout-close-name, none);
+	view-transition-class: app-layout-side-panel-close;
+}
+
 /*
  * A docked panel keeps its end gutter inside its box, so its snapshot would be
- * wider than its card and the morph would show two end edges. While the panel
- * takes part in a view transition, the gutter moves to the box's margin and
- * the card fills the box. The card renders in the same place, and the snapshot
- * is the card. Why `max-width`: a change to `flex-basis` would run the panel's
- * slide. Why not in a theme swap: the panel does not take part, and a panel
- * that is still sliding open would lose its gutter's width to the margin.
- * Why not the panel's inline name: React clears it once the transition is
- * ready, and the live new snapshot would grow back to the gutter.
+ * wider than its card and show two end edges. While a view transition runs,
+ * the gutter moves to the box's margin and the card fills the box. Why
+ * `max-width`: a change to `flex-basis` would run the panel's slide. Why not in
+ * a theme swap: a panel that is still sliding open would lose its gutter.
  */
 :root:active-view-transition:not([data-theme-transition])
 	[data-slot~="app-layout-side-panel"][data-open] {
@@ -2935,26 +2956,50 @@ pre[data-slot~="code-block-code"] .te {
 }
 
 /*
- * Reduced motion is a cut. The old snapshot hides at once: another animation
- * on the page can keep the transition running, and a still snapshot would
- * show over the new one until it ends.
+ * The sidebar's mobile sheet paints above a morph that starts while it is
+ * open: the live sheet plays its own close on top, and the card never covers it.
+ */
+dialog[data-slot~="sidebar-positioner"]:modal {
+	view-transition-name: mantle-sidebar-sheet;
+}
+
+::view-transition-group(mantle-sidebar-sheet) {
+	z-index: 3;
+}
+
+::view-transition-old(mantle-sidebar-sheet) {
+	display: none;
+}
+
+::view-transition-new(mantle-sidebar-sheet) {
+	animation: none;
+}
+
+/*
+ * Reduced motion is a cut, and clicks land at once. Old snapshots hide: another
+ * animation can keep the transition running. The browser's own root crossfade
+ * stops too, or the page takes no clicks for its 250ms.
  */
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*.app-layout-card),
-	::view-transition-old(*.app-layout-card),
-	::view-transition-new(*.app-layout-card) {
-		animation: none;
-	}
-
-	::view-transition-old(*.app-layout-card),
-	::view-transition-old(*.app-layout-card-alone) {
-		opacity: 0;
-	}
-
+	::view-transition-new(*.app-layout-card),
 	::view-transition-group(*.app-layout-card-alone),
-	::view-transition-old(*.app-layout-card-alone),
-	::view-transition-new(*.app-layout-card-alone) {
+	::view-transition-new(*.app-layout-card-alone),
+	::view-transition-group(*.app-layout-shared-part),
+	::view-transition-new(*.app-layout-shared-part),
+	::view-transition-group(*.app-layout-side-panel-close),
+	::view-transition-new(*.app-layout-side-panel-close),
+	::view-transition-old(root),
+	::view-transition-new(root) {
 		animation: none;
+	}
+
+	::view-transition-old(*.app-layout-card),
+	::view-transition-old(*.app-layout-card-alone),
+	::view-transition-old(*.app-layout-shared-part),
+	::view-transition-old(*.app-layout-side-panel-close) {
+		animation: none;
+		opacity: 0;
 	}
 }
 

@@ -1,0 +1,233 @@
+"use client";
+
+import { render } from "@testing-library/react";
+import { startTransition, useState } from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { commands, page } from "vitest/browser";
+import mantleCss from "../../mantle.css?raw";
+import * as AppLayout from "./app-layout-parts.js";
+
+/**
+ * The morph that `AppLayout.SidePanelRoot`'s `homeActive` turns on, in a real
+ * view transition. The test reads the view transition names on the old and new
+ * snapshots, so it fails when the two sides of the morph stop pairing: the card
+ * then fades alone and the page shows through it.
+ */
+function morphCss(): string {
+	const start = mantleCss.indexOf("/*\n * The morph between `AppLayout.Content`");
+	const end = mantleCss.indexOf("/*\n * The new snapshot is live");
+	if (start === -1 || end === -1) {
+		throw new Error("mantle.css holds no app-layout-card morph block.");
+	}
+	return mantleCss.slice(start, end);
+}
+
+type Route = "home" | "endpoints" | "domains" | "sign-in";
+
+/** One crossing: the names on each side and the pseudo-elements that animate. */
+type Crossing = { before: Array<string>; after: Array<string>; animated: Array<string> };
+
+/** The view transition names on the page now, without the close control's. */
+function names(): Array<string> {
+	return [...document.querySelectorAll<HTMLElement>("body *")]
+		.map((element) => getComputedStyle(element).viewTransitionName)
+		.filter((name) => name !== "none" && !name.endsWith("-close"));
+}
+
+/** The morph's own name, the one `AppLayout.Content` and `AppLayout.SidePanel` share. */
+const cardName = /^mantle-side-panel-\w+$/;
+
+const cleanups: Array<() => void> = [];
+
+afterEach(() => {
+	for (const cleanup of cleanups.splice(0)) {
+		cleanup();
+	}
+});
+
+/**
+ * Why inline sizes: this file loads no Tailwind, and React names no boundary
+ * whose box is empty.
+ *
+ * Renders a shell whose routes an app would map to `homeActive`: the assistant
+ * page is the home, `sign-in` sits outside the shell, and the rest are product
+ * pages. Returns a function that navigates in a transition, as a router does,
+ * and resolves with what the view transition captured.
+ */
+function renderApp({ route, open }: { route: Route; open: boolean }) {
+	const style = document.createElement("style");
+	style.textContent = morphCss();
+	document.head.append(style);
+
+	let navigate: (to: Route) => void = () => {};
+	function App() {
+		const [current, setCurrent] = useState(route);
+		navigate = setCurrent;
+		if (current === "sign-in") {
+			return <main data-route={current}>Sign in</main>;
+		}
+		return (
+			<AppLayout.SidePanelRoot defaultOpen={open} homeActive={current === "home"}>
+				<AppLayout.Workspace style={{ display: "flex", height: 400 }}>
+					<AppLayout.Content style={{ flex: 1 }}>
+						<p data-route={current}>{current}</p>
+					</AppLayout.Content>
+					<AppLayout.SidePanel aria-label="Assistant" style={{ width: 300 }}>
+						<p>Conversation</p>
+					</AppLayout.SidePanel>
+				</AppLayout.Workspace>
+			</AppLayout.SidePanelRoot>
+		);
+	}
+	render(<App />);
+
+	const original = document.startViewTransition.bind(document);
+	let resolveCrossing: (crossing: Crossing) => void = () => {};
+	let transition: ViewTransition | null = null;
+	// Why the wrap: React starts the transition, and only its update callback
+	// sees the new names before React clears them.
+	document.startViewTransition = ((
+		arg: ViewTransitionUpdateCallback | StartViewTransitionOptions,
+	) => {
+		const before = names();
+		let after: Array<string> = [];
+		const update = typeof arg === "function" ? arg : arg?.update;
+		const wrapped = async () => {
+			await update?.();
+			after = names();
+		};
+		const started = original(typeof arg === "function" ? wrapped : { ...arg, update: wrapped });
+		transition = started;
+		void (async () => {
+			try {
+				await started.ready;
+			} catch {
+				resolveCrossing({ before, after, animated: [] });
+				return;
+			}
+			const animations = document.getAnimations();
+			for (const animation of animations) {
+				animation.pause();
+			}
+			const animated = animations.map(
+				(animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement ?? "",
+			);
+			resolveCrossing({ before, after, animated });
+		})();
+		return started;
+	}) as typeof document.startViewTransition;
+
+	cleanups.push(() => {
+		transition?.skipTransition();
+		document.startViewTransition = original;
+		style.remove();
+	});
+
+	// Why no `act()`: React pairs no boundaries in a transition that `act()`
+	// flushes. Why wait for the route: React commits it inside the view
+	// transition, so once it shows, a transition has started or never will.
+	// Why the fallback: React starts no view transition when no boundary
+	// changes, and that crossing captures nothing.
+	return async (to: Route): Promise<Crossing> => {
+		transition = null;
+		const crossing = new Promise<Crossing>((resolve) => {
+			resolveCrossing = resolve;
+		});
+		startTransition(() => navigate(to));
+		await vi.waitFor(() => {
+			if (document.querySelector(`[data-route="${to}"]`) == null) {
+				throw new Error(`The app has not committed ${to}.`);
+			}
+		});
+		if (transition == null) {
+			return { before: [], after: [], animated: [] };
+		}
+		return crossing;
+	};
+}
+
+/** Whether a pseudo-element of the morph's own group runs an animation. */
+function animatesCard(animated: Array<string>, pseudo: "group" | "old" | "new"): boolean {
+	return animated.some((name) =>
+		new RegExp(`^::view-transition-${pseudo}\\(mantle-side-panel-\\w+\\)$`).test(name),
+	);
+}
+
+// Why Chromium only: it is the engine that runs `<ViewTransition>` in every
+// version mantle tests.
+describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", () => {
+	// Why the viewport: below the panel's breakpoint it is a sheet, which does not morph.
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	afterEach(async () => {
+		await commands.emulateMedia({ reducedMotion: "no-preference" });
+	});
+
+	test("the assistant page morphs into the open side panel", async () => {
+		const navigateTo = renderApp({ route: "home", open: true });
+		const { before, after, animated } = await navigateTo("endpoints");
+
+		expect(before.filter((name) => cardName.test(name))).toHaveLength(1);
+		expect(after.filter((name) => cardName.test(name))).toEqual(
+			before.filter((name) => cardName.test(name)),
+		);
+		expect(animatesCard(animated, "group")).toBe(true);
+	});
+
+	test("the open side panel morphs into the assistant page", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true });
+		const { before, after, animated } = await navigateTo("home");
+
+		expect(before.filter((name) => cardName.test(name))).toHaveLength(1);
+		expect(after.filter((name) => cardName.test(name))).toEqual(
+			before.filter((name) => cardName.test(name)),
+		);
+		expect(animatesCard(animated, "group")).toBe(true);
+	});
+
+	test("the assistant page fades alone when the side panel is closed", async () => {
+		const navigateTo = renderApp({ route: "home", open: false });
+		const { before, after, animated } = await navigateTo("endpoints");
+
+		expect(before.some((name) => cardName.test(name))).toBe(true);
+		expect(after.some((name) => cardName.test(name))).toBe(false);
+		expect(animatesCard(animated, "old")).toBe(true);
+	});
+
+	test("the assistant page fades in alone when the side panel is closed", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: false });
+		const { before, after, animated } = await navigateTo("home");
+
+		expect(before.some((name) => cardName.test(name))).toBe(false);
+		expect(after.some((name) => cardName.test(name))).toBe(true);
+		expect(animatesCard(animated, "new")).toBe(true);
+	});
+
+	test("a navigation between two product pages does not morph", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true });
+		const { animated } = await navigateTo("domains");
+
+		expect(animated.filter((name) => name.includes("mantle-side-panel"))).toEqual([]);
+	});
+
+	test("a navigation out of the shell does not morph", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true });
+		const { before, after } = await navigateTo("sign-in");
+
+		expect(before.some((name) => cardName.test(name))).toBe(false);
+		expect(after).toEqual([]);
+	});
+
+	test("reduced motion cuts the morph", async () => {
+		await commands.emulateMedia({ reducedMotion: "reduce" });
+		const navigateTo = renderApp({ route: "home", open: true });
+		const { after, animated } = await navigateTo("endpoints");
+
+		expect(after.some((name) => cardName.test(name))).toBe(true);
+		expect(animated.filter((name) => name.includes("mantle-side-panel"))).toEqual([]);
+		expect(animated).not.toContain("::view-transition-old(root)");
+		expect(animated).not.toContain("::view-transition-new(root)");
+	});
+});

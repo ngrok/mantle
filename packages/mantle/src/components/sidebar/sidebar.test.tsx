@@ -908,6 +908,32 @@ describe("Sidebar.Nav (mobile)", () => {
 		expect(screen.getByRole("navigation", { name: "Product areas" })).toBeInTheDocument();
 	});
 
+	test("a press on a link row closes the sheet, and a press with a modifier keeps it", async () => {
+		const user = userEvent.setup();
+		const onOpenMobileChange = vi.fn<(open: boolean) => void>();
+		render(
+			<Sidebar.Root openMobile onOpenMobileChange={onOpenMobileChange}>
+				<Sidebar.Nav>
+					<Sidebar.ItemButton asChild>
+						<a href="#endpoints" onClick={(event) => event.preventDefault()}>
+							Endpoints
+						</a>
+					</Sidebar.ItemButton>
+					<Sidebar.ItemButton>Help</Sidebar.ItemButton>
+				</Sidebar.Nav>
+			</Sidebar.Root>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "Help" }));
+		await user.keyboard("{Control>}");
+		await user.click(screen.getByRole("link", { name: "Endpoints" }));
+		await user.keyboard("{/Control}");
+		expect(onOpenMobileChange).not.toHaveBeenCalled();
+
+		await user.click(screen.getByRole("link", { name: "Endpoints" }));
+		expect(onOpenMobileChange).toHaveBeenCalledWith(false);
+	});
+
 	test("controlled openMobile opens the sheet", () => {
 		// Escape and the controlled close are real-browser behavior; see
 		// `sidebar.browser.test.tsx`.

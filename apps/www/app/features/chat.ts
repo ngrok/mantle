@@ -227,5 +227,11 @@ export function useChat({ respond }: { respond: Respond }) {
 				void stream(history, choice);
 			}
 		},
+		/** Drops the answer in flight and every message, for a new conversation. */
+		reset: () => {
+			abortRef.current?.abort();
+			abortRef.current = null;
+			commit([]);
+		},
 	};
 }

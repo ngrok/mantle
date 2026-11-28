@@ -76,21 +76,10 @@ export const previewExamples = {
 		load: () => import("./app-layout-demos").then((module) => module.AppLayoutSidePanelDemo),
 		sourceFile: "app-layout-demos.tsx",
 	},
-	"assistant-across-routes": {
-		title: "Assistant across routes demo",
-		load: () =>
-			import("./assistant-across-routes-demo").then((module) => module.AssistantAcrossRoutesDemo),
-		sourceFile: "assistant-across-routes-demo.tsx",
-	},
-	chat: {
-		title: "Chat demo",
-		load: () => import("./chat-demo").then((module) => module.ChatDemo),
-		sourceFile: "chat-demo.tsx",
-	},
-	"chat-panel": {
-		title: "Chat in a side panel demo",
-		load: () => import("./chat-demo").then((module) => module.ChatPanelDemo),
-		sourceFile: "chat-demo.tsx",
+	assistant: {
+		title: "Assistant demo",
+		load: () => import("./assistant-demo").then((module) => module.AssistantDemo),
+		sourceFile: "assistant-demo.tsx",
 	},
 	"centered-layout": {
 		title: "Centered layout demo",

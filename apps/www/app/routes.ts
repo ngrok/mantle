@@ -173,10 +173,9 @@ const layoutsPages = ["app-layout", "centered-layout"];
 
 // recipes section: compositional how-tos spanning multiple primitives
 const recipesPages = [
-	"assistant-across-routes",
+	"assistant",
 	"breadcrumbs-from-routes",
 	"cancel-and-submit",
-	"chat",
 	"filter-from-a-value",
 	"header-actions-from-routes",
 	"list-page-loading-states",

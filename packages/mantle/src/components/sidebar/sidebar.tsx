@@ -2223,6 +2223,7 @@ const ItemButton = ({
 	current,
 	"data-slot": dataSlot,
 	icon,
+	onClick,
 	type,
 	...props
 }: SidebarItemButtonProps) => {
@@ -2239,12 +2240,30 @@ const ItemButton = ({
 			),
 			"sidebar-item-button-content",
 		);
+	const sidebar = useContext(SidebarContext);
 
 	return (
 		<Comp
 			data-slot={joinDataSlot(dataSlot, "sidebar-item-button")}
 			aria-current={current ? "page" : undefined}
 			type={asChild ? type : (type ?? "button")}
+			onClick={(event: MouseEvent<HTMLButtonElement>) => {
+				onClick?.(event);
+				const row: HTMLElement = event.currentTarget;
+				// Why on the click, not on the route change: a navigation can start a
+				// view transition, and the sheet must be closing before it captures the
+				// page. A link that opens a new tab keeps the sheet.
+				const opensHere = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+				if (
+					sidebar?.isMobile &&
+					sidebar.openMobile &&
+					opensHere &&
+					row instanceof HTMLAnchorElement &&
+					row.hasAttribute("href")
+				) {
+					sidebar.setOpenMobile(false);
+				}
+			}}
 			className={cx(
 				disclosure == null ? rowClassName : nestedRowClassName,
 				// The current row is styled from `aria-current`, so a composed child

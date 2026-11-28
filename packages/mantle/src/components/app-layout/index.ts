@@ -117,6 +117,7 @@ export {
 };
 export type {
 	//,
+	AppLayoutSharedPartProps,
 	AppLayoutSidePanelMobileBreakpoint,
 	AppLayoutSidePanelProps,
 	AppLayoutSidePanelRootProps,

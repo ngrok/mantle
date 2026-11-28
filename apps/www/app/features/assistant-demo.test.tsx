@@ -3,7 +3,7 @@ import { TooltipProvider } from "@ngrok/mantle/tooltip";
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AssistantAcrossRoutesDemo } from "~/features/assistant-across-routes-demo";
+import { AssistantDemo, isAssistantPath } from "~/features/assistant-demo";
 
 // Why a stub: happy-dom has no View Transitions. It runs the update at once,
 // the way React falls back in a browser without them, and the count is the
@@ -35,6 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers();
+	startViewTransition.mockClear();
 	Reflect.deleteProperty(document, "startViewTransition");
 });
 
@@ -44,13 +45,27 @@ const composerName = "Message the assistant";
 function renderDemo() {
 	return render(
 		<TooltipProvider>
-			<AssistantAcrossRoutesDemo />
+			<AssistantDemo />
 		</TooltipProvider>,
 	);
 }
 
-describe("AssistantAcrossRoutesDemo", () => {
-	it("renders the conversation in main on the assistant route and in the panel elsewhere", async () => {
+describe("isAssistantPath", () => {
+	it.each([
+		["/assistant", true],
+		["/assistant/c_123", true],
+		// The router matches case-insensitively and decodes the pathname.
+		["/Assistant/", true],
+		["/assi%73tant", true],
+		["/assistants", false],
+		["/endpoints", false],
+	])("%s → %s", (pathname, expected) => {
+		expect(isAssistantPath(pathname)).toBe(expected);
+	});
+});
+
+describe("AssistantDemo", () => {
+	it("renders the chat in main on the assistant route and in the panel elsewhere", async () => {
 		const user = userEvent.setup();
 		renderDemo();
 
@@ -82,36 +97,46 @@ describe("AssistantAcrossRoutesDemo", () => {
 		expect(startViewTransition).toHaveBeenCalledTimes(2);
 	});
 
-	it("keeps the reply streaming across the crossing", async () => {
+	it("keeps the answer streaming across the crossing", async () => {
 		// Why shouldAdvanceTime: user-event drains its actions with a `setTimeout(0)`
 		// that a frozen vitest clock never fires, so every `user.*` call would hang.
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		renderDemo();
 
-		await user.click(screen.getByRole("button", { name: "Route and authenticate API traffic" }));
+		await user.click(
+			screen.getByRole("button", { name: "Which endpoints have no traffic policy?" }),
+		);
 		await act(async () => {
-			await vi.advanceTimersByTimeAsync(600);
+			await vi.advanceTimersByTimeAsync(300);
 		});
 		await user.click(screen.getByRole("link", { name: "Endpoints" }));
 		await act(async () => {
-			await vi.advanceTimersByTimeAsync(10_000);
+			await vi.advanceTimersByTimeAsync(30_000);
 		});
 
 		const panel = screen.getByRole("complementary", { name: "Assistant" });
-		expect(
-			within(panel).queryByText(/the only thing you deploy\.$/, { selector: "p" }),
-		).not.toBeNull();
+		expect(within(panel).queryByRole("button", { name: "Retry" })).not.toBeNull();
 	});
 
-	it("carries the draft across the crossing", async () => {
+	it("carries the draft and the caret across the crossing", async () => {
 		const user = userEvent.setup();
 		renderDemo();
 
 		await user.type(screen.getByRole("textbox", { name: composerName }), "hello");
-		await user.click(screen.getByRole("link", { name: "Endpoints" }));
+		screen
+			.getByRole<HTMLTextAreaElement>("textbox", { name: composerName })
+			.setSelectionRange(2, 2);
+		// Why a click on no element: a click on a link would take focus from the field.
+		await act(async () => {
+			screen.getByRole("link", { name: "Endpoints" }).click();
+		});
 
-		const panel = screen.getByRole("complementary", { name: "Assistant" });
-		expect(within(panel).queryByDisplayValue("hello")).not.toBeNull();
+		const field = within(
+			screen.getByRole("complementary", { name: "Assistant" }),
+		).getByRole<HTMLTextAreaElement>("textbox", { name: composerName });
+		expect(field.value).toBe("hello");
+		expect(document.activeElement).toBe(field);
+		expect(field.selectionStart).toBe(2);
 	});
 });

@@ -55,7 +55,7 @@ describe("app-layout-card morph", () => {
 
 		expect(group).toContain("z-index: 1");
 		expect(group).toContain("box-shadow: var(--shadow-lg)");
-		expect(group).toContain("animation-duration: 300ms");
+		expect(group).toContain("animation-duration: 200ms");
 	});
 
 	test("the page under the card holds still and stays below it", async () => {

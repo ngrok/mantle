@@ -1721,7 +1721,7 @@ panel instead. This behavior is built in: no prop turns it on, and the two roots
 - **The cookie keeps the preference.** `onOpenChange` reports the reader's toggles only. `open` and
   `defaultOpen` stay the reader's preference, and `useSidebar().open` reports the state on screen.
 
-The [Assistant Across Routes](/recipes/assistant-across-routes) recipe shows the whole shell.
+The [Assistant](/recipes/assistant) recipe shows the whole shell.
 
 ## Accessibility
 
@@ -1952,6 +1952,10 @@ by the trigger), and takes the same `--sidebar-row-width` floor on its menu as a
 [Sizing a menu to a sidebar row](#sizing-a-menu-to-a-sidebar-row)). That is how the **Help** row is built in
 the shell demo at the top of this page and in the live example under
 [Labeling the sidebar for pointer users](#labeling-the-sidebar-for-pointer-users).
+
+A press on a row that renders a link (`asChild` with an `<a href>`) closes the mobile sheet, so the sheet is
+already closing when the navigation starts and never covers a view transition. A press with a modifier key,
+which opens a new tab, keeps the sheet open.
 
 All props from `button` plus:
 

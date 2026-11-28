@@ -1098,13 +1098,34 @@ the panel needs beside an expanded sidebar, so the sidebar collapses when the pa
 in the lane beside the page. Expand the sidebar with its trigger, and the panel floats over the page. Switch the preview to the mobile viewport to see it cover the
 card.
 
-An assistant can also be a page of its own. [Assistant Across Routes](/recipes/assistant-across-routes)
-renders one conversation in `main` on the assistant's route and in this panel on every other route, with a
-View Transition between the two. `AppLayout.Content` and `AppLayout.SidePanel` both carry
-`view-transition-class: app-layout-card`, and `mantle.css` styles the morph between them: 300ms, one card
-that grows or shrinks from its start edge while the content keeps its end edge, clipped to the card's corners,
-with no stretched text, and a cut under reduced motion. A card that enters or leaves alone fades, with no surface behind it. The app only gives the two the
-same `view-transition-name`.
+### The panel's home page
+
+An assistant can also be a page of its own: the chat is `main` on its route and this panel on every other
+route. Pass `homeActive` to `AppLayout.SidePanelRoot`, `true` on that route, and mantle morphs the page into
+the panel when a navigation crosses between them. The [Assistant](/recipes/assistant) recipe builds the whole
+shell.
+
+The app wires three things:
+
+- **`homeActive`**, computed from the URL. Mantle reads no router.
+- **`AppLayout.SharedPart`** around each part both homes render, such as the title, a header action, and the
+  composer. Each glides from its place in one home to its place in the other, at its own size.
+- **Navigation in `startTransition`**, which React Router 7 and later do for every link and for Back and
+  Forward.
+
+Mantle does the rest. `AppLayout.SidePanel` renders nothing while `homeActive` is `true`, so the page and the
+panel never show together. `AppLayout.Content` and `AppLayout.SidePanel` render React's `<ViewTransition>`,
+named only while one of them is the home, and `mantle.css` styles the morph: the panel is an opaque layer
+that grows from or folds toward the end edge (the left edge in right-to-left text) over a page that holds
+still, with the floating panel's shadow, for 200ms on ease-out-strong. The panel's close button slides out on
+its own. With the panel closed, the page fades instead. A navigation between two other pages, a streaming
+answer, a first load, and a navigation out of the shell run no morph. Under `prefers-reduced-motion: reduce`
+the crossing is a cut. Below the sidebar's mobile breakpoint, a press on a `Sidebar.ItemButton` link closes
+the navigation sheet first, so the sheet never covers the morph. On a React without `<ViewTransition>`, the
+crossing swaps in one frame.
+
+The app holds the conversation above both homes, so it survives the remount. To keep the reader's place in
+the transcript, pass one ref to [`useScrollAnchor`](/hooks#usescrollanchor) in both.
 
 <Example name="app-layout-side-panel" title="Side panel demo">
 
@@ -2285,9 +2306,8 @@ over the card's `rounded-xl`.
 It is `relative`, so page content positioned with `absolute` resolves against the card instead of escaping to
 `AppLayout.Root` and painting across the sidebar.
 
-It carries `view-transition-class: app-layout-card`, the same as `AppLayout.SidePanel`. Give the card and the
-panel the same `view-transition-name`, and a navigation that swaps one for the other morphs between them. The
-class does nothing while the card has no name. See [Side panel](#side-panel).
+When `AppLayout.SidePanelRoot` has `homeActive`, the card is one side of the morph between the panel's home
+page and the panel. It renders no extra element for it. See [The panel's home page](#the-panels-home-page).
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
@@ -2432,12 +2452,13 @@ trigger, `setOpen`, or a controlled parent closed the panel. A trigger that CSS 
 breakpoint, or a disabled one, cannot take focus either, so a responsive header with one trigger per
 breakpoint lands on the visible one.
 
-| Prop            | Type                      | Default | Description                                                                                                                 |
-| --------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `defaultOpen?`  | `boolean`                 | `false` | Whether the panel starts open, when uncontrolled. Read once at mount, so pass the value the server read from a cookie here. |
-| `open?`         | `boolean`                 |         | Controlled open state. Pair with `onOpenChange`.                                                                            |
-| `onOpenChange?` | `(open: boolean) => void` |         | Called with the next open state whenever it changes. Write the cookie here.                                                 |
-| `children?`     | `ReactNode`               |         | The shell below it. The root renders no element of its own.                                                                 |
+| Prop            | Type                      | Default | Description                                                                                                                                                                                                                                                                                                          |
+| --------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultOpen?`  | `boolean`                 | `false` | Whether the panel starts open, when uncontrolled. Read once at mount, so pass the value the server read from a cookie here.                                                                                                                                                                                          |
+| `open?`         | `boolean`                 |         | Controlled open state. Pair with `onOpenChange`.                                                                                                                                                                                                                                                                     |
+| `onOpenChange?` | `(open: boolean) => void` |         | Called with the next open state whenever it changes. Write the cookie here.                                                                                                                                                                                                                                          |
+| `homeActive?`   | `boolean`                 |         | `true` on the route where the panel's content is the page, `false` on every other route. Leave it out when the panel has no home page. While it is `true`, `AppLayout.SidePanel` renders nothing, and a navigation that flips it morphs the page into the panel. See [The panel's home page](#the-panels-home-page). |
+| `children?`     | `ReactNode`               |         | The shell below it. The root renders no element of its own.                                                                                                                                                                                                                                                          |
 
 ### AppLayout.SidePanel
 
@@ -2445,7 +2466,8 @@ A second card after `AppLayout.Content`, for an assistant, a details pane, or an
 the page and closes again. Render it as `AppLayout.Workspace`'s **last child**, inside an
 [`AppLayout.SidePanelRoot`](#applayoutsidepanelroot) that owns whether it is open. It renders an `<aside>`,
 the `complementary` landmark; name it with `aria-label`. `id` is not a prop: the root generates it, and
-`AppLayout.SidePanelTrigger` points `aria-controls` at it.
+`AppLayout.SidePanelTrigger` points `aria-controls` at it. While the root's `homeActive` is `true`, it renders
+nothing (see [The panel's home page](#the-panels-home-page)).
 
 The `<aside>` is a clip box (`relative isolate min-w-0 overflow-x-clip`), and the card is an inner column
 pinned to the box's end inset at the open width, carrying the card treatment
@@ -2603,6 +2625,24 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 | Prop       | Type      | Default | Description                                                                                                                      |
 | ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.SidePanelFooter` styling onto alternative element types or your own components. |
+
+### AppLayout.SharedPart
+
+Names one part that both the panel's home page and the panel render, such as the title, a header action, or
+the composer, so the morph moves it from its place in one home to its place in the other at its own size.
+Wrap the part in each home with the same `name`. It renders no element: it names its child. Outside a home,
+or while `homeActive` is unset, it does nothing.
+
+```tsx
+<AppLayout.SharedPart name="title">
+	<h1 className="text-strong text-sm font-medium">Assistant</h1>
+</AppLayout.SharedPart>
+```
+
+| Prop       | Type           | Default | Description                                                                                         |
+| ---------- | -------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `name`     | `string`       |         | The part's name, the same in both homes and unique within each. Letters, digits, `-`, and `_` only. |
+| `children` | `ReactElement` |         | The one element that moves. Its box should hug its content, because the part moves at its own size. |
 
 ### useSidePanel
 

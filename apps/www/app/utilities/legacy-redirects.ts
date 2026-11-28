@@ -49,6 +49,9 @@ function buildLegacySlugMap(): Map<string, string> {
 	map.set("blocks", "recipes");
 	map.set("blocks/sheet-async", "recipes/overlay-async");
 	map.set("recipes/sheet-async", "recipes/overlay-async");
+	// The chat and assistant-across-routes recipes merged into the assistant recipe.
+	map.set("recipes/chat", "recipes/assistant");
+	map.set("recipes/assistant-across-routes", "recipes/assistant");
 
 	// Guides 1 to 35 shipped at /migrations/<slug> before they carried a
 	// number. The published CHANGELOG links those URLs. A later guide's slug is its route.
