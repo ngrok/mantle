@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { PaintContext } from "./paint-backend.js";
 import type { ValueLabelPaintInput } from "./value-labels.js";
-import { paintValueLabels } from "./value-labels.js";
+import { paintMeasuredLabels } from "./value-labels.js";
 
 /** A context that records the text and the y of each `fillText`, and the baseline it set. */
 const recorder = (): {
@@ -35,13 +35,14 @@ const line = (options: {
 		texts: rows.map((index) => (defined(index) ? `row ${index}` : "")),
 		widths: new Float64Array(count).fill(width),
 		labeled: Int32Array.from(rows.filter(defined)),
+		kept: new Int32Array(count),
 		rowCount: count,
 		xAt: (index) => 100 + index * spacing,
 		yAt: () => 50,
 		definedAt: defined,
-		surfaceWidth: 100 + count * spacing + 100,
 		revealRight: Number.POSITIVE_INFINITY,
 		plot: { left: 0, top: 0, width: 100 + count * spacing + 100, height: 200 },
+		span: { left: 0, right: 100 + count * spacing + 100 },
 		color: "black",
 		fontFamily: "sans-serif",
 	};
@@ -49,11 +50,11 @@ const line = (options: {
 
 const painted = (input: ValueLabelPaintInput): string[] => {
 	const { ctx, texts } = recorder();
-	paintValueLabels(ctx, input);
+	paintMeasuredLabels(ctx, input);
 	return texts;
 };
 
-describe("paintValueLabels", () => {
+describe("paintMeasuredLabels", () => {
 	test("paints every label when each clears its neighbor", () => {
 		expect(painted(line({ count: 4, spacing: 60, width: 40 }))).toEqual([
 			"row 0",
@@ -114,7 +115,7 @@ describe("paintValueLabels", () => {
 		// Rows: 0 end, 1 peak, 2 dip, 3 slope, 4 end. A larger y is lower on screen.
 		const ys = [100, 60, 120, 90, 70];
 		const { ctx, draws } = recorder();
-		paintValueLabels(ctx, {
+		paintMeasuredLabels(ctx, {
 			...line({ count: 5, spacing: 60, width: 40 }),
 			yAt: (index) => ys[index] ?? 0,
 		});
@@ -130,7 +131,7 @@ describe("paintValueLabels", () => {
 	test("a dip at the plot bottom labels above, where the label fits", () => {
 		const ys = [100, 195, 100];
 		const { ctx, draws } = recorder();
-		paintValueLabels(ctx, {
+		paintMeasuredLabels(ctx, {
 			...line({ count: 3, spacing: 60, width: 40 }),
 			yAt: (index) => ys[index] ?? 0,
 		});
@@ -161,8 +162,8 @@ describe("paintValueLabels", () => {
 			painted({
 				...input,
 				xAt: (index) => xs[index] ?? 0,
-				surfaceWidth: 320,
 				plot: { left: 0, top: 0, width: 320, height: 200 },
+				span: { left: 0, right: 320 },
 			}),
 		).toEqual(["row 0", "row 2"]);
 	});
@@ -174,13 +175,39 @@ describe("paintValueLabels", () => {
 			painted({
 				...input,
 				xAt: (index) => xs[index] ?? 0,
-				surfaceWidth: 320,
 				plot: { left: 0, top: 0, width: 320, height: 200 },
+				span: { left: 0, right: 320 },
 			}),
 		).toEqual(["row 1"]);
 	});
 
-	test("a label wider than the surface paints nowhere and takes no room", () => {
+	test("a label near a y-axis gutter moves inward to clear its tick labels", () => {
+		const xs: number[] = [];
+		const ctx = {
+			fillText: (_text: string, x: number) => {
+				xs.push(x);
+			},
+		} as unknown as PaintContext;
+		const input = line({ count: 1, spacing: 0, width: 40 });
+		paintMeasuredLabels(ctx, { ...input, xAt: () => 45, span: { left: 40, right: 300 } });
+		expect(xs).toEqual([60]);
+	});
+
+	test("a last label on a stride step that collides with the step before it replaces it", () => {
+		// Rows 2 and 3 sit 30px apart, under 40px labels; every other pair clears.
+		const xs = [0, 60, 120, 150];
+		const input = line({ count: 4, spacing: 0, width: 40 });
+		expect(
+			painted({
+				...input,
+				xAt: (index) => 100 + (xs[index] ?? 0),
+				plot: { left: 0, top: 0, width: 400, height: 200 },
+				span: { left: 0, right: 400 },
+			}),
+		).toEqual(["row 0", "row 1", "row 3"]);
+	});
+
+	test("a label wider than its span paints nowhere and takes no room", () => {
 		const input = line({ count: 3, spacing: 60, width: 40 });
 		const widths = Float64Array.from([40, 500, 40]);
 		expect(painted({ ...input, widths })).toEqual(["row 0", "row 2"]);
@@ -191,6 +218,50 @@ describe("paintValueLabels", () => {
 		const ys = [50, 260, 50];
 		const input = line({ count: 3, spacing: 60, width: 40 });
 		expect(painted({ ...input, yAt: (index) => ys[index] ?? 0 })).toEqual(["row 0", "row 2"]);
+	});
+
+	test("a row that cannot paint does not hide a collision between its neighbors", () => {
+		// Rows 0 and 2 are 20px apart, under a 40px label; row 1 is wider than the plot.
+		const input = {
+			...line({ count: 3, spacing: 10, width: 40 }),
+			plot: { left: 0, top: 0, width: 100, height: 100 },
+			span: { left: 0, right: 100 },
+			xAt: (index: number) => 30 + index * 10,
+			widths: Float64Array.from([40, 120, 40]),
+		};
+		expect(painted(input)).toEqual(["row 2"]);
+	});
+
+	test("the only point inside the plot keeps its label when the ends are outside", () => {
+		const ys = [125, 50, 125];
+		const input = {
+			...line({ count: 3, spacing: 10, width: 40 }),
+			plot: { left: 0, top: 0, width: 100, height: 100 },
+			span: { left: 0, right: 100 },
+			xAt: (index: number) => 30 + index * 10,
+			yAt: (index: number) => ys[index] ?? 0,
+		};
+		expect(painted(input)).toEqual(["row 1"]);
+	});
+
+	test("a dip across a gap labels below, as the line joins across the gap", () => {
+		const ys = [20, 0, 100, 0, 20];
+		const values = [9, null, 5, null, 9];
+		const { ctx, draws } = recorder();
+		paintMeasuredLabels(ctx, {
+			...line({ count: 5, spacing: 60, width: 40, values }),
+			yAt: (index) => ys[index] ?? 0,
+		});
+		expect(draws.map(({ text, baseline }) => `${text} ${baseline}`)).toEqual([
+			"row 0 bottom",
+			"row 2 top",
+			"row 4 bottom",
+		]);
+	});
+
+	test("a line at a reveal of 0 paints no label, not even at its first point", () => {
+		const input = { ...line({ count: 3, spacing: 60, width: 40 }), xAt: (i: number) => i * 60 };
+		expect(painted({ ...input, revealRight: 0 })).toEqual([]);
 	});
 
 	test("a label past the enter reveal waits for the sweep", () => {

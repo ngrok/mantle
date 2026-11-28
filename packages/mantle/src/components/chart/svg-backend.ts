@@ -111,8 +111,9 @@ const measureContextFor = (document: Document): CanvasRenderingContext2D | null 
 	return measureContexts.get(document) ?? null;
 };
 
-/** The pixel size a CSS `font` shorthand starts with, such as `11` in `11px Inter`. */
-const fontSize = (font: string): number => Number.parseFloat(font) || 10;
+/** The pixel size in a CSS `font` shorthand, such as `11` in `600 11px Inter`. */
+const fontSize = (font: string): number =>
+	Number.parseFloat(/([\d.]+)px/.exec(font)?.[1] ?? "") || 10;
 
 const clipKey = (clip: ClipRect | null): string =>
 	clip == null

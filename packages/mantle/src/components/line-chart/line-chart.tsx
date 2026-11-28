@@ -390,7 +390,9 @@ const ReferenceLine = (props: LineChartReferenceLineProps) =>
  * every Nth one after it, with the smallest N that keeps them apart, and
  * always the last. The labels move with the line, and a point with no value
  * has no label. A line long enough that the chart draws it one column per
- * device pixel paints no labels.
+ * device pixel paints no labels. The labels of each line thin on their own, so
+ * two labeled lines can paint labels over each other where they meet: label
+ * one line, or lines that stay apart.
  *
  * The labels are part of the painted surface, which assistive technology does
  * not read: the data table, the announcements, and the tooltip read each

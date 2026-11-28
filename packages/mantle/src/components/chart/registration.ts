@@ -20,12 +20,7 @@ import type {
 import { ChartAxisContext, useChartContext } from "./context.js";
 import { paintEmptySlots } from "./empty-slot.js";
 import { formatNumber } from "./format.js";
-import {
-	VALUE_LABEL_HEADROOM,
-	measureValueLabels,
-	paintValueLabels,
-	valueLabelFont,
-} from "./value-labels.js";
+import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
 
 /**
  * The renderless parts (series, grid, axes, reference lines, empty slots)
@@ -354,9 +349,7 @@ const useValueLabelsPrimitive = (partName: string, props: ValueLabelsPrimitivePr
 			context.store.registerValueLabels(id, {
 				dataKey,
 				format,
-				measure: measureValueLabels,
 				paint: paintValueLabels,
-				font: valueLabelFont,
 				headroom: VALUE_LABEL_HEADROOM,
 			}),
 		[context.store, id, dataKey, format],

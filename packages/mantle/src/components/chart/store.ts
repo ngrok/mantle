@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 import type { EmptySlotPaintInput } from "./empty-slot.js";
 import type { PaintContext } from "./paint-backend.js";
-import type { ValueLabelPaintInput, ValueLabelTexts } from "./value-labels.js";
+import type { ValueLabelLine } from "./value-labels.js";
 import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
 
 /**
@@ -35,15 +35,8 @@ type EmptySlotSpec = {
 type ValueLabelsSpec = {
 	dataKey: string;
 	format: (value: number) => string;
-	measure: (
-		ctx: PaintContext,
-		values: Float64Array,
-		rowCount: number,
-		format: (value: number) => string,
-	) => ValueLabelTexts;
-	paint: (ctx: PaintContext, input: ValueLabelPaintInput) => void;
-	/** The font a label measures and paints in, from the chart's font family. */
-	font: (fontFamily: string) => string;
+	/** Measure and paint one line's labels. */
+	paint: (ctx: PaintContext, line: ValueLabelLine) => void;
 	/** The space the plot keeps above its top for the highest label. */
 	headroom: number;
 };
@@ -165,7 +158,8 @@ class ChartStore {
 	#referenceLines = new Map<string, { spec: ReferenceLineSpec; sequence: number }>();
 	#referenceLineSequenceById = new Map<string, number>();
 	#emptySlot: EmptySlotSpec | null = null;
-	#valueLabels = new Map<string, ValueLabelsSpec>();
+	#valueLabels = new Map<string, { spec: ValueLabelsSpec; sequence: number }>();
+	#valueLabelSequenceById = new Map<string, number>();
 	#tooltip: TooltipConfig | null = null;
 	/** Each mounted x title's text by its `AxisTitle`, so a survivor takes over when the winner unmounts. */
 	#xTitles = new Map<string, string>();
@@ -448,13 +442,14 @@ class ChartStore {
 	}
 
 	registerValueLabels(id: string, spec: ValueLabelsSpec): () => void {
-		// Why delete first: a prop change re-registers, and the part keeps no
-		// place of its own, so the last registration paints.
-		this.#valueLabels.delete(id);
-		this.#valueLabels.set(id, spec);
+		// A part keeps its first-seen place, so a prop change does not move it
+		// past a part mounted after it.
+		const sequence = this.#valueLabelSequenceById.get(id) ?? this.#nextSequence++;
+		this.#valueLabelSequenceById.set(id, sequence);
+		this.#valueLabels.set(id, { spec, sequence });
 		this.#publishRegistrations();
 		return () => {
-			if (this.#valueLabels.get(id) === spec) {
+			if (this.#valueLabels.get(id)?.spec === spec) {
 				this.#valueLabels.delete(id);
 				this.#publishRegistrations();
 			}
@@ -551,7 +546,9 @@ class ChartStore {
 				.toSorted((a, b) => a.sequence - b.sequence)
 				.map((entry) => entry.spec),
 			emptySlot: this.#emptySlot,
-			valueLabels: [...this.#valueLabels.values()],
+			valueLabels: [...this.#valueLabels.values()]
+				.toSorted((a, b) => a.sequence - b.sequence)
+				.map((entry) => entry.spec),
 			tooltip: this.#tooltip,
 			orientation: this.#orientation,
 			xTitle: this.#xTitleText(),

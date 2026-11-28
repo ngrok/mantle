@@ -79,7 +79,6 @@ import {
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import { computeStackBoundaries } from "./stack.js";
 import type { StackBoundaries } from "./stack.js";
-import type { ValueLabelTexts } from "./value-labels.js";
 import {
 	CHART_ENTER_DURATION_MS,
 	CHART_TWEEN_DURATION_MS,
@@ -390,15 +389,8 @@ class ChartEngine {
 	 * because the font family resolves with the colors.
 	 */
 	#textWidths = new Map<string, number>();
-	/**
-	 * The label texts and widths of each `LineChart.ValueLabels`, by `dataKey`.
-	 * A new column, formatter, or font formats them again, so a frame formats
-	 * nothing.
-	 */
-	#valueLabelTexts = new Map<
-		string,
-		{ values: Float64Array; format: unknown; font: string; texts: ValueLabelTexts }
-	>();
+	/** Bumped when a web font loads, so value labels measure again. */
+	#fontEpoch = 0;
 
 	/**
 	 * Whether the marks paint one column per device pixel, which also widens
@@ -593,8 +585,8 @@ class ChartEngine {
 
 		this.#fontsCleanup = onFontsLoaded(options.elements.root.ownerDocument, () => {
 			this.#textWidths.clear();
-			// Why: a web font keeps its font string, so the key does not see it load.
-			this.#valueLabelTexts.clear();
+			// Why: a web font keeps its font string, so a cache key on it does not see the load.
+			this.#fontEpoch += 1;
 			// Why the guard: a chart with no text paints the same frame again.
 			if (this.#drawsText()) {
 				this.#schedule();
@@ -2104,8 +2096,7 @@ class ChartEngine {
 				: PLOT_PADDING;
 		// Why the headroom: a label paints above its point, so the top point
 		// needs room for its label inside the surface.
-		const headroom = this.#valueLabelHeadroom();
-		const top = Math.max(padding, headroom);
+		const top = Math.max(padding, this.#valueLabelHeadroom());
 		const bottom = bottomAxis ? X_AXIS_BAND : padding;
 		const height = Math.max(0, this.#cssHeight - top - bottom);
 		// Publish top/height (which don't depend on the left gutter) before
@@ -2192,26 +2183,18 @@ class ChartEngine {
 				columnCount: Math.max(1, Math.round(this.#plot.width * this.#dpr)),
 				wasDecimated: this.#decimated,
 			});
-		// Why a frame: the headroom above reads the decimation before this
-		// layout set it, so a flip lays the plot out again.
-		if (this.#valueLabelHeadroom() !== headroom) {
-			this.#schedule();
-		}
 	}
 
 	/**
 	 * The room above the plot that value labels need: the most any composed
-	 * `LineChart.ValueLabels` of a painted line asks for, else `0`. A label for
-	 * no line, a decimated line, or a decorative chart paints nothing.
+	 * `LineChart.ValueLabels` of a line asks for, else `0`. A label for no line
+	 * or on a decorative chart paints nothing. Why not decimation: it depends on
+	 * the plot width, which the headroom changes, so a chart could flip between
+	 * the two on every frame.
 	 */
 	#valueLabelHeadroom(): number {
 		const { valueLabels } = this.#store.getSnapshot();
-		if (
-			valueLabels.length === 0 ||
-			this.#kind !== "line" ||
-			this.#decimated ||
-			this.#store.decorative
-		) {
+		if (valueLabels.length === 0 || this.#kind !== "line" || this.#store.decorative) {
 			return 0;
 		}
 		let headroom = 0;
@@ -3236,46 +3219,46 @@ class ChartEngine {
 	#paintValueLabels(ctx: PaintContext, specs: readonly SeriesSpec[], yCos: YCoefficients): void {
 		const colors = this.#colors;
 		const { valueLabels } = this.#store.getSnapshot();
-		if (colors == null || this.#rowCount === 0 || this.#valueLabelHeadroom() === 0) {
+		if (
+			colors == null ||
+			this.#rowCount === 0 ||
+			this.#decimated ||
+			this.#valueLabelHeadroom() === 0
+		) {
 			return;
 		}
 		const xCo = this.#xCoefficients();
 		const layout = this.#bandLayout;
 		const xAt = (index: number): number =>
 			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
-		const fontFamily = colors.fontFamily();
+		// Why the axes: a label kept off a gutter's tick labels, and free to use the padding of a side without them.
+		const { yAxes } = this.#store.getSnapshot();
+		const span = {
+			left: yAxes.left == null ? 0 : this.#plot.left,
+			right: yAxes.right == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
+		};
 		specs.forEach((spec, seriesIndex) => {
 			const labels = valueLabels.findLast((entry) => entry.dataKey === spec.dataKey);
 			const values = this.#columnOf(spec.dataKey);
 			if (labels == null || values == null || spec.mark !== "line") {
 				return;
 			}
-			const font = labels.font(fontFamily);
-			let cached = this.#valueLabelTexts.get(spec.dataKey);
-			if (cached?.values !== values || cached.format !== labels.format || cached.font !== font) {
-				ctx.font = font;
-				cached = {
-					values,
-					format: labels.format,
-					font,
-					texts: labels.measure(ctx, values, this.#rowCount, labels.format),
-				};
-				this.#valueLabelTexts.set(spec.dataKey, cached);
-			}
 			const painted = this.#paintedValues(spec, "value", seriesIndex);
 			const yCo = yCos[spec.yAxis];
 			labels.paint(ctx, {
-				...cached.texts,
+				values,
+				format: labels.format,
+				fontEpoch: this.#fontEpoch,
 				rowCount: this.#rowCount,
 				xAt,
 				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
 				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
-				surfaceWidth: this.#cssWidth,
 				plot: this.#plot,
+				span,
 				revealRight:
 					this.#plot.left + this.#plot.width * easeOutStrong(this.#enterProgress(spec.dataKey)),
 				color: colors.chrome.tickText,
-				fontFamily,
+				fontFamily: colors.fontFamily(),
 			});
 		});
 	}
