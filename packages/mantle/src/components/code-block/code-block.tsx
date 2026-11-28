@@ -145,10 +145,17 @@ function holdsExpanderButton(node: ReactNode, depth: number): boolean {
 		if (child.type === Fragment) {
 			return holdsExpanderButton(child.props.children, depth);
 		}
+		// Why not `template` and `noscript`: their children are not live elements when scripting is on.
 		if (typeof child.type === "string") {
-			return depth > 1 && holdsExpanderButton(child.props.children, depth - 1);
+			return (
+				depth > 1 &&
+				child.type !== "template" &&
+				child.type !== "noscript" &&
+				holdsExpanderButton(child.props.children, depth - 1)
+			);
 		}
-		return EXPANDER_BUTTON_MARK in child.type;
+		// Why the type check: `Suspense` and `StrictMode` have a symbol type, and `in` throws on it.
+		return typeof child.type === "function" && EXPANDER_BUTTON_MARK in child.type;
 	});
 }
 
@@ -801,10 +808,11 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 				!isPreRendered && "pr-14",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",
-				// Why a class and not only the `mantle.css` rule: that rule waits for the
-				// button, which a stream can flush after the code. Why `noscript:`: with
-				// scripting off, the button cannot expand the code.
-				hasExpanderButton && !isCodeExpanded && "max-h-[13.6rem] noscript:max-h-none",
+				// Why a class and not only the `:has()` rule in `mantle.css`: that rule
+				// waits for the button, which a stream can flush after the code. Why not a
+				// utility: `mantle.css` sets the height in `@layer components`, so a
+				// `max-h-*` class on `Code` wins, also with scripting off.
+				hasExpanderButton && "mantle-code-collapsed",
 				className,
 			)}
 			data-syntax-highlighted={isPreRendered ? "" : undefined}
@@ -1149,7 +1157,8 @@ type CodeBlockExpanderButtonProps = Omit<
  * </CodeBlock.Root>
  * ```
  */
-const ExpanderButton = /* @__PURE__ */ Object.assign(
+// Why `defineProperty`: the mark stays out of the exported type, and `Object.assign` does not copy it.
+const ExpanderButton = /* @__PURE__ */ Object.defineProperty(
 	({ "data-slot": dataSlot, className, onClick, ref, ...props }: CodeBlockExpanderButtonProps) => {
 		const { codeId, isCodeExpanded, setIsCodeExpanded } = useCodeBlockContext();
 
@@ -1195,7 +1204,8 @@ const ExpanderButton = /* @__PURE__ */ Object.assign(
 			</button>
 		);
 	},
-	{ [EXPANDER_BUTTON_MARK]: true },
+	EXPANDER_BUTTON_MARK,
+	{ value: true },
 );
 
 type CodeBlockIconProps = Omit<SvgAttributes, "children"> &

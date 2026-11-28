@@ -2449,9 +2449,10 @@ pre[data-slot~="code-block-code"][data-foldable]
 }
 
 /*
- * The collapsed height of a `CodeBlock` with an `ExpanderButton` that `Root`
- * does not find in its children, such as a button that a consumer component
- * renders. `Code` collapses from a class when `Root` finds the button. Why CSS
+ * The collapsed height of a `CodeBlock` with an `ExpanderButton`. `Code` gets
+ * `.mantle-code-collapsed` when `Root` finds the button in its children, so a
+ * stream that flushes the code first paints it collapsed. The `:has()` chain
+ * finds a button that a consumer component renders. Why CSS
  * and not a flag that the button sets from an effect: no effect runs on the
  * server, so the server HTML painted the code at full height, and hydration
  * collapsed it. Why a chain of children and not `:has(.button)`: a line that
@@ -2466,7 +2467,8 @@ pre[data-slot~="code-block-code"][data-foldable]
 			> * > [data-slot~="code-block-expander-button"],
 			> * > * > [data-slot~="code-block-expander-button"]
 		)
-		pre[data-slot~="code-block-code"]:not([data-expanded]) {
+		pre[data-slot~="code-block-code"]:not([data-expanded]),
+	pre[data-slot~="code-block-code"].mantle-code-collapsed:not([data-expanded]) {
 		max-height: 13.6rem;
 	}
 
@@ -2476,7 +2478,8 @@ pre[data-slot~="code-block-code"][data-foldable]
 				> * > [data-slot~="code-block-expander-button"],
 				> * > * > [data-slot~="code-block-expander-button"]
 			)
-			pre[data-slot~="code-block-code"]:not([data-expanded]) {
+			pre[data-slot~="code-block-code"]:not([data-expanded]),
+		pre[data-slot~="code-block-code"].mantle-code-collapsed:not([data-expanded]) {
 			max-height: none;
 		}
 	}

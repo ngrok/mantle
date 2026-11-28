@@ -3,7 +3,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { ComponentProps, CSSProperties, ReactElement, ReactNode } from "react";
@@ -1056,6 +1056,30 @@ describe("CodeBlock (browser)", () => {
 				expect(Number.parseFloat(getComputedStyle(pre).maxHeight)).toBeCloseTo(217.6, 2);
 			},
 		);
+
+		test("a Suspense boundary renders, and a template hides its ExpanderButton", () => {
+			const suspended = serverPre(
+				block({
+					expander: (
+						<Suspense fallback={null}>
+							<CodeBlock.ExpanderButton />
+						</Suspense>
+					),
+				}),
+			);
+			// Why close to: WebKit computes 217.600006px.
+			expect(Number.parseFloat(getComputedStyle(suspended).maxHeight)).toBeCloseTo(217.6, 2);
+			const inert = serverPre(
+				block({
+					expander: (
+						<template>
+							<CodeBlock.ExpanderButton />
+						</template>
+					),
+				}),
+			);
+			expect(getComputedStyle(inert).maxHeight).toBe("none");
+		});
 
 		test("an ExpanderButton that a component does not render leaves the code in full", () => {
 			const Drop: (props: { children: ReactNode }) => null = () => null;
