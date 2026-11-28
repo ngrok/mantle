@@ -997,10 +997,9 @@ describe("CodeBlock (browser)", () => {
 			expect(Number.parseFloat(getComputedStyle(pre).maxHeight)).toBeCloseTo(217.6, 2);
 		});
 
-		// Why: a streamed response can flush the code before the button, and the
-		// browser paints what it has. The code must paint collapsed already.
-		test("a stream that flushes before the ExpanderButton paints the code collapsed", () => {
-			const html = renderToString(block());
+		/** The `<pre>` of the server HTML of `element`, cut where the button starts, as a stream can flush it. */
+		const firstChunkPre = (element: ReactElement) => {
+			const html = renderToString(element);
 			const container = document.createElement("div");
 			container.innerHTML = html.slice(0, html.indexOf("<button"));
 			document.body.append(container);
@@ -1008,12 +1007,68 @@ describe("CodeBlock (browser)", () => {
 				container.remove();
 			});
 			const pre = container.querySelector("pre");
-			if (pre == null) {
-				throw new Error("expected the <pre> in the first chunk");
+			if (pre == null || container.querySelector("button") != null) {
+				throw new Error("expected the <pre> and no button in the first chunk");
 			}
-			expect(container.querySelector("button")).toBeNull();
-			// Why close to: WebKit computes 217.600006px.
-			expect(Number.parseFloat(getComputedStyle(pre).maxHeight)).toBeCloseTo(217.6, 2);
+			return pre;
+		};
+		const twoWrappers = (
+			<div>
+				<div>
+					<CodeBlock.ExpanderButton />
+				</div>
+			</div>
+		);
+
+		// Why: a streamed response can flush the code before the button, and the
+		// browser paints what it has. The code must paint collapsed already.
+		test.each([
+			{ name: "a direct child", element: block() },
+			{
+				name: "two wrappers in a Fragment",
+				element: block({
+					expander: (
+						<>
+							<span />
+							{twoWrappers}
+						</>
+					),
+				}),
+			},
+			{
+				name: "two wrappers in an asChild root",
+				element: (
+					<CodeBlock.Root asChild>
+						<figure>
+							<CodeBlock.Body>
+								<CodeBlock.Code value={makeValue(code)} />
+							</CodeBlock.Body>
+							{twoWrappers}
+						</figure>
+					</CodeBlock.Root>
+				),
+			},
+		])(
+			"a stream that flushes before the ExpanderButton paints the code collapsed: $name",
+			({ element }) => {
+				const pre = firstChunkPre(element);
+				// Why close to: WebKit computes 217.600006px.
+				expect(Number.parseFloat(getComputedStyle(pre).maxHeight)).toBeCloseTo(217.6, 2);
+			},
+		);
+
+		test("an ExpanderButton that a component does not render leaves the code in full", () => {
+			const Drop: (props: { children: ReactNode }) => null = () => null;
+			const pre = serverPre(
+				block({
+					expander: (
+						<Drop>
+							<CodeBlock.ExpanderButton />
+						</Drop>
+					),
+				}),
+			);
+			expect(getComputedStyle(pre).maxHeight).toBe("none");
 		});
 
 		test("a max-h class on CodeBlock.Code wins over the collapsed height", () => {
