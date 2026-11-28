@@ -42,6 +42,7 @@ utils:
           - inside: { kind: rest_pattern }
           - inside: { kind: arrow_function, field: parameter }
           - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
@@ -200,6 +201,31 @@ utils:
               has:
                 field: name
                 pattern: $MANTLE_ICON
+  any-icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $ANY_MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $ANY_MANTLE_ICON
   # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
   # $PART to the namespace, and the namespace must come from its own import.
   part-name:
@@ -333,12 +359,48 @@ utils:
           pattern: $_EXPRESSION
           not:
             kind: comment
-  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  # Mantle's `Icon` under any local name, with or without other props.
+  mantle-icon-element:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $ANY_MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: any-icon-import
+  # An attribute that names the icon or gives it its own slot. The part's outer
+  # `Icon` marks the icon decorative and sets its own `data-slot`, so an icon
+  # with one of these stays where it is.
+  named-icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's bare
+  # `<Icon svg={…} />`. A styled or named `Icon` stays: the part's outer
+  # `Icon` would hide a named svg's accessible name.
   icon-element:
     kind: jsx_self_closing_element
-    has:
-      field: name
-      regex: ^([A-Z][\w.]*)?Icon$
+    all:
+      - has:
+          field: name
+          regex: ^([A-Z][\w.]*)?Icon$
+      - not:
+          has:
+            matches: named-icon-attribute
+      - any:
+          - matches: bare-mantle-icon
+          - all:
+              - not:
+                  has:
+                    field: name
+                    regex: ^Icon$
+              - not:
+                  matches: mantle-icon-element
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -355,6 +417,17 @@ utils:
           follows:
             stopBy: end
             matches: meaningful-child
+      # Why: when the slotted child is a part too, the inner part takes the
+      # icon, so the outer part must not take it as well.
+      - not:
+          has:
+            field: open_tag
+            has:
+              field: name
+              kind: member_expression
+              has:
+                field: property
+                regex: ^(ItemButton|DisclosureTrigger|Item|CheckboxItem|RadioItem|SubTrigger|Trigger)$
       - inside:
           matches: part-element
           has:
@@ -486,6 +559,7 @@ utils:
           - inside: { kind: rest_pattern }
           - inside: { kind: arrow_function, field: parameter }
           - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
@@ -644,6 +718,31 @@ utils:
               has:
                 field: name
                 pattern: $MANTLE_ICON
+  any-icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $ANY_MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $ANY_MANTLE_ICON
   # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
   # $PART to the namespace, and the namespace must come from its own import.
   part-name:
@@ -777,12 +876,48 @@ utils:
           pattern: $_EXPRESSION
           not:
             kind: comment
-  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  # Mantle's `Icon` under any local name, with or without other props.
+  mantle-icon-element:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $ANY_MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: any-icon-import
+  # An attribute that names the icon or gives it its own slot. The part's outer
+  # `Icon` marks the icon decorative and sets its own `data-slot`, so an icon
+  # with one of these stays where it is.
+  named-icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's bare
+  # `<Icon svg={…} />`. A styled or named `Icon` stays: the part's outer
+  # `Icon` would hide a named svg's accessible name.
   icon-element:
     kind: jsx_self_closing_element
-    has:
-      field: name
-      regex: ^([A-Z][\w.]*)?Icon$
+    all:
+      - has:
+          field: name
+          regex: ^([A-Z][\w.]*)?Icon$
+      - not:
+          has:
+            matches: named-icon-attribute
+      - any:
+          - matches: bare-mantle-icon
+          - all:
+              - not:
+                  has:
+                    field: name
+                    regex: ^Icon$
+              - not:
+                  matches: mantle-icon-element
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -799,6 +934,17 @@ utils:
           follows:
             stopBy: end
             matches: meaningful-child
+      # Why: when the slotted child is a part too, the inner part takes the
+      # icon, so the outer part must not take it as well.
+      - not:
+          has:
+            field: open_tag
+            has:
+              field: name
+              kind: member_expression
+              has:
+                field: property
+                regex: ^(ItemButton|DisclosureTrigger|Item|CheckboxItem|RadioItem|SubTrigger|Trigger)$
       - inside:
           matches: part-element
           has:
@@ -928,6 +1074,7 @@ utils:
           - inside: { kind: rest_pattern }
           - inside: { kind: arrow_function, field: parameter }
           - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
@@ -1086,6 +1233,31 @@ utils:
               has:
                 field: name
                 pattern: $MANTLE_ICON
+  any-icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $ANY_MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $ANY_MANTLE_ICON
   # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
   # $PART to the namespace, and the namespace must come from its own import.
   part-name:
@@ -1219,12 +1391,48 @@ utils:
           pattern: $_EXPRESSION
           not:
             kind: comment
-  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  # Mantle's `Icon` under any local name, with or without other props.
+  mantle-icon-element:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $ANY_MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: any-icon-import
+  # An attribute that names the icon or gives it its own slot. The part's outer
+  # `Icon` marks the icon decorative and sets its own `data-slot`, so an icon
+  # with one of these stays where it is.
+  named-icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's bare
+  # `<Icon svg={…} />`. A styled or named `Icon` stays: the part's outer
+  # `Icon` would hide a named svg's accessible name.
   icon-element:
     kind: jsx_self_closing_element
-    has:
-      field: name
-      regex: ^([A-Z][\w.]*)?Icon$
+    all:
+      - has:
+          field: name
+          regex: ^([A-Z][\w.]*)?Icon$
+      - not:
+          has:
+            matches: named-icon-attribute
+      - any:
+          - matches: bare-mantle-icon
+          - all:
+              - not:
+                  has:
+                    field: name
+                    regex: ^Icon$
+              - not:
+                  matches: mantle-icon-element
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -1241,6 +1449,17 @@ utils:
           follows:
             stopBy: end
             matches: meaningful-child
+      # Why: when the slotted child is a part too, the inner part takes the
+      # icon, so the outer part must not take it as well.
+      - not:
+          has:
+            field: open_tag
+            has:
+              field: name
+              kind: member_expression
+              has:
+                field: property
+                regex: ^(ItemButton|DisclosureTrigger|Item|CheckboxItem|RadioItem|SubTrigger|Trigger)$
       - inside:
           matches: part-element
           has:
@@ -1350,6 +1569,7 @@ utils:
           - inside: { kind: rest_pattern }
           - inside: { kind: arrow_function, field: parameter }
           - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
@@ -1508,6 +1728,31 @@ utils:
               has:
                 field: name
                 pattern: $MANTLE_ICON
+  any-icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $ANY_MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $ANY_MANTLE_ICON
   # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
   # $PART to the namespace, and the namespace must come from its own import.
   part-name:
@@ -1641,12 +1886,48 @@ utils:
           pattern: $_EXPRESSION
           not:
             kind: comment
-  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  # Mantle's `Icon` under any local name, with or without other props.
+  mantle-icon-element:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $ANY_MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: any-icon-import
+  # An attribute that names the icon or gives it its own slot. The part's outer
+  # `Icon` marks the icon decorative and sets its own `data-slot`, so an icon
+  # with one of these stays where it is.
+  named-icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's bare
+  # `<Icon svg={…} />`. A styled or named `Icon` stays: the part's outer
+  # `Icon` would hide a named svg's accessible name.
   icon-element:
     kind: jsx_self_closing_element
-    has:
-      field: name
-      regex: ^([A-Z][\w.]*)?Icon$
+    all:
+      - has:
+          field: name
+          regex: ^([A-Z][\w.]*)?Icon$
+      - not:
+          has:
+            matches: named-icon-attribute
+      - any:
+          - matches: bare-mantle-icon
+          - all:
+              - not:
+                  has:
+                    field: name
+                    regex: ^Icon$
+              - not:
+                  matches: mantle-icon-element
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -1663,6 +1944,17 @@ utils:
           follows:
             stopBy: end
             matches: meaningful-child
+      # Why: when the slotted child is a part too, the inner part takes the
+      # icon, so the outer part must not take it as well.
+      - not:
+          has:
+            field: open_tag
+            has:
+              field: name
+              kind: member_expression
+              has:
+                field: property
+                regex: ^(ItemButton|DisclosureTrigger|Item|CheckboxItem|RadioItem|SubTrigger|Trigger)$
       - inside:
           matches: part-element
           has:
@@ -1782,6 +2074,7 @@ utils:
           - inside: { kind: rest_pattern }
           - inside: { kind: arrow_function, field: parameter }
           - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
@@ -1940,6 +2233,31 @@ utils:
               has:
                 field: name
                 pattern: $MANTLE_ICON
+  any-icon-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/icon["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Icon$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $ANY_MANTLE_ICON
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $ANY_MANTLE_ICON
   # A part that takes the new prop, such as `Sidebar.ItemButton`. It binds
   # $PART to the namespace, and the namespace must come from its own import.
   part-name:
@@ -2073,12 +2391,48 @@ utils:
           pattern: $_EXPRESSION
           not:
             kind: comment
-  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`.
+  # Mantle's `Icon` under any local name, with or without other props.
+  mantle-icon-element:
+    kind: jsx_self_closing_element
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $ANY_MANTLE_ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: any-icon-import
+  # An attribute that names the icon or gives it its own slot. The part's outer
+  # `Icon` marks the icon decorative and sets its own `data-slot`, so an icon
+  # with one of these stays where it is.
+  named-icon-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+  # `<GearIcon />`, `<Phosphor.GearIcon />`, or mantle's bare
+  # `<Icon svg={…} />`. A styled or named `Icon` stays: the part's outer
+  # `Icon` would hide a named svg's accessible name.
   icon-element:
     kind: jsx_self_closing_element
-    has:
-      field: name
-      regex: ^([A-Z][\w.]*)?Icon$
+    all:
+      - has:
+          field: name
+          regex: ^([A-Z][\w.]*)?Icon$
+      - not:
+          has:
+            matches: named-icon-attribute
+      - any:
+          - matches: bare-mantle-icon
+          - all:
+              - not:
+                  has:
+                    field: name
+                    regex: ^Icon$
+              - not:
+                  matches: mantle-icon-element
   # A part without `asChild` holds the icon itself.
   direct-host:
     matches: part-element
@@ -2095,6 +2449,17 @@ utils:
           follows:
             stopBy: end
             matches: meaningful-child
+      # Why: when the slotted child is a part too, the inner part takes the
+      # icon, so the outer part must not take it as well.
+      - not:
+          has:
+            field: open_tag
+            has:
+              field: name
+              kind: member_expression
+              has:
+                field: property
+                regex: ^(ItemButton|DisclosureTrigger|Item|CheckboxItem|RadioItem|SubTrigger|Trigger)$
       - inside:
           matches: part-element
           has:

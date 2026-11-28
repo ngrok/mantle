@@ -1080,18 +1080,18 @@ const CommandSeparator = ({
  * **Icons.** Pass the icon through the `icon` prop, not as a child. It renders
  * before the label span, and a size class on the icon element wins.
  *
- * **Structure.** `children` render inside a
- * `<span data-slot="command-item-label">`, on the plain path and the `asChild`
- * path alike. The `icon` renders before that span, inside the `asChild` child
- * too. The span exists so a newly-appearing icon inserts before an element
- * sibling: a browser translation engine reparents text nodes, and an insert
- * aimed at one throws. The span is `display: contents`, so the icon, the
- * label, and `Command.Shortcut` stay flex items of the item and keep its `gap`.
+ * **Structure.** With no `icon`, `children` render as you write them, and an
+ * `asChild` child keeps its own children. When `icon` is set, even to `false`,
+ * `children` render inside a `<span data-slot="command-item-label">`, and a
+ * truthy icon renders before that span. Under `asChild`, both go inside your
+ * element, so that element must take children. The span is
+ * `display: contents`, so the icon, the label, and `Command.Shortcut` stay
+ * flex items of the item and keep its `gap`.
  *
  * | Data Attribute     | Value                    | Description                                       |
  * | ------------------ | ------------------------ | ------------------------------------------------- |
  * | `data-slot`        | `"command-item"`         | The item.                                         |
- * | `data-slot`        | `"command-item-label"`   | On the `display: contents` `<span>` wrapping `children`, after the `icon`. |
+ * | `data-slot`        | `"command-item-label"`   | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, after the icon. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item the keyboard or pointer is on. |
  * | `aria-disabled`    | `"true"` when disabled   | Set by `disabled`. Style it with `aria-disabled:`. |
  *
@@ -1181,9 +1181,12 @@ const CommandItem = ({
 		 * An icon to render before the item's text children. It adds no text
 		 * that the query matches.
 		 *
-		 * Pass the icon here, not as a child. The item renders it before the
-		 * label span, so an icon that comes and goes never inserts before bare
-		 * text that a browser translation engine has moved.
+		 * Pass the icon here, not as a child. When `icon` is set, even to
+		 * `false`, the item wraps `children` in a label span and renders the icon
+		 * before it. A falsy `icon` renders no icon. To show an icon only some of
+		 * the time, pass `false` when it is hidden, not `undefined`: then the
+		 * icon never inserts before bare text that a browser translation engine
+		 * has moved.
 		 *
 		 * The icon gets `size-5`. A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
@@ -1212,12 +1215,15 @@ const CommandItem = ({
 	const composedRef = useComposedRefs(register, ref);
 	const renderContent = (inner: ReactNode) => (
 		<>
-			{icon && <Icon svg={icon} />}
+			{Boolean(icon) && <Icon svg={icon} />}
 			<span data-slot="command-item-label" className="contents">
 				{inner}
 			</span>
 		</>
 	);
+	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,
+	// so a function child, a void element, or `dangerouslySetInnerHTML` keeps working under it.
+	const withIcon = () => (asChild ? slotContent(children, renderContent) : renderContent(children));
 	return (
 		<Component
 			{...props}
@@ -1244,7 +1250,7 @@ const CommandItem = ({
 				command.select(event.currentTarget);
 			}}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{icon === undefined ? children : withIcon()}
 		</Component>
 	);
 };

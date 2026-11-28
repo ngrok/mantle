@@ -1713,7 +1713,7 @@
         "part": "Combobox.Item",
         "name": "data-slot",
         "value": "`\"combobox-item-label\"`",
-        "description": "On the `display: contents` `<span>` wrapping `children`, else `value`, after the `icon`. With `asChild` or a function child, inside your element."
+        "description": "Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. With `asChild` or a function child, inside your element."
       },
       {
         "part": "Combobox.Item",
@@ -1872,7 +1872,7 @@
         "part": "Command.Item",
         "name": "data-slot",
         "value": "`\"command-item-label\"`",
-        "description": "On the `display: contents` `<span>` wrapping `children`, after the `icon`. With `asChild`, inside your element."
+        "description": "Only with `icon`. On the `display: contents` `<span>` wrapping `children`, after the icon. With `asChild`, inside your element."
       },
       {
         "part": "Command.Item",
@@ -2472,7 +2472,7 @@
         "part": "DropdownMenu.Item",
         "name": "data-slot",
         "value": "`\"dropdown-menu-item-label\"`",
-        "description": "On the `display: contents` `<span>` wrapping `children`."
+        "description": "On the `display: contents` `<span>` wrapping `children`. Only with `icon`."
       },
       {
         "part": "DropdownMenu.Item",

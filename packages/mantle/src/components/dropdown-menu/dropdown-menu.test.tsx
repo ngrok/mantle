@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { createRef, type ReactNode } from "react";
+import { type ComponentProps, createRef, type ReactNode } from "react";
+import { Button } from "../button/button.js";
 import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as DropdownMenu from "./dropdown-menu-parts.js";
@@ -561,15 +562,17 @@ function IconItem({
 	part,
 	icon,
 	asChild,
+	label = "Endpoints",
 }: {
 	part: (typeof iconParts)[number]["part"];
 	icon?: ReactNode;
 	asChild: boolean;
+	label?: ReactNode;
 }) {
 	const props = {
 		asChild,
 		icon,
-		children: asChild ? <a href="#endpoints">Endpoints</a> : "Endpoints",
+		children: asChild ? <a href="#endpoints">{label}</a> : label,
 	};
 	return (
 		<DropdownMenu.Root open modal={false}>
@@ -610,21 +613,96 @@ describe.each([{ asChild: false }, { asChild: true }])(
 			expect(icon.nextElementSibling).toBe(label);
 		});
 
-		test("Item keeps rendering when `icon` mounts beside a translated label", () => {
-			const { rerender } = render(<IconItem part="Item" asChild={asChild} />);
+		test("Item with an icon keeps rendering when a translated label swaps to an element", () => {
+			const icon = <svg data-testid="icon" />;
+			const { rerender } = render(<IconItem part="Item" asChild={asChild} icon={icon} />);
 			const item = getItem("dropdown-menu-item");
 			translateTextNodes(item);
 			expect(item).toHaveTextContent("[Endpoints-es]");
 
-			// Without the label span, React inserts the icon before a text node the
-			// engine reparented, and `insertBefore` throws.
-			rerender(<IconItem part="Item" asChild={asChild} icon={<svg data-testid="icon" />} />);
+			// Without the label span, React removes a text node the engine
+			// reparented beside the icon, and `removeChild` throws.
+			rerender(
+				<IconItem
+					part="Item"
+					asChild={asChild}
+					icon={icon}
+					label={
+						<span>
+							Endpoints <span data-testid="count">12</span>
+						</span>
+					}
+				/>,
+			);
 
-			expect(screen.getByTestId("icon").parentElement).toBe(item);
-			expect(item).toHaveTextContent("[Endpoints-es]");
+			expect(findTranslatedFont(item)).toBeNull();
+			expect(screen.getByTestId("count")).toHaveTextContent("12");
+		});
+
+		test.each(iconParts)("$part treats icon={false} as no icon", ({ part, slot }) => {
+			render(<IconItem part={part} asChild={asChild} icon={false} />);
+
+			const item = getItem(slot);
+			expect(item).toHaveTextContent("Endpoints");
+			// Why direct children: the caret and the check are icons inside their own spans.
+			expect(item.querySelector(':scope > [data-slot~="icon"]')).toBeNull();
 		});
 	},
 );
+
+/** A router link stand-in whose children may be a function of its state, as `NavLink`'s are. */
+function NavLinkish({
+	children,
+	...props
+}: Omit<ComponentProps<"a">, "children"> & {
+	children: ReactNode | ((state: { isActive: boolean }) => ReactNode);
+}) {
+	return (
+		<a {...props}>{typeof children === "function" ? children({ isActive: false }) : children}</a>
+	);
+}
+
+describe("Item asChild with no icon", () => {
+	test("leaves a NavLink-style function child to the link", () => {
+		render(
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item asChild>
+						<NavLinkish href="/endpoints">
+							{({ isActive }) => (isActive ? "Endpoints (current)" : "Endpoints")}
+						</NavLinkish>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+
+		const item = screen.getByRole("menuitem", { name: "Endpoints" });
+		expect(item.tagName).toBe("A");
+	});
+
+	test("chains through a Button asChild onto the anchor", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(event: Event) => void>();
+		render(
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item asChild onSelect={onSelect}>
+						<Button asChild appearance="link" intent="neutral">
+							<a href="#docs">Docs</a>
+						</Button>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+
+		const item = screen.getByRole("menuitem", { name: "Docs" });
+		expect(item.tagName).toBe("A");
+		await user.click(item);
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+});
 
 describe("asChild on the parts that wrap their children", () => {
 	test.each([

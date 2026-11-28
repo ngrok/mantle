@@ -23,15 +23,17 @@ In a project that installs `@ngrok/mantle`:
 npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/item-icon-prop.yml --update-all <path>
 ```
 
-The rules apply steps 2 to 4. An icon is a self-closing element whose name ends in `Icon`, such as `<GearIcon />` or `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`. The rules move it when it is the first child of the part (whitespace does not count) and a label follows it, or when it is the first child of the one element under an `asChild` or `asChild={true}` part. They also remove the space or the `{" "}` that separated the icon from the label. A bare `<Icon svg={<X />} />` from `@ngrok/mantle/icon` gives up its `svg`; an `Icon` with another prop moves whole. The rules read a part through its import from `@ngrok/mantle/<subpath>`, under its own name or an alias. These stay manual:
+The rules apply steps 2 to 4. An icon is a self-closing element whose name ends in `Icon`, such as `<GearIcon />` or `<Phosphor.GearIcon />`, or mantle's `<Icon svg={…} />`. The rules move it when it is the first child of the part (whitespace does not count) and a label follows it, or when it is the first child of the one element under an `asChild` or `asChild={true}` part. They also remove the space or the `{" "}` that separated the icon from the label. A bare `<Icon svg={<X />} />` from `@ngrok/mantle/icon` gives up its `svg`. When the element under an `asChild` part is one of these parts too, only that inner part takes the icon. The rules read a part through its import from `@ngrok/mantle/<subpath>`, under its own name or an alias. These stay manual:
 
 - A part that already has an `icon` prop, because the two icons need a choice.
 - A part with a spread, because the spread can carry `icon` or `children`.
 - A part with a dynamic `asChild={value}`, because the element that holds the icon is known only at runtime.
 - A lone icon with no label. That item is icon-only: give it an accessible name, and leave the icon where it is.
 - An icon that is not the first child, such as a trailing caret, or an icon inside a wrapper of your own, such as `<span className="flex gap-2">`.
+- A mantle `Icon` with any prop other than `svg`, such as `className`, `aria-label`, or a spread. The part wraps its `icon` in its own decorative `Icon`, so a moved `Icon` would hide a named svg's accessible name.
+- An icon with its own `data-slot`, `aria-label`, `aria-labelledby`, `alt`, `title`, or `role`. The part's outer `Icon` hides the icon's name and sets its own `data-slot`.
 - An icon with children, such as `<GearIcon>…</GearIcon>`, and an icon behind a condition, such as `{busy ? <SpinnerIcon /> : <GearIcon />}`.
-- A part that reaches the file through a local re-export or a destructured namespace, and a function that binds the namespace name to a parameter or a local, which shadows the import.
+- A part that reaches the file through a local re-export or a destructured namespace, and a function or block that binds the namespace name to a parameter, a destructured name, a local, a `for … of` variable, or a `catch` parameter, which shadows the import.
 - Step 5, because a class string is not JSX syntax.
 
 The codemod is safe to run twice: a part that took the prop has an `icon`, so a second run skips it. Pass `--dry-run` to the mantle command, or leave out `--update-all` from the `ast-grep` command, to print the rewrites first. Run your formatter after the rewrite.
@@ -42,10 +44,10 @@ The codemod is safe to run twice: a part that took the prop has an `icon`, so a 
 
 1. Find every `Sidebar.ItemButton`, `Sidebar.DisclosureTrigger`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioItem`, `DropdownMenu.SubTrigger`, `Command.Item`, `Combobox.Item`, and `Tabs.Trigger`. Search for each name, and for a renamed import of its namespace (`import { DropdownMenu as Menu }`). Leave a part from another library alone.
 2. Where the part's first child is an icon element and a label follows it, remove the icon child and add it as `icon={…}` on the part. Keep the icon's props: `<GearIcon className="size-4" />` becomes `icon={<GearIcon className="size-4" />}`. Remove a space or a `{" "}` between the icon and the label.
-3. Where the icon is mantle's `<Icon svg={<GearIcon />} />` with no other prop, pass the svg alone: `icon={<GearIcon />}`. Where it has another prop, pass the whole `<Icon … />`.
-4. Where the part has `asChild`, look at the first child of the slotted element (`<Link>`, `<a>`). Move that icon to the part's `icon` prop. The part renders it inside the slotted element.
+3. Where the icon is mantle's `<Icon svg={<GearIcon />} />` with no other prop, pass the svg alone: `icon={<GearIcon />}`. Where the `Icon` has only a style prop, such as `className`, move the class onto the svg: `icon={<GearIcon className="text-danger-600" />}`. Where it carries a name (`aria-label`, `title`), leave it as a child.
+4. Where the part has `asChild`, look at the first child of the slotted element (`<Link>`, `<a>`). Move that icon to the part's `icon` prop. The part renders it inside the slotted element. When the slotted element is one of these parts too, such as a `Sidebar.ItemButton` under `DropdownMenu.Item asChild`, give the icon to the inner part only. Two `icon` props render two icons.
 5. Delete classes that only placed a child icon: a `gap-*` on the part that spaced the icon from the label, and a `[&>svg]` or `[&_svg]` size class on the part. The part now sizes and spaces the icon.
-6. Leave these alone: a part that already has `icon`, a lone icon with no label (an icon-only item), and an icon that is not the first child.
+6. Leave these alone: a part that already has `icon`, a lone icon with no label (an icon-only item), an icon that is not the first child, and an icon with its own `data-slot`, `aria-label`, `aria-labelledby`, `alt`, `title`, or `role`.
 7. After editing, run the project's formatter, linter, type checker, and tests.
 
 > **Why a prop?** A child icon is a sibling of the label, so it gets no size, no `shrink-0`, and no gap from the part, and icons of different items fail to line up. A browser translation engine can also move bare label text, and an icon that comes and goes beside that text breaks React's next update. The part renders the `icon` before its own label span, so the layout is the same in each item and the DOM stays safe.
@@ -133,6 +135,8 @@ import { DropdownMenu as Menu } from "@ngrok/mantle/dropdown-menu";
 - **A trailing icon.** An icon after the label, such as a caret or an external-link mark, is not the leading icon. Leave it as a child.
 - **A size class on the icon.** It still wins over the part's `size-5`, so `icon={<GearIcon className="size-4" />}` renders at `size-4`.
 - **A gap or an svg size class on the part.** It spaced or sized a child icon. The part now does that, so delete the class (step 5).
+- **A named icon.** The part renders `icon` inside a decorative `Icon`, so an `aria-label` or a `title` on the icon stops reaching a screen reader. Keep a named icon as a child, or put the name on the part's label.
+- **An `asChild` part around another part.** Only the inner part takes the icon. An `icon` on both renders two svgs in one row.
 - **A conditional icon.** `{loading ? <SpinnerIcon /> : <GearIcon />}` moves by hand: `icon={loading ? <SpinnerIcon /> : <GearIcon />}`.
 
 ---

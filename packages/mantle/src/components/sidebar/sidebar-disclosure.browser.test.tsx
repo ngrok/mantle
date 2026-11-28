@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
@@ -31,6 +31,8 @@ beforeAll(async () => {
 		await commands.tailwindCss("../sheet/presentation.tsx"),
 		await commands.tailwindCss("../dialog/native-primitive.tsx"),
 		await commands.tailwindCss("../../utils/float/use-float.ts"),
+		// Why: the `icon` prop's svg takes its size from `Icon`.
+		await commands.tailwindCss("../icon/icon.tsx"),
 	].join("\n");
 	document.head.append(style);
 });
@@ -203,6 +205,92 @@ test("the icon prop leads the row, at 20px, also under asChild and on a group", 
 		expect(text?.textContent).not.toBe("");
 		expect(icon.nextElementSibling).toBe(text);
 	}
+});
+
+test("the icon prop: a falsy value is no icon, a size class wins, and a render-prop link gets it", () => {
+	/** A link that, like a router `NavLink`, can take a render function as its children. */
+	const RenderLink = ({ children, ...props }: { children?: unknown; href: string }) => (
+		<a {...props}>
+			{typeof children === "function" ? (children as () => ReactNode)() : (children as ReactNode)}
+		</a>
+	);
+	render(
+		<TooltipProvider>
+			<Sidebar.Root defaultOpen mobileBreakpoint="sm">
+				<div style={{ display: "flex", height: 400 }}>
+					<Sidebar.Nav aria-label="Main">
+						<Sidebar.List>
+							<Sidebar.Item>
+								<Sidebar.ItemButton icon={false}>Plain</Sidebar.ItemButton>
+							</Sidebar.Item>
+							<Sidebar.Item>
+								<Sidebar.ItemButton
+									icon={<svg data-testid="small" className="size-4" viewBox="0 0 20 20" />}
+								>
+									Small
+								</Sidebar.ItemButton>
+							</Sidebar.Item>
+							<Sidebar.Item>
+								<Sidebar.ItemButton asChild icon={<svg data-testid="routed" viewBox="0 0 20 20" />}>
+									<RenderLink href="/routed">{() => "Routed"}</RenderLink>
+								</Sidebar.ItemButton>
+							</Sidebar.Item>
+							<Sidebar.Disclosure>
+								<Sidebar.DisclosureTrigger
+									icon={<svg data-testid="group" className="size-4" viewBox="0 0 20 20" />}
+								>
+									Group
+								</Sidebar.DisclosureTrigger>
+								<Sidebar.DisclosureList />
+							</Sidebar.Disclosure>
+						</Sidebar.List>
+					</Sidebar.Nav>
+				</div>
+			</Sidebar.Root>
+		</TooltipProvider>,
+	);
+	expect(screen.getByRole("button", { name: "Plain" }).querySelector("svg")).toBeNull();
+	expect(screen.getByTestId("small").getBoundingClientRect().width).toBe(16);
+	expect(screen.getByTestId("group").getBoundingClientRect().width).toBe(16);
+	const routed = screen.getByRole("link", { name: "Routed" });
+	expect(routed.contains(screen.getByTestId("routed"))).toBe(true);
+});
+
+test("a row keeps its label mounted when its icon comes and goes", async () => {
+	let mounts = 0;
+	function Label() {
+		useEffect(() => {
+			mounts += 1;
+		}, []);
+		return "Settings";
+	}
+	function Page() {
+		const [icon, setIcon] = useState(false);
+		return (
+			<TooltipProvider>
+				<Sidebar.Root defaultOpen mobileBreakpoint="sm">
+					<Sidebar.Nav aria-label="Main">
+						<Sidebar.List>
+							<Sidebar.Item>
+								<Sidebar.ItemButton icon={icon && <svg viewBox="0 0 20 20" />}>
+									<Label />
+								</Sidebar.ItemButton>
+							</Sidebar.Item>
+						</Sidebar.List>
+					</Sidebar.Nav>
+					<button type="button" onClick={() => setIcon((shown) => !shown)}>
+						Toggle icon
+					</button>
+				</Sidebar.Root>
+			</TooltipProvider>
+		);
+	}
+	render(<Page />);
+
+	await userEvent.click(screen.getByRole("button", { name: "Toggle icon" }));
+	await userEvent.click(screen.getByRole("button", { name: "Toggle icon" }));
+
+	expect(mounts).toBe(1);
 });
 
 /** Presses the sidebar shortcut with this platform's modifier. */

@@ -1,12 +1,12 @@
 import { Combobox } from "@ngrok/mantle/combobox";
 import { Command } from "@ngrok/mantle/command";
 import { DropdownMenu as Menu } from "@ngrok/mantle/dropdown-menu";
-import { Icon } from "@ngrok/mantle/icon";
+import { Icon, Icon as MantleIcon } from "@ngrok/mantle/icon";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { Tabs } from "@ngrok/mantle/tabs";
 import { Badge } from "@ngrok/mantle/badge";
 import { DropdownMenu, type Sidebar as AcmeSidebar } from "@acme/ui";
-import { Phosphor } from "./phosphor";
+import { Phosphor, PhotoIcon } from "./phosphor";
 import { Link } from "react-router";
 import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { FolderIcon } from "@phosphor-icons/react/Folder";
@@ -70,11 +70,62 @@ export const ComboboxItem = (
 	</Combobox.Item>
 );
 
-// An `Icon` with another prop moves whole.
 export const TabsTrigger = (
-	<Tabs.Trigger icon={<Icon svg={<GearIcon />} className="text-danger-600" />} value="settings">
+	<Tabs.Trigger icon={<GearIcon />} value="settings">
 		Settings
 	</Tabs.Trigger>
+);
+
+// A part slotted into an `asChild` part takes the icon. The outer part does not.
+export const NestedParts = (
+	<Menu.Item asChild>
+		<Sidebar.ItemButton icon={<GearIcon />}>Account</Sidebar.ItemButton>
+	</Menu.Item>
+);
+
+// Skip: a styled or named `Icon`. The part's outer `Icon` would hide its name.
+export const StyledIcon = (
+	<Tabs.Trigger value="settings">
+		<Icon svg={<GearIcon />} className="text-danger-600" />
+		Settings
+	</Tabs.Trigger>
+);
+
+export const AliasedStyledIcon = (
+	<Tabs.Trigger value="settings">
+		<MantleIcon svg={<GearIcon />} className="text-danger-600" />
+		Settings
+	</Tabs.Trigger>
+);
+
+// Skip: an icon with its own name, role, or slot.
+export const NamedIcons = (
+	<Menu.Content>
+		<Menu.Item>
+			<GearIcon aria-label="Settings" />
+			Settings
+		</Menu.Item>
+		<Menu.Item>
+			<GearIcon aria-labelledby="settings-label" />
+			Settings
+		</Menu.Item>
+		<Menu.Item>
+			<GearIcon role="img" />
+			Settings
+		</Menu.Item>
+		<Menu.Item>
+			<GearIcon data-slot="settings-icon" />
+			Settings
+		</Menu.Item>
+		<Menu.Item>
+			<PhotoIcon alt="Photo" />
+			Photo
+		</Menu.Item>
+		<Menu.Item>
+			<GearIcon title="Settings" />
+			Settings
+		</Menu.Item>
+	</Menu.Content>
 );
 
 // Skip: another library's part with the same name.
@@ -162,3 +213,55 @@ export function Shadowed({ Sidebar }: { Sidebar: typeof AcmeSidebar }) {
 		</Sidebar.ItemButton>
 	);
 }
+
+declare const plugins: (typeof DropdownMenu)[];
+
+// Skip: a `for … of` variable shadows the import.
+export function LoopShadowed() {
+	const items = [];
+	for (const Menu of plugins) {
+		items.push(
+			<Menu.Item>
+				<GearIcon />
+				Account
+			</Menu.Item>,
+		);
+	}
+	return items;
+}
+
+// Skip: a catch clause parameter shadows the import.
+export function CatchShadowed() {
+	try {
+		return null;
+	} catch (Menu) {
+		return (
+			<Menu.Item>
+				<GearIcon />
+				Account
+			</Menu.Item>
+		);
+	}
+}
+
+// Skip: destructured parameters shadow the import.
+export const ArrayShadowed = ([Menu]: (typeof DropdownMenu)[]) => (
+	<Menu.Item>
+		<GearIcon />
+		Account
+	</Menu.Item>
+);
+
+export const RenamedShadowed = ({ menu: Menu }: { menu: typeof DropdownMenu }) => (
+	<Menu.Item>
+		<GearIcon />
+		Account
+	</Menu.Item>
+);
+
+export const DefaultShadowed = ({ Menu = DropdownMenu }: { Menu?: typeof DropdownMenu }) => (
+	<Menu.Item>
+		<GearIcon />
+		Account
+	</Menu.Item>
+);

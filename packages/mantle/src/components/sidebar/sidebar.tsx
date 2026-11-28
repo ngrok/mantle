@@ -2032,15 +2032,31 @@ function truncateText(children: ReactNode, slot: string, className?: string): Re
 }
 
 /**
- * Puts a row's `icon` before its content. Why a keyed list: the content keeps
- * its own keys, so a keyed sibling does not remount when the icon comes and goes.
+ * Puts a row's `icon` before its content. A falsy `icon` is no icon, as on
+ * `Button`. Why the content keeps its place either way: a row whose icon comes
+ * and goes does not remount its label, which throws on a translated page.
  */
 function withIcon(icon: ReactNode, content: ReactNode): ReactNode {
-	// Why: a router link's render function takes no sibling.
-	if (icon == null || typeof content === "function") {
+	// Why: a router link can take a render function as its children.
+	if (typeof content === "function") {
+		if (!icon) {
+			return content;
+		}
+		const render = content as (...args: unknown[]) => ReactNode;
+		const withIconRender = (...args: unknown[]) => withIcon(icon, render(...args));
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's types have no function children, and the slotted link calls this one as it calls `content`.
+		return withIconRender as unknown as ReactNode;
+	}
+	// Why: a void element, such as a slotted `<input>`, takes no children.
+	if (content == null && !icon) {
 		return content;
 	}
-	return [<Icon key="icon" svg={icon} />, <Fragment key="content">{content}</Fragment>];
+	return (
+		<>
+			{Boolean(icon) && <Icon svg={icon} />}
+			{content}
+		</>
+	);
 }
 
 /**
@@ -2239,10 +2255,12 @@ const ItemButton = ({
 				// that sets `aria-current="page"` on its own (react-router's
 				// `NavLink` does) gets the same style as `current`.
 				"aria-[current=page]:bg-neutral-500/15 aria-[current=page]:text-strong",
+				// Why not the `icon` prop's svg: it has its own size, which a size
+				// class on the icon replaces.
 				// Only the leading icon is pinned to 20px: trailing visuals (a menu
 				// caret, a count, a status dot) size themselves, so composing one
 				// does not need an `!` override to escape this rule.
-				"[&>svg]:text-muted hover:[&>svg]:text-strong aria-[current=page]:[&>svg]:text-strong [&>svg:first-child]:size-5 [&>svg]:shrink-0",
+				"[&>svg]:text-muted hover:[&>svg]:text-strong aria-[current=page]:[&>svg]:text-strong [&>svg:first-child:not([data-slot~=icon])]:size-5 [&>svg]:shrink-0",
 				className,
 			)}
 			{...props}
@@ -2654,10 +2672,10 @@ const DisclosureTrigger = ({
 				// counts too. The test reads a chain of children, so a row that
 				// streams in restyles no more than its own group.
 				"not-aria-expanded:group-has-[>ul>li>[aria-current=page]]/sidebar-disclosure-item:bg-neutral-500/15 not-aria-expanded:group-has-[>ul>li>[aria-current=page]]/sidebar-disclosure-item:text-strong",
-				"[&>svg:first-child]:text-muted hover:[&>svg:first-child]:text-strong [&>svg:first-child]:size-5",
+				"[&>svg:first-child]:text-muted hover:[&>svg:first-child]:text-strong [&>svg:first-child:not([data-slot~=icon])]:size-5",
 				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-muted",
 				"hover:[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-strong",
-				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:size-5",
+				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child:not([data-slot~=icon])]:size-5",
 				"[&_svg]:shrink-0",
 				className,
 			)}

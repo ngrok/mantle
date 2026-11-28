@@ -346,6 +346,54 @@ describe("Combobox", () => {
 			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
 		});
 
+		test("icon={false} renders the label span and no icon", () => {
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item value="Apple" icon={false} />
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			const item = screen.getByRole("option", { name: "Apple" });
+			expect(item.querySelector('[data-slot="combobox-item-label"]')).toHaveTextContent("Apple");
+			expect(item.querySelector("svg")).toBeNull();
+		});
+
+		// Red if an item with no icon puts a label span inside the element you render: a void
+		// element such as `<input>` then throws.
+		test.each<{ path: string; item: ReactNode }>([
+			{
+				path: "asChild",
+				item: (
+					<Combobox.Item asChild value="settings">
+						<input type="button" value="Settings" />
+					</Combobox.Item>
+				),
+			},
+			{
+				path: "function child",
+				item: (
+					<Combobox.Item value="settings">
+						{(props) => <input type="button" {...props} value="Settings" />}
+					</Combobox.Item>
+				),
+			},
+		])("with no icon, a void element renders as the option ($path)", ({ item }) => {
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Page" />
+					<Combobox.Content>{item}</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			const option = screen.getByRole("option");
+			// Why tagName: the asChild and function-child swaps render your element as the option.
+			expect(option.tagName).toBe("INPUT");
+			expect(option).toHaveAttribute("value", "Settings");
+		});
+
 		test("a pick writes the label text and none from the icon", async () => {
 			const user = userEvent.setup();
 			render(
@@ -367,8 +415,8 @@ describe("Combobox", () => {
 			expect(input).toHaveValue("Grace Hopper");
 		});
 
-		test("keeps rendering when an icon appears before a translated label", () => {
-			const renderTree = (icon?: ReactNode) => (
+		test("keeps rendering when a translated item's icon goes from false to an element", () => {
+			const renderTree = (icon: ReactNode) => (
 				<Combobox.Root defaultOpen>
 					<Combobox.Input aria-label="Fruit" />
 					<Combobox.Content>
@@ -378,7 +426,7 @@ describe("Combobox", () => {
 					</Combobox.Content>
 				</Combobox.Root>
 			);
-			const { rerender } = render(renderTree());
+			const { rerender } = render(renderTree(false));
 			translateTextNodes(screen.getByRole("option"));
 
 			rerender(renderTree(<svg data-testid="glyph" />));

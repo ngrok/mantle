@@ -133,6 +133,32 @@ describe("DropdownMenu icon size (browser)", () => {
 	);
 });
 
+test("an Item with no icon lets a caller's [&>svg]:size-4 resize a child icon", async () => {
+	// Why compiled CSS: the browser project loads no Tailwind stylesheet. This file
+	// carries the caller's class.
+	const css = await commands.tailwindCss([
+		"./dropdown-menu.tsx",
+		"../icon/icon.tsx",
+		"./dropdown-menu.browser.test.tsx",
+	]);
+	render(
+		<>
+			<style>{css}</style>
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item className="[&>svg]:size-4">
+						<svg data-testid="child-icon" />
+						Docs
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</>,
+	);
+
+	expect(screen.getByTestId("child-icon").getBoundingClientRect().width).toBe(16);
+});
+
 /** A menu with a submenu, a disabled item, and items that typeahead can tell apart. */
 function FruitMenu({
 	modal,
@@ -1466,7 +1492,7 @@ describe("DropdownMenu parity with its former Radix menu (browser)", () => {
 		const { rerender } = render(tree({ second: false, replacement: false }));
 		await screen.findByText("Alpha");
 		rerender(tree({ second: true, replacement: false }));
-		const beta = await screen.findByRole("menuitem", { name: "Beta" });
+		const beta = await screen.findByText("Beta");
 		await waitFor(() => expect(beta.closest("[inert]")).toBeNull());
 
 		rerender(tree({ second: true, replacement: true }));

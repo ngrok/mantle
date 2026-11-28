@@ -462,7 +462,7 @@ const Trigger = ({
 	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
 	const renderContent = (inner: ReactNode) => (
 		<>
-			{icon && <Icon svg={icon} />}
+			{Boolean(icon) && <Icon svg={icon} />}
 			<span data-slot="tabs-trigger-label" className="contents">
 				{inner}
 			</span>

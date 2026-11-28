@@ -3,6 +3,7 @@ import { userEvent } from "@testing-library/user-event";
 import { StrictMode, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as Command from "./command-parts.js";
 import { useCommandState } from "./command.js";
 
@@ -454,6 +455,20 @@ describe("Command.Item icon", () => {
 		},
 	);
 
+	test("icon={false} renders the label span and no icon", () => {
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item icon={false}>Docs</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		const item = screen.getByRole("option", { name: "Docs" });
+		expect(item.querySelector('[data-slot="command-item-label"]')).toHaveTextContent("Docs");
+		expect(item.querySelector("svg")).toBeNull();
+	});
+
 	test("an icon adds nothing the query matches and does not change the item's value", async () => {
 		const user = userEvent.setup();
 		const onSelect = vi.fn<(value: string) => void>();
@@ -477,21 +492,84 @@ describe("Command.Item icon", () => {
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
 	});
 
-	test("keeps rendering when an icon appears before a translated label", () => {
-		const renderTree = (icon?: ReactNode) => (
+	test("keeps rendering when a translated item's icon goes from false to an element", () => {
+		const renderTree = (icon: ReactNode) => (
 			<Command.Root>
 				<Command.List>
 					<Command.Item icon={icon}>Calendar</Command.Item>
 				</Command.List>
 			</Command.Root>
 		);
-		const { rerender } = render(renderTree());
+		const { rerender } = render(renderTree(false));
 		translateTextNodes(screen.getByRole("option"));
 
 		rerender(renderTree(<svg data-testid="glyph" />));
 
 		expect(screen.getByRole("option")).toHaveTextContent("[Calendar-es]");
 		expect(screen.getByTestId("glyph")).toBeInTheDocument();
+	});
+});
+
+describe("Command.Item with no icon", () => {
+	/** A link whose children are a function of its state, as `NavLink` takes them. */
+	const StateLink = ({
+		children,
+		...props
+	}: Omit<ComponentProps<"a">, "children"> & {
+		children: (state: { isActive: boolean }) => ReactNode;
+	}) => <a {...props}>{children({ isActive: true })}</a>;
+
+	// Red if the item wraps an asChild child's children: a function child then renders nothing.
+	test("an asChild child keeps a function child", () => {
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item asChild>
+						<StateLink href="/">
+							{({ isActive }) => (isActive ? "Home (current)" : "Home")}
+						</StateLink>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		expect(screen.getByRole("option", { name: "Home (current)" })).toHaveAttribute("href", "/");
+	});
+
+	// Red if the item wraps the Button's child: Button then slots onto the wrapper, not the link.
+	test("a chained asChild Button makes the link the option, and Enter selects it", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item asChild onSelect={onSelect}>
+						<Button asChild appearance="ghost" intent="neutral">
+							<a href="/settings">Settings</a>
+						</Button>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		expect(screen.getByRole("option", { name: "Settings" })).toHaveAttribute("href", "/settings");
+		await user.type(input(), "{Enter}");
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenLastCalledWith("Settings");
+	});
+
+	// Red if the item passes children beside `dangerouslySetInnerHTML`: React throws.
+	test("renders dangerouslySetInnerHTML", () => {
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item dangerouslySetInnerHTML={{ __html: "<b>Bold</b>" }} />
+				</Command.List>
+			</Command.Root>,
+		);
+
+		expect(screen.getByRole("option", { name: "Bold" })).toBeInTheDocument();
 	});
 });
 

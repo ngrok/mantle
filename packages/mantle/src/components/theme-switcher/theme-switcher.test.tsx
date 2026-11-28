@@ -676,9 +676,7 @@ describe("ThemeDropdownMenuItem with children", () => {
 			),
 		});
 		const item = screen.getByRole("menuitem", { name: "Appearance" });
-		expect(
-			item.querySelector('[data-slot="dropdown-menu-item-label"]')?.firstElementChild,
-		).toHaveAttribute("data-slot", "theme-switcher-icon");
+		expect(item.firstElementChild).toHaveAttribute("data-slot", "theme-switcher-icon");
 		expect(item.querySelector('[data-slot="theme-dropdown-menu-item-label"]')).toBeNull();
 	});
 
