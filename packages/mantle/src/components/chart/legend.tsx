@@ -229,6 +229,12 @@ const ChartLegendPrimitive = ({
 	if (series.length < 2) {
 		return null;
 	}
+	const renderKey = (item: SeriesMeta) => (
+		<div key={item.dataKey} className="flex items-center gap-1.5">
+			<LegendSwatch series={item} orientation={orientation} />
+			{item.label}
+		</div>
+	);
 	return (
 		<div
 			ref={composedRef}
@@ -250,22 +256,16 @@ const ChartLegendPrimitive = ({
 					{children(series)}
 				</div>
 			) : (
-				// Why the order and the margin: the left axis's keys come first, and the
-				// first right-axis key pushes its group to the far edge, over its axis.
-				series
-					.toSorted((a, b) => Number(a.yAxis === "right") - Number(b.yAxis === "right"))
-					.map((item, index, sorted) => (
-						<div
-							key={item.dataKey}
-							className={cx(
-								"flex items-center gap-1.5",
-								item.yAxis === "right" && sorted[index - 1]?.yAxis !== "right" && "ms-auto",
-							)}
-						>
-							<LegendSwatch series={item} orientation={orientation} />
-							{item.label}
+				<>
+					{series.filter((item) => item.yAxis === "left").map(renderKey)}
+					{series.some((item) => item.yAxis === "right") && (
+						// Why a group: it sits at the far edge, over its axis, and a key that
+						// wraps inside it stays on that edge instead of the left one.
+						<div className="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+							{series.filter((item) => item.yAxis === "right").map(renderKey)}
 						</div>
-					))
+					)}
+				</>
 			)}
 		</div>
 	);
