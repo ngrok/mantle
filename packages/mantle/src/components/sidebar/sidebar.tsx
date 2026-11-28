@@ -2032,29 +2032,30 @@ function truncateText(children: ReactNode, slot: string, className?: string): Re
 }
 
 /**
- * Puts a row's `icon` before its content. A falsy `icon` is no icon, as on
- * `Button`. Why the content keeps its place either way: a row whose icon comes
- * and goes does not remount its label, which throws on a translated page.
+ * Puts a row's `icon` before its content, in a `display: contents` span. A
+ * falsy `icon` renders no icon. Why the span whenever `icon` is set, even to
+ * `false`: the icon then inserts before an element, not before text that a
+ * browser translation engine has moved, and the content keeps its place when
+ * the icon comes and goes. Why unchanged when `icon` is `undefined`: a row
+ * without the prop renders as before.
  */
-function withIcon(icon: ReactNode, content: ReactNode): ReactNode {
+function withIcon(icon: ReactNode, content: ReactNode, slot: string): ReactNode {
+	if (icon === undefined) {
+		return content;
+	}
 	// Why: a router link can take a render function as its children.
 	if (typeof content === "function") {
-		if (!icon) {
-			return content;
-		}
 		const render = content as (...args: unknown[]) => ReactNode;
-		const withIconRender = (...args: unknown[]) => withIcon(icon, render(...args));
+		const withIconRender = (...args: unknown[]) => withIcon(icon, render(...args), slot);
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's types have no function children, and the slotted link calls this one as it calls `content`.
 		return withIconRender as unknown as ReactNode;
-	}
-	// Why: a void element, such as a slotted `<input>`, takes no children.
-	if (content == null && !icon) {
-		return content;
 	}
 	return (
 		<>
 			{Boolean(icon) && <Icon svg={icon} />}
-			{content}
+			<span data-slot={slot} className="contents">
+				{content}
+			</span>
 		</>
 	);
 }
@@ -2130,6 +2131,11 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
 		 * element, before the text. A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
 		 *
+		 * A falsy `icon` renders no icon. To show an icon only some of the time,
+		 * pass `false` when it is hidden, not `undefined`: then the content stays
+		 * in its span, and the icon never inserts before text that a browser
+		 * translation engine has moved.
+		 *
 		 * An icon passed as the first child still works.
 		 */
 		icon?: ReactNode;
@@ -2166,6 +2172,7 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"sidebar-item-button-label"` | On the `<span>` that wraps each run of text in `children`, also under `asChild`. Ends a long name in an ellipsis. |
+ * | `data-slot` | `"sidebar-item-button-content"` | Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`. |
  * | `aria-current` | `"page"` when `current` | Styles the current row with `aria-[current=page]:`, so a composed child that marks itself (react-router's `NavLink`) gets the treatment without the prop. |
  * | `aria-expanded` | `"true"` \| `"false"` | **Read, not stamped**: supplied by a composing `DropdownMenu.Trigger` / `Dialog.Trigger`. The row styles against it so it stays highlighted while its menu is open. |
  *
@@ -2242,6 +2249,7 @@ const ItemButton = ({
 				"sidebar-item-button-label",
 				disclosure == null ? railClipClassName : undefined,
 			),
+			"sidebar-item-button-content",
 		);
 
 	return (
@@ -2255,12 +2263,16 @@ const ItemButton = ({
 				// that sets `aria-current="page"` on its own (react-router's
 				// `NavLink` does) gets the same style as `current`.
 				"aria-[current=page]:bg-neutral-500/15 aria-[current=page]:text-strong",
-				// Why not the `icon` prop's svg: it has its own size, which a size
-				// class on the icon replaces.
 				// Only the leading icon is pinned to 20px: trailing visuals (a menu
 				// caret, a count, a status dot) size themselves, so composing one
 				// does not need an `!` override to escape this rule.
-				"[&>svg]:text-muted hover:[&>svg]:text-strong aria-[current=page]:[&>svg]:text-strong [&>svg:first-child:not([data-slot~=icon])]:size-5 [&>svg]:shrink-0",
+				"[&>svg]:text-muted hover:[&>svg]:text-strong aria-[current=page]:[&>svg]:text-strong [&>svg]:shrink-0",
+				// Why two rules: without `icon`, a caller's `[&>svg:first-child]:size-4`
+				// replaces the default, as before. With `icon`, the `Icon` sets the
+				// size, and a size class on the icon replaces it.
+				icon === undefined
+					? "[&>svg:first-child]:size-5"
+					: "[&>svg:first-child:not([data-slot~=icon])]:size-5",
 				className,
 			)}
 			{...props}
@@ -2525,6 +2537,11 @@ type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
 		 * element, before the text. A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
 		 *
+		 * A falsy `icon` renders no icon. To show an icon only some of the time,
+		 * pass `false` when it is hidden, not `undefined`: then the content stays
+		 * in its span, and the icon never inserts before text that a browser
+		 * translation engine has moved.
+		 *
 		 * An icon passed as the first child still works.
 		 */
 		icon?: ReactNode;
@@ -2551,6 +2568,7 @@ type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
  * | --- | --- | --- |
  * | `data-slot` | `"sidebar-disclosure-trigger"` | On the button. |
  * | `data-slot` | `"sidebar-disclosure-trigger-label"` | On the `<span>` that wraps `children`. Absent under `asChild`. A flex row that keeps the caret beside a long name. |
+ * | `data-slot` | `"sidebar-disclosure-trigger-content"` | Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`. |
  * | `data-slot` | `"sidebar-disclosure-trigger-text"` | On the `<span>` that wraps each run of text in `children`, also under `asChild`. Ends a long name in an ellipsis. |
  * | `data-slot` | `"sidebar-disclosure-trigger-caret"` | On the caret icon. Absent under `asChild`. |
  * | `aria-expanded` | `"true"` \| `"false"` | Whether the list shows: in place in the expanded sidebar, as the flyout in the collapsed sidebar. Style with `aria-expanded:`. |
@@ -2629,7 +2647,9 @@ const DisclosureTrigger = ({
 	// name is not a lone child, and a consumer's own swap throws on a
 	// translated page. decisions/2026-08-04-translation-safe-label-wrappers.md
 	const content = asChild ? (
-		slotText(children, (inner) => withIcon(icon, triggerText(inner)))
+		slotText(children, (inner) =>
+			withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
+		)
 	) : (
 		<>
 			<span
@@ -2637,7 +2657,7 @@ const DisclosureTrigger = ({
 				// Why a clipping flex box: a long name clips before the caret, so the caret stays.
 				className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap"
 			>
-				{withIcon(icon, triggerText(children))}
+				{withIcon(icon, triggerText(children), "sidebar-disclosure-trigger-content")}
 			</span>
 			<CaretRightIcon
 				aria-hidden
@@ -2672,10 +2692,13 @@ const DisclosureTrigger = ({
 				// counts too. The test reads a chain of children, so a row that
 				// streams in restyles no more than its own group.
 				"not-aria-expanded:group-has-[>ul>li>[aria-current=page]]/sidebar-disclosure-item:bg-neutral-500/15 not-aria-expanded:group-has-[>ul>li>[aria-current=page]]/sidebar-disclosure-item:text-strong",
-				"[&>svg:first-child]:text-muted hover:[&>svg:first-child]:text-strong [&>svg:first-child:not([data-slot~=icon])]:size-5",
+				"[&>svg:first-child]:text-muted hover:[&>svg:first-child]:text-strong",
 				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-muted",
 				"hover:[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-strong",
-				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child:not([data-slot~=icon])]:size-5",
+				// Why two rules: see `ItemButton`.
+				icon === undefined
+					? "[&>svg:first-child]:size-5 [&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:size-5"
+					: "[&>svg:first-child:not([data-slot~=icon])]:size-5 [&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child:not([data-slot~=icon])]:size-5",
 				"[&_svg]:shrink-0",
 				className,
 			)}

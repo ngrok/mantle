@@ -198,12 +198,12 @@ test("the icon prop leads the row, at 20px, also under asChild and on a group", 
 		expect(row.contains(icon)).toBe(true);
 		expect(icon.getAttribute("aria-hidden")).toBe("true");
 		expect(icon.getBoundingClientRect().width).toBe(20);
-		// Why: the icon comes right before the name, and the name keeps its ellipsis span.
+		// Why: the icon comes right before the content span, which leads with the name in its ellipsis span.
 		const text = row.querySelector(
 			"[data-slot=sidebar-item-button-label], [data-slot=sidebar-disclosure-trigger-text]",
 		);
 		expect(text?.textContent).not.toBe("");
-		expect(icon.nextElementSibling).toBe(text);
+		expect(icon.nextElementSibling?.firstElementChild).toBe(text);
 	}
 });
 
@@ -291,6 +291,26 @@ test("a row keeps its label mounted when its icon comes and goes", async () => {
 	await userEvent.click(screen.getByRole("button", { name: "Toggle icon" }));
 
 	expect(mounts).toBe(1);
+});
+
+test("a row without the icon prop lets a caller's size class resize its child icon", () => {
+	render(
+		<TooltipProvider>
+			<Sidebar.Root defaultOpen mobileBreakpoint="sm">
+				<Sidebar.Nav aria-label="Main">
+					<Sidebar.List>
+						<Sidebar.Item>
+							<Sidebar.ItemButton className="[&>svg:first-child]:size-4">
+								<svg data-testid="child" viewBox="0 0 20 20" />
+								Settings
+							</Sidebar.ItemButton>
+						</Sidebar.Item>
+					</Sidebar.List>
+				</Sidebar.Nav>
+			</Sidebar.Root>
+		</TooltipProvider>,
+	);
+	expect(screen.getByTestId("child").getBoundingClientRect().width).toBe(16);
 });
 
 /** Presses the sidebar shortcut with this platform's modifier. */

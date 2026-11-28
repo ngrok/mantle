@@ -16,6 +16,7 @@ import { TrashIcon } from "@phosphor-icons/react/Trash";
 declare const label: string;
 declare const props: { value: string };
 declare const linked: boolean;
+declare const iconProps: { className?: string };
 
 // An icon child on its own line moves to the prop.
 export const SidebarItem = (
@@ -186,6 +187,31 @@ export const Wrapped = (
 	</Combobox.Item>
 );
 
+// Skip: a spread on the icon can carry `data-slot` or a name.
+export const IconSpread = (
+	<Menu.Item>
+		<GearIcon {...iconProps} />
+		Settings
+	</Menu.Item>
+);
+
+// Skip: something visible comes before the icon.
+export const CharacterReferenceFirst = (
+	<Command.Item value="close">
+		&times;
+		<GearIcon />
+		Close
+	</Command.Item>
+);
+
+export const ExpressionFirst = (
+	<Command.Item value="settings">
+		{label}
+		<GearIcon />
+		Settings
+	</Command.Item>
+);
+
 // Skip: a spread can carry `icon` or `children`.
 export const Spread = (
 	<Tabs.Trigger {...props}>
@@ -265,3 +291,34 @@ export const DefaultShadowed = ({ Menu = DropdownMenu }: { Menu?: typeof Dropdow
 		Account
 	</Menu.Item>
 );
+
+/* oxlint-disable no-var, vars-on-top, block-scoped-var -- these cases pin a
+var that a rule must see from outside its block. */
+// Skip: a `var` loop variable binds in the whole function, after the loop too.
+export function VarLoopShadowed() {
+	for (var Menu of plugins) {
+		if (Menu === DropdownMenu) {
+			break;
+		}
+	}
+	return (
+		<Menu.Item>
+			<GearIcon />
+			Account
+		</Menu.Item>
+	);
+}
+
+// Skip: a `var` inside a block binds in the whole function.
+export function VarBlockShadowed(enabled: boolean) {
+	if (enabled) {
+		var Menu = DropdownMenu;
+	}
+	return (
+		<Menu.Item>
+			<GearIcon />
+			Account
+		</Menu.Item>
+	);
+}
+/* oxlint-enable no-var, vars-on-top, block-scoped-var */

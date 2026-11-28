@@ -177,3 +177,72 @@ test.each([
 		expect(mounts).toBe(1);
 	},
 );
+
+test("a translated label component survives an icon that comes in through false", () => {
+	const Label = () => "Settings";
+	const row = (icon: ReactNode) => (
+		<TooltipProvider>
+			<Sidebar.Root>
+				<Sidebar.Nav aria-label="Main">
+					<Sidebar.List>
+						<Sidebar.Item>
+							<Sidebar.ItemButton icon={icon}>
+								<Label />
+							</Sidebar.ItemButton>
+						</Sidebar.Item>
+					</Sidebar.List>
+				</Sidebar.Nav>
+			</Sidebar.Root>
+		</TooltipProvider>
+	);
+	const { rerender } = render(row(false));
+	translateTextNodes(screen.getByRole("button"));
+
+	rerender(row(<svg data-testid="icon" />));
+
+	const button = screen.getByRole("button");
+	expect(button.contains(screen.getByTestId("icon"))).toBe(true);
+	expect(findTranslatedFont(button)).not.toBeNull();
+});
+
+test("a render-prop link keeps its content mounted when the icon toggles through false", async () => {
+	const user = userEvent.setup();
+	let mounts = 0;
+	function Badge() {
+		const [mount] = useState(() => ++mounts);
+		return <span>{mount}</span>;
+	}
+	/** A link that, like a router `NavLink`, takes a render function as its children. */
+	const RenderLink = ({ children, ...props }: { children?: unknown; href: string }) => (
+		<a {...props}>
+			{typeof children === "function" ? (children as () => ReactNode)() : (children as ReactNode)}
+		</a>
+	);
+	function Page() {
+		const [shown, setShown] = useState(false);
+		return (
+			<TooltipProvider>
+				<Sidebar.Root>
+					<Sidebar.Nav aria-label="Main">
+						<Sidebar.List>
+							<Sidebar.Item>
+								<Sidebar.ItemButton asChild icon={shown && <svg />}>
+									<RenderLink href="/settings">{() => <Badge />}</RenderLink>
+								</Sidebar.ItemButton>
+							</Sidebar.Item>
+						</Sidebar.List>
+					</Sidebar.Nav>
+					<button type="button" onClick={() => setShown((value) => !value)}>
+						Toggle icon
+					</button>
+				</Sidebar.Root>
+			</TooltipProvider>
+		);
+	}
+	render(<Page />);
+
+	await user.click(screen.getByRole("button", { name: "Toggle icon" }));
+	await user.click(screen.getByRole("button", { name: "Toggle icon" }));
+
+	expect(mounts).toBe(1);
+});

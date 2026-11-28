@@ -51,6 +51,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   sidebar-import:
     kind: import_statement
     all:
@@ -329,6 +347,35 @@ utils:
                   has:
                     field: name
                     pattern: $PART
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $PART
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
       - not:
           has:
             field: open_tag
@@ -339,14 +386,13 @@ utils:
             field: open_tag
             has:
               kind: jsx_expression
-  # A child that renders something. Whitespace-only text does not count.
+  # A child that renders something, such as text, a character reference like
+  # `&times;`, an element, or an expression. Whitespace-only text does not
+  # count. The opening tag is a sibling of the children, so it is left out.
   meaningful-child:
-    any:
-      - kind: jsx_text
-        regex: \S
-      - kind: jsx_element
-      - kind: jsx_self_closing_element
-      - kind: jsx_expression
+    regex: \S
+    not:
+      kind: jsx_opening_element
   # A child that can be the label. A comment-only `{/* … */}` is not one.
   label-child:
     any:
@@ -392,6 +438,10 @@ utils:
       - not:
           has:
             matches: named-icon-attribute
+      # Why: a spread can carry `data-slot` or a name too.
+      - not:
+          has:
+            kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
           - all:
@@ -481,6 +531,35 @@ utils:
                   has:
                     field: name
                     pattern: $MANTLE_ICON
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $MANTLE_ICON
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $MANTLE_ICON
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
       - has:
           kind: jsx_attribute
           pattern:
@@ -568,6 +647,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   sidebar-import:
     kind: import_statement
     all:
@@ -846,6 +943,35 @@ utils:
                   has:
                     field: name
                     pattern: $PART
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $PART
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
       - not:
           has:
             field: open_tag
@@ -856,14 +982,13 @@ utils:
             field: open_tag
             has:
               kind: jsx_expression
-  # A child that renders something. Whitespace-only text does not count.
+  # A child that renders something, such as text, a character reference like
+  # `&times;`, an element, or an expression. Whitespace-only text does not
+  # count. The opening tag is a sibling of the children, so it is left out.
   meaningful-child:
-    any:
-      - kind: jsx_text
-        regex: \S
-      - kind: jsx_element
-      - kind: jsx_self_closing_element
-      - kind: jsx_expression
+    regex: \S
+    not:
+      kind: jsx_opening_element
   # A child that can be the label. A comment-only `{/* … */}` is not one.
   label-child:
     any:
@@ -909,6 +1034,10 @@ utils:
       - not:
           has:
             matches: named-icon-attribute
+      # Why: a spread can carry `data-slot` or a name too.
+      - not:
+          has:
+            kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
           - all:
@@ -998,6 +1127,35 @@ utils:
                   has:
                     field: name
                     pattern: $MANTLE_ICON
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $MANTLE_ICON
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $MANTLE_ICON
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
       - has:
           kind: jsx_attribute
           pattern:
@@ -1083,6 +1241,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   sidebar-import:
     kind: import_statement
     all:
@@ -1361,6 +1537,35 @@ utils:
                   has:
                     field: name
                     pattern: $PART
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $PART
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
       - not:
           has:
             field: open_tag
@@ -1371,14 +1576,13 @@ utils:
             field: open_tag
             has:
               kind: jsx_expression
-  # A child that renders something. Whitespace-only text does not count.
+  # A child that renders something, such as text, a character reference like
+  # `&times;`, an element, or an expression. Whitespace-only text does not
+  # count. The opening tag is a sibling of the children, so it is left out.
   meaningful-child:
-    any:
-      - kind: jsx_text
-        regex: \S
-      - kind: jsx_element
-      - kind: jsx_self_closing_element
-      - kind: jsx_expression
+    regex: \S
+    not:
+      kind: jsx_opening_element
   # A child that can be the label. A comment-only `{/* … */}` is not one.
   label-child:
     any:
@@ -1424,6 +1628,10 @@ utils:
       - not:
           has:
             matches: named-icon-attribute
+      # Why: a spread can carry `data-slot` or a name too.
+      - not:
+          has:
+            kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
           - all:
@@ -1513,6 +1721,35 @@ utils:
                   has:
                     field: name
                     pattern: $MANTLE_ICON
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $MANTLE_ICON
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $MANTLE_ICON
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
       - has:
           kind: jsx_attribute
           pattern:
@@ -1578,6 +1815,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   sidebar-import:
     kind: import_statement
     all:
@@ -1856,6 +2111,35 @@ utils:
                   has:
                     field: name
                     pattern: $PART
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $PART
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
       - not:
           has:
             field: open_tag
@@ -1866,14 +2150,13 @@ utils:
             field: open_tag
             has:
               kind: jsx_expression
-  # A child that renders something. Whitespace-only text does not count.
+  # A child that renders something, such as text, a character reference like
+  # `&times;`, an element, or an expression. Whitespace-only text does not
+  # count. The opening tag is a sibling of the children, so it is left out.
   meaningful-child:
-    any:
-      - kind: jsx_text
-        regex: \S
-      - kind: jsx_element
-      - kind: jsx_self_closing_element
-      - kind: jsx_expression
+    regex: \S
+    not:
+      kind: jsx_opening_element
   # A child that can be the label. A comment-only `{/* … */}` is not one.
   label-child:
     any:
@@ -1919,6 +2202,10 @@ utils:
       - not:
           has:
             matches: named-icon-attribute
+      # Why: a spread can carry `data-slot` or a name too.
+      - not:
+          has:
+            kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
           - all:
@@ -2008,6 +2295,35 @@ utils:
                   has:
                     field: name
                     pattern: $MANTLE_ICON
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $MANTLE_ICON
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $MANTLE_ICON
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
       - has:
           kind: jsx_attribute
           pattern:
@@ -2083,6 +2399,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   sidebar-import:
     kind: import_statement
     all:
@@ -2361,6 +2695,35 @@ utils:
                   has:
                     field: name
                     pattern: $PART
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $PART
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $PART }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
       - not:
           has:
             field: open_tag
@@ -2371,14 +2734,13 @@ utils:
             field: open_tag
             has:
               kind: jsx_expression
-  # A child that renders something. Whitespace-only text does not count.
+  # A child that renders something, such as text, a character reference like
+  # `&times;`, an element, or an expression. Whitespace-only text does not
+  # count. The opening tag is a sibling of the children, so it is left out.
   meaningful-child:
-    any:
-      - kind: jsx_text
-        regex: \S
-      - kind: jsx_element
-      - kind: jsx_self_closing_element
-      - kind: jsx_expression
+    regex: \S
+    not:
+      kind: jsx_opening_element
   # A child that can be the label. A comment-only `{/* … */}` is not one.
   label-child:
     any:
@@ -2424,6 +2786,10 @@ utils:
       - not:
           has:
             matches: named-icon-attribute
+      # Why: a spread can carry `data-slot` or a name too.
+      - not:
+          has:
+            kind: jsx_expression
       - any:
           - matches: bare-mantle-icon
           - all:
@@ -2513,6 +2879,35 @@ utils:
                   has:
                     field: name
                     pattern: $MANTLE_ICON
+      # Why: a `var` binds in the whole function, even from inside a block or a
+      # loop head that the search above stops at.
+      - not:
+          inside:
+            stopBy: end
+            matches: function-scope
+            has:
+              stopBy:
+                matches: function-scope
+              matches: var-declaration
+              any:
+                - has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $MANTLE_ICON
+                        - kind: object_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                        - kind: array_pattern
+                          has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                - has:
+                    field: left
+                    any:
+                      - pattern: $MANTLE_ICON
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $MANTLE_ICON }
       - has:
           kind: jsx_attribute
           pattern:
