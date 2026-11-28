@@ -2903,7 +2903,12 @@ const DisclosureList = ({
 		onEscapeKeyDown: (event) => {
 			const popups = listRef.current == null ? [] : nativePopupsOf(listRef.current);
 			const target = event.target instanceof Node ? event.target : null;
-			let popup = popups.find((each) => each.contains(target)) ?? popups.at(-1);
+			// Why the list's own open popup last: a row can open one from `onClick`,
+			// with no `popovertarget` or `commandfor` that names it.
+			let popup =
+				popups.find((each) => each.contains(target)) ??
+				popups.at(-1) ??
+				(listRef.current == null ? null : innerPopupOf(listRef.current));
 			if (popup == null) {
 				return;
 			}
@@ -2918,7 +2923,7 @@ const DisclosureList = ({
 				return;
 			}
 			// Why the popover first: a `<dialog popover>` is shown as a popover.
-			if (popup.matches(":popover-open")) {
+			if (hasPopoverApi && popup.matches(":popover-open")) {
 				popup.hidePopover();
 			} else if (popup instanceof HTMLDialogElement) {
 				// Why `requestClose`: it fires `cancel`, so the dialog's own guard can keep it open.

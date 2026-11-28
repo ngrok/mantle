@@ -861,6 +861,11 @@ describe("Sidebar.Disclosure with a row that opens a popup", () => {
 		expect(screen.getByRole("button", { name: "Apply" }).getClientRects().length).toBeGreaterThan(
 			0,
 		);
+
+		await userEvent.keyboard("{Escape}");
+
+		expect(document.getElementById("filters")?.matches(":popover-open")).toBe(false);
+		expect(account.getAttribute("aria-expanded")).toBe("true");
 	});
 
 	test("Escape closes a row's dialog that opens as a popover", async () => {
