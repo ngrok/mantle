@@ -943,6 +943,10 @@ class ChartEngine {
 		}
 		// Why: a new domain moves every mark, as a resize does, and it can clip the active row.
 		this.#activeScreen = null;
+		// Why: a row that a later zoom shows again is no keyboard step, so it must not announce.
+		if (this.#effectiveIndex() == null) {
+			this.#viaKeyboard = false;
+		}
 		this.#publishSnapshot();
 		this.#scheduleOverlay();
 	}
@@ -1322,6 +1326,8 @@ class ChartEngine {
 			tween.snap();
 		}
 		this.#edgeFade.alpha = this.#edgeFade.target;
+		// Why: a snapped zoom can show the active row again, and no frame of the chase follows.
+		this.#publishSnapshot();
 	}
 
 	// ---- data ingest ----------------------------------------------------------
@@ -2999,13 +3005,14 @@ class ChartEngine {
 
 	/**
 	 * The rows from `first` to `last` that `keep` keeps (all rows when `keep` is
-	 * `null`), and two kept rows past each end at x values of their own. Why the
-	 * neighbors: a curve reads them for its slope at the window edge. Why x
-	 * values of their own: a curve skips a duplicate point, and a duplicate
-	 * would take the place of a neighbor.
+	 * `null`), and two kept rows past each end that are not duplicates, at the
+	 * same x and value as the row before. Why the neighbors: a curve reads them
+	 * for its slope at the window edge. Why no duplicates: a curve skips a
+	 * duplicate point, and a duplicate would take the place of a neighbor.
 	 */
 	#windowIndexes(
 		[first, last]: readonly [number, number],
+		values: Float64Array,
 		keep: ((index: number) => boolean) | null,
 	): number[] {
 		const xs = this.#xs;
@@ -3017,7 +3024,9 @@ class ChartEngine {
 				index += step
 			) {
 				const previous = found.at(-1);
-				if ((keep == null || keep(index)) && (previous == null || xs[index] !== xs[previous])) {
+				const duplicate =
+					previous != null && xs[index] === xs[previous] && values[index] === values[previous];
+				if ((keep == null || keep(index)) && !duplicate) {
 					found.push(index);
 				}
 			}
@@ -3368,7 +3377,7 @@ class ChartEngine {
 			const window = this.#xWindow(true);
 			let indexes: readonly number[];
 			if (window != null) {
-				indexes = this.#windowIndexes(window, spec.connectNulls ? definedAt : null);
+				indexes = this.#windowIndexes(window, upper, spec.connectNulls ? definedAt : null);
 			} else {
 				indexes = spec.connectNulls
 					? this.#definedIndexes(upper)
@@ -3549,7 +3558,8 @@ class ChartEngine {
 
 	// ---- hover / keyboard / overlay -------------------------------------------
 
-	#effectiveIndex(): number | null {
+	/** The active row, shown or not: an `XAxis` domain can clip it. */
+	#activeRow(): number | null {
 		if (this.#rowCount === 0) {
 			return null;
 		}
@@ -3566,10 +3576,16 @@ class ChartEngine {
 		}
 		// Clamp at the read so an out-of-range controlled index (or one stranded
 		// by a data shrink) never positions the overlay off-plot.
-		const index = Math.min(Math.max(0, raw), this.#rowCount - 1);
+		return Math.min(Math.max(0, raw), this.#rowCount - 1);
+	}
+
+	#effectiveIndex(): number | null {
+		const index = this.#activeRow();
 		// Why hide and keep: a zoom can clip the row, and a controlled index is the consumer's state.
 		const window = this.#xWindow();
-		return window == null || (index >= window[0] && index <= window[1]) ? index : null;
+		return index == null || window == null || (index >= window[0] && index <= window[1])
+			? index
+			: null;
 	}
 
 	/** Map a view-space (sorted/filtered) index back to the consumer's `data` array. */
@@ -3745,7 +3761,8 @@ class ChartEngine {
 				? null
 				: Math.min(Math.max(0, index), this.#rowCount - 1);
 		const controlled = this.#controlledIndex !== undefined;
-		if (options.notify && clamped !== this.#effectiveIndex()) {
+		// Why the active row, shown or not: a consumer that holds a clipped row must hear it clear.
+		if (options.notify && clamped !== this.#activeRow()) {
 			const sourceIndex = clamped == null ? null : this.#toSourceIndex(clamped);
 			this.#callbacks.onActiveIndexChange?.(sourceIndex);
 			if (controlled) {

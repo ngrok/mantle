@@ -3225,6 +3225,56 @@ describe("ChartEngine x domain", () => {
 		expect(mount.store.getSnapshot().hover?.index).toBe(10);
 	});
 
+	test("a zoom that snaps off screen shows the active row again", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({ animate: true });
+		frames.settle();
+		mount.engine.handleKeyDown("End");
+		setXDomain(mount, [3, 6]);
+		frames.settle();
+		setXDomain(mount, [0, 10]);
+		frames.step();
+
+		mount.engine.setOnScreen(false);
+		mount.engine.setOnScreen(true);
+		frames.settle();
+
+		expect(mount.store.getSnapshot().hover?.index).toBe(10);
+	});
+
+	test("a row that a zoom shows again is no keyboard step", () => {
+		const frames = installFrameClock();
+		const mount = mountLine();
+		frames.settle();
+		mount.engine.handleKeyDown("End");
+		expect(mount.store.getSnapshot().hover?.viaKeyboard).toBe(true);
+
+		setXDomain(mount, [3, 6]);
+		frames.settle();
+		setXDomain(mount, [0, 10]);
+		frames.settle();
+
+		// Why: the announcer reads only a keyboard step.
+		expect(mount.store.getSnapshot().hover).toMatchObject({ index: 10, viaKeyboard: false });
+	});
+
+	test("a pointer leave clears a controlled row that a zoom clipped", () => {
+		const frames = installFrameClock();
+		const mount = mountLine();
+		const changes: (number | null)[] = [];
+		mount.engine.setCallbacks({
+			onDatumActivate: null,
+			onActiveIndexChange: (index) => changes.push(index),
+		});
+		mount.engine.setControlledActiveIndex(10);
+		setXDomain(mount, [3, 6]);
+		frames.settle();
+
+		mount.engine.handlePointerLeave();
+
+		expect(changes).toEqual([null]);
+	});
+
 	test("the keys stay inside the old domain while it glides back to the data", () => {
 		const frames = installFrameClock();
 		const mount = mountLine({ animate: true });
@@ -3454,5 +3504,13 @@ describe("ChartEngine x domain", () => {
 				[11, 0],
 			]),
 		).toBe(single);
+		// Why: two heights at one x are two points, and the curve reads both.
+		expect(
+			draw([
+				[0, 5],
+				[0, 0],
+				[10, 10],
+			]),
+		).toMatch(/C/);
 	});
 });
