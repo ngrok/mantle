@@ -95,6 +95,7 @@ Mantle does the rest. `AppLayout.Content` and `AppLayout.SidePanel` render React
 
 - **The panel is a layer over the page.** Going from the page to the panel, the card shrinks toward the end edge and lands flush where the panel sits. Going back, it grows from the end edge over the page. The page beneath holds still. The moving card is opaque at every frame and carries the floating panel's shadow. In a right-to-left document the end edge is on the left.
 - **One clock.** The card, the shared parts, and the panel's close button move for 200ms on mantle's ease-out-strong curve, the curve the panel's own slide uses. The old content fades out in the first 60ms, so two layouts of the same text never show through each other. A new navigation mid-morph interrupts it.
+- **The sidebar glides.** When the open panel needs the sidebar's lane, the morph collapses or expands the sidebar on the same clock, above the page and flush with the card.
 - **The close button slides.** It has no twin on the page, so it slides out past the end edge, and back in.
 - **A closed panel fades.** With the panel closed there is nothing to pair with, so the page fades out on its own, or fades in when the reader comes back.
 - **Nothing else animates.** A navigation between two product pages, a streaming answer, a first load, a reload, and hydration run no morph. Neither does a navigation out of the shell, such as to a sign-in page.

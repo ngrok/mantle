@@ -2799,7 +2799,10 @@ pre[data-slot~="code-block-code"] .te {
 ::view-transition-new(*.app-layout-shared-part),
 ::view-transition-group(*.app-layout-side-panel-close),
 ::view-transition-old(*.app-layout-side-panel-close),
-::view-transition-new(*.app-layout-side-panel-close) {
+::view-transition-new(*.app-layout-side-panel-close),
+::view-transition-group(mantle-sidebar-nav),
+::view-transition-old(mantle-sidebar-nav),
+::view-transition-new(mantle-sidebar-nav) {
 	animation-duration: 200ms;
 	/* ease-out-strong: `@theme inline` emits no variable for the token. */
 	animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
@@ -2976,6 +2979,42 @@ dialog[data-slot~="sidebar-positioner"]:modal {
 }
 
 /*
+ * A morph can collapse or expand the inline sidebar, when the open panel needs
+ * its lane. The sidebar's own width transition does not run inside a view
+ * transition, so the sidebar glides as a part of the morph: its frame clips
+ * the snapshots at the start edge, on the morph's clock, and the old labels
+ * fade out on top of the new ones. It paints above the page and below the
+ * moving card.
+ */
+:root:active-view-transition:not([data-theme-transition])
+	div[data-slot~="sidebar-nav"]:not([data-mobile]) {
+	view-transition-name: mantle-sidebar-nav;
+}
+
+::view-transition-group(mantle-sidebar-nav) {
+	z-index: 1;
+	overflow: clip;
+}
+
+::view-transition-old(mantle-sidebar-nav),
+::view-transition-new(mantle-sidebar-nav) {
+	width: auto;
+	height: auto;
+	inset-inline-start: 0;
+	inset-inline-end: auto;
+	mix-blend-mode: normal;
+}
+
+::view-transition-new(mantle-sidebar-nav) {
+	animation: none;
+}
+
+::view-transition-old(mantle-sidebar-nav) {
+	z-index: 1;
+	animation: mantle-app-layout-fade-out 100ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/*
  * Reduced motion is a cut, and clicks land at once. Old snapshots hide: another
  * animation can keep the transition running. The browser's own root crossfade
  * stops too, or the page takes no clicks for its 250ms.
@@ -2989,6 +3028,8 @@ dialog[data-slot~="sidebar-positioner"]:modal {
 	::view-transition-new(*.app-layout-shared-part),
 	::view-transition-group(*.app-layout-side-panel-close),
 	::view-transition-new(*.app-layout-side-panel-close),
+	::view-transition-group(mantle-sidebar-nav),
+	::view-transition-new(mantle-sidebar-nav),
 	::view-transition-old(root),
 	::view-transition-new(root) {
 		animation: none;
@@ -2997,7 +3038,8 @@ dialog[data-slot~="sidebar-positioner"]:modal {
 	::view-transition-old(*.app-layout-card),
 	::view-transition-old(*.app-layout-card-alone),
 	::view-transition-old(*.app-layout-shared-part),
-	::view-transition-old(*.app-layout-side-panel-close) {
+	::view-transition-old(*.app-layout-side-panel-close),
+	::view-transition-old(mantle-sidebar-nav) {
 		animation: none;
 		opacity: 0;
 	}
