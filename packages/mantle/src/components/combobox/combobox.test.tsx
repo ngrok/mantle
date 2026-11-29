@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as Field from "../field/field-parts.js";
 import * as Combobox from "./combobox-parts.js";
 
@@ -505,6 +506,56 @@ describe("Combobox", () => {
 			await user.click(screen.getByRole("option"));
 
 			expect(screen.getByRole("combobox", { name: "Grade" })).toHaveValue("A+");
+		});
+
+		// Red if the icon fragment slots onto a chained host: the link then loses the option's props.
+		test("a function child that returns Button asChild stays an option with icon", async () => {
+			const user = userEvent.setup();
+			const onValueChange = vi.fn<(value: string) => void>();
+			render(
+				<Combobox.Root defaultOpen onValueChange={onValueChange}>
+					<Combobox.Input aria-label="Page" />
+					<Combobox.Content>
+						<Combobox.Item value="docs" icon={false}>
+							{(props) => (
+								<Button {...props} asChild appearance="link" intent="neutral">
+									<a href="#docs">Docs</a>
+								</Button>
+							)}
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: "Docs" }));
+
+			expect(onValueChange).toHaveBeenLastCalledWith("docs");
+		});
+
+		// Red if a pick reads the icon: a named icon's painted text then lands in the input.
+		test("a pick writes no text from a named icon", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Country" />
+					<Combobox.Content>
+						<Combobox.Item
+							value="jp"
+							icon={
+								<svg aria-label="Flag">
+									<text>JP</text>
+								</svg>
+							}
+						>
+							Japan
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: /Japan/ }));
+
+			expect(screen.getByRole("combobox", { name: "Country" })).toHaveValue("Japan");
 		});
 
 		// Red if `icon` overwrites the slotted element's own pick text.

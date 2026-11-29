@@ -524,6 +524,33 @@ describe("Command.Item icon", () => {
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
 	});
 
+	// Red if the value reads the icon: its painted text then joins the value.
+	test("an icon's painted text stays out of the value", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item
+						icon={
+							<svg>
+								<text>JP</text>
+							</svg>
+						}
+						onSelect={onSelect}
+					>
+						Japan
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.type(input(), "ja{Enter}");
+
+		expect(onSelect).toHaveBeenLastCalledWith("Japan");
+	});
+
 	// Red if the value skips the item's own `hidden`: a filtered-out item then registers "".
 	test("an icon item keeps its value after a controlled query hides and shows it", async () => {
 		const user = userEvent.setup();

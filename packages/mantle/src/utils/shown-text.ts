@@ -1,12 +1,14 @@
-const SVG_NS = "http://www.w3.org/2000/svg";
-
 /**
- * The text inside `node`, without its `hidden` parts and without an svg's
- * `<title>` or `<desc>`, such as an icon's, which the page does not paint as
- * text. Painted svg `<text>` stays. It reads `node`'s children even when `node`
- * itself is hidden, and it works on nodes from another window, such as a frame.
+ * The text inside `node`, without a part's `Icon`, which renders with
+ * `data-slot="icon"`: an icon shows no text, but an svg `<title>`, `<text>`,
+ * or `<style>` inside it is in its `textContent`. `hidden` and `ariaHidden`
+ * also skip those parts. It reads `node`'s children even when `node` itself is
+ * hidden, and it works on nodes from another window, such as a frame.
  */
-export const shownText = (node: Node): string => {
+export const shownText = (
+	node: Node,
+	{ hidden = false, ariaHidden = false }: { hidden?: boolean; ariaHidden?: boolean } = {},
+): string => {
 	const read = (each: Node): string => {
 		if (each.nodeType === Node.TEXT_NODE) {
 			return each.textContent ?? "";
@@ -17,9 +19,9 @@ export const shownText = (node: Node): string => {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: the node type is checked above, and `instanceof` fails across windows.
 		const element = each as Element;
 		if (
-			element.hasAttribute("hidden") ||
-			(element.namespaceURI === SVG_NS &&
-				(element.localName === "title" || element.localName === "desc"))
+			(element.getAttribute("data-slot") ?? "").split(" ").includes("icon") ||
+			(hidden && element.hasAttribute("hidden")) ||
+			(ariaHidden && element.getAttribute("aria-hidden") === "true")
 		) {
 			return "";
 		}

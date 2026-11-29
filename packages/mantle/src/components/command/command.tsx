@@ -1205,7 +1205,7 @@ const CommandItem = ({
 		if (node == null) {
 			command.schedule();
 		} else {
-			// Why shown text with `icon` set: the item's own text would also hold an icon's `<title>`.
+			// Why shown text with `icon` set: the item's own text would also hold the icon's text, such as a `<title>`.
 			// A slotted host's own text stays in.
 			command.register(node, {
 				value: value ?? (icon === undefined ? undefined : shownText(node)),

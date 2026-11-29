@@ -17,6 +17,7 @@ import { GearIcon } from "@phosphor-icons/react/Gear";
 import { TrashIcon } from "@phosphor-icons/react/Trash";
 import { BellIcon as Alerts } from "@phosphor-icons/react/Bell";
 import { XIcon } from "@phosphor-icons/react/X";
+import { VideoIcon as video } from "@phosphor-icons/react/Video";
 // oxlint-disable-next-line mantle/no-barrel-imports -- pins a dist/csr per-icon path
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
 // oxlint-disable-next-line mantle/no-barrel-imports -- pins a dist/ssr per-icon path
@@ -200,6 +201,17 @@ export const AliasedPhosphor = (
 	<Menu.Content>
 		<Menu.Item icon={<Alerts />}>Alerts</Menu.Item>
 	</Menu.Content>
+);
+
+// Skip: a lowercase tag is an HTML element, even when an import shares its name.
+export const mediaIcons = { video };
+export const NativeElement = (
+	<Command.List>
+		<Command.Item>
+			<video width={120} src="trailer.mp4" muted />
+			Trailer
+		</Command.Item>
+	</Command.List>
 );
 
 // A one-letter name before the Icon suffix counts too.

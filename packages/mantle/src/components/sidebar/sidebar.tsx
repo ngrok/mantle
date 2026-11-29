@@ -2626,9 +2626,9 @@ const DisclosureTrigger = ({
 			.getElementById(disclosure.listId)
 			?.querySelector("[data-slot=sidebar-disclosure-list-label]");
 		if (label != null) {
-			// Why shown text: an icon's `<title>` and a `hidden` part are not in the name a person reads.
+			// Why shown text: the icon and a `hidden` part are not in the name a person reads.
 			const trigger = disclosure.triggerRef.current;
-			label.textContent = trigger == null ? "" : shownText(trigger);
+			label.textContent = trigger == null ? "" : shownText(trigger, { hidden: true });
 		}
 	});
 	const Comp = asChild ? Slot : "button";

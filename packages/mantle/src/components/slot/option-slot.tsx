@@ -55,7 +55,8 @@ const OptionSlot = ({ listbox, ref, render, renderContent, ...props }: OptionSlo
 	// callback ref fits every element's `ref` type.
 	const callbackRef = useComposedRefs(ref, undefined);
 	const element = render({ ...props, ref: callbackRef }, { highlighted });
-	return renderContent == null ? element : slotContent(element, renderContent);
+	// Why follow: the icon and label are two nodes, so they go into the element a chained host renders.
+	return renderContent == null ? element : slotContent(element, renderContent, true);
 };
 
 export {

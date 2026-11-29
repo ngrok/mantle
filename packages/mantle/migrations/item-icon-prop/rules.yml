@@ -436,10 +436,13 @@ utils:
       # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
       # A `type` specifier binds no component.
       - all:
+          # Why a capital: a lowercase tag, such as `<video>`, is an HTML element
+          # even when an import shares its name.
           - has:
               field: name
               kind: identifier
               pattern: $ICON_NAME
+              regex: ^[A-Z]
           - inside:
               stopBy: end
               kind: program
@@ -663,6 +666,7 @@ utils:
           field: name
           kind: identifier
           pattern: $MANTLE_ICON
+          regex: ^[A-Z]
       - inside:
           stopBy: end
           kind: program
@@ -1185,10 +1189,13 @@ utils:
       # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
       # A `type` specifier binds no component.
       - all:
+          # Why a capital: a lowercase tag, such as `<video>`, is an HTML element
+          # even when an import shares its name.
           - has:
               field: name
               kind: identifier
               pattern: $ICON_NAME
+              regex: ^[A-Z]
           - inside:
               stopBy: end
               kind: program
@@ -1412,6 +1419,7 @@ utils:
           field: name
           kind: identifier
           pattern: $MANTLE_ICON
+          regex: ^[A-Z]
       - inside:
           stopBy: end
           kind: program
@@ -1932,10 +1940,13 @@ utils:
       # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
       # A `type` specifier binds no component.
       - all:
+          # Why a capital: a lowercase tag, such as `<video>`, is an HTML element
+          # even when an import shares its name.
           - has:
               field: name
               kind: identifier
               pattern: $ICON_NAME
+              regex: ^[A-Z]
           - inside:
               stopBy: end
               kind: program
@@ -2159,6 +2170,7 @@ utils:
           field: name
           kind: identifier
           pattern: $MANTLE_ICON
+          regex: ^[A-Z]
       - inside:
           stopBy: end
           kind: program
@@ -2659,10 +2671,13 @@ utils:
       # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
       # A `type` specifier binds no component.
       - all:
+          # Why a capital: a lowercase tag, such as `<video>`, is an HTML element
+          # even when an import shares its name.
           - has:
               field: name
               kind: identifier
               pattern: $ICON_NAME
+              regex: ^[A-Z]
           - inside:
               stopBy: end
               kind: program
@@ -2886,6 +2901,7 @@ utils:
           field: name
           kind: identifier
           pattern: $MANTLE_ICON
+          regex: ^[A-Z]
       - inside:
           stopBy: end
           kind: program
@@ -3396,10 +3412,13 @@ utils:
       # The export name decides, so `GearIcon as Settings` moves `<Settings />`.
       # A `type` specifier binds no component.
       - all:
+          # Why a capital: a lowercase tag, such as `<video>`, is an HTML element
+          # even when an import shares its name.
           - has:
               field: name
               kind: identifier
               pattern: $ICON_NAME
+              regex: ^[A-Z]
           - inside:
               stopBy: end
               kind: program
@@ -3623,6 +3642,7 @@ utils:
           field: name
           kind: identifier
           pattern: $MANTLE_ICON
+          regex: ^[A-Z]
       - inside:
           stopBy: end
           kind: program

@@ -8,4 +8,6 @@ An icon passed as a child still works. To move call sites to the prop, run the c
 
 A disabled `Tabs.Trigger` with `asChild` no longer gives a link's render-function children to its `<button>`, where React warned. Give a disabled link a static label.
 
-A `Combobox` pick and `DropdownMenu` typeahead skip an svg's `<title>` and `<desc>`, such as an icon's.
+A `Combobox` pick and `DropdownMenu` typeahead skip the text inside a mantle `Icon`, such as an svg `<title>`.
+
+`Button` with `asChild` keeps a router link's render-function children callable, such as a `NavLink`'s. Before, it rendered no text.

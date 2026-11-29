@@ -712,6 +712,35 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Reports (current)" })).toBeInTheDocument();
 		});
 
+		// Red if Button wraps a link's render function in its label span: the tab then renders no text.
+		test("a Button asChild router link with icon keeps its render-function label", () => {
+			const NavLink = ({
+				children,
+				...props
+			}: Omit<ComponentProps<"a">, "children"> & {
+				children: (state: { isActive: boolean }) => ReactNode;
+			}) => (
+				<a href="#reports" {...props}>
+					{children({ isActive: true })}
+				</a>
+			);
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="r">
+					<Tabs.List>
+						<Tabs.Trigger value="r" asChild icon={<svg data-testid="glyph" />}>
+							<Button asChild appearance="link" intent="neutral">
+								<NavLink>{({ isActive }) => (isActive ? "Reports (current)" : "Reports")}</NavLink>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			expect(screen.getByRole("tab", { name: "Reports (current)" })).toContainElement(
+				screen.getByTestId("glyph"),
+			);
+		});
+
 		// Red if the icon fragment goes to a host that slots again: `Button asChild` then drops the tab's props.
 		test("a Button asChild link as the tab host keeps the tab role with icon", async () => {
 			const user = userEvent.setup();

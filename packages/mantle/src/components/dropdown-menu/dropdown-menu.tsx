@@ -1279,7 +1279,7 @@ type ItemProps = Omit<ComponentProps<"div">, "onSelect"> &
 		icon?: ReactNode;
 		/** Runs when the user selects the item, by pointer or key. Call `event.preventDefault()` to keep the menu open. */
 		onSelect?: (event: Event) => void;
-		/** The text typeahead matches. Defaults to the item's text, without `hidden` parts or an svg's `<title>`. */
+		/** The text typeahead matches. Defaults to the item's text, without the text inside its `icon`. */
 		textValue?: string;
 	};
 

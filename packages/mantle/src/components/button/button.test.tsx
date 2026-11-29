@@ -3,7 +3,7 @@ import { PlusIcon } from "@phosphor-icons/react/Plus";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { act, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "./button.js";
@@ -38,6 +38,27 @@ describe("Button", () => {
 
 		// The `type` attribute must never reach the anchor element.
 		expect(screen.getByRole("link")).not.toHaveAttribute("type");
+	});
+
+	// Red if `asChild` wraps a router link's render function in the label span: the link then renders no text.
+	test("asChild keeps a router link's render-function children callable", () => {
+		const NavLink = ({
+			children,
+			...props
+		}: Omit<ComponentProps<"a">, "children"> & {
+			children: (state: { isActive: boolean }) => ReactNode;
+		}) => (
+			<a href="#reports" {...props}>
+				{children({ isActive: true })}
+			</a>
+		);
+		render(
+			<Button appearance="link" intent="neutral" asChild>
+				<NavLink>{({ isActive }) => (isActive ? "Reports (current)" : "Reports")}</NavLink>
+			</Button>,
+		);
+
+		expect(screen.getByRole("link")).toHaveTextContent("Reports (current)");
 	});
 
 	describe("intent", () => {
