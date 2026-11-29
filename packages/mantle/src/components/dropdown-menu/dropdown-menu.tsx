@@ -395,7 +395,15 @@ function useMenuKeyboard(loop: boolean): {
 			const ordered = [...items.slice(start), ...items.slice(0, start)];
 			focusFirst(
 				ordered.filter((item) =>
-					(item.dataset.textValue ?? item.textContent ?? "").trim().toLowerCase().startsWith(query),
+					(
+						item.dataset.textValue ??
+						// Why the label span first: with `icon` set, the item's own text also holds an icon's `<title>`.
+						(item.querySelector('[data-slot="dropdown-menu-item-label"]') ?? item).textContent ??
+						""
+					)
+						.trim()
+						.toLowerCase()
+						.startsWith(query),
 				),
 			);
 		};
@@ -1277,7 +1285,7 @@ type ItemProps = Omit<ComponentProps<"div">, "onSelect"> &
 		icon?: ReactNode;
 		/** Runs when the user selects the item, by pointer or key. Call `event.preventDefault()` to keep the menu open. */
 		onSelect?: (event: Event) => void;
-		/** The text typeahead matches. Defaults to the item's text content. */
+		/** The text typeahead matches. Defaults to the item's text content, or the label's with `icon` set. */
 		textValue?: string;
 	};
 

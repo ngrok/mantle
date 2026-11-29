@@ -604,6 +604,9 @@ function useFloat({
 						!isUnderNativeModal(floating)
 					) {
 						stop = attach(floating, next) ?? (() => {});
+						// Why: an attached float needs no more `close` events or closed dialogs.
+						floating.ownerDocument.removeEventListener("close", onClose, true);
+						closed.length = 0;
 					}
 				};
 				const onClose = (event: Event) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, FocusEvent, ReactNode } from "react";
+import type { ComponentProps, FocusEvent } from "react";
 import { Children, createContext, isValidElement, useContext } from "react";
 import invariant from "tiny-invariant";
 import { composeHandlers } from "../../behaviors/compose-handlers.js";
@@ -328,16 +328,29 @@ const Trigger = ({
 	if (asChild) {
 		const singleChild = Children.only(children);
 		invariant(
-			isValidElement<{ children?: ReactNode }>(singleChild),
+			isValidElement<{ children?: unknown }>(singleChild),
 			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
+		const inner = singleChild.props.children;
 		return (
 			// Why `type`: a `<button>` child inside a form would submit it. The
 			// child's own `type` wins.
 			<Slot type="button" {...triggerProps}>
 				{/* Why a button: `<a>` has no `disabled` attribute and would stay
 				    navigable. `pointer-events-none` would also block a tooltip. */}
-				{disabled ? <button type="button">{singleChild.props.children}</button> : singleChild}
+				{disabled ? (
+					<button type="button">
+						{/* Why call it: a router link, such as `NavLink`, can take a render function
+						    as its children, and the button has no link state to pass but an inactive one. */}
+						{typeof inner === "function"
+							? Reflect.apply(inner, undefined, [
+									{ isActive: false, isPending: false, isTransitioning: false },
+								])
+							: inner}
+					</button>
+				) : (
+					singleChild
+				)}
 			</Slot>
 		);
 	}

@@ -662,6 +662,27 @@ describe("Tabs", () => {
 			expect(tabB).toHaveAttribute("aria-selected", "false");
 		});
 
+		// Red if the disabled button gets the link's render function as children: it renders empty.
+		test("a disabled asChild link with a render-function child keeps its icon and label", () => {
+			const NavLink = ({ children }: { children: (state: { isActive: boolean }) => ReactNode }) => (
+				<a href="/billing">{children({ isActive: true })}</a>
+			);
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="a">
+					<Tabs.List>
+						<Tabs.Trigger value="a">Tab A</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild disabled icon={<svg data-testid="glyph" />}>
+							<NavLink>{({ isActive }) => (isActive ? "Billing (active)" : "Billing")}</NavLink>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			const tab = screen.getByRole("tab", { name: "Billing" });
+			expect(tab.tagName).toBe("BUTTON");
+			expect(screen.getByTestId("glyph")).toBeInTheDocument();
+		});
+
 		// `disabled` derives from `parseBooleanish(ariaDisabled ?? disabled)`, so an
 		// explicit `aria-disabled` wins, and `aria-disabled={false}` keeps the tab
 		// enabled beside `disabled`.

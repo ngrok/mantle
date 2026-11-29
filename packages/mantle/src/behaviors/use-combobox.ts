@@ -161,8 +161,12 @@ const useCombobox = ({
 			const option = Array.from(popup?.querySelectorAll('[role="option"]') ?? []).find(
 				(each) => each.getAttribute("data-value") === next,
 			);
+			// Why the label span first: with `icon` set, the option's own text also holds an icon's `<title>`.
 			const picked =
-				(option instanceof HTMLElement && (option.dataset.textValue ?? shownText(option))) || next;
+				(option instanceof HTMLElement &&
+					(option.dataset.textValue ??
+						shownText(option.querySelector('[data-slot="combobox-item-label"]') ?? option))) ||
+				next;
 			setValue(next);
 			setShownFor(next);
 			setInputValue(picked);

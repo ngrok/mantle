@@ -386,13 +386,13 @@ utils:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
-  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/lib/context|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
     not:
       regex: ^import\s+type\b
   # A file that uses Phosphor's `IconContext`. A provider can give every icon
@@ -442,7 +442,7 @@ utils:
                         regex: ^type\s
                     - has:
                         field: name
-                        regex: ^[A-Z]\w+Icon$
+                        regex: ^[A-Z]\w*Icon$
                     - any:
                         - has:
                             field: alias
@@ -511,7 +511,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: ^[A-Z]\w+Icon$
+                    regex: ^[A-Z]\w*Icon$
           - inside:
               stopBy: end
               kind: program
@@ -1124,13 +1124,13 @@ utils:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
-  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/lib/context|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
     not:
       regex: ^import\s+type\b
   # A file that uses Phosphor's `IconContext`. A provider can give every icon
@@ -1180,7 +1180,7 @@ utils:
                         regex: ^type\s
                     - has:
                         field: name
-                        regex: ^[A-Z]\w+Icon$
+                        regex: ^[A-Z]\w*Icon$
                     - any:
                         - has:
                             field: alias
@@ -1249,7 +1249,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: ^[A-Z]\w+Icon$
+                    regex: ^[A-Z]\w*Icon$
           - inside:
               stopBy: end
               kind: program
@@ -1860,13 +1860,13 @@ utils:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
-  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/lib/context|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
     not:
       regex: ^import\s+type\b
   # A file that uses Phosphor's `IconContext`. A provider can give every icon
@@ -1916,7 +1916,7 @@ utils:
                         regex: ^type\s
                     - has:
                         field: name
-                        regex: ^[A-Z]\w+Icon$
+                        regex: ^[A-Z]\w*Icon$
                     - any:
                         - has:
                             field: alias
@@ -1985,7 +1985,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: ^[A-Z]\w+Icon$
+                    regex: ^[A-Z]\w*Icon$
           - inside:
               stopBy: end
               kind: program
@@ -2576,13 +2576,13 @@ utils:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
-  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/lib/context|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
     not:
       regex: ^import\s+type\b
   # A file that uses Phosphor's `IconContext`. A provider can give every icon
@@ -2632,7 +2632,7 @@ utils:
                         regex: ^type\s
                     - has:
                         field: name
-                        regex: ^[A-Z]\w+Icon$
+                        regex: ^[A-Z]\w*Icon$
                     - any:
                         - has:
                             field: alias
@@ -2701,7 +2701,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: ^[A-Z]\w+Icon$
+                    regex: ^[A-Z]\w*Icon$
           - inside:
               stopBy: end
               kind: program
@@ -3302,13 +3302,13 @@ utils:
       kind: property_identifier
       regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
-  # per-icon subpath, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
+  # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
   phosphor-import:
     kind: import_statement
     has:
       field: source
-      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
+      regex: ^["']@phosphor-icons/react(/dist/ssr|/dist/lib/context|/dist/(csr|ssr)/[\w-]+|/[\w-]+)?["']$
     not:
       regex: ^import\s+type\b
   # A file that uses Phosphor's `IconContext`. A provider can give every icon
@@ -3358,7 +3358,7 @@ utils:
                         regex: ^type\s
                     - has:
                         field: name
-                        regex: ^[A-Z]\w+Icon$
+                        regex: ^[A-Z]\w*Icon$
                     - any:
                         - has:
                             field: alias
@@ -3427,7 +3427,7 @@ utils:
                     pattern: $ICON_NS
                 - has:
                     field: property
-                    regex: ^[A-Z]\w+Icon$
+                    regex: ^[A-Z]\w*Icon$
           - inside:
               stopBy: end
               kind: program

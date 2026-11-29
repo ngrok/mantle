@@ -217,6 +217,33 @@ describe("DropdownMenu", () => {
 		expect(onMenuCapture).toHaveBeenCalledTimes(1);
 	});
 
+	// Red if typeahead reads the whole row: it then matches "GearSettings".
+	test("typeahead skips a decorative icon's title", async () => {
+		const user = userEvent.setup();
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>Home</DropdownMenu.Item>
+					<DropdownMenu.Item
+						icon={
+							<svg aria-hidden="true">
+								<title>Gear</title>
+							</svg>
+						}
+					>
+						Settings
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "Home" }).focus();
+
+		await user.keyboard("s");
+
+		expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveFocus();
+	});
+
 	describe("click propagation guard", () => {
 		test("a click inside the menu does not reach an ancestor onClick", async () => {
 			// React routes portaled events through the React tree, so without

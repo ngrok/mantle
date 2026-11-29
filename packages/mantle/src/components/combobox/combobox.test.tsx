@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
@@ -441,6 +441,49 @@ describe("Combobox", () => {
 			await user.click(screen.getByRole("option", { name: "Admin Grace Hopper" }));
 
 			expect(input).toHaveValue("Grace Hopper");
+		});
+
+		// Red if the item copies its label text when it renders: a label that updates on its own goes stale.
+		test("a pick writes a label's current text", async () => {
+			const user = userEvent.setup();
+			const Label = () => {
+				const [text, setText] = useState("Loading");
+				useEffect(() => setText("Grace"), []);
+				return text;
+			};
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item value="usr_7f" icon={<svg />}>
+							<Label />
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(await screen.findByRole("option", { name: "Grace" }));
+
+			expect(screen.getByRole("combobox", { name: "Owner" })).toHaveValue("Grace");
+		});
+
+		// Red if `icon` overwrites the slotted element's own pick text.
+		test("a slotted element's data-text-value wins with icon set", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item asChild value="usr_7f" icon={false}>
+							<div data-text-value="Grace">Grace Hopper (owner)</div>
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: "Grace Hopper (owner)" }));
+
+			expect(screen.getByRole("combobox", { name: "Owner" })).toHaveValue("Grace");
 		});
 
 		test("keeps rendering when a translated item's icon goes from false to an element", () => {

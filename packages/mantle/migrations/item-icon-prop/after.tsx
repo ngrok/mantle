@@ -16,6 +16,7 @@ import { ImageIcon } from "@phosphor-icons/react/Image";
 import { GearIcon } from "@phosphor-icons/react/Gear";
 import { TrashIcon } from "@phosphor-icons/react/Trash";
 import { BellIcon as Alerts } from "@phosphor-icons/react/Bell";
+import { XIcon } from "@phosphor-icons/react/X";
 // oxlint-disable-next-line mantle/no-barrel-imports -- pins a dist/csr per-icon path
 import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
 // oxlint-disable-next-line mantle/no-barrel-imports -- pins a dist/ssr per-icon path
@@ -194,6 +195,13 @@ export const BadgeFirst = (
 export const AliasedPhosphor = (
 	<Menu.Content>
 		<Menu.Item icon={<Alerts />}>Alerts</Menu.Item>
+	</Menu.Content>
+);
+
+// A one-letter name before the Icon suffix counts too.
+export const ShortName = (
+	<Menu.Content>
+		<Menu.Item icon={<XIcon />}>Close</Menu.Item>
 	</Menu.Content>
 );
 

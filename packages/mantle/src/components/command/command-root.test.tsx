@@ -524,6 +524,36 @@ describe("Command.Item icon", () => {
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
 	});
 
+	// Red if the label search reads only direct children: `Button` wraps the label in its own span.
+	test("a titled icon stays out of the value under a slotted Button", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item
+						asChild
+						icon={
+							<svg>
+								<title>Admin</title>
+							</svg>
+						}
+						onSelect={onSelect}
+					>
+						<Button type="button" appearance="ghost" intent="neutral">
+							Grace
+						</Button>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.type(input(), "gr{Enter}");
+
+		expect(onSelect).toHaveBeenLastCalledWith("Grace");
+	});
+
 	test("keeps rendering when a translated item's icon goes from false to an element", () => {
 		const renderTree = (icon: ReactNode) => (
 			<Command.Root>

@@ -1206,12 +1206,9 @@ const CommandItem = ({
 		} else {
 			// Why the label span: with `icon` set, the item's own text would also hold an icon's
 			// `<title>`. React attaches a parent's ref after its children mount, so the span exists here.
+			// Why any depth: a slotted host, such as `Button`, can wrap the span in its own.
 			const label =
-				icon === undefined
-					? undefined
-					: Array.from(node.children).find(
-							(child) => child.getAttribute("data-slot") === "command-item-label",
-						);
+				icon === undefined ? null : node.querySelector('[data-slot="command-item-label"]');
 			command.register(node, {
 				value: value ?? label?.textContent ?? undefined,
 				keywords: keywords?.map((keyword) => keyword.trim()) ?? [],

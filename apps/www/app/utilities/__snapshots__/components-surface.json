@@ -1724,8 +1724,8 @@
       {
         "part": "Combobox.Item",
         "name": "data-text-value",
-        "value": "the `value` prop, or the label's text",
-        "description": "The `value` prop when `children` is a function. Else, with `icon` set, the label span's text, without the icon's. Omitted otherwise. A pick writes this text into the input."
+        "value": "the `value` prop",
+        "description": "Set only when `children` is a function. A pick writes this text into the input."
       },
       {
         "part": "Combobox.Item",
