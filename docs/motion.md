@@ -37,7 +37,10 @@ explains nothing is noise. Leave it out.
     reach it.
 11. **Respect reduced motion.** Gate each movement with `motion-safe:` or `motion-reduce:transition-none`. In
     JavaScript, check `getPrefersReducedMotion()` and apply the end state at once. A color change may stay.
-12. **Measure it.** Prove motion in a real browser, not by reading the classes. See the `motion` skill.
+12. **Skip motion on frequent and keyboard actions.** An action that a user does many times a day, or that a
+    keyboard shortcut starts, shows its end state at once. Motion there reads as lag. `Command.DialogContent`
+    opens with no zoom and no backdrop fade for this reason.
+13. **Measure it.** Prove motion in a real browser, not by reading the classes. See the `motion` skill.
 
 ## Exceptions
 
