@@ -16,6 +16,7 @@ import {
 	useXAxisPrimitive,
 	useYAxisPrimitive,
 } from "../chart/registration.js";
+import { createLinePainter } from "../chart/line-painter.js";
 import type {
 	GridPrimitiveProps,
 	ContinuousReferenceLinePrimitiveProps,
@@ -36,6 +37,9 @@ import type {
 	YAxisSide,
 } from "../chart/types.js";
 import { createSvgBackend } from "../chart/svg-backend.js";
+
+/** The mark of each series part, with the painter it brings. */
+const AREA_MARK = { mark: "area", painter: createLinePainter } as const;
 
 /**
  * Props for {@link AreaChart.List}.
@@ -255,7 +259,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * </AreaChart.Root>
  * ```
  */
-const Area = (props: AreaChartAreaProps) => useSeriesPrimitive("AreaChart.Area", "area", props);
+const Area = (props: AreaChartAreaProps) => useSeriesPrimitive("AreaChart.Area", AREA_MARK, props);
 
 /**
  * Horizontal hairline gridlines behind the areas (renderless; the chart

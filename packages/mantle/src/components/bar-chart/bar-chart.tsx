@@ -17,6 +17,7 @@ import {
 	useXAxisPrimitive,
 	useYAxisPrimitive,
 } from "../chart/registration.js";
+import { createBarPainter } from "../chart/bar-painter.js";
 import type {
 	EmptySlotPrimitiveProps,
 	GridPrimitiveProps,
@@ -37,6 +38,9 @@ import type {
 	YAxisSide,
 } from "../chart/types.js";
 import { createSvgBackend } from "../chart/svg-backend.js";
+
+/** The mark of each series part, with the painter it brings. */
+const BAR_MARK = { mark: "bar", painter: createBarPainter } as const;
 
 /**
  * Props for {@link BarChart.List}.
@@ -267,7 +271,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * </BarChart.Root>
  * ```
  */
-const Bar = (props: BarChartBarProps) => useSeriesPrimitive("BarChart.Bar", "bar", props);
+const Bar = (props: BarChartBarProps) => useSeriesPrimitive("BarChart.Bar", BAR_MARK, props);
 
 /**
  * Hairline value gridlines behind the bars (renderless; the chart paints it).

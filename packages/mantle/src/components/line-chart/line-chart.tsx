@@ -17,6 +17,7 @@ import {
 	useXAxisPrimitive,
 	useYAxisPrimitive,
 } from "../chart/registration.js";
+import { createLinePainter } from "../chart/line-painter.js";
 import type {
 	GridPrimitiveProps,
 	ContinuousReferenceLinePrimitiveProps,
@@ -38,6 +39,9 @@ import type {
 	YAxisSide,
 } from "../chart/types.js";
 import { createSvgBackend } from "../chart/svg-backend.js";
+
+/** The mark of each series part, with the painter it brings. */
+const LINE_MARK = { mark: "line", painter: createLinePainter } as const;
 
 /**
  * Props for {@link LineChart.List}.
@@ -264,7 +268,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * </LineChart.Root>
  * ```
  */
-const Line = (props: LineChartLineProps) => useSeriesPrimitive("LineChart.Line", "line", props);
+const Line = (props: LineChartLineProps) => useSeriesPrimitive("LineChart.Line", LINE_MARK, props);
 
 /**
  * Horizontal hairline gridlines behind the lines (renderless; the chart

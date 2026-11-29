@@ -19,6 +19,7 @@ import type {
 	YTickContext,
 } from "./types.js";
 import { ChartAxisContext, useChartContext } from "./context.js";
+import type { MarkPainterFactory } from "./mark-painter.js";
 import { paintEmptySlots } from "./empty-slot.js";
 import { formatNumber } from "./format.js";
 import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
@@ -50,13 +51,21 @@ type SeriesPrimitiveProps = {
 };
 
 /**
+ * The mark a series part draws, and the painter it brings. Why the painter
+ * from the part: a chart then ships only the paint code of the marks it
+ * composes. A scatter point has no painter: `ScatterPlot` and `WorldMap`
+ * paint through their own view.
+ */
+type SeriesMarkSpec = { mark: SeriesMark; painter?: MarkPainterFactory };
+
+/**
  * Register a series (renderless). The public series parts (`BarChart.Bar`,
  * `LineChart.Line`, `AreaChart.Area`) wrap this with their mark fixed. A line
  * or an area composes in a bar chart too, over the bars.
  */
 const useSeriesPrimitive = (
 	partName: string,
-	mark: SeriesMark,
+	{ mark, painter }: SeriesMarkSpec,
 	props: SeriesPrimitiveProps,
 ): null => {
 	const context = useChartContext(partName);
@@ -81,20 +90,24 @@ const useSeriesPrimitive = (
 	} = props;
 	useLayoutEffect(
 		() =>
-			context.store.registerSeries({
-				dataKey,
-				label: label ?? dataKey,
-				color,
-				mark,
-				curve,
-				markers,
-				connectNulls,
-				shape,
-				texture,
-				yAxis,
-			}),
+			context.store.registerSeries(
+				{
+					dataKey,
+					label: label ?? dataKey,
+					color,
+					mark,
+					curve,
+					markers,
+					connectNulls,
+					shape,
+					texture,
+					yAxis,
+				},
+				painter,
+			),
 		[
 			context.store,
+			painter,
 			dataKey,
 			label,
 			color,
