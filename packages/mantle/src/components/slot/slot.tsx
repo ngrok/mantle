@@ -242,17 +242,43 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
 /**
  * Under `asChild`, moves a part's own content inside the consumer's element:
  * `render` gets the element's children and returns what the element renders.
- * `Slot` then merges the part's props onto that element.
+ * `Slot` then merges the part's props onto that element. With `followAsChild`,
+ * it follows a chain of `asChild` elements, such as `Button asChild`, to the
+ * one that renders: content of more than one node, such as an icon and a
+ * label, cannot slot onto such a host. Without it, a host keeps its children
+ * as on main, also HTML of its own or a render function that it handles.
  *
  * @example
  * ```tsx
  * <Component>{asChild ? slotContent(children, renderContent) : renderContent(children)}</Component>
  * ```
  */
-const slotContent = (children: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode =>
-	isValidElement<{ children?: ReactNode }>(children)
-		? cloneElement(children, undefined, render(children.props.children))
-		: children;
+const slotContent = (
+	children: ReactNode,
+	render: (inner: ReactNode) => ReactNode,
+	followAsChild = false,
+): ReactNode => {
+	if (!isValidElement<{ asChild?: unknown; children?: unknown }>(children)) {
+		return children;
+	}
+	const inner = children.props.children;
+	if (followAsChild && children.props.asChild === true && isValidElement(inner)) {
+		return cloneElement(children, undefined, slotContent(inner, render, true));
+	}
+	// Why: a router link, such as `NavLink`, can take a render function as its
+	// children. It stays a function that the element calls, and the part's
+	// content wraps what it returns.
+	if (typeof inner === "function") {
+		const renderInner = (...args: unknown[]) => render(Reflect.apply(inner, undefined, args));
+		return cloneElement(children, { children: renderInner });
+	}
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: anything but a function is a React child here.
+	const content = render(inner as ReactNode);
+	// Why unchanged: an own `children: undefined` would override a child's default children.
+	return inner === undefined && content === undefined
+		? children
+		: cloneElement(children, undefined, content);
+};
 
 export {
 	//,

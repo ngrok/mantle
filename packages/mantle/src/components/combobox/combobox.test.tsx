@@ -2,8 +2,11 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as Field from "../field/field-parts.js";
 import * as Combobox from "./combobox-parts.js";
 
@@ -315,6 +318,284 @@ describe("Combobox", () => {
 				expect(input).toHaveValue("Docs");
 			},
 		);
+
+		test.each<{ path: string; children?: ComponentProps<typeof Combobox.Item>["children"] }>([
+			{ path: "plain", children: "Apple" },
+			{ path: "asChild", children: <a href="/apple">Apple</a> },
+			{ path: "function child", children: (props) => <div {...props}>Apple</div> },
+		])("renders the icon before the label span ($path)", ({ path, children }) => {
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item
+							value="Apple"
+							asChild={path === "asChild"}
+							icon={<svg data-testid="glyph" />}
+						>
+							{children}
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			const item = screen.getByRole("option", { name: "Apple" });
+			const label = item.querySelector('[data-slot="combobox-item-label"]');
+			expect(label).toHaveTextContent("Apple");
+			// Why document order: the icon before the label span is the documented part order.
+			expect(screen.getByTestId("glyph").parentElement).toBe(item);
+			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+		});
+
+		test("icon={false} renders the label span and no icon", () => {
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item value="Apple" icon={false} />
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			const item = screen.getByRole("option", { name: "Apple" });
+			expect(item.querySelector('[data-slot="combobox-item-label"]')).toHaveTextContent("Apple");
+			expect(item.querySelector("svg")).toBeNull();
+		});
+
+		// Red if an item with no icon puts a label span inside the element you render: a void
+		// element such as `<input>` then throws.
+		test.each<{ path: string; item: ReactNode }>([
+			{
+				path: "asChild",
+				item: (
+					<Combobox.Item asChild value="settings">
+						<input type="button" value="Settings" />
+					</Combobox.Item>
+				),
+			},
+			{
+				path: "function child",
+				item: (
+					<Combobox.Item value="settings">
+						{(props) => <input type="button" {...props} value="Settings" />}
+					</Combobox.Item>
+				),
+			},
+		])("with no icon, a void element renders as the option ($path)", ({ item }) => {
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Page" />
+					<Combobox.Content>{item}</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			const option = screen.getByRole("option");
+			// Why tagName: the asChild and function-child swaps render your element as the option.
+			expect(option.tagName).toBe("INPUT");
+			expect(option).toHaveAttribute("value", "Settings");
+		});
+
+		test("a pick writes the label text and none from the icon", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item value="usr_7f" icon={<svg aria-label="Admin" data-testid="glyph" />}>
+							Grace Hopper
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+			const input = screen.getByRole("combobox", { name: "Owner" });
+
+			await user.type(input, "Gr");
+			expect(screen.getByTestId("glyph")).toBeInTheDocument();
+			await user.click(screen.getByRole("option", { name: /Grace Hopper/ }));
+
+			expect(input).toHaveValue("Grace Hopper");
+		});
+
+		// Red if a pick reads the whole option: the input then shows "AdminGrace Hopper".
+		test("a pick writes the label text and none from a titled icon, which still names the option", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item
+							value="usr_7f"
+							icon={
+								<svg>
+									<title>Admin</title>
+								</svg>
+							}
+						>
+							Grace Hopper
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+			const input = screen.getByRole("combobox", { name: "Owner" });
+
+			await user.type(input, "Gr");
+			await user.click(screen.getByRole("option", { name: "Admin Grace Hopper" }));
+
+			expect(input).toHaveValue("Grace Hopper");
+		});
+
+		// Red if the item copies its label text when it renders: a label that updates on its own goes stale.
+		test("a pick writes a label's current text", async () => {
+			const user = userEvent.setup();
+			const Label = () => {
+				const [text, setText] = useState("Loading");
+				useEffect(() => setText("Grace"), []);
+				return text;
+			};
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item value="usr_7f" icon={<svg />}>
+							<Label />
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(await screen.findByRole("option", { name: "Grace" }));
+
+			expect(screen.getByRole("combobox", { name: "Owner" })).toHaveValue("Grace");
+		});
+
+		// Red if a pick prefers a label span: main writes the whole option without `icon`.
+		test("a pick without icon writes the whole option, label span or not", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="City" />
+					<Combobox.Content>
+						<Combobox.Item value="city-1">
+							<span data-slot="combobox-item-label">Springfield</span>, IL
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: /Springfield/ }));
+
+			expect(screen.getByRole("combobox", { name: "City" })).toHaveValue("Springfield, IL");
+		});
+
+		// Red if a pick skips painted svg text: the input then gets the value.
+		test("a pick keeps an svg label's painted text", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Grade" />
+					<Combobox.Content>
+						<Combobox.Item value="id_7">
+							<svg viewBox="0 0 50 20">
+								<text y="15">A+</text>
+							</svg>
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option"));
+
+			expect(screen.getByRole("combobox", { name: "Grade" })).toHaveValue("A+");
+		});
+
+		// Red if the icon fragment slots onto a chained host: the link then loses the option's props.
+		test("a function child that returns Button asChild stays an option with icon", async () => {
+			const user = userEvent.setup();
+			const onValueChange = vi.fn<(value: string) => void>();
+			render(
+				<Combobox.Root defaultOpen onValueChange={onValueChange}>
+					<Combobox.Input aria-label="Page" />
+					<Combobox.Content>
+						<Combobox.Item value="docs" icon={false}>
+							{(props) => (
+								<Button {...props} asChild appearance="link" intent="neutral">
+									<a href="#docs">Docs</a>
+								</Button>
+							)}
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: "Docs" }));
+
+			expect(onValueChange).toHaveBeenLastCalledWith("docs");
+		});
+
+		// Red if a pick reads the icon: a named icon's painted text then lands in the input.
+		test("a pick writes no text from a named icon", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Country" />
+					<Combobox.Content>
+						<Combobox.Item
+							value="jp"
+							icon={
+								<svg aria-label="Flag">
+									<text>JP</text>
+								</svg>
+							}
+						>
+							Japan
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: /Japan/ }));
+
+			expect(screen.getByRole("combobox", { name: "Country" })).toHaveValue("Japan");
+		});
+
+		// Red if `icon` overwrites the slotted element's own pick text.
+		test("a slotted element's data-text-value wins with icon set", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Owner" />
+					<Combobox.Content>
+						<Combobox.Item asChild value="usr_7f" icon={false}>
+							<div data-text-value="Grace">Grace Hopper (owner)</div>
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: "Grace Hopper (owner)" }));
+
+			expect(screen.getByRole("combobox", { name: "Owner" })).toHaveValue("Grace");
+		});
+
+		test("keeps rendering when a translated item's icon goes from false to an element", () => {
+			const renderTree = (icon: ReactNode) => (
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item value="apple" icon={icon}>
+							Apple
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>
+			);
+			const { rerender } = render(renderTree(false));
+			translateTextNodes(screen.getByRole("option"));
+
+			rerender(renderTree(<svg data-testid="glyph" />));
+
+			expect(screen.getByRole("option")).toHaveTextContent("[Apple-es]");
+			expect(screen.getByTestId("glyph")).toBeInTheDocument();
+		});
 
 		test("renders as an option, and a click writes its value into the input", async () => {
 			const user = userEvent.setup();

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import * as Dialog from "../dialog/dialog-parts.js";
@@ -1046,5 +1047,48 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 		expect(input.getBoundingClientRect().height).toBe(height);
 		expect(input.getBoundingClientRect().width).toBe(width);
 		expect(getComputedStyle(input).textOverflow).toBe("ellipsis");
+	});
+});
+
+describe("Combobox.Item icon size", () => {
+	const renderSized = async (item: ReactNode) => {
+		const style = document.createElement("style");
+		// Why the test file too: it holds the caller's own override classes.
+		style.textContent = await commands.tailwindCss([
+			"./combobox.tsx",
+			"./combobox.browser.test.tsx",
+		]);
+		document.head.append(style);
+		onTestFinished(() => style.remove());
+		render(
+			<Combobox.Root defaultOpen>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>{item}</Combobox.Content>
+			</Combobox.Root>,
+		);
+		return screen.getByTestId("glyph").getBoundingClientRect().width;
+	};
+
+	// Red if a caller's `[&>svg]` override no longer reaches a child icon of an item with no icon.
+	test("a caller's [&>svg]:size-4 sizes a child icon to 16px", async () => {
+		const width = await renderSized(
+			<Combobox.Item value="Apple" className="[&>svg]:size-4">
+				<svg data-testid="glyph" />
+				Apple
+			</Combobox.Item>,
+		);
+
+		expect(width).toBe(16);
+	});
+
+	// Red if the item's default svg size beats a size class on the `icon` element.
+	test("a size class on the icon element wins over the default", async () => {
+		const width = await renderSized(
+			<Combobox.Item value="Apple" icon={<svg data-testid="glyph" className="size-4" />}>
+				Apple
+			</Combobox.Item>,
+		);
+
+		expect(width).toBe(16);
 	});
 });

@@ -262,7 +262,8 @@ type TriggerProps = ComponentProps<"button"> &
  * trigger without the ring. Style the states with `aria-selected:` and
  * `not-aria-selected:`. An `asChild` link activates on click, so a press
  * released off the link switches no tab. A disabled `asChild` link renders as
- * a `<button>`, so it does not navigate.
+ * a `<button>` with the link's children, so it does not navigate. A link's
+ * render-function children render nothing there, so give a disabled link a static label.
  *
  * **Data attributes:**
  *
@@ -328,16 +329,25 @@ const Trigger = ({
 	if (asChild) {
 		const singleChild = Children.only(children);
 		invariant(
-			isValidElement<{ children?: ReactNode }>(singleChild),
+			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
 			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
+		const inner = singleChild.props.children;
 		return (
 			// Why `type`: a `<button>` child inside a form would submit it. The
 			// child's own `type` wins.
 			<Slot type="button" {...triggerProps}>
 				{/* Why a button: `<a>` has no `disabled` attribute and would stay
 				    navigable. `pointer-events-none` would also block a tooltip. */}
-				{disabled ? <button type="button">{singleChild.props.children}</button> : singleChild}
+				{disabled ? (
+					<button type="button">
+						{/* Why drop a function: the button has no state from the link to call
+						    a render function with, and a guess can throw. */}
+						{typeof inner !== "function" && inner}
+					</button>
+				) : (
+					singleChild
+				)}
 			</Slot>
 		);
 	}

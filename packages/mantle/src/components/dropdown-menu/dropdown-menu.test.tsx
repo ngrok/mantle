@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { createRef, type ReactNode } from "react";
+import { type ComponentProps, createRef, type ReactNode } from "react";
+import { Button } from "../button/button.js";
+import { Icon } from "../icon/icon.js";
 import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as DropdownMenu from "./dropdown-menu-parts.js";
@@ -214,6 +216,142 @@ describe("DropdownMenu", () => {
 
 		expect(onClick).toHaveBeenCalledTimes(1);
 		expect(onMenuCapture).toHaveBeenCalledTimes(1);
+	});
+
+	// Red if typeahead skips `aria-hidden` text, which is still on screen, or stops trimming `textValue`.
+	test.each([
+		[
+			"a visible aria-hidden label",
+			<DropdownMenu.Item key="row" aria-label="Billing settings">
+				<span aria-hidden="true">Billing</span>
+			</DropdownMenu.Item>,
+		],
+		[
+			"a padded textValue",
+			<DropdownMenu.Item key="row" textValue="  Billing" aria-label="Billing settings">
+				Manage subscriptions
+			</DropdownMenu.Item>,
+		],
+	])("typeahead matches %s", async (_, row) => {
+		const user = userEvent.setup();
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>Home</DropdownMenu.Item>
+					{row}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "Home" }).focus();
+
+		await user.keyboard("b");
+
+		expect(screen.getByRole("menuitem", { name: "Billing settings" })).toHaveFocus();
+	});
+
+	// Red if typeahead skips every Icon: a child Icon's text, which main matched, then drops out.
+	test("typeahead matches the text of an Icon passed as a child", async () => {
+		const user = userEvent.setup();
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>None</DropdownMenu.Item>
+					<DropdownMenu.Item aria-label="A plus">
+						<Icon
+							svg={
+								<svg aria-label="A plus">
+									<text>A+</text>
+								</svg>
+							}
+						/>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "None" }).focus();
+
+		await user.keyboard("a");
+
+		expect(screen.getByRole("menuitem", { name: "A plus" })).toHaveFocus();
+	});
+
+	// Red if typeahead reads only the label span: it then drops the host's own "Show".
+	test("typeahead matches text an asChild host renders beside its children", async () => {
+		const user = userEvent.setup();
+		const Show = ({ children, ...props }: ComponentProps<"button">) => (
+			<button type="button" {...props}>
+				Show {children}
+			</button>
+		);
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>Home</DropdownMenu.Item>
+					<DropdownMenu.CheckboxItem asChild>
+						<Show>archived</Show>
+					</DropdownMenu.CheckboxItem>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "Home" }).focus();
+
+		await user.keyboard("s");
+
+		expect(screen.getByRole("menuitemcheckbox", { name: "Show archived" })).toHaveFocus();
+	});
+
+	// Red if typeahead reads the whole row: it then matches "GearSettings".
+	const gear = (
+		<svg aria-hidden="true">
+			<title>Gear</title>
+		</svg>
+	);
+	test.each([
+		[
+			"Item",
+			<DropdownMenu.Item key="row" icon={gear}>
+				Settings
+			</DropdownMenu.Item>,
+		],
+		[
+			"CheckboxItem",
+			<DropdownMenu.CheckboxItem key="row" icon={gear}>
+				Settings
+			</DropdownMenu.CheckboxItem>,
+		],
+		[
+			"RadioItem",
+			<DropdownMenu.RadioGroup key="row" value="">
+				<DropdownMenu.RadioItem value="settings" icon={gear}>
+					Settings
+				</DropdownMenu.RadioItem>
+			</DropdownMenu.RadioGroup>,
+		],
+		[
+			"SubTrigger",
+			<DropdownMenu.Sub key="row">
+				<DropdownMenu.SubTrigger icon={gear}>Settings</DropdownMenu.SubTrigger>
+			</DropdownMenu.Sub>,
+		],
+	])("typeahead skips a decorative icon's title on %s", async (_, row) => {
+		const user = userEvent.setup();
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>Home</DropdownMenu.Item>
+					{row}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "Home" }).focus();
+
+		await user.keyboard("s");
+
+		expect(screen.getByText("Settings").closest("[role^=menuitem]")).toHaveFocus();
 	});
 
 	describe("click propagation guard", () => {
@@ -544,6 +682,188 @@ describe.each([{ asChild: false }, { asChild: true }])(
 		);
 	},
 );
+
+/** The four parts that take an `icon`. */
+const iconParts = [
+	{ part: "Item", slot: "dropdown-menu-item" },
+	{ part: "SubTrigger", slot: "dropdown-menu-sub-trigger" },
+	{ part: "CheckboxItem", slot: "dropdown-menu-checkbox-item" },
+	{ part: "RadioItem", slot: "dropdown-menu-radio-item" },
+] as const;
+
+/**
+ * An open, non-modal menu holding one `part` with the label "Endpoints".
+ * With `asChild`, the label rides inside a consumer `<a>` the part slots onto.
+ */
+function IconItem({
+	part,
+	icon,
+	asChild,
+	label = "Endpoints",
+}: {
+	part: (typeof iconParts)[number]["part"];
+	icon?: ReactNode;
+	asChild: boolean;
+	label?: ReactNode;
+}) {
+	const props = {
+		asChild,
+		icon,
+		children: asChild ? <a href="#endpoints">{label}</a> : label,
+	};
+	return (
+		<DropdownMenu.Root open modal={false}>
+			<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+			<DropdownMenu.Content>
+				{part === "Item" && <DropdownMenu.Item {...props} />}
+				{part === "SubTrigger" && (
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger {...props} />
+						<DropdownMenu.SubContent>
+							<DropdownMenu.Item>Copy link</DropdownMenu.Item>
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+				)}
+				{part === "CheckboxItem" && <DropdownMenu.CheckboxItem checked {...props} />}
+				{part === "RadioItem" && (
+					<DropdownMenu.RadioGroup value="endpoints">
+						<DropdownMenu.RadioItem value="endpoints" {...props} />
+					</DropdownMenu.RadioGroup>
+				)}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	);
+}
+
+describe.each([{ asChild: false }, { asChild: true }])(
+	"DropdownMenu icon (asChild: $asChild)",
+	({ asChild }) => {
+		test.each(iconParts)("$part renders `icon` right before its label span", ({ part, slot }) => {
+			render(<IconItem part={part} asChild={asChild} icon={<svg data-testid="icon" />} />);
+
+			const item = getItem(slot);
+			const label = item.querySelector(`[data-slot="${slot}-label"]`);
+			const icon = screen.getByTestId("icon");
+			expect(item.tagName).toBe(asChild ? "A" : "DIV");
+			expect(label).toHaveTextContent("Endpoints");
+			expect(icon.parentElement).toBe(item);
+			expect(icon.nextElementSibling).toBe(label);
+		});
+
+		test("Item with an icon keeps rendering when a translated label swaps to an element", () => {
+			const icon = <svg data-testid="icon" />;
+			const { rerender } = render(<IconItem part="Item" asChild={asChild} icon={icon} />);
+			const item = getItem("dropdown-menu-item");
+			translateTextNodes(item);
+			expect(item).toHaveTextContent("[Endpoints-es]");
+
+			// Without the label span, React removes a text node the engine
+			// reparented beside the icon, and `removeChild` throws.
+			rerender(
+				<IconItem
+					part="Item"
+					asChild={asChild}
+					icon={icon}
+					label={
+						<span>
+							Endpoints <span data-testid="count">12</span>
+						</span>
+					}
+				/>,
+			);
+
+			expect(findTranslatedFont(item)).toBeNull();
+			expect(screen.getByTestId("count")).toHaveTextContent("12");
+		});
+
+		test.each(iconParts)("$part treats icon={false} as no icon", ({ part, slot }) => {
+			render(<IconItem part={part} asChild={asChild} icon={false} />);
+
+			const item = getItem(slot);
+			expect(item).toHaveTextContent("Endpoints");
+			// Why direct children: the caret and the check are icons inside their own spans.
+			expect(item.querySelector(':scope > [data-slot~="icon"]')).toBeNull();
+		});
+	},
+);
+
+/** A router link stand-in whose children may be a function of its state, as `NavLink`'s are. */
+function NavLinkish({
+	children,
+	...props
+}: Omit<ComponentProps<"a">, "children"> & {
+	children: ReactNode | ((state: { isActive: boolean }) => ReactNode);
+}) {
+	return (
+		<a {...props}>{typeof children === "function" ? children({ isActive: false }) : children}</a>
+	);
+}
+
+describe("Item asChild with no icon", () => {
+	test("leaves a NavLink-style function child to the link", () => {
+		render(
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item asChild>
+						<NavLinkish href="/endpoints">
+							{({ isActive }) => (isActive ? "Endpoints (current)" : "Endpoints")}
+						</NavLinkish>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+
+		const item = screen.getByRole("menuitem", { name: "Endpoints" });
+		expect(item.tagName).toBe("A");
+	});
+
+	test.each([
+		["an icon", <svg key="icon" data-testid="icon" />],
+		["icon={false}", false],
+	])("keeps a NavLink-style function child's label with %s", (_, icon) => {
+		render(
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item asChild icon={icon}>
+						<NavLinkish href="/endpoints">
+							{({ isActive }) => (isActive ? "Endpoints (current)" : "Endpoints")}
+						</NavLinkish>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+
+		const item = screen.getByRole("menuitem", { name: "Endpoints" });
+		expect(item.tagName).toBe("A");
+		expect(item.querySelector("[data-slot=dropdown-menu-item-label]")?.textContent).toBe(
+			"Endpoints",
+		);
+	});
+
+	test("chains through a Button asChild onto the anchor", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(event: Event) => void>();
+		render(
+			<DropdownMenu.Root open modal={false}>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item asChild onSelect={onSelect}>
+						<Button asChild appearance="link" intent="neutral">
+							<a href="#docs">Docs</a>
+						</Button>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+
+		const item = screen.getByRole("menuitem", { name: "Docs" });
+		expect(item.tagName).toBe("A");
+		await user.click(item);
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+});
 
 describe("asChild on the parts that wrap their children", () => {
 	test.each([

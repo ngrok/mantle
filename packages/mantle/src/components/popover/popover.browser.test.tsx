@@ -598,3 +598,110 @@ describe("Popover.Trigger openOnHover", () => {
 		expect(screen.getByRole("button", { name: "Learn more" })).toHaveFocus();
 	});
 });
+
+describe("Escape in Popover.Content", () => {
+	test("closes the popover from a plain open <dialog> inside it", async () => {
+		const user = userEvent.setup();
+		render(
+			<Popover.Root>
+				<Popover.Trigger>Open</Popover.Trigger>
+				<Popover.Content>
+					<dialog open>
+						<button type="button">Edit</button>
+					</dialog>
+				</Popover.Content>
+			</Popover.Root>,
+		);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await user.click(await screen.findByRole("button", { name: "Edit" }));
+
+		await user.keyboard("{Escape}");
+
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Edit" })).toBeNull());
+	});
+
+	test("lets a modal <dialog> inside it take Escape first", async () => {
+		const user = userEvent.setup();
+		render(
+			<Popover.Root>
+				<Popover.Trigger>Open</Popover.Trigger>
+				<Popover.Content>
+					<button
+						type="button"
+						onClick={(event) =>
+							event.currentTarget.nextElementSibling instanceof HTMLDialogElement &&
+							event.currentTarget.nextElementSibling.showModal()
+						}
+					>
+						Edit
+					</button>
+					<dialog aria-label="Edit">
+						<button type="button">Save</button>
+					</dialog>
+				</Popover.Content>
+			</Popover.Root>,
+		);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await user.click(await screen.findByRole("button", { name: "Edit" }));
+		const dialog = await screen.findByRole("dialog", { name: "Edit" });
+
+		// Why the browser's own key: only a real Escape makes a close request.
+		await browserUser.keyboard("{Escape}");
+
+		await waitFor(() => expect((dialog as HTMLDialogElement).open).toBe(false));
+		expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+	});
+});
+
+describe("Popover in a native dialog", () => {
+	test.each([
+		[false, false],
+		[true, false],
+		[true, true],
+	])(
+		"stays hidden when the dialog that holds its trigger closes (exit transition %s, nested dialog first %s)",
+		async (transition, nestedFirst) => {
+			if (transition) {
+				const style = document.createElement("style");
+				style.textContent =
+					"#host { opacity: 0; transition: opacity 220ms, display 220ms allow-discrete, overlay 220ms allow-discrete } #host[open] { opacity: 1 }";
+				document.head.append(style);
+				onTestFinished(() => style.remove());
+			}
+			render(
+				<>
+					<button type="button">Opener</button>
+					<dialog id="host" aria-label="Host">
+						<dialog id="nested" aria-label="Nested" />
+						<Popover.Root>
+							<Popover.Trigger>Details</Popover.Trigger>
+							<Popover.Content aria-label="Details">
+								<button type="button">Inside</button>
+							</Popover.Content>
+						</Popover.Root>
+					</dialog>
+				</>,
+			);
+			const opener = screen.getByRole("button", { name: "Opener" });
+			const host = document.getElementById("host") as HTMLDialogElement;
+			opener.focus();
+			host.showModal();
+			const details = screen.getByRole("button", { name: "Details" });
+			await browserUser.click(details);
+			// Why: a confirmation that closes in the same handler fires `close` before its host.
+			if (nestedFirst) {
+				const nested = document.getElementById("nested") as HTMLDialogElement;
+				nested.showModal();
+				nested.close();
+			}
+			host.close();
+			// Why: the float shows, if at all, from the `close` event, and an exit
+			// transition keeps the trigger's box until it ends.
+			await waitFor(() => expect(details.getClientRects()).toHaveLength(0));
+
+			const content = document.querySelector<HTMLElement>("[aria-label=Details][role=dialog]");
+			expect(content?.matches(":popover-open") ?? false).toBe(false);
+			expect(opener).toHaveFocus();
+		},
+	);
+});

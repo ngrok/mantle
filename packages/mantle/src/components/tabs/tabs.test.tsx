@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as HeadlessTabs from "./headless-tabs-parts.js";
 import * as Tabs from "./tabs-parts.js";
 
@@ -662,6 +663,131 @@ describe("Tabs", () => {
 			expect(tabB).toHaveAttribute("aria-selected", "false");
 		});
 
+		// Red if the trigger hands a slotted host a fragment: `Button asChild` then drops the tab's props.
+		test("a Button asChild link as the tab host keeps the tab role and arrow keys", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="home">
+					<Tabs.List>
+						<Tabs.Trigger value="home">Home</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild>
+							<Button asChild appearance="link" intent="neutral">
+								<a href="#billing">Billing</a>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+			screen.getByRole("tab", { name: "Home" }).focus();
+
+			await user.keyboard("{ArrowRight}");
+
+			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
+		});
+
+		// Red if the trigger follows a slotted host without `icon`: the link's render function then lands in Button's label.
+		test("a Button asChild router link without icon keeps its render-function label", () => {
+			const NavLink = ({
+				children,
+				...props
+			}: Omit<ComponentProps<"a">, "children"> & {
+				children: (state: { isActive: boolean }) => ReactNode;
+			}) => (
+				<a href="#reports" {...props}>
+					{children({ isActive: true })}
+				</a>
+			);
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="r">
+					<Tabs.List>
+						<Tabs.Trigger value="r" asChild>
+							<Button asChild appearance="link" intent="neutral">
+								<NavLink>{({ isActive }) => (isActive ? "Reports (current)" : "Reports")}</NavLink>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			expect(screen.getByRole("tab", { name: "Reports (current)" })).toBeInTheDocument();
+		});
+
+		// Red if Button wraps a link's render function in its label span: the tab then renders no text.
+		test("a Button asChild router link with icon keeps its render-function label", () => {
+			const NavLink = ({
+				children,
+				...props
+			}: Omit<ComponentProps<"a">, "children"> & {
+				children: (state: { isActive: boolean }) => ReactNode;
+			}) => (
+				<a href="#reports" {...props}>
+					{children({ isActive: true })}
+				</a>
+			);
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="r">
+					<Tabs.List>
+						<Tabs.Trigger value="r" asChild icon={<svg data-testid="glyph" />}>
+							<Button asChild appearance="link" intent="neutral">
+								<NavLink>{({ isActive }) => (isActive ? "Reports (current)" : "Reports")}</NavLink>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			expect(screen.getByRole("tab", { name: "Reports (current)" })).toContainElement(
+				screen.getByTestId("glyph"),
+			);
+		});
+
+		// Red if the icon fragment goes to a host that slots again: `Button asChild` then drops the tab's props.
+		test("a Button asChild link as the tab host keeps the tab role with icon", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="home">
+					<Tabs.List>
+						<Tabs.Trigger value="home">Home</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild icon={<svg data-testid="glyph" />}>
+							<Button asChild appearance="link" intent="neutral">
+								<a href="#billing">Billing</a>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+			screen.getByRole("tab", { name: "Home" }).focus();
+
+			await user.keyboard("{ArrowRight}");
+
+			const billing = screen.getByRole("tab", { name: "Billing", selected: true });
+			expect(billing).toHaveFocus();
+			expect(billing).toContainElement(screen.getByTestId("glyph"));
+		});
+
+		// Red if the disabled button calls a link's render function with a guessed state: this one throws.
+		test("a disabled asChild link with a render-function child renders a button and does not throw", () => {
+			const ProjectLink = ({
+				children,
+			}: {
+				children: (state: { project: { name: string } }) => ReactNode;
+			}) => <a href="/reports">{children({ project: { name: "Reports" } })}</a>;
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="a">
+					<Tabs.List>
+						<Tabs.Trigger value="a">Tab A</Tabs.Trigger>
+						<Tabs.Trigger value="p" asChild disabled icon={<svg />}>
+							<ProjectLink>{({ project }) => project.name}</ProjectLink>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			const tabs = screen.getAllByRole("tab");
+			expect(tabs[1]?.tagName).toBe("BUTTON");
+			expect(tabs[1]).toBeDisabled();
+		});
+
 		// `disabled` derives from `parseBooleanish(ariaDisabled ?? disabled)`, so an
 		// explicit `aria-disabled` wins, and `aria-disabled={false}` keeps the tab
 		// enabled beside `disabled`.
@@ -735,6 +861,28 @@ describe("Tabs", () => {
 				const trigger = screen.getByRole("tab", { name: "Tab A" });
 				const label = trigger.querySelector('[data-slot="tabs-trigger-label"]');
 				expect(label).toHaveTextContent("Tab A");
+			},
+		);
+
+		test.each([{ asChild: false }, { asChild: true }])(
+			"renders the icon before the label span (asChild: $asChild)",
+			({ asChild }) => {
+				render(
+					<Tabs.Root orientation="horizontal" defaultValue="a">
+						<Tabs.List>
+							<Tabs.Trigger value="a" asChild={asChild} icon={<svg data-testid="glyph" />}>
+								{asChild ? <a href="/a">Tab A</a> : "Tab A"}
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>,
+				);
+
+				const trigger = screen.getByRole("tab", { name: "Tab A" });
+				const label = trigger.querySelector('[data-slot="tabs-trigger-label"]');
+				expect(label).toHaveTextContent("Tab A");
+				// Why document order: the icon before the label span is the documented part order.
+				expect(screen.getByTestId("glyph").parentElement).toBe(trigger);
+				expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
 			},
 		);
 

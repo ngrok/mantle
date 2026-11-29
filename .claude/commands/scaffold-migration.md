@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a migration guide and its ast-grep codemod for a breaking minor: the docs page, the rules and fixtures, and the changeset. Accepts a Title Case, lowercase, or kebab-case name."
+description: "Scaffold a migration guide and its ast-grep codemod for a breaking minor, or an additive patch that adds a new spelling: the docs page, the rules and fixtures, and the changeset. Accepts a Title Case, lowercase, or kebab-case name."
 argument-hint: "<migration-name>"
 ---
 
@@ -27,7 +27,8 @@ release writes them ([Naming and numbering](../skills/write-migration/SKILL.md#n
 
 Confirm the change is a breaking `minor` per [VERSIONING.md](../../VERSIONING.md): a removed or renamed
 export, a renamed or newly required prop, a dropped peer, or a behavior change that breaks existing use. A new
-component or a preview promotion is a `minor` with no guide; stop here and say so.
+component or a preview promotion is a `minor` with no guide; stop here and say so. An additive `patch` that adds a
+new spelling for an old one that still works, such as a new prop, can also ship a migration ([VERSIONING.md](../../VERSIONING.md)).
 
 Then list every call-site change the migration asks for, one line each, and mark each one `rule` or `manual`
 per the skill's [What stays manual](../skills/write-migration/SKILL.md#what-stays-manual). Show the list to
@@ -67,7 +68,7 @@ Load the `simplified-technical-english` skill before you write the prose.
 
 ## 4. Changeset
 
-Create `.changeset/<slug>-migration.md` with `"@ngrok/mantle": minor`. The body names the old spelling, the new
+Create `.changeset/<slug>-migration.md` with `"@ngrok/mantle": minor`, or `patch` for an additive change. The body names the old spelling, the new
 one, what a call site changes, the guide URL `https://mantle.ngrok.com/migrations/<slug>-migration`,
 and the codemod command. `pnpm -w run test:scripts` fails a `minor` changeset that links no guide.
 

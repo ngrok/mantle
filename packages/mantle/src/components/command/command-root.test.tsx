@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { StrictMode, type ComponentProps } from "react";
+import { StrictMode, useState, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as Command from "./command-parts.js";
 import { useCommandState } from "./command.js";
 
@@ -427,6 +429,302 @@ describe("Command.Root keyboard", () => {
 		expect(onSelect).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenLastCalledWith("/docs");
 		expect(onClick).toHaveBeenCalledTimes(0);
+	});
+});
+
+describe("Command.Item icon", () => {
+	test.each([{ asChild: false }, { asChild: true }])(
+		"renders the icon before the label span (asChild: $asChild)",
+		({ asChild }) => {
+			render(
+				<Command.Root>
+					<Command.List>
+						<Command.Item asChild={asChild} icon={<svg data-testid="glyph" />}>
+							{asChild ? <a href="/docs">Docs</a> : "Docs"}
+						</Command.Item>
+					</Command.List>
+				</Command.Root>,
+			);
+
+			const item = screen.getByRole("option", { name: "Docs" });
+			const label = item.querySelector('[data-slot="command-item-label"]');
+			expect(label).toHaveTextContent("Docs");
+			// Why document order: the icon before the label span is the documented part order.
+			expect(screen.getByTestId("glyph").parentElement).toBe(item);
+			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+		},
+	);
+
+	test("icon={false} renders the label span and no icon", () => {
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item icon={false}>Docs</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		const item = screen.getByRole("option", { name: "Docs" });
+		expect(item.querySelector('[data-slot="command-item-label"]')).toHaveTextContent("Docs");
+		expect(item.querySelector("svg")).toBeNull();
+	});
+
+	test("an icon adds nothing the query matches and does not change the item's value", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item icon={<svg data-testid="glyph" />} onSelect={onSelect}>
+						Calendar
+					</Command.Item>
+					<Command.Item>Billing</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+		expect(screen.getByTestId("glyph")).toBeInTheDocument();
+
+		await user.type(input(), "cal{Enter}");
+
+		expect(optionNames()).toEqual(["Calendar"]);
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
+	});
+
+	// Red if the implicit value reads the whole item: a titled icon makes it "AdminCalendar".
+	test("a titled icon stays out of the implicit value that the query and onSelect see", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item
+						icon={
+							<svg>
+								<title>Admin</title>
+							</svg>
+						}
+						onSelect={onSelect}
+					>
+						Calendar
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+		expect(screen.getByRole("option", { name: "Admin Calendar" })).toBeInTheDocument();
+
+		await user.type(input(), "admin");
+		expect(screen.queryByRole("option")).not.toBeInTheDocument();
+		await user.clear(input());
+		await user.type(input(), "cal{Enter}");
+
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
+	});
+
+	// Red if the value with `icon` collapses whitespace: `icon={false}` then changes the selection key.
+	test("icon={false} keeps the value's inner spaces", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item icon={false} onSelect={onSelect}>
+						{"ACME\u00a0EU"}
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.click(screen.getByRole("option"));
+
+		expect(onSelect).toHaveBeenLastCalledWith("ACME\u00a0EU");
+	});
+
+	// Red if the value reads the icon: its painted text then joins the value.
+	test("an icon's painted text stays out of the value", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item
+						icon={
+							<svg>
+								<text>JP</text>
+							</svg>
+						}
+						onSelect={onSelect}
+					>
+						Japan
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.type(input(), "ja{Enter}");
+
+		expect(onSelect).toHaveBeenLastCalledWith("Japan");
+	});
+
+	// Red if the value skips the item's own `hidden`: a filtered-out item then registers "".
+	test("an icon item keeps its value after a controlled query hides and shows it", async () => {
+		const user = userEvent.setup();
+		const Palette = () => {
+			const [query, setQuery] = useState("");
+			return (
+				<Command.Root>
+					<Command.Input value={query} onValueChange={setQuery} />
+					<Command.List>
+						<Command.Item icon={<svg />}>Calendar</Command.Item>
+						<Command.Item>Catalog</Command.Item>
+					</Command.List>
+				</Command.Root>
+			);
+		};
+		render(<Palette />);
+
+		await user.type(input(), "zzz");
+		fireEvent.change(input(), { target: { value: "ca" } });
+
+		expect(await screen.findByRole("option", { name: "Calendar" })).toBeInTheDocument();
+		expect(screen.getByRole("option", { name: "Catalog" })).toBeInTheDocument();
+	});
+
+	// Red if the value reads only the label span: it then drops the host's own "Archive".
+	test("a slotted host's own text stays in the value with icon set", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		const Host = ({ children, ...props }: ComponentProps<"div">) => (
+			<div {...props}>Archive {children}</div>
+		);
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item asChild icon={<svg />} onSelect={onSelect}>
+						<Host>project</Host>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.type(input(), "archive{Enter}");
+
+		expect(onSelect).toHaveBeenLastCalledWith("Archive project");
+	});
+
+	// Red if the label search reads only direct children: `Button` wraps the label in its own span.
+	test("a titled icon stays out of the value under a slotted Button", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item
+						asChild
+						icon={
+							<svg>
+								<title>Admin</title>
+							</svg>
+						}
+						onSelect={onSelect}
+					>
+						<Button type="button" appearance="ghost" intent="neutral">
+							Grace
+						</Button>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.type(input(), "gr{Enter}");
+
+		expect(onSelect).toHaveBeenLastCalledWith("Grace");
+	});
+
+	test("keeps rendering when a translated item's icon goes from false to an element", () => {
+		const renderTree = (icon: ReactNode) => (
+			<Command.Root>
+				<Command.List>
+					<Command.Item icon={icon}>Calendar</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(renderTree(false));
+		translateTextNodes(screen.getByRole("option"));
+
+		rerender(renderTree(<svg data-testid="glyph" />));
+
+		expect(screen.getByRole("option")).toHaveTextContent("[Calendar-es]");
+		expect(screen.getByTestId("glyph")).toBeInTheDocument();
+	});
+});
+
+describe("Command.Item with no icon", () => {
+	/** A link whose children are a function of its state, as `NavLink` takes them. */
+	const StateLink = ({
+		children,
+		...props
+	}: Omit<ComponentProps<"a">, "children"> & {
+		children: (state: { isActive: boolean }) => ReactNode;
+	}) => <a {...props}>{children({ isActive: true })}</a>;
+
+	// Red if the item wraps an asChild child's children: a function child then renders nothing.
+	test("an asChild child keeps a function child", () => {
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item asChild>
+						<StateLink href="/">
+							{({ isActive }) => (isActive ? "Home (current)" : "Home")}
+						</StateLink>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		expect(screen.getByRole("option", { name: "Home (current)" })).toHaveAttribute("href", "/");
+	});
+
+	// Red if the item wraps the Button's child: Button then slots onto the wrapper, not the link.
+	test("a chained asChild Button makes the link the option, and Enter selects it", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item asChild onSelect={onSelect}>
+						<Button asChild appearance="ghost" intent="neutral">
+							<a href="/settings">Settings</a>
+						</Button>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		expect(screen.getByRole("option", { name: "Settings" })).toHaveAttribute("href", "/settings");
+		await user.type(input(), "{Enter}");
+		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenLastCalledWith("Settings");
+	});
+
+	// Red if the item passes children beside `dangerouslySetInnerHTML`: React throws.
+	test("renders dangerouslySetInnerHTML", () => {
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item dangerouslySetInnerHTML={{ __html: "<b>Bold</b>" }} />
+				</Command.List>
+			</Command.Root>,
+		);
+
+		expect(screen.getByRole("option", { name: "Bold" })).toBeInTheDocument();
 	});
 });
 

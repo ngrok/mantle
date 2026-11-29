@@ -93,6 +93,10 @@ A breaking `minor` ships a migration guide and a codemod with the change: the gu
 and the guide's URL in the changeset. The [`write-migration`](./.claude/skills/write-migration/SKILL.md) skill
 is the standard and `/scaffold-migration` lays the files down. A guide says `Codemod: manual: <reason>.` only
 when every step is semantic. A `minor` for a new component or a preview promotion needs no guide.
+
+An additive `patch` can ship a guide and a codemod too, when it adds a new spelling that replaces an old one
+that still works, such as an `icon` prop for an icon passed as a child. The codemod moves call sites to the new
+spelling, so a later `minor` can remove the old one. The changeset stays `patch` and links the guide.
 `pnpm -w run test:scripts` fails a changeset that links a guide that does not exist.
 
 ## When the bump is genuinely unclear

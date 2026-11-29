@@ -11,6 +11,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/index.js";
 import { IconSwap } from "../icon/icon-swap.js";
 import { Slot } from "../slot/index.js";
+import { slotContent } from "../slot/slot.js";
 import type { ButtonIntent } from "./intents.js";
 import type { ButtonSize } from "./sizes.js";
 
@@ -382,19 +383,19 @@ const Button = ({
 			"When using `asChild`, Button must be passed a single child as a JSX tag.",
 		);
 
+		// Why `slotContent`: a router link's render-function children stay a function that it calls.
+		const content = slotContent(children, (inner) => (
+			<>
+				{icon}
+				{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+				<span data-slot="button-label" className="contents">
+					{inner}
+				</span>
+			</>
+		));
 		return (
 			<Slot {...buttonProps}>
-				{cloneElement(
-					children,
-					disabled ? disabledChildProps : {},
-					<>
-						{icon}
-						{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-						<span data-slot="button-label" className="contents">
-							{children.props.children}
-						</span>
-					</>,
-				)}
+				{disabled && isValidElement(content) ? cloneElement(content, disabledChildProps) : content}
 			</Slot>
 		);
 	}

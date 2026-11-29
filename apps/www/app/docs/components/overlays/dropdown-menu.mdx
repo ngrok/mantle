@@ -238,17 +238,20 @@ All props of a `<div>`, plus:
 
 A standard item in the dropdown menu that can be selected or activated.
 
-| Prop         | Type                     | Default | Description                                                                                                                 |
-| :----------- | :----------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------- |
-| `inset?`     | `boolean`                |         | When `true`, adds left padding to align with items that have icons.                                                         |
-| `disabled?`  | `boolean`                |         | When `true`, prevents the user from interacting with the item.                                                              |
-| `onSelect?`  | `(event: Event) => void` |         | Event handler called when the user selects an item (via mouse or key). Call `event.preventDefault()` to keep the menu open. |
-| `textValue?` | `string`                 |         | The text that typeahead matches. Defaults to the text content of the item.                                                  |
+| Prop         | Type                     | Default | Description                                                                                                                                                                                                                                                           |
+| :----------- | :----------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inset?`     | `boolean`                |         | When `true`, adds left padding to align with items that have icons.                                                                                                                                                                                                   |
+| `disabled?`  | `boolean`                |         | When `true`, prevents the user from interacting with the item.                                                                                                                                                                                                        |
+| `icon?`      | `ReactNode`              |         | An icon to render before the text children. Pass the icon here, not as a child: it gets `size-5`, `shrink-0`, and a `gap-2` from the label, so the icons of all items line up. A size class on the icon element wins, as in `icon={<GearIcon className="size-4" />}`. |
+| `onSelect?`  | `(event: Event) => void` |         | Event handler called when the user selects an item (via mouse or key). Call `event.preventDefault()` to keep the menu open.                                                                                                                                           |
+| `textValue?` | `string`                 |         | The text that typeahead matches. Defaults to the text of the item, without the text inside its `icon`.                                                                                                                                                                |
 
-| Data Attribute     | Value                 | Description                                                          |
-| ------------------ | --------------------- | -------------------------------------------------------------------- |
-| `data-text-value`  | the `textValue` prop  | The text type-ahead matches. Omitted when unset.                     |
-| `data-highlighted` | present while focused | Presence-only. The item has focus, from the keyboard or the pointer. |
+| Data Attribute     | Value                        | Description                                                                |
+| ------------------ | ---------------------------- | -------------------------------------------------------------------------- |
+| `data-slot`        | `"dropdown-menu-item"`       | On the item element.                                                       |
+| `data-slot`        | `"dropdown-menu-item-label"` | On the `display: contents` `<span>` wrapping `children`. Only with `icon`. |
+| `data-text-value`  | the `textValue` prop         | The text type-ahead matches. Omitted when unset.                           |
+| `data-highlighted` | present while focused        | Presence-only. The item has focus, from the keyboard or the pointer.       |
 
 ### DropdownMenu.CheckboxItem
 
@@ -348,9 +351,10 @@ A trigger for a dropdown menu sub-menu. It opens the submenu when the pointer re
 
 An icon you pass as a child is now a grandchild of the item, so a `[&>svg]` class of your own no longer reaches it. Match the part's own variant instead: `[&>[data-slot=dropdown-menu-sub-trigger-label]>svg]:size-4`. A `[&_svg]` class or a class on the icon itself loses to the item's default, which carries one more attribute selector.
 
-| Prop     | Type      | Default | Description                                                         |
-| :------- | :-------- | :------ | :------------------------------------------------------------------ |
-| `inset?` | `boolean` |         | When `true`, adds left padding to align with items that have icons. |
+| Prop     | Type        | Default | Description                                                                                                                                                                                                                                                           |
+| :------- | :---------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inset?` | `boolean`   |         | When `true`, adds left padding to align with items that have icons.                                                                                                                                                                                                   |
+| `icon?`  | `ReactNode` |         | An icon to render before the text children. Pass the icon here, not as a child: it gets `size-5`, `shrink-0`, and a `gap-2` from the label, so the icons of all items line up. A size class on the icon element wins, as in `icon={<GearIcon className="size-4" />}`. |
 
 #### Data attributes
 

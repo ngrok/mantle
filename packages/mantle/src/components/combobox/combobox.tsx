@@ -18,9 +18,11 @@ import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
+import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
 import { OptionSlot } from "../slot/option-slot.js";
+import { slotContent } from "../slot/slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
 const ComboboxContext = createContext<ComboboxContextValue | null>(null);
@@ -459,6 +461,21 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 */
 		disabled?: boolean;
 		/**
+		 * An icon to render before the item's text children. A pick writes no
+		 * text from it into the input.
+		 *
+		 * Pass the icon here, not as a child. When `icon` is set, even to
+		 * `false`, the item wraps its label in a label span and renders the icon
+		 * before it. A falsy `icon` renders no icon. To show an icon only some of
+		 * the time, pass `false` when it is hidden, not `undefined`: then the
+		 * icon never inserts before bare text that a browser translation engine
+		 * has moved.
+		 *
+		 * The icon gets `size-5`. A size class on the icon element wins, as in
+		 * `icon={<GearIcon className="size-4" />}`.
+		 */
+		icon?: ReactNode;
+		/**
 		 * The value that picking the item sets on `Combobox.Root`, such as an ID. An
 		 * item with no value is static text that the keyboard skips.
 		 */
@@ -468,6 +485,20 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 /**
  * Renders a combobox item inside a Combobox.Content component.
  *
+ * **Icons.** Pass the icon through the `icon` prop, not as a child. It renders
+ * before the label span, and a size class on the icon element wins.
+ *
+ * **Structure.** With no `icon`, `children`, else `value`, render as you
+ * write them, and an `asChild` or function-child element keeps its own
+ * children. When `icon` is set, even to `false`, the label renders inside a
+ * `<span data-slot="combobox-item-label">`, and a truthy icon renders before
+ * that span. On the `asChild` and function-child paths, both go inside your
+ * element, so that element must take children. The span is
+ * `display: contents`, so the icon and the label stay flex items of the item
+ * and keep its `gap`. An icon you pass as a child of an item with `icon` set
+ * is a grandchild, so size it with
+ * `[&>[data-slot=combobox-item-label]>svg]:size-4`, not `[&>svg]:size-4`.
+ *
  * **Function child.** `(props, { highlighted }) => element` renders the item as
  * the element it returns. Spread `props` on it.
  *
@@ -475,6 +506,8 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
+ * | `data-slot` | `"combobox-item"` | On the item element. |
+ * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
@@ -500,6 +533,7 @@ const Item = ({
 	children,
 	className,
 	disabled,
+	icon,
 	onClick,
 	onPointerMove,
 	ref,
@@ -507,6 +541,9 @@ const Item = ({
 	...props
 }: ComboboxItemProps) => {
 	const { listbox } = useComboboxContext();
+	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,
+	// so a function child or a void element such as `<input>` keeps working under it.
+	const hasIcon = icon !== undefined;
 	const { selected, optionProps } = useOption(listbox, {
 		value: value ?? "",
 		disabled: disabled || value == null,
@@ -528,19 +565,41 @@ const Item = ({
 		ref,
 		"data-slot": joinDataSlot(dataSlot, "combobox-item"),
 		className: cx(
-			"cursor-pointer rounded-md px-2 py-1.5 text-strong text-sm flex min-w-0 gap-2 items-center [&>svg]:size-5 [&_svg]:shrink-0",
+			"cursor-pointer rounded-md px-2 py-1.5 text-strong text-sm flex min-w-0 gap-2 items-center [&_svg]:shrink-0",
+			// Why two rules: with `icon` set, a child svg sits in the label span, and a bare `[&>svg]`
+			// would beat a size class on the icon. With no `icon`, `[&>svg]` merges with a caller's own.
+			hasIcon ? "[&>[data-slot=combobox-item-label]>svg]:size-5" : "[&>svg]:size-5",
 			"data-highlighted:bg-active-menu-item",
 			"aria-disabled:cursor-default aria-disabled:opacity-50",
 			className,
 		),
 	};
+	const renderContent = (inner: ReactNode) => (
+		<>
+			{Boolean(icon) && <Icon svg={icon} />}
+			<span data-slot="combobox-item-label" className="contents">
+				{inner}
+			</span>
+		</>
+	);
+	const withIcon = (inner: ReactNode) =>
+		asChild ? slotContent(inner, renderContent, true) : renderContent(inner ?? value);
 	const Component = asChild ? Slot : "div";
 	return (
 		<ItemValueContext value={value}>
 			{typeof children === "function" ? (
-				<OptionSlot {...elementProps} listbox={listbox} render={children} />
+				<OptionSlot
+					{...elementProps}
+					listbox={listbox}
+					render={children}
+					renderContent={hasIcon ? renderContent : undefined}
+					// Why follow: the icon and label are two nodes, so they go into the element a chained host renders.
+					followAsChild
+				/>
 			) : (
-				<Component {...elementProps}>{children ?? value}</Component>
+				<Component {...elementProps}>
+					{hasIcon ? withIcon(children) : (children ?? value)}
+				</Component>
 			)}
 		</ItemValueContext>
 	);

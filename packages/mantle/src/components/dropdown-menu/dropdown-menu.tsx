@@ -43,6 +43,7 @@ import {
 import type { OutsideHandlers } from "../../utils/float/use-float.js";
 import { LayerContainerContext } from "../../utils/layer-container/layer-container.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
+import { shownText } from "../../utils/shown-text.js";
 import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, slotContent } from "../slot/slot.js";
@@ -395,7 +396,8 @@ function useMenuKeyboard(loop: boolean): {
 			const ordered = [...items.slice(start), ...items.slice(0, start)];
 			focusFirst(
 				ordered.filter((item) =>
-					(item.dataset.textValue ?? item.textContent ?? "").trim().toLowerCase().startsWith(query),
+					// Why without svg text: an icon's `<title>` is not text a person reads in the item.
+					(item.dataset.textValue ?? shownText(item)).trim().toLowerCase().startsWith(query),
 				),
 			);
 		};
@@ -1257,9 +1259,27 @@ type ItemProps = Omit<ComponentProps<"div">, "onSelect"> &
 		 * it runs no click handler.
 		 */
 		disabled?: boolean;
+		/**
+		 * An icon to render before the item's text children.
+		 *
+		 * Pass the icon here, not as a child. Here the icon gets `size-5`,
+		 * `shrink-0`, and a `gap-2` from the label, so the icons of all items line
+		 * up. A child icon gets no gap on `Item` and `SubTrigger`, and the part's
+		 * default size beats a size class on it.
+		 *
+		 * On `Item`, an `icon` that is set, even to `false`, wraps `children` in a
+		 * label span. A falsy `icon` renders no icon. To show an icon only some of
+		 * the time, pass `false` when it is hidden, not `undefined`: then the icon
+		 * never inserts before bare text that a browser translation engine has
+		 * moved.
+		 *
+		 * A size class on the icon element wins, as in
+		 * `icon={<GearIcon className="size-4" />}`.
+		 */
+		icon?: ReactNode;
 		/** Runs when the user selects the item, by pointer or key. Call `event.preventDefault()` to keep the menu open. */
 		onSelect?: (event: Event) => void;
-		/** The text typeahead matches. Defaults to the item's text content. */
+		/** The text typeahead matches. Defaults to the item's text, without the text inside its `icon`. */
 		textValue?: string;
 	};
 
@@ -1322,36 +1342,41 @@ function usePathListener() {
 	);
 }
 
-/** The label span and the caret of a sub-menu trigger. */
-const renderSubTriggerContent = (label: ReactNode) => (
-	<>
-		{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-		<span data-slot="dropdown-menu-sub-trigger-label" className="contents">
-			{label}
-		</span>
-		<span className="absolute right-2 flex items-center">
-			<Icon svg={<CaretRightIcon weight="bold" />} className="size-4 rtl:rotate-180" />
-		</span>
-	</>
-);
+/** The icon, the label span, and the caret of a sub-menu trigger. */
+function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
+	return (label: ReactNode) => (
+		<>
+			{Boolean(icon) && <Icon svg={icon} />}
+			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+			<span data-slot="dropdown-menu-sub-trigger-label" className="contents">
+				{label}
+			</span>
+			<span className="absolute right-2 flex items-center">
+				<Icon svg={<CaretRightIcon weight="bold" />} className="size-4 rtl:rotate-180" />
+			</span>
+		</>
+	);
+}
 /**
  * A trigger for a dropdown menu sub-menu. It opens the submenu on hover, or on
  * ArrowRight or Enter.
  *
- * **Structure.** `children` render inside a
+ * **Structure.** `icon` renders first. `children` render inside a
  * `<span data-slot="dropdown-menu-sub-trigger-label">`. The caret is a permanent element
  * sibling, so without the span a bare text label is never a lone child: a
  * browser translation engine reparents that text node, and the removal React
  * runs when the label changes shape or goes away throws. The span is
- * `display: contents`, so an icon and its label stay flex items of the item and
- * keep its `gap`. An icon you pass as a child is now a grandchild, so a
- * `[&>svg]` class of your own no longer reaches it. Match the part's own
- * variant instead: `[&>[data-slot=dropdown-menu-sub-trigger-label]>svg]:size-4`.
- * A `[&_svg]` class or a class on the icon loses to the default, which is more
- * specific.
+ * `display: contents`, so the icon and the label stay flex items of the item and
+ * keep its `gap`.
  *
- * **`asChild`.** The part merges onto your single child as the item element. The label
- * span and the caret move inside it, so the guarantee above holds on both paths.
+ * **Icons.** Pass the icon through `icon`, not as a child. A child icon still
+ * renders, but it is a grandchild, so a `[&>svg]` class of your own does not
+ * reach it. Match the part's own variant instead:
+ * `[&>[data-slot=dropdown-menu-sub-trigger-label]>svg]:size-4`. A `[&_svg]` class
+ * or a class on a child icon loses to the default, which is more specific.
+ *
+ * **`asChild`.** The part merges onto your single child as the item element. The icon,
+ * the label span, and the caret move inside it, so the guarantee above holds on both paths.
  *
  * **Data attributes:**
  *
@@ -1386,6 +1411,7 @@ const SubTrigger = ({
 	className,
 	"data-slot": dataSlot,
 	disabled,
+	icon,
 	inset,
 	onBlur,
 	onClick,
@@ -1412,6 +1438,7 @@ const SubTrigger = ({
 	}, [path, sub.open]);
 	const behavior = useItemBehavior({ disabled, onSelect: undefined, selectCloses: false });
 	const Component = asChild ? Slot : "div";
+	const renderContent = renderSubTriggerContent({ icon });
 
 	return (
 		<Component
@@ -1430,6 +1457,9 @@ const SubTrigger = ({
 				// a bare `[&>svg]` matches nothing. A `[&_svg]` would also resize the
 				// indicator this part renders.
 				"[&>[data-slot=dropdown-menu-sub-trigger-label]>svg]:size-5 [&_svg]:shrink-0",
+				// Why only with an icon: a gap would also space the children of a
+				// trigger that passes several and sets no gap of its own.
+				Boolean(icon) && "gap-2",
 				inset && "pl-8",
 				className,
 			)}
@@ -1530,7 +1560,7 @@ const SubTrigger = ({
 				},
 			})}
 		>
-			{asChild ? slotContent(children, renderSubTriggerContent) : renderSubTriggerContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</Component>
 	);
 };
@@ -1713,12 +1743,62 @@ const SubContent = ({
 };
 
 /**
+ * The children of an item. With an `icon`, the icon and a label span around the
+ * label, inside the slotted child under `asChild`. Without one, `children` as given.
+ */
+function itemContent({
+	asChild,
+	children,
+	icon,
+}: {
+	asChild: boolean;
+	children: ReactNode;
+	icon: ReactNode;
+}): ReactNode {
+	// Why pass through: a slotted child can take a function child, its own
+	// `asChild`, or no children, and a rewrite breaks each of them. Why
+	// `undefined` only: an icon that toggles through `false` keeps the label
+	// span, so a translated label does not move into a new parent.
+	if (icon === undefined) {
+		return children;
+	}
+	const render = (label: ReactNode) => (
+		<>
+			{Boolean(icon) && <Icon svg={icon} />}
+			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+			<span data-slot="dropdown-menu-item-label" className="contents">
+				{label}
+			</span>
+		</>
+	);
+	return asChild ? slotContent(children, render, true) : render(children);
+}
+
+/**
  * An item in the dropdown menu.
+ *
+ * **Structure.** Without `icon`, `children` render as you pass them. With `icon`,
+ * the icon renders first and `children` render inside a
+ * `<span data-slot="dropdown-menu-item-label">`. Without the span, a browser
+ * translation engine reparents the bare text beside the icon, and a later change
+ * to the label throws. The span is `display: contents`, so the icon and the
+ * label stay flex items of the item.
+ *
+ * **Icons.** Pass the icon through `icon`, not as a child. With `icon` set, a
+ * child icon is a grandchild, so a `[&>svg]` class of your own does not reach it.
+ * Match the part's own variant instead:
+ * `[&>[data-slot=dropdown-menu-item-label]>svg]:size-4`.
+ *
+ * **`asChild`.** The part merges onto your single child as the item element. With
+ * `icon`, the icon and the label span move inside it, so the guarantee above holds
+ * on both paths. Without `icon`, the part leaves the child's own children alone.
  *
  * **Data attributes:**
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
+ * | `data-slot` | `"dropdown-menu-item"` | On the item element. |
+ * | `data-slot` | `"dropdown-menu-item-label"` | On the `<span>` wrapping `children`. Only with `icon`. |
  * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
  * | `data-highlighted` | present while focused | Presence-only. The item has focus, from the keyboard or the pointer. |
  *
@@ -1741,9 +1821,11 @@ const SubContent = ({
  */
 const Item = ({
 	asChild = false,
+	children,
 	className,
 	"data-slot": dataSlot,
 	disabled,
+	icon,
 	inset,
 	onBlur,
 	onClick,
@@ -1762,6 +1844,7 @@ const Item = ({
 }) => {
 	const behavior = useItemBehavior({ disabled, onSelect });
 	const Component = asChild ? Slot : "div";
+	const hasIcon = icon !== undefined;
 	return (
 		<Component
 			role="menuitem"
@@ -1771,7 +1854,11 @@ const Item = ({
 				"relative flex cursor-pointer select-none items-center rounded-md px-2 py-1.5 text-strong text-sm font-normal outline-hidden transition-colors",
 				"data-highlighted:bg-active-menu-item",
 				"aria-disabled:cursor-default aria-disabled:opacity-50",
-				"[&>svg]:size-5 [&_svg]:shrink-0",
+				"[&_svg]:shrink-0",
+				!hasIcon && "[&>svg]:size-5",
+				// Why slot-scoped with an icon: a bare `[&>svg]` would beat a size class
+				// on `icon`, and the label span holds a consumer's own svg.
+				hasIcon && "[&>[data-slot=dropdown-menu-item-label]>svg]:size-5 gap-2",
 				inset && "pl-8",
 				className,
 			)}
@@ -1786,17 +1873,28 @@ const Item = ({
 				onPointerMove,
 				onPointerUp,
 			})}
-		/>
+		>
+			{itemContent({ asChild, children, icon })}
+		</Component>
 	);
 };
 
-/** The check this part shows while checked, with the label span beside it. */
-function renderCheckContent({ slot, checked }: { slot: string; checked: boolean }) {
+/** The check this part shows while checked, with the icon and the label span beside it. */
+function renderCheckContent({
+	slot,
+	checked,
+	icon,
+}: {
+	slot: string;
+	checked: boolean;
+	icon: ReactNode;
+}) {
 	return (label: ReactNode) => (
 		<>
 			<span className="absolute right-2 flex items-center">
 				{checked && <Icon svg={<CheckIcon weight="bold" />} className="size-4 text-accent-600" />}
 			</span>
+			{Boolean(icon) && <Icon svg={icon} />}
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot={`${slot}-label`} className="contents">
 				{label}
@@ -1820,20 +1918,22 @@ type DropdownMenuCheckboxItemProps = ItemProps & {
 /**
  * A menu item with a checkbox that can be controlled or uncontrolled.
  *
- * **Structure.** `children` render inside a
+ * **Structure.** `icon` renders first. `children` render inside a
  * `<span data-slot="dropdown-menu-checkbox-item-label">`. The check indicator is a permanent element
  * sibling, so without the span a bare text label is never a lone child: a
  * browser translation engine reparents that text node, and the removal React
  * runs when the label changes shape or goes away throws. The span is
- * `display: contents`, so an icon and its label stay flex items of the item and
- * keep its `gap`. An icon you pass as a child is now a grandchild, so a
- * `[&>svg]` class of your own no longer reaches it. Match the part's own
- * variant instead: `[&>[data-slot=dropdown-menu-checkbox-item-label]>svg]:size-4`.
- * A `[&_svg]` class or a class on the icon loses to the default, which is more
- * specific.
+ * `display: contents`, so the icon and the label stay flex items of the item and
+ * keep its `gap`.
  *
- * **`asChild`.** The part merges onto your single child as the item element. The label
- * span and the indicator move inside it, so the guarantee above holds on both paths.
+ * **Icons.** Pass the icon through `icon`, not as a child. A child icon still
+ * renders, but it is a grandchild, so a `[&>svg]` class of your own does not
+ * reach it. Match the part's own variant instead:
+ * `[&>[data-slot=dropdown-menu-checkbox-item-label]>svg]:size-4`. A `[&_svg]` class
+ * or a class on a child icon loses to the default, which is more specific.
+ *
+ * **`asChild`.** The part merges onto your single child as the item element. The icon,
+ * the label span, and the indicator move inside it, so the guarantee above holds on both paths.
  *
  * **Data attributes:**
  *
@@ -1866,6 +1966,7 @@ const CheckboxItem = ({
 	"data-slot": dataSlot,
 	defaultChecked = false,
 	disabled,
+	icon,
 	onBlur,
 	onCheckedChange,
 	onClick,
@@ -1896,6 +1997,7 @@ const CheckboxItem = ({
 	const renderContent = renderCheckContent({
 		slot: "dropdown-menu-checkbox-item",
 		checked: checked !== false,
+		icon,
 	});
 	const ariaChecked = checked === "indeterminate" ? "mixed" : checked;
 	return (
@@ -1927,7 +2029,7 @@ const CheckboxItem = ({
 				onPointerUp,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</Component>
 	);
 };
@@ -1946,20 +2048,22 @@ type DropdownMenuRadioItemProps = ItemProps & {
  * A menu item with a radio button that can be controlled or uncontrolled.
  * Used within a RadioGroup to create a set of mutually exclusive options.
  *
- * **Structure.** `children` render inside a
+ * **Structure.** `icon` renders first. `children` render inside a
  * `<span data-slot="dropdown-menu-radio-item-label">`. The check indicator is a permanent element
  * sibling, so without the span a bare text label is never a lone child: a
  * browser translation engine reparents that text node, and the removal React
  * runs when the label changes shape or goes away throws. The span is
- * `display: contents`, so an icon and its label stay flex items of the item and
- * keep its `gap`. An icon you pass as a child is now a grandchild, so a
- * `[&>svg]` class of your own no longer reaches it. Match the part's own
- * variant instead: `[&>[data-slot=dropdown-menu-radio-item-label]>svg]:size-4`.
- * A `[&_svg]` class or a class on the icon loses to the default, which is more
- * specific.
+ * `display: contents`, so the icon and the label stay flex items of the item and
+ * keep its `gap`.
  *
- * **`asChild`.** The part merges onto your single child as the item element. The label
- * span and the indicator move inside it, so the guarantee above holds on both paths.
+ * **Icons.** Pass the icon through `icon`, not as a child. A child icon still
+ * renders, but it is a grandchild, so a `[&>svg]` class of your own does not
+ * reach it. Match the part's own variant instead:
+ * `[&>[data-slot=dropdown-menu-radio-item-label]>svg]:size-4`. A `[&_svg]` class
+ * or a class on a child icon loses to the default, which is more specific.
+ *
+ * **`asChild`.** The part merges onto your single child as the item element. The icon,
+ * the label span, and the indicator move inside it, so the guarantee above holds on both paths.
  *
  * **Data attributes:**
  *
@@ -1992,6 +2096,7 @@ const RadioItem = ({
 	className,
 	"data-slot": dataSlot,
 	disabled,
+	icon,
 	onBlur,
 	onClick,
 	onFocus,
@@ -2017,7 +2122,7 @@ const RadioItem = ({
 		afterSelect: () => group.setValue(value),
 	});
 	const Component = asChild ? Slot : "div";
-	const renderContent = renderCheckContent({ slot: "dropdown-menu-radio-item", checked });
+	const renderContent = renderCheckContent({ slot: "dropdown-menu-radio-item", checked, icon });
 	return (
 		<Component
 			role="menuitemradio"
@@ -2047,7 +2152,7 @@ const RadioItem = ({
 				onPointerUp,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</Component>
 	);
 };
