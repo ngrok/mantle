@@ -2438,6 +2438,11 @@ const Disclosure = ({
 		// Why check again: the trigger or the focus can change during the rest.
 		openTimer.current = window.setTimeout(() => {
 			if (canHoverOpen()) {
+				// Why close the other flyout here and not only in the effect: both
+				// updates then commit together, so two groups never show open at once.
+				if (closeOpenFlyout !== yieldFlyout) {
+					closeOpenFlyout?.();
+				}
 				setFlyout((mode) => mode ?? "hover");
 			}
 		}, delay);
