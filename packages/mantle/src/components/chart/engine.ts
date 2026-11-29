@@ -170,8 +170,6 @@ const BAND_GAP_STEPS = [
 	{ minStep: 3, gap: 1 },
 ] as const;
 
-/** A series with no boundaries: the fallback for an index past the spec list. */
-
 /**
  * How near, in CSS pixels, a pointer comes to a line's value on a bar chart
  * to select the line over the bars under it.

@@ -10,8 +10,7 @@ import {
 	drawMarkers,
 } from "./renderer.js";
 import { bandCenter, linearCoefficients } from "./scales.js";
-import type { LinearCoefficients } from "./scales.js";
-import type { SeriesMark, SeriesSpec } from "./types.js";
+import type { SeriesMark } from "./types.js";
 import { easeOutStrong } from "./tween.js";
 
 /**
@@ -117,54 +116,6 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 		return columns;
 	};
 
-	const paintDecimatedSeries = (
-		ctx: PaintContext,
-		series: { spec: SeriesSpec; seriesIndex: number; color: string },
-		yCo: LinearCoefficients,
-	): void => {
-		const { spec, seriesIndex, color } = series;
-		const plot = host.plot();
-		const dpr = host.dpr();
-		const columnCount = Math.max(1, Math.round(plot.width * dpr));
-		const columnToX = (column: number): number => plot.left + (column + 0.5) / dpr;
-		if (spec.mark === "area") {
-			const stacks = host.stacks(spec);
-			const upper = decimatedFor(
-				`${spec.dataKey}:upper`,
-				host.paintedValues(spec, stacks ? "upper" : "value", seriesIndex),
-				columnCount,
-			);
-			let lower = stacks
-				? decimatedFor(
-						`${spec.dataKey}:lower`,
-						host.paintedValues(spec, "lower", seriesIndex),
-						columnCount,
-					)
-				: null;
-			if (lower == null) {
-				if (zero?.columnCount !== columnCount) {
-					zero = zeroColumns(columnCount);
-				}
-				lower = zero;
-			}
-			drawDecimatedArea(ctx, {
-				color,
-				lowerColumns: lower,
-				upperColumns: upper,
-				columnToX,
-				valueK: yCo.k,
-				valueB: yCo.b,
-			});
-			return;
-		}
-		const columns = decimatedFor(
-			`${spec.dataKey}:value`,
-			host.paintedValues(spec, "value", seriesIndex),
-			columnCount,
-		);
-		drawDecimatedLine(ctx, { color, columns, columnToX, valueK: yCo.k, valueB: yCo.b });
-	};
-
 	/** Paint the series of one mark, `"line"` or `"area"`, and skip the rest. */
 	const paint = (ctx: PaintContext, mark: SeriesMark, yCos: YCoefficients): void => {
 		const colors = host.colors();
@@ -193,7 +144,47 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 				ctx.clip();
 			}
 			if (host.decimated()) {
-				paintDecimatedSeries(ctx, { spec, seriesIndex, color }, yCo);
+				const dpr = host.dpr();
+				const columnCount = Math.max(1, Math.round(plot.width * dpr));
+				const columnToX = (column: number): number => plot.left + (column + 0.5) / dpr;
+				// Why only an area: a line never joins a stack.
+				const stacks = mark === "area" && host.stacks(spec);
+				const upper = decimatedFor(
+					`${spec.dataKey}:${mark === "area" ? "upper" : "value"}`,
+					host.paintedValues(spec, stacks ? "upper" : "value", seriesIndex),
+					columnCount,
+				);
+				if (mark === "line") {
+					drawDecimatedLine(ctx, {
+						color,
+						columns: upper,
+						columnToX,
+						valueK: yCo.k,
+						valueB: yCo.b,
+					});
+				} else {
+					let lower = stacks
+						? decimatedFor(
+								`${spec.dataKey}:lower`,
+								host.paintedValues(spec, "lower", seriesIndex),
+								columnCount,
+							)
+						: null;
+					if (lower == null) {
+						if (zero?.columnCount !== columnCount) {
+							zero = zeroColumns(columnCount);
+						}
+						lower = zero;
+					}
+					drawDecimatedArea(ctx, {
+						color,
+						lowerColumns: lower,
+						upperColumns: upper,
+						columnToX,
+						valueK: yCo.k,
+						valueB: yCo.b,
+					});
+				}
 				ctx.restore();
 				return;
 			}

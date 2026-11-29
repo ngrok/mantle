@@ -23,11 +23,13 @@ import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
 
 /**
  * A composed `BarChart.EmptySlot`: its label, and the paint it brings, so a
- * chart without the part ships no empty-slot paint code.
+ * chart without the part ships no empty-slot paint code. It also brings the
+ * bar painter, which places the slots: a bar chart of lines alone has no bar part.
  */
 type EmptySlotSpec = {
 	label: string;
 	paint: (ctx: PaintContext, input: EmptySlotPaintInput) => void;
+	painter: MarkPainterFactory;
 };
 
 /**
@@ -454,6 +456,7 @@ class ChartStore {
 	registerEmptySlot(spec: EmptySlotSpec): () => void {
 		// Singleton part: last registration wins.
 		this.#emptySlot = spec;
+		this.#markPainters.set("bar", spec.painter);
 		this.#publishRegistrations();
 		return () => {
 			if (this.#emptySlot === spec) {

@@ -56,7 +56,9 @@ type SeriesPrimitiveProps = {
  * composes. A scatter point has no painter: `ScatterPlot` and `WorldMap`
  * paint through their own view.
  */
-type SeriesMarkSpec = { mark: SeriesMark; painter?: MarkPainterFactory };
+type SeriesMarkSpec =
+	| { mark: "scatter" }
+	| { mark: Exclude<SeriesMark, "scatter">; painter: MarkPainterFactory };
 
 /**
  * Register a series (renderless). The public series parts (`BarChart.Bar`,
@@ -65,9 +67,11 @@ type SeriesMarkSpec = { mark: SeriesMark; painter?: MarkPainterFactory };
  */
 const useSeriesPrimitive = (
 	partName: string,
-	{ mark, painter }: SeriesMarkSpec,
+	markSpec: SeriesMarkSpec,
 	props: SeriesPrimitiveProps,
 ): null => {
+	const { mark } = markSpec;
+	const painter = "painter" in markSpec ? markSpec.painter : undefined;
 	const context = useChartContext(partName);
 	// A Root owns the x axis, and each series draws its own mark on it. A bar
 	// needs a slot for each category, and a point needs a scatter plot's axes.
@@ -383,7 +387,11 @@ type EmptySlotPrimitiveProps = {
  * Register the empty-slot label (renderless). Bar charts only: the engine
  * outlines a bar row with no reading, and the readouts say the label there.
  */
-const useEmptySlotPrimitive = (partName: string, props: EmptySlotPrimitiveProps): null => {
+const useEmptySlotPrimitive = (
+	partName: string,
+	props: EmptySlotPrimitiveProps,
+	painter: MarkPainterFactory,
+): null => {
 	const context = useChartContext(partName);
 	invariant(
 		context.kind === "bar",
@@ -391,8 +399,8 @@ const useEmptySlotPrimitive = (partName: string, props: EmptySlotPrimitiveProps)
 	);
 	const { label } = props;
 	useLayoutEffect(
-		() => context.store.registerEmptySlot({ label, paint: paintEmptySlots }),
-		[context.store, label],
+		() => context.store.registerEmptySlot({ label, paint: paintEmptySlots, painter }),
+		[context.store, label, painter],
 	);
 	return null;
 };

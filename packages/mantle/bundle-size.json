@@ -35,5 +35,10 @@
   "message": "import { Message } from \"@ngrok/mantle/message\"; export default [Message.Root, Message.Content, Message.Pending, Message.Actions];",
   "prompt-input-dictate": "import { PromptInput } from \"@ngrok/mantle/prompt-input\"; export default [PromptInput.Root, PromptInput.TextArea, PromptInput.Footer, PromptInput.Submit, PromptInput.Dictate];",
   "sidebar": "import { Sidebar } from \"@ngrok/mantle/sidebar\"; export default [Sidebar.Root, Sidebar.Nav, Sidebar.Trigger, Sidebar.Body, Sidebar.Group, Sidebar.List, Sidebar.Item, Sidebar.ItemButton];",
-  "sidebar-disclosure": "import { Sidebar } from \"@ngrok/mantle/sidebar\"; export default [Sidebar.Root, Sidebar.Nav, Sidebar.Trigger, Sidebar.Body, Sidebar.Group, Sidebar.List, Sidebar.Item, Sidebar.ItemButton, Sidebar.Disclosure, Sidebar.DisclosureTrigger, Sidebar.DisclosureList];"
+  "sidebar-disclosure": "import { Sidebar } from \"@ngrok/mantle/sidebar\"; export default [Sidebar.Root, Sidebar.Nav, Sidebar.Trigger, Sidebar.Body, Sidebar.Group, Sidebar.List, Sidebar.Item, Sidebar.ItemButton, Sidebar.Disclosure, Sidebar.DisclosureTrigger, Sidebar.DisclosureList];",
+  "line-chart": "import { LineChart } from \"@ngrok/mantle/line-chart\"; export default [LineChart.Root, LineChart.Grid, LineChart.XAxis, LineChart.YAxis, LineChart.Line, LineChart.ReferenceLine, LineChart.Tooltip, LineChart.Legend];",
+  "bar-chart": "import { BarChart } from \"@ngrok/mantle/bar-chart\"; export default [BarChart.Root, BarChart.Grid, BarChart.XAxis, BarChart.YAxis, BarChart.Bar, BarChart.Tooltip, BarChart.Legend];",
+  "bar-chart-with-line": "import { BarChart } from \"@ngrok/mantle/bar-chart\"; import { LineChart } from \"@ngrok/mantle/line-chart\"; export default [BarChart.Root, BarChart.Grid, BarChart.XAxis, BarChart.YAxis, BarChart.Bar, BarChart.Tooltip, BarChart.Legend, LineChart.Line];",
+  "area-chart": "import { AreaChart } from \"@ngrok/mantle/area-chart\"; export default [AreaChart.Root, AreaChart.Grid, AreaChart.XAxis, AreaChart.YAxis, AreaChart.Area, AreaChart.Tooltip];",
+  "scatter-plot": "import { ScatterPlot } from \"@ngrok/mantle/scatter-plot\"; export default [ScatterPlot.Root, ScatterPlot.Grid, ScatterPlot.XAxis, ScatterPlot.YAxis, ScatterPlot.Point, ScatterPlot.Tooltip];"
 }

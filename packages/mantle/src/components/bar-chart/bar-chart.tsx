@@ -425,7 +425,7 @@ const ReferenceLine = (props: BarChartReferenceLineProps) =>
  * ```
  */
 const EmptySlot = (props: BarChartEmptySlotProps) =>
-	useEmptySlotPrimitive("BarChart.EmptySlot", props);
+	useEmptySlotPrimitive("BarChart.EmptySlot", props, createBarPainter);
 
 /**
  * Customizes the hover/keyboard tooltip readout. The tooltip itself is part

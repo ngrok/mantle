@@ -2576,12 +2576,20 @@ describe("ChartEngine series of more than one mark", () => {
 			yDomain: [0, 30],
 			options: { xScale: "band" },
 		});
-		mount.store.registerEmptySlot({ label: "No reading", paint: paintEmptySlots });
+		mount.engine.commitNow();
+		frames.settle();
+		const withoutSlot = paintedPaths(mount);
+		mount.store.registerEmptySlot({
+			label: "No reading",
+			paint: paintEmptySlots,
+			painter: createBarPainter,
+		});
 		mount.engine.commitNow();
 		frames.settle();
 		const paths = paintedPaths(mount);
+		// Why: the part brings the bar painter, which places the slots, though no bar registers.
+		expect(paths.length).toBe(withoutSlot.length + 1);
 		// Why: with zero bar slots, the slot width divides by zero.
-		expect(paths.length).toBeGreaterThan(1);
 		expect(paths.join(" ")).not.toMatch(/NaN|Infinity/);
 	});
 
@@ -2940,7 +2948,11 @@ describe("ChartEngine log y axis", () => {
 				options: { xScale: "band" },
 			});
 			setLog(mount);
-			mount.store.registerEmptySlot({ label: "No reading", paint: paintEmptySlots });
+			mount.store.registerEmptySlot({
+				label: "No reading",
+				paint: paintEmptySlots,
+				painter: createBarPainter,
+			});
 			mount.engine.flushIngest();
 			mount.engine.commitNow();
 			return paintedPaths(mount).length;

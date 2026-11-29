@@ -3,7 +3,7 @@
 **Date:** 2026-11-29
 **Status:** Accepted
 **Amends:** the deferred item "Marks for each family through the factory seam" of [2026-11-13-chart-audit-pass.md](./2026-11-13-chart-audit-pass.md). Its trigger was the next change that touches the paint path of more than one family, and #1994 (a line or an area over bars) was that change.
-**Evidence:** `node ./scripts/bundle-size.ts --dist <dist> --json` (Vite 8.4.0, Node 26, gzip level 9) over two clean package builds in one orb, with 13 chart scenarios added locally. "Base" is `main` at `700b9802`. Issue #2013 holds the per-PR growth.
+**Evidence:** `node ./scripts/bundle-size.ts --dist <dist> --json <out>` (Vite 8.4.0, Node 26, gzip level 9) over two clean package builds in one orb. "Base" is `main` at `700b9802`. The chart scenarios are in `packages/mantle/bundle-size.json`, so CI reports them on each pull request. Eight more variants (each family with `AxisTitle` or `logScale`, a line chart with an area, and a sparkline) were measured with local entries. Issue #2013 holds the per-PR growth.
 
 ## Context
 
@@ -19,22 +19,21 @@ In one cycle every chart grew by about 4.5 KB gzip, also a chart that uses none 
 
 ## Decision
 
-1. **A series part passes its painter when it registers.** `BarChart.Bar` passes `createBarPainter` (`bar-painter.ts`). `LineChart.Line` and `AreaChart.Area` pass `createLinePainter` (`line-painter.ts`), which also owns the decimation cache. The store keeps one painter for each mark. The engine makes a painter on its first paint and calls it one time for each mark in a frame, in the old order: areas, then bars, then lines. A painter reads the engine through a `MarkHost` (`mark-painter.ts`), as the scatter view reads it through `ScatterHost`.
+1. **A series part passes its painter when it registers.** `BarChart.Bar` passes `createBarPainter` (`bar-painter.ts`). `LineChart.Line` and `AreaChart.Area` pass `createLinePainter` (`line-painter.ts`), which also owns the decimation cache. The store keeps one painter for each mark. The engine makes a painter on its first paint and calls it one time for each mark in a frame, in the old order: areas, then bars, then lines. A painter reads the engine through a `MarkHost` (`mark-painter.ts`), as the scatter view reads it through `ScatterHost`. `BarChart.EmptySlot` brings the bar painter too, because a bar chart of lines alone still outlines its empty slots.
 2. **Behavior does not change.** The paint code moved with no change to its logic. Paint and hit testing stay synchronous, the hit test stays in the engine, and the decimation cache keeps its key and its clear at ingest. `import-boundary.test.ts` fails when a bar painter comes back into Line or Area, or a line painter into Bar, ScatterPlot, or WorldMap.
 
 ## Consequences
 
-| Scenario (gzip, before render)      | Base     | This change | Change   |
-| ----------------------------------- | -------- | ----------- | -------- |
-| `bar-chart`                         | 45,316 B | 43,375 B    | −1,941 B |
-| `line-chart` (with `ReferenceLine`) | 45,398 B | 44,091 B    | −1,307 B |
-| `area-chart`                        | 44,500 B | 43,222 B    | −1,278 B |
-| `sparkline` (`Root` and `Line`)     | 44,174 B | 42,872 B    | −1,302 B |
-| `scatter`                           | 43,629 B | 39,990 B    | −3,639 B |
-| `bar-chart` + `LineChart.Line`      | 45,329 B | 45,962 B    | +633 B   |
+| Scenario (gzip, before render) | Base     | This change | Change   |
+| ------------------------------ | -------- | ----------- | -------- |
+| `bar-chart`                    | 45,316 B | 43,392 B    | −1,924 B |
+| `line-chart`                   | 45,398 B | 44,051 B    | −1,347 B |
+| `area-chart`                   | 44,500 B | 43,191 B    | −1,309 B |
+| `scatter-plot`                 | 43,628 B | 40,009 B    | −3,619 B |
+| `bar-chart-with-line`          | 45,329 B | 45,929 B    | +600 B   |
 
-- With `AxisTitle`, with `logScale`, and with `AreaChart.Area` in a line chart, each family saves within 50 B of the figures above.
-- The seam costs about 0.6 KB: the removal sizes above minus the measured savings. The two painter modules, their cross-chunk imports, and the host closures cost it. A chart that composes a bar and a line pays the seam and both painters, so it grows by 633 B.
+- With `AxisTitle` or `logScale`, each family saves within 60 B of the figures above. A line chart with an area saves 1,304 B, and a sparkline 1,326 B.
+- The seam costs about 0.6 KB: the removal sizes above minus the measured savings. The two painter modules, their cross-chunk imports, and the host closures cost it. A chart that composes a bar and a line pays the seam and both painters, so it grows by 600 B.
 - The package `dist` has two more static chunks: one for each painter, apart from the `"use client"` chunk of its family. Nothing loads lazily, and a consumer's bundler merges them into the page as before.
 
 ## Measured and not shipped
