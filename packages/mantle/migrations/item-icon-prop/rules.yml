@@ -731,6 +731,16 @@ utils:
                   has:
                     kind: property_identifier
                     regex: ^svg$
+      # Why: an svg with a name or text, such as Phosphor's `alt`, or a spread
+      # gives the row text that the part's `icon` leaves out.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_self_closing_element
+            has:
+              any:
+                - matches: named-icon-attribute
+                - kind: jsx_expression
 rule:
   kind: member_expression
   pattern: $NAME
@@ -1484,6 +1494,16 @@ utils:
                   has:
                     kind: property_identifier
                     regex: ^svg$
+      # Why: an svg with a name or text, such as Phosphor's `alt`, or a spread
+      # gives the row text that the part's `icon` leaves out.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_self_closing_element
+            has:
+              any:
+                - matches: named-icon-attribute
+                - kind: jsx_expression
 rule:
   kind: member_expression
   pattern: $NAME
@@ -2235,6 +2255,16 @@ utils:
                   has:
                     kind: property_identifier
                     regex: ^svg$
+      # Why: an svg with a name or text, such as Phosphor's `alt`, or a spread
+      # gives the row text that the part's `icon` leaves out.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_self_closing_element
+            has:
+              any:
+                - matches: named-icon-attribute
+                - kind: jsx_expression
 rule:
   matches: moved-icon
 fix: ""
@@ -2966,6 +2996,16 @@ utils:
                   has:
                     kind: property_identifier
                     regex: ^svg$
+      # Why: an svg with a name or text, such as Phosphor's `alt`, or a spread
+      # gives the row text that the part's `icon` leaves out.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_self_closing_element
+            has:
+              any:
+                - matches: named-icon-attribute
+                - kind: jsx_expression
 rule:
   kind: jsx_text
   pattern: $TEXT
@@ -3707,6 +3747,16 @@ utils:
                   has:
                     kind: property_identifier
                     regex: ^svg$
+      # Why: an svg with a name or text, such as Phosphor's `alt`, or a spread
+      # gives the row text that the part's `icon` leaves out.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_self_closing_element
+            has:
+              any:
+                - matches: named-icon-attribute
+                - kind: jsx_expression
 rule:
   kind: jsx_expression
   has:

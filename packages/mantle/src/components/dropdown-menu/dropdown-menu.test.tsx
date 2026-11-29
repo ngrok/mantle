@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { type ComponentProps, createRef, type ReactNode } from "react";
 import { Button } from "../button/button.js";
+import { Icon } from "../icon/icon.js";
 import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as DropdownMenu from "./dropdown-menu-parts.js";
@@ -247,6 +248,33 @@ describe("DropdownMenu", () => {
 		await user.keyboard("b");
 
 		expect(screen.getByRole("menuitem", { name: "Billing settings" })).toHaveFocus();
+	});
+
+	// Red if typeahead skips every Icon: a child Icon's text, which main matched, then drops out.
+	test("typeahead matches the text of an Icon passed as a child", async () => {
+		const user = userEvent.setup();
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>None</DropdownMenu.Item>
+					<DropdownMenu.Item aria-label="A plus">
+						<Icon
+							svg={
+								<svg aria-label="A plus">
+									<text>A+</text>
+								</svg>
+							}
+						/>
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "None" }).focus();
+
+		await user.keyboard("a");
+
+		expect(screen.getByRole("menuitem", { name: "A plus" })).toHaveFocus();
 	});
 
 	// Red if typeahead reads only the label span: it then drops the host's own "Show".

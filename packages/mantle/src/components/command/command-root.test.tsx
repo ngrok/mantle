@@ -524,6 +524,25 @@ describe("Command.Item icon", () => {
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
 	});
 
+	// Red if the value with `icon` collapses whitespace: `icon={false}` then changes the selection key.
+	test("icon={false} keeps the value's inner spaces", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item icon={false} onSelect={onSelect}>
+						{"ACME\u00a0EU"}
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.click(screen.getByRole("option"));
+
+		expect(onSelect).toHaveBeenLastCalledWith("ACME\u00a0EU");
+	});
+
 	// Red if the value reads the icon: its painted text then joins the value.
 	test("an icon's painted text stays out of the value", async () => {
 		const user = userEvent.setup();

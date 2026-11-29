@@ -273,7 +273,11 @@ const slotContent = (
 		return cloneElement(children, { children: renderInner });
 	}
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: anything but a function is a React child here.
-	return cloneElement(children, undefined, render(inner as ReactNode));
+	const content = render(inner as ReactNode);
+	// Why unchanged: an own `children: undefined` would override a child's default children.
+	return inner === undefined && content === undefined
+		? children
+		: cloneElement(children, undefined, content);
 };
 
 export {

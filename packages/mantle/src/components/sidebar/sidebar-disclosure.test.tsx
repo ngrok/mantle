@@ -246,3 +246,16 @@ test("a render-prop link keeps its content mounted when the icon toggles through
 
 	expect(mounts).toBe(1);
 });
+
+// Red if a childless slotted link gets an own `children: undefined`: it then overrides the link's default label.
+test("a childless slotted link keeps its default label", () => {
+	const defaults = { href: "/settings", children: "Settings" };
+	const SettingsLink = (props: object) => <a {...defaults} {...props} />;
+	render(
+		<Sidebar.ItemButton asChild>
+			<SettingsLink />
+		</Sidebar.ItemButton>,
+	);
+
+	expect(screen.getByRole("link")).toHaveTextContent("Settings");
+});

@@ -146,7 +146,8 @@ const useCombobox = ({
 			);
 			const picked =
 				(option instanceof HTMLElement &&
-					(option.dataset.textValue ?? shownText(option, { hidden: true, ariaHidden: true }))) ||
+					(option.dataset.textValue ??
+						shownText(option, { hidden: true, ariaHidden: true }).replace(/\s+/g, " "))) ||
 				next;
 			setValue(next);
 			setShownFor(next);

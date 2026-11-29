@@ -203,6 +203,16 @@ export const AliasedPhosphor = (
 	</Menu.Content>
 );
 
+// Skip: an Icon whose svg has a name, which gives the row text.
+export const NamedSvgInIcon = (
+	<Menu.Content>
+		<Menu.Item>
+			<Icon svg={<GearIcon alt="Admin" />} />
+			Settings
+		</Menu.Item>
+	</Menu.Content>
+);
+
 // Skip: a lowercase tag is an HTML element, even when an import shares its name.
 export const mediaIcons = { video };
 export const NativeElement = (

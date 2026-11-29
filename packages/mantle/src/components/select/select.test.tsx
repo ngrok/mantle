@@ -8,6 +8,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Field from "../field/field-parts.js";
+import { Slot } from "../slot/slot.js";
 import * as Select from "./select-parts.js";
 
 describe("Select", () => {
@@ -1141,6 +1142,30 @@ describe("Select", () => {
 			await user.keyboard("{Escape}");
 
 			expect(trigger).toHaveTextContent("Docs");
+		});
+
+		// Red if the option follows a chained host without an icon: the label then goes into the `<img>`, which throws.
+		test("a function child that returns a chained host around an image renders", () => {
+			const Host = ({
+				asChild: _asChild,
+				...props
+			}: ComponentProps<typeof Slot> & { asChild?: boolean }) => <Slot {...props} />;
+			render(
+				<Select.Root defaultOpen>
+					<Select.Trigger aria-label="Fruit" />
+					<Select.Content>
+						<Select.Item value="apple" textValue="Apple">
+							{(props) => (
+								<Host asChild>
+									<img {...props} alt="Apple" />
+								</Host>
+							)}
+						</Select.Item>
+					</Select.Content>
+				</Select.Root>,
+			);
+
+			expect(screen.getByRole("option")).toBeInTheDocument();
 		});
 
 		test("the trigger names the highlighted option while open, even after a Content that mounts first, and keeps no consumer value", async () => {

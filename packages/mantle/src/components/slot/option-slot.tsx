@@ -31,6 +31,8 @@ type OptionSlotProps = HTMLAttributes<HTMLElement> & {
 	render: OptionRender;
 	/** Moves the returned element's children into the option's own content, such as its label span and check. */
 	renderContent?: (inner: ReactNode) => ReactNode;
+	/** Whether `renderContent` goes through a chain of `asChild` hosts, as an icon and its label must. */
+	followAsChild?: boolean;
 };
 
 /**
@@ -49,14 +51,20 @@ type OptionSlotProps = HTMLAttributes<HTMLElement> & {
  * );
  * ```
  */
-const OptionSlot = ({ listbox, ref, render, renderContent, ...props }: OptionSlotProps) => {
+const OptionSlot = ({
+	followAsChild = false,
+	listbox,
+	ref,
+	render,
+	renderContent,
+	...props
+}: OptionSlotProps) => {
 	const highlighted = useStoreValue(listbox.getStore(), (state) => state.activeId === props.id);
 	// Why a callback ref: a function child may spread the props on any element, and only a
 	// callback ref fits every element's `ref` type.
 	const callbackRef = useComposedRefs(ref, undefined);
 	const element = render({ ...props, ref: callbackRef }, { highlighted });
-	// Why follow: the icon and label are two nodes, so they go into the element a chained host renders.
-	return renderContent == null ? element : slotContent(element, renderContent, true);
+	return renderContent == null ? element : slotContent(element, renderContent, followAsChild);
 };
 
 export {

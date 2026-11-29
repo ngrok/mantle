@@ -593,6 +593,8 @@ const Item = ({
 					listbox={listbox}
 					render={children}
 					renderContent={hasIcon ? renderContent : undefined}
+					// Why follow: the icon and label are two nodes, so they go into the element a chained host renders.
+					followAsChild
 				/>
 			) : (
 				<Component {...elementProps}>
