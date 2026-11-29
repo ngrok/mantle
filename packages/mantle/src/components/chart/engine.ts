@@ -20,6 +20,7 @@ import type {
 	SeriesMark,
 	SeriesMeta,
 	SeriesSpec,
+	XScaleKind,
 	XValue,
 	YAxisSide,
 	YDomain,
@@ -41,8 +42,9 @@ import type {
 import { decimateColumns, shouldDecimate } from "./decimate.js";
 import { formatNumber, formatXValue, tickFractionDigits } from "./format.js";
 import type { ChartNames } from "./datum.js";
+import { datumValue } from "./datum.js";
 import { ingestRows, type ValueExtent } from "./ingest.js";
-import { nearestIndex } from "./hit-test.js";
+import { lowerBound, nearestIndex } from "./hit-test.js";
 import {
 	alignedDomain,
 	bandCenter,
@@ -354,7 +356,14 @@ class ChartEngine {
 	#rightAlign: { k: number; b: number } | null = null;
 	/** The last y target domains, so a re-aim knows whether any mark moves. */
 	#yTargetKey = "";
-	#xTween = new ChaseTween({ speed: 0.2 });
+	// Why no epsilon: a zoom's journey can be billions of times its final span,
+	// so a threshold relative to the journey would end it far short. The
+	// half-pixel settle distance decides instead.
+	#xTween = new ChaseTween({ speed: 0.2, epsilon: 0 });
+	/** The `XAxis` domain the x tween last aimed at, as a string. */
+	#xFixedKey = "";
+	/** Whether the x domain glides back to the data after an `XAxis` domain went away. */
+	#xReleasing = false;
 	#valueTweens = new Map<string, ValueTween>();
 	#revealTweens = new Map<string, ValueTween>();
 	#hasIngested = false;
@@ -550,6 +559,7 @@ class ChartEngine {
 			// Why re-aim: a bar chart's domain depends on whether an axis or a grid
 			// draws ticks. Aiming at an unchanged target does nothing.
 			this.#aimYDomain();
+			this.#aimXDomain();
 			// Why publish: the snapshot of an active empty row carries the EmptySlot
 			// label, and an EmptySlot registration does not move the index. A
 			// pending ingest publishes after it reads the new series instead.
@@ -915,6 +925,33 @@ class ChartEngine {
 	}
 
 	/**
+	 * Move the x tween to a new `XAxis` domain: a chase, or a jump under
+	 * reduced motion. Another part's registration aims nothing.
+	 */
+	#aimXDomain(): void {
+		const key = String(this.#store.getSnapshot().xAxis?.domain ?? "");
+		if (key === this.#xFixedKey) {
+			return;
+		}
+		this.#xFixedKey = key;
+		// Why jump with no data: the axis and reference lines still paint at a fixed domain.
+		if (!this.#hasIngested || this.#tweenDuration() === 0) {
+			this.#xTween.jump(this.#targetXDomain());
+		} else {
+			this.#xTween.aim(this.#targetXDomain(), performance.now());
+			this.#xReleasing = key === "";
+		}
+		// Why: a new domain moves every mark, as a resize does, and it can clip the active row.
+		this.#activeScreen = null;
+		// Why: a row that a later zoom shows again is no keyboard step, so it must not announce.
+		if (this.#effectiveIndex() == null) {
+			this.#viaKeyboard = false;
+		}
+		this.#publishSnapshot();
+		this.#scheduleOverlay();
+	}
+
+	/**
 	 * Move each value tween to its target: a chase from `now`, or a jump when
 	 * `now` is `null`. The right target follows the left one.
 	 */
@@ -1150,33 +1187,36 @@ class ChartEngine {
 	 * ```
 	 */
 	handleKeyDown(key: string, { repeat = false }: { repeat?: boolean } = {}): boolean {
-		if (this.#rowCount === 0) {
+		// Why the window: a fixed x domain clips the rows past its ends, so the keys step only the rows inside it.
+		const [first, last] = this.#xWindow() ?? [0, this.#rowCount - 1];
+		const count = last - first + 1;
+		if (count <= 0) {
 			return false;
 		}
-		const last = this.#rowCount - 1;
 		const current = this.#effectiveIndex();
 		const stride = this.#decimated
-			? Math.max(1, Math.floor(this.#rowCount / Math.max(1, this.#plot.width * this.#dpr)))
+			? Math.max(1, Math.floor(count / Math.max(1, this.#plot.width * this.#dpr)))
 			: 1;
-		const pageStride = Math.max(1, Math.floor(this.#rowCount / 10));
+		const pageStride = Math.max(1, Math.floor(count / 10));
 		const stepKey = this.#horizontalBars() ? (HORIZONTAL_BAR_KEYS.get(key) ?? key) : key;
+		const within = (index: number): number => Math.min(last, Math.max(first, index));
 
 		const target = (() => {
 			switch (stepKey) {
 				case "ArrowLeft": {
-					return Math.max(0, (current ?? this.#rowCount) - stride);
+					return within((current ?? last + 1) - stride);
 				}
 				case "ArrowRight": {
-					return Math.min(last, (current ?? -1) + stride);
+					return within((current ?? first - 1) + stride);
 				}
 				case "PageUp": {
-					return Math.min(last, (current ?? 0) + pageStride);
+					return within((current ?? first) + pageStride);
 				}
 				case "PageDown": {
-					return Math.max(0, (current ?? last) - pageStride);
+					return within((current ?? last) - pageStride);
 				}
 				case "Home": {
-					return 0;
+					return first;
 				}
 				case "End": {
 					return last;
@@ -1286,6 +1326,8 @@ class ChartEngine {
 			tween.snap();
 		}
 		this.#edgeFade.alpha = this.#edgeFade.target;
+		// Why: a snapped zoom can show the active row again, and no frame of the chase follows.
+		this.#publishSnapshot();
 	}
 
 	// ---- data ingest ----------------------------------------------------------
@@ -1340,6 +1382,8 @@ class ChartEngine {
 		if (
 			this.#hasCartesianFrame() &&
 			(xScale === "linear" || xScale === "time") &&
+			// Why: under a fixed XAxis domain the view stays still while rows roll past it.
+			this.#store.getSnapshot().xAxis?.domain == null &&
 			first != null &&
 			last != null &&
 			previousFirst != null &&
@@ -1395,12 +1439,13 @@ class ChartEngine {
 		this.#columnIndex = new Map(specs.map((spec, index) => [spec.dataKey, index]));
 		this.#extents = ingested.extents;
 		this.#plotScales(specs);
-		this.#store.assertYAxes({
+		this.#store.assertAxes({
 			root: this.#names.root,
 			kind: this.#kind,
 			stacked: this.#options.stacked,
 			threeD: this.#is3d(),
 			horizontal: this.#horizontalBars(),
+			xScale: this.#knownXScale(),
 		});
 		this.#zs = ingested.zs;
 		this.#zDomain = ingested.zExtent == null ? [0, 1] : niceDomain(ingested.zExtent, Y_TICK_COUNT);
@@ -1424,7 +1469,8 @@ class ChartEngine {
 		this.#decimated =
 			this.#kind !== "scatter" &&
 			shouldDecimate({
-				pointCount: count,
+				// Why the window: layout counts only these rows, and the two must agree on the mode.
+				pointCount: this.#visibleRowCount(),
 				columnCount: Math.max(1, Math.round(this.#plot.width * this.#dpr)),
 				wasDecimated: this.#decimated,
 			});
@@ -1490,6 +1536,8 @@ class ChartEngine {
 		const duration = this.#tweenDuration();
 		const firstIngest = !this.#hasIngested;
 		this.#hasIngested = this.#hasIngested || this.#rowCount > 0;
+		// Why: this retarget reads the XAxis domain, so a later change of it must not read as no change.
+		this.#xFixedKey = String(this.#store.getSnapshot().xAxis?.domain ?? "");
 
 		// Domains: snap on first data (and under reduced motion); otherwise glide.
 		if (firstIngest || duration === 0) {
@@ -1698,13 +1746,26 @@ class ChartEngine {
 		if (this.#scatter?.kind === "geo") {
 			return [-180, 180];
 		}
-		if (this.#rowCount === 0) {
-			return [0, 1];
+		const [minOverride, maxOverride] = this.#store.getSnapshot().xAxis?.domain ?? AUTO_DOMAIN;
+		const minFixed = typeof minOverride === "number";
+		const maxFixed = typeof maxOverride === "number";
+		if (minFixed && maxFixed && minOverride < maxOverride) {
+			return [minOverride, maxOverride];
 		}
-		const first = this.#xs[0] ?? 0;
-		const last = this.#xs[this.#rowCount - 1] ?? 0;
-		if (first === last) {
-			return [first - 0.5, last + 0.5];
+		if (this.#rowCount === 0) {
+			if (minFixed) {
+				return [minOverride, minOverride + 1];
+			}
+			return maxFixed ? [maxOverride - 1, maxOverride] : [0, 1];
+		}
+		const first = minFixed ? minOverride : (this.#xs[0] ?? 0);
+		const last = maxFixed ? maxOverride : (this.#xs[this.#rowCount - 1] ?? 0);
+		if (first >= last) {
+			// Why the free end moves: a fixed end is the consumer's, and the data can sit past it.
+			if (minFixed !== maxFixed) {
+				return minFixed ? [first, first + 1] : [last - 1, last];
+			}
+			return [first - 0.5, first + 0.5];
 		}
 		if (this.#kind === "scatter") {
 			// Points on the exact plot edge get half-clipped; give scatter niced
@@ -1712,6 +1773,54 @@ class ChartEngine {
 			return niceDomain([first, last], Y_TICK_COUNT);
 		}
 		return [first, last];
+	}
+
+	/**
+	 * The first and last rows inside the x domain while an `XAxis` domain clips
+	 * rows; `null` when every row is inside. The window is empty when
+	 * `first > last`. A paint reads the painted domain. Hover, the arrow keys,
+	 * and the active row also leave out the rows the target domain clips, so
+	 * none of them lands on a mark that a glide is about to clip.
+	 */
+	#xWindow(paint = false): [number, number] | null {
+		if (this.#store.getSnapshot().xAxis?.domain == null) {
+			// Why the glide: a domain that goes back to the data still clips rows until it lands.
+			if (!this.#xTween.active) {
+				this.#xReleasing = false;
+			}
+			if (!this.#xReleasing) {
+				return null;
+			}
+		}
+		const [paintedMin = 0, paintedMax = 1] = this.#xTween.values();
+		const [targetMin, targetMax] = this.#targetXDomain();
+		const min = paint ? paintedMin : Math.max(paintedMin, targetMin);
+		const max = paint ? paintedMax : Math.min(paintedMax, targetMax);
+		const xs = this.#xs;
+		return [
+			lowerBound(this.#rowCount, (index) => (xs[index] ?? 0) < min),
+			lowerBound(this.#rowCount, (index) => (xs[index] ?? 0) <= max) - 1,
+		];
+	}
+
+	/**
+	 * The x scale, or `null` while no row has an x value, as the Root infers
+	 * no scale from such data. Why the scan on a point scale only: it keeps a
+	 * row with no x value, and the other scales drop it.
+	 */
+	#knownXScale(): XScaleKind | null {
+		const { xScale, xKey } = this.#options;
+		const known =
+			xScale === "point"
+				? this.#rows.some((row) => datumValue(row, xKey) != null)
+				: this.#rowCount > 0;
+		return known ? xScale : null;
+	}
+
+	/** How many rows the painted x domain shows. */
+	#visibleRowCount(): number {
+		const window = this.#xWindow(true);
+		return window == null ? this.#rowCount : Math.max(0, window[1] - window[0] + 1);
 	}
 
 	/**
@@ -1981,12 +2090,13 @@ class ChartEngine {
 			// Why here too: a part deep in consumer state can drop the right YAxis
 			// without a Root commit.
 			this.#pendingAxisCheck = false;
-			this.#store.assertYAxes({
+			this.#store.assertAxes({
 				root: this.#names.root,
 				kind: this.#kind,
 				stacked: this.#options.stacked,
 				threeD: this.#is3d(),
 				horizontal: this.#horizontalBars(),
+				xScale: this.#knownXScale(),
 			});
 		}
 		if (this.#needsPaint && !this.#inView && !this.#printing) {
@@ -2012,8 +2122,12 @@ class ChartEngine {
 					this.#yTweens.right.tick(now, this.#settleDistance(this.#yTweens.right, valueExtent)) ||
 					animating;
 			}
-			animating =
-				this.#xTween.tick(now, this.#settleDistance(this.#xTween, this.#plot.width)) || animating;
+			if (this.#xTween.active) {
+				animating =
+					this.#xTween.tick(now, this.#settleDistance(this.#xTween, this.#plot.width)) || animating;
+				// Why: a zoom that glides back over the active row shows it again.
+				this.#publishSnapshot();
+			}
 			for (const tween of this.#valueTweens.values()) {
 				animating = tween.tick(now) || animating;
 			}
@@ -2179,7 +2293,8 @@ class ChartEngine {
 		this.#decimated =
 			this.#kind !== "scatter" &&
 			shouldDecimate({
-				pointCount: this.#rowCount,
+				// Why the window: the rows past a fixed x domain take no column.
+				pointCount: this.#visibleRowCount(),
 				columnCount: Math.max(1, Math.round(this.#plot.width * this.#dpr)),
 				wasDecimated: this.#decimated,
 			});
@@ -2639,25 +2754,33 @@ class ChartEngine {
 		}
 
 		// reference lines mark a value, so they run across the value axis: a
-		// vertical line when horizontal, horizontal otherwise. Skipped when off the
-		// value axis (an unclipped line would strike the label strip) and in 3D.
+		// vertical line when horizontal, horizontal otherwise. An `x` line marks
+		// a place on the x axis, so it runs down the plot. Skipped when off its
+		// axis (an unclipped line would strike the label strip) and in 3D.
+		const [xMin = 0, xMax = 1] = this.#xTween.values();
 		for (const reference of frameless ? [] : snapshot.referenceLines) {
-			const y = this.#plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
-			const position =
-				reference.yAxis === "right" ? y * yCos.right.k + yCos.right.b : valuePosition(y);
-			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
-			// Why the tolerance: a log projection of a fixed end lands a hair outside the plot.
-			const outOfRange =
-				Number.isNaN(position) ||
-				(horizontal
+			const vertical = horizontal || reference.x != null;
+			let position: number;
+			let outside: boolean;
+			if (reference.x != null) {
+				position = reference.x * xCo.k + xCo.b;
+				// Why the domain: an epoch projection of the domain end can round past a pixel tolerance.
+				outside = reference.x < xMin || reference.x > xMax;
+			} else {
+				const y = this.#plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
+				position = reference.yAxis === "right" ? y * yCos.right.k + yCos.right.b : valuePosition(y);
+				// Why the tolerance: a log projection of a fixed end lands a hair outside the plot.
+				outside = vertical
 					? position < plot.left - 1e-6 || position > plot.left + plot.width + 1e-6
-					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6);
-			if (outOfRange) {
+					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6;
+			}
+			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
+			if (Number.isNaN(position) || outside) {
 				continue;
 			}
 			const color =
 				reference.color == null ? colors.chrome.reference : colors.resolve(reference.color);
-			if (horizontal) {
+			if (vertical) {
 				drawVerticalReferenceLine(ctx, {
 					plot,
 					color,
@@ -2684,14 +2807,16 @@ class ChartEngine {
 		// category set fills the left gutter (right-aligned, `yLabels`) when
 		// horizontal and the bottom strip (`xLabels`) when vertical; value swaps
 		// the other way.
-		const categoryLabels =
-			snapshot.xAxis == null || frameless
-				? []
-				: [...this.#xLabelFade.entries()].map(([key, entry]) => ({
+		let categoryLabels: Array<{ position: number; text: string; alpha: number }> = [];
+		if (snapshot.xAxis != null && !frameless) {
+			categoryLabels = horizontal
+				? [...this.#xLabelFade.entries()].map(([key, entry]) => ({
 						position: categoryPosition(key),
 						text: entry.text,
 						alpha: entry.alpha,
-					}));
+					}))
+				: this.#xLabelsToDraw(ctx, categoryPosition, colors.fontFamily());
+		}
 		const valueLabels =
 			snapshot.yAxes.left == null || frameless
 				? []
@@ -2718,6 +2843,38 @@ class ChartEngine {
 			});
 		}
 		return labelsAnimating;
+	}
+
+	/**
+	 * The x labels to draw this frame: each held or entering label, and each
+	 * exiting label that overlaps no label placed before it. Why: a zoom
+	 * slides the exiting labels together faster than they fade, so they would
+	 * pile up as one smear of text.
+	 */
+	#xLabelsToDraw(
+		ctx: PaintContext,
+		position: (key: number) => number,
+		fontFamily: string,
+	): Array<{ position: number; text: string; alpha: number }> {
+		ctx.font = `${AXIS_FONT_SIZE}px ${fontFamily}`;
+		const placed: Array<{ position: number; text: string; alpha: number; half: number }> = [];
+		for (const exiting of [false, true]) {
+			for (const [key, entry] of this.#xLabelFade) {
+				if ((entry.target === 0) !== exiting) {
+					continue;
+				}
+				const at = position(key);
+				const half = this.#textWidth(ctx, entry.text) / 2;
+				if (
+					exiting &&
+					placed.some((label) => Math.abs(label.position - at) < label.half + half + 8)
+				) {
+					continue;
+				}
+				placed.push({ position: at, text: entry.text, alpha: entry.alpha, half });
+			}
+		}
+		return placed;
 	}
 
 	/**
@@ -2844,6 +3001,44 @@ class ChartEngine {
 			}
 		}
 		return indexes;
+	}
+
+	/**
+	 * The rows from `first` to `last` that `keep` keeps (all rows when `keep` is
+	 * `null`), and two kept rows past each end that are not duplicates, at the
+	 * same x and value as the row before. Why the neighbors: a curve reads them
+	 * for its slope at the window edge. Why no duplicates: a curve skips a
+	 * duplicate point, and a duplicate would take the place of a neighbor.
+	 */
+	#windowIndexes(
+		[first, last]: readonly [number, number],
+		values: Float64Array,
+		keep: ((index: number) => boolean) | null,
+	): number[] {
+		const xs = this.#xs;
+		const neighbors = (from: number, step: -1 | 1): number[] => {
+			const found: number[] = [];
+			for (
+				let index = from;
+				index >= 0 && index < this.#rowCount && found.length < 2;
+				index += step
+			) {
+				const previous = found.at(-1);
+				const duplicate =
+					previous != null && xs[index] === xs[previous] && values[index] === values[previous];
+				if ((keep == null || keep(index)) && !duplicate) {
+					found.push(index);
+				}
+			}
+			return found;
+		};
+		const indexes = neighbors(first - 1, -1).toReversed();
+		for (let index = first; index <= last; index++) {
+			if (keep == null || keep(index)) {
+				indexes.push(index);
+			}
+		}
+		return [...indexes, ...neighbors(last + 1, 1)];
 	}
 
 	/** `0..count-1`, built once per row count and shared by every series and frame. */
@@ -3179,9 +3374,15 @@ class ChartEngine {
 			const definedAt = (index: number): boolean => !Number.isNaN(upper[index] ?? Number.NaN);
 			// connectNulls joins across gaps by drawing only the finite indexes;
 			// without it, NaN indexes stay in the list and defined() breaks the path.
-			const indexes = spec.connectNulls
-				? this.#definedIndexes(upper)
-				: this.#allIndexesUpTo(this.#rowCount);
+			const window = this.#xWindow(true);
+			let indexes: readonly number[];
+			if (window != null) {
+				indexes = this.#windowIndexes(window, upper, spec.connectNulls ? definedAt : null);
+			} else {
+				indexes = spec.connectNulls
+					? this.#definedIndexes(upper)
+					: this.#allIndexesUpTo(this.#rowCount);
+			}
 			const yAt = (index: number): number => (upper[index] ?? 0) * yCo.k + yCo.b;
 			if (mark === "area") {
 				const y0At =
@@ -3199,7 +3400,7 @@ class ChartEngine {
 				});
 			} else {
 				drawLinePath(ctx, { color, curve: spec.curve, indexes, xAt, yAt, definedAt });
-				if (spec.markers && this.#plot.width / this.#rowCount >= 12) {
+				if (spec.markers && this.#plot.width / this.#visibleRowCount() >= 12) {
 					drawMarkers(ctx, {
 						color,
 						surface: colors.chrome.surface,
@@ -3237,6 +3438,8 @@ class ChartEngine {
 			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
 		// Why the axes: a label kept off a gutter's tick labels, and free to use the padding of a side without them.
 		const { yAxes } = this.#store.getSnapshot();
+		// Why the window: a row just past a fixed end projects inside the half-pixel tolerance of the label painter.
+		const [first, last] = this.#xWindow(true) ?? [0, this.#rowCount - 1];
 		const span = {
 			left: yAxes.left == null ? 0 : this.#plot.left,
 			right: yAxes.right == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
@@ -3256,7 +3459,8 @@ class ChartEngine {
 				rowCount: this.#rowCount,
 				xAt,
 				yAt: (index) => (painted[index] ?? 0) * yCo.k + yCo.b,
-				definedAt: (index) => !Number.isNaN(painted[index] ?? Number.NaN),
+				definedAt: (index) =>
+					index >= first && index <= last && !Number.isNaN(painted[index] ?? Number.NaN),
 				connectNulls: spec.connectNulls,
 				plot: this.#plot,
 				span,
@@ -3337,11 +3541,13 @@ class ChartEngine {
 		}
 		const range: [number, number] = [domain[0] ?? 0, domain[1] ?? 1];
 		const co = linearCoefficients(range, [0, columnCount]);
+		// Why the window: a row just past a fixed end floors into the last column and paints a spike there.
+		const [startIndex, endIndex] = this.#xWindow(true) ?? [0, this.#rowCount - 1];
 		const columns = decimateColumns({
 			xs: this.#xs,
 			values,
-			startIndex: 0,
-			endIndex: this.#rowCount - 1,
+			startIndex,
+			endIndex,
 			positionK: co.k,
 			positionB: co.b,
 			columnCount,
@@ -3352,7 +3558,8 @@ class ChartEngine {
 
 	// ---- hover / keyboard / overlay -------------------------------------------
 
-	#effectiveIndex(): number | null {
+	/** The active row, shown or not: an `XAxis` domain can clip it. */
+	#activeRow(): number | null {
 		if (this.#rowCount === 0) {
 			return null;
 		}
@@ -3370,6 +3577,15 @@ class ChartEngine {
 		// Clamp at the read so an out-of-range controlled index (or one stranded
 		// by a data shrink) never positions the overlay off-plot.
 		return Math.min(Math.max(0, raw), this.#rowCount - 1);
+	}
+
+	#effectiveIndex(): number | null {
+		const index = this.#activeRow();
+		// Why hide and keep: a zoom can clip the row, and a controlled index is the consumer's state.
+		const window = this.#xWindow();
+		return index == null || window == null || (index >= window[0] && index <= window[1])
+			? index
+			: null;
 	}
 
 	/** Map a view-space (sorted/filtered) index back to the consumer's `data` array. */
@@ -3428,7 +3644,11 @@ class ChartEngine {
 		}
 		const { k, b } = this.#xCoefficients();
 		if (k === 0) {
-			return 0;
+			const window = this.#xWindow();
+			if (window == null) {
+				return 0;
+			}
+			return window[0] > window[1] ? null : window[0];
 		}
 		let x = cssX;
 		if (this.#decimated) {
@@ -3437,7 +3657,13 @@ class ChartEngine {
 			const column = Math.floor((cssX - this.#plot.left) * this.#dpr);
 			x = this.#plot.left + (column + 0.5) / this.#dpr;
 		}
-		return nearestIndex(this.#xs, this.#rowCount, (x - b) / k);
+		const index = nearestIndex(this.#xs, this.#rowCount, (x - b) / k);
+		const window = this.#xWindow();
+		if (window == null || index == null) {
+			return index;
+		}
+		// Why clamp: the nearest row can sit just past a fixed end, where the plot clips it.
+		return window[0] > window[1] ? null : Math.min(window[1], Math.max(window[0], index));
 	}
 
 	#nearestSeries(index: number, cssX: number, cssY: number): string | null {
@@ -3535,7 +3761,8 @@ class ChartEngine {
 				? null
 				: Math.min(Math.max(0, index), this.#rowCount - 1);
 		const controlled = this.#controlledIndex !== undefined;
-		if (options.notify && clamped !== this.#effectiveIndex()) {
+		// Why the active row, shown or not: a consumer that holds a clipped row must hear it clear.
+		if (options.notify && clamped !== this.#activeRow()) {
 			const sourceIndex = clamped == null ? null : this.#toSourceIndex(clamped);
 			this.#callbacks.onActiveIndexChange?.(sourceIndex);
 			if (controlled) {

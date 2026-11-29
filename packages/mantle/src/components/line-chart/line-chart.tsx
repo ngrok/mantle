@@ -19,9 +19,9 @@ import {
 } from "../chart/registration.js";
 import type {
 	GridPrimitiveProps,
-	ReferenceLinePrimitiveProps,
+	ContinuousReferenceLinePrimitiveProps,
+	ContinuousXAxisPrimitiveProps,
 	ValueLabelsPrimitiveProps,
-	XAxisPrimitiveProps,
 	YAxisPrimitiveProps,
 } from "../chart/registration.js";
 import { ChartRootPrimitive } from "../chart/root.js";
@@ -132,9 +132,10 @@ type LineChartGridProps = GridPrimitiveProps;
 /**
  * Props for {@link LineChart.XAxis}. The tick formatter receives the row's x
  * value: a `Date` on time scales, a number on linear scales, and the
- * category value on point scales.
+ * category value on point scales. On a linear or time scale, `domain` fixes
+ * either end of the axis.
  */
-type LineChartXAxisProps = XAxisPrimitiveProps;
+type LineChartXAxisProps = ContinuousXAxisPrimitiveProps;
 
 /**
  * Props for {@link LineChart.YAxis}. Lines encode value by vertical position,
@@ -143,9 +144,10 @@ type LineChartXAxisProps = XAxisPrimitiveProps;
 type LineChartYAxisProps = YAxisPrimitiveProps;
 
 /**
- * Props for {@link LineChart.ReferenceLine}.
+ * Props for {@link LineChart.ReferenceLine}: `y` for a horizontal line, or `x`
+ * for a vertical one on a linear or time scale.
  */
-type LineChartReferenceLineProps = ReferenceLinePrimitiveProps;
+type LineChartReferenceLineProps = ContinuousReferenceLinePrimitiveProps;
 
 /**
  * Props for {@link LineChart.ValueLabels}.
@@ -361,7 +363,8 @@ const AxisTitle = (props: LineChartAxisTitleProps) => (
 
 /**
  * A dashed horizontal marker at a y value, such as an SLO threshold, a budget,
- * or a limit (renderless; the chart paints it).
+ * or a limit, or a vertical marker at an x value, such as zero or a deploy
+ * (renderless; the chart paints it).
  *
  * @see https://mantle.ngrok.com/components/charts/line-chart#linechartreferenceline
  *

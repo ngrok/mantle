@@ -10,6 +10,7 @@ import type {
 	PointShape,
 	SeriesColor,
 	SeriesMark,
+	XDomain,
 	XTickContext,
 	XValue,
 	YAxisSide,
@@ -150,12 +151,48 @@ type XAxisPrimitiveProps = {
 	children?: ReactElement | false | null;
 };
 
-const useXAxisPrimitive = (partName: string, props: XAxisPrimitiveProps): ReactElement => {
+/** The props of the `XAxis` of a family whose x axis can be continuous (line, area). */
+type ContinuousXAxisPrimitiveProps = XAxisPrimitiveProps & {
+	/**
+	 * Fix either end of the x domain on a linear or time scale: a number, or a
+	 * `Date` on a time scale. An `"auto"` end follows the data. The plot clips
+	 * the marks past a fixed end, and hover and the arrow keys stop at the last
+	 * row inside it. The data table ignores the domain, and holds the same rows
+	 * as without one.
+	 *
+	 * @example
+	 * ```tsx
+	 * <LineChart.XAxis domain={[-0.1, 0.1]} />
+	 * ```
+	 */
+	domain?: XDomain;
+};
+
+/** A domain end in the units the engine reads: a `Date` as its epoch milliseconds. */
+const toXUnits = <T>(value: T | Date): T | number =>
+	value instanceof Date ? value.getTime() : value;
+
+const useXAxisPrimitive = (
+	partName: string,
+	props: ContinuousXAxisPrimitiveProps,
+): ReactElement => {
 	const context = useChartContext(partName);
-	const { tickFormat, tickCount, children } = props;
+	const { tickFormat, tickCount, domain, children } = props;
+	// Why the ends and not the tuple: an inline `domain` is a new array on each
+	// render, and a new spec re-aims the domain. Why milliseconds: an inline
+	// `Date` is a new object on each render too.
+	const min = toXUnits(domain?.[0]);
+	const max = toXUnits(domain?.[1]);
 	useLayoutEffect(
-		() => context.store.registerXAxis({ tickFormat, tickCount }),
-		[context.store, tickFormat, tickCount],
+		() =>
+			context.store.registerXAxis({
+				tickFormat,
+				tickCount,
+				// Why no domain for two "auto" ends: it fixes nothing, so it must not window the rows.
+				domain:
+					min == null || max == null || (min === "auto" && max === "auto") ? undefined : [min, max],
+			}),
+		[context.store, tickFormat, tickCount, min, max],
 	);
 	return createElement(ChartAxisContext.Provider, { value: "x" }, children);
 };
@@ -277,21 +314,49 @@ const useYAxisPrimitive = (partName: string, props: YAxisPrimitiveProps): ReactE
 type ReferenceLinePrimitiveProps = {
 	/** The y value the line marks (an SLO threshold, a budget, a limit). */
 	y: number;
-	/** A short label painted above the line's right end. */
+	/** A short label painted above the line's right end, or beside the top end of an `x` line. */
 	label?: string;
 	/** Line color; defaults to the neutral reference color. */
 	color?: SeriesColor;
 	/** The y axis whose scale places `y`: `"left"` (the default) or `"right"`. */
 	yAxis?: YAxisSide;
+	x?: never;
 };
 
-const useReferenceLinePrimitive = (partName: string, props: ReferenceLinePrimitiveProps): null => {
+/**
+ * The props of the `ReferenceLine` of a family whose x axis can be continuous
+ * (line, area): a horizontal line at `y`, or a vertical line at `x`.
+ */
+type ContinuousReferenceLinePrimitiveProps =
+	| ReferenceLinePrimitiveProps
+	| (Omit<ReferenceLinePrimitiveProps, "x" | "y" | "yAxis"> & {
+			/**
+			 * The x value a vertical line marks (zero, a deploy, an incident), on a
+			 * linear or time scale: a number, or a `Date` on a time scale.
+			 */
+			x: number | Date;
+			y?: never;
+			yAxis?: never;
+	  });
+
+const useReferenceLinePrimitive = (
+	partName: string,
+	props: ContinuousReferenceLinePrimitiveProps,
+): null => {
 	const context = useChartContext(partName);
 	const id = useId();
-	const { y, label, color, yAxis = "left" } = props;
+	const { label, color } = props;
+	// Why milliseconds: an inline `Date` is a new object on each render.
+	const x = props.x == null ? null : toXUnits(props.x);
+	const y = props.x == null ? props.y : null;
+	const yAxis = props.yAxis ?? "left";
 	useLayoutEffect(
-		() => context.store.registerReferenceLine(id, { y, yAxis, label, color }),
-		[context.store, id, y, yAxis, label, color],
+		() =>
+			context.store.registerReferenceLine(
+				id,
+				y == null ? { x: x ?? 0, label, color } : { y, yAxis, label, color },
+			),
+		[context.store, id, x, y, yAxis, label, color],
 	);
 	return null;
 };
@@ -359,6 +424,8 @@ const useValueLabelsPrimitive = (partName: string, props: ValueLabelsPrimitivePr
 
 export type {
 	//,
+	ContinuousReferenceLinePrimitiveProps,
+	ContinuousXAxisPrimitiveProps,
 	EmptySlotPrimitiveProps,
 	GridPrimitiveProps,
 	ReferenceLinePrimitiveProps,

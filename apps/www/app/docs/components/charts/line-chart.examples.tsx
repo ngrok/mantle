@@ -1,5 +1,6 @@
 import { Empty } from "@ngrok/mantle/empty";
 import { LineChart, logScale } from "@ngrok/mantle/line-chart";
+import { SegmentedControl } from "@ngrok/mantle/segmented-control";
 import { useEffect, useState } from "react";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -169,6 +170,48 @@ export function ReferenceLineExample() {
 			<LineChart.ReferenceLine y={1} label="SLO" />
 			<LineChart.Tooltip valueFormat={(value) => `${value}%`} />
 		</LineChart.Root>
+	);
+}
+
+export const weightDistribution = Array.from({ length: 401 }, (_, index) => {
+	const weight = Number(((index - 200) / 100).toFixed(2));
+	return {
+		weight,
+		fp16: Math.round(1200 * Math.exp(-(weight ** 2) / 0.02)),
+		int4: Math.round(960 * Math.exp(-(weight ** 2) / 0.05)),
+	};
+});
+
+const weightRanges = { "2": [-2, 2], "0.5": [-0.5, 0.5], "0.1": [-0.1, 0.1] } as const;
+
+export function XDomainLineChartExample() {
+	const [range, setRange] = useState<keyof typeof weightRanges>("0.5");
+	return (
+		<div className="w-full space-y-3">
+			<SegmentedControl.Root
+				aria-label="Weight range"
+				value={range}
+				onValueChange={(value) => {
+					if (value === "2" || value === "0.5" || value === "0.1") {
+						setRange(value);
+					}
+				}}
+			>
+				<SegmentedControl.Item value="2">±2</SegmentedControl.Item>
+				<SegmentedControl.Item value="0.5">±0.5</SegmentedControl.Item>
+				<SegmentedControl.Item value="0.1">±0.1</SegmentedControl.Item>
+			</SegmentedControl.Root>
+			<LineChart.Root data={weightDistribution} xKey="weight" aria-label="Weights by value">
+				<LineChart.Grid />
+				<LineChart.XAxis domain={weightRanges[range]} />
+				<LineChart.YAxis domain={[0, "auto"]} />
+				<LineChart.Line dataKey="fp16" label="FP16" color="blue" />
+				<LineChart.Line dataKey="int4" label="INT4" color="emerald" />
+				<LineChart.ReferenceLine x={0} />
+				<LineChart.Tooltip />
+				<LineChart.Legend />
+			</LineChart.Root>
+		</div>
 	);
 }
 
@@ -456,6 +499,15 @@ export function ReferenceLinesExample() {
 	return (
 		<PreviewCanvas>
 			<ReferenceLineExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "X domain" example on the Line Chart docs page. */
+export function XDomainExample() {
+	return (
+		<PreviewCanvas>
+			<XDomainLineChartExample />
 		</PreviewCanvas>
 	);
 }

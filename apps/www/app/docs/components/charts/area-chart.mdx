@@ -344,7 +344,7 @@ function NoTrafficYetAreaChartExample() {
 
 ## Reference lines
 
-`AreaChart.ReferenceLine` paints a dashed horizontal marker at a y value (an SLO threshold, a budget, a capacity limit) with an optional label above its right end. Here the stacked total crosses provisioned capacity twice:
+`AreaChart.ReferenceLine` paints a dashed horizontal marker at a y value (an SLO threshold, a budget, a capacity limit) with an optional label above its right end. Pass `x` instead of `y` for a vertical marker on a linear or time x axis, such as a deploy. Here the stacked total crosses provisioned capacity twice:
 
 <Example name="components/charts/area-chart/reference-lines" title="Area Chart reference lines example">
 
@@ -725,11 +725,12 @@ Horizontal hairline gridlines behind the areas (renderless; the chart paints it)
 
 Tick labels along the bottom of the plot (renderless; the chart paints it). Labels that would collide are skipped, never rotated.
 
-| Prop         | Type                                                                             | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tickFormat` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` |                 | Format a tick label. Receives the row's x value: the category value on point scales, a `Date` on time scales, and a number on linear scales. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount`  | `number`                                                                         | density-derived | Target tick count (continuous scales only). Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                            |
-| `children?`  | `ReactElement`                                                                   |                 | The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Prop         | Type                                                                             | Default            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tickFormat` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` |                    | Format a tick label. Receives the row's x value: the category value on point scales, a `Date` on time scales, and a number on linear scales. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
+| `domain?`    | `[number \| Date \| "auto", number \| Date \| "auto"]`                           | `["auto", "auto"]` | Fix either end of a linear or time x axis: a number, or a `Date` on a time scale. An `"auto"` end follows the data. Marks past a fixed end clip at the plot edge, and hover and the arrow keys stop at the last row inside it. See [X domain](/components/charts/line-chart#x-domain).                                                                                                                                                                       |
+| `tickCount`  | `number`                                                                         | density-derived    | Target tick count (continuous scales only). Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                            |
+| `children?`  | `ReactElement`                                                                   |                    | The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### AreaChart.YAxis
 
@@ -766,14 +767,15 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### AreaChart.ReferenceLine
 
-A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit (renderless; the chart paints it).
+A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit, or a vertical marker at an x value, such as a deploy (renderless; the chart paints it). Pass `y` or `x`, not both.
 
-| Prop    | Type                | Default                     | Description                                       |
-| ------- | ------------------- | --------------------------- | ------------------------------------------------- |
-| `y`     | `number`            |                             | The y value the line marks.                       |
-| `label` | `string`            |                             | A short label painted above the line's right end. |
-| `color` | `Color` \| `string` | the neutral reference color | Line color: a mantle color name or any CSS color. |
-| `yAxis` | `"left" \| "right"` | `"left"`                    | The y axis whose scale places `y`.                |
+| Prop    | Type                | Default                     | Description                                                                             |
+| ------- | ------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
+| `y`     | `number`            |                             | The y value a horizontal line marks.                                                    |
+| `x`     | `number \| Date`    |                             | The x value a vertical line marks, on a linear or time scale.                           |
+| `label` | `string`            |                             | A short label painted above the line's right end, or beside the top end of an `x` line. |
+| `color` | `Color` \| `string` | the neutral reference color | Line color: a mantle color name or any CSS color.                                       |
+| `yAxis` | `"left" \| "right"` | `"left"`                    | The y axis whose scale places `y`. A `y` line only.                                     |
 
 ### AreaChart.Tooltip
 
