@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import * as Dialog from "../dialog/dialog-parts.js";
 import * as Command from "./command-parts.js";
 
 const edges = (list: Element) =>
@@ -85,5 +86,79 @@ describe("Command.List edge cue (browser)", () => {
 		render(<Panel />);
 		await userEvent.click(screen.getByRole("button", { name: "Show" }));
 		await expect.poll(() => edges(screen.getByRole("listbox"))).toBe("false,true");
+	});
+});
+
+describe("Command.DialogContent motion (browser)", () => {
+	let style: HTMLStyleElement;
+
+	beforeAll(async () => {
+		style = document.createElement("style");
+		style.textContent = await commands.tailwindCss(
+			["./command.tsx", "../dialog/dialog.tsx", "../dialog/native-primitive.tsx"],
+			{ mantleCss: true },
+		);
+		document.head.append(style);
+	});
+
+	afterAll(() => {
+		style.remove();
+	});
+
+	test("the palette opens and closes with no panel or backdrop animation", async () => {
+		const Subject = () => {
+			const [open, setOpen] = useState(false);
+			return (
+				<Command.DialogRoot open={open} onOpenChange={setOpen}>
+					<button type="button" onClick={() => setOpen(true)}>
+						Open
+					</button>
+					<Command.DialogContent>
+						<Command.Input placeholder="Search" />
+					</Command.DialogContent>
+				</Command.DialogRoot>
+			);
+		};
+		render(<Subject />);
+
+		await userEvent.click(screen.getByRole("button", { name: "Open" }));
+		const dialog = await vi.waitFor(() => {
+			const element = document.querySelector("dialog[open]");
+			expect(element).not.toBeNull();
+			return element as HTMLDialogElement;
+		});
+		// The subtree includes `::backdrop`.
+		expect(dialog.getAnimations({ subtree: true })).toHaveLength(0);
+
+		await userEvent.keyboard("{Escape}");
+		// No exit holds the close, so the `<dialog>` closes in the next frame.
+		await new Promise((resolve) => {
+			requestAnimationFrame(resolve);
+		});
+		expect(dialog.open).toBe(false);
+	});
+
+	test("a palette inside a Dialog leaves the outer backdrop's motion alone", async () => {
+		render(
+			<Dialog.Root defaultOpen>
+				<Dialog.Content>
+					<Dialog.Title>Outer</Dialog.Title>
+					<Command.DialogRoot defaultOpen>
+						<Command.DialogContent>
+							<Command.Input placeholder="Search" />
+						</Command.DialogContent>
+					</Command.DialogRoot>
+				</Dialog.Content>
+			</Dialog.Root>,
+		);
+
+		const backdrops = await vi.waitFor(() => {
+			const open = document.querySelectorAll("dialog[open]");
+			expect(open).toHaveLength(2);
+			return [...open].map((dialog) => getComputedStyle(dialog, "::backdrop").animationName);
+		});
+		// The outer Dialog renders first, and the palette portals into it.
+		expect(backdrops[0]).not.toBe("none");
+		expect(backdrops[1]).toBe("none");
 	});
 });

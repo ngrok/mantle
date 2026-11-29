@@ -368,9 +368,8 @@ type CommandDialogRootProps = Omit<
  * with the character already in it and no keystroke races the dialog's mount.
  *
  * **Opening always starts from a known query**: the seed, or empty. That
- * happens at open time rather than by clearing on close, because
- * `Dialog.Content` animates out and clearing on close would swap the visible
- * list mid-animation. So dismissing and reopening never resurrects the previous
+ * happens at open time rather than by clearing on close, so a close never
+ * repaints the list before the dialog hides it. So dismissing and reopening never resurrects the previous
  * search.
  *
  * Pass `open`/`onOpenChange` to control the open state; the query stays
@@ -435,8 +434,8 @@ const CommandDialogRoot = ({
 
 	const changeOpen = useCallback(
 		(nextOpen: boolean, nextQuery?: string) => {
-			// Seed at open time, never clear at close: the content animates out, and
-			// clearing the query on the way would swap the list mid-animation.
+			// Seed at open time, never clear at close: a close must not repaint the
+			// list before the dialog hides it.
 			if (nextOpen) {
 				setQuery(nextQuery ?? "");
 			}
@@ -501,7 +500,8 @@ type CommandDialogContentProps = {
 	 */
 	children?: ReactNode;
 	/**
-	 * Class name(s) to apply to the command dialog content.
+	 * Class name(s) to apply to the command dialog content. An `animate-*`
+	 * class has no effect: the palette has no motion.
 	 */
 	className?: string;
 	/**
@@ -538,6 +538,10 @@ type CommandDialogContentProps = {
 /**
  * The content of the CommandDialog. Renders the accessible title/description,
  * the command palette UI, and an optional close button.
+ *
+ * The palette opens and closes with no motion: a keyboard chord opens it many
+ * times a day, and motion there reads as lag. `className` cannot add an
+ * animation back.
  *
  * @see https://mantle.ngrok.com/components/navigation/command#commanddialogcontent
  *
@@ -582,7 +586,15 @@ const CommandDialogContent = ({
 	return (
 		<Dialog.Content
 			ref={contentRef}
-			className={cx("overflow-hidden p-0 relative", className)}
+			className={cx(
+				"overflow-hidden p-0 relative",
+				// Why no motion: a palette opens from a keyboard chord many times a day,
+				// and motion on it reads as lag. The panel and the backdrop snap.
+				// Why `>*>&`: the panel sits in its own dialog's layer container. A
+				// looser `:has(&)` also matches a Dialog or Sheet that holds the palette.
+				"animate-none! [dialog:has(>*>&)]:backdrop:animate-none!",
+				className,
+			)}
 			onOpenAutoFocus={(event) => {
 				// Why: the first keystroke after a seeded open must extend the seed.
 				// Take the focus over and collapse the caret to the end.
