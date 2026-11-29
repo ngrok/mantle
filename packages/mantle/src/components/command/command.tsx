@@ -500,7 +500,8 @@ type CommandDialogContentProps = {
 	 */
 	children?: ReactNode;
 	/**
-	 * Class name(s) to apply to the command dialog content.
+	 * Class name(s) to apply to the command dialog content. An `animate-*`
+	 * class has no effect: the palette has no motion.
 	 */
 	className?: string;
 	/**
@@ -537,6 +538,10 @@ type CommandDialogContentProps = {
 /**
  * The content of the CommandDialog. Renders the accessible title/description,
  * the command palette UI, and an optional close button.
+ *
+ * The palette opens and closes with no motion: a keyboard chord opens it many
+ * times a day, and motion there reads as lag. `className` cannot add an
+ * animation back.
  *
  * @see https://mantle.ngrok.com/components/navigation/command#commanddialogcontent
  *
@@ -585,7 +590,9 @@ const CommandDialogContent = ({
 				"overflow-hidden p-0 relative",
 				// Why no motion: a palette opens from a keyboard chord many times a day,
 				// and motion on it reads as lag. The panel and the backdrop snap.
-				"animate-none! [dialog:has(&)]:backdrop:animate-none!",
+				// Why `>*>&`: the panel sits in its own dialog's layer container. A
+				// looser `:has(&)` also matches a Dialog or Sheet that holds the palette.
+				"animate-none! [dialog:has(>*>&)]:backdrop:animate-none!",
 				className,
 			)}
 			onOpenAutoFocus={(event) => {
