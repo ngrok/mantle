@@ -38,6 +38,9 @@ import { createCanvasBackend } from "../chart/canvas-backend.js";
 import { createScatterView, preloadScatter3d } from "../chart/scatter-engine.js";
 import { useEffect } from "react";
 
+/** The mark of each point part. A scatter view paints it, so it brings no painter. */
+const SCATTER_MARK = { mark: "scatter" } as const;
+
 /**
  * Props for {@link ScatterPlot.List}.
  */
@@ -285,7 +288,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * ```
  */
 const Point = (props: ScatterPlotPointProps) =>
-	useSeriesPrimitive("ScatterPlot.Point", "scatter", props);
+	useSeriesPrimitive("ScatterPlot.Point", SCATTER_MARK, props);
 
 /**
  * Hairline gridlines behind the points. Renderless (painted on canvas); 2D only

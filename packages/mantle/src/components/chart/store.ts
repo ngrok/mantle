@@ -16,17 +16,20 @@ import type {
 	YAxisSpec,
 } from "./types.js";
 import type { EmptySlotPaintInput } from "./empty-slot.js";
+import type { MarkPainterFactory } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
 import type { ValueLabelLine } from "./value-labels.js";
 import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
 
 /**
  * A composed `BarChart.EmptySlot`: its label, and the paint it brings, so a
- * chart without the part ships no empty-slot paint code.
+ * chart without the part ships no empty-slot paint code. It also brings the
+ * bar painter, which places the slots: a bar chart of lines alone has no bar part.
  */
 type EmptySlotSpec = {
 	label: string;
 	paint: (ctx: PaintContext, input: EmptySlotPaintInput) => void;
+	painter: MarkPainterFactory;
 };
 
 /**
@@ -143,6 +146,8 @@ class ChartStore {
 	/** The sorted specs, rebuilt only when a series registers or unregisters. */
 	#specs: readonly SeriesSpec[] | null = null;
 	#sequenceByKey = new Map<string, number>();
+	/** The painter of each mark that a series part brought. A part passes the same painter each time. */
+	#markPainters = new Map<SeriesMark, MarkPainterFactory>();
 	#nextSequence = 0;
 
 	#grid: { lines: GridLines | undefined } | null = null;
@@ -230,7 +235,10 @@ class ChartStore {
 		return this.#seriesByKey.get(dataKey)?.spec.shape ?? DEFAULT_SHAPE;
 	}
 
-	registerSeries(spec: SeriesSpec): () => void {
+	registerSeries(spec: SeriesSpec, painter?: MarkPainterFactory): () => void {
+		if (painter != null) {
+			this.#markPainters.set(spec.mark, painter);
+		}
 		// A dataKey keeps its first-seen paint position so prop changes do not move
 		// the series behind its siblings.
 		const sequence = this.#sequenceByKey.get(spec.dataKey) ?? this.#nextSequence++;
@@ -246,6 +254,11 @@ class ChartStore {
 				this.#publishRegistrations("series");
 			}
 		};
+	}
+
+	/** The painter that a series part of `mark` brought, or `null` when none registered. */
+	markPainter(mark: SeriesMark): MarkPainterFactory | null {
+		return this.#markPainters.get(mark) ?? null;
 	}
 
 	/**
@@ -443,6 +456,7 @@ class ChartStore {
 	registerEmptySlot(spec: EmptySlotSpec): () => void {
 		// Singleton part: last registration wins.
 		this.#emptySlot = spec;
+		this.#markPainters.set("bar", spec.painter);
 		this.#publishRegistrations();
 		return () => {
 			if (this.#emptySlot === spec) {

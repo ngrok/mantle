@@ -53,6 +53,7 @@ A change that fails a gate does not ship.
 - **Make no observer, media query, or frame request for one chart: use the shared services (`requestSharedFrame` in `chart/frame-loop.ts`, `observeChartVisibility` in `chart/visibility.ts`, and `observeResize` and the others in `chart/environment.ts`).** Check: `every request in one frame shares one animation frame and runs once` in `chart/frame-loop.test.ts`; review for a module that makes its own.
 - **Mount a chart as a shell, and make each piece on first use.** Check: `a dormant chart is a shell: no paint surface, no hover layers, no tooltip surface` in `chart/primitive.test.tsx`.
 - **Keep the module boundary of each family: no canvas, scatter, map, or 3D code in a family that does not run it.** Check: `of %s holds no canvas or scatter module` in `chart/import-boundary.test.ts`, and the other tests of that file.
+- **Put the paint code of a mark in the painter that its series part brings, not in the engine.** `BarChart.Bar` passes the bar painter and `LineChart.Line` and `AreaChart.Area` pass the line painter when they register, so a chart ships only the paint code of the marks it composes. The engine calls a painter one time for each mark in a frame, never one time for each row. Check: `of %s holds %s, the painter of its mark` and `of %s holds no %s` in `chart/import-boundary.test.ts`.
 
 ## How to measure
 
@@ -82,3 +83,4 @@ These are the performance and motion records. Read them before you reopen an opt
 - [2026-11-12](../decisions/2026-11-12-chart-engine-optimization.md): the module boundary and the lazy pieces.
 - [2026-11-13](../decisions/2026-11-13-chart-audit-pass.md): motion only on screen, and no d3 at run time.
 - [2026-11-18](../decisions/2026-11-18-chart-rules.md): this file, the frames that painted nothing, and the cost of a lone circle.
+- [2026-11-29](../decisions/2026-11-29-chart-mark-painters.md): the paint code of each mark in its own series part.

@@ -19,6 +19,7 @@ import type {
 	YTickContext,
 } from "./types.js";
 import { ChartAxisContext, useChartContext } from "./context.js";
+import type { MarkPainterFactory } from "./mark-painter.js";
 import { paintEmptySlots } from "./empty-slot.js";
 import { formatNumber } from "./format.js";
 import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
@@ -50,15 +51,27 @@ type SeriesPrimitiveProps = {
 };
 
 /**
+ * The mark a series part draws, and the painter it brings. Why the painter
+ * from the part: a chart then ships only the paint code of the marks it
+ * composes. A scatter point has no painter: `ScatterPlot` and `WorldMap`
+ * paint through their own view.
+ */
+type SeriesMarkSpec =
+	| { mark: "scatter" }
+	| { mark: Exclude<SeriesMark, "scatter">; painter: MarkPainterFactory };
+
+/**
  * Register a series (renderless). The public series parts (`BarChart.Bar`,
  * `LineChart.Line`, `AreaChart.Area`) wrap this with their mark fixed. A line
  * or an area composes in a bar chart too, over the bars.
  */
 const useSeriesPrimitive = (
 	partName: string,
-	mark: SeriesMark,
+	markSpec: SeriesMarkSpec,
 	props: SeriesPrimitiveProps,
 ): null => {
+	const { mark } = markSpec;
+	const painter = "painter" in markSpec ? markSpec.painter : undefined;
 	const context = useChartContext(partName);
 	// A Root owns the x axis, and each series draws its own mark on it. A bar
 	// needs a slot for each category, and a point needs a scatter plot's axes.
@@ -81,20 +94,24 @@ const useSeriesPrimitive = (
 	} = props;
 	useLayoutEffect(
 		() =>
-			context.store.registerSeries({
-				dataKey,
-				label: label ?? dataKey,
-				color,
-				mark,
-				curve,
-				markers,
-				connectNulls,
-				shape,
-				texture,
-				yAxis,
-			}),
+			context.store.registerSeries(
+				{
+					dataKey,
+					label: label ?? dataKey,
+					color,
+					mark,
+					curve,
+					markers,
+					connectNulls,
+					shape,
+					texture,
+					yAxis,
+				},
+				painter,
+			),
 		[
 			context.store,
+			painter,
 			dataKey,
 			label,
 			color,
@@ -370,7 +387,11 @@ type EmptySlotPrimitiveProps = {
  * Register the empty-slot label (renderless). Bar charts only: the engine
  * outlines a bar row with no reading, and the readouts say the label there.
  */
-const useEmptySlotPrimitive = (partName: string, props: EmptySlotPrimitiveProps): null => {
+const useEmptySlotPrimitive = (
+	partName: string,
+	props: EmptySlotPrimitiveProps,
+	painter: MarkPainterFactory,
+): null => {
 	const context = useChartContext(partName);
 	invariant(
 		context.kind === "bar",
@@ -378,8 +399,8 @@ const useEmptySlotPrimitive = (partName: string, props: EmptySlotPrimitiveProps)
 	);
 	const { label } = props;
 	useLayoutEffect(
-		() => context.store.registerEmptySlot({ label, paint: paintEmptySlots }),
-		[context.store, label],
+		() => context.store.registerEmptySlot({ label, paint: paintEmptySlots, painter }),
+		[context.store, label, painter],
 	);
 	return null;
 };

@@ -45,6 +45,9 @@ import type {
 import { Slot } from "../slot/index.js";
 import { WORLD_LAND } from "./world-land.js";
 
+/** The mark of each point part. A scatter view paints it, so it brings no painter. */
+const SCATTER_MARK = { mark: "scatter" } as const;
+
 /**
  * Props for {@link WorldMap.Root}. Each row is one place: a longitude on the
  * Root, and a latitude per composed `WorldMap.Point` series. Rows without a
@@ -329,7 +332,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * ```
  */
 const Point = ({ latitudeKey, ...props }: WorldMapPointProps) =>
-	useSeriesPrimitive("WorldMap.Point", "scatter", { ...props, dataKey: latitudeKey });
+	useSeriesPrimitive("WorldMap.Point", SCATTER_MARK, { ...props, dataKey: latitudeKey });
 
 /**
  * Meridians and parallels every 30°, painted on canvas under the land

@@ -1,13 +1,4 @@
 import invariant from "tiny-invariant";
-import {
-	barReveal,
-	barThickness,
-	isStackedBaseEnd,
-	isStackedDataEnd,
-	revealStack,
-	stackedSegmentEdges,
-} from "./bar-geometry.js";
-import type { DecimatedColumns } from "./decimate.js";
 import type { BandLayout } from "./scales.js";
 import type { LinearCoefficients } from "./scales.js";
 import type { ChartStore } from "./store.js";
@@ -39,7 +30,7 @@ import type {
 	PaintContext,
 	ResolvedPaint,
 } from "./paint-backend.js";
-import { decimateColumns, shouldDecimate } from "./decimate.js";
+import { shouldDecimate } from "./decimate.js";
 import { formatNumber, formatXValue, tickFractionDigits } from "./format.js";
 import type { ChartNames } from "./datum.js";
 import { datumValue } from "./datum.js";
@@ -59,26 +50,19 @@ import {
 	niceZeroAnchoredDomain,
 } from "./scales.js";
 import { formatTimeTick, timeTicks } from "./time-ticks.js";
-import type { BarRect, HorizontalBarRect, PlotRect } from "./renderer.js";
+import type { PlotRect } from "./renderer.js";
 import {
 	AXIS_FONT_SIZE,
-	BAR_GAP,
-	drawAreaPath,
 	drawAxisLabels,
-	drawBars,
 	drawBaseline,
-	drawDecimatedArea,
-	drawDecimatedLine,
 	drawGrid,
-	drawHorizontalBars,
-	drawLinePath,
-	drawMarkers,
 	drawReferenceLine,
 	drawVerticalBaseline,
 	drawVerticalReferenceLine,
 	MARKER_RADIUS,
 } from "./renderer.js";
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
+import type { MarkHost, MarkPainter, MarkPainterFactory, YCoefficients } from "./mark-painter.js";
 import { computeStackBoundaries } from "./stack.js";
 import type { StackBoundaries } from "./stack.js";
 import {
@@ -167,9 +151,6 @@ const EMPTY_EXTENT: ValueExtent = { min: 0, max: 0, integers: true };
 
 const AUTO_DOMAIN: YDomain = ["auto", "auto"];
 
-/** The value-to-pixel coefficients of each y axis. */
-type YCoefficients = Record<YAxisSide, { k: number; b: number }>;
-
 /** The most axis label widths one engine holds before it measures again from empty. */
 const TEXT_WIDTH_CACHE_LIMIT = 512;
 
@@ -189,17 +170,11 @@ const BAND_GAP_STEPS = [
 	{ minStep: 3, gap: 1 },
 ] as const;
 
-/** A series with no boundaries: the fallback for an index past the spec list. */
-const EMPTY_SEGMENTS = { lower: null, upper: new Float64Array(0), progress: 1 } as const;
-
 /**
  * How near, in CSS pixels, a pointer comes to a line's value on a bar chart
  * to select the line over the bars under it.
  */
 const MARK_HIT_SLOP = 8;
-
-/** The gap between the segments of a stack, in CSS pixels. */
-const STACK_GAP = 1;
 
 /** The headroom a bar chart without ticks keeps over its tallest bar. */
 const BAR_HEADROOM = 1.12;
@@ -226,17 +201,6 @@ const BACKWARD_KEYS = new Set(["ArrowLeft", "PageDown", "End"]);
 const bandPadding = (step: number): number => {
 	const gap = BAND_GAP_STEPS.find((entry) => step >= entry.minStep)?.gap ?? 0;
 	return step > 0 ? gap / step : 0;
-};
-
-/** The pixel gap between bars in one band: `BAR_GAP` when roomy, 1 when tight, 0 when cramped. */
-const barGap = ({ bandwidth, groupCount }: { bandwidth: number; groupCount: number }): number => {
-	if (bandwidth >= 8 * groupCount) {
-		return BAR_GAP;
-	}
-	if (bandwidth >= 3 * groupCount) {
-		return 1;
-	}
-	return 0;
 };
 
 class ChartEngine {
@@ -407,7 +371,6 @@ class ChartEngine {
 	 * every point, so its cursor must reach every point.
 	 */
 	#decimated = false;
-	#decimationCache = new Map<string, { key: string; columns: DecimatedColumns }>();
 
 	// Liveline-style left-edge scroll mask: streaming appends that drop the
 	// oldest row hard-clip exiting marks at the plot edge while the moving
@@ -443,16 +406,9 @@ class ChartEngine {
 	 * press on the legend) releasing over the plot must not activate.
 	 */
 	#pressed = false;
-	/**
-	 * Bar rects reused across series and frames. A tween repaints every bar on
-	 * every frame, and a fresh object per bar is garbage at frame rate.
-	 */
-	#barRects: BarRect[] = [];
-	#horizontalBarRects: HorizontalBarRect[] = [];
-	/** `0..rowCount-1`, the index list of a line or area that does not connect nulls. */
-	#allIndexes: number[] = [];
-	/** The zero lower envelope of an unstacked decimated area, per column count. */
-	#zeroColumns: DecimatedColumns | null = null;
+	/** The painter of each mark family a series registered, made on its first paint. */
+	#painters = new Map<MarkPainterFactory, MarkPainter>();
+	#markHost: MarkHost | null = null;
 	#activeScreen: { x: number; y: number } | null = null;
 	#activeSeriesKey: string | null = null;
 
@@ -1336,7 +1292,9 @@ class ChartEngine {
 		const rows = this.#rows;
 		const { xScale } = this.#options;
 		const specs = this.#store.seriesSpecs();
-		this.#decimationCache.clear();
+		for (const painter of this.#painters.values()) {
+			painter.reset?.();
+		}
 		const previousXs = this.#xs;
 		const previousXValues = this.#xValues;
 		const scaleKey = this.#scaleInputs();
@@ -1978,11 +1936,6 @@ class ChartEngine {
 	 */
 	#stacks(spec: Pick<SeriesSpec, "mark" | "yAxis">): boolean {
 		return this.#stack != null && spec.mark === this.#kind && spec.yAxis === "left";
-	}
-
-	/** The y axis the bars grow on: the first bar's, else the left one. */
-	#barSide(): YAxisSide {
-		return this.#store.seriesSpecs().find((spec) => spec.mark === "bar")?.yAxis ?? "left";
 	}
 
 	#is3d(): boolean {
@@ -2706,13 +2659,13 @@ class ChartEngine {
 				if (this.#kind === "scatter") {
 					frame.labels = this.#scatter?.paint(ctx) ?? null;
 				} else if (horizontal) {
-					this.#paintHorizontalBars(ctx, specs);
+					this.#paintMarks(ctx, "bar", yCos);
 				} else {
-					this.#paintLinesOrAreas(ctx, specs, yCos, "area");
+					this.#paintMarks(ctx, "area", yCos);
 					if (this.#kind === "bar") {
-						this.#paintBars(ctx, specs, yCos);
+						this.#paintMarks(ctx, "bar", yCos);
 					}
-					this.#paintLinesOrAreas(ctx, specs, yCos, "line");
+					this.#paintMarks(ctx, "line", yCos);
 				}
 				ctx.restore();
 			},
@@ -3004,52 +2957,6 @@ class ChartEngine {
 	}
 
 	/**
-	 * The rows from `first` to `last` that `keep` keeps (all rows when `keep` is
-	 * `null`), and two kept rows past each end that are not duplicates, at the
-	 * same x and value as the row before. Why the neighbors: a curve reads them
-	 * for its slope at the window edge. Why no duplicates: a curve skips a
-	 * duplicate point, and a duplicate would take the place of a neighbor.
-	 */
-	#windowIndexes(
-		[first, last]: readonly [number, number],
-		values: Float64Array,
-		keep: ((index: number) => boolean) | null,
-	): number[] {
-		const xs = this.#xs;
-		const neighbors = (from: number, step: -1 | 1): number[] => {
-			const found: number[] = [];
-			for (
-				let index = from;
-				index >= 0 && index < this.#rowCount && found.length < 2;
-				index += step
-			) {
-				const previous = found.at(-1);
-				const duplicate =
-					previous != null && xs[index] === xs[previous] && values[index] === values[previous];
-				if ((keep == null || keep(index)) && !duplicate) {
-					found.push(index);
-				}
-			}
-			return found;
-		};
-		const indexes = neighbors(first - 1, -1).toReversed();
-		for (let index = first; index <= last; index++) {
-			if (keep == null || keep(index)) {
-				indexes.push(index);
-			}
-		}
-		return [...indexes, ...neighbors(last + 1, 1)];
-	}
-
-	/** `0..count-1`, built once per row count and shared by every series and frame. */
-	#allIndexesUpTo(count: number): readonly number[] {
-		if (this.#allIndexes.length !== count) {
-			this.#allIndexes = Array.from({ length: count }, (_unused, index) => index);
-		}
-		return this.#allIndexes;
-	}
-
-	/**
 	 * Linear time progress of a series' enter reveal, `0` to `1`. Each mark
 	 * eases it in its own way: a bar by its place in the stagger, a line or an
 	 * area as one sweep, and a point as one fade.
@@ -3060,360 +2967,50 @@ class ChartEngine {
 	}
 
 	/**
-	 * Each bar series' boundaries and the enter progress still to apply. A
-	 * stacked chart that is still entering re-stacks its revealed shares, so
-	 * each column grows as one bar; its segments then carry no progress of
-	 * their own. `#paintBars` skips a series of another mark.
+	 * Paint the series of one mark through the painter its series part
+	 * registered. A chart with no such series paints nothing, and makes no painter.
 	 */
-	#barSegments(
-		specs: readonly SeriesSpec[],
-	): Array<{ lower: Float64Array | null; upper: Float64Array; progress: number }> {
-		const progresses = specs.map((spec) => this.#enterProgress(spec.dataKey));
-		if (this.#stack == null) {
-			return specs.map((spec, seriesIndex) => ({
-				lower: null,
-				upper: this.#paintedValues(spec, "value", seriesIndex),
-				progress: progresses[seriesIndex] ?? 1,
-			}));
-		}
-		const lower = specs.map((spec, seriesIndex) => this.#paintedValues(spec, "lower", seriesIndex));
-		const upper = specs.map((spec, seriesIndex) => this.#paintedValues(spec, "upper", seriesIndex));
-		// Why bars alone: a line that enters leaves the piles where they are.
-		if (
-			progresses.every(
-				(progress, seriesIndex) => progress >= 1 || specs[seriesIndex]?.mark !== "bar",
-			)
-		) {
-			return specs.map((_, seriesIndex) => ({
-				lower: lower[seriesIndex] ?? null,
-				upper: upper[seriesIndex] ?? new Float64Array(0),
-				progress: 1,
-			}));
-		}
-		const count = this.#rowCount;
-		const revealed = revealStack({
-			lower,
-			upper,
-			reveal: (seriesIndex, index) =>
-				barReveal({ progress: progresses[seriesIndex] ?? 1, index, count }),
-			count,
-		});
-		return specs.map((_, seriesIndex) => ({
-			lower: revealed.lower[seriesIndex] ?? null,
-			upper: revealed.upper[seriesIndex] ?? new Float64Array(0),
-			progress: 1,
-		}));
-	}
-
-	/**
-	 * The baseline-side boundary of one bar segment: the stacked lower boundary,
-	 * or the zero baseline when the chart does not stack. `computeStackBoundaries`
-	 * pairs its `NaN`s, so a defined upper implies a defined lower. The fallback
-	 * only keeps a torn column anchored at zero instead of at `NaN`.
-	 */
-	#segmentLower(lower: Float64Array | null, index: number): number {
-		if (lower == null) {
-			return 0;
-		}
-		const value = lower[index] ?? 0;
-		return Number.isNaN(value) ? 0 : value;
-	}
-
-	/**
-	 * Whether this segment sits at the data end of its column's pile, and so
-	 * wears the renderer's rounded cap. Every unstacked bar is its own data end.
-	 *
-	 * Stacked, the answer is per column and per pile. The last-registered series
-	 * tops the stack only where it carries a value. Rounding it everywhere leaves
-	 * a square cap on every column where it is zero. Boundaries come from the
-	 * settled stack, which holds the cap still through a transition.
-	 */
-	#isDataEnd(seriesIndex: number, index: number, toPixel: (value: number) => number): boolean {
-		const stack = this.#stack;
-		if (stack == null) {
-			return true;
-		}
-		const lower = stack.lower[seriesIndex]?.[index] ?? Number.NaN;
-		const upper = stack.upper[seriesIndex]?.[index] ?? Number.NaN;
-		if (Number.isNaN(lower) || Number.isNaN(upper)) {
-			return false;
-		}
-		const negative = lower < 0;
-		const end = (negative ? stack.negativeEnd : stack.positiveEnd)[index] ?? -1;
-		if (end < 0) {
-			return false;
-		}
-		const pileOuter = (negative ? stack.lower : stack.upper)[end]?.[index] ?? Number.NaN;
-		return isStackedDataEnd({ lower, upper, pileOuter, toPixel });
-	}
-
-	#paintBars(ctx: PaintContext, specs: readonly SeriesSpec[], yCos: YCoefficients): void {
-		const layout = this.#bandLayout;
-		const colors = this.#colors;
-		if (layout == null || colors == null || this.#rowCount === 0 || specs.length === 0) {
+	#paintMarks(ctx: PaintContext, mark: SeriesMark, yCos: YCoefficients): void {
+		const factory = this.#store.markPainter(mark);
+		if (factory == null) {
 			return;
 		}
-		const stacked = this.#stack != null;
-		// A line or an area takes no group slot. A chart whose bars all left
-		// keeps one, so a composed empty slot still has a width.
-		const groupCount = stacked
-			? 1
-			: Math.max(1, specs.filter((spec) => spec.mark === "bar").length);
-		const gap = barGap({ bandwidth: layout.bandwidth, groupCount });
-		const slotWidth = (layout.bandwidth - gap * (groupCount - 1)) / groupCount;
-		const barWidth = barThickness({ step: layout.step, slot: slotWidth });
-		const toPixels = {
-			left: (value: number): number => value * yCos.left.k + yCos.left.b,
-			right: (value: number): number => value * yCos.right.k + yCos.right.b,
+		let painter = this.#painters.get(factory);
+		if (painter == null) {
+			painter = factory((this.#markHost ??= this.#createMarkHost()));
+			this.#painters.set(factory, painter);
+		}
+		painter.paint(ctx, mark, yCos);
+	}
+
+	#createMarkHost(): MarkHost {
+		return {
+			specs: () => this.#store.seriesSpecs(),
+			colors: () => this.#colors,
+			bandLayout: () => this.#bandLayout,
+			plot: () => this.#plot,
+			cssHeight: () => this.#cssHeight,
+			dpr: () => this.#dpr,
+			rowCount: () => this.#rowCount,
+			xs: () => this.#xs,
+			xDomain: () => this.#xTween.values(),
+			stack: () => this.#stack,
+			horizontal: () => this.#horizontalBars(),
+			decimated: () => this.#decimated,
+			paintedValues: (spec, boundary, seriesIndex) =>
+				this.#paintedValues(spec, boundary, seriesIndex),
+			columnOf: (dataKey) => this.#columnOf(dataKey),
+			enterProgress: (dataKey) => this.#enterProgress(dataKey),
+			xCoefficients: () => this.#xCoefficients(),
+			valueCoefficients: () => this.#valueCoefficients(),
+			stacks: (spec) => this.#stacks(spec),
+			scaled: (side) => this.#plots[side] != null,
+			xWindow: () => this.#xWindow(true),
+			visibleRowCount: () => this.#visibleRowCount(),
+			definedIndexes: (values) => this.#definedIndexes(values),
+			emptySlot: () => this.#store.getSnapshot().emptySlot,
+			decorative: () => this.#store.decorative,
 		};
-		const stackGap = stacked ? STACK_GAP : 0;
-
-		const rects = this.#barRects;
-		const segments = this.#barSegments(specs);
-		this.#paintEmptySlots(ctx, specs, segments, {
-			across: (groupCount - 1) * (slotWidth + gap) + barWidth,
-			baseline: toPixels[this.#barSide()](0),
-			horizontal: false,
-		});
-		// The group slot of each bar series: a line or an area takes none.
-		let slot = -1;
-		specs.forEach((spec, seriesIndex) => {
-			if (spec.mark !== "bar") {
-				return;
-			}
-			slot += 1;
-			const { lower, upper, progress } = segments[seriesIndex] ?? EMPTY_SEGMENTS;
-			const toPixel = toPixels[spec.yAxis];
-			let count = 0;
-			for (let index = 0; index < this.#rowCount; index++) {
-				const upperValue = upper[index] ?? Number.NaN;
-				if (Number.isNaN(upperValue)) {
-					continue;
-				}
-				const lowerValue = this.#segmentLower(lower, index);
-				const slotStart = stacked
-					? bandStart(layout, index) + (layout.bandwidth - barWidth) / 2
-					: bandStart(layout, index) +
-						(layout.bandwidth - (slotWidth * groupCount + gap * (groupCount - 1))) / 2 +
-						slot * (slotWidth + gap) +
-						(slotWidth - barWidth) / 2;
-				const edges = stackedSegmentEdges({
-					lower: lowerValue,
-					upper: upperValue,
-					toPixel,
-					reveal: barReveal({ progress, index, count: this.#rowCount }),
-					gap: stackGap,
-				});
-				const rect = rects[count] ?? emptyBarRect();
-				rects[count] = rect;
-				count += 1;
-				rect.x = slotStart;
-				rect.width = barWidth;
-				rect.baselineY = edges.baseline;
-				rect.valueY = edges.value;
-				rect.rounded = this.#isDataEnd(seriesIndex, index, toPixel);
-				rect.roundedBase = isStackedBaseEnd({ baseline: edges.baseline, toPixel });
-			}
-			// Textured series paint with their cached pattern; a missing pattern
-			// (solid texture, or tile rasterization unavailable) falls back to the
-			// solid series color so bars never vanish.
-			drawBars(ctx, {
-				fill:
-					colors.barFills.get(spec.dataKey) ?? colors.series.get(spec.dataKey) ?? "currentColor",
-				rects,
-				count,
-			});
-		});
-	}
-
-	/**
-	 * The {@link #paintBars} mirror for `orientation="horizontal"`: categories
-	 * band down the y axis and values run along x from a left baseline. The slot
-	 * math is identical with x and y swapped: group slots stack down the band,
-	 * bar thickness is a y extent, and the reveal grows rightward from the value
-	 * baseline.
-	 */
-	#paintHorizontalBars(ctx: PaintContext, specs: readonly SeriesSpec[]): void {
-		const layout = this.#bandLayout;
-		const colors = this.#colors;
-		if (layout == null || colors == null || this.#rowCount === 0 || specs.length === 0) {
-			return;
-		}
-		const valueCo = this.#valueCoefficients();
-		const stacked = this.#stack != null;
-		const groupCount = stacked ? 1 : specs.length;
-		const gap = barGap({ bandwidth: layout.bandwidth, groupCount });
-		const slotHeight = (layout.bandwidth - gap * (groupCount - 1)) / groupCount;
-		const barHeight = barThickness({ step: layout.step, slot: slotHeight });
-		const toPixel = (value: number): number => value * valueCo.k + valueCo.b;
-		const stackGap = stacked ? STACK_GAP : 0;
-
-		const rects = this.#horizontalBarRects;
-		const segments = this.#barSegments(specs);
-		this.#paintEmptySlots(ctx, specs, segments, {
-			across: (groupCount - 1) * (slotHeight + gap) + barHeight,
-			baseline: toPixel(0),
-			horizontal: true,
-		});
-		specs.forEach((spec, seriesIndex) => {
-			const { lower, upper, progress } = segments[seriesIndex] ?? EMPTY_SEGMENTS;
-			let count = 0;
-			for (let index = 0; index < this.#rowCount; index++) {
-				const upperValue = upper[index] ?? Number.NaN;
-				if (Number.isNaN(upperValue)) {
-					continue;
-				}
-				const lowerValue = this.#segmentLower(lower, index);
-				const slotStart = stacked
-					? bandStart(layout, index) + (layout.bandwidth - barHeight) / 2
-					: bandStart(layout, index) +
-						(layout.bandwidth - (slotHeight * groupCount + gap * (groupCount - 1))) / 2 +
-						seriesIndex * (slotHeight + gap) +
-						(slotHeight - barHeight) / 2;
-				const edges = stackedSegmentEdges({
-					lower: lowerValue,
-					upper: upperValue,
-					toPixel,
-					reveal: barReveal({ progress, index, count: this.#rowCount }),
-					gap: stackGap,
-				});
-				const rect = rects[count] ?? emptyHorizontalBarRect();
-				rects[count] = rect;
-				count += 1;
-				rect.y = slotStart;
-				rect.height = barHeight;
-				rect.baselineX = edges.baseline;
-				rect.valueX = edges.value;
-				rect.rounded = this.#isDataEnd(seriesIndex, index, toPixel);
-				rect.roundedBase = isStackedBaseEnd({ baseline: edges.baseline, toPixel });
-			}
-			drawHorizontalBars(ctx, {
-				fill:
-					colors.barFills.get(spec.dataKey) ?? colors.series.get(spec.dataKey) ?? "currentColor",
-				rects,
-				count,
-			});
-		});
-	}
-
-	/**
-	 * Paint the slots of a composed `BarChart.EmptySlot` through the paint it
-	 * registered, so a chart without the part ships none of that code.
-	 */
-	#paintEmptySlots(
-		ctx: PaintContext,
-		specs: readonly SeriesSpec[],
-		segments: ReadonlyArray<{ upper: Float64Array }>,
-		slots: { across: number; baseline: number; horizontal: boolean },
-	): void {
-		const layout = this.#bandLayout;
-		const colors = this.#colors;
-		const emptySlot = this.#store.getSnapshot().emptySlot;
-		if (emptySlot == null || layout == null || colors == null) {
-			return;
-		}
-		emptySlot.paint(ctx, {
-			...slots,
-			// A row where a line or an area has a value is a reading, not an empty slot.
-			// Why the raw column on a scaled axis: its plot holds `NaN` for a `0`,
-			// which is a reading.
-			segments: specs.map((spec, seriesIndex) =>
-				spec.mark === "bar" && this.#plots[spec.yAxis] == null
-					? (segments[seriesIndex] ?? EMPTY_SEGMENTS)
-					: { upper: this.#columnOf(spec.dataKey) ?? EMPTY_SEGMENTS.upper },
-			),
-			layout,
-			plot: this.#plot,
-			rowCount: this.#rowCount,
-			// Why the reference color: the outline is the one mark that tells no
-			// reading from 0, so it needs 3:1 on the card, as a reference line
-			// does. A decorative chart is no reading, so it paints its one fill.
-			color: this.#store.decorative
-				? (colors.series.get(specs[0]?.dataKey ?? "") ?? colors.chrome.reference)
-				: colors.chrome.reference,
-		});
-	}
-
-	/** Paint the series of one mark, `"line"` or `"area"`, and skip the rest. */
-	#paintLinesOrAreas(
-		ctx: PaintContext,
-		specs: readonly SeriesSpec[],
-		yCos: YCoefficients,
-		mark: "line" | "area",
-	): void {
-		const colors = this.#colors;
-		if (colors == null || this.#rowCount === 0) {
-			return;
-		}
-		const xCo = this.#xCoefficients();
-		const layout = this.#bandLayout;
-		const xAt = (index: number): number =>
-			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
-
-		specs.forEach((spec, seriesIndex) => {
-			if (spec.mark !== mark) {
-				return;
-			}
-			const color = colors.series.get(spec.dataKey) ?? "currentColor";
-			const reveal = easeOutStrong(this.#enterProgress(spec.dataKey));
-			const yCo = yCos[spec.yAxis];
-			ctx.save();
-			if (reveal < 1) {
-				ctx.beginPath();
-				ctx.rect(this.#plot.left, 0, this.#plot.width * reveal, this.#cssHeight);
-				ctx.clip();
-			}
-			if (this.#decimated) {
-				this.#paintDecimatedSeries(ctx, spec, seriesIndex, color, yCo);
-				ctx.restore();
-				return;
-			}
-			const stacks = this.#stacks(spec);
-			const upper = this.#paintedValues(spec, stacks ? "upper" : "value", seriesIndex);
-			const lower = stacks ? this.#paintedValues(spec, "lower", seriesIndex) : null;
-			const definedAt = (index: number): boolean => !Number.isNaN(upper[index] ?? Number.NaN);
-			// connectNulls joins across gaps by drawing only the finite indexes;
-			// without it, NaN indexes stay in the list and defined() breaks the path.
-			const window = this.#xWindow(true);
-			let indexes: readonly number[];
-			if (window != null) {
-				indexes = this.#windowIndexes(window, upper, spec.connectNulls ? definedAt : null);
-			} else {
-				indexes = spec.connectNulls
-					? this.#definedIndexes(upper)
-					: this.#allIndexesUpTo(this.#rowCount);
-			}
-			const yAt = (index: number): number => (upper[index] ?? 0) * yCo.k + yCo.b;
-			if (mark === "area") {
-				const y0At =
-					lower == null
-						? (): number => 0 * yCo.k + yCo.b
-						: (index: number): number => (lower[index] ?? 0) * yCo.k + yCo.b;
-				drawAreaPath(ctx, {
-					color,
-					curve: spec.curve,
-					indexes,
-					xAt,
-					y0At,
-					y1At: yAt,
-					definedAt,
-				});
-			} else {
-				drawLinePath(ctx, { color, curve: spec.curve, indexes, xAt, yAt, definedAt });
-				if (spec.markers && this.#plot.width / this.#visibleRowCount() >= 12) {
-					drawMarkers(ctx, {
-						color,
-						surface: colors.chrome.surface,
-						shape: spec.shape,
-						indexes,
-						xAt,
-						yAt,
-						definedAt,
-					});
-				}
-			}
-			ctx.restore();
-		});
 	}
 
 	/**
@@ -3470,90 +3067,6 @@ class ChartEngine {
 				fontFamily: colors.fontFamily(),
 			});
 		});
-	}
-
-	#paintDecimatedSeries(
-		ctx: PaintContext,
-		spec: SeriesSpec,
-		seriesIndex: number,
-		color: string,
-		yCo: { k: number; b: number },
-	): void {
-		const columnCount = Math.max(1, Math.round(this.#plot.width * this.#dpr));
-		const columnToX = (column: number): number => this.#plot.left + (column + 0.5) / this.#dpr;
-		if (spec.mark === "area") {
-			const stacks = this.#stacks(spec);
-			const upper = this.#decimatedFor(
-				`${spec.dataKey}:upper`,
-				this.#paintedValues(spec, stacks ? "upper" : "value", seriesIndex),
-				columnCount,
-			);
-			const lower = stacks
-				? this.#decimatedFor(
-						`${spec.dataKey}:lower`,
-						this.#paintedValues(spec, "lower", seriesIndex),
-						columnCount,
-					)
-				: null;
-			if (lower == null) {
-				let zero = this.#zeroColumns;
-				if (zero?.columnCount !== columnCount) {
-					zero = zeroColumns(columnCount);
-					this.#zeroColumns = zero;
-				}
-				drawDecimatedArea(ctx, {
-					color,
-					lowerColumns: zero,
-					upperColumns: upper,
-					columnToX,
-					valueK: yCo.k,
-					valueB: yCo.b,
-				});
-			} else {
-				drawDecimatedArea(ctx, {
-					color,
-					lowerColumns: lower,
-					upperColumns: upper,
-					columnToX,
-					valueK: yCo.k,
-					valueB: yCo.b,
-				});
-			}
-			return;
-		}
-		const columns = this.#decimatedFor(
-			`${spec.dataKey}:value`,
-			this.#paintedValues(spec, "value", seriesIndex),
-			columnCount,
-		);
-		drawDecimatedLine(ctx, { color, columns, columnToX, valueK: yCo.k, valueB: yCo.b });
-	}
-
-	#decimatedFor(cacheKey: string, values: Float64Array, columnCount: number): DecimatedColumns {
-		// Cache in data space keyed by (x domain, device-pixel width): y-domain
-		// tweens remap through fresh coefficients without re-running the O(n)
-		// accumulator.
-		const domain = this.#xTween.values();
-		const key = `${domain[0] ?? 0}:${domain[1] ?? 1}:${columnCount}`;
-		const cached = this.#decimationCache.get(cacheKey);
-		if (cached != null && cached.key === key) {
-			return cached.columns;
-		}
-		const range: [number, number] = [domain[0] ?? 0, domain[1] ?? 1];
-		const co = linearCoefficients(range, [0, columnCount]);
-		// Why the window: a row just past a fixed end floors into the last column and paints a spike there.
-		const [startIndex, endIndex] = this.#xWindow(true) ?? [0, this.#rowCount - 1];
-		const columns = decimateColumns({
-			xs: this.#xs,
-			values,
-			startIndex,
-			endIndex,
-			positionK: co.k,
-			positionB: co.b,
-			columnCount,
-		});
-		this.#decimationCache.set(cacheKey, { key, columns });
-		return columns;
 	}
 
 	// ---- hover / keyboard / overlay -------------------------------------------
@@ -4210,39 +3723,6 @@ const styleMarkerDot = (dot: HTMLElement, shape: PointShape, color: string): voi
 		fill.style.clipPath = clip;
 		fill.style.backgroundColor = color;
 	}
-};
-
-const emptyBarRect = (): BarRect => ({
-	x: 0,
-	width: 0,
-	baselineY: 0,
-	valueY: 0,
-	rounded: false,
-	roundedBase: false,
-});
-
-const emptyHorizontalBarRect = (): HorizontalBarRect => ({
-	y: 0,
-	height: 0,
-	baselineX: 0,
-	valueX: 0,
-	rounded: false,
-	roundedBase: false,
-});
-
-/**
- * A zero-baseline stand-in for the lower boundary of an unstacked area.
- */
-const zeroColumns = (columnCount: number): DecimatedColumns => {
-	const zeros = new Float64Array(columnCount);
-	return {
-		columnCount,
-		hasData: new Uint8Array(columnCount).fill(1),
-		minValue: zeros,
-		maxValue: zeros,
-		inValue: zeros,
-		outValue: zeros,
-	};
 };
 
 export type {

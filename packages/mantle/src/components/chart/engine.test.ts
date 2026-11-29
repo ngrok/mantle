@@ -15,6 +15,9 @@ import { ChartEngine } from "./engine.js";
 import { GeoScene } from "./geo-view.js";
 import type { PaintBackendFactory } from "./paint-backend.js";
 import { ChartStore } from "./store.js";
+import { createBarPainter } from "./bar-painter.js";
+import { createLinePainter } from "./line-painter.js";
+import type { MarkPainterFactory } from "./mark-painter.js";
 import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
 import { ChaseTween, PER_DATUM_TWEEN_LIMIT, ValueTween } from "./tween.js";
 import type { ChartDatumEvent, ChartOptions, SeriesMark, SeriesSpec, YDomain } from "./types.js";
@@ -70,6 +73,16 @@ class FakeResizeObserver {
 
 	disconnect(): void {}
 }
+
+/** The painter each public series part brings, as `useSeriesPrimitive` passes it. */
+const PAINTERS: Partial<Record<SeriesMark, MarkPainterFactory>> = {
+	bar: createBarPainter,
+	line: createLinePainter,
+	area: createLinePainter,
+};
+
+const register = (store: ChartStore, spec: SeriesSpec): (() => void) =>
+	store.registerSeries(spec, PAINTERS[spec.mark]);
 
 const makeSeries = (
 	dataKey: string,
@@ -185,7 +198,7 @@ const mountEngine = (config: {
 		onScreen: config.onScreen,
 	});
 	const unregister = new Map(
-		config.series.map((spec) => [spec.dataKey, store.registerSeries(spec)] as const),
+		config.series.map((spec) => [spec.dataKey, register(store, spec)] as const),
 	);
 	const options: ChartOptions = { ...baseOptions, ...config.options };
 	if (config.yDomain != null) {
@@ -879,10 +892,7 @@ describe("ChartEngine enter reveals", () => {
 
 		// A prop change re-registers inside one commit, before the flush.
 		mount.unregister.get("a")?.();
-		mount.unregister.set(
-			"a",
-			mount.store.registerSeries(makeSeries("a", "line", { markers: true })),
-		);
+		mount.unregister.set("a", register(mount.store, makeSeries("a", "line", { markers: true })));
 		mount.engine.flushIngest();
 		expect(revealStarts()).toBe(2);
 
@@ -892,7 +902,7 @@ describe("ChartEngine enter reveals", () => {
 		expect(revealStarts()).toBe(2);
 
 		// A later mount enters again.
-		mount.unregister.set("a", mount.store.registerSeries(makeSeries("a", "line")));
+		mount.unregister.set("a", register(mount.store, makeSeries("a", "line")));
 		mount.engine.flushIngest();
 		expect(revealStarts()).toBe(3);
 	});
@@ -1461,7 +1471,7 @@ describe("ChartEngine device pixel ratio", () => {
 			slotName: "chart",
 			names: TEST_NAMES,
 		});
-		store.registerSeries(makeSeries("y", "line"));
+		register(store, makeSeries("y", "line"));
 		engine.setOptions({ ...baseOptions, xKey: "x" });
 		engine.setRows(
 			Array.from({ length: 4000 }, (_, index) => ({ x: index, y: 50 + 40 * Math.sin(index / 7) })),
@@ -1703,7 +1713,7 @@ describe("ChartEngine on-screen motion", () => {
 		mount.engine.setOnScreen(false);
 
 		// A top-N chart swaps in a series key.
-		mount.store.registerSeries(makeSeries("b", "bar"));
+		register(mount.store, makeSeries("b", "bar"));
 		mount.engine.flushIngest();
 		frames.step();
 
@@ -1964,7 +1974,7 @@ describe("ChartEngine motion on a chart that cannot paint", () => {
 			motion: "the enter reveal of a new series",
 			rows: rowsAt(0, 1),
 			start: ({ engine, store }) => {
-				store.registerSeries(makeSeries("b", "line"));
+				register(store, makeSeries("b", "line"));
 				engine.flushIngest();
 			},
 		},
@@ -2566,12 +2576,20 @@ describe("ChartEngine series of more than one mark", () => {
 			yDomain: [0, 30],
 			options: { xScale: "band" },
 		});
-		mount.store.registerEmptySlot({ label: "No reading", paint: paintEmptySlots });
+		mount.engine.commitNow();
+		frames.settle();
+		const withoutSlot = paintedPaths(mount);
+		mount.store.registerEmptySlot({
+			label: "No reading",
+			paint: paintEmptySlots,
+			painter: createBarPainter,
+		});
 		mount.engine.commitNow();
 		frames.settle();
 		const paths = paintedPaths(mount);
+		// Why: the part brings the bar painter, which places the slots, though no bar registers.
+		expect(paths.length).toBe(withoutSlot.length + 1);
 		// Why: with zero bar slots, the slot width divides by zero.
-		expect(paths.length).toBeGreaterThan(1);
 		expect(paths.join(" ")).not.toMatch(/NaN|Infinity/);
 	});
 
@@ -2644,7 +2662,7 @@ describe("ChartEngine series of more than one mark", () => {
 			options: { xScale: "band", animate: true },
 		});
 		frames.settle();
-		mount.store.registerSeries(makeSeries("line", "line", { color: "amber" }));
+		register(mount.store, makeSeries("line", "line", { color: "amber" }));
 		mount.engine.flushIngest();
 		frames.step();
 		mount.engine.setCallbacks({ onDatumActivate, onActiveIndexChange: null });
@@ -2702,7 +2720,7 @@ describe("ChartEngine series of more than one mark", () => {
 		const withLine = mountGlide();
 		const without = mountGlide();
 		frames.settle();
-		withLine.store.registerSeries(makeSeries("line", "line", { color: "amber" }));
+		register(withLine.store, makeSeries("line", "line", { color: "amber" }));
 		withLine.engine.setRows(next);
 		withLine.engine.flushIngest();
 		without.engine.setRows(next);
@@ -2930,7 +2948,11 @@ describe("ChartEngine log y axis", () => {
 				options: { xScale: "band" },
 			});
 			setLog(mount);
-			mount.store.registerEmptySlot({ label: "No reading", paint: paintEmptySlots });
+			mount.store.registerEmptySlot({
+				label: "No reading",
+				paint: paintEmptySlots,
+				painter: createBarPainter,
+			});
 			mount.engine.flushIngest();
 			mount.engine.commitNow();
 			return paintedPaths(mount).length;

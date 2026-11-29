@@ -78,6 +78,27 @@ describe("the static import graph", () => {
 		},
 	);
 
+	// Why: decisions/2026-11-29-chart-mark-painters.md gives each series part the paint code of its mark.
+	test.each([
+		["../bar-chart/index.ts", "bar-painter.ts"],
+		["../line-chart/index.ts", "line-painter.ts"],
+		["../area-chart/index.ts", "line-painter.ts"],
+	])("of %s holds %s, the painter of its mark", (entry, own) => {
+		expect(staticGraph(entry)).toContain(own);
+	});
+
+	test.each([
+		["../bar-chart/index.ts", "line-painter.ts"],
+		["../line-chart/index.ts", "bar-painter.ts"],
+		["../area-chart/index.ts", "bar-painter.ts"],
+		["../scatter-plot/index.ts", "bar-painter.ts"],
+		["../scatter-plot/index.ts", "line-painter.ts"],
+		["../world-map/index.ts", "bar-painter.ts"],
+		["../world-map/index.ts", "line-painter.ts"],
+	])("of %s holds no %s", (entry, other) => {
+		expect(staticGraph(entry)).not.toContain(other);
+	});
+
 	test("of ScatterPlot holds the 2D scatter modules and no 3D module", () => {
 		const graph = staticGraph("../scatter-plot/index.ts");
 		expect(SCATTER_ONLY.filter((file) => !graph.has(file))).toEqual(THREE_D_ONLY);
