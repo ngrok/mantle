@@ -685,6 +685,30 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
 		});
 
+		// Red if the icon fragment goes to a host that slots again: `Button asChild` then drops the tab's props.
+		test("a Button asChild link as the tab host keeps the tab role with icon", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="home">
+					<Tabs.List>
+						<Tabs.Trigger value="home">Home</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild icon={<svg data-testid="glyph" />}>
+							<Button asChild appearance="link" intent="neutral">
+								<a href="#billing">Billing</a>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+			screen.getByRole("tab", { name: "Home" }).focus();
+
+			await user.keyboard("{ArrowRight}");
+
+			const billing = screen.getByRole("tab", { name: "Billing", selected: true });
+			expect(billing).toHaveFocus();
+			expect(billing).toContainElement(screen.getByTestId("glyph"));
+		});
+
 		// Red if the disabled button calls a link's render function with a guessed state: this one throws.
 		test("a disabled asChild link with a render-function child renders a button and does not throw", () => {
 			const ProjectLink = ({

@@ -144,6 +144,10 @@ export const NamedIcons = (
 			Settings
 		</Menu.Item>
 		<Menu.Item>
+			<GearIcon aria-describedby="settings-note" />
+			Settings
+		</Menu.Item>
+		<Menu.Item>
 			<GearIcon role="img" />
 			Settings
 		</Menu.Item>

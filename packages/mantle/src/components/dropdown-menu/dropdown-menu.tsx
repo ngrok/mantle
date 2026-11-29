@@ -43,7 +43,7 @@ import {
 import type { OutsideHandlers } from "../../utils/float/use-float.js";
 import { LayerContainerContext } from "../../utils/layer-container/layer-container.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
-import { textWithoutSvg } from "../../utils/text-without-svg.js";
+import { shownText } from "../../utils/shown-text.js";
 import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, slotContent } from "../slot/slot.js";
@@ -397,7 +397,7 @@ function useMenuKeyboard(loop: boolean): {
 			focusFirst(
 				ordered.filter((item) =>
 					// Why without svg text: an icon's `<title>` is not text a person reads in the item.
-					(item.dataset.textValue ?? textWithoutSvg(item)).trim().toLowerCase().startsWith(query),
+					(item.dataset.textValue ?? shownText(item)).toLowerCase().startsWith(query),
 				),
 			);
 		};

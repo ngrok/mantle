@@ -22,6 +22,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
+import { shownText } from "../../utils/shown-text.js";
 import * as Dialog from "../dialog/dialog-parts.js";
 import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
@@ -1204,13 +1205,10 @@ const CommandItem = ({
 		if (node == null) {
 			command.schedule();
 		} else {
-			// Why the label span: with `icon` set, the item's own text would also hold an icon's
-			// `<title>`. React attaches a parent's ref after its children mount, so the span exists here.
-			// Why any depth: a slotted host, such as `Button`, can wrap the span in its own.
-			const label =
-				icon === undefined ? null : node.querySelector('[data-slot="command-item-label"]');
+			// Why shown text with `icon` set: the item's own text would also hold an icon's `<title>`.
+			// A slotted host's own text stays in.
 			command.register(node, {
-				value: value ?? label?.textContent ?? undefined,
+				value: value ?? (icon === undefined ? undefined : shownText(node)),
 				keywords: keywords?.map((keyword) => keyword.trim()) ?? [],
 				forceMount: forceMount ?? groupForceMount,
 				disabled,

@@ -54,7 +54,7 @@ import {
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { isApplePlatform } from "../../utils/platform.js";
-import { textWithoutSvg } from "../../utils/text-without-svg.js";
+import { shownText } from "../../utils/shown-text.js";
 import type { IconButtonProps } from "../button/icon-button.js";
 import { IconButton } from "../button/icon-button.js";
 import { Separator } from "../separator/separator.js";
@@ -2061,19 +2061,6 @@ function withIcon(icon: ReactNode, content: ReactNode, slot: string): ReactNode 
 	);
 }
 
-/**
- * Runs `render` on the content of an `asChild` row. Why it follows the chain:
- * a slotted element with its own `asChild`, such as a menu trigger, renders
- * its child, so the text is that child's content.
- */
-function slotText(element: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode {
-	return slotContent(element, (inner) =>
-		isValidElement<{ asChild?: boolean }>(element) && element.props.asChild === true
-			? slotText(inner, render)
-			: render(inner),
-	);
-}
-
 /** The name of a group's trigger, which clips in the collapsed sidebar as the other rows do. */
 const triggerText = (inner: ReactNode) =>
 	truncateText(inner, "sidebar-disclosure-trigger-text", railClipClassName);
@@ -2278,7 +2265,7 @@ const ItemButton = ({
 			)}
 			{...props}
 		>
-			{asChild ? slotText(children, itemLabel) : itemLabel(children)}
+			{asChild ? slotContent(children, itemLabel) : itemLabel(children)}
 		</Comp>
 	);
 };
@@ -2639,9 +2626,9 @@ const DisclosureTrigger = ({
 			.getElementById(disclosure.listId)
 			?.querySelector("[data-slot=sidebar-disclosure-list-label]");
 		if (label != null) {
-			// Why without svg text: an icon's `<title>` is not part of the name a person reads.
+			// Why shown text: an icon's `<title>` and a `hidden` part are not in the name a person reads.
 			const trigger = disclosure.triggerRef.current;
-			label.textContent = trigger == null ? "" : textWithoutSvg(trigger).trim();
+			label.textContent = trigger == null ? "" : shownText(trigger);
 		}
 	});
 	const Comp = asChild ? Slot : "button";
@@ -2650,7 +2637,7 @@ const DisclosureTrigger = ({
 	// name is not a lone child, and a consumer's own swap throws on a
 	// translated page. decisions/2026-08-04-translation-safe-label-wrappers.md
 	const content = asChild ? (
-		slotText(children, (inner) =>
+		slotContent(children, (inner) =>
 			withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
 		)
 	) : (

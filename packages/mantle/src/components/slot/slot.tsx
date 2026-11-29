@@ -242,7 +242,8 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
 /**
  * Under `asChild`, moves a part's own content inside the consumer's element:
  * `render` gets the element's children and returns what the element renders.
- * `Slot` then merges the part's props onto that element.
+ * `Slot` then merges the part's props onto that element. It follows a chain of
+ * `asChild` elements, such as `Button asChild`, to the one that renders.
  *
  * @example
  * ```tsx
@@ -250,10 +251,15 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
  * ```
  */
 const slotContent = (children: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode => {
-	if (!isValidElement<{ children?: unknown }>(children)) {
+	if (!isValidElement<{ asChild?: unknown; children?: unknown }>(children)) {
 		return children;
 	}
 	const inner = children.props.children;
+	// Why descend: a host with its own `asChild`, such as `Button asChild`, slots
+	// onto its one child, so the content goes into that child.
+	if (children.props.asChild === true && isValidElement(inner)) {
+		return cloneElement(children, undefined, slotContent(inner, render));
+	}
 	// Why: a router link, such as `NavLink`, can take a render function as its
 	// children. It stays a function that the element calls, and the part's
 	// content wraps what it returns.

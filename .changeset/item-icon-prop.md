@@ -9,3 +9,5 @@ An icon passed as a child still works. To move call sites to the prop, run the c
 A disabled `Tabs.Trigger` with `asChild` no longer gives a link's render-function children to its `<button>`, where React warned. Give a disabled link a static label.
 
 DropdownMenu typeahead skips the text inside an item's icons, such as an svg `<title>`.
+
+A `Combobox` pick and `DropdownMenu` typeahead skip the text inside an svg, such as an icon's `<title>`.

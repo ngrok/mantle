@@ -83,6 +83,8 @@ function Nav({ expanded = false, initialPath = "/mcp/servers" }) {
 													}
 												>
 													{group}
+													{/* Why: a hidden part stays out of the flyout's header too. */}
+													<span hidden> (staging only)</span>
 												</Sidebar.DisclosureTrigger>
 												<Sidebar.DisclosureList>
 													{pages.map((page) => {

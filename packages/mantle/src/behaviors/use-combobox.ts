@@ -7,6 +7,7 @@ import { findTabbableDescendants } from "../components/alert/tabbable-neighbors.
 import { useControllableState } from "./use-controllable-state.js";
 import { useListbox } from "./use-listbox.js";
 import type { Listbox } from "./use-listbox.js";
+import { shownText } from "../utils/shown-text.js";
 
 type UseComboboxProps = {
 	/** The controlled text of the input. Pair with `onInputValueChange`. */
@@ -33,24 +34,6 @@ type UseComboboxProps = {
 	 * into the input when no input text is set.
 	 */
 	textFor?: (value: string) => string | undefined;
-};
-
-/** The text a node shows, without its `hidden` and `aria-hidden` parts, on one line. */
-const shownText = (node: Node): string => {
-	const read = (each: Node): string => {
-		if (each.nodeType === Node.TEXT_NODE) {
-			return each.textContent ?? "";
-		}
-		if (
-			!(each instanceof Element) ||
-			each.hasAttribute("hidden") ||
-			each.getAttribute("aria-hidden") === "true"
-		) {
-			return "";
-		}
-		return Array.from(each.childNodes, read).join("");
-	};
-	return read(node).replace(/\s+/g, " ").trim();
 };
 
 /**
@@ -161,12 +144,8 @@ const useCombobox = ({
 			const option = Array.from(popup?.querySelectorAll('[role="option"]') ?? []).find(
 				(each) => each.getAttribute("data-value") === next,
 			);
-			// Why the label span first: with `icon` set, the option's own text also holds an icon's `<title>`.
 			const picked =
-				(option instanceof HTMLElement &&
-					(option.dataset.textValue ??
-						shownText(option.querySelector('[data-slot="combobox-item-label"]') ?? option))) ||
-				next;
+				(option instanceof HTMLElement && (option.dataset.textValue ?? shownText(option))) || next;
 			setValue(next);
 			setShownFor(next);
 			setInputValue(picked);

@@ -524,6 +524,29 @@ describe("Command.Item icon", () => {
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
 	});
 
+	// Red if the value reads only the label span: it then drops the host's own "Archive".
+	test("a slotted host's own text stays in the value with icon set", async () => {
+		const user = userEvent.setup();
+		const onSelect = vi.fn<(value: string) => void>();
+		const Host = ({ children, ...props }: ComponentProps<"div">) => (
+			<div {...props}>Archive {children}</div>
+		);
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item asChild icon={<svg />} onSelect={onSelect}>
+						<Host>project</Host>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+
+		await user.type(input(), "archive{Enter}");
+
+		expect(onSelect).toHaveBeenLastCalledWith("Archive project");
+	});
+
 	// Red if the label search reads only direct children: `Button` wraps the label in its own span.
 	test("a titled icon stays out of the value under a slotted Button", async () => {
 		const user = userEvent.setup();

@@ -384,7 +384,7 @@ utils:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -1133,7 +1133,7 @@ utils:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -1880,7 +1880,7 @@ utils:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -2607,7 +2607,7 @@ utils:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -3344,7 +3344,7 @@ utils:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.

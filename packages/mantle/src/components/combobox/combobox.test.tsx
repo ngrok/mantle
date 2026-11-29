@@ -467,6 +467,25 @@ describe("Combobox", () => {
 			expect(screen.getByRole("combobox", { name: "Owner" })).toHaveValue("Grace");
 		});
 
+		// Red if a pick prefers a label span: main writes the whole option without `icon`.
+		test("a pick without icon writes the whole option, label span or not", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="City" />
+					<Combobox.Content>
+						<Combobox.Item value="city-1">
+							<span data-slot="combobox-item-label">Springfield</span>, IL
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option", { name: /Springfield/ }));
+
+			expect(screen.getByRole("combobox", { name: "City" })).toHaveValue("Springfield, IL");
+		});
+
 		// Red if `icon` overwrites the slotted element's own pick text.
 		test("a slotted element's data-text-value wins with icon set", async () => {
 			const user = userEvent.setup();
