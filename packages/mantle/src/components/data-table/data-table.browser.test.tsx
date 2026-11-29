@@ -642,10 +642,12 @@ describe("DataTable.EmptyRow (browser): a table wider than its container", () =>
 	});
 
 	test("keeps a scrolled ancestor's scroll position when the content changes", async () => {
+		// Why no scroll anchoring: it can hide a lost offset, and WebKit has none.
+		// Why a margin: it collapses outside the content unless the content holds it.
 		const { container } = render(
-			<div style={{ height: 120, overflowY: "auto" }}>
+			<div style={{ height: 120, overflowY: "auto", overflowAnchor: "none" }}>
 				<WideEmptyHarness>
-					<Empty.Root>
+					<Empty.Root style={{ marginBottom: 32 }}>
 						<Empty.Title>{longTitle}</Empty.Title>
 					</Empty.Root>
 				</WideEmptyHarness>

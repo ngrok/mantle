@@ -1396,8 +1396,10 @@ function EmptyRow({ "data-slot": dataSlot, children, ...props }: DataTableEmptyR
 				    the server-rendered guess, for the default `p-3` cell: `100cqw`
 				    is the nearest container's width, else the viewport's. Why not
 				    a container on the scroll wrapper: inline-size containment gives
-				    the table no intrinsic width, so it collapses in an `auto` track. */}
-				<div ref={contentRef} className="sticky inset-s-3 max-w-[calc(100cqw-1.5rem)]">
+				    the table no intrinsic width, so it collapses in an `auto` track.
+				    Why `flow-root`: a child's margin stays inside the content, so the
+				    height that `keepEmptyRowInView` pins includes it. */}
+				<div ref={contentRef} className="sticky inset-s-3 flow-root max-w-[calc(100cqw-1.5rem)]">
 					{children}
 				</div>
 			</Table.Cell>
@@ -1467,22 +1469,12 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 	let frameId = 0;
 	const update = () => {
 		frameId = 0;
-		// Why restore the scroll: the uncapped content wraps less, so the row is
+		// Why pin the height: the uncapped content wraps less, so the row is
 		// shorter for one forced layout, and a scrolled ancestor clamps its scroll
-		// position to it. Why not pin the height: the pin keeps an ancestor's
-		// scrollbar, which changes the result of the overflow check.
-		const scrolled: [Element, number][] = [];
-		for (let element = cell.parentElement; element != null; element = element.parentElement) {
-			if (element.scrollTop > 0) {
-				scrolled.push([element, element.scrollTop]);
-			}
-		}
+		// position to it. Why the computed height: it is not rounded.
+		style.minHeight = getComputedStyle(content).height;
 		place();
-		for (const [element, top] of scrolled) {
-			if (element.scrollTop !== top) {
-				element.scrollTo({ top, behavior: "instant" });
-			}
-		}
+		style.minHeight = "";
 	};
 
 	// Why the first update runs here: the layout effect lands it before paint.
