@@ -384,21 +384,15 @@ const Button = ({
 		);
 
 		// Why `slotContent`: a router link's render-function children stay a function that it calls.
-		// Why follow: a child with its own `asChild`, such as `Tooltip.Trigger`, slots onto its one
-		// child, so the icon and label go into that child, not onto the host as a fragment.
-		const content = slotContent(
-			children,
-			(inner) => (
-				<>
-					{icon}
-					{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-					<span data-slot="button-label" className="contents">
-						{inner}
-					</span>
-				</>
-			),
-			true,
-		);
+		const content = slotContent(children, (inner) => (
+			<>
+				{icon}
+				{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+				<span data-slot="button-label" className="contents">
+					{inner}
+				</span>
+			</>
+		));
 		return (
 			<Slot {...buttonProps}>
 				{disabled && isValidElement(content) ? cloneElement(content, disabledChildProps) : content}

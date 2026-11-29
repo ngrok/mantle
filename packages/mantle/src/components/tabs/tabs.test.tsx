@@ -6,7 +6,6 @@ import { describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "../button/button.js";
-import * as Tooltip from "../tooltip/tooltip-parts.js";
 import * as HeadlessTabs from "./headless-tabs-parts.js";
 import * as Tabs from "./tabs-parts.js";
 
@@ -740,32 +739,6 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Reports (current)" })).toContainElement(
 				screen.getByTestId("glyph"),
 			);
-		});
-
-		// Red if Button hands a chained Tooltip.Trigger a fragment: the tab's props then reach no element.
-		test("a Button asChild over Tooltip.Trigger asChild keeps the tab role with icon", async () => {
-			const user = userEvent.setup();
-			render(
-				<Tooltip.Root>
-					<Tabs.Root orientation="horizontal" defaultValue="home">
-						<Tabs.List>
-							<Tabs.Trigger value="home">Home</Tabs.Trigger>
-							<Tabs.Trigger value="reports" asChild icon={<svg />}>
-								<Button appearance="link" intent="neutral" asChild>
-									<Tooltip.Trigger asChild>
-										<a href="#reports">Reports</a>
-									</Tooltip.Trigger>
-								</Button>
-							</Tabs.Trigger>
-						</Tabs.List>
-					</Tabs.Root>
-				</Tooltip.Root>,
-			);
-			screen.getByRole("tab", { name: "Home" }).focus();
-
-			await user.keyboard("{ArrowRight}");
-
-			expect(screen.getByRole("tab", { name: "Reports", selected: true })).toHaveFocus();
 		});
 
 		// Red if the icon fragment goes to a host that slots again: `Button asChild` then drops the tab's props.

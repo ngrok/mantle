@@ -251,6 +251,17 @@ export const InlineSvgInIcon = (
 	</Menu.Content>
 );
 
+// Skip: an Icon whose svg is a variable, which can hold an svg with text.
+const grade = <GearIcon />;
+export const SvgVariable = (
+	<Menu.Content>
+		<Menu.Item>
+			<Icon svg={grade} />
+			Grade
+		</Menu.Item>
+	</Menu.Content>
+);
+
 // Skip: a lowercase tag is an HTML element, even when an import shares its name.
 export const mediaIcons = { video };
 export const NativeElement = (

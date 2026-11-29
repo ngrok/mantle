@@ -722,6 +722,12 @@ utils:
           pattern:
             context: <Icon svg={$SVG} />
             selector: jsx_attribute
+          # Why an element only: a variable can hold an svg with text that the rules cannot see.
+          has:
+            stopBy: end
+            kind: jsx_expression
+            has:
+              kind: jsx_self_closing_element
       - not:
           has:
             any:
@@ -1490,6 +1496,12 @@ utils:
           pattern:
             context: <Icon svg={$SVG} />
             selector: jsx_attribute
+          # Why an element only: a variable can hold an svg with text that the rules cannot see.
+          has:
+            stopBy: end
+            kind: jsx_expression
+            has:
+              kind: jsx_self_closing_element
       - not:
           has:
             any:
@@ -2256,6 +2268,12 @@ utils:
           pattern:
             context: <Icon svg={$SVG} />
             selector: jsx_attribute
+          # Why an element only: a variable can hold an svg with text that the rules cannot see.
+          has:
+            stopBy: end
+            kind: jsx_expression
+            has:
+              kind: jsx_self_closing_element
       - not:
           has:
             any:
@@ -3002,6 +3020,12 @@ utils:
           pattern:
             context: <Icon svg={$SVG} />
             selector: jsx_attribute
+          # Why an element only: a variable can hold an svg with text that the rules cannot see.
+          has:
+            stopBy: end
+            kind: jsx_expression
+            has:
+              kind: jsx_self_closing_element
       - not:
           has:
             any:
@@ -3758,6 +3782,12 @@ utils:
           pattern:
             context: <Icon svg={$SVG} />
             selector: jsx_attribute
+          # Why an element only: a variable can hold an svg with text that the rules cannot see.
+          has:
+            stopBy: end
+            kind: jsx_expression
+            has:
+              kind: jsx_self_closing_element
       - not:
           has:
             any:
