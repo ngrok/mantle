@@ -37,6 +37,8 @@ explains nothing is noise. Leave it out.
     reach it.
 11. **Respect reduced motion.** Gate each movement with `motion-safe:` or `motion-reduce:transition-none`. In
     JavaScript, check `getPrefersReducedMotion()` and apply the end state at once. A color change may stay.
+    An opacity fade may stay too, and so may a delay before it: neither moves anything. Gate `translate`,
+    `scale`, `rotate`, size, and blur.
 12. **Skip motion on actions a user repeats many times a day.** Such an action shows its end state at once:
     motion there reads as lag. `Command.DialogContent` opens from its keyboard chord with no zoom and no backdrop
     fade for this reason. An overlay that the keyboard can open but that a user does not open over and over,
