@@ -1426,43 +1426,51 @@ function keepEmptyRowInView(content: HTMLDivElement | null) {
 	let frameId = 0;
 	const update = () => {
 		frameId = 0;
-		style.position = "static";
-		style.maxWidth = "none";
-		// Why the natural layout: a table that only the empty content made wide
-		// fits its scroller, so it gets no cap, and a content-sized track can grow.
-		const overflows = scroller.scrollWidth > scroller.clientWidth;
-		if (!overflows) {
-			return;
-		}
-
-		const cellStyle = getComputedStyle(cell);
-		const start = Number.parseFloat(cellStyle.paddingInlineStart) || 0;
-		const end = Number.parseFloat(cellStyle.paddingInlineEnd) || 0;
-		const cap = scroller.clientWidth - start - end;
-		// Why min-content: content that cannot fit in the cap, on either side,
-		// stays static so that the table scroll reaches each part of it.
-		style.width = "min-content";
-		// Why `scrollWidth` first: content that overflows the cap at its end needs
-		// no walk of its descendants.
-		const minWidth = content.scrollWidth > cap ? content.scrollWidth : measureWidth(content);
-		style.width = "";
-		if (minWidth > cap) {
-			return;
-		}
-
-		style.position = "sticky";
-		style.insetInlineStart = `${start}px`;
-		style.maxWidth = `${cap}px`;
-		// Why read again: wrapped content can grow tall enough to bring back an
-		// ancestor's scrollbar, which narrows the scroller.
-		const narrowedBy = cap + start + end - scroller.clientWidth;
-		if (narrowedBy > 0) {
-			if (minWidth > cap - narrowedBy) {
-				style.position = "static";
-				style.maxWidth = "none";
+		// Why pin the height: the uncapped content wraps less, and a shorter row
+		// clamps the scroll position of a vertically scrolled ancestor. The row can
+		// then only grow while measured, which never clamps it.
+		style.minHeight = `${content.offsetHeight}px`;
+		try {
+			style.position = "static";
+			style.maxWidth = "none";
+			// Why the natural layout: a table that only the empty content made wide
+			// fits its scroller, so it gets no cap, and a content-sized track can grow.
+			const overflows = scroller.scrollWidth > scroller.clientWidth;
+			if (!overflows) {
 				return;
 			}
-			style.maxWidth = `${cap - narrowedBy}px`;
+
+			const cellStyle = getComputedStyle(cell);
+			const start = Number.parseFloat(cellStyle.paddingInlineStart) || 0;
+			const end = Number.parseFloat(cellStyle.paddingInlineEnd) || 0;
+			const cap = scroller.clientWidth - start - end;
+			// Why min-content: content that cannot fit in the cap, on either side,
+			// stays static so that the table scroll reaches each part of it.
+			style.width = "min-content";
+			// Why `scrollWidth` first: content that overflows the cap at its end needs
+			// no walk of its descendants.
+			const minWidth = content.scrollWidth > cap ? content.scrollWidth : measureWidth(content);
+			style.width = "";
+			if (minWidth > cap) {
+				return;
+			}
+
+			style.position = "sticky";
+			style.insetInlineStart = `${start}px`;
+			style.maxWidth = `${cap}px`;
+			// Why read again: wrapped content can grow tall enough to bring back an
+			// ancestor's scrollbar, which narrows the scroller.
+			const narrowedBy = cap + start + end - scroller.clientWidth;
+			if (narrowedBy > 0) {
+				if (minWidth > cap - narrowedBy) {
+					style.position = "static";
+					style.maxWidth = "none";
+					return;
+				}
+				style.maxWidth = `${cap - narrowedBy}px`;
+			}
+		} finally {
+			style.minHeight = "";
 		}
 	};
 

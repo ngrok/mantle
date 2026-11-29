@@ -641,6 +641,31 @@ describe("DataTable.EmptyRow (browser): a table wider than its container", () =>
 		).toBeGreaterThanOrEqual(scroller.getBoundingClientRect().left);
 	});
 
+	test("keeps a scrolled ancestor's scroll position when the content changes", async () => {
+		const { container } = render(
+			<div style={{ height: 120, overflowY: "auto" }}>
+				<WideEmptyHarness>
+					<Empty.Root>
+						<Empty.Title>{longTitle}</Empty.Title>
+					</Empty.Root>
+				</WideEmptyHarness>
+			</div>,
+		);
+		await settle();
+		const panel = container.firstElementChild;
+		invariant(panel, "expected the scrolled panel");
+		panel.scrollTop = panel.scrollHeight;
+		// Guard: the panel must scroll far enough that a shorter row clamps it.
+		expect(panel.scrollTop).toBeGreaterThan(20);
+		const scrollTop = panel.scrollTop;
+
+		// Why a new child: the MutationObserver then measures the content again.
+		screen.getByText(longTitle).append(document.createElement("span"));
+		await settle();
+
+		expect(panel.scrollTop).toBe(scrollTop);
+	});
+
 	test("sticks at the cell's own padding, not a fixed inset", () => {
 		render(<WideEmptyHarness className="no-cell-padding">No results.</WideEmptyHarness>);
 		const scroller = getScroller();
