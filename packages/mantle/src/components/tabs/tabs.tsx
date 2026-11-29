@@ -490,7 +490,7 @@ const Trigger = ({
 			{...props}
 			ref={useComposedRefs(ref, observeOverflow)}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</HeadlessTabs.Trigger>
 	);
 };

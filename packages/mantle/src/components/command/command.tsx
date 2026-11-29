@@ -1227,7 +1227,8 @@ const CommandItem = ({
 	);
 	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,
 	// so a function child, a void element, or `dangerouslySetInnerHTML` keeps working under it.
-	const withIcon = () => (asChild ? slotContent(children, renderContent) : renderContent(children));
+	const withIcon = () =>
+		asChild ? slotContent(children, renderContent, true) : renderContent(children);
 	return (
 		<Component
 			{...props}

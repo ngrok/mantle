@@ -1,22 +1,29 @@
+const SVG_NS = "http://www.w3.org/2000/svg";
+
 /**
- * The text that `node` shows, on one line. It skips `hidden` and `aria-hidden`
- * parts, and the text inside an `<svg>`, such as an icon's `<title>`, which
- * the page does not show as text.
+ * The text inside `node`, without its `hidden` parts and without an svg's
+ * `<title>` or `<desc>`, such as an icon's, which the page does not paint as
+ * text. Painted svg `<text>` stays. It reads `node`'s children even when `node`
+ * itself is hidden, and it works on nodes from another window, such as a frame.
  */
 export const shownText = (node: Node): string => {
 	const read = (each: Node): string => {
 		if (each.nodeType === Node.TEXT_NODE) {
 			return each.textContent ?? "";
 		}
+		if (each.nodeType !== Node.ELEMENT_NODE) {
+			return "";
+		}
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: the node type is checked above, and `instanceof` fails across windows.
+		const element = each as Element;
 		if (
-			!(each instanceof Element) ||
-			each instanceof SVGElement ||
-			each.hasAttribute("hidden") ||
-			each.getAttribute("aria-hidden") === "true"
+			element.hasAttribute("hidden") ||
+			(element.namespaceURI === SVG_NS &&
+				(element.localName === "title" || element.localName === "desc"))
 		) {
 			return "";
 		}
-		return Array.from(each.childNodes, read).join("");
+		return Array.from(element.childNodes, read).join("");
 	};
-	return read(node).replace(/\s+/g, " ").trim();
+	return Array.from(node.childNodes, read).join("").replace(/\s+/g, " ").trim();
 };

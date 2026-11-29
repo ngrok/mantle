@@ -242,23 +242,28 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
 /**
  * Under `asChild`, moves a part's own content inside the consumer's element:
  * `render` gets the element's children and returns what the element renders.
- * `Slot` then merges the part's props onto that element. It follows a chain of
- * `asChild` elements, such as `Button asChild`, to the one that renders.
+ * `Slot` then merges the part's props onto that element. With `followAsChild`,
+ * it follows a chain of `asChild` elements, such as `Button asChild`, to the
+ * one that renders: content of more than one node, such as an icon and a
+ * label, cannot slot onto such a host. Without it, a host keeps its children
+ * as on main, also HTML of its own or a render function that it handles.
  *
  * @example
  * ```tsx
  * <Component>{asChild ? slotContent(children, renderContent) : renderContent(children)}</Component>
  * ```
  */
-const slotContent = (children: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode => {
+const slotContent = (
+	children: ReactNode,
+	render: (inner: ReactNode) => ReactNode,
+	followAsChild = false,
+): ReactNode => {
 	if (!isValidElement<{ asChild?: unknown; children?: unknown }>(children)) {
 		return children;
 	}
 	const inner = children.props.children;
-	// Why descend: a host with its own `asChild`, such as `Button asChild`, slots
-	// onto its one child, so the content goes into that child.
-	if (children.props.asChild === true && isValidElement(inner)) {
-		return cloneElement(children, undefined, slotContent(inner, render));
+	if (followAsChild && children.props.asChild === true && isValidElement(inner)) {
+		return cloneElement(children, undefined, slotContent(inner, render, true));
 	}
 	// Why: a router link, such as `NavLink`, can take a render function as its
 	// children. It stays a function that the element calls, and the part's

@@ -486,6 +486,27 @@ describe("Combobox", () => {
 			expect(screen.getByRole("combobox", { name: "City" })).toHaveValue("Springfield, IL");
 		});
 
+		// Red if a pick skips painted svg text: the input then gets the value.
+		test("a pick keeps an svg label's painted text", async () => {
+			const user = userEvent.setup();
+			render(
+				<Combobox.Root defaultOpen>
+					<Combobox.Input aria-label="Grade" />
+					<Combobox.Content>
+						<Combobox.Item value="id_7">
+							<svg viewBox="0 0 50 20">
+								<text y="15">A+</text>
+							</svg>
+						</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>,
+			);
+
+			await user.click(screen.getByRole("option"));
+
+			expect(screen.getByRole("combobox", { name: "Grade" })).toHaveValue("A+");
+		});
+
 		// Red if `icon` overwrites the slotted element's own pick text.
 		test("a slotted element's data-text-value wins with icon set", async () => {
 			const user = userEvent.setup();

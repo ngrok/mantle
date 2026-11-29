@@ -583,7 +583,7 @@ const Item = ({
 		</>
 	);
 	const withIcon = (inner: ReactNode) =>
-		asChild ? slotContent(inner, renderContent) : renderContent(inner ?? value);
+		asChild ? slotContent(inner, renderContent, true) : renderContent(inner ?? value);
 	const Component = asChild ? Slot : "div";
 	return (
 		<ItemValueContext value={value}>

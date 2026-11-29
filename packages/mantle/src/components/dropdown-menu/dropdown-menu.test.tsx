@@ -217,6 +217,38 @@ describe("DropdownMenu", () => {
 		expect(onMenuCapture).toHaveBeenCalledTimes(1);
 	});
 
+	// Red if typeahead skips `aria-hidden` text, which is still on screen, or stops trimming `textValue`.
+	test.each([
+		[
+			"a visible aria-hidden label",
+			<DropdownMenu.Item key="row" aria-label="Billing settings">
+				<span aria-hidden="true">Billing</span>
+			</DropdownMenu.Item>,
+		],
+		[
+			"a padded textValue",
+			<DropdownMenu.Item key="row" textValue="  Billing" aria-label="Billing settings">
+				Manage subscriptions
+			</DropdownMenu.Item>,
+		],
+	])("typeahead matches %s", async (_, row) => {
+		const user = userEvent.setup();
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>Home</DropdownMenu.Item>
+					{row}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "Home" }).focus();
+
+		await user.keyboard("b");
+
+		expect(screen.getByRole("menuitem", { name: "Billing settings" })).toHaveFocus();
+	});
+
 	// Red if typeahead reads only the label span: it then drops the host's own "Show".
 	test("typeahead matches text an asChild host renders beside its children", async () => {
 		const user = userEvent.setup();

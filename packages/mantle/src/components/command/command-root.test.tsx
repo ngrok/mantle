@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { StrictMode, type ComponentProps, type ReactNode } from "react";
+import { StrictMode, useState, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "../button/button.js";
@@ -522,6 +522,30 @@ describe("Command.Item icon", () => {
 
 		expect(onSelect).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenLastCalledWith("Calendar");
+	});
+
+	// Red if the value skips the item's own `hidden`: a filtered-out item then registers "".
+	test("an icon item keeps its value after a controlled query hides and shows it", async () => {
+		const user = userEvent.setup();
+		const Palette = () => {
+			const [query, setQuery] = useState("");
+			return (
+				<Command.Root>
+					<Command.Input value={query} onValueChange={setQuery} />
+					<Command.List>
+						<Command.Item icon={<svg />}>Calendar</Command.Item>
+						<Command.Item>Catalog</Command.Item>
+					</Command.List>
+				</Command.Root>
+			);
+		};
+		render(<Palette />);
+
+		await user.type(input(), "zzz");
+		fireEvent.change(input(), { target: { value: "ca" } });
+
+		expect(await screen.findByRole("option", { name: "Calendar" })).toBeInTheDocument();
+		expect(screen.getByRole("option", { name: "Catalog" })).toBeInTheDocument();
 	});
 
 	// Red if the value reads only the label span: it then drops the host's own "Archive".

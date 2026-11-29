@@ -397,7 +397,7 @@ function useMenuKeyboard(loop: boolean): {
 			focusFirst(
 				ordered.filter((item) =>
 					// Why without svg text: an icon's `<title>` is not text a person reads in the item.
-					(item.dataset.textValue ?? shownText(item)).toLowerCase().startsWith(query),
+					(item.dataset.textValue ?? shownText(item)).trim().toLowerCase().startsWith(query),
 				),
 			);
 		};
@@ -1279,7 +1279,7 @@ type ItemProps = Omit<ComponentProps<"div">, "onSelect"> &
 		icon?: ReactNode;
 		/** Runs when the user selects the item, by pointer or key. Call `event.preventDefault()` to keep the menu open. */
 		onSelect?: (event: Event) => void;
-		/** The text typeahead matches. Defaults to the item's text, without the text inside its icons. */
+		/** The text typeahead matches. Defaults to the item's text, without `hidden` parts or an svg's `<title>`. */
 		textValue?: string;
 	};
 
@@ -1560,7 +1560,7 @@ const SubTrigger = ({
 				},
 			})}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</Component>
 	);
 };
@@ -1771,7 +1771,7 @@ function itemContent({
 			</span>
 		</>
 	);
-	return asChild ? slotContent(children, render) : render(children);
+	return asChild ? slotContent(children, render, true) : render(children);
 }
 
 /**
@@ -2029,7 +2029,7 @@ const CheckboxItem = ({
 				onPointerUp,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</Component>
 	);
 };
@@ -2152,7 +2152,7 @@ const RadioItem = ({
 				onPointerUp,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
+			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
 		</Component>
 	);
 };

@@ -685,6 +685,33 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
 		});
 
+		// Red if the trigger follows a slotted host without `icon`: the link's render function then lands in Button's label.
+		test("a Button asChild router link without icon keeps its render-function label", () => {
+			const NavLink = ({
+				children,
+				...props
+			}: Omit<ComponentProps<"a">, "children"> & {
+				children: (state: { isActive: boolean }) => ReactNode;
+			}) => (
+				<a href="#reports" {...props}>
+					{children({ isActive: true })}
+				</a>
+			);
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="r">
+					<Tabs.List>
+						<Tabs.Trigger value="r" asChild>
+							<Button asChild appearance="link" intent="neutral">
+								<NavLink>{({ isActive }) => (isActive ? "Reports (current)" : "Reports")}</NavLink>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			expect(screen.getByRole("tab", { name: "Reports (current)" })).toBeInTheDocument();
+		});
+
 		// Red if the icon fragment goes to a host that slots again: `Button asChild` then drops the tab's props.
 		test("a Button asChild link as the tab host keeps the tab role with icon", async () => {
 			const user = userEvent.setup();

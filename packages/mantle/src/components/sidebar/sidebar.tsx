@@ -2265,7 +2265,7 @@ const ItemButton = ({
 			)}
 			{...props}
 		>
-			{asChild ? slotContent(children, itemLabel) : itemLabel(children)}
+			{asChild ? slotContent(children, itemLabel, true) : itemLabel(children)}
 		</Comp>
 	);
 };
@@ -2637,8 +2637,10 @@ const DisclosureTrigger = ({
 	// name is not a lone child, and a consumer's own swap throws on a
 	// translated page. decisions/2026-08-04-translation-safe-label-wrappers.md
 	const content = asChild ? (
-		slotContent(children, (inner) =>
-			withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
+		slotContent(
+			children,
+			(inner) => withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
+			true,
 		)
 	) : (
 		<>
