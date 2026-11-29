@@ -210,10 +210,20 @@ describe("Markdown", () => {
 	});
 
 	test("pairs inline tags in linear time", () => {
-		const start = performance.now();
-		render(<Markdown>{"x <b>".repeat(8000)}</Markdown>);
-		// Why 1,000 ms: a scan for each unclosed tag takes seconds here, and one pass takes milliseconds.
-		expect(performance.now() - start).toBeLessThan(1000);
+		/** The regular expression runs a render of `count` unclosed tags takes. */
+		const regexRuns = (count: number) => {
+			const exec = vi.spyOn(RegExp.prototype, "exec");
+			try {
+				render(<Markdown>{"x <b>".repeat(count)}</Markdown>).unmount();
+				return exec.mock.calls.length;
+			} finally {
+				exec.mockRestore();
+			}
+		};
+		// Why a count, not a time: a loaded runner slows a render, but not its count.
+		// Four times the tags is about four times the runs in one pass, and sixteen
+		// times with a scan for each unclosed tag.
+		expect(regexRuns(2000) / regexRuns(500)).toBeLessThan(8);
 	});
 
 	test("renders deeply nested inline tags past the depth limit as text", () => {
@@ -358,6 +368,8 @@ describe("Markdown", () => {
 		expect(container.firstElementChild).toHaveAttribute("data-slot", "card-body markdown");
 	});
 
+	// Why a 20s budget: the test renders the answer once for each character, which takes
+	// about 1.6s on an idle machine. A loaded runner passes the 5s default.
 	test("survives a browser translation at each step of a stream", () => {
 		const answer = [
 			"Run **ngrok** *now*, then `ngrok http 80` on <your-domain>.",
@@ -391,5 +403,5 @@ describe("Markdown", () => {
 			rerender(<Markdown>{answer}</Markdown>);
 		});
 		expect(screen.getByRole("link", { name: "link" })).toHaveAttribute("href", "https://ngrok.com");
-	});
+	}, 20_000);
 });

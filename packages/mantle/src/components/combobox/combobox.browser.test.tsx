@@ -240,13 +240,22 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 						animation.transitionProperty === "background-position-y",
 				);
 
+		// Why an observer: a slow keyboard round trip can outlast the enter, so
+		// catch the transition when the match appears.
+		let enter: CSSTransition | undefined;
+		const enterObserver = new MutationObserver(() => {
+			const element = option.querySelector("[data-user-value]");
+			enter ??= element == null ? undefined : positionTransition(element);
+		});
+		enterObserver.observe(option, { subtree: true, childList: true, attributes: true });
 		await userEvent.type(input, "https");
+		enterObserver.disconnect();
 		const match = option.querySelector("[data-user-value]");
 		if (match == null) {
 			throw new Error("The option has no match.");
 		}
 		// The line enters with a transition, not a jump.
-		expect(positionTransition(match)).toBeDefined();
+		expect(enter).toBeDefined();
 		await expect.poll(() => sunk(match)).toBe(0);
 
 		/**

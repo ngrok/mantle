@@ -35,6 +35,8 @@ const loadTailwindClasses = async () => {
 	return designSystem.getClassList().map(([className]) => className);
 };
 
+// Why a 30s budget: the test runs about 800,000 pairs through two merges, which
+// takes about 3.5s on an idle machine. A loaded runner passes the 5s default.
 test("merges each Tailwind utility with its look-alikes like tailwind-merge", async () => {
 	const classes = await loadTailwindClasses();
 	// Why a guard: an empty class list passes the loop below with no check.
@@ -84,7 +86,7 @@ test("merges each Tailwind utility with its look-alikes like tailwind-merge", as
 	}
 	expect(pairCount).toBeGreaterThan(600_000);
 	expect(mismatches.slice(0, 10), `${mismatches.length} of ${pairCount} pairs differ`).toEqual([]);
-});
+}, 30_000);
 
 test("merges the arbitrary values that mantle and its apps use like tailwind-merge", async () => {
 	// Tailwind's class list has no arbitrary values. These are the kinds of arbitrary value that
