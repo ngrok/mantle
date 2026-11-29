@@ -54,6 +54,7 @@ import {
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { isApplePlatform } from "../../utils/platform.js";
+import { textWithoutSvg } from "../../utils/text-without-svg.js";
 import type { IconButtonProps } from "../button/icon-button.js";
 import { IconButton } from "../button/icon-button.js";
 import { Separator } from "../separator/separator.js";
@@ -2638,11 +2639,9 @@ const DisclosureTrigger = ({
 			.getElementById(disclosure.listId)
 			?.querySelector("[data-slot=sidebar-disclosure-list-label]");
 		if (label != null) {
-			// Why the content span first: with `icon` set, the trigger's own text also holds an icon's `<title>`.
+			// Why without svg text: an icon's `<title>` is not part of the name a person reads.
 			const trigger = disclosure.triggerRef.current;
-			label.textContent =
-				(trigger?.querySelector("[data-slot=sidebar-disclosure-trigger-content]") ?? trigger)
-					?.textContent ?? "";
+			label.textContent = trigger == null ? "" : textWithoutSvg(trigger).trim();
 		}
 	});
 	const Comp = asChild ? Slot : "button";
@@ -2972,9 +2971,10 @@ const DisclosureList = ({
 				popup.hidePopover();
 			} else if (popup instanceof HTMLDialogElement) {
 				// Why `requestClose`: it fires `cancel`, so the dialog's own guard can keep it open.
+				// Without it, the event is fired here, so the guard still runs.
 				if (typeof popup.requestClose === "function") {
 					popup.requestClose();
-				} else {
+				} else if (popup.dispatchEvent(new Event("cancel", { cancelable: true }))) {
 					popup.close();
 				}
 			}

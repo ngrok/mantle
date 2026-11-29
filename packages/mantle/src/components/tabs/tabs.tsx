@@ -460,14 +460,23 @@ const Trigger = ({
 	...props
 }: TabsTriggerProps) => {
 	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
-	const renderContent = (inner: ReactNode) => (
-		<>
-			{Boolean(icon) && <Icon svg={icon} />}
+	// Why one span without `icon`: an `asChild` host, such as `Button asChild`, slots onto its
+	// one child, and a fragment would take the tab's props off the DOM.
+	const renderContent = (inner: ReactNode) => {
+		const label = (
 			<span data-slot="tabs-trigger-label" className="contents">
 				{inner}
 			</span>
-		</>
-	);
+		);
+		return icon === undefined ? (
+			label
+		) : (
+			<>
+				{Boolean(icon) && <Icon svg={icon} />}
+				{label}
+			</>
+		);
+	};
 	return (
 		<HeadlessTabs.Trigger
 			asChild={asChild}

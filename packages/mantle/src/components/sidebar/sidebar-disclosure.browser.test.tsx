@@ -913,6 +913,37 @@ describe("Sidebar.Disclosure with a row that opens a popup", () => {
 		expect(prefs.open).toBe(true);
 	});
 
+	// Red if Escape calls `close()` where `requestClose()` is missing: the guard never runs.
+	test("Escape keeps a row's inline dialog guard where requestClose is missing", async () => {
+		render(
+			<PopupNav
+				rows={
+					<Sidebar.Item>
+						<Sidebar.ItemButton
+							aria-controls="notes"
+							onClick={() => (document.getElementById("notes") as HTMLDialogElement).show()}
+						>
+							Notes
+						</Sidebar.ItemButton>
+						<dialog id="notes" onCancel={(event) => event.preventDefault()}>
+							<button type="button">Edit</button>
+						</dialog>
+					</Sidebar.Item>
+				}
+			/>,
+		);
+		const notes = document.getElementById("notes") as HTMLDialogElement;
+		Object.defineProperty(notes, "requestClose", { value: undefined });
+		await userEvent.click(screen.getByRole("button", { name: "Account" }));
+		await userEvent.click(screen.getByRole("button", { name: "Notes" }));
+		await waitFor(() => expect(notes.open).toBe(true));
+		act(() => screen.getByRole("button", { name: "Edit" }).focus());
+
+		await userEvent.keyboard("{Escape}");
+
+		expect(notes.open).toBe(true);
+	});
+
 	test("Escape closes only the inner one of a row's nested popovers", async () => {
 		render(
 			<PopupNav

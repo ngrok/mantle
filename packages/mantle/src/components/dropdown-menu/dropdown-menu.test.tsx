@@ -217,6 +217,32 @@ describe("DropdownMenu", () => {
 		expect(onMenuCapture).toHaveBeenCalledTimes(1);
 	});
 
+	// Red if typeahead reads only the label span: it then drops the host's own "Show".
+	test("typeahead matches text an asChild host renders beside its children", async () => {
+		const user = userEvent.setup();
+		const Show = ({ children, ...props }: ComponentProps<"button">) => (
+			<button type="button" {...props}>
+				Show {children}
+			</button>
+		);
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>Home</DropdownMenu.Item>
+					<DropdownMenu.CheckboxItem asChild>
+						<Show>archived</Show>
+					</DropdownMenu.CheckboxItem>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		screen.getByRole("menuitem", { name: "Home" }).focus();
+
+		await user.keyboard("s");
+
+		expect(screen.getByRole("menuitemcheckbox", { name: "Show archived" })).toHaveFocus();
+	});
+
 	// Red if typeahead reads the whole row: it then matches "GearSettings".
 	const gear = (
 		<svg aria-hidden="true">

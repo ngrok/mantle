@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as HeadlessTabs from "./headless-tabs-parts.js";
 import * as Tabs from "./tabs-parts.js";
 
@@ -660,6 +661,28 @@ describe("Tabs", () => {
 			await user.click(tabB);
 			expect(onClick).not.toHaveBeenCalled();
 			expect(tabB).toHaveAttribute("aria-selected", "false");
+		});
+
+		// Red if the trigger hands a slotted host a fragment: `Button asChild` then drops the tab's props.
+		test("a Button asChild link as the tab host keeps the tab role and arrow keys", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tabs.Root orientation="horizontal" defaultValue="home">
+					<Tabs.List>
+						<Tabs.Trigger value="home">Home</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild>
+							<Button asChild appearance="link" intent="neutral">
+								<a href="#billing">Billing</a>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+			screen.getByRole("tab", { name: "Home" }).focus();
+
+			await user.keyboard("{ArrowRight}");
+
+			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
 		});
 
 		// Red if the disabled button calls a link's render function with a guessed state: this one throws.

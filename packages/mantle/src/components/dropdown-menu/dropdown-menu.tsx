@@ -43,6 +43,7 @@ import {
 import type { OutsideHandlers } from "../../utils/float/use-float.js";
 import { LayerContainerContext } from "../../utils/layer-container/layer-container.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
+import { textWithoutSvg } from "../../utils/text-without-svg.js";
 import { Icon } from "../icon/icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, slotContent } from "../slot/slot.js";
@@ -339,16 +340,6 @@ function useSubmenuPath() {
 	);
 }
 
-/** The label span of each item kind, which holds the item's text without its icon. */
-const itemLabelSelector = [
-	"dropdown-menu-item-label",
-	"dropdown-menu-checkbox-item-label",
-	"dropdown-menu-radio-item-label",
-	"dropdown-menu-sub-trigger-label",
-]
-	.map((slot) => `[data-slot="${slot}"]`)
-	.join(", ");
-
 /** How long typeahead keeps the characters typed before, in milliseconds. */
 const TYPEAHEAD_RESET = 1000;
 
@@ -405,15 +396,8 @@ function useMenuKeyboard(loop: boolean): {
 			const ordered = [...items.slice(start), ...items.slice(0, start)];
 			focusFirst(
 				ordered.filter((item) =>
-					(
-						item.dataset.textValue ??
-						// Why the label span first: with `icon` set, the item's own text also holds an icon's `<title>`.
-						(item.querySelector(itemLabelSelector) ?? item).textContent ??
-						""
-					)
-						.trim()
-						.toLowerCase()
-						.startsWith(query),
+					// Why without svg text: an icon's `<title>` is not text a person reads in the item.
+					(item.dataset.textValue ?? textWithoutSvg(item)).trim().toLowerCase().startsWith(query),
 				),
 			);
 		};
@@ -1295,7 +1279,7 @@ type ItemProps = Omit<ComponentProps<"div">, "onSelect"> &
 		icon?: ReactNode;
 		/** Runs when the user selects the item, by pointer or key. Call `event.preventDefault()` to keep the menu open. */
 		onSelect?: (event: Event) => void;
-		/** The text typeahead matches. Defaults to the item's text content, or the label's with `icon` set. */
+		/** The text typeahead matches. Defaults to the item's text, without the text inside its icons. */
 		textValue?: string;
 	};
 
