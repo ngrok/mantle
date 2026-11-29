@@ -2638,7 +2638,11 @@ const DisclosureTrigger = ({
 			.getElementById(disclosure.listId)
 			?.querySelector("[data-slot=sidebar-disclosure-list-label]");
 		if (label != null) {
-			label.textContent = disclosure.triggerRef.current?.textContent ?? "";
+			// Why the content span first: with `icon` set, the trigger's own text also holds an icon's `<title>`.
+			const trigger = disclosure.triggerRef.current;
+			label.textContent =
+				(trigger?.querySelector("[data-slot=sidebar-disclosure-trigger-content]") ?? trigger)
+					?.textContent ?? "";
 		}
 	});
 	const Comp = asChild ? Slot : "button";

@@ -74,7 +74,16 @@ function Nav({ expanded = false, initialPath = "/mcp/servers" }) {
 												key={group}
 												defaultOpen={initialPath.startsWith(`${base}/`)}
 											>
-												<Sidebar.DisclosureTrigger>{group}</Sidebar.DisclosureTrigger>
+												{/* Why a titled icon: the flyout's header copies the name without the icon's title. */}
+												<Sidebar.DisclosureTrigger
+													icon={
+														<svg aria-hidden="true">
+															<title>Folder</title>
+														</svg>
+													}
+												>
+													{group}
+												</Sidebar.DisclosureTrigger>
 												<Sidebar.DisclosureList>
 													{pages.map((page) => {
 														const to = `${base}/${page.toLowerCase()}`;

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, FocusEvent } from "react";
+import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Children, createContext, isValidElement, useContext } from "react";
 import invariant from "tiny-invariant";
 import { composeHandlers } from "../../behaviors/compose-handlers.js";
@@ -262,7 +262,8 @@ type TriggerProps = ComponentProps<"button"> &
  * trigger without the ring. Style the states with `aria-selected:` and
  * `not-aria-selected:`. An `asChild` link activates on click, so a press
  * released off the link switches no tab. A disabled `asChild` link renders as
- * a `<button>`, so it does not navigate.
+ * a `<button>` with the link's children, so it does not navigate. A link's
+ * render-function children render nothing there, so give a disabled link a static label.
  *
  * **Data attributes:**
  *
@@ -328,7 +329,7 @@ const Trigger = ({
 	if (asChild) {
 		const singleChild = Children.only(children);
 		invariant(
-			isValidElement<{ children?: unknown }>(singleChild),
+			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
 			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
 		const inner = singleChild.props.children;
@@ -340,13 +341,9 @@ const Trigger = ({
 				    navigable. `pointer-events-none` would also block a tooltip. */}
 				{disabled ? (
 					<button type="button">
-						{/* Why call it: a router link, such as `NavLink`, can take a render function
-						    as its children, and the button has no link state to pass but an inactive one. */}
-						{typeof inner === "function"
-							? Reflect.apply(inner, undefined, [
-									{ isActive: false, isPending: false, isTransitioning: false },
-								])
-							: inner}
+						{/* Why drop a function: the button has no state from the link to call
+						    a render function with, and a guess can throw. */}
+						{typeof inner !== "function" && inner}
 					</button>
 				) : (
 					singleChild

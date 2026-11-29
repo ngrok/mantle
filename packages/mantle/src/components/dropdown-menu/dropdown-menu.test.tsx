@@ -218,22 +218,46 @@ describe("DropdownMenu", () => {
 	});
 
 	// Red if typeahead reads the whole row: it then matches "GearSettings".
-	test("typeahead skips a decorative icon's title", async () => {
+	const gear = (
+		<svg aria-hidden="true">
+			<title>Gear</title>
+		</svg>
+	);
+	test.each([
+		[
+			"Item",
+			<DropdownMenu.Item key="row" icon={gear}>
+				Settings
+			</DropdownMenu.Item>,
+		],
+		[
+			"CheckboxItem",
+			<DropdownMenu.CheckboxItem key="row" icon={gear}>
+				Settings
+			</DropdownMenu.CheckboxItem>,
+		],
+		[
+			"RadioItem",
+			<DropdownMenu.RadioGroup key="row" value="">
+				<DropdownMenu.RadioItem value="settings" icon={gear}>
+					Settings
+				</DropdownMenu.RadioItem>
+			</DropdownMenu.RadioGroup>,
+		],
+		[
+			"SubTrigger",
+			<DropdownMenu.Sub key="row">
+				<DropdownMenu.SubTrigger icon={gear}>Settings</DropdownMenu.SubTrigger>
+			</DropdownMenu.Sub>,
+		],
+	])("typeahead skips a decorative icon's title on %s", async (_, row) => {
 		const user = userEvent.setup();
 		render(
 			<DropdownMenu.Root defaultOpen>
 				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
 				<DropdownMenu.Content>
 					<DropdownMenu.Item>Home</DropdownMenu.Item>
-					<DropdownMenu.Item
-						icon={
-							<svg aria-hidden="true">
-								<title>Gear</title>
-							</svg>
-						}
-					>
-						Settings
-					</DropdownMenu.Item>
+					{row}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>,
 		);
@@ -241,7 +265,7 @@ describe("DropdownMenu", () => {
 
 		await user.keyboard("s");
 
-		expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveFocus();
+		expect(screen.getByText("Settings").closest("[role^=menuitem]")).toHaveFocus();
 	});
 
 	describe("click propagation guard", () => {

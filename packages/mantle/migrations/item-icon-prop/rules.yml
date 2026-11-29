@@ -415,6 +415,17 @@ utils:
           has:
             field: property
             regex: ^IconContext$
+      # `const { IconContext } = Phosphor` or `const { IconContext: Context } = Phosphor`.
+      - has:
+          stopBy: end
+          kind: shorthand_property_identifier_pattern
+          regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: pair_pattern
+          has:
+            field: key
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -1153,6 +1164,17 @@ utils:
           has:
             field: property
             regex: ^IconContext$
+      # `const { IconContext } = Phosphor` or `const { IconContext: Context } = Phosphor`.
+      - has:
+          stopBy: end
+          kind: shorthand_property_identifier_pattern
+          regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: pair_pattern
+          has:
+            field: key
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -1889,6 +1911,17 @@ utils:
           has:
             field: property
             regex: ^IconContext$
+      # `const { IconContext } = Phosphor` or `const { IconContext: Context } = Phosphor`.
+      - has:
+          stopBy: end
+          kind: shorthand_property_identifier_pattern
+          regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: pair_pattern
+          has:
+            field: key
+            regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
   # icon component of your own can set its own accessible name inside, and the
@@ -2604,6 +2637,17 @@ utils:
           kind: member_expression
           has:
             field: property
+            regex: ^IconContext$
+      # `const { IconContext } = Phosphor` or `const { IconContext: Context } = Phosphor`.
+      - has:
+          stopBy: end
+          kind: shorthand_property_identifier_pattern
+          regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: pair_pattern
+          has:
+            field: key
             regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an
@@ -3330,6 +3374,17 @@ utils:
           kind: member_expression
           has:
             field: property
+            regex: ^IconContext$
+      # `const { IconContext } = Phosphor` or `const { IconContext: Context } = Phosphor`.
+      - has:
+          stopBy: end
+          kind: shorthand_property_identifier_pattern
+          regex: ^IconContext$
+      - has:
+          stopBy: end
+          kind: pair_pattern
+          has:
+            field: key
             regex: ^IconContext$
   # A Phosphor icon: `<GearIcon />` under its import name or an alias, or
   # `<Phosphor.GearIcon />` through a namespace import. Why only Phosphor: an

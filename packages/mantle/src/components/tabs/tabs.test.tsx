@@ -662,25 +662,27 @@ describe("Tabs", () => {
 			expect(tabB).toHaveAttribute("aria-selected", "false");
 		});
 
-		// Red if the disabled button gets the link's render function as children: it renders empty.
-		test("a disabled asChild link with a render-function child keeps its icon and label", () => {
-			const NavLink = ({ children }: { children: (state: { isActive: boolean }) => ReactNode }) => (
-				<a href="/billing">{children({ isActive: true })}</a>
-			);
+		// Red if the disabled button calls a link's render function with a guessed state: this one throws.
+		test("a disabled asChild link with a render-function child renders a button and does not throw", () => {
+			const ProjectLink = ({
+				children,
+			}: {
+				children: (state: { project: { name: string } }) => ReactNode;
+			}) => <a href="/reports">{children({ project: { name: "Reports" } })}</a>;
 			render(
 				<Tabs.Root orientation="horizontal" defaultValue="a">
 					<Tabs.List>
 						<Tabs.Trigger value="a">Tab A</Tabs.Trigger>
-						<Tabs.Trigger value="billing" asChild disabled icon={<svg data-testid="glyph" />}>
-							<NavLink>{({ isActive }) => (isActive ? "Billing (active)" : "Billing")}</NavLink>
+						<Tabs.Trigger value="p" asChild disabled icon={<svg />}>
+							<ProjectLink>{({ project }) => project.name}</ProjectLink>
 						</Tabs.Trigger>
 					</Tabs.List>
 				</Tabs.Root>,
 			);
 
-			const tab = screen.getByRole("tab", { name: "Billing" });
-			expect(tab.tagName).toBe("BUTTON");
-			expect(screen.getByTestId("glyph")).toBeInTheDocument();
+			const tabs = screen.getAllByRole("tab");
+			expect(tabs[1]?.tagName).toBe("BUTTON");
+			expect(tabs[1]).toBeDisabled();
 		});
 
 		// `disabled` derives from `parseBooleanish(ariaDisabled ?? disabled)`, so an

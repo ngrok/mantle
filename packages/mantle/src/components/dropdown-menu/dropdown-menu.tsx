@@ -339,6 +339,16 @@ function useSubmenuPath() {
 	);
 }
 
+/** The label span of each item kind, which holds the item's text without its icon. */
+const itemLabelSelector = [
+	"dropdown-menu-item-label",
+	"dropdown-menu-checkbox-item-label",
+	"dropdown-menu-radio-item-label",
+	"dropdown-menu-sub-trigger-label",
+]
+	.map((slot) => `[data-slot="${slot}"]`)
+	.join(", ");
+
 /** How long typeahead keeps the characters typed before, in milliseconds. */
 const TYPEAHEAD_RESET = 1000;
 
@@ -398,7 +408,7 @@ function useMenuKeyboard(loop: boolean): {
 					(
 						item.dataset.textValue ??
 						// Why the label span first: with `icon` set, the item's own text also holds an icon's `<title>`.
-						(item.querySelector('[data-slot="dropdown-menu-item-label"]') ?? item).textContent ??
+						(item.querySelector(itemLabelSelector) ?? item).textContent ??
 						""
 					)
 						.trim()
