@@ -11,3 +11,5 @@ A disabled `Tabs.Trigger` with `asChild` no longer gives a link's render-functio
 A `Combobox` pick and `DropdownMenu` typeahead skip the text inside a mantle `Icon`, such as an svg `<title>`.
 
 `Button` with `asChild` keeps a router link's render-function children callable, such as a `NavLink`'s. Before, it rendered no text.
+
+`Button` with `asChild` puts its label into the child of a nested `asChild` host, such as `Tooltip.Trigger asChild`, so the host's props reach an element.

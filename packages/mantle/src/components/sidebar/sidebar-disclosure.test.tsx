@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { expect, test } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as DropdownMenu from "../dropdown-menu/dropdown-menu-parts.js";
+import { Icon } from "../icon/icon.js";
 import { TooltipProvider } from "../tooltip/index.js";
 import * as Sidebar from "./sidebar-parts.js";
 
@@ -258,4 +259,34 @@ test("a childless slotted link keeps its default label", () => {
 	);
 
 	expect(screen.getByRole("link")).toHaveTextContent("Settings");
+});
+
+// Red if text reading skips any Icon before a label span: Sidebar's own label span then hides the icon's text.
+test("menu typeahead keeps a child Icon's text before a sidebar row's label", async () => {
+	const user = userEvent.setup();
+	render(
+		<DropdownMenu.Root defaultOpen>
+			<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+			<DropdownMenu.Content>
+				<DropdownMenu.Item>Other</DropdownMenu.Item>
+				<DropdownMenu.Item asChild>
+					<Sidebar.ItemButton>
+						<Icon
+							svg={
+								<svg role="img" aria-label="A+">
+									<text>A+</text>
+								</svg>
+							}
+						/>{" "}
+						Grade
+					</Sidebar.ItemButton>
+				</DropdownMenu.Item>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>,
+	);
+	screen.getByRole("menuitem", { name: "Other" }).focus();
+
+	await user.keyboard("a");
+
+	expect(screen.getByRole("menuitem", { name: /Grade/ })).toHaveFocus();
 });

@@ -11,6 +11,19 @@
 const slotsOf = (element: Element | null): string[] =>
 	(element?.getAttribute("data-slot") ?? "").split(" ");
 
+/** The spans that a part renders right after the `Icon` for its `icon` prop. */
+const iconLabelSlots = new Set([
+	"command-item-label",
+	"combobox-item-label",
+	"dropdown-menu-item-label",
+	"dropdown-menu-checkbox-item-label",
+	"dropdown-menu-radio-item-label",
+	"dropdown-menu-sub-trigger-label",
+	"sidebar-disclosure-trigger-content",
+	"sidebar-item-button-content",
+	"tabs-trigger-label",
+]);
+
 export const shownText = (
 	node: Node,
 	{ hidden = false, ariaHidden = false }: { hidden?: boolean; ariaHidden?: boolean } = {},
@@ -26,9 +39,7 @@ export const shownText = (
 		const element = each as Element;
 		if (
 			(slotsOf(element).includes("icon") &&
-				slotsOf(element.nextElementSibling).some(
-					(slot) => slot.endsWith("-label") || slot.endsWith("-content"),
-				)) ||
+				slotsOf(element.nextElementSibling).some((slot) => iconLabelSlots.has(slot))) ||
 			(hidden && element.hasAttribute("hidden")) ||
 			(ariaHidden && element.getAttribute("aria-hidden") === "true")
 		) {

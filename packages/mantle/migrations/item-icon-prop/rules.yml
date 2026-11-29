@@ -741,6 +741,11 @@ utils:
               any:
                 - matches: named-icon-attribute
                 - kind: jsx_expression
+      # Why: an svg with children, such as a `<title>` or `<text>`, can give the row text too.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_element
 rule:
   kind: member_expression
   pattern: $NAME
@@ -1504,6 +1509,11 @@ utils:
               any:
                 - matches: named-icon-attribute
                 - kind: jsx_expression
+      # Why: an svg with children, such as a `<title>` or `<text>`, can give the row text too.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_element
 rule:
   kind: member_expression
   pattern: $NAME
@@ -2265,6 +2275,11 @@ utils:
               any:
                 - matches: named-icon-attribute
                 - kind: jsx_expression
+      # Why: an svg with children, such as a `<title>` or `<text>`, can give the row text too.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_element
 rule:
   matches: moved-icon
 fix: ""
@@ -3006,6 +3021,11 @@ utils:
               any:
                 - matches: named-icon-attribute
                 - kind: jsx_expression
+      # Why: an svg with children, such as a `<title>` or `<text>`, can give the row text too.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_element
 rule:
   kind: jsx_text
   pattern: $TEXT
@@ -3757,6 +3777,11 @@ utils:
               any:
                 - matches: named-icon-attribute
                 - kind: jsx_expression
+      # Why: an svg with children, such as a `<title>` or `<text>`, can give the row text too.
+      - not:
+          has:
+            stopBy: end
+            kind: jsx_element
 rule:
   kind: jsx_expression
   has:

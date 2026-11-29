@@ -213,6 +213,22 @@ export const NamedSvgInIcon = (
 	</Menu.Content>
 );
 
+// Skip: an Icon around an inline svg with children, which can give the row text.
+export const InlineSvgInIcon = (
+	<Menu.Content>
+		<Menu.Item>
+			<Icon
+				svg={
+					<svg role="img">
+						<title>Admin</title>
+					</svg>
+				}
+			/>
+			Settings
+		</Menu.Item>
+	</Menu.Content>
+);
+
 // Skip: a lowercase tag is an HTML element, even when an import shares its name.
 export const mediaIcons = { video };
 export const NativeElement = (
