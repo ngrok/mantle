@@ -14,6 +14,7 @@ Displays an indicator showing the completion progress of a task as a circular pr
 
 ```tsx
 import { ProgressDonut } from "@ngrok/mantle/progress";
+import { Slider } from "@ngrok/mantle/slider";
 
 <ProgressDonut.Root
 	aria-label="Task progress"
@@ -170,17 +171,16 @@ const Example = () => {
 			>
 				<ProgressDonut.Indicator className={computeColor()} />
 			</ProgressDonut.Root>
-			<label className="block space-y-1">
-				<p>Value:</p>
-				<input
-					type="range"
+			<div className="space-y-1">
+				<p>Value: {value}%</p>
+				<Slider
+					aria-label="Progress value"
 					min={0}
 					max={100}
 					value={value}
-					onChange={(e) => setValue(Number(e.target.value))}
-				/>{" "}
-				({value}%)
-			</label>
+					onValueChange={([next = 0]) => setValue(next)}
+				/>
+			</div>
 		</form>
 	);
 };

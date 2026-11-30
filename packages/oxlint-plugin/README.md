@@ -3,7 +3,8 @@
 ngrok's house [oxlint](https://oxc.rs) rules, under the `ngrok` namespace.
 
 The `jsx-*` rules read a JSX tree for the shapes a browser translation engine turns into a blank page.
-`tailwind-no-empty-class` reports a Tailwind class that generates no CSS.
+`tailwind-no-empty-class` reports a Tailwind class that generates no CSS. The `mantle-*` rules are for apps that
+use `@ngrok/mantle`: they report code that rebuilds or overrides a mantle part.
 The mechanism, the update-by-update table of what breaks, and the rejected alternatives are in
 [`decisions/2026-08-04-translation-safe-label-wrappers.md`](https://github.com/ngrok/mantle/blob/main/decisions/2026-08-04-translation-safe-label-wrappers.md).
 [docs/browser-translation.md](https://github.com/ngrok/mantle/blob/main/docs/browser-translation.md) states the rules the code follows.
@@ -33,7 +34,10 @@ pnpm add -D -E @ngrok/oxlint-plugin
 		"ngrok/jsx-no-conditional-before-text": "error",
 		"ngrok/jsx-no-conditional-text-with-siblings": "error",
 		"ngrok/jsx-require-translate-no": "error",
-		"ngrok/tailwind-no-empty-class": ["error", { "cssEntry": "app/global.css" }]
+		"ngrok/tailwind-no-empty-class": ["error", { "cssEntry": "app/global.css" }],
+		"ngrok/mantle-prefer-control": "error",
+		"ngrok/mantle-prefer-icon-button": "warn",
+		"ngrok/mantle-no-important-override": "warn"
 	}
 }
 ```
@@ -245,6 +249,48 @@ about each class once. On the mantle repo (about 1,500 files), a full oxlint run
 and 2.2 s without it: the median of three runs each. Most of the difference is the theme load.
 The worker keeps the theme for the life of the process, so restart the editor's oxlint language server after
 you change the theme.
+
+### `ngrok/mantle-prefer-control`
+
+Reports a raw `<input>`, `<select>`, `<textarea>`, `<table>`, or `<dialog>` where mantle ships the part. The
+mantle part carries the design tokens, the `Field` wiring, and the accessibility behavior. The message names
+the part and its import path.
+
+```tsx
+// ❌
+<textarea value={notes} onChange={onChange} />
+
+// ✅
+<TextArea value={notes} onChange={onChange} />
+```
+
+An input that the code shows is hidden passes: `type="hidden"`, `hidden`, `aria-hidden`, or a literal `hidden`
+class. A value from an expression can be off, so it does not count. The `allow` option lists element names that
+a directory may still render, such as `table` in blog posts. Turn the rule off for test files, which drive raw
+controls on purpose.
+
+### `ngrok/mantle-prefer-icon-button`
+
+Reports a mantle `Button` whose only content is an icon and that has no `aria-label`, `aria-labelledby`, or
+`title`. A screen reader announces it as "button" with no name. `IconButton` requires a `label`.
+
+```tsx
+// ❌
+<Button appearance="ghost"><TrashIcon /></Button>
+
+// ✅
+<IconButton appearance="ghost" label="Delete endpoint" icon={<TrashIcon />} />
+```
+
+An icon is an `svg`, or an imported component whose name ends in `Icon`. The rule skips a `Button` with a props
+spread, `asChild`, or a `children` prop, because those can carry a name the file does not show.
+
+### `ngrok/mantle-no-important-override`
+
+Reports an important class, such as `py-2!` or `!py-2`, in the `className` of a mantle part. The `!` overrides
+the part's own styles, so its look forks from the design system. Use the part's variant or another part. If no
+part fits, report the gap with the mantle MCP `report_gap` tool. An element that is not a mantle part owns its
+styles, so the rule does not check it.
 
 ## Known gaps
 

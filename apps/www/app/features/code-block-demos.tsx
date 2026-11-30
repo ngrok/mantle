@@ -10,6 +10,7 @@ import {
 } from "@ngrok/mantle/code-block";
 import { Field } from "@ngrok/mantle/field";
 import { Input } from "@ngrok/mantle/input";
+import { Select } from "@ngrok/mantle/select";
 import { Switch } from "@ngrok/mantle/switch";
 import { TextArea } from "@ngrok/mantle/text-area";
 import { useForm } from "@tanstack/react-form";
@@ -309,19 +310,21 @@ export function ServerRenderedHighlightingDemo() {
 						<Field.Item name={field.name}>
 							<Field.Label>Language</Field.Label>
 							<Field.Control>
-								<select
-									className="bg-form border-form rounded-md border px-2 py-1"
+								<Select.Root
 									value={field.state.value}
 									onBlur={field.handleBlur}
-									onChange={(event) => {
-										field.handleChange(event.currentTarget.value);
-									}}
+									onValueChange={field.handleChange}
 								>
-									<option value="typescript">typescript</option>
-									<option value="javascript">javascript</option>
-									<option value="json">json</option>
-									<option value="bash">bash</option>
-								</select>
+									<Select.Trigger>
+										<Select.Value />
+									</Select.Trigger>
+									<Select.Content width="trigger">
+										<Select.Item value="typescript">typescript</Select.Item>
+										<Select.Item value="javascript">javascript</Select.Item>
+										<Select.Item value="json">json</Select.Item>
+										<Select.Item value="bash">bash</Select.Item>
+									</Select.Content>
+								</Select.Root>
 							</Field.Control>
 						</Field.Item>
 					)}

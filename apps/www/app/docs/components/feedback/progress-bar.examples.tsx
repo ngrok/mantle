@@ -1,4 +1,5 @@
 import { ProgressBar } from "@ngrok/mantle/progress";
+import { Slider } from "@ngrok/mantle/slider";
 import { useState } from "react";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -27,16 +28,16 @@ export const DynamicColorsDemo = () => {
 			<ProgressBar.Root aria-label="Task progress" value={value}>
 				<ProgressBar.Indicator className={computeIndicatorColor()} />
 			</ProgressBar.Root>
-			<label className="block space-y-1">
+			<div className="space-y-1">
 				<p>Value: {value}%</p>
-				<input
-					type="range"
+				<Slider
+					aria-label="Task progress value"
 					min={0}
 					max={100}
 					value={value}
-					onChange={(event) => setValue(Number(event.target.value))}
+					onValueChange={([next = 0]) => setValue(next)}
 				/>
-			</label>
+			</div>
 		</form>
 	);
 };
