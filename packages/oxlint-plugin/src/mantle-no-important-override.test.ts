@@ -24,7 +24,11 @@ ruleTester.run("mantle-no-important-override", mantleNoImportantOverride, {
 		`${IMPORTS}<Button className={cx((on ? "p-4!" : "") && "w-full")} />`,
 		`${IMPORTS}<Button className={format("p-4!")} />`,
 		// An arbitrary value that holds a `!` inside it.
-		`${IMPORTS}<Button className="[&:not(.x)]:p-4 content-['!a']" />`,
+		`${IMPORTS}<Button className="[&:not(.x)]:p-4 content-['!a'] before:content-['Note:!']" />`,
+		// A value in a class dictionary is a condition, not a class.
+		`${IMPORTS}<Button className={cx({ "w-full": "p-4!" })} />`,
+		// A local binding shadows the mantle import.
+		`${IMPORTS}function Demo({ Button }) { return <Button className="p-4!" />; }`,
 	],
 	invalid: [
 		{
@@ -35,6 +39,11 @@ ruleTester.run("mantle-no-important-override", mantleNoImportantOverride, {
 		{
 			code: `${IMPORTS}<Button className={cx("hover:!bg-black", on && "p-1!")} />`,
 			errors: [error("`hover:!bg-black`, `p-1!` override", "Button")],
+		},
+		// A key in a class dictionary is a class.
+		{
+			code: `${IMPORTS}<Button className={cx({ "p-4!": on })} />`,
+			errors: [error("`p-4!` overrides", "Button")],
 		},
 		{
 			code: `${IMPORTS}<Button className={on ? \`p-1!\` : "p-2"} />`,

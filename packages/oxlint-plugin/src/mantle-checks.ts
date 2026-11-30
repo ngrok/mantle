@@ -18,6 +18,75 @@ export type MantleImports = ReadonlyMap<string, MantleImport>;
 
 const MANTLE_SPECIFIER = /^@ngrok\/mantle(\/|$)/;
 
+/** Adds the names that a binding pattern declares. A default value or a type annotation declares nothing. */
+function addBindings(pattern: unknown, out: Set<string>): void {
+	if (Array.isArray(pattern)) {
+		pattern.forEach((item) => addBindings(item, out));
+		return;
+	}
+	if (!isRecord(pattern)) {
+		return;
+	}
+	switch (pattern.type) {
+		case "Identifier":
+			if (typeof pattern.name === "string") {
+				out.add(pattern.name);
+			}
+			return;
+		case "ObjectPattern":
+			return addBindings(pattern.properties, out);
+		case "Property":
+			return addBindings(pattern.value, out);
+		case "ArrayPattern":
+			return addBindings(pattern.elements, out);
+		case "AssignmentPattern":
+			return addBindings(pattern.left, out);
+		case "RestElement":
+			return addBindings(pattern.argument, out);
+		case "TSParameterProperty":
+			return addBindings(pattern.parameter, out);
+	}
+}
+
+/**
+ * Every name that a program declares outside its imports: variables, functions, classes,
+ * parameters, and catch parameters. A local declaration can shadow an import, and its JSX is then
+ * not the imported part, so the import readers drop these names for the whole file.
+ */
+function declaredNames(program: unknown): Set<string> {
+	const names = new Set<string>();
+	const visit = (node: unknown): void => {
+		if (Array.isArray(node)) {
+			node.forEach(visit);
+			return;
+		}
+		if (!isRecord(node) || typeof node.type !== "string") {
+			return;
+		}
+		if (
+			node.type === "VariableDeclarator" ||
+			node.type === "FunctionDeclaration" ||
+			node.type === "FunctionExpression" ||
+			node.type === "ClassDeclaration" ||
+			node.type === "ClassExpression"
+		) {
+			addBindings(node.id, names);
+		}
+		addBindings(node.params, names);
+		if (node.type === "CatchClause") {
+			addBindings(node.param, names);
+		}
+		for (const [key, value] of Object.entries(node)) {
+			// Why skip `parent`: oxlint links each node to its parent, and the walk must not loop.
+			if (key !== "parent" && typeof value === "object") {
+				visit(value);
+			}
+		}
+	};
+	visit(program);
+	return names;
+}
+
 /**
  * Reads the mantle imports of a program.
  *
@@ -27,6 +96,7 @@ const MANTLE_SPECIFIER = /^@ngrok\/mantle(\/|$)/;
  */
 export function mantleImports(program: unknown): Map<string, MantleImport> {
 	const imports = new Map<string, MantleImport>();
+	const declared = declaredNames(program);
 	const body = isRecord(program) && Array.isArray(program.body) ? program.body : [];
 	for (const statement of body) {
 		if (
@@ -42,7 +112,12 @@ export function mantleImports(program: unknown): Map<string, MantleImport> {
 		}
 		const specifier = statement.source.value;
 		for (const item of statement.specifiers) {
-			if (!isRecord(item) || !isRecord(item.local) || typeof item.local.name !== "string") {
+			if (
+				!isRecord(item) ||
+				!isRecord(item.local) ||
+				typeof item.local.name !== "string" ||
+				declared.has(item.local.name)
+			) {
 				continue;
 			}
 			const imported = isRecord(item.imported)
@@ -109,21 +184,22 @@ function staticValue(item: AstRecord): unknown {
 	return isRecord(value) && value.type === "Literal" ? value.value : undefined;
 }
 
-/** The string values an attribute can take: a literal, or each branch of a ternary. `[]` when the code does not show them. */
-function stringValues(node: unknown): string[] {
-	if (!isRecord(node)) {
-		return [];
+/**
+ * The string values an attribute can take: a literal, or each branch of a ternary. A branch that
+ * the code does not show is `undefined`, so a check can tell "every value is known" apart.
+ */
+function stringValues(node: unknown): (string | undefined)[] {
+	if (isRecord(node) && node.type === "JSXExpressionContainer") {
+		return stringValues(node.expression);
 	}
-	switch (node.type) {
-		case "Literal":
-			return typeof node.value === "string" ? [node.value] : [];
-		case "JSXExpressionContainer":
-			return stringValues(node.expression);
-		case "ConditionalExpression":
-			return [...stringValues(node.consequent), ...stringValues(node.alternate)];
-		default:
-			return [];
+	if (isRecord(node) && node.type === "ConditionalExpression") {
+		return [...stringValues(node.consequent), ...stringValues(node.alternate)];
 	}
+	return [
+		isRecord(node) && typeof node.value === "string" && node.type === "Literal"
+			? node.value
+			: undefined,
+	];
 }
 
 const INPUT_PARTS: Readonly<Record<string, string>> = {
@@ -167,10 +243,10 @@ function inputPart(opening: AstRecord): string | null {
 	}
 	const typeAttribute = attribute(opening, "type");
 	const types = typeAttribute == null ? ["text"] : stringValues(typeAttribute.value);
-	if (types.length > 0 && types.every((type) => type === "hidden")) {
+	if (types.every((type) => type === "hidden")) {
 		return null;
 	}
-	const type = types.find((value) => value !== "hidden");
+	const type = types.find((value) => value != null && value !== "hidden");
 	return (type == null ? undefined : INPUT_PARTS[type]) ?? "`Input` from `@ngrok/mantle/input`";
 }
 
@@ -233,9 +309,10 @@ function isIcon(node: AstRecord, importedNames: ReadonlySet<string>): boolean {
 	);
 }
 
-/** Every local name a program imports, from any module. */
+/** Every local name a program imports, from any module, that no local declaration shadows. */
 export function importedNames(program: unknown): Set<string> {
 	const names = new Set<string>();
+	const declared = declaredNames(program);
 	const body = isRecord(program) && Array.isArray(program.body) ? program.body : [];
 	for (const statement of body) {
 		if (
@@ -246,7 +323,12 @@ export function importedNames(program: unknown): Set<string> {
 			continue;
 		}
 		for (const item of statement.specifiers) {
-			if (isRecord(item) && isRecord(item.local) && typeof item.local.name === "string") {
+			if (
+				isRecord(item) &&
+				isRecord(item.local) &&
+				typeof item.local.name === "string" &&
+				!declared.has(item.local.name)
+			) {
 				names.add(item.local.name);
 			}
 		}
@@ -287,8 +369,14 @@ export function preferIconButton(
 		["asChild", "children"].some((name) => attribute(opening, name) != null) ||
 		["aria-label", "aria-labelledby", "title"].some((name) => {
 			const item = attribute(opening, name);
-			// Why the empty check: `aria-label=""` gives the button no name.
-			return item != null && staticValue(item) !== "" && staticValue(item) !== true;
+			const value = item == null ? null : staticValue(item);
+			// Why: `aria-label=""`, `{null}`, or a bare attribute gives the button no name. An
+			// expression (`undefined` here) can hold a name, so it passes.
+			return (
+				value === undefined ||
+				typeof value === "number" ||
+				(typeof value === "string" && value.trim() !== "")
+			);
 		})
 	) {
 		return null;
@@ -306,19 +394,76 @@ export function preferIconButton(
 		: null;
 }
 
-/** Whether a call is to a class function such as `cx` or `cn`. */
-function isClassCall(node: AstRecord): boolean {
+/** The name of the function a call invokes: `cx` for `cx()` and for `utils.cx()`. */
+function calleeName(node: AstRecord): string | undefined {
 	const callee = isRecord(node.callee) ? node.callee : undefined;
 	const target = callee?.type === "MemberExpression" ? callee.property : callee;
-	const name = isRecord(target) && target.type === "Identifier" ? target.name : undefined;
-	return (
-		typeof name === "string" &&
-		["classNames", "clsx", "cn", "cva", "cx", "tv", "twJoin", "twMerge"].includes(name)
-	);
+	return isRecord(target) && target.type === "Identifier" && typeof target.name === "string"
+		? target.name
+		: undefined;
+}
+
+const CLASS_FUNCTIONS = new Set([
+	"classNames",
+	"clsx",
+	"cn",
+	"cva",
+	"cx",
+	"tv",
+	"twJoin",
+	"twMerge",
+]);
+
+/** How a class call reads an object: keys as classes (`cx`), or values as classes (`cva`, `tv`). */
+type ObjectMode = "classes" | "recipe";
+
+/** Calls whose objects are recipes: the keys are option names and the values are classes. */
+const RECIPE_FUNCTIONS = new Set(["cva", "tv"]);
+
+/** The name of a non-computed property key, or `undefined`. */
+function keyText(property: AstRecord): string | undefined {
+	const key = property.computed === true || !isRecord(property.key) ? undefined : property.key;
+	// Why `name ?? value`: an Identifier key has a name, and a Literal key has a value.
+	const text = key?.name ?? key?.value;
+	return typeof text === "string" ? text : undefined;
+}
+
+/**
+ * The classes in an object under a class call. In a class dictionary such as `cx({ "p-4": on })`
+ * the keys are classes and the values are conditions. In a `cva` or `tv` recipe the keys are
+ * option names and the values are classes, except `defaultVariants`, and a `compoundVariants`
+ * entry holds classes only under `class` or `className`.
+ */
+function objectClassStrings(node: AstRecord, mode: ObjectMode): string[] {
+	return (Array.isArray(node.properties) ? node.properties : []).flatMap((property) => {
+		if (!isRecord(property) || property.type !== "Property") {
+			return [];
+		}
+		const name = keyText(property);
+		if (mode === "classes") {
+			return name == null ? [] : [name];
+		}
+		if (name === "defaultVariants") {
+			return [];
+		}
+		if (name === "compoundVariants" && isRecord(property.value)) {
+			const entries = Array.isArray(property.value.elements) ? property.value.elements : [];
+			return entries.flatMap((entry) =>
+				isRecord(entry) && Array.isArray(entry.properties)
+					? entry.properties.flatMap((item) =>
+							isRecord(item) && ["class", "className"].includes(keyText(item) ?? "")
+								? classStrings(item.value, mode)
+								: [],
+						)
+					: [],
+			);
+		}
+		return classStrings(property.value, mode);
+	});
 }
 
 /** Every string in a class position under a `className` value. A call to another function or a comparison holds data. */
-function classStrings(node: unknown): string[] {
+function classStrings(node: unknown, mode: ObjectMode = "classes"): string[] {
 	if (!isRecord(node)) {
 		return [];
 	}
@@ -332,36 +477,36 @@ function classStrings(node: unknown): string[] {
 						? [quasi.value.cooked]
 						: [],
 				),
-				...(Array.isArray(node.expressions) ? node.expressions : []).flatMap(classStrings),
+				...(Array.isArray(node.expressions) ? node.expressions : []).flatMap((item) =>
+					classStrings(item, mode),
+				),
 			];
 		case "JSXExpressionContainer":
 		case "ParenthesizedExpression":
 		case "TSAsExpression":
 		case "TSSatisfiesExpression":
-			return classStrings(node.expression);
+			return classStrings(node.expression, mode);
 		case "ConditionalExpression":
-			return [...classStrings(node.consequent), ...classStrings(node.alternate)];
+			return [...classStrings(node.consequent, mode), ...classStrings(node.alternate, mode)];
 		case "LogicalExpression":
 			return [
-				...(node.operator === "&&" ? [] : classStrings(node.left)),
-				...classStrings(node.right),
+				...(node.operator === "&&" ? [] : classStrings(node.left, mode)),
+				...classStrings(node.right, mode),
 			];
 		case "ArrayExpression":
-			return (Array.isArray(node.elements) ? node.elements : []).flatMap(classStrings);
-		case "CallExpression":
-			return isClassCall(node) && Array.isArray(node.arguments)
-				? node.arguments.flatMap(classStrings)
+			return (Array.isArray(node.elements) ? node.elements : []).flatMap((item) =>
+				classStrings(item, mode),
+			);
+		case "CallExpression": {
+			const name = calleeName(node) ?? "";
+			return CLASS_FUNCTIONS.has(name) && Array.isArray(node.arguments)
+				? node.arguments.flatMap((item) =>
+						classStrings(item, RECIPE_FUNCTIONS.has(name) ? "recipe" : "classes"),
+					)
 				: [];
+		}
 		case "ObjectExpression":
-			return (Array.isArray(node.properties) ? node.properties : []).flatMap((property) => {
-				if (!isRecord(property) || property.type !== "Property" || property.computed === true) {
-					return [];
-				}
-				const key = isRecord(property.key) ? property.key : undefined;
-				// Why `name ?? value`: an Identifier key has a name, and a Literal key has a value.
-				const keyText = key?.name ?? key?.value;
-				return [...(typeof keyText === "string" ? [keyText] : []), ...classStrings(property.value)];
-			});
+			return objectClassStrings(node, mode);
 		default:
 			return [];
 	}
@@ -369,6 +514,26 @@ function classStrings(node: unknown): string[] {
 
 /** A Tailwind important class: `p-4!`, or the legacy `!p-4` and `hover:!p-4`. */
 const IMPORTANT = /(^|:)!|!$/;
+
+/**
+ * Whether a class token has an important modifier. A `!` inside an arbitrary value, such as
+ * `content-['Note:!']`, is part of the value, so the check removes bracketed and parenthesized
+ * text first.
+ */
+function isImportant(token: string): boolean {
+	let outside = "";
+	let depth = 0;
+	for (const char of token) {
+		if (char === "[" || char === "(") {
+			depth += 1;
+		} else if ((char === "]" || char === ")") && depth > 0) {
+			depth -= 1;
+		} else if (depth === 0) {
+			outside += char;
+		}
+	}
+	return IMPORTANT.test(outside);
+}
 
 /**
  * The `mantle-no-important-override` message for a mantle part whose `className` holds an
@@ -391,7 +556,7 @@ export function noImportantOverride(opening: unknown, imports: MantleImports): s
 		...new Set(
 			classStrings(className.value)
 				.flatMap((text) => text.split(/\s+/))
-				.filter((token) => IMPORTANT.test(token)),
+				.filter(isImportant),
 		),
 	];
 	if (important.length === 0) {

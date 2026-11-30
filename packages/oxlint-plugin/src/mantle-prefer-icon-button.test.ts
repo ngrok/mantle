@@ -42,6 +42,8 @@ ruleTester.run("mantle-prefer-icon-button", mantlePreferIconButton, {
 		{ code: `${IMPORTS}<Button><svg /></Button>`, errors: [error] },
 		// An empty label names nothing.
 		{ code: `${IMPORTS}<Button aria-label=""><TrashIcon /></Button>`, errors: [error] },
+		{ code: `${IMPORTS}<Button aria-label={null} icon={<TrashIcon />} />`, errors: [error] },
+		{ code: `${IMPORTS}<Button title="  "><TrashIcon /></Button>`, errors: [error] },
 		// A namespace icon, and an icon in a fragment.
 		{
 			code: `import { Button } from "@ngrok/mantle/button";\nimport * as Icons from "@phosphor-icons/react";\n<Button><Icons.TrashIcon /></Button>`,

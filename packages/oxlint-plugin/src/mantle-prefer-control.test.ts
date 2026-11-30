@@ -41,6 +41,11 @@ ruleTester.run("mantle-prefer-control", mantlePreferControl, {
 			code: "<input aria-hidden={isHidden} />",
 			errors: [rawControl("`Input` from `@ngrok/mantle/input`", "input")],
 		},
+		// A branch the code does not show can be a visible input.
+		{
+			code: '<input type={isHidden ? "hidden" : inputType} />',
+			errors: [rawControl("`Input` from `@ngrok/mantle/input`", "input")],
+		},
 		{ code: "<select />", errors: [rawControl("`Select` from `@ngrok/mantle/select`", "select")] },
 	],
 });
