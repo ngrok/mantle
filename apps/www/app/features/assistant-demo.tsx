@@ -1,32 +1,66 @@
-import { AppLayout } from "@ngrok/mantle/app-layout";
+import { AppLayout, useSidePanel } from "@ngrok/mantle/app-layout";
 import { Badge } from "@ngrok/mantle/badge";
 import { Breadcrumb } from "@ngrok/mantle/breadcrumb";
-import { Button } from "@ngrok/mantle/button";
-import { Sidebar, useSidebar } from "@ngrok/mantle/sidebar";
+import { Button, IconButton } from "@ngrok/mantle/button";
+import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { Table } from "@ngrok/mantle/table";
+import { Tooltip } from "@ngrok/mantle/tooltip";
 import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
 import { GraphIcon } from "@phosphor-icons/react/Graph";
+import { PencilSimpleLineIcon } from "@phosphor-icons/react/PencilSimpleLine";
 import { PlusIcon } from "@phosphor-icons/react/Plus";
 import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
+import { XIcon } from "@phosphor-icons/react/X";
 import { startTransition, useState, type ReactNode } from "react";
-import {
-	AssistantContentCard,
-	AssistantPage,
-	AssistantPanel,
-	assistantPath,
-	isAssistantPath,
-} from "~/features/assistant-across-routes/assistant-across-routes";
-import { AssistantConversationProvider } from "~/features/assistant-across-routes/assistant-conversation";
+import { Chat, ChatOutline, ChatSessionProvider, useChatSession } from "~/features/chat-view";
 
 /*
  * Navigation in this demo is a FAKE ROUTER, because a preview renders inside
  * the docs app's router and React Router permits one router per tree. A real
  * app renders react-router's `Link` through `Sidebar.ItemButton`'s `asChild`
  * and reads `useLocation()`. React Router commits every navigation inside
- * `startTransition`, and this demo does the same, so the `<ViewTransition>`
- * boundaries animate the crossing in both.
+ * `startTransition`, and this demo does the same, so mantle's morph between
+ * the page and the side panel runs in both.
  */
+
+/** The assistant's own route, where the conversation is the page. */
+const assistantPath = "/assistant";
+
+/**
+ * Reads a pathname the way React Router matches one: decoded, lowercase, and
+ * with no trailing slash. A malformed escape keeps the raw pathname, which is
+ * what the router does too.
+ */
+function normalizePathname(pathname: string): string {
+	let decoded = pathname;
+	try {
+		decoded = decodeURIComponent(pathname);
+	} catch {
+		// a malformed escape: the raw pathname stands
+	}
+	return decoded.toLowerCase().replace(/\/+$/, "") || "/";
+}
+
+/**
+ * Returns true on the assistant's route and on its children, such as a
+ * conversation's own URL. A sibling route that shares the prefix is a
+ * different page. The comparison matches the router's: `/Assistant` and
+ * `/assi%73tant` are the assistant's route, so the shell never renders the
+ * page and the panel together.
+ *
+ * @example
+ * ```ts
+ * isAssistantPath("/assistant"); // true
+ * isAssistantPath("/assistant/c_123"); // true
+ * isAssistantPath("/Assistant/"); // true
+ * isAssistantPath("/assistants"); // false
+ * ```
+ */
+export function isAssistantPath(pathname: string): boolean {
+	const normalized = normalizePathname(pathname);
+	return normalized === assistantPath || normalized.startsWith(`${assistantPath}/`);
+}
 
 type DemoNavItem = {
 	label: string;
@@ -203,8 +237,8 @@ function DemoDomainsPage() {
 }
 
 /**
- * The sidebar. Lives inside `Sidebar.Root`, so it can close the mobile sheet when
- * a row "navigates", the same shape a real app uses with its router.
+ * The sidebar, the same shape a real app uses with its router. `Sidebar.Root`
+ * closes the mobile sheet when a row navigates, so the rows need no close.
  */
 function DemoNav({
 	pathname,
@@ -213,8 +247,6 @@ function DemoNav({
 	pathname: string;
 	onNavigate: (path: string) => void;
 }) {
-	const { setOpenMobile } = useSidebar();
-
 	return (
 		<Sidebar.Nav aria-label="Main">
 			<Sidebar.Body>
@@ -229,7 +261,6 @@ function DemoNav({
 											href={item.path}
 											onClick={(event) => {
 												event.preventDefault();
-												setOpenMobile(false);
 												onNavigate(item.path);
 											}}
 										>
@@ -247,47 +278,147 @@ function DemoNav({
 	);
 }
 
+/** The control that starts a new conversation, in both headers. */
+function NewConversationButton() {
+	const { reset } = useChatSession();
+
+	return (
+		<AppLayout.SharedPart name="new-conversation">
+			<Tooltip.Root>
+				<Tooltip.Trigger asChild>
+					<IconButton
+						type="button"
+						appearance="ghost"
+						intent="neutral"
+						size="sm"
+						icon={<PencilSimpleLineIcon />}
+						label="New conversation"
+						onClick={reset}
+					/>
+				</Tooltip.Trigger>
+				<Tooltip.Content>New conversation</Tooltip.Content>
+			</Tooltip.Root>
+		</AppLayout.SharedPart>
+	);
+}
+
 /**
- * The assistant on its own route and beside every other one. The conversation
- * is `main` on the assistant route and the `complementary` panel everywhere
- * else, one store feeds both, and a crossing between the two runs a view
- * transition. Renders as an entire framed-preview document (see
- * preview-registry.ts). Start a conversation, then click Endpoints to watch the
- * page fold into the panel with the reply still streaming.
+ * The assistant's route: the chat as the page, inside the shell's
+ * `AppLayout.Content`. The first message opens the side panel, so the
+ * conversation comes along when the reader leaves.
+ *
+ * @example
+ * ```tsx
+ * // app/routes/assistant.tsx
+ * export default function AssistantRoute() {
+ *   return <AssistantPage />;
+ * }
+ * ```
  */
-export function AssistantAcrossRoutesDemo() {
+function AssistantPage() {
+	const { setOpen } = useSidePanel();
+
+	return (
+		<>
+			<AppLayout.Header>
+				<AppLayout.HeaderStart>
+					<Sidebar.Trigger />
+				</AppLayout.HeaderStart>
+				<AppLayout.HeaderContent>
+					<AppLayout.SharedPart name="title">
+						<h1 className="text-strong text-sm font-medium">Assistant</h1>
+					</AppLayout.SharedPart>
+				</AppLayout.HeaderContent>
+				<AppLayout.HeaderActions>
+					<ChatOutline />
+					<NewConversationButton />
+				</AppLayout.HeaderActions>
+			</AppLayout.Header>
+			{/* Why no scroll here: `Conversation.Viewport` scrolls, so it can follow the answer as it streams. */}
+			<AppLayout.Body className="flex flex-col overflow-y-hidden">
+				<Chat onSend={() => setOpen(true)} />
+			</AppLayout.Body>
+		</>
+	);
+}
+
+/**
+ * The assistant's side panel: the same chat beside a page. Render it as the
+ * last child of `AppLayout.Workspace`. On the assistant's route,
+ * `AppLayout.SidePanelRoot`'s `homeActive` makes it render nothing, because
+ * the page is the chat's home there.
+ *
+ * @example
+ * ```tsx
+ * <AppLayout.SidePanelRoot homeActive={isAssistantPath(pathname)}>
+ *   <AppLayout.Workspace>
+ *     <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
+ *     <AppLayout.Content>
+ *       <Outlet />
+ *     </AppLayout.Content>
+ *     <AssistantPanel />
+ *   </AppLayout.Workspace>
+ * </AppLayout.SidePanelRoot>
+ * ```
+ */
+function AssistantPanel() {
+	return (
+		<AppLayout.SidePanel aria-label="Assistant" mobileBreakpoint="md">
+			<AppLayout.SidePanelHeader>
+				<AppLayout.SharedPart name="title">
+					<h2 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h2>
+				</AppLayout.SharedPart>
+				<ChatOutline />
+				<NewConversationButton />
+				<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+			</AppLayout.SidePanelHeader>
+			<Chat />
+		</AppLayout.SidePanel>
+	);
+}
+
+/**
+ * The assistant on its own route and beside every other one. The chat is
+ * `main` on the assistant's route and the `complementary` side panel on the
+ * others. One `ChatSessionProvider` above the shell feeds both, and
+ * `homeActive` tells mantle which route is the chat's home, so a navigation
+ * between the two morphs the page into the panel. Renders as an entire
+ * framed-preview document (see preview-registry.ts). Ask a question, then
+ * click Endpoints while the answer streams.
+ */
+export function AssistantDemo() {
 	const [pathname, setPathname] = useState(assistantPath);
 	const onAssistantPage = isAssistantPath(pathname);
 
 	const navigate = (to: string) => {
 		// What React Router does with every navigation: a transition, so the
-		// `<ViewTransition>` boundaries that a crossing mounts and unmounts animate.
+		// morph that mantle owns runs on the crossing.
 		startTransition(() => {
 			setPathname(to);
 		});
 	};
 
 	return (
-		<AssistantConversationProvider>
+		<ChatSessionProvider>
 			{/* Open by default so the first crossing shows the morph. An app reads
 			    the preference from the side panel cookie in its loader instead. */}
-			<AppLayout.SidePanelRoot defaultOpen>
+			<AppLayout.SidePanelRoot defaultOpen homeActive={onAssistantPage}>
 				{/* the framed demo narrows the mobile breakpoints; most apps keep the "lg" default */}
 				<Sidebar.Root mobileBreakpoint="md">
 					<AppLayout.Root className="fixed inset-0">
 						<SkipToMainLink />
 						<AppLayout.Workspace>
 							<DemoNav pathname={pathname} onNavigate={navigate} />
-							<AssistantContentCard onAssistantPage={onAssistantPage}>
+							<AppLayout.Content>
 								{onAssistantPage && <AssistantPage />}
 								{pathname === "/endpoints" && <DemoEndpointsPage />}
 								{pathname === "/domains" && <DemoDomainsPage />}
-							</AssistantContentCard>
-							{!onAssistantPage && <AssistantPanel mobileBreakpoint="md" />}
+							</AppLayout.Content>
+							<AssistantPanel />
 						</AppLayout.Workspace>
 					</AppLayout.Root>
 				</Sidebar.Root>
 			</AppLayout.SidePanelRoot>
-		</AssistantConversationProvider>
+		</ChatSessionProvider>
 	);
 }

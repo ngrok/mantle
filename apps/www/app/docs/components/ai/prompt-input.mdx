@@ -175,7 +175,7 @@ function AssistantComposer() {
 
 ## Pick a model and dictate
 
-Put the message's controls in `PromptInput.Footer`. For a model picker, use a [Dropdown Menu](/components/overlays/dropdown-menu) with a `RadioGroup`, and a hidden input with a `name`, so the form submits the model with the message. The menu takes the width of its widest item, so a model name never wraps. Mantle has no model picker component, because each app lists its own models. The [Chat recipe](/recipes/chat) builds a full picker with a provider icon, a badge, and a description for each model, and an effort submenu.
+Put the message's controls in `PromptInput.Footer`. For a model picker, use a [Dropdown Menu](/components/overlays/dropdown-menu) with a `RadioGroup`, and a hidden input with a `name`, so the form submits the model with the message. The menu takes the width of its widest item, so a model name never wraps. Mantle has no model picker component, because each app lists its own models. The [Assistant recipe](/recipes/assistant) builds a full picker with a provider icon, a badge, and a description for each model, and an effort submenu.
 
 `PromptInput.Dictate` turns speech into text with the browser's speech recognition. Each final phrase replaces the field's selection and runs your `onChange`. The browser supplies spacing; `maxLength` limits the edit. Disabled and read-only fields stay unchanged.
 

@@ -4,6 +4,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { SidebarSimpleIcon } from "@phosphor-icons/react/SidebarSimple";
 import type {
 	ComponentProps,
+	CSSProperties,
 	MouseEvent,
 	PointerEvent,
 	ReactElement,
@@ -213,25 +214,106 @@ type SidebarState = {
 
 const SidebarContext = createContext<SidebarState | null>(null);
 
+/** The root's `closeMobileOnNavigate`, for `Sidebar.ItemButton`. */
+const CloseMobileOnNavigateContext = createContext(true);
+
+/** The part of the Navigation API the sheet reads. A browser without it has no `window.navigation`. */
+type NavigationLike = EventTarget;
+type NavigateEventLike = Event & {
+	canIntercept: boolean;
+	hashChange: boolean;
+	downloadRequest: string | null;
+	destination: { url: string };
+};
+
+/** `window.navigation`, or `null` in a browser without the Navigation API. */
+function windowNavigation(): NavigationLike | null {
+	return (window as { navigation?: NavigationLike }).navigation ?? null;
+}
+
+/**
+ * Whether a `navigate` event moves the page to another document state: a
+ * push, a replace, a traverse, or a reload in the same document. A hash jump,
+ * a download, a cross-document load, and a cancelled navigation do not.
+ */
+function closesSheet(event: Event): boolean {
+	return (
+		isNavigateEvent(event) &&
+		event.canIntercept &&
+		!event.hashChange &&
+		!changesOnlyHash(new URL(event.destination.url)) &&
+		event.downloadRequest == null &&
+		!event.defaultPrevented
+	);
+}
+
+/**
+ * Whether `url` is this page with another hash. Why apart from `hashChange`:
+ * the browser sets it only for a fragment navigation, not for a router's
+ * `pushState` that changes only the hash.
+ */
+function changesOnlyHash(url: URL): boolean {
+	return (
+		url.origin === window.location.origin &&
+		url.pathname + url.search === pageUrl() &&
+		url.hash !== window.location.hash
+	);
+}
+
+/** Whether an event carries the `NavigateEvent` fields the sheet reads. */
+function isNavigateEvent(event: Event): event is NavigateEventLike {
+	return "canIntercept" in event && "hashChange" in event;
+}
+
+/**
+ * Whether a press on `link` moves this page to another document state, as
+ * `closesSheet` decides for a `navigate` event. A link to another tab, a
+ * download, and a hash jump on the same page do not.
+ */
+function navigatesPage(link: HTMLAnchorElement): boolean {
+	if (
+		!link.hasAttribute("href") ||
+		link.hasAttribute("download") ||
+		(link.target !== "" && link.target !== "_self")
+	) {
+		return false;
+	}
+	const url = new URL(link.href);
+	return !(
+		url.hash !== "" &&
+		url.origin === window.location.origin &&
+		url.pathname + url.search === pageUrl()
+	);
+}
+
+/** The URL without its hash, so a hash jump reads as the same page. */
+function pageUrl(): string {
+	return window.location.pathname + window.location.search;
+}
+
 /** The scope of the native `<dialog>` that holds `Sidebar.Nav`. */
 const navScope = createScope();
 
 /**
  * Read the nearest `Sidebar.Root` state. Throws when called outside a
- * `Sidebar.Root` so misuse fails loudly. Use it to build custom triggers,
- * a keyboard shortcut, or close-on-navigate behavior.
+ * `Sidebar.Root` so misuse fails loudly. Use it to build custom triggers or
+ * a keyboard shortcut. `Sidebar.Root` already closes the mobile sheet on
+ * navigation (see `closeMobileOnNavigate`).
  *
  * @see https://mantle.ngrok.com/components/navigation/sidebar#usesidebar
  *
  * @example
  * ```tsx
- * function CloseSidebarOnNavigate() {
- *   const { setOpenMobile } = useSidebar();
- *   const location = useLocation();
- *   useEffect(() => {
- *     setOpenMobile(false);
- *   }, [location.pathname, setOpenMobile]);
- *   return null;
+ * function CloseSidebarButton() {
+ *   const { isMobile, setOpenMobile } = useSidebar();
+ *   if (!isMobile) {
+ *     return null;
+ *   }
+ *   return (
+ *     <Button type="button" appearance="outlined" intent="neutral" onClick={() => setOpenMobile(false)}>
+ *       Close
+ *     </Button>
+ *   );
  * }
  * ```
  */
@@ -318,6 +400,28 @@ type SidebarRootProps = {
 	 * @default true
 	 */
 	keyboardShortcut?: boolean;
+	/**
+	 * Close the mobile sheet on every navigation in the document: a link, a
+	 * command palette, a router's `navigate()`, Back and Forward, and a change
+	 * of the search params. A hash jump and a download keep it open. Mantle
+	 * reads no router: it listens to the browser's Navigation API while the
+	 * sheet is open, so the sheet starts to close before the router commits,
+	 * and before a view transition captures the page. A browser without the
+	 * Navigation API closes it on a `Sidebar.ItemButton` link press and on Back
+	 * and Forward; pass `navigationKey` to cover the rest. Set `false` to keep
+	 * the sheet open across navigations.
+	 *
+	 * @default true
+	 */
+	closeMobileOnNavigate?: boolean;
+	/**
+	 * A value that changes on each navigation, such as React Router's
+	 * `useLocation().key`. A change closes the mobile sheet. Pass it to close
+	 * the sheet on a navigation that the browser does not report, such as in a
+	 * browser without the Navigation API. It works whatever
+	 * `closeMobileOnNavigate` is.
+	 */
+	navigationKey?: string;
 };
 
 /**
@@ -489,9 +593,11 @@ function claimKeyboardShortcut(): { isOwner: () => boolean; release: () => void 
  */
 const Root = ({
 	children,
+	closeMobileOnNavigate = true,
 	defaultOpen = true,
 	keyboardShortcut = true,
 	mobileBreakpoint = "lg",
+	navigationKey,
 	onOpenChange,
 	onOpenMobileChange,
 	open: openProp,
@@ -611,6 +717,53 @@ const Root = ({
 		}
 	}, [isMobile, openMobile, setOpenMobile]);
 
+	// Why only while the sheet is open: a closed sheet does no work for each
+	// navigation. Why the `navigate` event: it fires before the router commits,
+	// so the sheet is closing before a view transition captures the page.
+	const sheetOpen = isMobile && openMobile;
+	useEffect(() => {
+		if (!closeMobileOnNavigate || !sheetOpen) {
+			return;
+		}
+		const navigation = windowNavigation();
+		if (navigation != null) {
+			const handleNavigate = (event: Event) => {
+				if (closesSheet(event)) {
+					setOpenMobile(false);
+				}
+			};
+			navigation.addEventListener("navigate", handleNavigate);
+			return () => navigation.removeEventListener("navigate", handleNavigate);
+		}
+		// Why `popstate` only: without the Navigation API, a push or a replace
+		// fires no event, and patching `history` would reach every library on
+		// the page. `Sidebar.ItemButton` closes the sheet on a link press.
+		let url = pageUrl();
+		const handlePopState = () => {
+			const next = pageUrl();
+			if (next !== url) {
+				url = next;
+				setOpenMobile(false);
+			}
+		};
+		window.addEventListener("popstate", handlePopState);
+		return () => window.removeEventListener("popstate", handlePopState);
+	}, [closeMobileOnNavigate, sheetOpen, setOpenMobile]);
+
+	// Why a callback ref: a new key reports a navigation that already happened
+	// outside React, and the close drives the native `<dialog>`.
+	const closeSheet = useCallbackRef(() => setOpenMobile(false));
+	const lastNavigationKey = useRef(navigationKey);
+	useEffect(() => {
+		if (navigationKey === lastNavigationKey.current) {
+			return;
+		}
+		lastNavigationKey.current = navigationKey;
+		if (sheetOpen) {
+			closeSheet();
+		}
+	}, [closeSheet, navigationKey, sheetOpen]);
+
 	const toggle = useCallback(() => {
 		if (isMobile) {
 			setOpenMobile(!openMobile);
@@ -724,13 +877,15 @@ const Root = ({
 	return (
 		<SidebarContext.Provider value={contextValue}>
 			<SidebarWidthRequestContext.Provider value={changeSidePanelRequests}>
-				<NativeRoot
-					scope={navScope}
-					open={isOpenMobileControlled ? openMobile && isMobile : undefined}
-					onOpenChange={reportOpenMobile}
-				>
-					{children}
-				</NativeRoot>
+				<CloseMobileOnNavigateContext value={closeMobileOnNavigate}>
+					<NativeRoot
+						scope={navScope}
+						open={isOpenMobileControlled ? openMobile && isMobile : undefined}
+						onOpenChange={reportOpenMobile}
+					>
+						{children}
+					</NativeRoot>
+				</CloseMobileOnNavigateContext>
 			</SidebarWidthRequestContext.Provider>
 		</SidebarContext.Provider>
 	);
@@ -852,6 +1007,7 @@ const Nav = ({
 	children,
 	className,
 	"data-slot": dataSlot,
+	style,
 	...props
 }: SidebarNavProps) => {
 	const { isMobile, mobileBreakpoint, navId, open, openMobile } = useSidebarContext("Nav");
@@ -910,6 +1066,14 @@ const Nav = ({
 			// collapse transitions key off this attribute in CSS, so an SSR state
 			// correction snaps instead of animating.
 			data-hydrated={isHydrated ? "" : undefined}
+			// Why a name for each nav: two sidebars on a page would repeat one name,
+			// and the browser skips a view transition with a repeated name.
+			style={
+				{
+					...style,
+					"--_sidebar-nav-name": `mantle-sidebar-nav-${navId.replace(/[^\w-]/g, "")}`,
+				} as CSSProperties
+			}
 		>
 			<nav
 				ref={navRef}
@@ -2223,6 +2387,7 @@ const ItemButton = ({
 	current,
 	"data-slot": dataSlot,
 	icon,
+	onClick,
 	type,
 	...props
 }: SidebarItemButtonProps) => {
@@ -2239,12 +2404,32 @@ const ItemButton = ({
 			),
 			"sidebar-item-button-content",
 		);
+	const sidebar = useContext(SidebarContext);
+	const closeMobileOnNavigate = useContext(CloseMobileOnNavigateContext);
 
 	return (
 		<Comp
 			data-slot={joinDataSlot(dataSlot, "sidebar-item-button")}
 			aria-current={current ? "page" : undefined}
 			type={asChild ? type : (type ?? "button")}
+			onClick={(event: MouseEvent<HTMLButtonElement>) => {
+				onClick?.(event);
+				const row: HTMLElement = event.currentTarget;
+				// Why on the click too: a browser without the Navigation API reports
+				// no push, and the sheet must be closing before a view transition
+				// captures the page. A press that opens a new tab keeps the sheet.
+				const opensHere = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+				if (
+					closeMobileOnNavigate &&
+					sidebar?.isMobile &&
+					sidebar.openMobile &&
+					opensHere &&
+					row instanceof HTMLAnchorElement &&
+					navigatesPage(row)
+				) {
+					sidebar.setOpenMobile(false);
+				}
+			}}
 			className={cx(
 				disclosure == null ? rowClassName : nestedRowClassName,
 				// The current row is styled from `aria-current`, so a composed child

@@ -1,0 +1,9 @@
+---
+"@ngrok/mantle": minor
+---
+
+`AppLayout` now runs the morph between a side panel and its home page. Pass `homeActive` to `AppLayout.SidePanelRoot`, `true` on the route where the panel's content is the page, such as an assistant's own route. While it is `true`, `AppLayout.SidePanel` renders nothing. A navigation that flips it, committed in a React transition as React Router does, morphs the page into the open panel or the panel into the page. The panel is an opaque layer with the floating panel's shadow that grows from or folds toward the end edge over a page that holds still, for 200ms on ease-out-strong. With the panel closed, the page fades. A navigation between two other pages, a streaming reply, and a first load run no morph, and reduced motion is a cut, including the browser's root crossfade. On a React without `<ViewTransition>`, the crossing swaps in one frame. The parts render no new elements, and apps copy no CSS.
+
+Add `AppLayout.SharedPart` around a part both homes render, such as the title, a header action, or the composer, so it glides from its place in one home to its place in the other at its own size. The panel's close button slides out on its own, and a sidebar that yields its lane to the panel glides on the same clock.
+
+`Sidebar.Root` now closes the mobile sheet on every navigation in the document, with no router coupling: a link, a command palette, a router's `navigate()`, Back and Forward, and a search-param change. It listens to the Navigation API's `navigate` event only while the sheet is open, so the sheet starts to close before the router commits and never covers a view transition. A hash jump and a download keep it open. Without the Navigation API, a `Sidebar.ItemButton` link press and Back and Forward close it, and the new `navigationKey` prop covers the rest. Set `closeMobileOnNavigate={false}` to opt out. Apps can delete their own close-on-navigate effects.

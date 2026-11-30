@@ -8,14 +8,12 @@ import { Conversation } from "@ngrok/mantle/conversation";
 import { ConversationOutline } from "@ngrok/mantle/conversation-outline";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Empty } from "@ngrok/mantle/empty";
-import { Main } from "@ngrok/mantle/main";
 import { Markdown } from "@ngrok/mantle/markdown";
 import { Message } from "@ngrok/mantle/message";
 import { Panel } from "@ngrok/mantle/panel";
 import { PromptInput } from "@ngrok/mantle/prompt-input";
 import { Reasoning } from "@ngrok/mantle/reasoning";
-import { useCopyToClipboard } from "@ngrok/mantle/hooks";
-import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
+import { type ScrollAnchor, useCopyToClipboard, useScrollAnchor } from "@ngrok/mantle/hooks";
 import { Toast, makeToast } from "@ngrok/mantle/toast";
 import { ToolCall } from "@ngrok/mantle/tool-call";
 import { Work } from "@ngrok/mantle/work";
@@ -24,13 +22,10 @@ import { ChatsCircleIcon } from "@phosphor-icons/react/ChatsCircle";
 import { CopyIcon } from "@phosphor-icons/react/Copy";
 import { GoogleLogoIcon } from "@phosphor-icons/react/GoogleLogo";
 import { OpenAiLogoIcon } from "@phosphor-icons/react/OpenAiLogo";
-import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
-import { XIcon } from "@phosphor-icons/react/X";
-import { useRef, useState } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import {
 	type ChatAnswer,
 	type ChatFile,
-	type ChatMessage,
 	type ChatToolCall,
 	type ChatUserMessage,
 	useChat,
@@ -82,66 +77,69 @@ const starters = ["Which endpoints have no traffic policy?", "Why did my last re
 type DraftFile = ChatFile & { file: File };
 
 /**
- * The chat as a full page. Switch the preview to its mobile width to see the
- * narrow layout.
+ * The chat state that outlives each place the chat shows. The assistant's page
+ * and its side panel each mount their own `Chat`, so the messages, the draft,
+ * the picks, the reader's place, and the caret live here, above both, and a
+ * navigation between them keeps all of it.
  */
-export function ChatDemo() {
+function useChatSessionState() {
 	const chat = useChat({ respond: mockRespond });
+	const [draft, setDraft] = useState("");
+	const [files, setFiles] = useState<DraftFile[]>([]);
+	const [model, setModel] = useState(models[0]?.value ?? "");
+	const [effort, setEffort] = useState("Medium");
+	// Why refs: each `Chat` writes them as it unmounts and reads them as it mounts.
+	const scrollAnchorRef = useRef<ScrollAnchor | null>(null);
+	const caretRef = useRef<{ start: number; end: number } | null>(null);
 
-	return (
-		<Main className="fixed inset-0 flex flex-col">
-			<Panel.Header>
-				<h1 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h1>
-				<ChatOutline messages={chat.messages} />
-			</Panel.Header>
-			<Chat chat={chat} />
-		</Main>
-	);
+	return {
+		...chat,
+		// Why: a new conversation starts with an empty composer, too.
+		reset: () => {
+			chat.reset();
+			setDraft("");
+			setFiles([]);
+		},
+		draft,
+		setDraft,
+		files,
+		setFiles,
+		model,
+		setModel,
+		effort,
+		setEffort,
+		scrollAnchorRef,
+		caretRef,
+	};
 }
 
-/**
- * The same chat in `AppLayout.SidePanel`, beside the page it helps with. The
- * panel is narrow, so the chat takes its narrow layout, as on a phone.
- */
-export function ChatPanelDemo() {
-	const chat = useChat({ respond: mockRespond });
+type ChatSession = ReturnType<typeof useChatSessionState>;
 
-	return (
-		<AppLayout.Root className="fixed inset-0">
-			<SkipToMainLink />
-			<AppLayout.SidePanelRoot defaultOpen>
-				<AppLayout.Workspace>
-					<AppLayout.Content>
-						<AppLayout.Header>
-							<AppLayout.HeaderContent>
-								<p className="text-strong text-sm font-medium">Endpoints</p>
-							</AppLayout.HeaderContent>
-							<AppLayout.HeaderActions>
-								<AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
-							</AppLayout.HeaderActions>
-						</AppLayout.Header>
-						<AppLayout.Body>
-							<div className="mx-auto max-w-7xl space-y-3 p-6">
-								{Array.from({ length: 8 }, (_, index) => (
-									<div key={index} className="border-card-muted rounded-lg border p-4">
-										<p className="text-strong text-sm font-medium">Endpoint {index + 1}</p>
-									</div>
-								))}
-							</div>
-						</AppLayout.Body>
-					</AppLayout.Content>
-					<AppLayout.SidePanel aria-label="Assistant" mobileBreakpoint="md">
-						<AppLayout.SidePanelHeader>
-							<p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
-							<ChatOutline messages={chat.messages} />
-							<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
-						</AppLayout.SidePanelHeader>
-						<Chat chat={chat} />
-					</AppLayout.SidePanel>
-				</AppLayout.Workspace>
-			</AppLayout.SidePanelRoot>
-		</AppLayout.Root>
-	);
+const ChatSessionContext = createContext<ChatSession | null>(null);
+
+/**
+ * Holds one chat for the app. Render it above the routes, so every `Chat` and
+ * `ChatOutline` below it shows the same conversation.
+ *
+ * @example
+ * ```tsx
+ * <ChatSessionProvider>
+ *   <AppShell />
+ * </ChatSessionProvider>
+ * ```
+ */
+export function ChatSessionProvider({ children }: { children: ReactNode }) {
+	const session = useChatSessionState();
+	return <ChatSessionContext value={session}>{children}</ChatSessionContext>;
+}
+
+/** The chat that the nearest `ChatSessionProvider` holds. */
+export function useChatSession(): ChatSession {
+	const session = useContext(ChatSessionContext);
+	if (session == null) {
+		throw new Error("useChatSession must be used inside ChatSessionProvider.");
+	}
+	return session;
 }
 
 /**
@@ -149,7 +147,8 @@ export function ChatPanelDemo() {
  * It shows from the third message: with fewer, a scroll is faster. It renders
  * before the header's other actions, so they do not move when it appears.
  */
-function ChatOutline({ messages }: { messages: ChatMessage[] }) {
+export function ChatOutline() {
+	const { messages } = useChatSession();
 	const questions = messages.filter(
 		(message): message is ChatUserMessage => message.from === "user",
 	);
@@ -184,12 +183,42 @@ function ChatOutline({ messages }: { messages: ChatMessage[] }) {
  * where its corner ends. The gutter is 0.75rem, and 1rem when the chat is
  * wider than 32rem.
  */
-function Chat({ chat }: { chat: ReturnType<typeof useChat> }) {
-	const [draft, setDraft] = useState("");
-	const [files, setFiles] = useState<DraftFile[]>([]);
-	const [model, setModel] = useState(models[0]?.value ?? "");
-	const [effort, setEffort] = useState("Medium");
-	const fieldRef = useRef<HTMLTextAreaElement>(null);
+export function Chat({
+	onSend,
+}: {
+	/** Runs after a message sends. The assistant's page opens the side panel here. */
+	onSend?: () => void;
+}) {
+	const chat = useChatSession();
+	const { draft, setDraft, files, setFiles, model, setModel, effort, setEffort, caretRef } = chat;
+	const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+	// Why: each place the chat shows mounts its own transcript at its own width.
+	// The transcript writes the reader's place as it unmounts, and the next one
+	// scrolls back to it before its first paint. A new message drops the place.
+	const anchorContent = useScrollAnchor({
+		anchorRef: chat.scrollAnchorRef,
+		key: chat.messages.at(-1)?.id,
+	});
+	// Why: a navigation from the keyboard swaps this field for the other place's
+	// while it has focus. The new field takes focus back with the same caret.
+	const keepCaret = useCallback(
+		(field: HTMLTextAreaElement) => {
+			fieldRef.current = field;
+			const caret = caretRef.current;
+			caretRef.current = null;
+			if (caret != null) {
+				field.focus({ preventScroll: true });
+				field.setSelectionRange(caret.start, caret.end);
+			}
+			return () => {
+				fieldRef.current = null;
+				if (document.activeElement === field) {
+					caretRef.current = { start: field.selectionStart, end: field.selectionEnd };
+				}
+			};
+		},
+		[caretRef],
+	);
 
 	function send(text: string) {
 		if (text.trim() === "" && files.length === 0) {
@@ -205,6 +234,7 @@ function Chat({ chat }: { chat: ReturnType<typeof useChat> }) {
 		setFiles([]);
 		// Why: a starter button leaves with the empty state, so focus must not fall to the page.
 		fieldRef.current?.focus();
+		onSend?.();
 	}
 
 	const lastAnswer = chat.messages.findLast((message) => message.from === "assistant");
@@ -244,6 +274,7 @@ function Chat({ chat }: { chat: ReturnType<typeof useChat> }) {
 						) : (
 							<Conversation.Viewport>
 								<Conversation.Content
+									ref={anchorContent}
 									aria-label="Conversation with the assistant"
 									className="mx-auto w-full max-w-3xl px-[calc(var(--gutter)+(--spacing(4)))] py-6"
 								>
@@ -301,61 +332,64 @@ function Chat({ chat }: { chat: ReturnType<typeof useChat> }) {
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
-					<PromptInput.Root
-						className="mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]"
-						streaming={chat.streaming}
-						onStop={chat.stop}
-						onFilesAdd={(added) => {
-							const entries = added.map((file) => ({
-								id: crypto.randomUUID(),
-								name: file.name,
-								size: file.size,
-								file,
-							}));
-							setFiles((current) => [...current, ...entries]);
-						}}
-						onSubmit={(event) => {
-							event.preventDefault();
-							send(draft);
-						}}
-					>
-						{files.length > 0 && (
-							<Attachment.List aria-label="Files to send" className="px-3 pt-3">
-								{files.map((file) => (
-									<Attachment.Root key={file.id}>
-										<Attachment.Preview />
-										<Attachment.Name title={file.name}>{file.name}</Attachment.Name>
-										<Attachment.Size bytes={file.size} />
-										<Attachment.Remove
-											label={`Remove ${file.name}`}
-											onClick={() =>
-												setFiles((current) => current.filter((entry) => entry.id !== file.id))
-											}
-										/>
-									</Attachment.Root>
-								))}
-							</Attachment.List>
-						)}
-						<PromptInput.TextArea
-							ref={fieldRef}
-							aria-label="Message the assistant"
-							name="message"
-							placeholder="Ask about your endpoints…"
-							value={draft}
-							onChange={(event) => setDraft(event.target.value)}
-						/>
-						<PromptInput.Footer>
-							<PromptInput.AttachButton />
-							<ModelPicker
-								model={model}
-								onModelChange={setModel}
-								effort={effort}
-								onEffortChange={setEffort}
+					{/* Why a shared part: on a navigation between the page and the side panel, the composer glides to its new place. */}
+					<AppLayout.SharedPart name="composer">
+						<PromptInput.Root
+							className="mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]"
+							streaming={chat.streaming}
+							onStop={chat.stop}
+							onFilesAdd={(added) => {
+								const entries = added.map((file) => ({
+									id: crypto.randomUUID(),
+									name: file.name,
+									size: file.size,
+									file,
+								}));
+								setFiles((current) => [...current, ...entries]);
+							}}
+							onSubmit={(event) => {
+								event.preventDefault();
+								send(draft);
+							}}
+						>
+							{files.length > 0 && (
+								<Attachment.List aria-label="Files to send" className="px-3 pt-3">
+									{files.map((file) => (
+										<Attachment.Root key={file.id}>
+											<Attachment.Preview />
+											<Attachment.Name title={file.name}>{file.name}</Attachment.Name>
+											<Attachment.Size bytes={file.size} />
+											<Attachment.Remove
+												label={`Remove ${file.name}`}
+												onClick={() =>
+													setFiles((current) => current.filter((entry) => entry.id !== file.id))
+												}
+											/>
+										</Attachment.Root>
+									))}
+								</Attachment.List>
+							)}
+							<PromptInput.TextArea
+								ref={keepCaret}
+								aria-label="Message the assistant"
+								name="message"
+								placeholder="Ask about your endpoints…"
+								value={draft}
+								onChange={(event) => setDraft(event.target.value)}
 							/>
-							<PromptInput.Dictate />
-							<PromptInput.Submit />
-						</PromptInput.Footer>
-					</PromptInput.Root>
+							<PromptInput.Footer>
+								<PromptInput.AttachButton />
+								<ModelPicker
+									model={model}
+									onModelChange={setModel}
+									effort={effort}
+									onEffortChange={setEffort}
+								/>
+								<PromptInput.Dictate />
+								<PromptInput.Submit />
+							</PromptInput.Footer>
+						</PromptInput.Root>
+					</AppLayout.SharedPart>
 				</Panel.Footer>
 			</div>
 		</div>

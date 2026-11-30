@@ -74,6 +74,11 @@ describe("legacyRedirectFor", () => {
 		expect(legacyRedirectFor("/recipes/sheet-async.md")).toBe("/recipes/overlay-async.md");
 	});
 
+	it("redirects the merged chat and assistant-across-routes recipes to the assistant recipe", () => {
+		expect(legacyRedirectFor("/recipes/chat")).toBe("/recipes/assistant");
+		expect(legacyRedirectFor("/recipes/assistant-across-routes.md")).toBe("/recipes/assistant.md");
+	});
+
 	it("redirects the unnumbered migration guide URLs to their numbered homes", () => {
 		expect(legacyRedirectFor("/migrations/code-block-migration")).toBe(
 			"/migrations/0001-code-block-migration",

@@ -10,12 +10,13 @@ import { describe, expect, it } from "vitest";
  * If this fails, the fix is to re-copy the file into the fence, never to loosen
  * the assertion.
  */
-const RECIPE = "app/docs/recipes/chat.mdx";
+const RECIPE = "app/docs/recipes/assistant.mdx";
 
 const FENCED_FILES = [
 	"app/features/chat.ts",
 	"app/features/chat-mock.ts",
-	"app/features/chat-demo.tsx",
+	"app/features/chat-view.tsx",
+	"app/features/assistant-demo.tsx",
 ] as const;
 
 /** This file's own location, two directories below the app root. */
@@ -41,7 +42,7 @@ function fencedBlocks(markdown: string): ReadonlyArray<string> {
 	return blocks;
 }
 
-describe("chat recipe fences", () => {
+describe("assistant recipe fences", () => {
 	const blocks = fencedBlocks(readFromAppRoot(RECIPE));
 
 	it.for(FENCED_FILES)("%s appears verbatim in the recipe", (path) => {

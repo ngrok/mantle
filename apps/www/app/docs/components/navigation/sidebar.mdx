@@ -1721,7 +1721,29 @@ panel instead. This behavior is built in: no prop turns it on, and the two roots
 - **The cookie keeps the preference.** `onOpenChange` reports the reader's toggles only. `open` and
   `defaultOpen` stay the reader's preference, and `useSidebar().open` reports the state on screen.
 
-The [Assistant Across Routes](/recipes/assistant-across-routes) recipe shows the whole shell.
+The [Assistant](/recipes/assistant) recipe shows the whole shell.
+
+## Closing the sheet on navigation
+
+`Sidebar.Root` closes the mobile sheet on every navigation, so an app needs no close-on-navigate effect of its
+own. It reads no router. While the sheet is open, it listens to the browser's
+[Navigation API](https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API) `navigate` event, which
+covers a link, a command palette, a router's `navigate()`, Back and Forward, and a change of the search
+params, in React Router, TanStack Router, and the Next.js App Router alike. The event fires before the router
+commits, so the sheet is closing before a view transition captures the page. A hash jump, a download, and a
+cancelled navigation keep the sheet open. A closed sheet listens to nothing.
+
+A browser without the Navigation API closes the sheet on a `Sidebar.ItemButton` link press and on Back and
+Forward. To cover a navigation from code there, pass a value that changes on each navigation:
+
+```tsx
+const location = useLocation();
+
+<Sidebar.Root navigationKey={location.key}>…</Sidebar.Root>;
+```
+
+Set `closeMobileOnNavigate={false}` to keep the sheet open across navigations. `navigationKey` closes the sheet
+whatever `closeMobileOnNavigate` is, so leave it out too.
 
 ## Accessibility
 
@@ -1758,15 +1780,17 @@ The [Assistant Across Routes](/recipes/assistant-across-routes) recipe shows the
 
 The state owner. Renders no DOM.
 
-| Prop                  | Type                      | Default | Description                                                                                                                                                                                                                          |
-| --------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `defaultOpen?`        | `boolean`                 | `true`  | Initial desktop expanded state for the uncontrolled case.                                                                                                                                                                            |
-| `open?`               | `boolean`                 |         | Controlled desktop expanded state. Pair with `onOpenChange`.                                                                                                                                                                         |
-| `onOpenChange?`       | `(open: boolean) => void` |         | Called with the next desktop expanded state when the reader or `setOpen` changes it. A collapse or an expand that an [`AppLayout.SidePanel`](#yielding-to-a-side-panel) causes does not call it.                                     |
-| `openMobile?`         | `boolean`                 |         | Controlled mobile sheet open state. Pair with `onOpenMobileChange`.                                                                                                                                                                  |
-| `onOpenMobileChange?` | `(open: boolean) => void` |         | Called with the next mobile sheet open state. An uncontrolled sheet calls it only when it opens or closes.                                                                                                                           |
-| `mobileBreakpoint?`   | `"sm" \| "md" \| "lg"`    | `"lg"`  | Breakpoint below which `Sidebar.Nav` renders as a mobile sheet.                                                                                                                                                                      |
-| `keyboardShortcut?`   | `boolean`                 | `true`  | Toggle with `⌘B` (Apple) / `Ctrl+B` (elsewhere). Exact-modifier match, resolved per platform (`⌘⇧B` and macOS's native `Ctrl+B` pass through), and ignored while focus is in a text-editing or form control; set `false` to opt out. |
+| Prop                     | Type                      | Default | Description                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultOpen?`           | `boolean`                 | `true`  | Initial desktop expanded state for the uncontrolled case.                                                                                                                                                                                                    |
+| `open?`                  | `boolean`                 |         | Controlled desktop expanded state. Pair with `onOpenChange`.                                                                                                                                                                                                 |
+| `onOpenChange?`          | `(open: boolean) => void` |         | Called with the next desktop expanded state when the reader or `setOpen` changes it. A collapse or an expand that an [`AppLayout.SidePanel`](#yielding-to-a-side-panel) causes does not call it.                                                             |
+| `openMobile?`            | `boolean`                 |         | Controlled mobile sheet open state. Pair with `onOpenMobileChange`.                                                                                                                                                                                          |
+| `onOpenMobileChange?`    | `(open: boolean) => void` |         | Called with the next mobile sheet open state. An uncontrolled sheet calls it only when it opens or closes.                                                                                                                                                   |
+| `mobileBreakpoint?`      | `"sm" \| "md" \| "lg"`    | `"lg"`  | Breakpoint below which `Sidebar.Nav` renders as a mobile sheet.                                                                                                                                                                                              |
+| `keyboardShortcut?`      | `boolean`                 | `true`  | Toggle with `⌘B` (Apple) / `Ctrl+B` (elsewhere). Exact-modifier match, resolved per platform (`⌘⇧B` and macOS's native `Ctrl+B` pass through), and ignored while focus is in a text-editing or form control; set `false` to opt out.                         |
+| `closeMobileOnNavigate?` | `boolean`                 | `true`  | Close the mobile sheet on every navigation: a link, a command palette, a router `navigate()`, Back and Forward, and a search-param change. A hash jump and a download keep it open. See [Closing the sheet on navigation](#closing-the-sheet-on-navigation). |
+| `navigationKey?`         | `string`                  |         | A value that changes on each navigation, such as React Router's `useLocation().key`. A change closes the mobile sheet. Use it where the browser has no Navigation API.                                                                                       |
 
 ### Sidebar.Nav
 
@@ -1952,6 +1976,11 @@ by the trigger), and takes the same `--sidebar-row-width` floor on its menu as a
 [Sizing a menu to a sidebar row](#sizing-a-menu-to-a-sidebar-row)). That is how the **Help** row is built in
 the shell demo at the top of this page and in the live example under
 [Labeling the sidebar for pointer users](#labeling-the-sidebar-for-pointer-users).
+
+A press on a row that renders a link (`asChild` with an `<a href>`) closes the mobile sheet, so the sheet is
+already closing when the navigation starts, even in a browser without the Navigation API. A press with a
+modifier key, which opens a new tab, keeps the sheet open. See
+[Closing the sheet on navigation](#closing-the-sheet-on-navigation).
 
 All props from `button` plus:
 
@@ -2200,7 +2229,7 @@ triggers, close-on-navigate, or a keyboard shortcut:
 | `open`             | `boolean`                 | Desktop expanded state.                                                                                                                  |
 | `setOpen`          | `(open: boolean) => void` | Set the desktop expanded state. Keeps one identity across renders, so it is safe in an effect dependency list.                           |
 | `openMobile`       | `boolean`                 | Mobile sheet open state.                                                                                                                 |
-| `setOpenMobile`    | `(open: boolean) => void` | Set the mobile sheet state (e.g. close on navigation). Keeps one identity across renders, so it is safe in an effect dependency list.    |
+| `setOpenMobile`    | `(open: boolean) => void` | Set the mobile sheet state. Keeps one identity across renders, so it is safe in an effect dependency list.                               |
 | `isMobile`         | `boolean`                 | Whether the viewport is below `mobileBreakpoint`.                                                                                        |
 | `mobileBreakpoint` | `"sm" \| "md" \| "lg"`    | The configured mobile breakpoint.                                                                                                        |
 | `toggle`           | `() => void`              | Toggle whichever presentation is active.                                                                                                 |

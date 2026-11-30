@@ -165,6 +165,19 @@ test("stop keeps the text so far and ignores events that arrive later", async ()
 	});
 });
 
+test("reset clears the conversation and ignores events from the dropped answer", async () => {
+	const stream = controlledStream();
+	const { result } = renderHook(() => useChat({ respond: stream.respond }));
+
+	act(() => result.current.send({ text: "hi", files: [], model: "m", effort: "Medium" }));
+	await stream.push({ type: "text", text: "Before" });
+	act(() => result.current.reset());
+	await stream.push({ type: "text", text: " after" });
+
+	expect(result.current.messages).toEqual([]);
+	expect(result.current.streaming).toBe(false);
+});
+
 test("retry replaces the last answer and keeps the question", async () => {
 	const stream = controlledStream();
 	const { result } = renderHook(() => useChat({ respond: stream.respond }));

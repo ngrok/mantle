@@ -20,4 +20,5 @@ export {
 	SidePanelHeader,
 	SidePanelBody,
 	SidePanelFooter,
+	SharedPart,
 } from "./app-layout.js";

@@ -908,6 +908,71 @@ describe("Sidebar.Nav (mobile)", () => {
 		expect(screen.getByRole("navigation", { name: "Product areas" })).toBeInTheDocument();
 	});
 
+	test("a press on a link row closes the sheet, and a press that stays on the page keeps it", async () => {
+		const user = userEvent.setup();
+		const onOpenMobileChange = vi.fn<(open: boolean) => void>();
+		const stay = (event: { preventDefault: () => void }) => event.preventDefault();
+		render(
+			<Sidebar.Root openMobile onOpenMobileChange={onOpenMobileChange}>
+				<Sidebar.Nav>
+					<Sidebar.ItemButton asChild>
+						<a href="/endpoints" onClick={stay}>
+							Endpoints
+						</a>
+					</Sidebar.ItemButton>
+					<Sidebar.ItemButton asChild>
+						<a href="#usage" onClick={stay}>
+							Usage
+						</a>
+					</Sidebar.ItemButton>
+					<Sidebar.ItemButton asChild>
+						<a href="/docs" target="_blank" onClick={stay}>
+							Docs
+						</a>
+					</Sidebar.ItemButton>
+					<Sidebar.ItemButton asChild>
+						<a href="/report.csv" download onClick={stay}>
+							Report
+						</a>
+					</Sidebar.ItemButton>
+					<Sidebar.ItemButton>Help</Sidebar.ItemButton>
+				</Sidebar.Nav>
+			</Sidebar.Root>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "Help" }));
+		await user.click(screen.getByRole("link", { name: "Usage" }));
+		await user.click(screen.getByRole("link", { name: "Docs" }));
+		await user.click(screen.getByRole("link", { name: "Report" }));
+		await user.keyboard("{Control>}");
+		await user.click(screen.getByRole("link", { name: "Endpoints" }));
+		await user.keyboard("{/Control}");
+		expect(onOpenMobileChange).not.toHaveBeenCalled();
+
+		await user.click(screen.getByRole("link", { name: "Endpoints" }));
+		expect(onOpenMobileChange).toHaveBeenCalledWith(false);
+	});
+
+	test("a new navigationKey closes the sheet, and the same key keeps it", () => {
+		const onOpenMobileChange = vi.fn<(open: boolean) => void>();
+		const sheet = (navigationKey: string) => (
+			<Sidebar.Root
+				openMobile
+				navigationKey={navigationKey}
+				onOpenMobileChange={onOpenMobileChange}
+			>
+				<Sidebar.Nav>content</Sidebar.Nav>
+			</Sidebar.Root>
+		);
+		const { rerender } = render(sheet("a"));
+
+		rerender(sheet("a"));
+		expect(onOpenMobileChange).not.toHaveBeenCalled();
+
+		rerender(sheet("b"));
+		expect(onOpenMobileChange).toHaveBeenCalledWith(false);
+	});
+
 	test("controlled openMobile opens the sheet", () => {
 		// Escape and the controlled close are real-browser behavior; see
 		// `sidebar.browser.test.tsx`.

@@ -1,7 +1,16 @@
 "use client";
 
 import { SidebarSimpleIcon } from "@phosphor-icons/react/SidebarSimple";
-import type { ComponentProps, ReactNode, RefObject } from "react";
+import type {
+	ComponentProps,
+	CSSProperties,
+	ReactElement,
+	ReactNode,
+	RefObject,
+	ViewTransitionProps,
+} from "react";
+// oxlint-disable-next-line no-restricted-imports -- Why: `Morph` reads `ViewTransition` at runtime and renders plain children on a React without it, so React 19.0 keeps working.
+import * as React from "react";
 import {
 	createContext,
 	useCallback,
@@ -291,12 +300,10 @@ const Workspace = ({
  * against the card instead of escaping to `AppLayout.Root` and painting across
  * the sidebar.
  *
- * It carries `view-transition-class: app-layout-card`, and so does
- * `AppLayout.SidePanel`. When an app gives the card and the panel the same
- * `view-transition-name`, such as an assistant that is the page on its own
- * route and the panel on every other one, a navigation between them morphs
- * one card into the other. `mantle.css` styles the morph; the app only names
- * the cards. See the Assistant Across Routes recipe.
+ * When `AppLayout.SidePanelRoot` has `homeActive`, the card is one side of the
+ * morph between the panel's home page and the panel: mantle names it while it
+ * is the home and styles the morph in `mantle.css`. The app passes only
+ * `homeActive`. See the Assistant recipe.
  *
  * **CSS variables (public API):**
  *
@@ -343,8 +350,10 @@ const Content = ({
 	...props
 }: ComponentProps<"div"> & WithAsChild & WithDataSlot) => {
 	const Comp = asChild ? Slot : "div";
+	const sidePanel = useContext(SidePanelContext);
+	const homeActive = sidePanel?.homeActive;
 
-	return (
+	const card = (
 		<Comp
 			data-slot={joinDataSlot(dataSlot, "app-layout-content")}
 			className={cx(
@@ -367,6 +376,27 @@ const Content = ({
 		>
 			{children}
 		</Comp>
+	);
+	if (sidePanel == null || homeActive == null) {
+		return card;
+	}
+
+	// Why the key: React morphs a name only from a boundary that unmounts to one
+	// that mounts, so the card remounts when a navigation crosses the home.
+	// Why the classes: a product page holds still under the moving panel, and the
+	// home fades alone when the panel is closed and nothing pairs with it.
+	// Why `update="none"`: a navigation between two product pages does not fade.
+	const role = homeActive ? "app-layout-card-alone" : "app-layout-card-under";
+	return (
+		<Morph
+			key={homeActive ? "home" : "page"}
+			name={homeActive ? sidePanel.morphName : undefined}
+			enter={role}
+			exit={role}
+			update="none"
+		>
+			<MorphHomeContext value={homeActive ? "page" : null}>{card}</MorphHomeContext>
+		</Morph>
 	);
 };
 
@@ -908,6 +938,16 @@ type AppLayoutSidePanelState = {
 type SidePanelContextValue = {
 	state: AppLayoutSidePanelState;
 	/**
+	 * The root's `homeActive`. `undefined` when the app does not pass it, and
+	 * then no part takes part in a view transition.
+	 */
+	homeActive: boolean | undefined;
+	/**
+	 * The view transition name the page card and the panel share, generated per
+	 * root, so two shells never collide.
+	 */
+	morphName: string;
+	/**
 	 * The last element focused inside the panel, or `null` once focus landed
 	 * outside it. The panel writes it; the root reads it on close.
 	 */
@@ -929,6 +969,33 @@ type SidePanelContextValue = {
 };
 
 const SidePanelContext = createContext<SidePanelContextValue | null>(null);
+
+/**
+ * Which home a part renders in: the page card while it is the panel's home,
+ * the open panel, or neither. `AppLayout.SharedPart` and the panel's close
+ * trigger read it to name themselves only where the morph runs.
+ */
+const MorphHomeContext = createContext<"page" | "panel" | null>(null);
+
+/**
+ * React's `<ViewTransition>`, or its children alone on a React that has none.
+ * It renders no DOM either way.
+ */
+function Morph(props: ViewTransitionProps) {
+	// Why a namespace read, not a named import: the peer range is `^19`, and a
+	// named import of an export that React 19.0 lacks fails the app's build.
+	// There, the parts render their children and the shell has no morph.
+	const ViewTransition = (React as { ViewTransition?: typeof React.ViewTransition }).ViewTransition;
+	if (ViewTransition == null) {
+		return props.children;
+	}
+	return <ViewTransition {...props} />;
+}
+
+/** A view transition name from a generated id or an app's part name. */
+function morphIdent(value: string): string {
+	return value.replace(/[^\w-]/g, "");
+}
 
 /**
  * Read the nearest `AppLayout.SidePanelRoot` state. Throws when called
@@ -1006,6 +1073,21 @@ type AppLayoutSidePanelRootProps = {
 	 * here with `serializeSidePanelStateCookie`.
 	 */
 	onOpenChange?: (open: boolean) => void;
+	/**
+	 * Whether the panel's content is the current page, such as
+	 * `isAssistantPath(pathname)` on the assistant's route. Pass it, and the
+	 * panel and the page card are one surface in two places: while it is
+	 * `true`, `AppLayout.SidePanel` renders nothing and `AppLayout.Content` is
+	 * the home. A navigation that flips it morphs the page into the open panel,
+	 * or the panel into the page, in a view transition. The panel slides over
+	 * the page, which holds still beneath it. Leave it out, and no part takes
+	 * part in a view transition.
+	 *
+	 * Compute it from the URL; mantle reads no router. The morph runs only when
+	 * the router commits the navigation in a React transition, as React Router
+	 * 7 and later do.
+	 */
+	homeActive?: boolean;
 };
 
 /**
@@ -1079,10 +1161,12 @@ type AppLayoutSidePanelRootProps = {
 const SidePanelRoot = ({
 	children,
 	defaultOpen = false,
+	homeActive,
 	onOpenChange,
 	open: openProp,
 }: AppLayoutSidePanelRootProps) => {
 	const panelId = useId();
+	const morphName = `mantle-side-panel-${morphIdent(panelId)}`;
 	const isControlled = openProp != null;
 	const [internalOpen, setInternalOpen] = useState(defaultOpen);
 	const open = isControlled ? openProp : internalOpen;
@@ -1167,12 +1251,14 @@ const SidePanelRoot = ({
 	const contextValue = useMemo<SidePanelContextValue>(
 		() => ({
 			armFocusTrap,
+			homeActive,
 			lastFocusedInsideRef,
+			morphName,
 			openSinceMount,
 			panelRef,
 			state: { open, panelId, setOpen, toggle },
 		}),
-		[armFocusTrap, open, openSinceMount, panelId, setOpen, toggle],
+		[armFocusTrap, homeActive, morphName, open, openSinceMount, panelId, setOpen, toggle],
 	);
 
 	return <SidePanelContext.Provider value={contextValue}>{children}</SidePanelContext.Provider>;
@@ -1203,167 +1289,8 @@ type AppLayoutSidePanelProps = Omit<ComponentProps<"aside">, "id"> &
 // animator clipping an inner column at the open width), so there is no single
 // default element a Slot swap could replace. A different landmark is a
 // different part; build it on `useSidePanel()`.
-/**
- * A second card beside `AppLayout.Content`, for an assistant, a details pane, or
- * any surface that opens next to the page and closes again. Render it as the
- * **last child of `AppLayout.Workspace`**, after the card, inside an
- * `AppLayout.SidePanelRoot` that owns whether it is open. Renders an
- * `<aside>`, so it is the `complementary` landmark; name it with `aria-label`.
- * `id` is not a prop: the root generates it, and `AppLayout.SidePanelTrigger`
- * points `aria-controls` at it.
- *
- * It takes the same card treatment as `AppLayout.Content` (`bg-card
- * border-card-muted rounded-xl border shadow-sm overflow-clip`) and reads like
- * a `Sheet` with no focus trap and no backdrop, because the page beside it
- * stays usable. Three parts fill it:
- *
- * - `AppLayout.SidePanelHeader` for the title and the close control. It sits
- *   on the same band as `AppLayout.Header`, so the two rows center on one line.
- * - `AppLayout.SidePanelBody` for the scroll region.
- * - `AppLayout.SidePanelFooter`, optional, for a composer or an action row.
- *
- * It keeps the card gutter on its top, end, and bottom edges and none on its
- * start edge, so the card's own end margin is the gap between the two, one
- * gutter wide.
- *
- * It opens and closes the way `Sidebar.Nav` collapses, and nothing else moves:
- *
- * - The `<aside>` is a clip box whose `flex-basis` animates between the open
- *   width plus the end inset and zero over 200ms (`ease-out-strong`).
- * - The card is an inner column pinned to the box's end inset at the open
- *   width, so the content never reflows or shifts.
- * - The box's start edge sweeps across the card.
- *
- * It carries `view-transition-class: app-layout-card`, the same as
- * `AppLayout.Content`, so a panel and a card with the same
- * `view-transition-name` morph into each other on a navigation that swaps
- * them. `mantle.css` styles the morph.
- *
- * A CSS transition reverses from wherever it is, so a second click mid-flight
- * turns the panel around. `motion-reduce:transition-none` turns the slide into
- * a cut. `not-data-hydrated:transition-none` holds the transition until one
- * frame after hydration, so a state the client corrects after the server
- * render snaps instead of sliding on page load. When a close ends, the
- * transition stays off until the next open, so a closed panel snaps when the
- * viewport crosses `mobileBreakpoint` or the sidebar changes. The `transition-*` and
- * `duration-*` utilities are bare, so a merged `transition-none` or
- * `duration-*` replaces them through tailwind-merge.
- *
- * Closed, the box is `basis-0 pointer-events-none` and `inert`,
- * so nothing inside it is focusable, clickable, or read by assistive
- * technology, and its children stay mounted: a conversation keeps its scroll
- * position, its focus target, and its in-flight reply across a close and a
- * reopen.
- *
- * Below `mobileBreakpoint` the panel floats over the card instead of taking
- * width from it: `absolute`, pinned to the row's end edge inside the card
- * gutter, `min(24rem, 100cqw - 5rem)` wide (24rem, or the row less a 5rem
- * strip of page when the row is narrower), with a larger shadow and `z-20` so
- * it paints above a page's own sticky rows. Closed, it slides off the end edge
- * instead of collapsing and goes `invisible` the instant the slide ends, so a
- * row narrower than the frame has no panel strip beside it. One breakpoint
- * lower it covers the card from gutter to gutter, because a strip of page
- * beside a 24rem panel is no page at all on a phone.
- * With `"sm"` there is no lower breakpoint, so the panel covers the card as
- * soon as it floats. Two cards side by side in 900px are two unusable cards.
- *
- * The panel also floats, with the same strip treatment, whenever the
- * `AppLayout.Workspace` row is narrower than the lane it needs, whatever the
- * viewport is. The row is the named container `app-layout-workspace`, and
- * the lane depends on the sidebar beside the card: `--container-side-panel-lane`
- * (56.5rem: the expanded sidebar, the card at the panel's floor, the panel, and
- * the three gutters) while a direct child of the row is an expanded
- * `Sidebar.Nav`, and `--container-side-panel-lane-collapsed` (46.75rem: the
- * same row with the collapsed sidebar) with a collapsed sidebar, no sidebar, or a sidebar that
- * is a sheet. An expanded sidebar at a tablet width floats the panel instead of
- * squeezing the page narrower than it, and collapsing the sidebar returns the
- * panel to the lane. A `Sidebar.Root` in the same shell does that for the
- * reader: while the open panel's row is narrower than `--container-side-panel-lane`, an
- * expanded sidebar collapses, and it expands again when the panel closes. A
- * wider sidebar or panel raises the tokens in `@theme`.
- *
- * A drag on `AppLayout.SidePanelHeader` toward the end edge swipes the panel
- * away in every presentation: a floating panel slides, and a panel in the
- * lane shrinks the way its close animation does. A floating panel is also an
- * overlay: `Escape` closes it while focus is inside, after an open combobox
- * or popover inside it has taken its own `Escape`. A panel in the lane is a
- * docked pane and ignores `Escape`. The root returns focus to the trigger
- * outside on every close.
- *
- * When the panel covers the row, it is modal. The row's other children (the
- * card and the sidebar) go `inert` while it is open, so nothing beneath it is
- * clickable or read; `useFocusTrap` wraps `Tab` inside it and moves focus
- * into it on open. A panel that is open on mount (`defaultOpen` or a saved
- * cookie) still covers the card and keeps the row `inert`, but it does not
- * take focus: the trap starts when focus first enters the panel, when a resize
- * covers the card while it holds focus, or when the reader opens it again.
- * Until then the panel is a tab stop of its own, so a panel with no control
- * still takes `Tab` and `Escape`. The one `<aside>` stays mounted across the lane, the
- * float, and the cover, so a conversation keeps its DOM and the trap turns
- * on and off with the viewport.
- *
- * **CSS variables (public API):**
- *
- * | CSS Variable | Default | Description |
- * | --- | --- | --- |
- * | `--app-layout-side-panel-width` | `clamp(21rem, 24cqw, 27rem)` | The panel's width beside the card: a quarter of the `AppLayout.Workspace` row, never narrower than 336px and never wider than 432px. It reads the row, not the viewport, so a row narrower than the viewport holds the panel at its floor and the page keeps the rest. Set it on `AppLayout.Root` or on this part. |
- * | `--app-layout-card-gutter` | `0.5rem` | Read, not owned: `AppLayout.Content` owns this token. The panel keeps it on its top, end, and bottom edges, and the floating panel insets itself by it. Set it on `AppLayout.Root` or another common ancestor of the card and the panel, not on `AppLayout.Content`: custom properties inherit downward only, so a value on the card never reaches the panel. |
- * | `--container-side-panel-lane` | `56.5rem` | A theme token the row's container query reads: the narrowest `AppLayout.Workspace` row that holds an expanded `Sidebar.Nav` (13rem), the card at the panel's floor (21rem), the panel (21rem), and the three gutters. Below it the panel floats while a direct child of the row is an expanded sidebar. Set it in `@theme`, not on an element. |
- * | `--container-side-panel-lane-collapsed` | `46.75rem` | The same row with the collapsed sidebar (3.25rem) in place of the expanded one, or with no sidebar. Below it the panel floats whatever state the sidebar is in. Set it in `@theme`, not on an element. |
- *
- * **Data attributes (public API):**
- *
- * | Data Attribute | Value | Description |
- * | --- | --- | --- |
- * | `data-open` | present while open | Presence-only. Mirrors the root's open state. The collapse and the transition key off it in CSS, and consumers style against it. |
- * | `data-hydrated` | present one frame after hydration | Presence-only. The transition keys off its absence in CSS (`not-data-hydrated:transition-none`), so a state correction after the server render snaps instead of animating. |
- *
- * @see https://mantle.ngrok.com/layouts/app-layout#applayoutsidepanel
- *
- * @example
- * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
- * ```
- */
-const SidePanel = ({
+/** The panel itself; `AppLayout.SidePanel` adds the morph around it. */
+const SidePanelBox = ({
 	children,
 	className,
 	"data-slot": dataSlot,
@@ -1669,6 +1596,202 @@ const SidePanel = ({
 };
 
 /**
+ * A second card beside `AppLayout.Content`, for an assistant, a details pane, or
+ * any surface that opens next to the page and closes again. Render it as the
+ * **last child of `AppLayout.Workspace`**, after the card, inside an
+ * `AppLayout.SidePanelRoot` that owns whether it is open. Renders an
+ * `<aside>`, so it is the `complementary` landmark; name it with `aria-label`.
+ * `id` is not a prop: the root generates it, and `AppLayout.SidePanelTrigger`
+ * points `aria-controls` at it. While the root's `homeActive` is `true`, it
+ * renders nothing: the page is its home, and a navigation between the two
+ * morphs one into the other.
+ *
+ * It takes the same card treatment as `AppLayout.Content` (`bg-card
+ * border-card-muted rounded-xl border shadow-sm overflow-clip`) and reads like
+ * a `Sheet` with no focus trap and no backdrop, because the page beside it
+ * stays usable. Three parts fill it:
+ *
+ * - `AppLayout.SidePanelHeader` for the title and the close control. It sits
+ *   on the same band as `AppLayout.Header`, so the two rows center on one line.
+ * - `AppLayout.SidePanelBody` for the scroll region.
+ * - `AppLayout.SidePanelFooter`, optional, for a composer or an action row.
+ *
+ * It keeps the card gutter on its top, end, and bottom edges and none on its
+ * start edge, so the card's own end margin is the gap between the two, one
+ * gutter wide.
+ *
+ * It opens and closes the way `Sidebar.Nav` collapses, and nothing else moves:
+ *
+ * - The `<aside>` is a clip box whose `flex-basis` animates between the open
+ *   width plus the end inset and zero over 200ms (`ease-out-strong`).
+ * - The card is an inner column pinned to the box's end inset at the open
+ *   width, so the content never reflows or shifts.
+ * - The box's start edge sweeps across the card.
+ *
+ * It carries `view-transition-class: app-layout-card`, the same as
+ * `AppLayout.Content`, so a panel and a card with the same
+ * `view-transition-name` morph into each other on a navigation that swaps
+ * them. `mantle.css` styles the morph.
+ *
+ * A CSS transition reverses from wherever it is, so a second click mid-flight
+ * turns the panel around. `motion-reduce:transition-none` turns the slide into
+ * a cut. `not-data-hydrated:transition-none` holds the transition until one
+ * frame after hydration, so a state the client corrects after the server
+ * render snaps instead of sliding on page load. When a close ends, the
+ * transition stays off until the next open, so a closed panel snaps when the
+ * viewport crosses `mobileBreakpoint` or the sidebar changes. The `transition-*` and
+ * `duration-*` utilities are bare, so a merged `transition-none` or
+ * `duration-*` replaces them through tailwind-merge.
+ *
+ * Closed, the box is `basis-0 pointer-events-none` and `inert`,
+ * so nothing inside it is focusable, clickable, or read by assistive
+ * technology, and its children stay mounted: a conversation keeps its scroll
+ * position, its focus target, and its in-flight reply across a close and a
+ * reopen.
+ *
+ * Below `mobileBreakpoint` the panel floats over the card instead of taking
+ * width from it: `absolute`, pinned to the row's end edge inside the card
+ * gutter, `min(24rem, 100cqw - 5rem)` wide (24rem, or the row less a 5rem
+ * strip of page when the row is narrower), with a larger shadow and `z-20` so
+ * it paints above a page's own sticky rows. Closed, it slides off the end edge
+ * instead of collapsing and goes `invisible` the instant the slide ends, so a
+ * row narrower than the frame has no panel strip beside it. One breakpoint
+ * lower it covers the card from gutter to gutter, because a strip of page
+ * beside a 24rem panel is no page at all on a phone.
+ * With `"sm"` there is no lower breakpoint, so the panel covers the card as
+ * soon as it floats. Two cards side by side in 900px are two unusable cards.
+ *
+ * The panel also floats, with the same strip treatment, whenever the
+ * `AppLayout.Workspace` row is narrower than the lane it needs, whatever the
+ * viewport is. The row is the named container `app-layout-workspace`, and
+ * the lane depends on the sidebar beside the card: `--container-side-panel-lane`
+ * (56.5rem: the expanded sidebar, the card at the panel's floor, the panel, and
+ * the three gutters) while a direct child of the row is an expanded
+ * `Sidebar.Nav`, and `--container-side-panel-lane-collapsed` (46.75rem: the
+ * same row with the collapsed sidebar) with a collapsed sidebar, no sidebar, or a sidebar that
+ * is a sheet. An expanded sidebar at a tablet width floats the panel instead of
+ * squeezing the page narrower than it, and collapsing the sidebar returns the
+ * panel to the lane. A `Sidebar.Root` in the same shell does that for the
+ * reader: while the open panel's row is narrower than `--container-side-panel-lane`, an
+ * expanded sidebar collapses, and it expands again when the panel closes. A
+ * wider sidebar or panel raises the tokens in `@theme`.
+ *
+ * A drag on `AppLayout.SidePanelHeader` toward the end edge swipes the panel
+ * away in every presentation: a floating panel slides, and a panel in the
+ * lane shrinks the way its close animation does. A floating panel is also an
+ * overlay: `Escape` closes it while focus is inside, after an open combobox
+ * or popover inside it has taken its own `Escape`. A panel in the lane is a
+ * docked pane and ignores `Escape`. The root returns focus to the trigger
+ * outside on every close.
+ *
+ * When the panel covers the row, it is modal. The row's other children (the
+ * card and the sidebar) go `inert` while it is open, so nothing beneath it is
+ * clickable or read; `useFocusTrap` wraps `Tab` inside it and moves focus
+ * into it on open. A panel that is open on mount (`defaultOpen` or a saved
+ * cookie) still covers the card and keeps the row `inert`, but it does not
+ * take focus: the trap starts when focus first enters the panel, when a resize
+ * covers the card while it holds focus, or when the reader opens it again.
+ * Until then the panel is a tab stop of its own, so a panel with no control
+ * still takes `Tab` and `Escape`. The one `<aside>` stays mounted across the lane, the
+ * float, and the cover, so a conversation keeps its DOM and the trap turns
+ * on and off with the viewport.
+ *
+ * **CSS variables (public API):**
+ *
+ * | CSS Variable | Default | Description |
+ * | --- | --- | --- |
+ * | `--app-layout-side-panel-width` | `clamp(21rem, 24cqw, 27rem)` | The panel's width beside the card: a quarter of the `AppLayout.Workspace` row, never narrower than 336px and never wider than 432px. It reads the row, not the viewport, so a row narrower than the viewport holds the panel at its floor and the page keeps the rest. Set it on `AppLayout.Root` or on this part. |
+ * | `--app-layout-card-gutter` | `0.5rem` | Read, not owned: `AppLayout.Content` owns this token. The panel keeps it on its top, end, and bottom edges, and the floating panel insets itself by it. Set it on `AppLayout.Root` or another common ancestor of the card and the panel, not on `AppLayout.Content`: custom properties inherit downward only, so a value on the card never reaches the panel. |
+ * | `--container-side-panel-lane` | `56.5rem` | A theme token the row's container query reads: the narrowest `AppLayout.Workspace` row that holds an expanded `Sidebar.Nav` (13rem), the card at the panel's floor (21rem), the panel (21rem), and the three gutters. Below it the panel floats while a direct child of the row is an expanded sidebar. Set it in `@theme`, not on an element. |
+ * | `--container-side-panel-lane-collapsed` | `46.75rem` | The same row with the collapsed sidebar (3.25rem) in place of the expanded one, or with no sidebar. Below it the panel floats whatever state the sidebar is in. Set it in `@theme`, not on an element. |
+ *
+ * **Data attributes (public API):**
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-open` | present while open | Presence-only. Mirrors the root's open state. The collapse and the transition key off it in CSS, and consumers style against it. |
+ * | `data-hydrated` | present one frame after hydration | Presence-only. The transition keys off its absence in CSS (`not-data-hydrated:transition-none`), so a state correction after the server render snaps instead of animating. |
+ *
+ * @see https://mantle.ngrok.com/layouts/app-layout#applayoutsidepanel
+ *
+ * @example
+ * ```tsx
+ * <Sidebar.Root>
+ *   <AppLayout.Root className="fixed inset-0">
+ *     <SkipToMainLink />
+ *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
+ *     <AppLayout.SidePanelRoot>
+ *       <AppLayout.Workspace>
+ *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
+ *         <AppLayout.Content>
+ *           <AppLayout.Header>
+ *             <AppLayout.HeaderStart>
+ *               <Sidebar.Trigger />
+ *             </AppLayout.HeaderStart>
+ *             <AppLayout.HeaderContent>
+ *               <Breadcrumbs />
+ *             </AppLayout.HeaderContent>
+ *             <AppLayout.HeaderActions>
+ *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
+ *             </AppLayout.HeaderActions>
+ *           </AppLayout.Header>
+ *           <AppLayout.Body>
+ *             <Outlet />
+ *           </AppLayout.Body>
+ *         </AppLayout.Content>
+ *         <AppLayout.SidePanel aria-label="Assistant">
+ *           <AppLayout.SidePanelHeader>
+ *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
+ *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ *           </AppLayout.SidePanelHeader>
+ *           <AppLayout.SidePanelBody>
+ *             <AssistantConversation />
+ *           </AppLayout.SidePanelBody>
+ *           <AppLayout.SidePanelFooter>
+ *             <AssistantComposer />
+ *           </AppLayout.SidePanelFooter>
+ *         </AppLayout.SidePanel>
+ *       </AppLayout.Workspace>
+ *     </AppLayout.SidePanelRoot>
+ *   </AppLayout.Root>
+ * </Sidebar.Root>
+ * ```
+ */
+const SidePanel = (props: AppLayoutSidePanelProps) => {
+	const {
+		homeActive,
+		morphName,
+		state: { open },
+	} = useSidePanelContext("SidePanel");
+	if (homeActive) {
+		return null;
+	}
+	const box = (
+		<MorphHomeContext value={open ? "panel" : null}>
+			<SidePanelBox {...props} />
+		</MorphHomeContext>
+	);
+	if (homeActive == null) {
+		return box;
+	}
+	// Why a name only while open: a closed panel has no box to morph into, so the
+	// home fades alone. Why only `share`: the panel's own slide opens and closes
+	// it, and a reply that streams in it does not fade. Why `share` is set: it
+	// falls back to `default`, so `default="none"` would also stop the pair.
+	return (
+		<Morph
+			name={open ? morphName : undefined}
+			share="app-layout-card"
+			enter="none"
+			exit="none"
+			update="none"
+		>
+			{box}
+		</Morph>
+	);
+};
+
+/**
  * The props for `AppLayout.SidePanelTrigger`: `IconButton`'s props, except the
  * parts the trigger owns. The type omits `asChild` and `children` (the trigger
  * renders only its icon and `aria-label`; build a custom trigger with
@@ -1729,7 +1852,8 @@ const defaultSidePanelTriggerIcon = <SidebarSimpleIcon mirrored />;
 /**
  * The button that toggles `AppLayout.SidePanel`, the way `Sidebar.Trigger`
  * toggles the sidebar. Renders a small ghost neutral `IconButton` with `aria-expanded`
- * and `aria-controls` wired to the panel's `<aside>`. Place one in
+ * and `aria-controls` wired to the panel's `<aside>`, or neither on the panel's
+ * home page, where the panel renders nothing. Place one in
  * `AppLayout.HeaderActions` to open the panel, and one more in
  * `AppLayout.SidePanelHeader` with a close icon to close it from inside: when
  * that one closes the panel, the root moves focus to the one outside. A
@@ -1803,9 +1927,26 @@ const SidePanelTrigger = ({
 	label = "Toggle side panel",
 	onClick,
 	size = "sm",
+	style,
 	...props
 }: AppLayoutSidePanelTriggerProps) => {
-	const { open, panelId, toggle } = useSidePanelContext("SidePanelTrigger").state;
+	const {
+		homeActive,
+		morphName,
+		state: { open, panelId, toggle },
+	} = useSidePanelContext("SidePanelTrigger");
+	// Why: the close control belongs to the panel only. In a morph it slides out
+	// past the end edge as the panel grows into the page, and back in as the page
+	// folds into the panel. `mantle.css` reads the name from this variable.
+	// Why an ID in the name: a second trigger in the panel would repeat the name, and the browser skips a transition with a repeated name.
+	const closeId = useId();
+	const inMorphingPanel = useContext(MorphHomeContext) === "panel" && homeActive === false;
+	const morphStyle: CSSProperties | undefined = inMorphingPanel
+		? ({
+				...style,
+				"--_app-layout-close-name": `${morphName}-close-${morphIdent(closeId)}`,
+			} as CSSProperties)
+		: style;
 
 	return (
 		// The label is not gated on the panel state: the trigger is an icon-only
@@ -1814,8 +1955,9 @@ const SidePanelTrigger = ({
 			<Tooltip.Trigger asChild>
 				<IconButton
 					appearance={appearance}
-					aria-controls={panelId}
-					aria-expanded={open}
+					// Why not on the home route: the panel renders nothing there, so there is no panel to control.
+					aria-controls={homeActive ? undefined : panelId}
+					aria-expanded={homeActive ? undefined : open}
 					data-slot={joinDataSlot(dataSlot, "app-layout-side-panel-trigger")}
 					icon={icon}
 					intent={intent}
@@ -1827,6 +1969,7 @@ const SidePanelTrigger = ({
 						}
 					}}
 					size={size}
+					style={morphStyle}
 					{...props}
 				/>
 			</Tooltip.Trigger>
@@ -2110,6 +2253,64 @@ const SidePanelFooter = ({
 	);
 };
 
+/**
+ * The props for `AppLayout.SharedPart`.
+ *
+ * @see https://mantle.ngrok.com/layouts/app-layout#applayoutsharedpart
+ */
+type AppLayoutSharedPartProps = {
+	/**
+	 * Names the part in both homes, such as `"title"` or `"composer"`. Give the
+	 * part the same name on the page card and in the panel. Letters, digits,
+	 * `-`, and `_` only.
+	 */
+	name: string;
+	/**
+	 * The one element that moves, such as the title's text or the composer. It
+	 * must render one DOM element, and its box should hug its content: the part
+	 * moves at its own size and grows or shrinks from its end edge.
+	 */
+	children: ReactElement;
+};
+
+/**
+ * A piece of the chrome that the page card and the panel both have, such as
+ * the title, the new conversation button, or the composer. When the page
+ * morphs into the panel, or back, it moves on its own from where it sits in
+ * one home to where it sits in the other, on the card's clock and at its own
+ * size, so its text never stretches or blurs. It renders no DOM.
+ *
+ * It does nothing until `AppLayout.SidePanelRoot` has `homeActive`, and then
+ * only inside `AppLayout.Content` on the home or inside the open
+ * `AppLayout.SidePanel`. A part with no twin in the other home just fades with
+ * its card.
+ *
+ * @see https://mantle.ngrok.com/layouts/app-layout#applayoutsharedpart
+ *
+ * @example
+ * ```tsx
+ * // In the page's header and in the panel's header:
+ * <AppLayout.SharedPart name="title">
+ *   <h1 className="text-strong text-sm font-medium">Assistant</h1>
+ * </AppLayout.SharedPart>
+ * ```
+ */
+const SharedPart = ({ name, children }: AppLayoutSharedPartProps) => {
+	const sidePanel = useContext(SidePanelContext);
+	const home = useContext(MorphHomeContext);
+	const active = sidePanel?.homeActive != null && home != null;
+	return (
+		<Morph
+			// Why `part-`: a part named "close" cannot take the name of the panel's close control.
+			name={active ? `${sidePanel.morphName}-part-${morphIdent(name)}` : undefined}
+			default="none"
+			share="app-layout-shared-part"
+		>
+			{children}
+		</Morph>
+	);
+};
+
 export {
 	//,
 	Root,
@@ -2127,10 +2328,12 @@ export {
 	SidePanelHeader,
 	SidePanelBody,
 	SidePanelFooter,
+	SharedPart,
 	useSidePanel,
 };
 export type {
 	//,
+	AppLayoutSharedPartProps,
 	AppLayoutSidePanelMobileBreakpoint,
 	AppLayoutSidePanelProps,
 	AppLayoutSidePanelRootProps,

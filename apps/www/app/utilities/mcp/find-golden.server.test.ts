@@ -67,7 +67,7 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		"filter a table by clicking a value": "Filter from a Value",
 		"click a cell value to filter the list": "Filter from a Value",
 		"page actions in the header per route": "Header Actions from Routes",
-		"chat assistant panel that persists across pages": "Assistant Across Routes",
+		"chat assistant panel that persists across pages": "Assistant",
 		"announce page changes to screen readers": "Route Announcer",
 		"fold long json in a code block": "Code Block Folding by Language",
 	},
