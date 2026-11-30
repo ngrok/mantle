@@ -120,7 +120,7 @@ describe("CodeBlock (browser)", () => {
 	 * constant, the rule stops matching and the clearance assertions fail.
 	 */
 	const CLEARANCE_CLASS =
-		"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2)]:pr-14";
+		"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-14";
 
 	/**
 	 * The end-of-line breathing-room utility on `CodeBlock.Body`: every line
@@ -162,9 +162,13 @@ describe("CodeBlock (browser)", () => {
 			min-width: 100%;
 			width: max-content;
 		}
-		pre[data-slot~="code-block-code"][data-syntax-highlighted] > code {
+		pre[data-slot~="code-block-code"][data-syntax-highlighted] > code,
+		.mantle-code-group {
 			display: flex;
 			flex-direction: column;
+		}
+		.mantle-code-group {
+			contain: layout;
 		}
 		.mantle-code-line {
 			display: flex;
@@ -178,7 +182,7 @@ describe("CodeBlock (browser)", () => {
 		.${CSS.escape(CLEARANCE_CLASS)}
 			:is([data-slot~="code-block-copy-button"], :has(> [data-slot~="code-block-copy-button"]))
 			~ *
-			.mantle-code-line:nth-child(-n + 2) {
+			.mantle-code-line:nth-child(-n + 2):not(.mantle-code-group + .mantle-code-group > *) {
 			padding-right: 3.5rem;
 		}
 		.mantle-code-line-content {
@@ -290,7 +294,7 @@ describe("CodeBlock (browser)", () => {
 	 */
 	function streamedGutterCss(): string {
 		const match =
-			/pre\[data-mantle-line-numbers="true"\][^{]*?>\s+code\[data-mantle-gutter\]\s+\.mantle-code-gutter \{[\s\S]*?>\s+\.mantle-code-line::before \{[\s\S]*?\n\}/.exec(
+			/pre\[data-mantle-line-numbers="true"\][^{]*?>\s+code\[data-mantle-gutter\]\s+\.mantle-code-gutter \{[\s\S]*?>\s+\.mantle-code-group\s+>\s+\.mantle-code-line::before \{[\s\S]*?\n\}/.exec(
 				mantleCss,
 			);
 		if (match == null) {
@@ -515,6 +519,35 @@ describe("CodeBlock (browser)", () => {
 					(line) => getComputedStyle(line).paddingRight,
 				),
 			).toEqual([`${3.5 * remPx}px`, `${3.5 * remPx}px`, `${remPx}px`]);
+
+			// Streamed lines render in groups of 64. Only the first two lines of the block reserve it.
+			const streamed = Array.from({ length: 66 }, (_, index) => `line ${index + 1}`);
+			rerender(
+				<div style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.CopyButton />
+							<CodeBlock.Code
+								value={createMantleCodeBlockValue({
+									language: "text",
+									code: streamed.join("\n"),
+									lines: streamed,
+								})}
+							/>
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const streamedPadding = Array.from(
+				document.querySelectorAll(".mantle-code-line"),
+				(line) => getComputedStyle(line).paddingRight,
+			);
+			expect(streamedPadding.slice(0, 3)).toEqual([
+				`${3.5 * remPx}px`,
+				`${3.5 * remPx}px`,
+				`${remPx}px`,
+			]);
+			expect(streamedPadding.slice(64)).toEqual([`${remPx}px`, `${remPx}px`]);
 		});
 	});
 

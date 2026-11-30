@@ -2095,9 +2095,20 @@ at `:root` (same reason as the palette-alias rule in MARK: INVERT THEME).
  * `textContent` keeps the line breaks. A flex container renders no text run
  * that is only white space, so those newlines add no empty lines.
  */
-pre[data-slot~="code-block-code"][data-syntax-highlighted] > code {
+pre[data-slot~="code-block-code"][data-syntax-highlighted] > code,
+.mantle-code-group {
 	display: flex;
 	flex-direction: column;
+}
+
+/*
+ * A group of 64 streamed lines (see `CodeLineGroup`). Why layout containment:
+ * a new line then lays out and paints only its own group, not every line of
+ * the block. Why not `content-visibility`: a skipped line has no width, so the
+ * scroll range would leave out the long lines off the screen.
+ */
+.mantle-code-group {
+	contain: layout;
 }
 
 .mantle-code-line {
@@ -2230,9 +2241,12 @@ pre[data-mantle-line-numbers="true"]:not([dir="rtl"])
 
 pre[data-mantle-line-numbers="true"]:not([dir="rtl"])
 	> code[data-mantle-gutter]
+	> .mantle-code-group
 	> .mantle-code-line {
 	/* Why: with no number in the line, a line of only a form feed has no height of its own. */
 	min-height: 1lh;
+	/* Why no counter: the column draws the numbers, and a counter costs style recalculation for each new line. */
+	counter-increment: none;
 	padding-inline-start: calc(
 		var(--mantle-code-line-number-width) + var(--mantle-code-line-number-gap)
 	);
@@ -2240,6 +2254,7 @@ pre[data-mantle-line-numbers="true"]:not([dir="rtl"])
 
 pre[data-mantle-line-numbers="true"]:not([dir="rtl"])
 	> code[data-mantle-gutter]
+	> .mantle-code-group
 	> .mantle-code-line::before {
 	content: none;
 }
