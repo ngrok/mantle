@@ -45,7 +45,7 @@ The workflow also has a manual trigger. It is break-glass only: use it when GitH
 gh workflow run publish-npm.yml --ref main
 ```
 
-A manual run does the same job as a push run. It skips each version that is already on npm. It runs on the tip of `main`, not on the lost commit. If a changeset merged after that commit, the run updates the Version Packages pull request and publishes nothing. After the run, check npm for the version.
+A manual run does the same job as a push run. It skips each version that is already on npm. It runs on the tip of `main`, not on the lost commit. If the tip has a pending changeset, the run updates the Version Packages pull request and publishes nothing. After the run, check npm for the version.
 
 ## Using with AI Agents
 
