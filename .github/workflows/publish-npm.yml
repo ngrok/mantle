@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+  # Break-glass only: run by hand when GitHub drops or fails the push event for a merge to main.
+  # It is not a release path. Release by merging the Version Packages PR.
+  # A manual run does the same job as a push run: changesets skips each version already on npm.
+  workflow_dispatch:
+
+# Why one group: a manual run and a push run must not publish at the same time.
+concurrency:
+  group: npmjs
+  cancel-in-progress: false
 
 # GitHub writes (release PR, tags, releases) use the App token minted in the
 # publish job, not the default GITHUB_TOKEN. Keep this least-privilege.
@@ -22,7 +31,8 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.repository == 'ngrok/mantle'
+    # Why the ref check: a manual run can pick any branch, and only main may publish.
+    if: github.repository == 'ngrok/mantle' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/create-github-app-token@v3.4.0
         id: generate-token
