@@ -2103,12 +2103,21 @@ pre[data-slot~="code-block-code"][data-syntax-highlighted] > code,
 
 /*
  * A group of 64 streamed lines (see `CodeLineGroup`). Why layout containment:
- * a new line then lays out and paints only its own group, not every line of
+ * a new line then lays out and paints only its own group, unless it widens
  * the block. Why not `content-visibility`: a skipped line has no width, so the
  * scroll range would leave out the long lines off the screen.
  */
 .mantle-code-group {
 	contain: layout;
+}
+
+/*
+ * Why: containment makes each group a stacking context, so the opaque gutter
+ * of the next group covers the focus ring of a fold toggle on a group's last line.
+ */
+.mantle-code-group:focus-within {
+	position: relative;
+	z-index: 1;
 }
 
 .mantle-code-line {

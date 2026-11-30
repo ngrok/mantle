@@ -585,10 +585,11 @@ function isSameLineGroup(previous: CodeLineGroupProps, next: CodeLineGroupProps)
  * A run of lines in a `.mantle-code-group` element. Why groups: each update
  * of a streamed block then renders only the group that changed, not an
  * element for each line of the block. Why an element: `mantle.css` gives it
- * layout containment, so a new line lays out and paints only the last group.
- * A 665-line stream spent 40% less main-thread time in Chromium, and 89%
- * less in paint. Why a gutter for each group: a full group's numbers never
- * change, so a new line lays out only the numbers of the last group.
+ * layout containment, so a new line lays out and paints only the last group,
+ * unless it widens the block. A 665-line stream spent 40% less main-thread
+ * time in Chromium, and 89% less in paint. Why a gutter for each group: a
+ * full group's numbers never change, so a new line lays out only the numbers
+ * of the last group.
  */
 const CodeLineGroup = memo(function CodeLineGroup({
 	lines,
@@ -597,6 +598,12 @@ const CodeLineGroup = memo(function CodeLineGroup({
 	lineNumberStart,
 	showLineNumbers,
 }: CodeLineGroupProps) {
+	// Why no element for a group of holes: a sparse `lines` array can leave the
+	// first group empty, and the copy-button clearance reserves space only in
+	// the first group.
+	if (!lines.some(() => true)) {
+		return null;
+	}
 	return (
 		<span className="mantle-code-group">
 			{lines.map((line, index) => (

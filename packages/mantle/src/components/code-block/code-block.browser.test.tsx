@@ -548,6 +548,32 @@ describe("CodeBlock (browser)", () => {
 				`${remPx}px`,
 			]);
 			expect(streamedPadding.slice(64)).toEqual([`${remPx}px`, `${remPx}px`]);
+
+			// A sparse array whose first line is in the second group reserves it on that line.
+			const sparse: string[] = [];
+			sparse[64] = "line 65";
+			rerender(
+				<div style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.CopyButton />
+							<CodeBlock.Code
+								value={createMantleCodeBlockValue({
+									language: "text",
+									code: sparse.join("\n"),
+									lines: sparse,
+								})}
+							/>
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			expect(
+				Array.from(
+					document.querySelectorAll(".mantle-code-line"),
+					(line) => getComputedStyle(line).paddingRight,
+				),
+			).toEqual([`${3.5 * remPx}px`]);
 		});
 	});
 
