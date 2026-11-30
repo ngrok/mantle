@@ -247,6 +247,41 @@ describe("an axis title", () => {
 		expect(inner == null ? null : getComputedStyle(inner).display).toBe("flex");
 	});
 
+	test("a chart composed directly in a titled chart spans the full row", () => {
+		const { container } = render(
+			<div style={{ width: 480 }}>
+				<LineChart.Root
+					data={rows}
+					xKey="day"
+					animate={false}
+					aria-label="Outer"
+					data-testid="outer"
+				>
+					<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+					<LineChart.YAxis>
+						<LineChart.AxisTitle>Requests</LineChart.AxisTitle>
+					</LineChart.YAxis>
+					<LineChart.Root
+						data={rows}
+						xKey="day"
+						animate={false}
+						aria-label="Inner"
+						data-testid="inner"
+					>
+						<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+					</LineChart.Root>
+				</LineChart.Root>
+			</div>,
+		);
+		const outer = rect(container, '[data-testid="outer"]');
+		const inner = rect(container, '[data-testid="inner"]');
+		// An auto-placed chart takes a grid cell and squeezes the plot to nothing.
+		expect(
+			rect(container, '[data-testid="outer"] > [data-slot="line-chart-plot"]').width,
+		).toBeGreaterThan(400);
+		expect([inner.left, inner.width]).toEqual([outer.left, outer.width]);
+	});
+
 	test("a chart with no title keeps its flex column", () => {
 		const { container } = render(
 			<LineChart.Root data={rows} xKey="day" animate={false} aria-label="Requests">
