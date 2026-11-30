@@ -383,6 +383,7 @@ export function FieldControlExample() {
 						controlProps,
 					) => (
 						<label className="flex items-center gap-2">
+							{/* oxlint-disable-next-line ngrok/mantle-prefer-control -- the example shows the function child that a label-wrapped native control needs. */}
 							<input type="checkbox" {...controlProps} />
 							Accept the terms of service
 						</label>

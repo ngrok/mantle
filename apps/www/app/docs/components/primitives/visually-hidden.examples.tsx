@@ -23,6 +23,7 @@ export function OverviewExample() {
 export function PolymorphismExample() {
 	return (
 		<PreviewCanvas>
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-control -- the example shows `asChild` on a native `<caption>`, which needs a native table. */}
 			<table className="w-full text-sm">
 				<VisuallyHidden asChild>
 					<caption>Monthly revenue by region</caption>

@@ -1,4 +1,6 @@
 import { Button } from "@ngrok/mantle/button";
+import { Checkbox } from "@ngrok/mantle/checkbox";
+import { Label } from "@ngrok/mantle/label";
 import { Drawer } from "@ngrok/mantle/drawer";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -21,12 +23,12 @@ export function OverviewExample() {
 					<Drawer.Body>
 						<fieldset className="grid gap-2">
 							<legend className="text-strong mb-2 text-sm font-medium">Status</legend>
-							<label className="flex items-center gap-2 text-sm">
-								<input type="checkbox" defaultChecked /> Online
-							</label>
-							<label className="flex items-center gap-2 text-sm">
-								<input type="checkbox" /> Offline
-							</label>
+							<Label className="flex items-center gap-2 text-sm">
+								<Checkbox defaultChecked /> Online
+							</Label>
+							<Label className="flex items-center gap-2 text-sm">
+								<Checkbox /> Offline
+							</Label>
 						</fieldset>
 					</Drawer.Body>
 					<Drawer.Footer>

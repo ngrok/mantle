@@ -192,6 +192,16 @@
   },
   "overrides": [
     {
+      // Why apps only: these rules check code that consumes mantle. Mantle's source builds the
+      // parts from raw controls, and the tests below drive raw controls on purpose.
+      "files": ["apps/**"],
+      "rules": {
+        "ngrok/mantle-no-important-override": "warn",
+        "ngrok/mantle-prefer-control": "error",
+        "ngrok/mantle-prefer-icon-button": "warn"
+      }
+    },
+    {
       // Why: `@ngrok/mantle` depends on React alone. A router or app framework in
       // its source becomes a peer every consumer installs, pinned to that
       // framework's major (the `AutoScrollToHash` lesson). The glue that reads
@@ -268,6 +278,7 @@
         "typescript/no-implied-eval": "off",
         // Why: test fixtures still cast to build partial objects; moving them to `satisfies` is its own sweep.
         "typescript/no-unsafe-type-assertion": "off",
+        "ngrok/mantle-prefer-control": "off",
         "mantle/no-absent-class-assertion": "error",
         "mantle/no-config-teardown": "error",
         "mantle/no-happy-dom-to-be-visible": "error",

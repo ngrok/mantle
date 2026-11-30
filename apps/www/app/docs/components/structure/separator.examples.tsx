@@ -1,3 +1,4 @@
+import { RadioGroup } from "@ngrok/mantle/radio-group";
 import { HorizontalSeparatorGroup, Separator } from "@ngrok/mantle/separator";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -84,20 +85,20 @@ export function PolymorphismExample() {
 								</Separator>
 							</legend>
 						</HorizontalSeparatorGroup>
-						<div className="space-y-2">
-							<div className="space-x-2">
-								<input type="radio" id="apple" name="monster" value="apple" />
-								<label htmlFor="apple">Apple</label>
-							</div>
-							<div className="space-x-2">
-								<input type="radio" id="mango" name="monster" value="mango" />
-								<label htmlFor="mango">Mango</label>
-							</div>
-							<div className="space-x-2">
-								<input type="radio" id="pear" name="monster" value="pear" />
-								<label htmlFor="pear">Pear</label>
-							</div>
-						</div>
+						<RadioGroup.Root name="fruit" aria-label="Favorite fruit" className="space-y-2">
+							<RadioGroup.Item value="apple">
+								<RadioGroup.Indicator />
+								<RadioGroup.ItemContent>Apple</RadioGroup.ItemContent>
+							</RadioGroup.Item>
+							<RadioGroup.Item value="mango">
+								<RadioGroup.Indicator />
+								<RadioGroup.ItemContent>Mango</RadioGroup.ItemContent>
+							</RadioGroup.Item>
+							<RadioGroup.Item value="pear">
+								<RadioGroup.Indicator />
+								<RadioGroup.ItemContent>Pear</RadioGroup.ItemContent>
+							</RadioGroup.Item>
+						</RadioGroup.Root>
 					</fieldset>
 				</form>
 				<div className="flex h-5 items-center space-x-4 text-sm">

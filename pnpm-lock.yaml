@@ -255,6 +255,9 @@ importers:
       '@mdx-js/rollup':
         specifier: 3.1.1
         version: 3.1.1(rollup@4.68.9)
+      '@ngrok/oxlint-plugin':
+        specifier: workspace:*
+        version: link:../../packages/oxlint-plugin
       '@ngrok/remark-mdx-github-alerts':
         specifier: 0.1.1
         version: 0.1.1

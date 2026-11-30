@@ -1,4 +1,11 @@
 import { parseSync } from "oxc-parser";
+import {
+	importedNames,
+	mantleImports,
+	noImportantOverride,
+	preferControl,
+	preferIconButton,
+} from "../../../../../packages/oxlint-plugin/src/mantle-checks.ts";
 import { hasKind, isRecord, walk } from "~/utilities/mcp/ast-walk";
 import { DOM_PROP_NAMES } from "~/utilities/mcp/dom-props";
 import type { PartProps } from "~/utilities/mcp/part-props.server";
@@ -28,7 +35,10 @@ export type Diagnostic = {
 		| "unknown-prop"
 		| "forbidden-prop"
 		| "missing-prop"
-		| "missing-dialog-title";
+		| "missing-dialog-title"
+		| "raw-control"
+		| "icon-only-button"
+		| "important-override";
 	severity: "error" | "warning" | "info";
 	message: string;
 	/** One-based line and column of the start of the finding. */
@@ -617,6 +627,31 @@ export function checkCode({
 				fix: 'className={cx("base", condition && "extra")}',
 				docsUrl: cxUrl,
 			});
+		}
+	});
+
+	// Why the oxlint plugin's checks: the `ngrok/mantle-*` lint rules run the same functions, so
+	// lint and `check` give one answer.
+	const imports = mantleImports(parsed.program);
+	const names = importedNames(parsed.program);
+	const noControls = new Set<string>();
+	walk(parsed.program, (node) => {
+		const offset = typeof node.start === "number" ? node.start : 0;
+		if (node.type === "JSXOpeningElement") {
+			const control = preferControl(node, noControls);
+			if (control != null) {
+				// Why a warning: lint lets a directory allow an element, such as `table` in a blog, and
+				// `check` cannot read that config.
+				add(offset, { code: "raw-control", severity: "warning", message: control });
+			}
+			const important = noImportantOverride(node, imports);
+			if (important != null) {
+				add(offset, { code: "important-override", severity: "warning", message: important });
+			}
+		}
+		const iconOnly = node.type === "JSXElement" ? preferIconButton(node, imports, names) : null;
+		if (iconOnly != null) {
+			add(offset, { code: "icon-only-button", severity: "warning", message: iconOnly });
 		}
 	});
 

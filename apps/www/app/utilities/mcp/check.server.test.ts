@@ -159,6 +159,34 @@ describe("checkCode", () => {
 		expect(checkCode({ code, data }).map((diagnostic) => diagnostic.line)).toEqual([1, 2, 3]);
 	});
 
+	it("reports a raw control, an icon-only Button, and an important override on a mantle part", () => {
+		const code = [
+			'import { Button } from "@ngrok/mantle/button";',
+			'import { TrashIcon } from "@phosphor-icons/react/Trash";',
+			"export default function App() {",
+			"\treturn (",
+			"\t\t<form>",
+			"\t\t\t<textarea />",
+			'\t\t\t<input type="hidden" name="intent" />',
+			'\t\t\t<Button appearance="ghost" intent="neutral"><TrashIcon /></Button>',
+			'\t\t\t<Button appearance="filled" intent="neutral" className="w-full py-2!">Save</Button>',
+			'\t\t\t<div className="p-4!" />',
+			"\t\t</form>",
+			"\t);",
+			"}",
+		].join("\n");
+		const found = checkCode({ code, data })
+			.filter((diagnostic) =>
+				["raw-control", "icon-only-button", "important-override"].includes(diagnostic.code),
+			)
+			.map(({ code: kind, severity, line }) => ({ kind, severity, line }));
+		expect(found).toEqual([
+			{ kind: "raw-control", severity: "warning", line: 6 },
+			{ kind: "icon-only-button", severity: "warning", line: 8 },
+			{ kind: "important-override", severity: "warning", line: 9 },
+		]);
+	});
+
 	it("reports a parse error and stops", () => {
 		expect(codesOf("export default () => <div>")).toEqual(["parse-error"]);
 	});

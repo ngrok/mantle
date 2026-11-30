@@ -56,6 +56,7 @@
     "@guidepup/playwright": "0.21.0",
     "@guidepup/virtual-screen-reader": "0.33.0",
     "@mdx-js/rollup": "3.1.1",
+    "@ngrok/oxlint-plugin": "workspace:*",
     "@ngrok/remark-mdx-github-alerts": "0.1.1",
     "@ngrok/remark-mdx-no-paragraph-wrap": "0.1.1",
     "@react-router/dev": "8.5.3",
