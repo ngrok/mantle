@@ -216,7 +216,7 @@ Fix what you find. Report it in the `Conventions pass:` note [AGENTS.md](./AGENT
 
 Compose `className` with `cx` from `@ngrok/mantle/cx`, never `clsx` or `classnames`. (lint: `mantle/no-classname-construction`, `mantle/no-clsx-classnames`)
 
-Write each Tailwind class in its canonical form, such as `p-4!`, not `!p-4`. A hook and lint-staged rewrite it on edit and on commit; `pnpm -w run tailwind:check` reports it. A spacing step is a multiple of 0.25. (lint: `mantle/tailwind-quarter-step-spacing`)
+Write each Tailwind class in its canonical form, such as `p-4!`, not `!p-4`. A hook and lint-staged rewrite it on edit and on commit; `pnpm -w run tailwind:check` reports it. A class must generate CSS. (lint: `ngrok/tailwind-no-empty-class`)
 
 ```tsx
 import { cx } from "@ngrok/mantle/cx";

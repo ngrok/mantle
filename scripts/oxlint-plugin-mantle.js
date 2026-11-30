@@ -18,7 +18,6 @@ import preferCanUseDom from "./oxlint-rules/prefer-can-use-dom.js";
 import preferTypeAlias from "./oxlint-rules/prefer-type-alias.js";
 import propVocabulary from "./oxlint-rules/prop-vocabulary.js";
 import requireSuppressionReason from "./oxlint-rules/require-suppression-reason.js";
-import tailwindQuarterStepSpacing from "./oxlint-rules/tailwind-quarter-step-spacing.js";
 import testAssertions from "./oxlint-rules/test-assertions.js";
 
 /** Whether a node is the literal `null`. */
@@ -326,7 +325,6 @@ export default {
 		...preferTypeAlias.rules,
 		...propVocabulary.rules,
 		...requireSuppressionReason.rules,
-		...tailwindQuarterStepSpacing.rules,
 		...testAssertions.rules,
 	},
 };

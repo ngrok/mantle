@@ -24,7 +24,7 @@ export function VerticalScrollFadeYExample() {
 							"Service Users",
 							"Authtokens",
 						].map((label) => (
-							<li key={label} className="text-muted-foreground">
+							<li key={label} className="text-muted">
 								{label}
 							</li>
 						))}
@@ -54,7 +54,7 @@ export function HorizontalScrollFadeXExample() {
 						].map((label) => (
 							<span
 								key={label}
-								className="bg-accent text-muted-foreground whitespace-nowrap rounded-md px-3 py-1.5"
+								className="bg-card-hover text-muted whitespace-nowrap rounded-md px-3 py-1.5"
 							>
 								{label}
 							</span>

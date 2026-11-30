@@ -2,7 +2,8 @@
 
 ngrok's house [oxlint](https://oxc.rs) rules, under the `ngrok` namespace.
 
-The three rules it ships read a JSX tree for the shapes a browser translation engine turns into a blank page.
+The `jsx-*` rules read a JSX tree for the shapes a browser translation engine turns into a blank page.
+`tailwind-no-empty-class` reports a Tailwind class that generates no CSS.
 The mechanism, the update-by-update table of what breaks, and the rejected alternatives are in
 [`decisions/2026-08-04-translation-safe-label-wrappers.md`](https://github.com/ngrok/mantle/blob/main/decisions/2026-08-04-translation-safe-label-wrappers.md).
 [docs/browser-translation.md](https://github.com/ngrok/mantle/blob/main/docs/browser-translation.md) states the rules the code follows.
@@ -11,6 +12,8 @@ The mechanism, the update-by-update table of what breaks, and the rejected alter
 
 - Node.js 26 (`^26.0.0`)
 - oxlint 1.94 or a later 1.x release (`^1.94.0`)
+- `@tailwindcss/node` 4.3 or a later 4.x release (`^4.3.0`), for `ngrok/tailwind-no-empty-class` only. Use the
+  version that matches your `tailwindcss`.
 
 oxlint's JS plugin support is in alpha and not subject to semver, so an oxlint bump can break the plugin. The
 `oxlint` peer dependency records the floor.
@@ -29,7 +32,8 @@ pnpm add -D -E @ngrok/oxlint-plugin
 	"rules": {
 		"ngrok/jsx-no-conditional-before-text": "error",
 		"ngrok/jsx-no-conditional-text-with-siblings": "error",
-		"ngrok/jsx-require-translate-no": "error"
+		"ngrok/jsx-require-translate-no": "error",
+		"ngrok/tailwind-no-empty-class": ["error", { "cssEntry": "app/global.css" }]
 	}
 }
 ```
@@ -204,6 +208,43 @@ Name a component the way the JSX spells it, including its object. Keep `kbd` and
 
 `code` stays off the default list on purpose: mantle's `Code` also styles terms that are not code, so the
 attribute is a default there rather than a lock.
+
+### `ngrok/tailwind-no-empty-class`
+
+Reports a Tailwind class that generates no CSS, and a utility whose variant the theme does not define.
+Tailwind gives no build error for either, so the class does nothing in silence.
+
+```tsx
+// ❌ the theme defines no `gray-150` step, and `w-21.4` is not a multiple of 0.25
+<div className="bg-gray-150 w-21.4" />
+
+// ✅
+<div className="bg-gray-100 w-21.5" />
+```
+
+The rule loads your real theme, so a token or a custom variant that your CSS adds counts. A class that a plain
+CSS rule in the entry's stylesheets defines also passes, such as `.prose-link {}`. Tailwind applies a variant to
+a utility only, so `hover:prose-link` is still a report.
+
+It reads the `className`, `class`, and `*ClassName` attributes, and the arguments of `cx`, `cn`, `clsx`, `cva`,
+`tv`, `twMerge`, `twJoin`, and `classNames`. It reads a string in each branch of a condition and on the right
+side of `&&`. A string passed to any other function, compared, or put in any other attribute is data, so the
+rule does not read it. It skips test files, where a test passes a marker class to assert that it lands.
+
+Options:
+
+- `cssEntry` (required): the CSS file that imports Tailwind, relative to the oxlint working directory. With no
+  `cssEntry`, the rule reports nothing.
+- `allow`: class names to skip, such as a test hook that a script reads.
+
+Markers that hold no style, such as `group`, `peer`, and `group/card`, are not utilities, so they need no
+`allow` entry.
+
+The rule starts one worker thread per oxlint process. The worker loads the theme once, and the rule asks it
+about each class once. On the mantle repo (about 1,500 files), a full oxlint run takes 2.7 s with the rule
+and 2.2 s without it: the median of three runs each. Most of the difference is the theme load.
+The worker keeps the theme for the life of the process, so restart the editor's oxlint language server after
+you change the theme.
 
 ## Known gaps
 
