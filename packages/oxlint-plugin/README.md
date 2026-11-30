@@ -43,7 +43,7 @@ after install with no build step, so a `dist` import would break `pnpm lint`. No
 
 Reports a conditional element that renders immediately before literal text.
 
-Google Translate wraps each text node in a `<font>` and reparents the original node. When the condition turns
+Google Translate takes each text node out of its parent and puts translated `<font>` nodes in its place. When the condition turns
 on, React calls `parent.insertBefore(element, textNode)` against a node the parent no longer owns, the DOM
 raises `NotFoundError`, and React re-throws it. The root tears down and the page goes blank. `Button` hit
 this on the first click of every submit button, because `isLoading` synthesizes the icon.
@@ -79,14 +79,24 @@ insert before that branch's own text. It reads a
 static `translate`, and it skips a subtree whose nearest `translate` is `no`. A portal and an element
 passed in a prop do not inherit that value.
 
-Both crash rules also skip a subtree that the engine leaves alone:
+Both crash rules also skip a subtree where no text node can move:
 
 - `code` and `svg`. Google Translate does not translate either one.
-- The mantle parts that render `translate="no"` by default: `Code`, `Kbd`, `CodeBlock.Code`,
-  `CodeBlock.Title`, `Command.Shortcut`, `DropdownMenu.Shortcut`, `OtpInput.Slot`, and `TruncatedText`.
-  `translate="yes"` turns the check back on.
+- The mantle parts that always render `translate="no"`: `Kbd`, `CodeBlock.Code`, `Command.Shortcut`,
+  `DropdownMenu.Shortcut`, `OtpInput.Root`, and `OtpInput.Slot`.
+- The mantle parts that render `translate="no"` by default: `Code`, `CodeBlock.Title`, and
+  `TruncatedText`. A `translate` prop or a props spread can turn translation back on, so the rules check
+  those.
+- The `shortcut` of `Sidebar.Trigger`, `Sidebar.SearchTrigger`, and `Sidebar.Tooltip`, which render it
+  under `translate="no"`.
 - The children of `Sidebar.ItemButton` and `Sidebar.DisclosureTrigger`, which wrap each run of text in a
-  `<span>`.
+  `<span>`. With `asChild`, that holds for the children of its one child element.
+- `noscript` and `textarea`, whose content React writes as text.
+- An element whose key is a conditional, or a subtree under the same `&&` guard as the conditional child:
+  React mounts it whole, so no insert names old text.
+
+The rules match a part by the name the JSX spells. An alias such as `import { Kbd as Key }` gets no
+exemption, and a different component named `Kbd` gets one.
 
 A child whose every branch renders an element or nothing is not text, so `{footer == null ? null : <div />}`
 is not reported. Neither is a child this rule cannot read statically, such as `{children}` or `{label}`: it
@@ -102,7 +112,7 @@ Two more shapes stay quiet, because the insert cannot name a node the engine mov
 ### `ngrok/jsx-no-conditional-text-with-siblings`
 
 Reports a conditional text child that can unmount, or change into an element, while a sibling stays mounted.
-React's `removeChild` then names a node the translation engine reparented.
+React's `removeChild` then names a node the translation engine moved.
 
 ```tsx
 // ❌ the text unmounts while the icon remains
@@ -133,7 +143,8 @@ replaces every falsy value.
 Three shapes stay quiet on purpose:
 
 - **Every branch renders text:** `{open ? "Show less" : "Show more"}`. React writes the new value through
-  `commitTextUpdate`, and the translation reverts.
+  `commitTextUpdate`, which cannot throw. The page keeps the old translation until the next full
+  render.
 - **A lone string or number child of a host element:** React writes it through `setTextContent`. The
   failure needs a sibling. Text in a lone list or fragment is not on that path, so the rule reads it. A lone
   list of elements with a string empty state is safe, because the switch resets the text content.

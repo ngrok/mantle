@@ -70,6 +70,14 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 			code: '<CodeBlock.Code translate="no">{snippet}</CodeBlock.Code>',
 			options: [{ elements: ["CodeBlock.Code"] }],
 		},
+		{
+			// Mantle's `Kbd` and `CodeBlock.Code` stamp `translate="no"` after their props spread.
+			code: "<CodeBlock.Code>{snippet}</CodeBlock.Code>",
+			options: [{ elements: ["CodeBlock.Code"] }],
+		},
+		'<Kbd {...{ translate: "yes" }}><samp>K</samp></Kbd>',
+		// A part that renders its `shortcut` under `translate="no"` covers the element passed in.
+		"<Sidebar.SearchTrigger shortcut={<kbd>K</kbd>}>Search</Sidebar.SearchTrigger>",
 	],
 	invalid: [
 		{
@@ -143,15 +151,15 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			code: "<Kbd>{shortcut}</Kbd>",
-			options: [{ elements: ["Kbd"] }],
-			errors: [{ messageId: "missingTranslateNo", data: { name: "Kbd" } }],
+			code: "<Shortcut>{shortcut}</Shortcut>",
+			options: [{ elements: ["Shortcut"] }],
+			errors: [{ messageId: "missingTranslateNo", data: { name: "Shortcut" } }],
 		},
 		{
 			// A member-expression tag name is spelled with its object.
-			code: "<CodeBlock.Code>{snippet}</CodeBlock.Code>",
-			options: [{ elements: ["CodeBlock.Code"] }],
-			errors: [{ messageId: "missingTranslateNo", data: { name: "CodeBlock.Code" } }],
+			code: "<Docs.Snippet>{snippet}</Docs.Snippet>",
+			options: [{ elements: ["Docs.Snippet"] }],
+			errors: [{ messageId: "missingTranslateNo", data: { name: "Docs.Snippet" } }],
 		},
 		{
 			// Each offending element reports once.

@@ -1,8 +1,10 @@
 import {
+	hasToggleKey,
 	firstNodeKinds,
 	fragmentSwap,
 	hasConditionalKey,
 	isFragmentElement,
+	isGuardedByAncestor,
 	isTextWrapped,
 	isTranslateNoSubtree,
 	mountsElement,
@@ -34,11 +36,15 @@ function hostChildren(children: readonly JsxChild[]): JsxChild[] {
 }
 
 /**
- * The first later sibling whose first node can be a reparented text node, or `null`. React inserts
+ * The first later sibling whose first node can be a moved text node, or `null`. React inserts
  * before the next node that exists, so the walk goes on past a child that can render nothing.
  */
-function textAnchor(siblings: readonly JsxChild[]): JsxChild | null {
+function textAnchor(child: JsxChild, siblings: readonly JsxChild[]): JsxChild | null {
 	for (const sibling of siblings) {
+		// Why skip: a sibling with the same guard mounts in the same commit, so it is never old text.
+		if (sharesGuard(child, sibling)) {
+			continue;
+		}
 		const kinds = firstNodeKinds(sibling);
 		// Why only known text: `{children}` or `{label}` holds an element at many call sites.
 		if (kinds.text) {
@@ -56,7 +62,7 @@ function textAnchor(siblings: readonly JsxChild[]): JsxChild | null {
  * conditional, because a new row mounts the same way. A child it cannot read, such as `{children}`,
  * is not reported.
  *
- * Google Translate wraps each text node in a `<font>` and reparents the original node. When the
+ * Google Translate takes each text node out of its parent and puts translated `<font>` nodes in its place. When the
  * condition turns on, React calls `parent.insertBefore(element, textNode)` against a node the
  * parent no longer owns, and the DOM raises `NotFoundError`. React re-throws it, so the root
  * tears down and the page goes blank.
@@ -66,7 +72,7 @@ function textAnchor(siblings: readonly JsxChild[]): JsxChild | null {
  * unconditionally and write text into it.
  *
  * @example
- * // ❌ the icon inserts before a reparented text node
+ * // ❌ the icon inserts before a moved text node
  * <button>
  *   {icon && <Icon svg={icon} />}
  *   Create endpoint
@@ -87,7 +93,7 @@ export const jsxNoConditionalBeforeText: Rule = {
 		},
 		messages: {
 			conditionalBeforeText:
-				"A conditional element renders immediately before this text. Once a browser translation engine reparents the text node, the element's insert raises `NotFoundError` and the page goes blank. Wrap the text in an element with its own `data-slot`, move the conditional element after the text, or mount it unconditionally.",
+				"A conditional element renders immediately before this text. Once a browser translation engine moves the text node, the element's insert raises `NotFoundError` and the page goes blank. Wrap the text in an element with its own `data-slot`, move the conditional element after the text, or mount it unconditionally.",
 		},
 	},
 	create(context) {
@@ -97,7 +103,12 @@ export const jsxNoConditionalBeforeText: Rule = {
 			if (isFragment(node) && (parent.type === "JSXElement" || parent.type === "JSXFragment")) {
 				return;
 			}
-			if (isTranslateNoSubtree(node) || isTextWrapped(node)) {
+			// Why skip a toggle key: the element remounts whole, with its children.
+			if (
+				isTranslateNoSubtree(node) ||
+				isTextWrapped(node) ||
+				(node.type === "JSXElement" && hasToggleKey(node))
+			) {
 				return;
 			}
 			const children = hostChildren(node.children);
@@ -111,11 +122,11 @@ export const jsxNoConditionalBeforeText: Rule = {
 				) {
 					context.report({ node: child, messageId: "conditionalBeforeText" });
 				}
-				if (!mountsElement(child)) {
+				if (!mountsElement(child) || isGuardedByAncestor(node, child)) {
 					continue;
 				}
-				const anchor = textAnchor(children.slice(index + 1));
-				if (anchor == null || reported.has(anchor) || sharesGuard(child, anchor)) {
+				const anchor = textAnchor(child, children.slice(index + 1));
+				if (anchor == null || reported.has(anchor)) {
 					continue;
 				}
 				reported.add(anchor);

@@ -81,8 +81,48 @@ ruleTester.run("jsx-no-conditional-before-text", jsxNoConditionalBeforeText, {
 		// Mantle's sidebar rows wrap each run of text in a `<span>`, so no bare text reaches the DOM.
 		"<Sidebar.ItemButton>{icon && <svg />}Servers</Sidebar.ItemButton>",
 		"<Sidebar.ItemButton><>{icon && <svg />}Servers</></Sidebar.ItemButton>",
+
+		// React reuses a keyed element from the other branch, so the insert names it, not the text.
+		'<p>{on ? <><i /><b key="anchor" /></> : <><b key="anchor" /></>}Save</p>',
+		// Every outcome is one `<i>`, which React updates in place.
+		'<p>{(on && <i title="on" />) || <i title="off" />}Save</p>',
+		// React turns a key into a string, so `1` and `"1"` are one key.
+		'<p><i key={on ? 1 : "1"} />Save</p>',
+		// The parent remounts whole with its children, so no insert names the old text.
+		'<p key={on ? "open" : "closed"}>{on && <i />}Save</p>',
+		"{on && <p>{on && <i />}Save</p>}",
+		// React hoists `meta` into `<head>`.
+		'<p>{on && <meta name="description" content="Status" />}Save</p>',
+		// `&#32;` is a space, and a blank text node is a safe anchor.
+		'<p>{on && <i />}&#32;{"Save"}</p>',
+		// With `asChild`, the row wraps the text of its child element.
+		'<Sidebar.ItemButton asChild><a href="/">{on && <i />}Inbox</a></Sidebar.ItemButton>',
+		// `Kbd` stamps `translate="no"` after its props spread.
+		'<Kbd {...{ translate: "yes" }}>{on && <i />}F1</Kbd>',
+		// A `Suspense` fallback renders in place, so it inherits `translate="no"`.
+		'<div translate="no"><Suspense fallback={<p>{on && <i />}Loading</p>}><Content /></Suspense></div>',
 	],
 	invalid: [
+		{
+			// Control: `meta` with `itemProp` stays in the body.
+			code: '<p>{on && <meta itemProp="name" content="Status" />}Save</p>',
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: a key over variables can swap rows, and a swap is an insert.
+			code: "<p>{[first, second].map((id) => <i key={id} />)}Save</p>",
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: the guarded side can change on its own while `show` stays on.
+			code: '<p>{show && (busy ? <i /> : <b />)}{show && "new"}Save</p>',
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: `CodeBlock.Title` takes a `translate` prop, so a spread can turn translation on.
+			code: "<CodeBlock.Title {...props}>{on && <i />}Save</CodeBlock.Title>",
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
 		{
 			// Control: text that both branches render is reused, so the new element inserts before it.
 			code: "<p>{on ? <><a />Done.</> : <><b />Done.</>}</p>",

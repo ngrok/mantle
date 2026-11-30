@@ -1,6 +1,8 @@
 import {
+	hasToggleKey,
 	canChange,
 	holdsTextInListOrFragment,
+	isGuardedByAncestor,
 	isFragmentElement,
 	isTextWrapped,
 	isTranslateNoSubtree,
@@ -23,12 +25,12 @@ function isLonePrimitive(child: JsxChild | undefined): boolean {
  * Reports a conditional text child that can unmount, or change into an element, while a sibling
  * stays mounted. A `.map()` counts as conditional, because an empty list unmounts every row.
  *
- * This is the other half of the translation crash. A browser translation engine reparents the text
+ * This is the other half of the translation crash. A browser translation engine moves the text
  * node, so React's `removeChild` names a node the parent no longer owns and the DOM raises
  * `NotFoundError`.
  *
  * Three shapes stay quiet on purpose. A conditional whose every branch renders text is safe, since
- * React writes the new value through `commitTextUpdate` and the translation reverts. So is the lone
+ * React writes the new value through `commitTextUpdate`, which cannot throw. So is the lone
  * child of an element, which React updates through `setTextContent`; the failure needs a sibling. And
  * so is a branch this package cannot read statically: `{expanded && belowTheFold}` reads as
  * unknown, and that identifier holds an element far more often than a string.
@@ -62,14 +64,18 @@ export const jsxNoConditionalTextWithSiblings: Rule = {
 		},
 		messages: {
 			textCanUnmount:
-				"This conditional renders text in one branch and nothing in another. When the text unmounts while a sibling remains, React removes a text node that a browser translation engine reparented, the DOM raises `NotFoundError`, and the page goes blank. Wrap the text in an element that stays mounted.",
+				"This conditional renders text in one branch and nothing in another. When the text unmounts while a sibling remains, React removes a text node that a browser translation engine moved, the DOM raises `NotFoundError`, and the page goes blank. Wrap the text in an element that stays mounted.",
 			textBecomesElement:
-				"This conditional renders text in one branch and an element in another. When the text changes type, React replaces a text node that a browser translation engine reparented, the DOM raises `NotFoundError`, and the page goes blank. Render an element in both branches.",
+				"This conditional renders text in one branch and an element in another. When the text changes type, React replaces a text node that a browser translation engine moved, the DOM raises `NotFoundError`, and the page goes blank. Render an element in both branches.",
 		},
 	},
 	create(context) {
 		function check(node: JsxElement | JsxFragment) {
-			if (isTranslateNoSubtree(node) || isTextWrapped(node)) {
+			if (
+				isTranslateNoSubtree(node) ||
+				isTextWrapped(node) ||
+				(node.type === "JSXElement" && hasToggleKey(node))
+			) {
 				return;
 			}
 			const children = renderedChildren(node.children);
@@ -92,7 +98,7 @@ export const jsxNoConditionalTextWithSiblings: Rule = {
 					continue;
 				}
 				const expression = unwrap(child.expression);
-				if (!canChange(expression)) {
+				if (!canChange(expression) || isGuardedByAncestor(node, child)) {
 					continue;
 				}
 				const hazard = textHazard(expression);

@@ -22,7 +22,7 @@ const tailwindRulesFile = /\.css$|^pnpm-lock\.yaml$|^scripts\/tailwind-canonical
 const packageInputFile = /\.(?:[cm]?[jt]sx?|mdx|css|jsonc?|ya?ml)$/;
 // Why the whole repo: a new rule or a plugin change can fail a file that did not change.
 const lintConfigFile =
-	/^(?:\.oxlintrc\.json|scripts\/oxlint-plugin-mantle\.js|scripts\/oxlint-rules\/[^/]+\.js)$/;
+	/^(?:\.oxlintrc\.json|scripts\/oxlint-plugin-mantle\.js|scripts\/oxlint-rules\/[^/]+\.js|packages\/oxlint-plugin\/src\/(?!.+\.test\.ts$).+\.ts)$/;
 // The stylesheets `check-css-selectors.ts` reads, and the files that define its check.
 const cssSelectorFile =
 	/^packages\/mantle\/src\/.+\.css$|^scripts\/check-css-selectors\.ts$|^scripts\/oxlint-rules\/no-structural-combinator\.js$/;

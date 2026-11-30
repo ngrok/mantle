@@ -387,10 +387,7 @@ describe("Sidebar.Nav (desktop)", () => {
 		render(
 			<Sidebar.Root>
 				<Sidebar.Nav />
-				<Sidebar.Trigger
-					// oxlint-disable-next-line ngrok/jsx-require-translate-no -- Why: the test asserts that the part marks a raw `<kbd>` untranslatable.
-					shortcut={<kbd>B</kbd>}
-				/>
+				<Sidebar.Trigger shortcut={<kbd>B</kbd>} />
 			</Sidebar.Root>,
 		);
 
@@ -1473,10 +1470,7 @@ describe("Sidebar.SearchTrigger", () => {
 		// A raw `<kbd>` carries no `translate` of its own, so a translated chord
 		// names the wrong key.
 		render(
-			<Sidebar.SearchTrigger
-				// oxlint-disable-next-line ngrok/jsx-require-translate-no -- Why: the test asserts that the part marks a raw `<kbd>` untranslatable.
-				shortcut={<kbd>K</kbd>}
-			>
+			<Sidebar.SearchTrigger shortcut={<kbd>K</kbd>}>
 				<MagnifyingGlassIcon />
 				<span>Search</span>
 			</Sidebar.SearchTrigger>,

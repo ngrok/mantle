@@ -12,15 +12,15 @@ import type {
  * reaches several outcomes.
  *
  * The rules in this package all turn on the difference between a text node and an element node,
- * since a browser translation engine reparents only text nodes. See
+ * since a browser translation engine moves only text nodes. See
  * `decisions/2026-08-04-translation-safe-label-wrappers.md` in the mantle repo.
  */
 export type RenderKinds = {
-	/** Renders a text node that an engine can reparent. */
+	/** Renders a text node that an engine can move. */
 	text: boolean;
-	/** Renders an element node, which no engine reparents. */
+	/** Renders an element node, which no engine moves. */
 	element: boolean;
-	/** Renders blank text, which no engine reparents. A swap with other text is a text write. */
+	/** Renders blank text, which no engine moves. A swap with other text is a text write. */
 	blank: boolean;
 	/** Renders no node, so the child mounts and unmounts as the condition flips. */
 	nothing: boolean;
@@ -125,6 +125,17 @@ function mapsFixedList(expression: JsxExpression): boolean {
 		return false;
 	}
 	const row = unwrap(callback.body);
+	// Why: a row that always renders nonempty text keeps its node, and a text update cannot throw.
+	const rowKinds = renderKinds(row);
+	if (
+		rowKinds.text &&
+		!rowKinds.nothing &&
+		!rowKinds.element &&
+		!rowKinds.unknown &&
+		!rowKinds.blank
+	) {
+		return true;
+	}
 	if (row.type !== "JSXElement" || isFragmentElement(row)) {
 		return false;
 	}
@@ -137,10 +148,12 @@ function mapsFixedList(expression: JsxExpression): boolean {
 			parameter.type === "Identifier" ? [parameter.name] : [],
 		),
 	);
+	// Why literal items: a key over variables can swap rows, and a swap is an insert.
 	return (
 		value.type === "JSXExpressionContainer" &&
 		value.expression.type !== "JSXEmptyExpression" &&
-		readsParameter(value.expression, parameters)
+		readsParameter(value.expression, parameters) &&
+		list.elements.every((element) => element?.type === "Literal")
 	);
 }
 
@@ -242,13 +255,34 @@ function keptKinds(
 				return NONE;
 			}
 			break;
+		case "TemplateLiteral":
+			// Why: `||` replaces the `""` that an empty interpolation renders.
+			if (operator === "||" && node.expressions.length > 0) {
+				return TEXT;
+			}
+			break;
 		default:
 			break;
 	}
 	return kindsOf(node, readFragment);
 }
 
+/** Whether a value is always truthy, so `||` and `??` never reach their right side. */
+function isAlwaysTruthy(expression: JsxExpression): boolean {
+	const node = unwrap(expression);
+	return (
+		node.type === "JSXElement" ||
+		node.type === "JSXFragment" ||
+		node.type === "ArrayExpression" ||
+		mapCallbackBody(node) != null ||
+		(node.type === "TemplateLiteral" && node.quasis.some((quasi) => quasi.value.cooked !== ""))
+	);
+}
+
 function logicalKinds(node: LogicalExpression, readFragment: FragmentReader): RenderKinds {
+	if (node.operator !== "&&" && isAlwaysTruthy(node.left)) {
+		return kindsOf(node.left, readFragment);
+	}
 	const right = kindsOf(node.right, readFragment);
 	if (node.operator === "&&") {
 		// Why text for a count: `items.length && <Row />` renders `0` while the list is empty.
@@ -285,7 +319,7 @@ function kindsOf(expression: JsxExpression, readFragment: FragmentReader): Rende
 	}
 	switch (node.type) {
 		case "JSXElement":
-			return isFragmentElement(node) ? readFragment(node.children) : ELEMENT;
+			return isFragmentElement(node) ? readFragment(node.children) : elementKinds(node);
 		case "JSXFragment":
 			return readFragment(node.children);
 		case "TemplateLiteral":
@@ -311,9 +345,33 @@ function kindsOf(expression: JsxExpression, readFragment: FragmentReader): Rende
 	}
 }
 
+/**
+ * What a non-fragment element puts in its parent. React 19 hoists `meta` and `link` into `<head>`
+ * unless they carry `itemProp`, so they put nothing here.
+ */
+function elementKinds(node: JsxElement): RenderKinds {
+	const name = elementName(node.openingElement.name);
+	const hoisted =
+		(name === "meta" || name === "link") &&
+		!node.openingElement.attributes.some(
+			(attribute) =>
+				attribute.type === "JSXSpreadAttribute" ||
+				(attribute.name.type === "JSXIdentifier" && attribute.name.name === "itemProp"),
+		);
+	return hoisted ? NOTHING : ELEMENT;
+}
+
 /** Whether JSX text is blank. The parser keeps an entity such as `&nbsp;` as written. */
 function isBlankText(value: string): boolean {
-	return value.replace(/&(?:nbsp|#160|#x0*a0);/gi, " ").trim() === "";
+	return (
+		value
+			.replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+				String.fromCodePoint(Number.parseInt(hex, 16)),
+			)
+			.replace(/&#(\d+);/g, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
+			.replace(/&(?:nbsp|ensp|emsp|thinsp);/gi, " ")
+			.trim() === ""
+	);
 }
 
 function childKinds(child: JsxChild, readFragment: FragmentReader): RenderKinds {
@@ -325,7 +383,7 @@ function childKinds(child: JsxChild, readFragment: FragmentReader): RenderKinds 
 				? NOTHING
 				: kindsOf(child.expression, readFragment);
 		case "JSXElement":
-			return isFragmentElement(child) ? readFragment(child.children) : ELEMENT;
+			return isFragmentElement(child) ? readFragment(child.children) : elementKinds(child);
 		case "JSXFragment":
 			return readFragment(child.children);
 		default:
@@ -423,7 +481,13 @@ export function holdsTextInListOrFragment(expression: JsxExpression): boolean {
 		case "LogicalExpression":
 			return holdsTextInListOrFragment(node.left) || holdsTextInListOrFragment(node.right);
 		case "ArrayExpression":
-			return true;
+			return node.elements.some(
+				(element) =>
+					element == null ||
+					element.type === "SpreadElement" ||
+					renderKinds(element).text ||
+					renderKinds(element).unknown,
+			);
 		case "JSXFragment":
 			return everyNode(node.children).text;
 		case "JSXElement":
@@ -489,12 +553,20 @@ function isSameChild(left: JsxChild | undefined, right: JsxChild | undefined): b
 	return left?.type === "JSXElement" && right?.type === "JSXElement" && isSameElement(left, right);
 }
 
+/** Whether React reuses this keyed element from the other branch, at any position. */
+function isReusedByKey(child: JsxChild | undefined, other: readonly JsxChild[]): boolean {
+	if (child?.type !== "JSXElement" || !staticKey(child)) {
+		return false;
+	}
+	return other.some((candidate) => isSameChild(candidate, child));
+}
+
 /**
  * Where a switch from the `from` children to the `to` children inserts each new element: before a
  * text node that both branches render (`inner`), or past the fragment's end (`outer`).
  *
  * React skips a node that it places in the same commit, so the insert names the first later node
- * that it reuses. Only a reused text node can be one the engine reparented.
+ * that it reuses. Only a reused text node can be one the engine moved.
  */
 function swapInserts(
 	from: readonly JsxChild[],
@@ -503,7 +575,11 @@ function swapInserts(
 	let inner = false;
 	let outer = false;
 	for (let index = 0; index < to.length; index++) {
-		if (!kindsAt(to, index, everyNode).element || isSameChild(from[index], to[index])) {
+		if (
+			!kindsAt(to, index, everyNode).element ||
+			isSameChild(from[index], to[index]) ||
+			isReusedByKey(to[index], from)
+		) {
 			continue;
 		}
 		let anchored = false;
@@ -513,7 +589,11 @@ function swapInserts(
 			if (later.text && earlier.text && !later.nothing && !earlier.nothing) {
 				inner = true;
 				anchored = true;
-			} else if (isSameChild(from[next], to[next]) || (later.blank && earlier.blank)) {
+			} else if (
+				isSameChild(from[next], to[next]) ||
+				isReusedByKey(to[next], from) ||
+				(later.blank && earlier.blank)
+			) {
 				anchored = true;
 			}
 		}
@@ -544,7 +624,7 @@ export function fragmentSwap(expression: JsxExpression): { inner: boolean; outer
 }
 
 /**
- * How a conditional child can remove a text node that an engine reparented, or `null` when it
+ * How a conditional child can remove a text node that an engine moved, or `null` when it
  * cannot.
  *
  * React matches the children of two fragments with the same key one by one, so such a ternary is
@@ -562,20 +642,22 @@ export function textHazard(expression: JsxExpression): TextHazard | null {
 	if (node.type === "ConditionalExpression") {
 		const pair = matchedFragments(node);
 		if (pair != null) {
-			const [left, right] = pair;
-			const length = Math.max(left.length, right.length);
-			for (let index = 0; index < length; index++) {
-				const hazard = hazardOf(
-					union(kindsAt(left, index, everyNode), kindsAt(right, index, everyNode)),
-				);
-				if (hazard != null) {
-					return hazard;
-				}
-			}
-			return null;
+			return pairedHazard(...pair);
 		}
 		const consequent = fragmentParts(node.consequent);
 		const alternate = fragmentParts(node.alternate);
+		const consequentNode = unwrap(node.consequent);
+		const alternateNode = unwrap(node.alternate);
+		// Why null: an unreadable key can equal the other one, and React reconciles an unkeyed
+		// fragment and an array in place as the same list.
+		if (
+			(consequent != null && consequent.key == null) ||
+			(alternate != null && alternate.key == null) ||
+			(consequent != null && alternateNode.type === "ArrayExpression") ||
+			(alternate != null && consequentNode.type === "ArrayExpression")
+		) {
+			return null;
+		}
 		// Why unmount: two fragments with different keys remount, so React removes every text node.
 		if (consequent != null && alternate != null) {
 			return renderKinds(node).text ? "unmount" : null;
@@ -585,6 +667,43 @@ export function textHazard(expression: JsxExpression): TextHazard | null {
 		}
 	}
 	return hazardOf(renderKinds(node));
+}
+
+/**
+ * The hazard of two fragment branches that React matches child by child. A nested fragment pair
+ * is matched child by child too, so its children are compared one by one.
+ */
+function pairedHazard(left: readonly JsxChild[], right: readonly JsxChild[]): TextHazard | null {
+	const length = Math.max(left.length, right.length);
+	for (let index = 0; index < length; index++) {
+		const leftChild = left[index];
+		const rightChild = right[index];
+		const leftParts =
+			leftChild?.type === "JSXExpressionContainer" ? null : childFragment(leftChild);
+		const rightParts =
+			rightChild?.type === "JSXExpressionContainer" ? null : childFragment(rightChild);
+		const hazard =
+			leftParts != null &&
+			rightParts != null &&
+			leftParts.key != null &&
+			leftParts.key === rightParts.key
+				? pairedHazard(leftParts.children, rightParts.children)
+				: hazardOf(union(kindsAt(left, index, everyNode), kindsAt(right, index, everyNode)));
+		if (hazard != null) {
+			return hazard;
+		}
+	}
+	return null;
+}
+
+/** A fragment child's key and children, or `null` when the child is not a fragment. */
+function childFragment(
+	child: JsxChild | undefined,
+): { key: string | null; children: JsxChild[] } | null {
+	if (child?.type === "JSXFragment" || child?.type === "JSXElement") {
+		return fragmentParts(child);
+	}
+	return null;
 }
 
 /**
@@ -675,6 +794,9 @@ function staticKey(node: JsxElement): string | null {
 	for (const attribute of node.openingElement.attributes) {
 		if (attribute.type === "JSXSpreadAttribute") {
 			const argument = unwrap(attribute.argument);
+			if (argument.type === "ObjectExpression" && !mayCarryKey(argument)) {
+				continue;
+			}
 			key = argument.type === "Identifier" && key != null ? `${key}...${argument.name}` : null;
 		} else if (attribute.name.type === "JSXIdentifier" && attribute.name.name === "key") {
 			key = keyValue(attribute);
@@ -683,31 +805,97 @@ function staticKey(node: JsxElement): string | null {
 	return key;
 }
 
-/** Whether an element's key is a conditional, which remounts the element when it flips. */
-export function hasConditionalKey(node: JsxElement): boolean {
-	const value = keyAttribute(node)?.value;
-	return (
-		value?.type === "JSXExpressionContainer" &&
-		value.expression.type !== "JSXEmptyExpression" &&
-		canChange(value.expression)
+type ObjectExpression = Extract<JsxExpression, { type: "ObjectExpression" }>;
+
+/** Whether an object literal can set `key`: a `key` property, a computed key, or a spread. */
+function mayCarryKey(object: ObjectExpression): boolean {
+	return object.properties.some(
+		(property) =>
+			property.type === "SpreadElement" ||
+			(property.computed && property.key.type !== "Literal") ||
+			(property.key.type === "Identifier" && property.key.name === "key") ||
+			(property.key.type === "Literal" && property.key.value === "key"),
 	);
 }
 
+/** The string a literal key renders as, or `null` for any other expression. */
+function literalKey(expression: JsxExpression): string | null {
+	const node = unwrap(expression);
+	return node.type === "Literal" &&
+		(typeof node.value === "string" || typeof node.value === "number")
+		? String(node.value)
+		: null;
+}
+
 /**
- * Whether a conditional picks between two elements that React reuses. With the same type and the
- * same key, React updates the element in place and inserts nothing.
+ * Whether an element's key is a ternary between two different literals, so a flip remounts the
+ * element whole with its children.
+ *
+ * @example
+ * // `<p key={on ? "open" : "closed"}>` → true
+ * // `<span key={item.id ?? index}>` → false
  */
-function swapsSameElement(expression: JsxExpression): boolean {
+export function hasToggleKey(node: JsxElement): boolean {
+	const value = keyAttribute(node)?.value;
+	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
+		return false;
+	}
+	const expression = unwrap(value.expression);
 	if (expression.type !== "ConditionalExpression") {
 		return false;
 	}
-	const consequent = unwrap(expression.consequent);
-	const alternate = unwrap(expression.alternate);
-	return (
-		consequent.type === "JSXElement" &&
-		alternate.type === "JSXElement" &&
-		isSameElement(consequent, alternate)
-	);
+	const consequent = literalKey(expression.consequent);
+	const alternate = literalKey(expression.alternate);
+	return consequent != null && alternate != null && consequent !== alternate;
+}
+
+/** Whether an element's key is a conditional, which remounts the element when it flips. */
+export function hasConditionalKey(node: JsxElement): boolean {
+	const value = keyAttribute(node)?.value;
+	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
+		return false;
+	}
+	const expression = unwrap(value.expression);
+	// Why: React turns a key into a string, so `on ? 1 : "1"` never changes it.
+	if (expression.type === "ConditionalExpression") {
+		const consequent = literalKey(expression.consequent);
+		if (consequent != null && consequent === literalKey(expression.alternate)) {
+			return false;
+		}
+	}
+	return canChange(expression);
+}
+
+/** Every JSX element a conditional or a logical expression can return. */
+function elementOutcomes(expression: JsxExpression): JsxElement[] {
+	const node = unwrap(expression);
+	switch (node.type) {
+		case "JSXElement":
+			return [node];
+		case "ConditionalExpression":
+			return [...elementOutcomes(node.consequent), ...elementOutcomes(node.alternate)];
+		case "LogicalExpression":
+			return [...elementOutcomes(node.left), ...elementOutcomes(node.right)];
+		default:
+			return [];
+	}
+}
+
+/**
+ * Whether every outcome of a conditional is one element that React reuses. With the same type and
+ * the same key, React updates the element in place and inserts nothing.
+ *
+ * @example
+ * // `on ? <i title="on" /> : <i title="off" />` → true
+ * // `(on && <i title="on" />) || <i title="off" />` → true
+ */
+function swapsSameElement(expression: JsxExpression): boolean {
+	const kinds = renderKinds(expression);
+	if (kinds.text || kinds.nothing || kinds.unknown || kinds.blank) {
+		return false;
+	}
+	const [first, ...rest] = elementOutcomes(expression);
+	return first != null && rest.length > 0 && rest.every((element) => isSameElement(first, element));
 }
 
 /** Whether React reuses one element for the other: the same type and the same readable key. */
@@ -726,7 +914,7 @@ function isSameElement(left: JsxElement, right: JsxElement): boolean {
  * row.
  *
  * The mount inserts before the first node of whatever sibling follows. When that node is a text
- * node the translation engine reparented, the insert names a node the parent no longer owns and the
+ * node the translation engine moved, the insert names a node the parent no longer owns and the
  * DOM raises `NotFoundError`.
  *
  * @example
@@ -904,6 +1092,9 @@ export function inheritedTranslateMode(
 		if (current.type === "CallExpression" && isPortalCall(current)) {
 			return null;
 		}
+		if (current.type === "JSXAttribute" && readMode === engineMode && isUntranslatedProp(current)) {
+			return "no";
+		}
 		if (current.type === "JSXAttribute" && !isHostChildrenProp(current)) {
 			return null;
 		}
@@ -931,13 +1122,20 @@ function isHostOpening(owner: JsxAttribute["parent"]): boolean {
 	);
 }
 
-/** Whether an attribute is the `children` prop of a host element such as `div`. */
+/**
+ * Whether an attribute renders in place: the `children` prop of a host element such as `div`, or
+ * the `fallback` of `Suspense`.
+ */
 function isHostChildrenProp(attribute: JsxAttribute): boolean {
-	return (
-		attribute.name.type === "JSXIdentifier" &&
-		attribute.name.name === "children" &&
-		isHostOpening(attribute.parent)
-	);
+	if (attribute.name.type !== "JSXIdentifier") {
+		return false;
+	}
+	const owner = attribute.parent;
+	if (attribute.name.name === "fallback" && owner.type === "JSXOpeningElement") {
+		const name = elementName(owner.name);
+		return name === "Suspense" || name === "React.Suspense";
+	}
+	return attribute.name.name === "children" && isHostOpening(owner);
 }
 
 /**
@@ -953,33 +1151,63 @@ function spreadsHostChildren(spread: JsxSpreadAttribute, property: unknown): boo
 		(entry) =>
 			entry === property &&
 			entry.type === "Property" &&
-			!entry.computed &&
-			((entry.key.type === "Identifier" && entry.key.name === "children") ||
+			((!entry.computed && entry.key.type === "Identifier" && entry.key.name === "children") ||
 				(entry.key.type === "Literal" && entry.key.value === "children")),
 	);
 }
 
 /**
- * The elements a translation engine leaves alone with no `translate` of their own. Google Translate
- * skips `code` and SVG text, and each mantle part here renders `translate="no"` by default.
+ * The elements that always render `translate="no"`: Google Translate skips `code` and SVG text, and
+ * each mantle part here stamps the attribute after its props spread.
  */
-const UNTRANSLATED = new Set([
+const LOCKED_UNTRANSLATED = new Set([
 	"code",
 	"svg",
-	"Code",
 	"Kbd",
 	"CodeBlock.Code",
-	"CodeBlock.Title",
 	"Command.Shortcut",
 	"DropdownMenu.Shortcut",
+	"OtpInput.Root",
 	"OtpInput.Slot",
-	"TruncatedText",
 ]);
 
-/** An element's own mode as the engine reads it, with the defaults in `UNTRANSLATED` filled in. */
-function engineMode(node: JsxElement): TranslateMode {
+/** The mantle parts that render `translate="no"` unless a prop overrides it. */
+const DEFAULT_UNTRANSLATED = new Set(["Code", "CodeBlock.Title", "TruncatedText"]);
+
+/**
+ * An element's own mode as the engine reads it. A part in `LOCKED_UNTRANSLATED` is always `no`. A
+ * part in `DEFAULT_UNTRANSLATED` is `no` only while no attribute or spread can override it.
+ */
+export function engineMode(node: JsxElement): TranslateMode {
+	const name = elementName(node.openingElement.name);
+	if (LOCKED_UNTRANSLATED.has(name)) {
+		return "no";
+	}
+	const overridable = node.openingElement.attributes.some(
+		(attribute) =>
+			attribute.type === "JSXSpreadAttribute" ||
+			(attribute.name.type === "JSXIdentifier" && attribute.name.name === "translate"),
+	);
+	if (DEFAULT_UNTRANSLATED.has(name) && !overridable) {
+		return "no";
+	}
+	return translateMode(node);
+}
+
+/** The props that a mantle part renders under `translate="no"`, by part. */
+const UNTRANSLATED_PROPS: ReadonlyMap<string, string> = new Map([
+	["Sidebar.Trigger", "shortcut"],
+	["Sidebar.SearchTrigger", "shortcut"],
+	["Sidebar.Tooltip", "shortcut"],
+]);
+
+/** Whether an attribute is a prop that its part renders under `translate="no"`. */
+function isUntranslatedProp(attribute: JsxAttribute): boolean {
+	const owner = attribute.parent;
 	return (
-		translateMode(node) ?? (UNTRANSLATED.has(elementName(node.openingElement.name)) ? "no" : null)
+		attribute.name.type === "JSXIdentifier" &&
+		owner.type === "JSXOpeningElement" &&
+		UNTRANSLATED_PROPS.get(elementName(owner.name)) === attribute.name.name
 	);
 }
 
@@ -1000,17 +1228,27 @@ const TEXT_WRAPPING_PARTS = new Set(["Sidebar.ItemButton", "Sidebar.DisclosureTr
  */
 export function isTextWrapped(node: JsxElement | JsxFragment): boolean {
 	let current: JsxElement["parent"] | JsxElement | JsxFragment | null = node;
+	let slotted = false;
 	while (current != null) {
 		if (current.type === "JSXElement" && !isFragmentElement(current)) {
-			return TEXT_WRAPPING_PARTS.has(elementName(current.openingElement.name));
-		}
-		if (
+			const name = elementName(current.openingElement.name);
+			if (TEXT_WRAPPING_PARTS.has(name)) {
+				return current === node ? true : !slotted || hasAsChild(current);
+			}
+			// Why one step: with `asChild`, the part wraps the text of its one child element.
+			if (current !== node || slotted) {
+				return false;
+			}
+			slotted = true;
+		} else if (
 			current.type !== "JSXElement" &&
 			current.type !== "JSXFragment" &&
 			current.type !== "JSXExpressionContainer" &&
 			current.type !== "ConditionalExpression" &&
 			current.type !== "LogicalExpression" &&
-			current.type !== "ArrayExpression"
+			current.type !== "ArrayExpression" &&
+			!(current.type === "ArrowFunctionExpression" && current.body.type !== "BlockStatement") &&
+			!(current.type === "CallExpression" && mapCallbackBody(current) != null)
 		) {
 			return false;
 		}
@@ -1019,9 +1257,24 @@ export function isTextWrapped(node: JsxElement | JsxFragment): boolean {
 	return false;
 }
 
+/** Whether an element sets `asChild` to anything but `false`. */
+function hasAsChild(node: JsxElement): boolean {
+	return node.openingElement.attributes.some(
+		(attribute) =>
+			attribute.type === "JSXAttribute" &&
+			attribute.name.type === "JSXIdentifier" &&
+			attribute.name.name === "asChild" &&
+			!(
+				attribute.value?.type === "JSXExpressionContainer" &&
+				attribute.value.expression.type === "Literal" &&
+				attribute.value.expression.value === false
+			),
+	);
+}
+
 /**
  * Whether a translation engine skips this node's children. It skips a subtree whose nearest
- * `translate` is `no`, so it reparents no text node there and no insert or removal can throw.
+ * `translate` is `no`, so it moves no text node there and no insert or removal can throw.
  *
  * @example
  * // `<button translate="no">{on && <i />}Save</button>` → true
@@ -1029,6 +1282,13 @@ export function isTextWrapped(node: JsxElement | JsxFragment): boolean {
  * const skipped = isTranslateNoSubtree(node);
  */
 export function isTranslateNoSubtree(node: JsxElement | JsxFragment): boolean {
+	// Why: React writes `noscript` and `textarea` content as text and never reconciles the JSX.
+	if (
+		node.type === "JSXElement" &&
+		["noscript", "textarea"].includes(elementName(node.openingElement.name))
+	) {
+		return true;
+	}
 	const own = node.type === "JSXElement" ? engineMode(node) : null;
 	return (own ?? inheritedTranslateMode(node, engineMode)) === "no";
 }
@@ -1096,5 +1356,41 @@ function guardOf(child: JsxChild): JsxExpression | null {
 export function sharesGuard(left: JsxChild, right: JsxChild): boolean {
 	const a = guardOf(left);
 	const b = guardOf(right);
-	return a != null && b != null && isSameExpression(a, b);
+	return (
+		a != null &&
+		b != null &&
+		isSameExpression(a, b) &&
+		left.type === "JSXExpressionContainer" &&
+		left.expression.type === "LogicalExpression" &&
+		!canChange(left.expression.right)
+	);
+}
+
+/**
+ * Whether a child's `&&` guard matches a guard that mounts an enclosing element. The enclosing
+ * element and the child then mount in one commit, so nothing inserts before old text.
+ *
+ * @example
+ * // `{on && <p>{on && <i />}Save</p>}` → true for `{on && <i />}`
+ */
+export function isGuardedByAncestor(node: JsxElement | JsxFragment, child: JsxChild): boolean {
+	const guard = guardOf(child);
+	if (guard == null) {
+		return false;
+	}
+	let current: JsxElement["parent"] | null = node.parent;
+	let previous: unknown = node;
+	while (current != null) {
+		if (
+			current.type === "LogicalExpression" &&
+			current.operator === "&&" &&
+			current.right === previous &&
+			isSameExpression(current.left, guard)
+		) {
+			return true;
+		}
+		previous = current;
+		current = "parent" in current ? current.parent : null;
+	}
+	return false;
 }

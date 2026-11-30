@@ -67,8 +67,28 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 
 		// Mantle's sidebar rows wrap each run of text in a `<span>`, so no bare text reaches the DOM.
 		'<Sidebar.DisclosureTrigger>{open ? <><Count />{label && "Inbox"}</> : null}</Sidebar.DisclosureTrigger>',
+
+		// A nested fragment pair is matched child by child too.
+		"<p>{on ? <><><i />Yes</></> : <><><i />No</></>}</p>",
+		// An unreadable key can equal the other one, so a remount is not proven.
+		"<p>{on ? <Fragment key={id}>On</Fragment> : <Fragment key={id}>Off</Fragment>}<i /></p>",
+		// `Loading` is a lone string, and the array holds only elements.
+		'<p>{ready ? [<b key="row" />] : loading && "Loading"}</p>',
+		// A list is truthy, so `||` never reaches `"Empty"`.
+		'<p>{rows.map((row) => <b key={row.id} />) || "Empty"}<i /></p>',
+		// `||` replaces the `""` an empty interpolation renders.
+		'<p>{`${label}` || "Fallback"}<i /></p>',
+		// A fixed list of text rows keeps its nodes.
+		"<p>{[1, 2].map((n) => `${n}!`)}<i /></p>",
+		// React writes `noscript` content as text.
+		'<noscript>{on && "Enable JavaScript"}<b /></noscript>',
 	],
 	invalid: [
+		{
+			// Control: a key that falls back to the index changes as rows move, and the row stays mounted.
+			code: '<span key={item.id ?? index}>{index > 0 && ", "}<code>{item.id}</code></span>',
+			errors: [{ messageId: "textCanUnmount" }],
+		},
 		{
 			// A named `Fragment` owns no host node, so its lone child is not exempt.
 			code: '<p><React.Fragment>{on && "Save"}</React.Fragment></p>',
