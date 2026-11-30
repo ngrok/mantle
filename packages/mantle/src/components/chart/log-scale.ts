@@ -1,5 +1,6 @@
 import { formatNumber, tickFractionDigits } from "./format.js";
 import { linearTicksAtMost } from "./scales.js";
+import { createScaledAxes } from "./scaled-axes.js";
 import type { YDomain, YScale } from "./types.js";
 
 let compact: Intl.NumberFormat | null = null;
@@ -86,6 +87,7 @@ const logTicks = (domain: readonly [number, number], max: number): number[] | nu
  */
 const logScale: YScale = {
 	name: "log",
+	engine: createScaledAxes,
 	plot: (columns, fixed) => {
 		let min = Number.POSITIVE_INFINITY;
 		let max = 0;

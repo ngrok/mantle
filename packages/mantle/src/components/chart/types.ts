@@ -251,7 +251,52 @@ type YScale = {
 	name: string;
 	/** Map one axis's columns and its fixed ends to painted units. */
 	plot: (columns: readonly Float64Array[], fixed: YDomain) => YScalePlot;
+	/**
+	 * The engine code that only a scaled axis runs. Why on the scale: a chart
+	 * that never sets a `YScale` then ships none of it.
+	 */
+	engine: ScaledAxesFactory;
 };
+
+/** What the engine gives the code of its scaled axes to read. */
+type ScaledAxesHost = {
+	/** Each side's `YAxis` registration. */
+	yAxes: () => Record<YAxisSide, YAxisSpec | null>;
+	/** The ingested columns, in `specs` order. */
+	columns: () => readonly Float64Array[];
+	/** Whether this ingest may glide: the chart ingested before and plays motion. */
+	animates: () => boolean;
+	/** The map from a painted value to a pixel on the axis the side's values run along. */
+	valueScale: (side: YAxisSide) => { k: number; b: number };
+	/** Jump each value tween's domain to its target. */
+	jumpDomains: () => void;
+	/** The value tween of one key, such as `p50:value`. */
+	valueTween: (key: string) =>
+		| {
+				values: () => Float64Array;
+				retarget: (target: ArrayLike<number>, options: { duration: number; now: number }) => void;
+		  }
+		| undefined;
+};
+
+/** The state and the ingest steps of a chart's scaled axes, made once for each engine. */
+type ScaledAxes = {
+	/** Each axis's values under its `YScale`; `null` on a linear axis. */
+	plots: Record<YAxisSide, YScalePlot | null>;
+	/** Whether the scale inputs changed since the last ingest. */
+	changed: () => boolean;
+	/** Read the state before an ingest: `previous` holds the specs of the last ingest. */
+	beforeIngest: (previous: readonly SeriesSpec[]) => void;
+	/** Plot the new columns, and return the columns marks paint, in `specs` order. */
+	plotColumns: (specs: readonly SeriesSpec[]) => Float64Array[];
+	/**
+	 * Glide each moved mark from where it painted, and return which side moved,
+	 * left then right, so the engine drops that side's fading labels.
+	 */
+	afterIngest: (specs: readonly SeriesSpec[]) => [boolean, boolean];
+};
+
+type ScaledAxesFactory = (host: ScaledAxesHost) => ScaledAxes;
 
 /** One axis's values in the painted units of a {@link YScale}. */
 type YScalePlot = {
@@ -405,6 +450,9 @@ export type {
 	XValue,
 	YAxisSide,
 	YAxisSpec,
+	ScaledAxes,
+	ScaledAxesFactory,
+	ScaledAxesHost,
 	YScale,
 	YScalePlot,
 	YDomain,

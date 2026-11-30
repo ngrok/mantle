@@ -99,6 +99,14 @@ describe("the static import graph", () => {
 		expect(staticGraph(entry)).not.toContain(other);
 	});
 
+	// Why the engine and not a family: each family entry exports `logScale`, and a
+	// bundler drops it when the page does not read it.
+	test("of the engine holds no scaled-axes code, which a YScale brings", () => {
+		const graph = staticGraph("./engine.ts");
+		expect([...graph].filter((file) => /^(?:scaled-axes|log-scale)\.ts$/.test(file))).toEqual([]);
+		expect(staticGraph("./log-scale.ts")).toContain("scaled-axes.ts");
+	});
+
 	test("of ScatterPlot holds the 2D scatter modules and no 3D module", () => {
 		const graph = staticGraph("../scatter-plot/index.ts");
 		expect(SCATTER_ONLY.filter((file) => !graph.has(file))).toEqual(THREE_D_ONLY);

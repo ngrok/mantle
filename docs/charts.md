@@ -54,6 +54,7 @@ A change that fails a gate does not ship.
 - **Mount a chart as a shell, and make each piece on first use.** Check: `a dormant chart is a shell: no paint surface, no hover layers, no tooltip surface` in `chart/primitive.test.tsx`.
 - **Keep the module boundary of each family: no canvas, scatter, map, or 3D code in a family that does not run it.** Check: `of %s holds no canvas or scatter module` in `chart/import-boundary.test.ts`, and the other tests of that file.
 - **Put the paint code of a mark in the painter that its series part brings, not in the engine.** `BarChart.Bar` passes the bar painter and `LineChart.Line` and `AreaChart.Area` pass the line painter when they register, so a chart ships only the paint code of the marks it composes. The engine calls a painter one time for each mark in a frame, never one time for each row. Check: `of %s holds %s, the painter of its mark` and `of %s holds no %s` in `chart/import-boundary.test.ts`.
+- **Put the engine code of a scaled axis in the `YScale` that brings it, as its `engine`, not in the engine.** A chart that never sets a `YAxis` `scale` then ships none of it. Check: `of the engine holds no scaled-axes code, which a YScale brings` in `chart/import-boundary.test.ts`.
 
 ## How to measure
 

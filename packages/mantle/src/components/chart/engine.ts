@@ -15,6 +15,7 @@ import type {
 	XValue,
 	YAxisSide,
 	YDomain,
+	ScaledAxes,
 	YScalePlot,
 } from "./types.js";
 import {
@@ -286,12 +287,10 @@ class ChartEngine {
 	 * The tooltip and the table read `#columns`.
 	 */
 	#plotColumns: Float64Array[] = [];
-	/** Each axis's values under its `YScale`; `null` on a linear axis. */
-	#plots: Record<YAxisSide, YScalePlot | null> = { left: null, right: null };
-	/** The scale inputs the last ingest read, so a change plots the columns again. */
-	#scaleKey = "|";
-	/** The axis side of each series at the last ingest, so a series that moves glides from its old side. */
-	#seriesSides = new Map<string, YAxisSide>();
+	/** The code of the scaled axes, which the first `YScale` brings; `null` until then. */
+	#scaled: ScaledAxes | null = null;
+	/** The series specs of the last ingest, so a series that moves glides from its old side. */
+	#ingestedSpecs: readonly SeriesSpec[] = [];
 	/** Whether a part changed since the last flush, so the flush compares the scale inputs. */
 	#pendingScaleCheck = false;
 	/**
@@ -965,7 +964,7 @@ class ChartEngine {
 	flushIngest(): void {
 		if (this.#pendingScaleCheck) {
 			this.#pendingScaleCheck = false;
-			this.#pendingIngest ||= this.#scaleInputs() !== this.#scaleKey;
+			this.#pendingIngest ||= this.#installScaled()?.changed() === true;
 		}
 		if (!this.#pendingIngest || this.#destroyed) {
 			return;
@@ -1297,21 +1296,9 @@ class ChartEngine {
 		}
 		const previousXs = this.#xs;
 		const previousXValues = this.#xValues;
-		const scaleKey = this.#scaleInputs();
-		const previousKey = this.#scaleKey;
-		const previousKeys = previousKey.split("|");
-		this.#scaleKey = scaleKey;
-		const previousPlots = { ...this.#plots };
-		const previousSides = this.#seriesSides;
-		this.#seriesSides = new Map(specs.map((spec) => [spec.dataKey, spec.yAxis]));
-		// Why the old maps: a new scale, or a log floor that new data moves, moves
-		// each mark, so it glides from where it painted before.
-		const before =
-			this.#hasIngested &&
-			this.#tweenDuration() > 0 &&
-			(scaleKey !== previousKey || previousPlots.left != null || previousPlots.right != null)
-				? { left: this.#valueScale("left"), right: this.#valueScale("right") }
-				: null;
+		const scaled = this.#installScaled();
+		scaled?.beforeIngest(this.#ingestedSpecs);
+		this.#ingestedSpecs = specs;
 		const ingested = ingestRows({
 			rows,
 			xKey: this.#options.xKey,
@@ -1396,7 +1383,7 @@ class ChartEngine {
 		this.#columns = ingested.columns;
 		this.#columnIndex = new Map(specs.map((spec, index) => [spec.dataKey, index]));
 		this.#extents = ingested.extents;
-		this.#plotScales(specs);
+		this.#plotColumns = scaled?.plotColumns(specs) ?? this.#columns;
 		this.#store.assertAxes({
 			root: this.#names.root,
 			kind: this.#kind,
@@ -1447,29 +1434,12 @@ class ChartEngine {
 			}
 		}
 
-		// Why `toPlot(1)`: it is the plot's origin, which an automatic log floor moves with the data.
-		const moved = (["left", "right"] as const).map(
-			(side, index) =>
-				scaleKey.split("|")[index] !== previousKeys[index] ||
-				previousPlots[side]?.toPlot(1) !== this.#plots[side]?.toPlot(1) ||
-				specs.some(
-					(spec) =>
-						(spec.yAxis === side || previousSides.get(spec.dataKey) === side) &&
-						previousSides.has(spec.dataKey) &&
-						previousSides.get(spec.dataKey) !== spec.yAxis &&
-						(previousPlots[side] != null || this.#plots[side] != null),
-				),
-		);
-		// Why: a fading label is keyed by its painted value, which a moved scale
-		// shifts; the old labels would slide to the wrong height as they fade.
+		const moved = scaled?.afterIngest(specs) ?? [false, false];
 		if (moved[0]) {
 			this.#yLabelFade.clear();
 		}
 		if (moved[1]) {
 			this.#rightLabelFade.clear();
-		}
-		if (before != null && (moved[0] || moved[1])) {
-			this.#remapScale(specs, before, previousSides);
 		}
 		this.#retargetTweens(specs, previousColumnIndex, sameXVector);
 
@@ -1649,7 +1619,7 @@ class ChartEngine {
 		if (this.#scatter?.kind === "geo") {
 			return [-90, 90];
 		}
-		const plot = this.#plots[side];
+		const plot = this.#scaled?.plots[side];
 		if (plot != null) {
 			return plot.domain;
 		}
@@ -1794,36 +1764,25 @@ class ChartEngine {
 		);
 	}
 
-	/** The scale and the domain of each scaled axis: the inputs of `#plotScales`. */
-	#scaleInputs(): string {
-		// Why the domain only with a scale: a linear axis re-aims its domain with no ingest.
-		const { left, right } = this.#store.getSnapshot().yAxes;
-		return [left, right]
-			.map((axis) => (axis?.scale == null ? "" : `${axis.scale.name} ${axis.domain?.join()}`))
-			.join("|");
-	}
-
 	/**
-	 * Plot the columns of each axis that has a `YScale`. A chart with no such
-	 * axis paints its own columns and allocates nothing.
+	 * Make the code of the scaled axes from the first `YAxis` scale, once for
+	 * the engine's life. Why keep it after the scale leaves: a switch back to
+	 * linear still glides each mark from where it painted.
 	 */
-	#plotScales(specs: readonly SeriesSpec[]): void {
-		const { yAxes } = this.#store.getSnapshot();
-		this.#plotColumns = this.#columns;
-		for (const side of ["left", "right"] as const) {
-			// Why every column: the plot keeps the indexes; it reads only the side's columns.
-			const plot = (this.#plots[side] =
-				yAxes[side]?.scale?.plot(
-					this.#columns.filter((_, index) => specs[index]?.yAxis === side),
-					yAxes[side]?.domain ?? AUTO_DOMAIN,
-				) ?? null);
-			if (plot != null) {
-				let at = 0;
-				this.#plotColumns = this.#plotColumns.map((column, index) =>
-					specs[index]?.yAxis === side ? (plot.columns[at++] ?? column) : column,
-				);
-			}
+	#installScaled(): ScaledAxes | null {
+		if (this.#scaled == null) {
+			const { left, right } = this.#store.getSnapshot().yAxes;
+			this.#scaled =
+				(left?.scale ?? right?.scale)?.engine({
+					yAxes: () => this.#store.getSnapshot().yAxes,
+					columns: () => this.#columns,
+					animates: () => this.#hasIngested && this.#tweenDuration() > 0,
+					valueScale: (side) => this.#valueScale(side),
+					jumpDomains: () => this.#aimYDomains(null),
+					valueTween: (key) => this.#valueTweens.get(key),
+				}) ?? null;
 		}
+		return this.#scaled;
 	}
 
 	/** The map from a painted value to a pixel on the axis the side's values run along. */
@@ -1831,30 +1790,6 @@ class ChartEngine {
 		return side === "left" && this.#horizontalBars()
 			? this.#valueCoefficients()
 			: this.#yCoefficients(side);
-	}
-
-	/**
-	 * Start each value tween of a new scale at the pixel its mark painted at
-	 * under the old one, and jump the domains to the new scale. The marks then
-	 * glide to their new places, and the axis labels never read a domain that
-	 * is part linear and part log.
-	 */
-	#remapScale(
-		specs: readonly SeriesSpec[],
-		before: Record<YAxisSide, LinearCoefficients>,
-		sides: ReadonlyMap<string, YAxisSide>,
-	): void {
-		this.#aimYDomains(null);
-		for (const spec of specs) {
-			const tween = this.#valueTweens.get(`${spec.dataKey}:value`);
-			// Why the old side: a series that moves paints in its old side's units.
-			const from = before[sides.get(spec.dataKey) ?? spec.yAxis];
-			const to = this.#valueScale(spec.yAxis);
-			if (tween != null && to.k !== 0) {
-				const start = tween.values().map((value) => (value * from.k + from.b - to.b) / to.k);
-				tween.retarget(start, { duration: 0, now: 0 });
-			}
-		}
 	}
 
 	/** The fixed ends of one side's domain, from its `YAxis` part. */
@@ -1878,7 +1813,7 @@ class ChartEngine {
 		}
 		const own = this.#targetYDomain("right");
 		// Why no alignment: a scaled axis has no even step to put on the other grid.
-		if (this.#plots.left != null || this.#plots.right != null) {
+		if (this.#scaled?.plots.left != null || this.#scaled?.plots.right != null) {
 			return own;
 		}
 		const extent = this.#extents.right;
@@ -2343,7 +2278,7 @@ class ChartEngine {
 		const settled = !this.#yTweens.left.active && !this.#yTweens.right.active;
 		const key = `${domain[0]}|${domain[1]}|${limit}|${count}|${integer}|${align?.k}|${align?.b}|${settled}`;
 		const memo = this.#yTickMemos[side];
-		const plot = this.#plots[side];
+		const plot = this.#scaled?.plots[side] ?? null;
 		if (
 			memo != null &&
 			memo.key === key &&
@@ -2720,7 +2655,7 @@ class ChartEngine {
 				// Why the domain: an epoch projection of the domain end can round past a pixel tolerance.
 				outside = reference.x < xMin || reference.x > xMax;
 			} else {
-				const y = this.#plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
+				const y = this.#scaled?.plots[reference.yAxis]?.toPlot(reference.y) ?? reference.y;
 				position = reference.yAxis === "right" ? y * yCos.right.k + yCos.right.b : valuePosition(y);
 				// Why the tolerance: a log projection of a fixed end lands a hair outside the plot.
 				outside = vertical
@@ -3004,7 +2939,7 @@ class ChartEngine {
 			xCoefficients: () => this.#xCoefficients(),
 			valueCoefficients: () => this.#valueCoefficients(),
 			stacks: (spec) => this.#stacks(spec),
-			scaled: (side) => this.#plots[side] != null,
+			scaled: (side) => this.#scaled?.plots[side] != null,
 			xWindow: () => this.#xWindow(true),
 			visibleRowCount: () => this.#visibleRowCount(),
 			definedIndexes: (values) => this.#definedIndexes(values),
