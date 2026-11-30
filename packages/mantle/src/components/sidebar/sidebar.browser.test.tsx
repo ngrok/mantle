@@ -1139,3 +1139,29 @@ describe("Sidebar beside an open AppLayout.SidePanel", () => {
 		expect(runs).not.toContain("width");
 	});
 });
+
+test("an expanded Sidebar.Body reserves a thin scrollbar gutter, not a classic one", async () => {
+	// Why: with `scrollbar-color` set, Chrome ignores the 8px `::-webkit-scrollbar`
+	// width, and a 15px classic gutter truncated a short row with a badge.
+	const style = document.createElement("style");
+	style.textContent = await commands.tailwindCss("./sidebar.tsx", { mantleCss: true });
+	document.head.append(style);
+	onTestFinished(() => style.remove());
+	await page.viewport(1280, 400);
+	render(
+		<TooltipProvider>
+			<Sidebar.Root>
+				<Sidebar.Nav>
+					<Sidebar.Body data-testid="body">
+						<div style={{ height: 2000 }} />
+					</Sidebar.Body>
+				</Sidebar.Nav>
+			</Sidebar.Root>
+		</TooltipProvider>,
+	);
+	const body = screen.getByTestId("body");
+	await waitFor(() => {
+		expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+	});
+	expect(body.offsetWidth - body.clientWidth).toBeLessThanOrEqual(10);
+});
