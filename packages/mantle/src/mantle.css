@@ -1521,6 +1521,12 @@ MARK: UTILITIES
 }
 
 @utility scrollbar {
+	/*
+	 * Why `scrollbar-width`: a browser that reads `scrollbar-color` ignores the
+	 * `::-webkit-scrollbar` width below. Chrome and Firefox then draw a classic
+	 * 15px scrollbar, and a stable gutter takes that width from the content.
+	 */
+	scrollbar-width: thin;
 	scrollbar-color: --alpha(var(--color-neutral-800) / 50%) transparent;
 
 	@supports selector(::-webkit-scrollbar) {
