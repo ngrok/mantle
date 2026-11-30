@@ -100,6 +100,12 @@ describe.runIf("navigation" in window)("with the Navigation API", () => {
 		expect(onOpenMobileChange).not.toHaveBeenCalled();
 	});
 
+	test("a router push that changes only the hash keeps the sheet open", async () => {
+		await renderOpenSheet();
+		history.pushState(null, "", "#filters");
+		expect(onOpenMobileChange).not.toHaveBeenCalled();
+	});
+
 	test("a download keeps the sheet open", async () => {
 		await renderOpenSheet();
 		const link = document.createElement("a");

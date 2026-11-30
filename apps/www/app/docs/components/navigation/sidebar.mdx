@@ -1742,7 +1742,8 @@ const location = useLocation();
 <Sidebar.Root navigationKey={location.key}>…</Sidebar.Root>;
 ```
 
-Set `closeMobileOnNavigate={false}` to keep the sheet open across navigations.
+Set `closeMobileOnNavigate={false}` to keep the sheet open across navigations. `navigationKey` closes the sheet
+whatever `closeMobileOnNavigate` is, so leave it out too.
 
 ## Accessibility
 

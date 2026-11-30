@@ -1,10 +1,12 @@
 "use client";
 
 import { render } from "@testing-library/react";
-import { startTransition, useState } from "react";
+import { type ReactNode, startTransition, useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import mantleCss from "../../mantle.css?raw";
+import * as Sidebar from "../sidebar/sidebar-parts.js";
+import { TooltipProvider } from "../tooltip/index.js";
 import * as AppLayout from "./app-layout-parts.js";
 
 /**
@@ -27,11 +29,11 @@ type Route = "home" | "endpoints" | "domains" | "sign-in";
 /** One crossing: the names on each side and the pseudo-elements that animate. */
 type Crossing = { before: Array<string>; after: Array<string>; animated: Array<string> };
 
-/** The view transition names on the page now, without the close control's. */
+/** The view transition names on the page now, without the close controls'. */
 function names(): Array<string> {
 	return [...document.querySelectorAll<HTMLElement>("body *")]
 		.map((element) => getComputedStyle(element).viewTransitionName)
-		.filter((name) => name !== "none" && !name.endsWith("-close"));
+		.filter((name) => name !== "none" && !name.includes("-close-"));
 }
 
 /** The morph's own name, the one `AppLayout.Content` and `AppLayout.SidePanel` share. */
@@ -54,7 +56,15 @@ afterEach(() => {
  * pages. Returns a function that navigates in a transition, as a router does,
  * and resolves with what the view transition captured.
  */
-function renderApp({ route, open }: { route: Route; open: boolean }) {
+function renderApp({
+	route,
+	open,
+	panelHeader,
+}: {
+	route: Route;
+	open: boolean;
+	panelHeader?: ReactNode;
+}) {
 	const style = document.createElement("style");
 	style.textContent = morphCss();
 	document.head.append(style);
@@ -68,14 +78,17 @@ function renderApp({ route, open }: { route: Route; open: boolean }) {
 		}
 		return (
 			<AppLayout.SidePanelRoot defaultOpen={open} homeActive={current === "home"}>
-				<AppLayout.Workspace style={{ display: "flex", height: 400 }}>
-					<AppLayout.Content style={{ flex: 1 }}>
-						<p data-route={current}>{current}</p>
-					</AppLayout.Content>
-					<AppLayout.SidePanel aria-label="Assistant" style={{ width: 300 }}>
-						<p>Conversation</p>
-					</AppLayout.SidePanel>
-				</AppLayout.Workspace>
+				<TooltipProvider>
+					<AppLayout.Workspace style={{ display: "flex", height: 400 }}>
+						<AppLayout.Content style={{ flex: 1 }}>
+							<p data-route={current}>{current}</p>
+						</AppLayout.Content>
+						<AppLayout.SidePanel aria-label="Assistant" style={{ width: 300 }}>
+							{panelHeader}
+							<p>Conversation</p>
+						</AppLayout.SidePanel>
+					</AppLayout.Workspace>
+				</TooltipProvider>
 			</AppLayout.SidePanelRoot>
 		);
 	}
@@ -203,6 +216,45 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 		expect(before.some((name) => cardName.test(name))).toBe(false);
 		expect(after.some((name) => cardName.test(name))).toBe(true);
 		expect(animatesCard(animated, "new")).toBe(true);
+	});
+
+	// Why: the browser skips a view transition whose snapshots repeat a name.
+	test("two close controls and a shared part named close keep the morph", async () => {
+		const navigateTo = renderApp({
+			route: "endpoints",
+			open: true,
+			panelHeader: (
+				<>
+					<AppLayout.SharedPart name="close">
+						<p>Assistant</p>
+					</AppLayout.SharedPart>
+					<AppLayout.SidePanelTrigger />
+					<AppLayout.SidePanelTrigger />
+				</>
+			),
+		});
+		const { animated } = await navigateTo("home");
+
+		expect(animatesCard(animated, "group")).toBe(true);
+	});
+
+	test("two sidebars on a page do not stop a view transition", async () => {
+		const style = document.createElement("style");
+		style.textContent = morphCss();
+		document.head.append(style);
+		cleanups.push(() => style.remove());
+		render(
+			<>
+				<Sidebar.Root>
+					<Sidebar.Nav aria-label="Main">main</Sidebar.Nav>
+				</Sidebar.Root>
+				<Sidebar.Root keyboardShortcut={false}>
+					<Sidebar.Nav aria-label="Settings">settings</Sidebar.Nav>
+				</Sidebar.Root>
+			</>,
+		);
+
+		await expect(document.startViewTransition(() => {}).ready).resolves.toBeUndefined();
 	});
 
 	test("a navigation between two product pages does not morph", async () => {

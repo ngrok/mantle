@@ -2536,8 +2536,8 @@ All props from [aside](https://developer.mozilla.org/en-US/docs/Web/HTML/Element
 
 The button that toggles the side panel, the way [`Sidebar.Trigger`](/components/navigation/sidebar#sidebartrigger)
 toggles the sidebar. Renders a small ghost neutral [`IconButton`](/components/actions/icon-button) with
-`aria-expanded` and `aria-controls` wired to the panel's `<aside>`. Place one in `AppLayout.HeaderActions`
-to open the panel, and one more in `AppLayout.SidePanelHeader` with a close icon to close it from inside:
+`aria-expanded` and `aria-controls` wired to the panel's `<aside>`, or neither on the panel's home page,
+where the panel renders nothing. Place one in `AppLayout.HeaderActions` to open the panel, and one more in `AppLayout.SidePanelHeader` with a close icon to close it from inside:
 when that one closes the panel, the root moves focus to the one outside.
 
 The button is icon-only, so it always renders a tooltip showing `label`. It does not take `asChild`; a custom trigger composes the same state from

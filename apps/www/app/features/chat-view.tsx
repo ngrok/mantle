@@ -94,6 +94,12 @@ function useChatSessionState() {
 
 	return {
 		...chat,
+		// Why: a new conversation starts with an empty composer, too.
+		reset: () => {
+			chat.reset();
+			setDraft("");
+			setFiles([]);
+		},
 		draft,
 		setDraft,
 		files,

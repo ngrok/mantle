@@ -2800,9 +2800,9 @@ pre[data-slot~="code-block-code"] .te {
 ::view-transition-group(*.app-layout-side-panel-close),
 ::view-transition-old(*.app-layout-side-panel-close),
 ::view-transition-new(*.app-layout-side-panel-close),
-::view-transition-group(mantle-sidebar-nav),
-::view-transition-old(mantle-sidebar-nav),
-::view-transition-new(mantle-sidebar-nav) {
+::view-transition-group(*.mantle-sidebar-nav),
+::view-transition-old(*.mantle-sidebar-nav),
+::view-transition-new(*.mantle-sidebar-nav) {
 	animation-duration: 200ms;
 	/* ease-out-strong: `@theme inline` emits no variable for the token. */
 	animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
@@ -2890,9 +2890,10 @@ pre[data-slot~="code-block-code"] .te {
 		animation-duration: 60ms;
 	}
 
+	/* Why own enter keyframes, not the exit reversed: a reversed animation also reverses its easing. */
 	::view-transition-new(*.app-layout-card):only-child {
 		outline: none;
-		animation: mantle-app-layout-fade-out 200ms cubic-bezier(0.23, 1, 0.32, 1) reverse both;
+		animation: mantle-app-layout-fade-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
 	}
 
 	::view-transition-old(*.app-layout-card):only-child {
@@ -2907,13 +2908,19 @@ pre[data-slot~="code-block-code"] .te {
 	}
 
 	::view-transition-new(*.app-layout-side-panel-close):only-child {
-		animation-name: mantle-app-layout-close;
-		animation-direction: reverse;
+		animation-name: mantle-app-layout-close-in;
+		animation-direction: normal;
 	}
 }
 
 @keyframes mantle-app-layout-fade-out {
 	to {
+		opacity: 0;
+	}
+}
+
+@keyframes mantle-app-layout-fade-in {
+	from {
 		opacity: 0;
 	}
 }
@@ -2925,6 +2932,17 @@ pre[data-slot~="code-block-code"] .te {
 	}
 	to {
 		translate: var(--_app-layout-close-shift, 1.25rem) 0;
+	}
+}
+
+/* The mirror of `mantle-app-layout-close`: it slides in from past the end edge and fades in over the second half. */
+@keyframes mantle-app-layout-close-in {
+	from {
+		opacity: 0;
+		translate: var(--_app-layout-close-shift, 1.25rem) 0;
+	}
+	50% {
+		opacity: 0;
 	}
 }
 
@@ -2962,7 +2980,8 @@ pre[data-slot~="code-block-code"] .te {
  * The sidebar's mobile sheet paints above a morph that starts while it is
  * open: the live sheet plays its own close on top, and the card never covers it.
  */
-dialog[data-slot~="sidebar-positioner"]:modal {
+/* Why not in a theme swap: the sheet changes theme inside the root's reveal, with the rest of the page. */
+:root:not([data-theme-transition]) dialog[data-slot~="sidebar-positioner"]:modal {
 	view-transition-name: mantle-sidebar-sheet;
 }
 
@@ -2988,16 +3007,18 @@ dialog[data-slot~="sidebar-positioner"]:modal {
  */
 :root:active-view-transition:not([data-theme-transition])
 	div[data-slot~="sidebar-nav"]:not([data-mobile]) {
-	view-transition-name: mantle-sidebar-nav;
+	/* `Sidebar.Nav` sets a name for each nav, so two sidebars do not repeat one. */
+	view-transition-name: var(--_sidebar-nav-name, none);
+	view-transition-class: mantle-sidebar-nav;
 }
 
-::view-transition-group(mantle-sidebar-nav) {
+::view-transition-group(*.mantle-sidebar-nav) {
 	z-index: 1;
 	overflow: clip;
 }
 
-::view-transition-old(mantle-sidebar-nav),
-::view-transition-new(mantle-sidebar-nav) {
+::view-transition-old(*.mantle-sidebar-nav),
+::view-transition-new(*.mantle-sidebar-nav) {
 	width: auto;
 	height: auto;
 	inset-inline-start: 0;
@@ -3005,11 +3026,11 @@ dialog[data-slot~="sidebar-positioner"]:modal {
 	mix-blend-mode: normal;
 }
 
-::view-transition-new(mantle-sidebar-nav) {
+::view-transition-new(*.mantle-sidebar-nav) {
 	animation: none;
 }
 
-::view-transition-old(mantle-sidebar-nav) {
+::view-transition-old(*.mantle-sidebar-nav) {
 	z-index: 1;
 	animation: mantle-app-layout-fade-out 100ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
@@ -3028,8 +3049,9 @@ dialog[data-slot~="sidebar-positioner"]:modal {
 	::view-transition-new(*.app-layout-shared-part),
 	::view-transition-group(*.app-layout-side-panel-close),
 	::view-transition-new(*.app-layout-side-panel-close),
-	::view-transition-group(mantle-sidebar-nav),
-	::view-transition-new(mantle-sidebar-nav),
+	::view-transition-group(*.mantle-sidebar-nav),
+	::view-transition-new(*.mantle-sidebar-nav),
+	::view-transition-group(mantle-sidebar-sheet),
 	::view-transition-old(root),
 	::view-transition-new(root) {
 		animation: none;
@@ -3039,7 +3061,7 @@ dialog[data-slot~="sidebar-positioner"]:modal {
 	::view-transition-old(*.app-layout-card-alone),
 	::view-transition-old(*.app-layout-shared-part),
 	::view-transition-old(*.app-layout-side-panel-close),
-	::view-transition-old(mantle-sidebar-nav) {
+	::view-transition-old(*.mantle-sidebar-nav) {
 		animation: none;
 		opacity: 0;
 	}

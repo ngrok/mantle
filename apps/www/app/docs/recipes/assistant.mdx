@@ -123,7 +123,7 @@ import {
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { GraphIcon } from "@phosphor-icons/react/Graph";
 import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
-import { Link, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { AssistantPanel, isAssistantPath } from "~/features/assistant";
 import { ChatSessionProvider } from "~/features/chat-view";
 import type { Route } from "./+types/app";
@@ -169,11 +169,12 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 											{navItems.map((item) => (
 												<Sidebar.Item key={item.path}>
 													<Sidebar.Tooltip label={item.label}>
-														<Sidebar.ItemButton asChild current={pathname === item.path}>
-															<Link to={item.path}>
+														{/* Why `NavLink`: it marks a row current on its child routes too, such as a conversation's URL. */}
+														<Sidebar.ItemButton asChild>
+															<NavLink to={item.path}>
 																{item.icon}
 																{item.label}
-															</Link>
+															</NavLink>
 														</Sidebar.ItemButton>
 													</Sidebar.Tooltip>
 												</Sidebar.Item>
@@ -322,6 +323,12 @@ function useChatSessionState() {
 
 	return {
 		...chat,
+		// Why: a new conversation starts with an empty composer, too.
+		reset: () => {
+			chat.reset();
+			setDraft("");
+			setFiles([]);
+		},
 		draft,
 		setDraft,
 		files,

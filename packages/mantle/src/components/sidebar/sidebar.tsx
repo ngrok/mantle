@@ -4,6 +4,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { SidebarSimpleIcon } from "@phosphor-icons/react/SidebarSimple";
 import type {
 	ComponentProps,
+	CSSProperties,
 	MouseEvent,
 	PointerEvent,
 	ReactElement,
@@ -222,6 +223,7 @@ type NavigateEventLike = Event & {
 	canIntercept: boolean;
 	hashChange: boolean;
 	downloadRequest: string | null;
+	destination: { url: string };
 };
 
 /** `window.navigation`, or `null` in a browser without the Navigation API. */
@@ -239,14 +241,49 @@ function closesSheet(event: Event): boolean {
 		isNavigateEvent(event) &&
 		event.canIntercept &&
 		!event.hashChange &&
+		!changesOnlyHash(new URL(event.destination.url)) &&
 		event.downloadRequest == null &&
 		!event.defaultPrevented
+	);
+}
+
+/**
+ * Whether `url` is this page with another hash. Why apart from `hashChange`:
+ * the browser sets it only for a fragment navigation, not for a router's
+ * `pushState` that changes only the hash.
+ */
+function changesOnlyHash(url: URL): boolean {
+	return (
+		url.origin === window.location.origin &&
+		url.pathname + url.search === pageUrl() &&
+		url.hash !== window.location.hash
 	);
 }
 
 /** Whether an event carries the `NavigateEvent` fields the sheet reads. */
 function isNavigateEvent(event: Event): event is NavigateEventLike {
 	return "canIntercept" in event && "hashChange" in event;
+}
+
+/**
+ * Whether a press on `link` moves this page to another document state, as
+ * `closesSheet` decides for a `navigate` event. A link to another tab, a
+ * download, and a hash jump on the same page do not.
+ */
+function navigatesPage(link: HTMLAnchorElement): boolean {
+	if (
+		!link.hasAttribute("href") ||
+		link.hasAttribute("download") ||
+		(link.target !== "" && link.target !== "_self")
+	) {
+		return false;
+	}
+	const url = new URL(link.href);
+	return !(
+		url.hash !== "" &&
+		url.origin === window.location.origin &&
+		url.pathname + url.search === pageUrl()
+	);
 }
 
 /** The URL without its hash, so a hash jump reads as the same page. */
@@ -970,6 +1007,7 @@ const Nav = ({
 	children,
 	className,
 	"data-slot": dataSlot,
+	style,
 	...props
 }: SidebarNavProps) => {
 	const { isMobile, mobileBreakpoint, navId, open, openMobile } = useSidebarContext("Nav");
@@ -1028,6 +1066,14 @@ const Nav = ({
 			// collapse transitions key off this attribute in CSS, so an SSR state
 			// correction snaps instead of animating.
 			data-hydrated={isHydrated ? "" : undefined}
+			// Why a name for each nav: two sidebars on a page would repeat one name,
+			// and the browser skips a view transition with a repeated name.
+			style={
+				{
+					...style,
+					"--_sidebar-nav-name": `mantle-sidebar-nav-${navId.replace(/[^\w-]/g, "")}`,
+				} as CSSProperties
+			}
 		>
 			<nav
 				ref={navRef}
@@ -2371,7 +2417,7 @@ const ItemButton = ({
 				const row: HTMLElement = event.currentTarget;
 				// Why on the click too: a browser without the Navigation API reports
 				// no push, and the sheet must be closing before a view transition
-				// captures the page. A link that opens a new tab keeps the sheet.
+				// captures the page. A press that opens a new tab keeps the sheet.
 				const opensHere = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 				if (
 					closeMobileOnNavigate &&
@@ -2379,7 +2425,7 @@ const ItemButton = ({
 					sidebar.openMobile &&
 					opensHere &&
 					row instanceof HTMLAnchorElement &&
-					row.hasAttribute("href")
+					navigatesPage(row)
 				) {
 					sidebar.setOpenMobile(false);
 				}

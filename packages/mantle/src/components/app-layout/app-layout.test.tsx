@@ -649,6 +649,21 @@ describe("AppLayout.SidePanel", () => {
 		expect(trigger).toHaveAttribute("aria-controls", screen.getByTestId("panel").id);
 	});
 
+	test("on the panel's home page, the trigger controls no panel", () => {
+		render(
+			<TooltipProvider>
+				<AppLayout.SidePanelRoot defaultOpen homeActive>
+					<AppLayout.SidePanelTrigger />
+					<AppLayout.SidePanel data-testid="panel">conversation</AppLayout.SidePanel>
+				</AppLayout.SidePanelRoot>
+			</TooltipProvider>,
+		);
+		const trigger = screen.getByRole("button", { name: "Toggle side panel" });
+		expect(screen.queryByTestId("panel")).toBeNull();
+		expect(trigger).not.toHaveAttribute("aria-controls");
+		expect(trigger).not.toHaveAttribute("aria-expanded");
+	});
+
 	test("controlled open reports changes through onOpenChange without flipping itself", async () => {
 		const user = userEvent.setup();
 		const onOpenChange = vi.fn<(open: boolean) => void>();

@@ -1852,7 +1852,8 @@ const defaultSidePanelTriggerIcon = <SidebarSimpleIcon mirrored />;
 /**
  * The button that toggles `AppLayout.SidePanel`, the way `Sidebar.Trigger`
  * toggles the sidebar. Renders a small ghost neutral `IconButton` with `aria-expanded`
- * and `aria-controls` wired to the panel's `<aside>`. Place one in
+ * and `aria-controls` wired to the panel's `<aside>`, or neither on the panel's
+ * home page, where the panel renders nothing. Place one in
  * `AppLayout.HeaderActions` to open the panel, and one more in
  * `AppLayout.SidePanelHeader` with a close icon to close it from inside: when
  * that one closes the panel, the root moves focus to the one outside. A
@@ -1937,9 +1938,14 @@ const SidePanelTrigger = ({
 	// Why: the close control belongs to the panel only. In a morph it slides out
 	// past the end edge as the panel grows into the page, and back in as the page
 	// folds into the panel. `mantle.css` reads the name from this variable.
+	// Why an ID in the name: a second trigger in the panel would repeat the name, and the browser skips a transition with a repeated name.
+	const closeId = useId();
 	const inMorphingPanel = useContext(MorphHomeContext) === "panel" && homeActive === false;
 	const morphStyle: CSSProperties | undefined = inMorphingPanel
-		? ({ ...style, "--_app-layout-close-name": `${morphName}-close` } as CSSProperties)
+		? ({
+				...style,
+				"--_app-layout-close-name": `${morphName}-close-${morphIdent(closeId)}`,
+			} as CSSProperties)
 		: style;
 
 	return (
@@ -1949,8 +1955,9 @@ const SidePanelTrigger = ({
 			<Tooltip.Trigger asChild>
 				<IconButton
 					appearance={appearance}
-					aria-controls={panelId}
-					aria-expanded={open}
+					// Why not on the home route: the panel renders nothing there, so there is no panel to control.
+					aria-controls={homeActive ? undefined : panelId}
+					aria-expanded={homeActive ? undefined : open}
 					data-slot={joinDataSlot(dataSlot, "app-layout-side-panel-trigger")}
 					icon={icon}
 					intent={intent}
@@ -2294,7 +2301,8 @@ const SharedPart = ({ name, children }: AppLayoutSharedPartProps) => {
 	const active = sidePanel?.homeActive != null && home != null;
 	return (
 		<Morph
-			name={active ? `${sidePanel.morphName}-${morphIdent(name)}` : undefined}
+			// Why `part-`: a part named "close" cannot take the name of the panel's close control.
+			name={active ? `${sidePanel.morphName}-part-${morphIdent(name)}` : undefined}
 			default="none"
 			share="app-layout-shared-part"
 		>
