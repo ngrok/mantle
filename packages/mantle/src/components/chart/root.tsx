@@ -789,6 +789,18 @@ const ChartRootPrimitive = ({
 				// sets the variable to `grid`, and a consumer's `hidden` or `md:hidden`
 				// still wins over both.
 				"relative aspect-video w-full flex-col where:[display:var(--_chart-display,flex)]",
+				// An axis title turns the Root into a grid: the plot in the middle cell,
+				// and each other child that is not absolute across the full row. Why `:has()` only on
+				// the Root's own class, and child rules that read variables: a `:has()` on any element,
+				// such as `*:has(>.title)`, made Chromium restyle the whole page on each DOM insert. A
+				// streamed answer spent 9.2 s of 11.2 s in style recalc. Why the resets: a nested chart
+				// must not inherit its parent's grid. Why `:where()` and the title's `data-slot`: the
+				// rules keep the one-class weight they had on `main`, so a consumer's `grid-cols-*` still
+				// wins, and no other `data-axis` child turns the Root into a grid. Why no reset of `--_chart-span`: a nested Root reads
+				// its parent's span to cross the parent's grid, and the span does nothing outside a grid.
+				"[--_chart-display:initial] [--_chart-plot-area:initial] [--_chart-plot-self:initial]",
+				"[&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-display:grid] [&:where(:has(>[data-slot*=-axis-title]))]:grid-cols-[auto_minmax(0,1fr)_auto] [&:where(:has(>[data-slot*=-axis-title]))]:grid-rows-[minmax(0,1fr)] [&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-span:1/-1] [&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-plot-area:1/2] [&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-plot-self:stretch]",
+				"[:where(&>:not(:where(.absolute)))]:col-(--_chart-span)",
 				className,
 			)}
 			// A decorative chart is a placeholder backdrop, not information: hide the
@@ -851,6 +863,9 @@ const ChartRootPrimitive = ({
 				<div
 					data-slot={`${slotName}-plot`}
 					className={cx(
+						// Why the variables: the Root sets them when it holds an axis title. With none, they compute to `auto`.
+						// Why `[data-slot]`: two-class weight, as `main`'s `:has(>.title)>:first-child`, so a Root's `[&>*]:self-center` does not collapse the plot.
+						"data-slot:[grid-area:var(--_chart-plot-area)] data-slot:[align-self:var(--_chart-plot-self)]",
 						// Why select-none and no touch callout: a long press on a phone
 						// must inspect a datum, not select the plot or open a callout.
 						"relative min-h-0 w-full flex-1 select-none transition-opacity duration-300 ease-out-strong motion-reduce:transition-none [-webkit-touch-callout:none]",

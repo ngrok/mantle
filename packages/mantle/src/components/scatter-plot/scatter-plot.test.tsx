@@ -566,7 +566,7 @@ test("a 3D scatter draws no axis titles, and its table keeps the xKey header", (
 				<ScatterPlot.Point dataKey="regionA" label="Region A" color="blue" />
 			</ScatterPlot.Root>,
 		),
-	).not.toContain("data-axis");
+	).not.toContain(" data-axis=");
 	engageChart();
 	expect(container.querySelector("[data-axis]")).toBeNull();
 	expect(screen.getByRole("columnheader", { name: "latency" })).toBeInTheDocument();

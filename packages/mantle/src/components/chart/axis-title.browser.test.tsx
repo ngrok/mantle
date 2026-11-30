@@ -15,7 +15,7 @@ import * as LineChart from "../line-chart/line-chart-parts.js";
 let styleElement: HTMLStyleElement;
 
 // Why the compiled CSS: the browser project loads no stylesheet, and the grid
-// lives in the title's classes. Why the title last: one Tailwind build sorts a
+// lives in the Root's classes. Why the title last: one Tailwind build sorts a
 // variant rule after a plain utility such as the Root's `flex`, and three
 // builds keep that order only in this order.
 beforeAll(async () => {
@@ -245,6 +245,80 @@ describe("an axis title", () => {
 			'[data-testid="nest"] [data-slot="line-chart"]',
 		);
 		expect(inner == null ? null : getComputedStyle(inner).display).toBe("flex");
+	});
+
+	test("a chart composed directly in a titled chart spans the full row", () => {
+		const { container } = render(
+			<div style={{ width: 480 }}>
+				<LineChart.Root
+					data={rows}
+					xKey="day"
+					animate={false}
+					aria-label="Outer"
+					data-testid="outer"
+				>
+					<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+					<LineChart.YAxis>
+						<LineChart.AxisTitle>Requests</LineChart.AxisTitle>
+					</LineChart.YAxis>
+					<LineChart.Root
+						data={rows}
+						xKey="day"
+						animate={false}
+						aria-label="Inner"
+						data-testid="inner"
+					>
+						<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+					</LineChart.Root>
+				</LineChart.Root>
+			</div>,
+		);
+		const outer = rect(container, '[data-testid="outer"]');
+		const inner = rect(container, '[data-testid="inner"]');
+		// An auto-placed chart takes a grid cell and squeezes the plot to nothing.
+		expect(
+			rect(container, '[data-testid="outer"] > [data-slot="line-chart-plot"]').width,
+		).toBeGreaterThan(400);
+		expect([inner.left, inner.width]).toEqual([outer.left, outer.width]);
+	});
+
+	test("the title grid keeps main's weight against a consumer's classes", () => {
+		const { container } = render(
+			<div style={{ width: 480 }}>
+				<LineChart.Root
+					data={rows}
+					xKey="day"
+					animate={false}
+					aria-label="Titled"
+					data-testid="titled"
+					className="grid-cols-[48px_minmax(0,1fr)_48px] [&>*]:self-center"
+				>
+					<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+					<LineChart.XAxis>
+						<LineChart.AxisTitle>Day</LineChart.AxisTitle>
+					</LineChart.XAxis>
+				</LineChart.Root>
+				<LineChart.Root
+					data={rows}
+					xKey="day"
+					animate={false}
+					aria-label="Untitled"
+					data-testid="untitled"
+				>
+					<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+					<button type="button" data-axis="y">
+						Hide the y axis
+					</button>
+				</LineChart.Root>
+			</div>,
+		);
+		const plot = rect(container, '[data-testid="titled"] > [data-slot="line-chart-plot"]');
+		// The consumer's columns win, and the plot still stretches to its row.
+		expect(plot.width).toBe(384);
+		expect(plot.height).toBeGreaterThan(100);
+		// Only an axis title turns the Root into a grid.
+		const untitled = container.querySelector<HTMLElement>('[data-testid="untitled"]');
+		expect(untitled == null ? null : getComputedStyle(untitled).display).toBe("flex");
 	});
 
 	test("a chart with no title keeps its flex column", () => {
