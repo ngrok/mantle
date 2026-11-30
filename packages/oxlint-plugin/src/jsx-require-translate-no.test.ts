@@ -78,8 +78,17 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 		'<Kbd {...{ translate: "yes" }}><samp>K</samp></Kbd>',
 		// A part that renders its `shortcut` under `translate="no"` covers the element passed in.
 		"<Sidebar.SearchTrigger shortcut={<kbd>K</kbd>}>Search</Sidebar.SearchTrigger>",
+
+		// A part that renders its `shortcut` under `translate="no"` covers a spread prop too.
+		"<Sidebar.SearchTrigger {...{ shortcut: <kbd>K</kbd> }}>Search</Sidebar.SearchTrigger>",
 	],
 	invalid: [
+		{
+			// A configured native tag needs the attribute, even one the engine skips.
+			code: "<code>--force</code>",
+			options: [{ elements: ["code"] }],
+			errors: [{ messageId: "missingTranslateNo", data: { name: "code" } }],
+		},
 		{
 			// A computed key can be `translate`, so it can override.
 			code: '<kbd translate="no" {...{ [prop]: "yes" }}>K</kbd>',

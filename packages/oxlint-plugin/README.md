@@ -81,19 +81,23 @@ passed in a prop do not inherit that value.
 
 Both crash rules also skip a subtree where no text node can move:
 
-- `code` and `svg`. Google Translate does not translate either one.
+- `code`, `svg`, and an element whose static `className` holds `notranslate`. Google Translate does not
+  translate any of them.
 - The mantle parts that always render `translate="no"`: `Kbd`, `CodeBlock.Code`, `Command.Shortcut`,
   `DropdownMenu.Shortcut`, `OtpInput.Root`, and `OtpInput.Slot`.
 - The mantle parts that render `translate="no"` by default: `Code`, `CodeBlock.Title`, and
-  `TruncatedText`. A `translate` prop or a props spread can turn translation back on, so the rules check
-  those.
+  `TruncatedText`. A `translate` prop, or a props spread that can carry one, turns translation back on, so
+  the rules check those.
 - The `shortcut` of `Sidebar.Trigger`, `Sidebar.SearchTrigger`, and `Sidebar.Tooltip`, which render it
   under `translate="no"`.
 - The children of `Sidebar.ItemButton` and `Sidebar.DisclosureTrigger`, which wrap each run of text in a
   `<span>`. With `asChild`, that holds for the children of its one child element.
-- `noscript` and `textarea`, whose content React writes as text.
-- An element whose key is a conditional, or a subtree under the same `&&` guard as the conditional child:
-  React mounts it whole, so no insert names old text.
+- Everything inside `noscript` or `textarea`, whose content React writes as text.
+- A conditional child whose guard also mounts or replaces an enclosing element: the same `&&` guard, the
+  consequent of a ternary on it, or a toggle key on it, such as `<p key={on ? "a" : "b"}>`. React builds both
+  in one commit, so no insert names old text.
+- `title`, `meta`, and `link`, which React 19 can hoist into `<head>`. A rule never counts one as an element
+  that mounts, and never reads past one to find text.
 
 The rules match a part by the name the JSX spells. An alias such as `import { Kbd as Key }` gets no
 exemption, and a different component named `Kbd` gets one.
@@ -217,6 +221,9 @@ report these shapes. A `valid` test pins each of the first six:
 - Text in an array literal: `{open && ["Save"]}`.
 - An element with a dynamic key before text: `<Row key={selectedId} />Save`. A new key remounts the row
   and inserts it before the text, but a stable id is the common case.
+- A keyed element that moves inside a fragment ternary, such as
+  `{flip ? <><i key="a" /><b key="b" /></> : <><b key="b" /><i key="a" /></>}Save`. React moves it with an
+  insert before the text.
 - A component that returns bare text at its root, or that renders anything beside the `children` it
   receives.
 

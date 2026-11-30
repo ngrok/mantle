@@ -82,8 +82,27 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 		"<p>{[1, 2].map((n) => `${n}!`)}<i /></p>",
 		// React writes `noscript` content as text.
 		'<noscript>{on && "Enable JavaScript"}<b /></noscript>',
+
+		// `??` never reaches the element, because a number is never nullish.
+		"<p>{(on ? 0 : 1) ?? <i />}<b /></p>",
+		// A falsy number renders `0` or `NaN` as text, so the node stays.
+		'<p>{+count && "Items"}<i /></p>',
+		// A space row is a text node that React updates in place.
+		'<p>{[1].map(() => (on ? "Ready" : " "))}<i /></p>',
+		// An out-of-range character reference does not stop the rule.
+		"<p>{on ? <>&#x110000;</> : <>Hello</>}</p>",
 	],
 	invalid: [
+		{
+			// An optional `.map()` can stop at `undefined`, so `??` can reach the text.
+			code: '<p>{items?.map((item) => <i key={item} />) ?? "Empty"}<b /></p>',
+			errors: [{ messageId: "textCanUnmount" }],
+		},
+		{
+			// A `Fragment` owns no host node, so a new key removes its text one by one.
+			code: '<p><Fragment key={on ? "a" : "b"}>Save</Fragment></p>',
+			errors: [{ messageId: "textCanUnmount" }],
+		},
 		{
 			// Control: a key that falls back to the index changes as rows move, and the row stays mounted.
 			code: '<span key={item.id ?? index}>{index > 0 && ", "}<code>{item.id}</code></span>',

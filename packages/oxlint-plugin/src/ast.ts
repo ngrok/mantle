@@ -94,6 +94,18 @@ function mapCallbackBody(expression: JsxExpression): JsxExpression | null {
 	return null;
 }
 
+/** Whether a call is `.map()` with an arrow callback, whatever the callback's body. */
+function isMapCall(expression: JsxExpression): boolean {
+	return (
+		expression.type === "CallExpression" &&
+		expression.callee.type === "MemberExpression" &&
+		!expression.callee.computed &&
+		expression.callee.property.type === "Identifier" &&
+		expression.callee.property.name === "map" &&
+		expression.arguments[0]?.type === "ArrowFunctionExpression"
+	);
+}
+
 /** Whether an expression reads only a callback parameter, such as `n` or `item.id`. */
 function readsParameter(expression: JsxExpression, parameters: ReadonlySet<string>): boolean {
 	const node = unwrap(expression);
@@ -128,11 +140,10 @@ function mapsFixedList(expression: JsxExpression): boolean {
 	// Why: a row that always renders nonempty text keeps its node, and a text update cannot throw.
 	const rowKinds = renderKinds(row);
 	if (
-		rowKinds.text &&
+		(rowKinds.text || rowKinds.blank) &&
 		!rowKinds.nothing &&
 		!rowKinds.element &&
-		!rowKinds.unknown &&
-		!rowKinds.blank
+		!rowKinds.unknown
 	) {
 		return true;
 	}
@@ -148,10 +159,16 @@ function mapsFixedList(expression: JsxExpression): boolean {
 			parameter.type === "Identifier" ? [parameter.name] : [],
 		),
 	);
+	if (value.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
+		return false;
+	}
+	// Why: the index of a fixed-length list never changes, so neither does a key that reads it.
+	const index = callback.params[1];
+	if (index?.type === "Identifier" && readsParameter(value.expression, new Set([index.name]))) {
+		return true;
+	}
 	// Why literal items: a key over variables can swap rows, and a swap is an insert.
 	return (
-		value.type === "JSXExpressionContainer" &&
-		value.expression.type !== "JSXEmptyExpression" &&
 		readsParameter(value.expression, parameters) &&
 		list.elements.every((element) => element?.type === "Literal")
 	);
@@ -203,7 +220,48 @@ function literalKinds(value: unknown): RenderKinds {
 }
 
 /** What the falsy left side of `&&` renders: `0` for a count, and nothing otherwise. */
+const NUMERIC_OPERATORS = new Set([
+	"+",
+	"-",
+	"~",
+	"*",
+	"/",
+	"%",
+	"**",
+	"|",
+	"&",
+	"^",
+	"<<",
+	">>",
+	">>>",
+]);
+
+/** Whether an expression always yields a number, so a falsy result is `0` or `NaN` and renders. */
+function isNumeric(expression: JsxExpression): boolean {
+	const node = unwrap(expression);
+	if (node.type === "Literal") {
+		return typeof node.value === "number";
+	}
+	if (node.type === "UnaryExpression") {
+		return (
+			node.operator !== "!" &&
+			node.operator !== "void" &&
+			node.operator !== "delete" &&
+			node.operator !== "typeof"
+		);
+	}
+	// Why not `+` between two values: it joins strings.
+	return (
+		node.type === "BinaryExpression" &&
+		NUMERIC_OPERATORS.has(node.operator) &&
+		node.operator !== "+"
+	);
+}
+
 function falsyKinds(left: JsxExpression): RenderKinds {
+	if (isNumeric(left)) {
+		return TEXT;
+	}
 	if (!readsCount(left)) {
 		return NOTHING;
 	}
@@ -269,6 +327,10 @@ function keptKinds(
 
 /** Whether a value is always truthy, so `||` and `??` never reach their right side. */
 function isAlwaysTruthy(expression: JsxExpression): boolean {
+	// Why: `items?.map(…)` stops at `undefined` when `items` is nullish.
+	if (isOptionalChain(expression)) {
+		return false;
+	}
 	const node = unwrap(expression);
 	return (
 		node.type === "JSXElement" ||
@@ -279,8 +341,35 @@ function isAlwaysTruthy(expression: JsxExpression): boolean {
 	);
 }
 
+/** Whether a value is never `null` or `undefined`, so `??` never reaches its right side. */
+function isNeverNullish(expression: JsxExpression): boolean {
+	if (isAlwaysTruthy(expression)) {
+		return true;
+	}
+	if (isOptionalChain(expression)) {
+		return false;
+	}
+	const node = unwrap(expression);
+	switch (node.type) {
+		case "Literal":
+			return node.value != null;
+		case "TemplateLiteral":
+		case "BinaryExpression":
+			return true;
+		case "UnaryExpression":
+			return node.operator !== "void";
+		case "ConditionalExpression":
+			return isNeverNullish(node.consequent) && isNeverNullish(node.alternate);
+		default:
+			return false;
+	}
+}
+
 function logicalKinds(node: LogicalExpression, readFragment: FragmentReader): RenderKinds {
-	if (node.operator !== "&&" && isAlwaysTruthy(node.left)) {
+	if (
+		(node.operator === "||" && isAlwaysTruthy(node.left)) ||
+		(node.operator === "??" && isNeverNullish(node.left))
+	) {
 		return kindsOf(node.left, readFragment);
 	}
 	const right = kindsOf(node.right, readFragment);
@@ -350,25 +439,41 @@ function kindsOf(expression: JsxExpression, readFragment: FragmentReader): Rende
  * unless they carry `itemProp`, so they put nothing here.
  */
 function elementKinds(node: JsxElement): RenderKinds {
+	return isMetadata(node) ? NOTHING : ELEMENT;
+}
+
+/**
+ * Whether React 19 can hoist this element into `<head>`: `title`, `meta`, or `link`. A rule never
+ * counts one as an element that mounts here, and never reads past one to find an anchor, because
+ * a `link` with no `precedence` stays in place.
+ */
+export function isMetadata(node: JsxChild): boolean {
+	if (node.type !== "JSXElement") {
+		return false;
+	}
 	const name = elementName(node.openingElement.name);
-	const hoisted =
-		(name === "meta" || name === "link") &&
+	// Why `itemProp`: React keeps microdata metadata in place.
+	return (
+		(name === "title" || name === "meta" || name === "link") &&
 		!node.openingElement.attributes.some(
 			(attribute) =>
 				attribute.type === "JSXSpreadAttribute" ||
 				(attribute.name.type === "JSXIdentifier" && attribute.name.name === "itemProp"),
-		);
-	return hoisted ? NOTHING : ELEMENT;
+		)
+	);
+}
+
+/** The character for a numeric reference. An out-of-range reference reads as text, not blank. */
+function codePoint(value: number): string {
+	return value <= 0x10ffff ? String.fromCodePoint(value) : "\ufffd";
 }
 
 /** Whether JSX text is blank. The parser keeps an entity such as `&nbsp;` as written. */
 function isBlankText(value: string): boolean {
 	return (
 		value
-			.replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-				String.fromCodePoint(Number.parseInt(hex, 16)),
-			)
-			.replace(/&#(\d+);/g, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
+			.replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => codePoint(Number.parseInt(hex, 16)))
+			.replace(/&#(\d+);/g, (_, decimal: string) => codePoint(Number(decimal)))
 			.replace(/&(?:nbsp|ensp|emsp|thinsp);/gi, " ")
 			.trim() === ""
 	);
@@ -581,6 +686,16 @@ function swapInserts(
 			isReusedByKey(to[index], from)
 		) {
 			continue;
+		}
+		// Why: React matches two nested fragments with one key child by child, as it does the outer pair.
+		const fromParts = childFragment(from[index]);
+		const toParts = childFragment(to[index]);
+		if (fromParts?.key != null && fromParts.key === toParts?.key) {
+			const nested = swapInserts(fromParts.children, toParts.children);
+			inner ||= nested.inner;
+			if (!nested.outer) {
+				continue;
+			}
 		}
 		let anchored = false;
 		for (let next = index + 1; next < to.length && !anchored; next++) {
@@ -818,6 +933,24 @@ function mayCarryKey(object: ObjectExpression): boolean {
 	);
 }
 
+/** Whether a spread after the `key` attribute can replace the key. */
+function keyOverridden(node: JsxElement): boolean {
+	const { attributes } = node.openingElement;
+	const keyIndex = attributes.findIndex(
+		(attribute) =>
+			attribute.type === "JSXAttribute" &&
+			attribute.name.type === "JSXIdentifier" &&
+			attribute.name.name === "key",
+	);
+	return attributes.slice(keyIndex + 1).some((attribute) => {
+		if (attribute.type !== "JSXSpreadAttribute") {
+			return false;
+		}
+		const argument = unwrap(attribute.argument);
+		return argument.type !== "ObjectExpression" || mayCarryKey(argument);
+	});
+}
+
 /** The string a literal key renders as, or `null` for any other expression. */
 function literalKey(expression: JsxExpression): string | null {
 	const node = unwrap(expression);
@@ -835,7 +968,23 @@ function literalKey(expression: JsxExpression): string | null {
  * // `<p key={on ? "open" : "closed"}>` → true
  * // `<span key={item.id ?? index}>` → false
  */
+/** The test of an element's toggle key, such as `on` in `key={on ? "a" : "b"}`, or `null`. */
+function toggleKeyTest(node: JsxElement): JsxExpression | null {
+	if (!hasToggleKey(node)) {
+		return null;
+	}
+	const value = keyAttribute(node)?.value;
+	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
+		return null;
+	}
+	const expression = unwrap(value.expression);
+	return expression.type === "ConditionalExpression" ? expression.test : null;
+}
+
 export function hasToggleKey(node: JsxElement): boolean {
+	if (keyOverridden(node)) {
+		return false;
+	}
 	const value = keyAttribute(node)?.value;
 	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
 		return false;
@@ -851,6 +1000,9 @@ export function hasToggleKey(node: JsxElement): boolean {
 
 /** Whether an element's key is a conditional, which remounts the element when it flips. */
 export function hasConditionalKey(node: JsxElement): boolean {
+	if (keyOverridden(node)) {
+		return false;
+	}
 	const value = keyAttribute(node)?.value;
 	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
 		return false;
@@ -1086,6 +1238,13 @@ export function inheritedTranslateMode(
 		if (current.type === "Property") {
 			property = current;
 		}
+		if (
+			current.type === "JSXSpreadAttribute" &&
+			readMode === engineMode &&
+			spreadsUntranslatedProp(current, property)
+		) {
+			return "no";
+		}
 		if (current.type === "JSXSpreadAttribute" && !spreadsHostChildren(current, property)) {
 			return null;
 		}
@@ -1161,8 +1320,6 @@ function spreadsHostChildren(spread: JsxSpreadAttribute, property: unknown): boo
  * each mantle part here stamps the attribute after its props spread.
  */
 const LOCKED_UNTRANSLATED = new Set([
-	"code",
-	"svg",
 	"Kbd",
 	"CodeBlock.Code",
 	"Command.Shortcut",
@@ -1170,6 +1327,9 @@ const LOCKED_UNTRANSLATED = new Set([
 	"OtpInput.Root",
 	"OtpInput.Slot",
 ]);
+
+/** The native elements Google Translate skips: `code` and SVG text. */
+const NATIVE_UNTRANSLATED = new Set(["code", "svg"]);
 
 /** The mantle parts that render `translate="no"` unless a prop overrides it. */
 const DEFAULT_UNTRANSLATED = new Set(["Code", "CodeBlock.Title", "TruncatedText"]);
@@ -1180,18 +1340,43 @@ const DEFAULT_UNTRANSLATED = new Set(["Code", "CodeBlock.Title", "TruncatedText"
  */
 export function engineMode(node: JsxElement): TranslateMode {
 	const name = elementName(node.openingElement.name);
+	if (NATIVE_UNTRANSLATED.has(name) || hasNotranslateClass(node)) {
+		return "no";
+	}
+	return partMode(node);
+}
+
+/**
+ * An element's own `translate` attribute as it renders, with the defaults of the mantle parts
+ * filled in. Unlike `engineMode`, it ignores what the engine skips without an attribute.
+ */
+export function partMode(node: JsxElement): TranslateMode {
+	const name = elementName(node.openingElement.name);
 	if (LOCKED_UNTRANSLATED.has(name)) {
 		return "no";
 	}
-	const overridable = node.openingElement.attributes.some(
-		(attribute) =>
-			attribute.type === "JSXSpreadAttribute" ||
-			(attribute.name.type === "JSXIdentifier" && attribute.name.name === "translate"),
+	const overridable = node.openingElement.attributes.some((attribute) =>
+		attribute.type === "JSXSpreadAttribute"
+			? spreadMode(attribute.argument, "no") !== "no"
+			: attribute.name.type === "JSXIdentifier" && attribute.name.name === "translate",
 	);
 	if (DEFAULT_UNTRANSLATED.has(name) && !overridable) {
 		return "no";
 	}
 	return translateMode(node);
+}
+
+/** Whether a host element's static `className` holds Google's `notranslate` class. */
+function hasNotranslateClass(node: JsxElement): boolean {
+	return node.openingElement.attributes.some(
+		(attribute) =>
+			attribute.type === "JSXAttribute" &&
+			attribute.name.type === "JSXIdentifier" &&
+			attribute.name.name === "className" &&
+			attribute.value?.type === "Literal" &&
+			typeof attribute.value.value === "string" &&
+			attribute.value.value.split(/\s+/).includes("notranslate"),
+	);
 }
 
 /** The props that a mantle part renders under `translate="no"`, by part. */
@@ -1200,6 +1385,24 @@ const UNTRANSLATED_PROPS: ReadonlyMap<string, string> = new Map([
 	["Sidebar.SearchTrigger", "shortcut"],
 	["Sidebar.Tooltip", "shortcut"],
 ]);
+
+/** Whether the walk reached a part's spread through a key that it renders under `translate="no"`. */
+function spreadsUntranslatedProp(spread: JsxSpreadAttribute, property: unknown): boolean {
+	const owner = spread.parent;
+	const argument = unwrap(spread.argument);
+	if (owner.type !== "JSXOpeningElement" || argument.type !== "ObjectExpression") {
+		return false;
+	}
+	const prop = UNTRANSLATED_PROPS.get(elementName(owner.name));
+	return argument.properties.some(
+		(entry) =>
+			entry === property &&
+			entry.type === "Property" &&
+			!entry.computed &&
+			entry.key.type === "Identifier" &&
+			entry.key.name === prop,
+	);
+}
 
 /** Whether an attribute is a prop that its part renders under `translate="no"`. */
 function isUntranslatedProp(attribute: JsxAttribute): boolean {
@@ -1247,8 +1450,10 @@ export function isTextWrapped(node: JsxElement | JsxFragment): boolean {
 			current.type !== "ConditionalExpression" &&
 			current.type !== "LogicalExpression" &&
 			current.type !== "ArrayExpression" &&
-			!(current.type === "ArrowFunctionExpression" && current.body.type !== "BlockStatement") &&
-			!(current.type === "CallExpression" && mapCallbackBody(current) != null)
+			current.type !== "ArrowFunctionExpression" &&
+			current.type !== "BlockStatement" &&
+			current.type !== "ReturnStatement" &&
+			!(current.type === "CallExpression" && isMapCall(current))
 		) {
 			return false;
 		}
@@ -1283,11 +1488,15 @@ function hasAsChild(node: JsxElement): boolean {
  */
 export function isTranslateNoSubtree(node: JsxElement | JsxFragment): boolean {
 	// Why: React writes `noscript` and `textarea` content as text and never reconciles the JSX.
-	if (
-		node.type === "JSXElement" &&
-		["noscript", "textarea"].includes(elementName(node.openingElement.name))
-	) {
-		return true;
+	let current: JsxElement["parent"] | JsxElement | JsxFragment | null = node;
+	while (current != null) {
+		if (
+			current.type === "JSXElement" &&
+			["noscript", "textarea"].includes(elementName(current.openingElement.name))
+		) {
+			return true;
+		}
+		current = "parent" in current ? current.parent : null;
 	}
 	const own = node.type === "JSXElement" ? engineMode(node) : null;
 	return (own ?? inheritedTranslateMode(node, engineMode)) === "no";
@@ -1367,25 +1576,46 @@ export function sharesGuard(left: JsxChild, right: JsxChild): boolean {
 }
 
 /**
- * Whether a child's `&&` guard matches a guard that mounts an enclosing element. The enclosing
- * element and the child then mount in one commit, so nothing inserts before old text.
+ * Whether the condition that mounts a child also replaces an enclosing element, so both change in
+ * one commit and nothing inserts before old text. The enclosing element can sit behind the same
+ * `&&` guard, in the consequent of a ternary on it, or carry a toggle key on it.
  *
  * @example
  * // `{on && <p>{on && <i />}Save</p>}` → true for `{on && <i />}`
+ * // `<p key={on ? "a" : "b"}>{on && <i />}Save</p>` → true
+ * // `<p key={compact ? "a" : "b"}>{busy && <i />}Save</p>` → false
  */
 export function isGuardedByAncestor(node: JsxElement | JsxFragment, child: JsxChild): boolean {
 	const guard = guardOf(child);
-	if (guard == null) {
+	if (
+		guard == null ||
+		child.type !== "JSXExpressionContainer" ||
+		child.expression.type !== "LogicalExpression" ||
+		canChange(child.expression.right)
+	) {
 		return false;
 	}
-	let current: JsxElement["parent"] | null = node.parent;
-	let previous: unknown = node;
+	let current: JsxElement["parent"] | JsxElement | JsxFragment | null = node;
+	let previous: unknown = null;
 	while (current != null) {
+		if (current.type === "JSXElement" && toggleKeyTest(current) != null) {
+			const test = toggleKeyTest(current);
+			if (test != null && isSameExpression(test, guard)) {
+				return true;
+			}
+		}
 		if (
 			current.type === "LogicalExpression" &&
 			current.operator === "&&" &&
 			current.right === previous &&
 			isSameExpression(current.left, guard)
+		) {
+			return true;
+		}
+		if (
+			current.type === "ConditionalExpression" &&
+			current.consequent === previous &&
+			isSameExpression(current.test, guard)
 		) {
 			return true;
 		}

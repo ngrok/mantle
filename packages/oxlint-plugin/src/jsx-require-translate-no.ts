@@ -1,4 +1,4 @@
-import { elementName, engineMode, inheritedTranslateMode } from "./ast.ts";
+import { elementName, engineMode, inheritedTranslateMode, partMode } from "./ast.ts";
 import type { JsxElement, Rule, RuleContext } from "./types.ts";
 
 /**
@@ -96,7 +96,7 @@ export const jsxRequireTranslateNo: Rule = {
 				if (!elements.has(name)) {
 					return;
 				}
-				const own = engineMode(node);
+				const own = partMode(node);
 				// Why `dynamic` passes: an expression value says the author decided.
 				if (own === "no" || own === "dynamic") {
 					return;

@@ -1,10 +1,10 @@
 import {
-	hasToggleKey,
 	firstNodeKinds,
 	fragmentSwap,
 	hasConditionalKey,
 	isFragmentElement,
 	isGuardedByAncestor,
+	isMetadata,
 	isTextWrapped,
 	isTranslateNoSubtree,
 	mountsElement,
@@ -44,6 +44,10 @@ function textAnchor(child: JsxChild, siblings: readonly JsxChild[]): JsxChild | 
 		// Why skip: a sibling with the same guard mounts in the same commit, so it is never old text.
 		if (sharesGuard(child, sibling)) {
 			continue;
+		}
+		// Why stop: a `link` can stay in place and be the anchor, so the text after it is not.
+		if (isMetadata(sibling)) {
+			return null;
 		}
 		const kinds = firstNodeKinds(sibling);
 		// Why only known text: `{children}` or `{label}` holds an element at many call sites.
@@ -103,12 +107,7 @@ export const jsxNoConditionalBeforeText: Rule = {
 			if (isFragment(node) && (parent.type === "JSXElement" || parent.type === "JSXFragment")) {
 				return;
 			}
-			// Why skip a toggle key: the element remounts whole, with its children.
-			if (
-				isTranslateNoSubtree(node) ||
-				isTextWrapped(node) ||
-				(node.type === "JSXElement" && hasToggleKey(node))
-			) {
+			if (isTranslateNoSubtree(node) || isTextWrapped(node)) {
 				return;
 			}
 			const children = hostChildren(node.children);

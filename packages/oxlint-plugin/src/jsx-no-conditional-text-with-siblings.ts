@@ -1,5 +1,6 @@
 import {
-	hasToggleKey,
+	hasConditionalKey,
+	renderKinds,
 	canChange,
 	holdsTextInListOrFragment,
 	isGuardedByAncestor,
@@ -71,14 +72,21 @@ export const jsxNoConditionalTextWithSiblings: Rule = {
 	},
 	create(context) {
 		function check(node: JsxElement | JsxFragment) {
-			if (
-				isTranslateNoSubtree(node) ||
-				isTextWrapped(node) ||
-				(node.type === "JSXElement" && hasToggleKey(node))
-			) {
+			if (isTranslateNoSubtree(node) || isTextWrapped(node)) {
 				return;
 			}
 			const children = renderedChildren(node.children);
+			// Why: a `Fragment` owns no host node, so a new key makes React remove its text one by one.
+			for (const child of children) {
+				if (
+					child.type === "JSXElement" &&
+					isFragmentElement(child) &&
+					hasConditionalKey(child) &&
+					renderKinds(child).text
+				) {
+					context.report({ node: child, messageId: "textCanUnmount" });
+				}
+			}
 			// Why only a lone primitive of a host element: React writes a lone string or number
 			// through `setTextContent`, which repairs the subtree. A list and a fragment own no host
 			// node, and neither does `Fragment`.

@@ -101,8 +101,44 @@ ruleTester.run("jsx-no-conditional-before-text", jsxNoConditionalBeforeText, {
 		'<Kbd {...{ translate: "yes" }}>{on && <i />}F1</Kbd>',
 		// A `Suspense` fallback renders in place, so it inherits `translate="no"`.
 		'<div translate="no"><Suspense fallback={<p>{on && <i />}Loading</p>}><Content /></Suspense></div>',
+
+		// React hoists `title`, and a `link` before the text is the anchor.
+		"<div>{on && <title>Inbox</title>}Save</div>",
+		'<div>{on && <i />}<link rel="stylesheet" href="/print.css" />Save</div>',
+		// Google Translate skips an element with the `notranslate` class.
+		'<p className="notranslate">{on && <i />}Save</p>',
+		// A spread with no `translate` key keeps the part's default.
+		'<CodeBlock.Title {...{ id: "file" }}>{on && <i />}Filename</CodeBlock.Title>',
+		// An index key over a fixed-length list never changes.
+		"<p>{[first, second].map((value, index) => <i key={index} title={value} />)}Save</p>",
+		// Two nested fragments with one key match child by child.
+		"<p>{on ? <><><i />Yes</></> : <><><i />No</></>}Total</p>",
+		// The guard that mounts the icon also replaces the enclosing element.
+		'<section key={on ? "a" : "b"}><p>{on && <i />}Save</p></section>',
+		"on ? <p>{on && <i />}Save</p> : <hr />",
+		// A later spread sets the key on every render.
+		'<p><i key={on ? "a" : "b"} {...{ key: "fixed" }} />Save</p>',
+		// React renders no `noscript` content on the client.
+		"<noscript><p>{on && <i />}Enable JavaScript</p></noscript>",
+		// A sidebar row wraps the text of fragments a block-bodied `.map()` returns.
+		"<Sidebar.ItemButton>{rows.map((row) => { return <>{row.active && <i />}Inbox</>; })}</Sidebar.ItemButton>",
 	],
 	invalid: [
+		{
+			// Control: the key toggles on another value, so `busy` inserts into a mounted element.
+			code: '<p key={compact ? "a" : "b"}>{busy && <i />}Save</p>',
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: the guarded side changes on its own while the ancestor stays mounted.
+			code: "{show && <p>{show && (busy ? <i /> : <b />)}Save</p>}",
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: a spread with a `translate` key can turn translation back on.
+			code: '<CodeBlock.Title {...{ translate: "yes" }}>{on && <i />}Filename</CodeBlock.Title>',
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
 		{
 			// Control: `meta` with `itemProp` stays in the body.
 			code: '<p>{on && <meta itemProp="name" content="Status" />}Save</p>',
