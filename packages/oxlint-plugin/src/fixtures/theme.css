@@ -12,3 +12,8 @@
 .text-underline {
 	text-decoration: underline;
 }
+
+/* Defines `bg-gray-150/50` only, so `bg-gray-150` stays a report. */
+.bg-gray-150\/50 {
+	color: red;
+}

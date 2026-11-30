@@ -11,7 +11,8 @@ type Theme = { designSystem: DesignSystem; plainClasses: ReadonlySet<string> };
 const themes = new Map<string, Promise<Theme>>();
 
 /** A class in a selector, such as `.notranslate`. Escaped names never match, so they never skip a report. */
-const CLASS_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)/g;
+// Why the lookahead: `.bg-gray-150\/50` defines `bg-gray-150/50`, so no shorter name may match before the escape.
+const CLASS_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)(?![\w\\-])/g;
 
 /** The prelude of each rule or at-rule: the text before its `{`. */
 const PRELUDE = /([^{};]+)\{/g;

@@ -192,14 +192,17 @@ function keyName(property: PropertyNode): string | undefined {
 }
 
 /**
- * Reads a property value as a class list. In a recipe, `defaultVariants` holds option names, and
+ * Reads a recipe property value as a class list. In a class call such as `cx`, a value is a
+ * condition, so the walk reads only the key. In a recipe, `defaultVariants` holds option names, and
  * a `compoundVariants` entry holds classes only under `class` or `className`.
  */
 function collectRecipeValue(property: PropertyNode, out: ClassLiteral[], keys: KeyMode): void {
 	const name = keyName(property);
+	// Why skip it: in `cx({ "p-4": isOn })` the value is a condition, not a class.
 	if (keys === "classes") {
-		collectClassLiterals(property.value, out, keys);
-	} else if (name === "compoundVariants" && property.value.type === "ArrayExpression") {
+		return;
+	}
+	if (name === "compoundVariants" && property.value.type === "ArrayExpression") {
 		for (const entry of property.value.elements) {
 			if (entry?.type !== "ObjectExpression") {
 				continue;
@@ -222,12 +225,16 @@ function collectRecipeValue(property: PropertyNode, out: ClassLiteral[], keys: K
  */
 function isInsideClassPosition(node: CallExpressionNode): boolean {
 	let child: AstNode = node;
+	let throughValue = false;
 	for (let current: AstNode | null = node.parent; current != null; current = current.parent) {
 		switch (current.type) {
 			case "JSXAttribute":
 				return isClassAttribute(current);
 			case "CallExpression":
-				return isClassCall(current);
+				// Why the recipe check: only `cva` and `tv` read an object value as classes.
+				return (
+					isClassCall(current) && (!throughValue || RECIPE_FUNCTIONS.has(calleeName(current) ?? ""))
+				);
 			case "ConditionalExpression":
 				if (child === current.test) {
 					return false;
@@ -241,6 +248,9 @@ function isInsideClassPosition(node: CallExpressionNode): boolean {
 			case "Property":
 				if (current.computed && child === current.key) {
 					return false;
+				}
+				if (child === current.value) {
+					throughValue = true;
 				}
 				break;
 			case "TemplateLiteral":

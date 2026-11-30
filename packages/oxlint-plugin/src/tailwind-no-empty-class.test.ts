@@ -34,6 +34,8 @@ ruleTester.run("tailwind-no-empty-class", tailwindNoEmptyClass, {
 		},
 		// A token that runs into an interpolation is part of a class the code builds.
 		{ code: "<div className={`p-4 bg-card-muted${alpha} ${breakpoint}text-md m-1`} />", options },
+		// An object value in a class call is a condition, not a class.
+		{ code: 'cx({ "p-4": "text-md" });', options },
 		// The allow list.
 		{ code: '<div className="list-class" />', options: [{ ...options[0], allow: ["list-class"] }] },
 		// A test file passes marker classes to assert they land.
@@ -114,6 +116,10 @@ ruleTester.run("tailwind-no-empty-class", tailwindNoEmptyClass, {
 				},
 			],
 		},
+		// A class call in a condition value still reports, on its own visit.
+		{ code: 'cx({ "p-4": cn("text-md") });', options, errors: [empty("text-md")] },
+		// An escaped selector defines its whole name, not the part before the escape.
+		{ code: '<div className="bg-gray-150" />', options, errors: [empty("bg-gray-150")] },
 		{
 			code: '<Dialog contentClassName="bg-card-muted" />',
 			options,
