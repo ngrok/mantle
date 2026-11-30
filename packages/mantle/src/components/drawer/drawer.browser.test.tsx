@@ -3,7 +3,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands } from "vitest/browser";
 import * as DropdownMenu from "../dropdown-menu/dropdown-menu-parts.js";
 import * as Drawer from "./drawer-parts.js";
@@ -85,6 +85,29 @@ function dragDown(panel: HTMLElement, distance: number) {
 	}
 	return () =>
 		document.dispatchEvent(new PointerEvent("pointerup", { ...base, clientY: top + distance }));
+}
+
+/**
+ * Makes the exit of the panel and the scrim last 10s for one test. Why: a
+ * test that acts during the exit must not race the real 150ms exit. A slow
+ * runner can end that exit before the test acts.
+ */
+function holdExit() {
+	const style = document.createElement("style");
+	style.textContent = `[data-slot~="drawer-content"][data-closing] { transition-duration: 10s; }
+dialog[data-closing]::backdrop { animation-duration: 10s; }`;
+	document.head.append(style);
+	onTestFinished(() => style.remove());
+}
+
+/**
+ * Ends the enter of the panel and the scrim at once. Why not wait for it: a
+ * slow runner can take longer than `waitFor` allows.
+ */
+function finishEnter(dialog: HTMLElement) {
+	for (const animation of dialog.getAnimations({ subtree: true })) {
+		animation.finish();
+	}
 }
 
 describe("Drawer", () => {
@@ -234,10 +257,11 @@ describe("Drawer", () => {
 				</>
 			);
 		}
+		holdExit();
 		render(<Controlled />);
 		const dialog = await screen.findByRole("dialog", { name: "Edit" });
 		const panel = panelOf(dialog);
-		await waitFor(() => expect(dialog.getAnimations({ subtree: true })).toHaveLength(0));
+		finishEnter(dialog);
 		dragDown(panel, panel.offsetHeight * 0.5)();
 		await waitFor(() => expect(dialog).toHaveAttribute("data-closing"));
 		// Why two frames: the reopen comes after the release's own cleanup frame.
@@ -266,16 +290,20 @@ describe("Drawer", () => {
 				</>
 			);
 		}
+		holdExit();
 		render(<Controlled />);
 		const dialog = await screen.findByRole("dialog", { name: "Edit" });
 		const panel = panelOf(dialog);
 		const toggle = screen.getByRole("button", { name: "Toggle" });
-		// Why wait: the enter must end, so the exit starts from rest.
-		await waitFor(() => expect(panel.getAnimations()).toHaveLength(0));
+		// Why: the exit must start from rest.
+		finishEnter(dialog);
 		const rest = panel.getBoundingClientRect().top;
 
 		toggle.click();
-		await expect.poll(() => panel.getBoundingClientRect().top).toBeGreaterThan(rest);
+		// Why a quarter: the reverse must have a distance to cover over the frames below.
+		await expect
+			.poll(() => panel.getBoundingClientRect().top, { timeout: 5000 })
+			.toBeGreaterThan(rest + panel.offsetHeight / 4);
 		toggle.click();
 		const tops: number[] = [];
 		for (let frame = 0; frame < 4; frame++) {

@@ -909,15 +909,25 @@ describe("Conversation", () => {
 		await nextFrame();
 		viewport().scrollTo({ top: 0, behavior: "instant" });
 		await waitFor(() => expect(root()).toHaveAttribute("data-scrolled-up"));
+		// Why in a scroll handler, not a poll: the update must land while the smooth scroll
+		// has far to go. A poll on a slow runner can let the scroll near the end first.
+		const distanceAfterUpdate = new Promise<number>((resolve) => {
+			const onScroll = () => {
+				if (viewport().scrollTop <= 20) {
+					return;
+				}
+				viewport().removeEventListener("scroll", onScroll);
+				rerender(
+					<Transcript
+						turns={[question, { id: "a1", from: "assistant", text: longAnswer + " more" }]}
+					/>,
+				);
+				requestAnimationFrame(() => resolve(distanceFromEnd(viewport())));
+			};
+			viewport().addEventListener("scroll", onScroll);
+		});
 		await browserUser.click(screen.getByRole("button", { name: "Scroll to the latest message" }));
-		await waitFor(() => expect(viewport().scrollTop).toBeGreaterThan(20));
-		rerender(
-			<Transcript
-				turns={[question, { id: "a1", from: "assistant", text: longAnswer + " more" }]}
-			/>,
-		);
-		await nextFrame();
-		expect(distanceFromEnd(viewport())).toBeGreaterThan(100);
+		expect(await distanceAfterUpdate).toBeGreaterThan(100);
 		await waitFor(() => expect(distanceFromEnd(viewport())).toBeLessThanOrEqual(1));
 	});
 

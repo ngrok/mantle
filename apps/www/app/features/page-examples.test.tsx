@@ -34,11 +34,16 @@ function docsPages(): ReadonlyArray<string> {
 }
 
 const parser = unified().use(remarkParse).use(remarkFrontmatter).use(remarkGfm).use(remarkMdx);
+/**
+ * Each docs page with its parsed tree. Why once: parsing every page takes about
+ * 4s, and a second parse inside a test runs against the 5s test budget.
+ */
+const pageTrees = docsPages().map((page) => ({ page, tree: parser.parse(readDocs(page)) }));
 
 /** Each `<Example>` in the docs with no `name` or `title`. */
 function malformedFrames(): ReadonlyArray<string> {
 	const out: Array<string> = [];
-	for (const page of docsPages()) {
+	for (const { page, tree } of pageTrees) {
 		const visit = (node: Nodes) => {
 			if (node.type === "mdxJsxFlowElement" && node.name === "Example") {
 				const has = (name: string) =>
@@ -56,7 +61,7 @@ function malformedFrames(): ReadonlyArray<string> {
 				node.children.forEach(visit);
 			}
 		};
-		visit(parser.parse(readDocs(page)));
+		visit(tree);
 	}
 	return out;
 }
@@ -64,7 +69,7 @@ function malformedFrames(): ReadonlyArray<string> {
 /** Each page example key a docs page renders, with the page it is on. */
 function pageExampleKeys(): ReadonlyArray<{ page: string; key: string }> {
 	const keys: Array<{ page: string; key: string }> = [];
-	for (const page of docsPages()) {
+	for (const { page, tree } of pageTrees) {
 		const visit = (node: Nodes) => {
 			if (node.type === "mdxJsxFlowElement" && node.name === "Example") {
 				const attribute = node.attributes.find(
@@ -79,7 +84,7 @@ function pageExampleKeys(): ReadonlyArray<{ page: string; key: string }> {
 				node.children.forEach(visit);
 			}
 		};
-		visit(parser.parse(readDocs(page)));
+		visit(tree);
 	}
 	return keys;
 }
