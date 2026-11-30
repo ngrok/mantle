@@ -20,7 +20,8 @@ In one cycle every chart grew by about 4.5 KB gzip, also a chart that uses none 
 ## Decision
 
 1. **A series part passes its painter when it registers.** `BarChart.Bar` passes `createBarPainter` (`bar-painter.ts`). `LineChart.Line` and `AreaChart.Area` pass `createLinePainter` (`line-painter.ts`), which also owns the decimation cache. The store keeps one painter for each mark. The engine makes a painter on its first paint and calls it one time for each mark in a frame, in the old order: areas, then bars, then lines. A painter reads the engine through a `MarkHost` (`mark-painter.ts`), as the scatter view reads it through `ScatterHost`. `BarChart.EmptySlot` brings the bar painter too, because a bar chart of lines alone still outlines its empty slots.
-2. **Behavior does not change.** The paint code moved with no change to its logic. Paint and hit testing stay synchronous, the hit test stays in the engine, and the decimation cache keeps its key and its clear at ingest. `import-boundary.test.ts` fails when a bar painter comes back into Line or Area, or a line painter into Bar, ScatterPlot, or WorldMap.
+2. **A `YScale` brings the engine code of a scaled axis.** `YScale` gains a required `engine` field, and `logScale` sets it to `createScaledAxes` (`scaled-axes.ts`): the plotted columns, the key of a scale change, and the glide from one scale to the next. The engine makes it from the first `YAxis` scale and keeps it for its life, so a switch back to linear still glides. Cody approved the sketch in the Amp thread, as a `patch`: `YScale` has no exported name and no docs.
+3. **Behavior does not change.** The paint code moved with no change to its logic. Paint and hit testing stay synchronous, the hit test stays in the engine, and the decimation cache keeps its key and its clear at ingest. `import-boundary.test.ts` fails when a bar painter comes back into Line or Area, or a line painter into Bar, ScatterPlot, or WorldMap.
 
 ## Consequences
 
@@ -36,8 +37,20 @@ In one cycle every chart grew by about 4.5 KB gzip, also a chart that uses none 
 - The seam costs about 0.6 KB: the removal sizes above minus the measured savings. The two painter modules, their cross-chunk imports, and the host closures cost it. A chart that composes a bar and a line pays the seam and both painters, so it grows by 600 B.
 - The package `dist` has two more static chunks: one for each painter, apart from the `"use client"` chunk of its family. Nothing loads lazily, and a consumer's bundler merges them into the page as before.
 
+The scaled-axes move (#2013), measured the same way against `main` at `439ce82f`:
+
+| Scenario (gzip, before render) | Base     | This change | Change |
+| ------------------------------ | -------- | ----------- | ------ |
+| `bar-chart`                    | 43,392 B | 43,125 B    | −267 B |
+| `line-chart`                   | 44,051 B | 43,801 B    | −250 B |
+| `area-chart`                   | 43,191 B | 42,941 B    | −250 B |
+| `scatter-plot`                 | 40,009 B | 39,741 B    | −268 B |
+| `bar-chart-with-line`          | 45,929 B | 45,692 B    | −237 B |
+
+- Each family with `logScale` grows by 336 to 342 B (local entries). It pays for the seam: the host closures and the field names that the minifier cannot shorten across a chunk.
+- The code joins the existing chunk of `logScale`, so `dist` keeps its chunk count.
+
 ## Measured and not shipped
 
-- **The log-scale hooks on `logScale`** (0.50 KB before a seam). The hook must be a field of `YScale`, and the `YAxis` `scale` prop takes any `YScale` that a consumer writes, so the change needs an API sketch.
 - **The right y axis and the `XAxis` domain** (0.69 KB and 0.38 KB). Each is a prop value on a part that every chart imports. A split with no load step needs a new import at the call site, which is a breaking `minor`. [2026-11-12](./2026-11-12-chart-engine-optimization.md) rejected a breaking split for 1.5 KB.
 - **`AxisTitle`** (+227 B). Its code is in the store and the data table, and it is too small to split.
