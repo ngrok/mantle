@@ -1521,14 +1521,19 @@ MARK: UTILITIES
 }
 
 @utility scrollbar {
+	scrollbar-color: --alpha(var(--color-neutral-800) / 50%) transparent;
+
 	/*
 	 * Why `scrollbar-width`: a browser that reads `scrollbar-color` ignores the
 	 * `::-webkit-scrollbar` width below. Without it, Chrome and Firefox draw a
 	 * classic scrollbar (15px in Chrome), and a stable gutter takes that width
-	 * from the content. Thin is 10px in Chrome and 8px in Firefox.
+	 * from the content. Thin is 10px in Chrome and 8px in Firefox on Linux.
+	 * Why the `@supports`: Safari 18.2 to 26.1 reads `scrollbar-width` but not
+	 * `scrollbar-color`, and `thin` there turns off the 8px rules below.
 	 */
-	scrollbar-width: thin;
-	scrollbar-color: --alpha(var(--color-neutral-800) / 50%) transparent;
+	@supports (scrollbar-color: red transparent) {
+		scrollbar-width: thin;
+	}
 
 	@supports selector(::-webkit-scrollbar) {
 		&::-webkit-scrollbar {

@@ -997,7 +997,7 @@ function ScrollButton({
 			type="button"
 			data-slot={joinDataSlot(dataSlot, "conversation-scroll-button")}
 			className={cx(
-				// Why right-5: it clears even a 15px classic scrollbar, wider than the 10px thin one, so a press on the thumb never hits the button.
+				// Why right-5: it clears even a 15px classic scrollbar, wider than a thin one, so a press on the thumb never hits the button.
 				"bg-popover absolute right-5 bottom-3 size-8 rounded-full shadow-md",
 				// Why popover-hover: the outlined hover fill has alpha, and the transcript shows through a floating button.
 				"not-disabled:hover:bg-popover-hover",
