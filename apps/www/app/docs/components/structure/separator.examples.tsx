@@ -85,7 +85,7 @@ export function PolymorphismExample() {
 								</Separator>
 							</legend>
 						</HorizontalSeparatorGroup>
-						<RadioGroup.Root name="fruit" className="space-y-2">
+						<RadioGroup.Root name="fruit" aria-label="Favorite fruit" className="space-y-2">
 							<RadioGroup.Item value="apple">
 								<RadioGroup.Indicator />
 								<RadioGroup.ItemContent>Apple</RadioGroup.ItemContent>

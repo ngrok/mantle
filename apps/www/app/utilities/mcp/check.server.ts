@@ -640,7 +640,9 @@ export function checkCode({
 		if (node.type === "JSXOpeningElement") {
 			const control = preferControl(node, noControls);
 			if (control != null) {
-				add(offset, { code: "raw-control", severity: "error", message: control });
+				// Why a warning: lint lets a directory allow an element, such as `table` in a blog, and
+				// `check` cannot read that config.
+				add(offset, { code: "raw-control", severity: "warning", message: control });
 			}
 			const important = noImportantOverride(node, imports);
 			if (important != null) {

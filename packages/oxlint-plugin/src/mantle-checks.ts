@@ -143,8 +143,9 @@ const ELEMENT_PARTS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Whether the code shows that no person sees the input: `hidden` or `aria-hidden` set to an
+ * Whether the code shows that no person uses the input: `hidden` or `aria-hidden` set to an
  * on-value, or a literal `hidden` class. A value from an expression can be off, so it does not count.
+ * Why `aria-hidden`: a spam honeypot is an `sr-only` input with `aria-hidden`, and no mantle part fits it.
  */
 function isStaticallyHidden(opening: AstRecord): boolean {
 	for (const name of ["hidden", "aria-hidden"]) {
@@ -155,8 +156,8 @@ function isStaticallyHidden(opening: AstRecord): boolean {
 		}
 	}
 	const className = attribute(opening, "className");
-	const value = className == null ? undefined : staticValue(className);
-	return typeof value === "string" && value.split(/\s+/).includes("hidden");
+	const classes = className == null ? undefined : staticValue(className);
+	return typeof classes === "string" && classes.split(/\s+/).includes("hidden");
 }
 
 /** The mantle part to use for an `<input>`, or `null` when no person sees or uses it. */
@@ -210,14 +211,26 @@ function isBlank(child: AstRecord): boolean {
  * such as mantle's `Icon` or a Phosphor icon.
  */
 function isIcon(node: AstRecord, importedNames: ReadonlySet<string>): boolean {
+	if (node.type === "JSXFragment") {
+		const children = (Array.isArray(node.children) ? node.children.filter(isRecord) : []).filter(
+			(child) => !isBlank(child),
+		);
+		const [only] = children;
+		return children.length === 1 && only != null && isIcon(only, importedNames);
+	}
 	if (node.type !== "JSXElement" || !isRecord(node.openingElement)) {
 		return false;
 	}
-	const [first, ...rest] = nameSegments(node.openingElement.name);
-	if (first == null || rest.length > 0) {
+	const segments = nameSegments(node.openingElement.name);
+	const [first] = segments;
+	const last = segments.at(-1);
+	if (first == null || last == null) {
 		return false;
 	}
-	return first === "svg" || (first.endsWith("Icon") && importedNames.has(first));
+	return (
+		(segments.length === 1 && first === "svg") ||
+		(last.endsWith("Icon") && importedNames.has(first))
+	);
 }
 
 /** Every local name a program imports, from any module. */
@@ -271,9 +284,12 @@ export function preferIconButton(
 	const items = attributes(opening);
 	if (
 		items.some((item) => item.type === "JSXSpreadAttribute") ||
-		["asChild", "children", "aria-label", "aria-labelledby", "title"].some(
-			(name) => attribute(opening, name) != null,
-		)
+		["asChild", "children"].some((name) => attribute(opening, name) != null) ||
+		["aria-label", "aria-labelledby", "title"].some((name) => {
+			const item = attribute(opening, name);
+			// Why the empty check: `aria-label=""` gives the button no name.
+			return item != null && staticValue(item) !== "" && staticValue(item) !== true;
+		})
 	) {
 		return null;
 	}

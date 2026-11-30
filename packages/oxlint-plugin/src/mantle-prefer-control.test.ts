@@ -13,8 +13,9 @@ ruleTester.run("mantle-prefer-control", mantlePreferControl, {
 		// No person sees these inputs.
 		'<input type="hidden" name="intent" value="decline" />',
 		'<input ref={pickerRef} type="file" hidden />',
-		'<input aria-hidden="true" tabIndex={-1} />',
 		'<input className="hidden" />',
+		// A spam honeypot.
+		'<input aria-hidden="true" className="sr-only" tabIndex={-1} name="website" />',
 		// A directory can allow an element.
 		{ code: "<table />", options: [{ allow: ["table"] }] },
 		// A member name is a component, not a DOM element.

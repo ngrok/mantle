@@ -181,7 +181,7 @@ describe("checkCode", () => {
 			)
 			.map(({ code: kind, severity, line }) => ({ kind, severity, line }));
 		expect(found).toEqual([
-			{ kind: "raw-control", severity: "error", line: 6 },
+			{ kind: "raw-control", severity: "warning", line: 6 },
 			{ kind: "icon-only-button", severity: "warning", line: 8 },
 			{ kind: "important-override", severity: "warning", line: 9 },
 		]);
