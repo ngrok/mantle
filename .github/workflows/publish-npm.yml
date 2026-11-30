@@ -9,10 +9,11 @@ on:
   # A manual run does the same job as a push run: changesets skips each version already on npm.
   workflow_dispatch:
 
-# Why one group: a manual run and a push run must not publish at the same time.
+# Why one group for each ref: a manual run and a push run on main must not publish at the same time.
+# Why `queue: max`: the default queue replaces a pending run, which can drop a release.
 concurrency:
-  group: npmjs
-  cancel-in-progress: false
+  group: npmjs-${{ github.ref }}
+  queue: max
 
 # GitHub writes (release PR, tags, releases) use the App token minted in the
 # publish job, not the default GITHUB_TOKEN. Keep this least-privilege.
