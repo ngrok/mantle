@@ -54,6 +54,7 @@ function Content({
 				<p key={text}>
 					{inline === "both" && <strong>Note: </strong>}
 					{text}
+					{/* oxlint-disable-next-line ngrok/jsx-no-conditional-text-with-siblings -- Why: the fixture measures scroll anchoring, and no test translates it. */}
 					{inline != null && (
 						<>
 							{` ${text} ${text}`} <strong>Done.</strong>

@@ -108,6 +108,7 @@ describe("planChecks", () => {
 		".oxlintrc.json",
 		"scripts/oxlint-plugin-mantle.js",
 		"scripts/oxlint-rules/prefer-type-alias.js",
+		"packages/oxlint-plugin/src/ast.ts",
 	])("lints the whole repo when %s changes", (file) => {
 		const lint = planChecks({ files: [file], deleted: [], base: "origin/main" }).find(
 			(step) => step.name === "lint",

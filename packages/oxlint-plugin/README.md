@@ -1,0 +1,245 @@
+# @ngrok/oxlint-plugin
+
+ngrok's house [oxlint](https://oxc.rs) rules, under the `ngrok` namespace.
+
+The three rules it ships read a JSX tree for the shapes a browser translation engine turns into a blank page.
+The mechanism, the update-by-update table of what breaks, and the rejected alternatives are in
+[`decisions/2026-08-04-translation-safe-label-wrappers.md`](https://github.com/ngrok/mantle/blob/main/decisions/2026-08-04-translation-safe-label-wrappers.md).
+[docs/browser-translation.md](https://github.com/ngrok/mantle/blob/main/docs/browser-translation.md) states the rules the code follows.
+
+## Requirements
+
+- Node.js 26 (`^26.0.0`)
+- oxlint 1.94 or a later 1.x release (`^1.94.0`)
+
+oxlint's JS plugin support is in alpha and not subject to semver, so an oxlint bump can break the plugin. The
+`oxlint` peer dependency records the floor.
+
+## Installation
+
+```sh
+pnpm add -D -E @ngrok/oxlint-plugin
+```
+
+## Usage
+
+```json
+{
+	"jsPlugins": ["@ngrok/oxlint-plugin"],
+	"rules": {
+		"ngrok/jsx-no-conditional-before-text": "error",
+		"ngrok/jsx-no-conditional-text-with-siblings": "error",
+		"ngrok/jsx-require-translate-no": "error"
+	}
+}
+```
+
+The mantle repo names the source entry instead: `./packages/oxlint-plugin/src/index.ts`. Its CI lints right
+after install with no build step, so a `dist` import would break `pnpm lint`. Node strips the types.
+
+## Rules
+
+### `ngrok/jsx-no-conditional-before-text`
+
+Reports a conditional element that renders immediately before literal text.
+
+Google Translate takes each text node out of its parent and puts translated `<font>` nodes in its place. When the condition turns
+on, React calls `parent.insertBefore(element, textNode)` against a node the parent no longer owns, the DOM
+raises `NotFoundError`, and React re-throws it. The root tears down and the page goes blank. `Button` hit
+this on the first click of every submit button, because `isLoading` synthesizes the icon.
+
+```tsx
+// ❌
+<button>
+	{icon && <Icon svg={icon} />}
+	Create endpoint
+</button>
+
+// ✅ the icon inserts before an element sibling
+<button>
+	{icon && <Icon svg={icon} />}
+	<span data-slot="button-label">Create endpoint</span>
+</button>
+```
+
+Two other fixes work. Move the conditional element after the text, which turns the mount into an
+`appendChild`. Or mount the element unconditionally and write text into it, which is safe and self-healing.
+
+A `.map()` counts as conditional too: a new row inserts before the next node the same way. A `.map()` over
+an array literal never gains a row, so it does not count. A conditional `key` counts, because a new key
+remounts the element.
+
+The rule finds the node React inserts before, so it reads past a child that can render no node, such as
+`{null}`, an empty list, a portal, or a comparison. It reads into a fragment, because a fragment owns no host
+node, and an insert inside a fragment lands before the next node after it. Blank text, such as `{" "}` or
+`&nbsp;`, is a safe anchor, because no engine moves it. The rule does not report a conditional that picks
+between two elements of the same type and key, because React updates that element in place. A ternary
+between two fragments with the same key is read child by child, so a new element inside one branch can
+insert before that branch's own text. It reads a
+static `translate`, and it skips a subtree whose nearest `translate` is `no`. A portal and an element
+passed in a prop do not inherit that value.
+
+Both crash rules also skip a subtree where no text node can move:
+
+- `code`, `svg`, and an element whose static `className` holds `notranslate`. Google Translate does not
+  translate any of them.
+- The mantle parts that always render `translate="no"`: `Kbd`, `CodeBlock.Code`, `Command.Shortcut`,
+  `DropdownMenu.Shortcut`, `OtpInput.Root`, and `OtpInput.Slot`.
+- The mantle parts that render `translate="no"` by default: `Code`, `CodeBlock.Title`, and
+  `TruncatedText`. A `translate` prop, or a props spread that can carry one, turns translation back on, so
+  the rules check those.
+- The `shortcut` of `Sidebar.Trigger`, `Sidebar.SearchTrigger`, and `Sidebar.Tooltip`, which render it
+  under `translate="no"`.
+- The children of `Sidebar.ItemButton` and `Sidebar.DisclosureTrigger`, which wrap each run of text in a
+  `<span>`. With `asChild`, that holds for the children of its one child element.
+- Everything inside `noscript` or `textarea`, whose content React writes as text.
+- A conditional child whose guard also mounts or replaces an enclosing element: the same `&&` guard, the
+  consequent of a ternary on it, or a toggle key on it, such as `<p key={on ? "a" : "b"}>`. React builds both
+  in one commit, so no insert names old text.
+- `title`, `meta`, and `link`, which React 19 can hoist into `<head>`. A rule never counts one as an element
+  that mounts, and never reads past one to find text.
+
+The rules match a part by the name the JSX spells. An alias such as `import { Kbd as Key }` gets no
+exemption, and a different component named `Kbd` gets one.
+
+A child whose every branch renders an element or nothing is not text, so `{footer == null ? null : <div />}`
+is not reported. Neither is a child this rule cannot read statically, such as `{children}` or `{label}`: it
+holds an element at many call sites, and a report there is often wrong. The rule reports only text it can
+see.
+
+Two more shapes stay quiet, because the insert cannot name a node the engine moved:
+
+- **One guard on both children:** `{type && <i />}{type && " · used"}`. React places both in one commit.
+- **Text that only the new branch renders:** in `{on ? <>Use <a /> here.</> : <>Done.</>}`, React skips the
+  new `here.` when it finds the node to insert before.
+
+### `ngrok/jsx-no-conditional-text-with-siblings`
+
+Reports a conditional text child that can unmount, or change into an element, while a sibling stays mounted.
+React's `removeChild` then names a node the translation engine moved.
+
+```tsx
+// ❌ the text unmounts while the icon remains
+<button>
+	{label && "Submit"}
+	<Icon svg={caret} />
+</button>
+
+// ✅ every update is a text write
+<button>
+	<span data-slot="button-label">{label}</span>
+	<Icon svg={caret} />
+</button>
+```
+
+An empty string is not text. React creates no node for `""`, so `{show ? " / List" : ""}` beside a sibling
+still removes a text node. Write text into an element that stays mounted instead:
+`<span>{show ? " / List" : ""}</span>`.
+
+A `.map()` counts as conditional, because an empty list unmounts every row. A fragment owns no host node, so
+the rule reads into it, whether it is spelled `<>` or `Fragment`. A ternary between two fragments with the
+same key is read child by child, because React matches their children in order. Fragments with different
+keys remount, and so does a fragment against any other branch. A swap between text and blank text is a text
+write, so the rule does not report it. A count such as
+`{items.length && <Badge />}` renders `0` as text, so the rule reports it. `??` keeps `false`, and `||`
+replaces every falsy value.
+
+Three shapes stay quiet on purpose:
+
+- **Every branch renders text:** `{open ? "Show less" : "Show more"}`. React writes the new value through
+  `commitTextUpdate`, which cannot throw. The page keeps the old translation until the next full
+  render.
+- **A lone string or number child of a host element:** React writes it through `setTextContent`. The
+  failure needs a sibling. Text in a lone list or fragment is not on that path, so the rule reads it. A lone
+  list of elements with a string empty state is safe, because the switch resets the text content.
+- **A branch this rule cannot read statically:** `{expanded && belowTheFold}` and
+  `{items.map((item) => item.label)}`. Such a value holds an element far more often than a string, so the
+  rule trades the recall for precision. For the same reason, `{count && <Badge />}` with a plain identifier
+  reads as a boolean test.
+
+A nested conditional recurses, so `{wide && (full ? <Full /> : <Compact />)}` reads as element-or-nothing.
+
+### `ngrok/jsx-require-translate-no`
+
+Reports an element that holds untranslatable content but carries no `translate="no"`.
+
+A reader copies or retypes a shortcut key, a CLI flag, an env var, a YAML key, a filename, an ID, or a
+one-time passcode. A translated one is wrong, and the reader uses it anyway. The attribute classifies content.
+It is never the fix for the crash the other two rules report: fix the structure instead.
+
+```tsx
+// ❌
+<kbd>{shortcut}</kbd>
+
+// ✅
+<kbd translate="no">{shortcut}</kbd>
+```
+
+The rule stays quiet when the element's own `translate` is `no`, or is an expression it cannot read.
+`translate="yes"` and `translate=""` both enable translation, so the rule reports them. React renders no
+attribute for `translate={undefined}` or a bare `translate`, so the rule reads both as no value. With no value
+of its own, the element inherits the nearest enclosing `translate`. A portal, an element passed in a prop,
+and an element in a props spread do not inherit it. The `children` prop of a host element does.
+In JSX the last assignment wins, so a props spread after `translate="no"` can undo it. Stamp the attribute
+after the spread.
+
+The rule treats a `translate` prop on a component as the DOM attribute, because a mantle component passes it
+to its root element.
+
+#### Options
+
+| Option     | Type       | Default           | Meaning                                                                            |
+| ---------- | ---------- | ----------------- | ---------------------------------------------------------------------------------- |
+| `elements` | `string[]` | `["kbd", "samp"]` | The tag names to check. The list replaces the default, and an empty list opts out. |
+
+Name a component the way the JSX spells it, including its object. Keep `kbd` and `samp` in the list to go on checking them:
+
+```json
+{
+	"rules": {
+		"ngrok/jsx-require-translate-no": ["error", { "elements": ["kbd", "samp", "CodeBlock.Code"] }]
+	}
+}
+```
+
+`code` stays off the default list on purpose: mantle's `Code` also styles terms that are not code, so the
+attribute is a default there rather than a lock.
+
+## Known gaps
+
+The rules read one file's JSX with no type information, and they trade recall for precision. They do not
+report these shapes. A `valid` test pins each of the first six:
+
+- A child they cannot read statically, such as `{expanded && belowTheFold}` or
+  `{items.map((item) => item.label)}`, beside a sibling.
+- `{children}` or any other unreadable child after a conditional element:
+  `<button>{icon && <Icon />}{children}</button>`. This is the shape of the `Button` crash. Review catches it
+  by the rule in `docs/browser-translation.md`: a part wraps the `children` it receives whenever it renders
+  anything beside them.
+- A count in a plain identifier: `{count && <Badge />}`.
+- Text passed straight to a portal: `createPortal(open && "Dialog", target)`.
+- Text in an array literal: `{open && ["Save"]}`.
+- An element with a dynamic key before text: `<Row key={selectedId} />Save`. A new key remounts the row
+  and inserts it before the text, but a stable id is the common case.
+- A keyed element that moves inside a fragment ternary, such as
+  `{flip ? <><i key="a" /><b key="b" /></> : <><b key="b" /><i key="a" /></>}Save`. React moves it with an
+  insert before the text.
+- A ternary between two layouts of one host where a branch has a single child, such as
+  `busy ? <button><i />Saving</button> : <button>Save</button>`, or where a child changes on its own. React
+  reuses the host in both cases. The rules read a host swap only when both branches hold two or more fixed
+  children, such as `busy ? <button><Spinner />Saving</button> : <button><Icon />Save</button>`.
+- A component that returns bare text at its root, or that renders anything beside the `children` it
+  receives.
+
+## Suppressing a report
+
+An inline directive must precede the **reported** line, which for the first two rules is the text child
+rather than the conditional above it:
+
+```tsx
+<button>
+	{showLeading && <CaretDownIcon />}
+	{/* oxlint-disable-next-line ngrok/jsx-no-conditional-before-text -- the test asserts the crash this rule reports */}
+	Create endpoint
+</button>
+```
