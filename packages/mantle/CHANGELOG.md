@@ -1,5 +1,19 @@
 # @ngrok/mantle
 
+## 0.100.1
+
+### Patch Changes
+
+- [#2031](https://github.com/ngrok/mantle/pull/2031) [`150e6a8`](https://github.com/ngrok/mantle/commit/150e6a88738d5ed046bc08072ebedb601310ccba) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Cut about 0.26 KB gzip from each bar, line, area, and scatter chart that does not set a `YAxis` `scale`: the engine code of a log axis now ships with `logScale`. A chart that uses `logScale` loads about 0.34 KB more. The charts look and behave the same.
+
+- [#2024](https://github.com/ngrok/mantle/pull/2024) [`e8dd2a6`](https://github.com/ngrok/mantle/commit/e8dd2a672491c734682599b9a2503552d8e44003) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Stop the chart axis title CSS from making Chromium restyle the whole page on each DOM change. The title's grid rules tested `:has()` on every element, so any page that shipped them, such as an app that imports `source-all.css`, restyled each element on each insert. A streamed Markdown answer spent 9.2 s of 11.2 s of main-thread time in style recalc, and now spends 0.4 s. The chart Root now turns into a grid when it holds an `AxisTitle`. Charts look and behave the same.
+
+- [#2032](https://github.com/ngrok/mantle/pull/2032) [`d7117d1`](https://github.com/ngrok/mantle/commit/d7117d1c73b10689706c060cc40f63013a1f0483) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update @tanstack/react-virtual from 3.14.28 to 3.14.31.
+
+- [#2030](https://github.com/ngrok/mantle/pull/2030) [`439ce82`](https://github.com/ngrok/mantle/commit/439ce82f73f959411efb958bbe833e69ba829b20) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Document where `LineChart.ValueLabels` puts each label. A label sits above its point, except at a dip: a point lower than the point the line joins it to on each side. The line climbs out of a dip on both sides and can cross a label above it, so a dip's label sits below its point. A dip too near the bottom of the plot for its label keeps the label above. The behavior does not change.
+
+- [#2027](https://github.com/ngrok/mantle/pull/2027) [`0fdab8a`](https://github.com/ngrok/mantle/commit/0fdab8a518e736ac94c65a757375501261ac4939) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make the `scrollbar` utility thin in browsers that read `scrollbar-color`: Chrome, Firefox, and Safari 26.2 and later. Those browsers ignore the 8px `::-webkit-scrollbar` width, so with classic scrollbars they drew a full-width scrollbar. The utility now also sets `scrollbar-width: thin` there. A part with a stable gutter, such as `Sidebar.Body` or `AppLayout.Body`, gives the difference back to its content: 5px in Chrome on Linux. Overlay scrollbars reserve no gutter, so they do not change.
+
 ## 0.100.0
 
 ### Minor Changes

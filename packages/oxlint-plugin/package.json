@@ -1,6 +1,6 @@
 {
   "name": "@ngrok/oxlint-plugin",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ngrok's house oxlint rules: browser-translation crash rules for JSX, and a check for Tailwind classes that generate no CSS.",
   "keywords": [
     "jsx",
