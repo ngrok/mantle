@@ -1,5 +1,90 @@
 # @ngrok/mantle
 
+## 0.100.0
+
+### Minor Changes
+
+- [#2008](https://github.com/ngrok/mantle/pull/2008) [`c85fd78`](https://github.com/ngrok/mantle/commit/c85fd788469410b5e17b514e4edae2b92901bd65) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `AppLayout` now runs the morph between a side panel and its home page. Pass `homeActive` to `AppLayout.SidePanelRoot`, `true` on the route where the panel's content is the page, such as an assistant's own route. While it is `true`, `AppLayout.SidePanel` renders nothing. A navigation that flips it, committed in a React transition as React Router does, morphs the page into the open panel or the panel into the page. The panel is an opaque layer with the floating panel's shadow that grows from or folds toward the end edge over a page that holds still, for 200ms on ease-out-strong. With the panel closed, the page fades. A navigation between two other pages, a streaming reply, and a first load run no morph, and reduced motion is a cut, including the browser's root crossfade. On a React without `<ViewTransition>`, the crossing swaps in one frame. The parts render no new elements, and apps copy no CSS.
+
+  Add `AppLayout.SharedPart` around a part both homes render, such as the title, a header action, or the composer, so it glides from its place in one home to its place in the other at its own size. The panel's close button slides out on its own, and a sidebar that yields its lane to the panel glides on the same clock.
+
+  `Sidebar.Root` now closes the mobile sheet on every navigation in the document, with no router coupling: a link, a command palette, a router's `navigate()`, Back and Forward, and a search-param change. It listens to the Navigation API's `navigate` event only while the sheet is open, so the sheet starts to close before the router commits and never covers a view transition. A hash jump and a download keep it open. Without the Navigation API, a `Sidebar.ItemButton` link press and Back and Forward close it, and the new `navigationKey` prop covers the rest. Set `closeMobileOnNavigate={false}` to opt out. Apps can delete their own close-on-navigate effects.
+
+  The Chat and Assistant Across Routes recipes merge into one Assistant recipe at https://mantle.ngrok.com/recipes/assistant, and both old URLs redirect there. If your app copied the old Assistant Across Routes recipe, delete its `<ViewTransition>` wrapper and its view transition stylesheet, and pass `homeActive` to `AppLayout.SidePanelRoot` instead. Mantle now owns the morph and its CSS.
+
+- [#1996](https://github.com/ngrok/mantle/pull/1996) [`d3811c4`](https://github.com/ngrok/mantle/commit/d3811c45fae4fb611c55a3795ac145bb5946ff36) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add a right y axis to line, bar, area, and scatter charts. Compose a second `YAxis` with `side="right"` and set `yAxis="right"` on each series that reads it: `LineChart.Line`, `BarChart.Bar`, `AreaChart.Area`, `ScatterPlot.Point`, or a `LineChart.Line` drawn over bars. `ReferenceLine` takes `yAxis="right"` too. Each axis has its own scale. The right axis puts a round value on each left grid line when it can, so one set of grid lines reads on both sides. The legend lists the left axis's keys first and the right axis's keys at its far end. Labels show as you write them; put the side in a label when your readers need it.
+
+  A right-axis series or reference line throws without a `YAxis side="right"`. A right-axis series also throws without a series on the left axis, in a 3D scatter plot, or when it would join a stacked chart's pile. Horizontal bars take no right axis. A `YAxis` `domain` under a bar or an area throws when it leaves out zero.
+
+  Breaking: the chart Roots no longer take `yDomain`. Set `domain` on the `YAxis` part instead: `<LineChart.Root yDomain={[0, 100]}>` becomes `<LineChart.YAxis domain={[0, 100]} />`. Each axis sets its own range this way. `BarChart.YAxis` and `AreaChart.YAxis` keep the zero minimum (`[0, number | "auto"]`). A chart with no `YAxis` can no longer fix its range. To migrate, run the codemod: `npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/chart-y-axis-domain.yml --update-all <path>`. Migration guide: https://mantle.ngrok.com/migrations/chart-y-axis-domain-migration
+
+### Patch Changes
+
+- [#2004](https://github.com/ngrok/mantle/pull/2004) [`cbb108c`](https://github.com/ngrok/mantle/commit/cbb108c288ea6dd9cdb91175be80040722edd911) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - The `app-layout-card` morph now reads as the panel sliding over the page. The moving card paints above the rest of the page and casts the floating panel's shadow while it moves. Add `app-layout-card-under` to a page card's `enter` and `exit` view transition classes to hold it still and opaque under the moving card, and `app-layout-card-alone` to a card that fades in or out with no card to morph into. Give `app-layout-card-alone` to any named card that can enter or leave with no pair, such as a page whose panel may be closed: CSS cannot tell a lone `app-layout-card` from a paired one, so without the class it keeps the frame and shadow until the transition ends. Reduced motion stays a cut.
+
+  The Assistant Across Routes recipe uses both classes, says why the transition is required, and has a test that fails when the recipe drops part of it.
+
+- [#2001](https://github.com/ngrok/mantle/pull/2001) [`e58c19b`](https://github.com/ngrok/mantle/commit/e58c19b082d3eafde1463d800f3c693c98afdf78) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `AxisTitle` to line, bar, area, and scatter charts. Compose it inside an axis to name that axis: `<LineChart.XAxis><LineChart.AxisTitle>Time of request</LineChart.AxisTitle></LineChart.XAxis>`. The title is HTML text, so screen readers and search engines read it. The x title sits under the plot, and it also heads the x column of the screen-reader data table in place of the `xKey`. A y title reads bottom to top on the left, and top to bottom beside a right axis. On horizontal bars, each title moves with its axis.
+
+  The title stays on one line and truncates with an ellipsis; set `className="whitespace-normal"` to let it wrap. The chart places each title in its own grid cell, so the order of the parts does not move it, and CSS sets its position before the chart paints. A chart with no title keeps its layout. A 3D scatter plot labels its own frame and shows no title. `XAxis` and `YAxis` now take an `AxisTitle` element as `children`. A consumer `hidden` class on the Root still hides a titled chart.
+
+- [#2005](https://github.com/ngrok/mantle/pull/2005) [`08f47be`](https://github.com/ngrok/mantle/commit/08f47bec55d936d776e1a8794c65112fdbdde72f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Keep a chart legend's right-axis keys at the right edge when a narrow legend wraps. The right-axis keys now sit in one group at the far edge, so a key that wraps stays over its axis instead of starting at the left edge.
+
+- [#2003](https://github.com/ngrok/mantle/pull/2003) [`72771be`](https://github.com/ngrok/mantle/commit/72771be41ddb877e380089b9a0152cbefa31038c) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add a log scale to the chart y axis. Import `logScale` from `@ngrok/mantle/bar-chart`, `@ngrok/mantle/line-chart`, or `@ngrok/mantle/area-chart`, and pass it to the `YAxis` `scale`: `<BarChart.YAxis scale={logScale} />`. The default is `"linear"`, and a chart that does not import `logScale` ships none of its code. A log axis spaces each power of ten evenly and ticks at powers of ten with compact labels (`1K`, `1M`). Each side takes its own scale, and a log side keeps ticks of its own instead of the left grid lines. A switch between scales glides the marks, and reduced motion jumps.
+
+  With `scale={logScale}`, `domain` takes `[number | "auto", number | "auto"]` on every family. A positive end is kept. An `"auto"` end, or one at or below zero, follows the data: the minimum is a power of ten at least one decade below the smallest positive value, so the smallest bar keeps a length. A value at or below zero has no mark; the tooltip, the data table, and the announcements still read it. The chart description tells a screen reader that the axis uses a log scale, and the Root gets `data-y-scale="log"`. A log axis throws on a scatter plot and on the left axis of a stacked chart, where the stack is; a right axis of a stacked chart takes it.
+
+  Breaking: `BarChartYAxisProps`, `LineChartYAxisProps`, and `AreaChartYAxisProps` are now unions of a linear and a log variant, so an `interface` can no longer extend them (TS2312). Use a type alias with an intersection instead: `interface MyYAxisProps extends BarChartYAxisProps { … }` becomes `type MyYAxisProps = BarChartYAxisProps & { … }`. Code that only passes props to `YAxis` does not change.
+
+- [#2021](https://github.com/ngrok/mantle/pull/2021) [`5c132ef`](https://github.com/ngrok/mantle/commit/5c132efca16c0298d7f3493c72c54cdd16eb2dd0) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Cut the JavaScript of each chart. A bar chart ships no line or area paint code, and a line or area chart ships no bar paint code: each series part now brings the paint code of its own mark. A bar chart loads about 1.9 KB gzip less, a line or area chart about 1.3 KB less, and a scatter plot about 3.6 KB less. A bar chart that also draws a `LineChart.Line` loads about 0.6 KB more. The charts look and behave the same.
+
+- [#1994](https://github.com/ngrok/mantle/pull/1994) [`49a6ead`](https://github.com/ngrok/mantle/commit/49a6eadf3c06f30e9d7324b84a6a03b84ce53941) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Draw a line or an area over bars. Compose `LineChart.Line` or `AreaChart.Area` inside a vertical `BarChart.Root`: the series runs through each category's center on the shared y axis, takes no bar slot, and joins no stack. The tooltip, the keyboard announcements, the data table, the copy button, and the legend list it. A stacked total counts the bars alone. `AreaChart.Area` also composes inside `LineChart.Root`, and `LineChart.Line` inside `AreaChart.Root`. A bar inside a line or area chart still throws, and the error now says why.
+
+- [#2009](https://github.com/ngrok/mantle/pull/2009) [`64cd422`](https://github.com/ngrok/mantle/commit/64cd422922e493ce8506aa953a485ce131332aaa) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `LineChart.XAxis` and `AreaChart.XAxis` take `domain` to fix either end of a linear or time x axis, as `YAxis` does: a number, a `Date` on a time scale, or `"auto"`. Marks past a fixed end clip at the plot edge. Hover and the arrow keys stop at the rows inside the domain. The data table ignores the domain and holds the same rows as before. A new domain glides, and it jumps under `prefers-reduced-motion`.
+
+  `LineChart.ReferenceLine` and `AreaChart.ReferenceLine` take `x` instead of `y` for a dashed vertical marker, such as zero on a distribution or a deploy on a time axis.
+
+  ```tsx
+  <LineChart.XAxis domain={[-0.1, 0.1]} />
+  <LineChart.ReferenceLine x={0} />
+  ```
+
+- [#2006](https://github.com/ngrok/mantle/pull/2006) [`0734126`](https://github.com/ngrok/mantle/commit/07341266342cde739874a528c0728df5c31b6ef2) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix the layout shift of a `CodeBlock` with an `ExpanderButton` when a streamed response flushes the code before the button. The code painted at full height until the button arrived. Now `CodeBlock.Root` finds the button in its children on the server, so the code paints collapsed in the first chunk.
+
+- [#2010](https://github.com/ngrok/mantle/pull/2010) [`ca4e1a4`](https://github.com/ngrok/mantle/commit/ca4e1a4d042eb56c10c6703ce96984f678aca4ec) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Command.DialogContent` opens and closes with no motion. A palette opens from a keyboard chord many times a day, and the 200ms zoom and the backdrop fade read as lag. The panel and the backdrop now show and hide at once.
+
+- [#2020](https://github.com/ngrok/mantle/pull/2020) [`40ff2c7`](https://github.com/ngrok/mantle/commit/40ff2c748a26f55ab56b04cdba43dc7abeeb82f9) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `DataTable.EmptyRow` no longer moves the scroll position of a vertically scrolled ancestor when it measures its content again, such as after a resize or a change to the empty content. Before, each measurement could make the row shorter for a moment, and the ancestor then lowered its scroll position and kept it lowered.
+
+- [#2000](https://github.com/ngrok/mantle/pull/2000) [`7dfef2b`](https://github.com/ngrok/mantle/commit/7dfef2b84a4eefd07338ff21ab0753bb6de6b681) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Center `DataTable.EmptyRow` content in the visible width of the table. Before, a table wider than its container, such as one on a phone, centered the empty state in the full scroll width, so it showed off screen. The content now stays in view while the table scrolls.
+
+- [#2002](https://github.com/ngrok/mantle/pull/2002) [`441807f`](https://github.com/ngrok/mantle/commit/441807f5506325e92c5af4a672d99ece6283afdd) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Build the design tokens with postcss 8.5.34. The published files do not change.
+
+- [#1959](https://github.com/ngrok/mantle/pull/1959) [`700b980`](https://github.com/ngrok/mantle/commit/700b980230cc32fbcdeba75f22566fc9856bc9dd) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add an `icon` prop to the parts that show a leading icon beside their text: `Sidebar.ItemButton`, `Sidebar.DisclosureTrigger`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioItem`, `DropdownMenu.SubTrigger`, `Command.Item`, `Combobox.Item`, and `Tabs.Trigger`. It works as `icon` on `Button` and `Select.Item` does: pass the icon in `icon` and the text as children. The part sizes the icon, keeps it from shrinking, and puts it before the label, also under `asChild`. A size class on the icon element wins.
+
+  An icon passed as a child still works. To move call sites to the prop, run the codemod in the guide: https://mantle.ngrok.com/migrations/item-icon-prop-migration
+
+  A disabled `Tabs.Trigger` with `asChild` no longer gives a link's render-function children to its `<button>`, where React warned. Give a disabled link a static label.
+
+  A `Combobox` pick and `DropdownMenu` typeahead skip the text inside a mantle `Icon`, such as an svg `<title>`.
+
+  `Button` with `asChild` keeps a router link's render-function children callable, such as a `NavLink`'s. Before, it rendered no text.
+
+- [#2007](https://github.com/ngrok/mantle/pull/2007) [`87de4c5`](https://github.com/ngrok/mantle/commit/87de4c501599d8d46fa4483ebcfd66b0619fc550) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `LineChart.ValueLabels`. It paints a formatted label above each point of one line. When the plot is too narrow for every label, the chart keeps the first label, every Nth label after it, and the last label, so no two labels overlap. When even the first and the last collide, the last label alone paints. A chart without the part loads no label code.
+
+- [#1999](https://github.com/ngrok/mantle/pull/1999) [`61e332e`](https://github.com/ngrok/mantle/commit/61e332eccd961acd8076b81d09d00dec32276a6e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Popover.Trigger` `openOnHover`: when a controlled parent closes a hover open by itself, the hover open now ends. The parent's next open moves focus into the content, and a hover on another trigger no longer closes it.
+
+- [#1959](https://github.com/ngrok/mantle/pull/1959) [`700b980`](https://github.com/ngrok/mantle/commit/700b980230cc32fbcdeba75f22566fc9856bc9dd) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Sidebar` adds collapsible groups: `Sidebar.Disclosure`, `Sidebar.DisclosureTrigger`, and `Sidebar.DisclosureList`. In the expanded sidebar and the mobile sheet, a group folds its rows in place. In the collapsed sidebar, the group's icon opens the same rows as a flyout beside it, on a click, a tap, Enter, or Space, and after a short hover with a mouse. The rows are links in the page's tab order, not a menu. A row that becomes `current` opens its group, and a closed group that holds the current page shows the current-row fill.
+
+  A float from `useFloat` that loses its `popover` attribute while it is open no longer throws when it closes. An open `Popover` that a native modal `<dialog>` covered when it opened now shows when that modal closes.
+
+  `Dialog` and `Sheet` no longer give Escape to an open disclosure inside them, such as an `Accordion` trigger or a sidebar group. Only a combobox or a control with `aria-haspopup` keeps Escape for its popup.
+
+  The ⌘B / Ctrl+B sidebar chord does nothing while another modal dialog is open, because the page under the modal is inert. This holds also when focus has left the modal for the page.
+
+- [#2021](https://github.com/ngrok/mantle/pull/2021) [`5c132ef`](https://github.com/ngrok/mantle/commit/5c132efca16c0298d7f3493c72c54cdd16eb2dd0) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - When a hover moves from one `Sidebar.Disclosure` icon to another on the collapsed rail, the old flyout now closes in the same render that opens the new one. Before, both groups could show as open for one frame.
+
+- [#1959](https://github.com/ngrok/mantle/pull/1959) [`700b980`](https://github.com/ngrok/mantle/commit/700b980230cc32fbcdeba75f22566fc9856bc9dd) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Sidebar.ItemButton` ends a long name in an ellipsis. Before, a row with an icon cut its name off mid-word. The row now wraps each run of its text in a `<span data-slot="sidebar-item-button-label">`, also under `asChild`. The wrapper also keeps a translated page from crashing when an icon mounts before the row's name.
+
 ## 0.99.0
 
 ### Minor Changes
