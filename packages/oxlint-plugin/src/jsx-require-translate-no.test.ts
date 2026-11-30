@@ -35,13 +35,13 @@ describe("configuredElements", () => {
 
 ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 	valid: [
-		// Round 3, finding 12: a `children` key in a host element's spread renders inside it.
+		// A `children` key in a host element's spread renders inside it.
 		'<aside translate="no"><div {...{ children: <kbd>K</kbd> }} /></aside>',
-		// Round 2, finding 11: a host element renders its `children` prop as its children.
+		// A host element renders its `children` prop as its children.
 		'<aside translate="no"><div children={<kbd>K</kbd>} /></aside>',
-		// Round 2, finding 12: a type assertion on an object spread changes nothing.
+		// A type assertion on an object spread changes nothing.
 		'<kbd {...({ translate: "no" } as const)}>K</kbd>',
-		// Review finding 8: a static expression value is static, and the last assignment wins.
+		// A static expression value is static, and the last assignment wins.
 		'<kbd translate={"no"}>{shortcut}</kbd>',
 		'<kbd {...props} translate="no">{shortcut}</kbd>',
 		'<kbd translate="no">{shortcut}</kbd>',
@@ -73,22 +73,22 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 	],
 	invalid: [
 		{
-			// Round 3, finding 13: a computed key can be `translate`, so it can override.
+			// A computed key can be `translate`, so it can override.
 			code: '<kbd translate="no" {...{ [prop]: "yes" }}>K</kbd>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Round 2, finding 11: an element in a spread prop renders where the component puts it.
+			// An element in a spread prop renders where the component puts it.
 			code: '<aside translate="no"><Tooltip {...{ content: <kbd>K</kbd> }} /></aside>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Round 2, finding 12: a computed key with a string value is still `translate`.
+			// A computed key with a string value is still `translate`.
 			code: '<kbd translate="no" {...{ ["translate"]: "yes" }}>K</kbd>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Round 2, finding 13: React renders no attribute for `undefined` or a bare boolean.
+			// React renders no attribute for `undefined` or a bare boolean.
 			code: "<kbd translate={undefined}>K</kbd>",
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
@@ -97,7 +97,7 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Review finding 11: a static value other than `no` leaves the key translatable.
+			// A static value other than `no` leaves the key translatable.
 			code: '<kbd translate="yes">{shortcut}</kbd>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
@@ -106,7 +106,7 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Review finding 8 and Qodo: a later spread can override an earlier `translate="no"`.
+			// A later spread can override an earlier `translate="no"`.
 			code: '<kbd translate="no" {...{ translate: "yes" }}>{shortcut}</kbd>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
@@ -115,12 +115,12 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Review finding 7: the nearest `translate` decides.
+			// The nearest `translate` decides.
 			code: '<div translate="no"><aside translate="yes"><kbd>Return</kbd></aside></div>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},
 		{
-			// Review finding 6: a portal mounts elsewhere, so it does not inherit the attribute.
+			// A portal mounts elsewhere, so it does not inherit the attribute.
 			code: '<div translate="no">{createPortal(<kbd>K</kbd>, node)}</div>',
 			errors: [{ messageId: "missingTranslateNo", data: { name: "kbd" } }],
 		},

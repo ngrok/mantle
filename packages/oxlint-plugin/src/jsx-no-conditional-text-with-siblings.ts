@@ -2,12 +2,22 @@ import {
 	canChange,
 	holdsTextInListOrFragment,
 	isFragmentElement,
+	isTextWrapped,
 	isTranslateNoSubtree,
 	renderedChildren,
 	textHazard,
 	unwrap,
 } from "./ast.ts";
 import type { JsxChild, JsxElement, JsxFragment, Rule } from "./types.ts";
+
+/** Whether a lone child goes through `setTextContent`: anything but text in a list or a fragment. */
+function isLonePrimitive(child: JsxChild | undefined): boolean {
+	return (
+		child?.type !== "JSXExpressionContainer" ||
+		child.expression.type === "JSXEmptyExpression" ||
+		!holdsTextInListOrFragment(child.expression)
+	);
+}
 
 /**
  * Reports a conditional text child that can unmount, or change into an element, while a sibling
@@ -42,14 +52,6 @@ import type { JsxChild, JsxElement, JsxFragment, Rule } from "./types.ts";
  *   <Icon svg={caret} />
  * </button>
  */
-function isLonePrimitive(child: JsxChild | undefined): boolean {
-	return (
-		child?.type !== "JSXExpressionContainer" ||
-		child.expression.type === "JSXEmptyExpression" ||
-		!holdsTextInListOrFragment(child.expression)
-	);
-}
-
 export const jsxNoConditionalTextWithSiblings: Rule = {
 	meta: {
 		type: "problem",
@@ -67,7 +69,7 @@ export const jsxNoConditionalTextWithSiblings: Rule = {
 	},
 	create(context) {
 		function check(node: JsxElement | JsxFragment) {
-			if (isTranslateNoSubtree(node)) {
+			if (isTranslateNoSubtree(node) || isTextWrapped(node)) {
 				return;
 			}
 			const children = renderedChildren(node.children);

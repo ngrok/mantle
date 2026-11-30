@@ -490,12 +490,46 @@ function isSameChild(left: JsxChild | undefined, right: JsxChild | undefined): b
 }
 
 /**
+ * Where a switch from the `from` children to the `to` children inserts each new element: before a
+ * text node that both branches render (`inner`), or past the fragment's end (`outer`).
+ *
+ * React skips a node that it places in the same commit, so the insert names the first later node
+ * that it reuses. Only a reused text node can be one the engine reparented.
+ */
+function swapInserts(
+	from: readonly JsxChild[],
+	to: readonly JsxChild[],
+): { inner: boolean; outer: boolean } {
+	let inner = false;
+	let outer = false;
+	for (let index = 0; index < to.length; index++) {
+		if (!kindsAt(to, index, everyNode).element || isSameChild(from[index], to[index])) {
+			continue;
+		}
+		let anchored = false;
+		for (let next = index + 1; next < to.length && !anchored; next++) {
+			const later = kindsAt(to, next, firstNode);
+			const earlier = kindsAt(from, next, firstNode);
+			if (later.text && earlier.text && !later.nothing && !earlier.nothing) {
+				inner = true;
+				anchored = true;
+			} else if (isSameChild(from[next], to[next]) || (later.blank && earlier.blank)) {
+				anchored = true;
+			}
+		}
+		outer ||= !anchored;
+	}
+	return { inner, outer };
+}
+
+/**
  * Where a ternary between two matched fragments inserts an element: before text inside the
  * fragment (`inner`), or past the fragment's end (`outer`). `null` when the branches do not match.
  *
  * @example
  * // `busy ? <><i />Loading</> : <><b />Save</>` → { inner: true, outer: false }
  * // `on ? <><b />On</> : <><b />Off</>` → { inner: false, outer: false }
+ * // `on ? <>Use <a /> here.</> : <>Done.</>` → { inner: false, outer: true }, a new `.` is no anchor
  */
 export function fragmentSwap(expression: JsxExpression): { inner: boolean; outer: boolean } | null {
 	const node = unwrap(expression);
@@ -504,25 +538,9 @@ export function fragmentSwap(expression: JsxExpression): { inner: boolean; outer
 		return null;
 	}
 	const [left, right] = pair;
-	const length = Math.max(left.length, right.length);
-	let inner = false;
-	let outer = false;
-	for (let index = 0; index < length; index++) {
-		const kinds = union(kindsAt(left, index, everyNode), kindsAt(right, index, everyNode));
-		if (!kinds.element || isSameChild(left[index], right[index])) {
-			continue;
-		}
-		let anchored = false;
-		for (let next = index + 1; next < length && !anchored; next++) {
-			const anchor = union(kindsAt(left, next, firstNode), kindsAt(right, next, firstNode));
-			if (anchor.text || anchor.unknown) {
-				inner = true;
-			}
-			anchored = !anchor.nothing;
-		}
-		outer ||= !anchored;
-	}
-	return { inner, outer };
+	const forward = swapInserts(left, right);
+	const back = swapInserts(right, left);
+	return { inner: forward.inner || back.inner, outer: forward.outer || back.outer };
 }
 
 /**
@@ -870,7 +888,10 @@ export function translateMode(node: JsxElement): TranslateMode {
  * does not reach it. The `children` prop of a host element is the exception: it renders inside
  * that element.
  */
-export function inheritedTranslateMode(node: JsxElement | JsxFragment): TranslateMode {
+export function inheritedTranslateMode(
+	node: JsxElement | JsxFragment,
+	readMode: (element: JsxElement) => TranslateMode = translateMode,
+): TranslateMode {
 	let current: JsxElement["parent"] | null = node.parent;
 	let property: unknown = null;
 	while (current != null) {
@@ -887,7 +908,7 @@ export function inheritedTranslateMode(node: JsxElement | JsxFragment): Translat
 			return null;
 		}
 		if (current.type === "JSXElement") {
-			const mode = translateMode(current);
+			const mode = readMode(current);
 			if (mode != null) {
 				return mode;
 			}
@@ -939,10 +960,141 @@ function spreadsHostChildren(spread: JsxSpreadAttribute, property: unknown): boo
 }
 
 /**
+ * The elements a translation engine leaves alone with no `translate` of their own. Google Translate
+ * skips `code` and SVG text, and each mantle part here renders `translate="no"` by default.
+ */
+const UNTRANSLATED = new Set([
+	"code",
+	"svg",
+	"Code",
+	"Kbd",
+	"CodeBlock.Code",
+	"CodeBlock.Title",
+	"Command.Shortcut",
+	"DropdownMenu.Shortcut",
+	"OtpInput.Slot",
+	"TruncatedText",
+]);
+
+/** An element's own mode as the engine reads it, with the defaults in `UNTRANSLATED` filled in. */
+function engineMode(node: JsxElement): TranslateMode {
+	return (
+		translateMode(node) ?? (UNTRANSLATED.has(elementName(node.openingElement.name)) ? "no" : null)
+	);
+}
+
+/**
+ * The mantle parts that wrap each run of text in their children in a `<span>`, so no bare text node
+ * of theirs reaches the DOM. See `truncateText` in mantle's `sidebar.tsx`.
+ */
+const TEXT_WRAPPING_PARTS = new Set(["Sidebar.ItemButton", "Sidebar.DisclosureTrigger"]);
+
+/**
+ * Whether a part from `TEXT_WRAPPING_PARTS` receives this node's children as its own. The walk goes
+ * up through fragments and the conditionals that hold them, because the part reads into a fragment.
+ *
+ * @example
+ * // `<Sidebar.ItemButton>{icon && <svg />}Servers</Sidebar.ItemButton>` → true
+ * // `<Sidebar.ItemButton><b>{icon && <svg />}Servers</b></Sidebar.ItemButton>` → false for `<b>`
+ * const wrapped = isTextWrapped(node);
+ */
+export function isTextWrapped(node: JsxElement | JsxFragment): boolean {
+	let current: JsxElement["parent"] | JsxElement | JsxFragment | null = node;
+	while (current != null) {
+		if (current.type === "JSXElement" && !isFragmentElement(current)) {
+			return TEXT_WRAPPING_PARTS.has(elementName(current.openingElement.name));
+		}
+		if (
+			current.type !== "JSXElement" &&
+			current.type !== "JSXFragment" &&
+			current.type !== "JSXExpressionContainer" &&
+			current.type !== "ConditionalExpression" &&
+			current.type !== "LogicalExpression" &&
+			current.type !== "ArrayExpression"
+		) {
+			return false;
+		}
+		current = "parent" in current ? current.parent : null;
+	}
+	return false;
+}
+
+/**
  * Whether a translation engine skips this node's children. It skips a subtree whose nearest
  * `translate` is `no`, so it reparents no text node there and no insert or removal can throw.
+ *
+ * @example
+ * // `<button translate="no">{on && <i />}Save</button>` → true
+ * // `<Code>{on && <i />}Save</Code>` → true, because mantle's `Code` defaults to `no`
+ * const skipped = isTranslateNoSubtree(node);
  */
 export function isTranslateNoSubtree(node: JsxElement | JsxFragment): boolean {
-	const own = node.type === "JSXElement" ? translateMode(node) : null;
-	return (own ?? inheritedTranslateMode(node)) === "no";
+	const own = node.type === "JSXElement" ? engineMode(node) : null;
+	return (own ?? inheritedTranslateMode(node, engineMode)) === "no";
+}
+
+/**
+ * Whether two expressions read the same value: the same identifiers, members, literals, and
+ * operators. Any other shape reads as different.
+ */
+function isSameExpression(left: JsxExpression, right: JsxExpression): boolean {
+	const a = unwrap(left);
+	const b = unwrap(right);
+	if (a.type === "Identifier" && b.type === "Identifier") {
+		return a.name === b.name;
+	}
+	if (a.type === "Literal" && b.type === "Literal") {
+		return a.value === b.value;
+	}
+	if (a.type === "MemberExpression" && b.type === "MemberExpression") {
+		return (
+			!a.computed &&
+			!b.computed &&
+			a.property.type === "Identifier" &&
+			b.property.type === "Identifier" &&
+			a.property.name === b.property.name &&
+			isSameExpression(a.object, b.object)
+		);
+	}
+	if (a.type === "UnaryExpression" && b.type === "UnaryExpression") {
+		return a.operator === b.operator && isSameExpression(a.argument, b.argument);
+	}
+	if (
+		(a.type === "BinaryExpression" && b.type === "BinaryExpression") ||
+		(a.type === "LogicalExpression" && b.type === "LogicalExpression")
+	) {
+		return (
+			a.operator === b.operator &&
+			a.left.type !== "PrivateIdentifier" &&
+			b.left.type !== "PrivateIdentifier" &&
+			isSameExpression(a.left, b.left) &&
+			isSameExpression(a.right, b.right)
+		);
+	}
+	return false;
+}
+
+/** The guard of a `{guard && …}` child, or `null` for any other child. */
+function guardOf(child: JsxChild): JsxExpression | null {
+	if (child.type !== "JSXExpressionContainer" || child.expression.type === "JSXEmptyExpression") {
+		return null;
+	}
+	const expression = unwrap(child.expression);
+	return expression.type === "LogicalExpression" && expression.operator === "&&"
+		? expression.left
+		: null;
+}
+
+/**
+ * Whether two children mount and unmount together: both are `{guard && …}` with the same guard.
+ * React then places both in one commit, so the later one is never a text node the engine moved.
+ *
+ * @example
+ * // `{type && <i />}` and `{type && " · "}` → true
+ * // `{icon && <i />}` and `{label && "Save"}` → false
+ */
+export function sharesGuard(left: JsxChild, right: JsxChild): boolean {
+	const a = guardOf(left);
+	const b = guardOf(right);
+	return a != null && b != null && isSameExpression(a, b);
 }

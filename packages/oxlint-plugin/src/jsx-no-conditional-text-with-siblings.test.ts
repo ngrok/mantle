@@ -3,31 +3,31 @@ import { ruleTester } from "./rule-tester.ts";
 
 ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWithSiblings, {
 	valid: [
-		// Round 3, finding 1: a lone list of elements with a plain-text empty state heals.
+		// A lone list of elements with a plain-text empty state heals.
 		'<div>{ids.length ? ids.map((id) => <b key={id}>{id}</b>) : "No rows"}</div>',
-		// Round 3, finding 2: a text to blank swap is a text update.
+		// A text to blank swap is a text update.
 		'<p>{on ? "Save" : " "}Total</p>',
-		// Round 3, finding 7: fragments with the same key update in place.
+		// Fragments with the same key update in place.
 		'<p>{on ? <React.Fragment key="a"><b />On</React.Fragment> : <React.Fragment key="a"><b />Off</React.Fragment>}<i /></p>',
-		// Round 3, finding 10: an outer fallback keeps text mounted.
+		// An outer fallback keeps text mounted.
 		'<p>{(items?.length && "Items") ?? "Empty"}<i /></p>',
 		'<p>{(ready && "Ready") || (busy && "Busy") || "Idle"}<i /></p>',
-		// Round 2, finding 1 control: a lone primitive goes through `setTextContent`.
+		// Control: a lone primitive goes through `setTextContent`.
 		'<span>{on && "Row"}</span>',
-		// Round 2, finding 3: two fragments of the same shape update their text in place.
+		// Two fragments of the same shape update their text in place.
 		"<p>{on ? <><b />On</> : <><b />Off</>}<i /></p>",
-		// Round 2, finding 6: `||` replaces a falsy `0`, so only the element renders.
+		// `||` replaces a falsy `0`, so only the element renders.
 		"<p>{(on ? 0 : null) || <i />}<b /></p>",
-		// Round 2, finding 7: a `size` prop is most often a string, never `0`.
+		// A `size` prop is most often a string, never `0`.
 		"<p>{props.size && <i />}<b /></p>",
-		// Round 2, finding 15, known gap: text passed straight to a portal or held in an array literal.
+		// Known gap: text passed straight to a portal or held in an array literal.
 		'<p>{createPortal(on && "Dialog", target)}</p>',
 		'<p>{on && ["Save"]}<i /></p>',
 		// Known gap: a mapped value this package cannot read stays unknown, like any other.
 		"<button>{items.map((item) => item.label)}<Icon /></button>",
-		// Qodo: React renders no node for `""`, so this conditional never holds text.
+		// React renders no node for `""`, so this conditional never holds text.
 		'<button>{label && ""}<Icon /></button>',
-		// Review finding 5: `??` and `||` replace a nullish left side, so every outcome is text.
+		// `??` and `||` replace a nullish left side, so every outcome is text.
 		'<p>{(on ? "On" : null) ?? "Off"}<i /></p>',
 		'<p>{(on ? "On" : null) || "Off"}<i /></p>',
 		// A plain identifier on the left of `&&` is most often a boolean. Without types the rule cannot
@@ -60,20 +60,27 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 		"<button>{label && <span>{label}</span>}<Icon svg={caret} /></button>",
 		// Not a conditional at all.
 		"<button>{label}<Icon svg={caret} /></button>",
+
+		// The engine leaves `code` and mantle's `Code` untranslated, so nothing there is reparented.
+		'<code>{on && "--force"}<i /></code>',
+		'<Code>{on && "--force"}<i /></Code>',
+
+		// Mantle's sidebar rows wrap each run of text in a `<span>`, so no bare text reaches the DOM.
+		'<Sidebar.DisclosureTrigger>{open ? <><Count />{label && "Inbox"}</> : null}</Sidebar.DisclosureTrigger>',
 	],
 	invalid: [
 		{
-			// Round 3, finding 5: a named `Fragment` owns no host node, so its lone child is not exempt.
+			// A named `Fragment` owns no host node, so its lone child is not exempt.
 			code: '<p><React.Fragment>{on && "Save"}</React.Fragment></p>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Round 3, finding 7: fragments with different keys remount and remove their text.
+			// Fragments with different keys remount and remove their text.
 			code: '<p>{on ? <React.Fragment key="a">On</React.Fragment> : <React.Fragment key="b">Off</React.Fragment>}<i /></p>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Round 2, finding 1: a `.map()` child is an array, not a primitive React writes as text.
+			// A `.map()` child is an array, not a primitive React writes as text.
 			code: '<span>{ids.map(() => "Row")}</span>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
@@ -82,37 +89,37 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Round 2, finding 3: a fragment branch against a string branch remounts.
+			// A fragment branch against a string branch remounts.
 			code: '<p>{on ? <>On</> : "Off"}<i /></p>',
 			errors: [{ messageId: "textBecomesElement" }],
 		},
 		{
-			// Round 2, finding 5: an explicit `React.Fragment` owns no host node.
+			// An explicit `React.Fragment` owns no host node.
 			code: "<p>{ids.map((id) => <React.Fragment key={id}><i />Row</React.Fragment>)}<b /></p>",
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Round 2, finding 6: `??` keeps `false`, so the text unmounts.
+			// `??` keeps `false`, so the text unmounts.
 			code: '<p>{(on && "On") ?? "Off"}<i /></p>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Round 2, finding 7: an optional count can be `undefined`.
+			// An optional count can be `undefined`.
 			code: '<p>{items?.length && "Items"}<i /></p>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Round 2, finding 14: an interpolation with no fixed text can be `""`.
+			// An interpolation with no fixed text can be `""`.
 			code: '<p>{on ? "Value" : `${label}`}<i /></p>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Review finding 1: React drops `""` from a child list, so the text node unmounts.
+			// React drops `""` from a child list, so the text node unmounts.
 			code: '<h1>Charts{show ? " / List" : ""}</h1>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Review finding 3: a fragment owns no host node, so its text unmounts by itself.
+			// A fragment owns no host node, so its text unmounts by itself.
 			code: "<div>{on && <>Save</>}<i /></div>",
 			errors: [{ messageId: "textCanUnmount" }],
 		},
@@ -121,32 +128,32 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Qodo: clearing a mapped text list removes each text node beside the icon.
+			// Clearing a mapped text list removes each text node beside the icon.
 			code: "<div>{ids.map((id) => `${id}!`)}<i /></div>",
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Qodo: a fragment is not a host node, so its lone child is not on the `setTextContent` path.
+			// A fragment is not a host node, so its lone child is not on the `setTextContent` path.
 			code: '<button><>{label && "Submit"}</></button>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Review finding 10: a same-line space is a sibling text node.
+			// A same-line space is a sibling text node.
 			code: '<button>{on && "Save"} </button>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Review finding 5: `length && …` renders `0` as text, then swaps it for the element.
+			// `length && …` renders `0` as text, then swaps it for the element.
 			code: "<div>{items.length && <i />}<b /></div>",
 			errors: [{ messageId: "textBecomesElement" }],
 		},
 		{
-			// Review finding 12: a type annotation changes nothing at runtime.
+			// A type annotation changes nothing at runtime.
 			code: '<button>{on && ("Save" as const)}<i /></button>',
 			errors: [{ messageId: "textCanUnmount" }],
 		},
 		{
-			// Review finding 13: a bigint and a negative number render as text.
+			// A bigint and a negative number render as text.
 			code: "<button>{on && 42n}<i /></button>",
 			errors: [{ messageId: "textCanUnmount" }],
 		},

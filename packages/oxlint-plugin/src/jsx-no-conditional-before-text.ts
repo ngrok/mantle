@@ -3,9 +3,11 @@ import {
 	fragmentSwap,
 	hasConditionalKey,
 	isFragmentElement,
+	isTextWrapped,
 	isTranslateNoSubtree,
 	mountsElement,
 	renderedChildren,
+	sharesGuard,
 	textRange,
 } from "./ast.ts";
 import type { JsxChild, JsxElement, JsxFragment, Rule } from "./types.ts";
@@ -38,7 +40,8 @@ function hostChildren(children: readonly JsxChild[]): JsxChild[] {
 function textAnchor(siblings: readonly JsxChild[]): JsxChild | null {
 	for (const sibling of siblings) {
 		const kinds = firstNodeKinds(sibling);
-		if (kinds.text || kinds.unknown) {
+		// Why only known text: `{children}` or `{label}` holds an element at many call sites.
+		if (kinds.text) {
 			return sibling;
 		}
 		if (!kinds.nothing) {
@@ -49,8 +52,9 @@ function textAnchor(siblings: readonly JsxChild[]): JsxChild | null {
 }
 
 /**
- * Reports a conditional element that renders immediately before a bare text child. A `.map()`
- * counts as conditional, because a new row mounts the same way.
+ * Reports a conditional element that renders immediately before literal text. A `.map()` counts as
+ * conditional, because a new row mounts the same way. A child it cannot read, such as `{children}`,
+ * is not reported.
  *
  * Google Translate wraps each text node in a `<font>` and reparents the original node. When the
  * condition turns on, React calls `parent.insertBefore(element, textNode)` against a node the
@@ -65,13 +69,13 @@ function textAnchor(siblings: readonly JsxChild[]): JsxChild | null {
  * // ❌ the icon inserts before a reparented text node
  * <button>
  *   {icon && <Icon svg={icon} />}
- *   {children}
+ *   Create endpoint
  * </button>
  *
  * // ✅ the icon inserts before an element sibling
  * <button>
  *   {icon && <Icon svg={icon} />}
- *   <span data-slot="button-label">{children}</span>
+ *   <span data-slot="button-label">Create endpoint</span>
  * </button>
  */
 export const jsxNoConditionalBeforeText: Rule = {
@@ -93,7 +97,7 @@ export const jsxNoConditionalBeforeText: Rule = {
 			if (isFragment(node) && (parent.type === "JSXElement" || parent.type === "JSXFragment")) {
 				return;
 			}
-			if (isTranslateNoSubtree(node)) {
+			if (isTranslateNoSubtree(node) || isTextWrapped(node)) {
 				return;
 			}
 			const children = hostChildren(node.children);
@@ -111,7 +115,7 @@ export const jsxNoConditionalBeforeText: Rule = {
 					continue;
 				}
 				const anchor = textAnchor(children.slice(index + 1));
-				if (anchor == null || reported.has(anchor)) {
+				if (anchor == null || reported.has(anchor) || sharesGuard(child, anchor)) {
 					continue;
 				}
 				reported.add(anchor);

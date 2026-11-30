@@ -41,7 +41,7 @@ after install with no build step, so a `dist` import would break `pnpm lint`. No
 
 ### `ngrok/jsx-no-conditional-before-text`
 
-Reports a conditional element that renders immediately before a bare text child.
+Reports a conditional element that renders immediately before literal text.
 
 Google Translate wraps each text node in a `<font>` and reparents the original node. When the condition turns
 on, React calls `parent.insertBefore(element, textNode)` against a node the parent no longer owns, the DOM
@@ -52,13 +52,13 @@ this on the first click of every submit button, because `isLoading` synthesizes 
 // ❌
 <button>
 	{icon && <Icon svg={icon} />}
-	{children}
+	Create endpoint
 </button>
 
 // ✅ the icon inserts before an element sibling
 <button>
 	{icon && <Icon svg={icon} />}
-	<span data-slot="button-label">{children}</span>
+	<span data-slot="button-label">Create endpoint</span>
 </button>
 ```
 
@@ -79,9 +79,25 @@ insert before that branch's own text. It reads a
 static `translate`, and it skips a subtree whose nearest `translate` is `no`. A portal and an element
 passed in a prop do not inherit that value.
 
+Both crash rules also skip a subtree that the engine leaves alone:
+
+- `code` and `svg`. Google Translate does not translate either one.
+- The mantle parts that render `translate="no"` by default: `Code`, `Kbd`, `CodeBlock.Code`,
+  `CodeBlock.Title`, `Command.Shortcut`, `DropdownMenu.Shortcut`, `OtpInput.Slot`, and `TruncatedText`.
+  `translate="yes"` turns the check back on.
+- The children of `Sidebar.ItemButton` and `Sidebar.DisclosureTrigger`, which wrap each run of text in a
+  `<span>`.
+
 A child whose every branch renders an element or nothing is not text, so `{footer == null ? null : <div />}`
-is not reported. A branch this rule cannot read statically counts as text, because the crash costs a blank
-page and the fix costs a `<span>`.
+is not reported. Neither is a child this rule cannot read statically, such as `{children}` or `{label}`: it
+holds an element at many call sites, and a report there is often wrong. The rule reports only text it can
+see.
+
+Two more shapes stay quiet, because the insert cannot name a node the engine moved:
+
+- **One guard on both children:** `{type && <i />}{type && " · used"}`. React places both in one commit.
+- **Text that only the new branch renders:** in `{on ? <>Use <a /> here.</> : <>Done.</>}`, React skips the
+  new `here.` when it finds the node to insert before.
 
 ### `ngrok/jsx-no-conditional-text-with-siblings`
 
@@ -176,11 +192,15 @@ attribute is a default there rather than a lock.
 
 ## Known gaps
 
-The rules read one file's JSX with no type information. They do not report these shapes. A `valid` test
-pins each of the first five:
+The rules read one file's JSX with no type information, and they trade recall for precision. They do not
+report these shapes. A `valid` test pins each of the first six:
 
-- A conditional branch they cannot read statically, such as `{expanded && belowTheFold}` or
+- A child they cannot read statically, such as `{expanded && belowTheFold}` or
   `{items.map((item) => item.label)}`, beside a sibling.
+- `{children}` or any other unreadable child after a conditional element:
+  `<button>{icon && <Icon />}{children}</button>`. This is the shape of the `Button` crash. Review catches it
+  by the rule in `docs/browser-translation.md`: a part wraps the `children` it receives whenever it renders
+  anything beside them.
 - A count in a plain identifier: `{count && <Badge />}`.
 - Text passed straight to a portal: `createPortal(open && "Dialog", target)`.
 - Text in an array literal: `{open && ["Save"]}`.
