@@ -49,10 +49,11 @@
     "mantle/prefer-can-use-dom": "error",
     "mantle/prefer-type-alias": "error",
     "mantle/require-suppression-reason": "error",
-    "mantle/tailwind-quarter-step-spacing": "error",
     "ngrok/jsx-no-conditional-before-text": "error",
     "ngrok/jsx-no-conditional-text-with-siblings": "error",
     "ngrok/jsx-require-translate-no": "error",
+    // Why the source entry: CI lints right after install, before `dist/mantle.css` exists.
+    "ngrok/tailwind-no-empty-class": ["error", { "cssEntry": "packages/mantle/src/mantle.css" }],
     "jsx-a11y/anchor-has-content": "off",
     "jsx-a11y/no-noninteractive-element-interactions": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
@@ -319,7 +320,8 @@
       "rules": {
         "ngrok/jsx-no-conditional-before-text": "off",
         "ngrok/jsx-no-conditional-text-with-siblings": "off",
-        "ngrok/jsx-require-translate-no": "off"
+        "ngrok/jsx-require-translate-no": "off",
+        "ngrok/tailwind-no-empty-class": "off"
       }
     },
     {

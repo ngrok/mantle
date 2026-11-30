@@ -33,7 +33,7 @@ function VerticalItems() {
 	return (
 		<ul className="flex flex-col gap-2 text-sm">
 			{verticalItems.map((item) => (
-				<li key={item} className="text-muted-foreground">
+				<li key={item} className="text-muted">
 					{item}
 				</li>
 			))}
@@ -47,7 +47,7 @@ function HorizontalItems() {
 			{horizontalItems.map((item) => (
 				<span
 					key={item}
-					className="bg-accent text-muted-foreground whitespace-nowrap rounded-md px-3 py-1.5"
+					className="bg-card-hover text-muted whitespace-nowrap rounded-md px-3 py-1.5"
 				>
 					{item}
 				</span>
@@ -74,7 +74,7 @@ export function ScrollFadeEdges() {
 	return (
 		<div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
 			<figure className="flex flex-col gap-2">
-				<figcaption translate="no" className="text-muted-foreground font-mono text-xs">
+				<figcaption translate="no" className="text-muted font-mono text-xs">
 					scroll-fade-t
 				</figcaption>
 				<div className={cardClassName}>
@@ -88,7 +88,7 @@ export function ScrollFadeEdges() {
 			</figure>
 
 			<figure className="flex flex-col gap-2">
-				<figcaption translate="no" className="text-muted-foreground font-mono text-xs">
+				<figcaption translate="no" className="text-muted font-mono text-xs">
 					scroll-fade-b
 				</figcaption>
 				<div className={cardClassName}>
@@ -102,7 +102,7 @@ export function ScrollFadeEdges() {
 			</figure>
 
 			<figure className="flex flex-col gap-2">
-				<figcaption translate="no" className="text-muted-foreground font-mono text-xs">
+				<figcaption translate="no" className="text-muted font-mono text-xs">
 					scroll-fade-l
 				</figcaption>
 				<div className={cardClassName}>
@@ -116,7 +116,7 @@ export function ScrollFadeEdges() {
 			</figure>
 
 			<figure className="flex flex-col gap-2">
-				<figcaption translate="no" className="text-muted-foreground font-mono text-xs">
+				<figcaption translate="no" className="text-muted font-mono text-xs">
 					scroll-fade-r
 				</figcaption>
 				<div className={cardClassName}>

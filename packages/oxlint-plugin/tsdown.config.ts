@@ -4,7 +4,7 @@ export default defineConfig({
 	dts: true,
 	clean: true,
 	deps: {
-		neverBundle: ["oxlint"],
+		neverBundle: ["oxlint", "@tailwindcss/node"],
 	},
 	minify: false,
 	sourcemap: true,
@@ -14,5 +14,7 @@ export default defineConfig({
 	format: "esm",
 	entry: {
 		index: "./src/index.ts",
+		// Why a second entry: the rule starts this file as a worker thread by its URL.
+		"tailwind-worker": "./src/tailwind-worker.ts",
 	},
 });

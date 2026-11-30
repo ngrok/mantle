@@ -1,13 +1,14 @@
 {
   "name": "@ngrok/oxlint-plugin",
   "version": "0.0.0",
-  "description": "ngrok's house oxlint rules, including the browser-translation crash rules for JSX.",
+  "description": "ngrok's house oxlint rules: browser-translation crash rules for JSX, and a check for Tailwind classes that generate no CSS.",
   "keywords": [
     "jsx",
     "ngrok",
     "oxlint",
     "oxlint-plugin",
     "react",
+    "tailwindcss",
     "translation"
   ],
   "homepage": "https://mantle.ngrok.com",
@@ -41,13 +42,21 @@
   },
   "devDependencies": {
     "@cfg/tsconfig": "workspace:*",
+    "@tailwindcss/node": "catalog:",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
+    "tailwindcss": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
+    "@tailwindcss/node": "^4.3.0",
     "oxlint": "^1.94.0"
+  },
+  "peerDependenciesMeta": {
+    "@tailwindcss/node": {
+      "optional": true
+    }
   },
   "engines": {
     "node": "^26.0.0"

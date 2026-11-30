@@ -26,7 +26,7 @@ export function OverviewExample() {
 							<p className="text-sm">The Design System – created and maintained by @ngrok.</p>
 							<div className="flex items-center pt-2">
 								<Icon svg={<CalendarIcon />} className="mr-2 h-4 w-4 opacity-70" />{" "}
-								<span className="text-muted-foreground text-xs">Joined November 2023</span>
+								<span className="text-muted text-xs">Joined November 2023</span>
 							</div>
 						</div>
 					</div>

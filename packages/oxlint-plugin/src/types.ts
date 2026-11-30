@@ -32,3 +32,9 @@ export type JsxChild = JsxElement["children"][number];
 
 /** Any expression that can sit inside a `{…}` container. */
 export type JsxExpression = JsxExpressionContainer["expression"];
+
+/** Any node in oxlint's tree. A `switch` on `type` narrows it to one node shape. */
+export type AstNode = JsxElement["parent"];
+
+export type JsxAttributeNode = VisitedNode<"JSXAttribute">;
+export type CallExpressionNode = VisitedNode<"CallExpression">;

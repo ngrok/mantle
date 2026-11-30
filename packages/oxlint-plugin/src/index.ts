@@ -1,13 +1,14 @@
 import { jsxNoConditionalBeforeText } from "./jsx-no-conditional-before-text.ts";
 import { jsxNoConditionalTextWithSiblings } from "./jsx-no-conditional-text-with-siblings.ts";
 import { jsxRequireTranslateNo } from "./jsx-require-translate-no.ts";
+import { tailwindNoEmptyClass } from "./tailwind-no-empty-class.ts";
 import type { Rule } from "./types.ts";
 
 /**
  * ngrok's house oxlint rules, under the `ngrok` namespace.
  *
- * The three rules here read a JSX tree for the shapes a browser translation engine turns into a
- * blank page. The mechanism, the update-by-update table of what breaks, and the rejected
+ * The `jsx-*` rules read a JSX tree for the shapes a browser translation engine turns into a
+ * blank page. `tailwind-no-empty-class` reports a Tailwind class that generates no CSS. The mechanism, the update-by-update table of what breaks, and the rejected
  * alternatives are in `decisions/2026-08-04-translation-safe-label-wrappers.md` in the mantle
  * repo. `docs/browser-translation.md` states the rules the code follows.
  *
@@ -18,7 +19,8 @@ import type { Rule } from "./types.ts";
  *   "rules": {
  *     "ngrok/jsx-no-conditional-before-text": "error",
  *     "ngrok/jsx-no-conditional-text-with-siblings": "error",
- *     "ngrok/jsx-require-translate-no": "error"
+ *     "ngrok/jsx-require-translate-no": "error",
+ *     "ngrok/tailwind-no-empty-class": ["error", { "cssEntry": "app/global.css" }]
  *   }
  * }
  */
@@ -28,6 +30,7 @@ const plugin: { meta: { name: string }; rules: Record<string, Rule> } = {
 		"jsx-no-conditional-before-text": jsxNoConditionalBeforeText,
 		"jsx-no-conditional-text-with-siblings": jsxNoConditionalTextWithSiblings,
 		"jsx-require-translate-no": jsxRequireTranslateNo,
+		"tailwind-no-empty-class": tailwindNoEmptyClass,
 	},
 };
 

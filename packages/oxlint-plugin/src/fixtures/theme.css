@@ -1,0 +1,13 @@
+/* The theme that tailwind-no-empty-class.test.ts checks classes against. */
+@import "tailwindcss";
+
+@theme {
+	--color-brand: #e11d48;
+}
+
+@custom-variant pointer-fine (@media (pointer: fine));
+
+/* A plain CSS class whose name parses as a utility that generates no CSS. */
+.text-underline {
+	text-decoration: underline;
+}

@@ -567,12 +567,18 @@ importers:
       '@cfg/tsconfig':
         specifier: workspace:*
         version: link:../../config/tsconfig
+      '@tailwindcss/node':
+        specifier: 'catalog:'
+        version: 4.3.5
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
       oxlint:
         specifier: 'catalog:'
         version: 1.95.0(oxlint-tsgolint@7.0.2009)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(@tsdown/css@0.23.7)(tsrs@7.1.0-beta.tsrs5)(typescript@7.0.2)
