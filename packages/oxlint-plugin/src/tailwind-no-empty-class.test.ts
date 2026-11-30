@@ -27,6 +27,13 @@ ruleTester.run("tailwind-no-empty-class", tailwindNoEmptyClass, {
 		{ code: '<div data-tone="bg-gray-150" />', options },
 		// The left side of `&&` passes through only when it is falsy, so it never becomes a class.
 		{ code: 'cx((on ? "text-md" : "") && "p-4");', options },
+		// A cva or tv recipe names its variants with keys that are not classes.
+		{
+			code: 'cva("p-4", { variants: { size: { "text-md": "text-sm" } }, compoundVariants: [{ size: "text-md", class: "p-2" }], defaultVariants: { size: "text-md" } });',
+			options,
+		},
+		// A token that runs into an interpolation is part of a class the code builds.
+		{ code: "<div className={`p-4 bg-card-muted${alpha} ${breakpoint}text-md m-1`} />", options },
 		// The allow list.
 		{ code: '<div className="list-class" />', options: [{ ...options[0], allow: ["list-class"] }] },
 		// A test file passes marker classes to assert they land.
@@ -71,6 +78,41 @@ ruleTester.run("tailwind-no-empty-class", tailwindNoEmptyClass, {
 			code: '<a className="hover:text-underline" />',
 			options,
 			errors: [empty("hover:text-underline")],
+		},
+		// A class call nested in another function still reports, once.
+		{
+			code: '<div className={wrap(cx("bg-gray-150"))} />',
+			options,
+			errors: [empty("bg-gray-150")],
+		},
+		{ code: 'cx(on && fn(cn("text-md")));', options, errors: [empty("text-md")] },
+		// A recipe's class lists still report, in a variant and in a compound variant.
+		{
+			code: 'tv({ base: "p-4", variants: { tone: { muted: "text-md" } }, compoundVariants: [{ tone: "muted", className: "bg-card-muted" }] });',
+			options,
+			errors: [empty("text-md"), empty("bg-card-muted")],
+		},
+		// The last colon of `url(a:b)` sits inside brackets, so it does not end the variant.
+		{
+			code: '<div className="hoverx:bg-[url(a:b)]" />',
+			options,
+			errors: [
+				{
+					message:
+						"`hoverx:bg-[url(a:b)]` has a variant this Tailwind theme does not define, so it does nothing. Use a variant the theme defines.",
+				},
+			],
+		},
+		// An unknown variant on a utility with an arbitrary value.
+		{
+			code: '<div className="hoverx:w-[21.4px]" />',
+			options,
+			errors: [
+				{
+					message:
+						"`hoverx:w-[21.4px]` has a variant this Tailwind theme does not define, so it does nothing. Use a variant the theme defines.",
+				},
+			],
 		},
 		{
 			code: '<Dialog contentClassName="bg-card-muted" />',

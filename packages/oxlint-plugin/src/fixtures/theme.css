@@ -8,6 +8,7 @@
 @custom-variant pointer-fine (@media (pointer: fine));
 
 /* A plain CSS class whose name parses as a utility that generates no CSS. */
+/* `.bg-gray-150` is named only in this comment, so it defines nothing. */
 .text-underline {
 	text-decoration: underline;
 }

@@ -2,16 +2,27 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parentPort } from "node:worker_threads";
 import type { MessagePort } from "node:worker_threads";
-import { __unstable__loadDesignSystem, compile } from "@tailwindcss/node";
+import type * as TailwindNode from "@tailwindcss/node";
 import type { Verdict, WorkerRequest, WorkerResponse } from "./tailwind-design-system.ts";
 
-type DesignSystem = Awaited<ReturnType<typeof __unstable__loadDesignSystem>>;
+type DesignSystem = Awaited<ReturnType<typeof TailwindNode.__unstable__loadDesignSystem>>;
 type Theme = { designSystem: DesignSystem; plainClasses: ReadonlySet<string> };
 
 const themes = new Map<string, Promise<Theme>>();
 
-/** A class selector in a stylesheet, such as `.notranslate`. Escaped names never match, so they never skip a report. */
+/** A class in a selector, such as `.notranslate`. Escaped names never match, so they never skip a report. */
 const CLASS_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)/g;
+
+/** The prelude of each rule or at-rule: the text before its `{`. */
+const PRELUDE = /([^{};]+)\{/g;
+
+/** The class names that the selectors of a stylesheet name. Comments and declarations name none. */
+function selectorClasses(css: string): string[] {
+	const code = css.replaceAll(/\/\*[\s\S]*?\*\//g, "");
+	return [...code.matchAll(PRELUDE)].flatMap(([, prelude = ""]) =>
+		[...prelude.matchAll(CLASS_SELECTOR)].map(([, name = ""]) => name),
+	);
+}
 
 /**
  * Loads the design system of a CSS entry, and the class names its stylesheets define with plain
@@ -19,6 +30,9 @@ const CLASS_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)/g;
  * entry must not count as a class that generates no CSS.
  */
 async function loadTheme(cssEntry: string): Promise<Theme> {
+	// Why a dynamic import: `@tailwindcss/node` is an optional peer, so a missing one must reach
+	// the rule as an error reply, not stop the worker before it can answer.
+	const { __unstable__loadDesignSystem, compile } = await import("@tailwindcss/node");
 	const css = await readFile(cssEntry, "utf8");
 	const base = path.dirname(cssEntry);
 	const stylesheets = [cssEntry];
@@ -28,11 +42,31 @@ async function loadTheme(cssEntry: string): Promise<Theme> {
 	]);
 	const plainClasses = new Set<string>();
 	for (const file of stylesheets.filter((name) => name.endsWith(".css"))) {
-		for (const [, name] of (await readFile(file, "utf8")).matchAll(CLASS_SELECTOR)) {
-			plainClasses.add(name ?? "");
+		for (const name of selectorClasses(await readFile(file, "utf8"))) {
+			plainClasses.add(name);
 		}
 	}
 	return { designSystem, plainClasses };
+}
+
+/**
+ * Where the last variant ends: the last `:` outside brackets and parentheses, or -1.
+ * Why: an arbitrary value or variant can hold a colon, as in `[&:hover]:p-4`.
+ */
+function variantSeparator(className: string): number {
+	let depth = 0;
+	let separator = -1;
+	for (let index = 0; index < className.length; index++) {
+		const character = className[index];
+		if (character === "[" || character === "(") {
+			depth++;
+		} else if (character === "]" || character === ")") {
+			depth--;
+		} else if (character === ":" && depth === 0) {
+			separator = index;
+		}
+	}
+	return separator;
 }
 
 /** Whether Tailwind generates CSS for a class, as {@link Verdict}. */
@@ -44,9 +78,8 @@ function verdictFor({ designSystem, plainClasses }: Theme, className: string): V
 		const [css] = designSystem.candidatesToCss([className]);
 		return css == null || css.trim() === "" ? "empty" : "ok";
 	}
-	// Why no `[`: an arbitrary value or variant can hold a colon, so the last colon does not split it.
-	const separator = className.lastIndexOf(":");
-	if (separator === -1 || className.includes("[")) {
+	const separator = variantSeparator(className);
+	if (separator === -1) {
 		return "ok";
 	}
 	return designSystem.parseCandidate(className.slice(separator + 1)).length > 0

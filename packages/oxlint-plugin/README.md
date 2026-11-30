@@ -243,6 +243,8 @@ Markers that hold no style, such as `group`, `peer`, and `group/card`, are not u
 The rule starts one worker thread per oxlint process. The worker loads the theme once, and the rule asks it
 about each class once. On the mantle repo (about 1,500 files), a full oxlint run takes 2.7 s with the rule
 and 2.2 s without it: the median of three runs each. Most of the difference is the theme load.
+The worker keeps the theme for the life of the process, so restart the editor's oxlint language server after
+you change the theme.
 
 ## Known gaps
 

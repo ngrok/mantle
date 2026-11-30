@@ -4,6 +4,7 @@ import type {
 	AstNode,
 	CallExpressionNode,
 	JsxAttributeNode,
+	PropertyNode,
 	ReportTarget,
 	Rule,
 	RuleContext,
@@ -43,20 +44,49 @@ function readOptions(options: readonly unknown[]): Options | null {
 	return { cssEntry, allow: new Set(allow) };
 }
 
+/** Calls whose object keys are configuration and variant names, not classes. */
+const RECIPE_FUNCTIONS = new Set(["cva", "tv"]);
+
+/** Whether a call's object keys are classes: `cx({ "p-4": on })` but not `cva(…, { variants })`. */
+type KeyMode = "classes" | "data";
+
 /** A string in a class position, and the node the report underlines. */
 type ClassLiteral = { node: ReportTarget; text: string };
 
-/** Whether a call is to a class function such as `cx` or `cn`, or a member call such as `utils.cn`. */
-function isClassCall(node: CallExpressionNode): boolean {
+/**
+ * The text of a template quasi without a token that runs into an interpolation, such as `bg-gray`
+ * in `` `bg-gray${shade}` ``. That token is part of a class the code builds at runtime.
+ */
+function wholeTokens(
+	text: string,
+	{ afterExpression, beforeExpression }: { afterExpression: boolean; beforeExpression: boolean },
+): string {
+	let start = 0;
+	let end = text.length;
+	if (afterExpression && /^\S/.test(text)) {
+		const space = text.search(/\s/);
+		start = space === -1 ? text.length : space;
+	}
+	if (beforeExpression && /\S$/.test(text)) {
+		end = Math.max(start, text.search(/\s\S*$/));
+	}
+	return text.slice(start, end);
+}
+
+/** The name a call reads: `cx` for `cx(…)` and `utils.cx(…)`. */
+function calleeName(node: CallExpressionNode): string | undefined {
 	const { callee } = node;
 	if (callee.type === "Identifier") {
-		return CLASS_FUNCTIONS.has(callee.name);
+		return callee.name;
 	}
-	return (
-		callee.type === "MemberExpression" &&
-		callee.property.type === "Identifier" &&
-		CLASS_FUNCTIONS.has(callee.property.name)
-	);
+	return callee.type === "MemberExpression" && callee.property.type === "Identifier"
+		? callee.property.name
+		: undefined;
+}
+
+/** Whether a call is to a class function such as `cx` or `cn`, or a member call such as `utils.cn`. */
+function isClassCall(node: CallExpressionNode): boolean {
+	return CLASS_FUNCTIONS.has(calleeName(node) ?? "");
 }
 
 /** Whether a JSX attribute takes classes: `className`, `class`, or a name that ends in `ClassName`. */
@@ -72,7 +102,11 @@ function isClassAttribute(node: JsxAttributeNode): boolean {
  * and an object key or value in a class function. A call to another function, a comparison, and a
  * computed key hold data, so the walk stops there.
  */
-function collectClassLiterals(node: AstNode | null | undefined, out: ClassLiteral[]): void {
+function collectClassLiterals(
+	node: AstNode | null | undefined,
+	out: ClassLiteral[],
+	keys: KeyMode = "classes",
+): void {
 	if (node == null) {
 		return;
 	}
@@ -83,38 +117,45 @@ function collectClassLiterals(node: AstNode | null | undefined, out: ClassLitera
 			}
 			return;
 		case "TemplateLiteral":
-			for (const quasi of node.quasis) {
-				out.push({ node: quasi, text: quasi.value.cooked ?? "" });
+			for (const [index, quasi] of node.quasis.entries()) {
+				out.push({
+					node: quasi,
+					text: wholeTokens(quasi.value.cooked ?? "", {
+						afterExpression: index > 0,
+						beforeExpression: index < node.quasis.length - 1,
+					}),
+				});
 			}
 			for (const expression of node.expressions) {
-				collectClassLiterals(expression, out);
+				collectClassLiterals(expression, out, keys);
 			}
 			return;
 		case "JSXExpressionContainer":
 		case "ParenthesizedExpression":
 		case "TSAsExpression":
 		case "TSSatisfiesExpression":
-			collectClassLiterals(node.expression, out);
+			collectClassLiterals(node.expression, out, keys);
 			return;
 		case "ConditionalExpression":
-			collectClassLiterals(node.consequent, out);
-			collectClassLiterals(node.alternate, out);
+			collectClassLiterals(node.consequent, out, keys);
+			collectClassLiterals(node.alternate, out, keys);
 			return;
 		case "LogicalExpression":
 			if (node.operator !== "&&") {
-				collectClassLiterals(node.left, out);
+				collectClassLiterals(node.left, out, keys);
 			}
-			collectClassLiterals(node.right, out);
+			collectClassLiterals(node.right, out, keys);
 			return;
 		case "ArrayExpression":
 			for (const element of node.elements) {
-				collectClassLiterals(element, out);
+				collectClassLiterals(element, out, keys);
 			}
 			return;
 		case "CallExpression":
 			if (isClassCall(node)) {
+				const mode = RECIPE_FUNCTIONS.has(calleeName(node) ?? "") ? "data" : "classes";
 				for (const argument of node.arguments) {
-					collectClassLiterals(argument, out);
+					collectClassLiterals(argument, out, mode);
 				}
 			}
 			return;
@@ -123,13 +164,13 @@ function collectClassLiterals(node: AstNode | null | undefined, out: ClassLitera
 				if (property.type !== "Property") {
 					continue;
 				}
-				if (!property.computed && property.key.type === "Identifier") {
+				if (keys === "classes" && !property.computed && property.key.type === "Identifier") {
 					out.push({ node: property.key, text: property.key.name });
-				} else if (!property.computed) {
-					collectClassLiterals(property.key, out);
+				} else if (keys === "classes" && !property.computed) {
+					collectClassLiterals(property.key, out, keys);
 				}
 				// Why values too: `cva` and `tv` nest class lists as values of variant maps.
-				collectClassLiterals(property.value, out);
+				collectRecipeValue(property, out, keys);
 			}
 			return;
 		default:
@@ -137,15 +178,83 @@ function collectClassLiterals(node: AstNode | null | undefined, out: ClassLitera
 	}
 }
 
-/** Whether a call sits inside a class attribute or another class call, whose visit already reads it. */
+/** The name of a non-computed property key, or `undefined`. */
+function keyName(property: PropertyNode): string | undefined {
+	if (property.computed) {
+		return undefined;
+	}
+	if (property.key.type === "Identifier") {
+		return property.key.name;
+	}
+	return property.key.type === "Literal" && typeof property.key.value === "string"
+		? property.key.value
+		: undefined;
+}
+
+/**
+ * Reads a property value as a class list. In a recipe, `defaultVariants` holds option names, and
+ * a `compoundVariants` entry holds classes only under `class` or `className`.
+ */
+function collectRecipeValue(property: PropertyNode, out: ClassLiteral[], keys: KeyMode): void {
+	const name = keyName(property);
+	if (keys === "classes") {
+		collectClassLiterals(property.value, out, keys);
+	} else if (name === "compoundVariants" && property.value.type === "ArrayExpression") {
+		for (const entry of property.value.elements) {
+			if (entry?.type !== "ObjectExpression") {
+				continue;
+			}
+			for (const item of entry.properties) {
+				if (item.type === "Property" && ["class", "className"].includes(keyName(item) ?? "")) {
+					collectClassLiterals(item.value, out, keys);
+				}
+			}
+		}
+	} else if (name !== "defaultVariants") {
+		collectClassLiterals(property.value, out, keys);
+	}
+}
+
+/**
+ * Whether the collector of an outer class attribute or class call reaches this call. It walks up
+ * only through the positions the collector reads, so a call under another function, a comparison,
+ * or the left side of `&&` is checked on its own visit.
+ */
 function isInsideClassPosition(node: CallExpressionNode): boolean {
+	let child: AstNode = node;
 	for (let current: AstNode | null = node.parent; current != null; current = current.parent) {
-		if (current.type === "JSXAttribute") {
-			return isClassAttribute(current);
+		switch (current.type) {
+			case "JSXAttribute":
+				return isClassAttribute(current);
+			case "CallExpression":
+				return isClassCall(current);
+			case "ConditionalExpression":
+				if (child === current.test) {
+					return false;
+				}
+				break;
+			case "LogicalExpression":
+				if (current.operator === "&&" && child === current.left) {
+					return false;
+				}
+				break;
+			case "Property":
+				if (current.computed && child === current.key) {
+					return false;
+				}
+				break;
+			case "TemplateLiteral":
+			case "JSXExpressionContainer":
+			case "ParenthesizedExpression":
+			case "TSAsExpression":
+			case "TSSatisfiesExpression":
+			case "ArrayExpression":
+			case "ObjectExpression":
+				break;
+			default:
+				return false;
 		}
-		if (current.type === "CallExpression" && isClassCall(current)) {
-			return true;
-		}
+		child = current;
 	}
 	return false;
 }

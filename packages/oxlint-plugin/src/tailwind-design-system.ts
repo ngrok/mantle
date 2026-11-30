@@ -18,6 +18,12 @@ type Connection = { port: MessagePort; signal: Int32Array };
 
 let connection: Connection | null = null;
 
+/**
+ * The error that ended the worker, if one did. Why keep it: a dead worker never answers, so each
+ * later file would wait out the timeout again. A late answer would also pair with the wrong batch.
+ */
+let failure: Error | null = null;
+
 /** Starts the worker once per process. Why `unref`: an idle worker must not keep oxlint alive. */
 function connect(): Connection {
 	if (connection == null) {
@@ -74,16 +80,21 @@ export function checkClasses(cssEntry: string, classNames: readonly string[]): V
 	const missing = [...new Set(classNames)].filter(
 		(className) => !cache.has(`${cssEntry}\0${className}`),
 	);
+	if (failure != null) {
+		throw failure;
+	}
 	if (missing.length > 0) {
 		const { port, signal } = connect();
 		Atomics.store(signal, 0, 0);
 		port.postMessage({ cssEntry, classNames: missing } satisfies WorkerRequest);
 		if (Atomics.wait(signal, 0, 0, TIMEOUT_MS) === "timed-out") {
-			throw new Error(`Tailwind did not load ${cssEntry} in ${TIMEOUT_MS / 1000} s.`);
+			failure = new Error(`Tailwind did not load ${cssEntry} in ${TIMEOUT_MS / 1000} s.`);
+			throw failure;
 		}
 		const response: unknown = receiveMessageOnPort(port)?.message;
 		if (!isVerdicts(response, missing.length)) {
-			throw new Error(`Tailwind could not load ${cssEntry}: ${errorText(response)}`);
+			failure = new Error(`Tailwind could not load ${cssEntry}: ${errorText(response)}`);
+			throw failure;
 		}
 		for (const [index, className] of missing.entries()) {
 			cache.set(`${cssEntry}\0${className}`, response.verdicts[index] ?? "ok");

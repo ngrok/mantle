@@ -38,3 +38,9 @@ export type AstNode = JsxElement["parent"];
 
 export type JsxAttributeNode = VisitedNode<"JSXAttribute">;
 export type CallExpressionNode = VisitedNode<"CallExpression">;
+
+/** A property of an object literal: `key: value`. */
+export type PropertyNode = Extract<
+	Extract<AstNode, { type: "ObjectExpression" }>["properties"][number],
+	{ type: "Property" }
+>;
