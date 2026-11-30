@@ -2,4 +2,4 @@
 "@ngrok/mantle": patch
 ---
 
-Make the `scrollbar` utility thin in Chrome and Firefox. These browsers ignore the 8px `::-webkit-scrollbar` width when `scrollbar-color` is set, so with classic scrollbars they drew 15px ones. The utility now also sets `scrollbar-width: thin`. A part with a stable gutter, such as `Sidebar.Body`, gives that width back to its content. In the expanded sidebar, a row is now 182px wide in Chrome on Windows or Linux, not 177px, so a short name with a badge no longer truncates.
+Make the `scrollbar` utility thin in browsers that read `scrollbar-color`: Chrome, Firefox, and Safari 26.2 and later. Those browsers ignore the 8px `::-webkit-scrollbar` width, so with classic scrollbars they drew a full-width scrollbar. The utility now also sets `scrollbar-width: thin` there. A part with a stable gutter, such as `Sidebar.Body` or `AppLayout.Body`, gives the difference back to its content: 5px in Chrome on Linux. Overlay scrollbars reserve no gutter, so they do not change.
