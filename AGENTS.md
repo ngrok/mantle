@@ -1,4 +1,4 @@
-Read each `AGENTS.md` in the directories from the repo root down to the file you change. Some harnesses load only the root file.
+Read each `AGENTS.md` from the repo root down to the file you change. Some harnesses load only the root file.
 
 # Mantle Agent Guide
 
@@ -24,14 +24,14 @@ Read the files for your task before the first edit. Work is incomplete until you
 
 - **Any code change:** [CONVENTIONS.md](./CONVENTIONS.md) in full: the code and prose rules for every file.
 - **Component source** under `packages/mantle/src/components/`, or its docs page, tests, or wiring: [COMPONENT_SPEC.md](./COMPONENT_SPEC.md), then work its [review checklist](./COMPONENT_SPEC.md#11-review-checklist). Load the `browser-translation-hazards` skill. `/scaffold-component`, `/audit-component`, and `/promote-preview-component` implement the spec.
-- **Hooks, utilities, and other public API:** the [Philosophy page](./apps/www/app/docs/philosophy.mdx), and [CONVENTIONS.md § JSDoc](./CONVENTIONS.md#jsdoc) (it feeds `llms.txt`).
+- **Hooks, utilities, and other public API:** the [Philosophy page](./apps/www/app/docs/philosophy.mdx) and [CONVENTIONS.md § JSDoc](./CONVENTIONS.md#jsdoc) (it feeds `llms.txt`).
 - **An import in `packages/mantle/src`, or a part that reads router state:** [docs/framework-boundary.md](./docs/framework-boundary.md).
 - **JSX that renders text beside an element:** [docs/browser-translation.md](./docs/browser-translation.md).
 - **Any animation or transition:** [docs/motion.md](./docs/motion.md). Load the `motion` skill.
 - **A performance change or claim:** [explain the number](./docs/principles/explain-the-number.md) and [COMPONENT_SPEC.md §3.9](./COMPONENT_SPEC.md#39-performance).
 - **Tests:** [docs/testing.md](./docs/testing.md).
 - **Docs site and recipes** under `apps/www`: [COMPONENT_SPEC.md §7](./COMPONENT_SPEC.md#7-the-docs-page) and the `ngrok-style` skill. The recipe-fence tests pin each recipe file.
-- **Changesets and releases:** [VERSIONING.md](./VERSIONING.md) decides the bump. Mantle is `0.x`: a breaking change is a `minor`, an additive change is a `patch`, and `major` is never correct. Never correct a bump that a maintainer set by hand.
+- **Changesets and releases:** [VERSIONING.md](./VERSIONING.md) decides the bump. Mantle is `0.x`: a breaking change is a `minor`, an additive change is a `patch`, and `major` is never correct. Never correct a bump that a maintainer set by hand. Run `npmjs` by hand only as [break-glass](./README.md#releases).
 - **Breaking changes and migrations:** the `write-migration` skill. `/scaffold-migration` lays down the guide and the codemod. Mass renames: `ast-grep`.
 - **Dependencies:** [CONVENTIONS.md § Package Management](./CONVENTIONS.md#package-management) and `pnpm-workspace.yaml`.
 - **A change a person sees** (a component, a docs page, a recipe): before you report done, follow [docs/browser-checks.md](./docs/browser-checks.md).
@@ -76,9 +76,9 @@ They are the methods that meet the [north star](#north-star). Each one has a fil
 
 - **Sketch API, then wait.** Before code that changes public API (a prop, part, hook option, data attribute, CSS variable, or type), post an [API sketch](./COMPONENT_SPEC.md#112-sketch-the-api-then-wait) and wait for Cody's approval. No-API bug fixes are exempt.
 - Search before you create a helper, hook, part, parser, formatter, or dependency. Look in `packages/mantle/src` first, then the owning app.
-- Other sessions can work in the same checkout. Run `git status` before you stage, and stage by path. Never `git add -A`.
+- Other sessions can share the checkout. Run `git status` before you stage, and stage by path. Never `git add -A`.
 - Ask before you revert a working-tree change you did not make.
-- `local/` holds read-only reference clones of related repos. Never edit, build, or commit from it.
+- `local/` holds read-only clones of related repos. Never edit, build, or commit from it.
 
 ## Before you finish
 
@@ -86,7 +86,7 @@ Run checks after each coherent chunk of work, not after each edit.
 
 1. Read `git diff --name-only` and `git diff` for your files.
 2. Check each file against the docs your task routed you to, and fix the drift.
-3. Run `pnpm -w run check:changed` from the repo root, and make it pass. It covers format, lint, agent-doc budgets, typecheck, and tests for each package changed since `origin/main`.
+3. Run `pnpm -w run check:changed`, and make it pass. It covers format, lint, agent-doc budgets, typecheck, and tests for packages changed since `origin/main`.
    - Component work also runs the commands in [COMPONENT_SPEC.md §9](./COMPONENT_SPEC.md#9-verification), with the unscoped `pnpm -w run test`.
 4. Every published package that the diff touches has a changeset with the bump from VERSIONING.md.
 5. Do the [north-star pass](./docs/north-star.md#how-to-use-the-goals), and put it in the PR description.
@@ -104,7 +104,7 @@ pnpm -w run test -F @ngrok/mantle # one package
 ```
 
 - Keep `run` in a workspace command. A `-F` after the script name is turbo's filter. `pnpm -w start -F` also runs the unfiltered root script.
-- Do not pipe a check through `tail` or `head`. The pipe returns the last exit code, so a failed check looks green. Set `pipefail` or redirect to a file instead.
+- Do not pipe a check through `tail` or `head`. The pipe returns the last exit code, so a failed check looks green. Set `pipefail` or redirect to a file.
 
 ## Common issues
 

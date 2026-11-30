@@ -35,6 +35,18 @@ From a fresh clone:
 
 This installs [mise](https://mise.jdx.dev/) (if missing), provisions Node and pnpm at the pinned versions, and installs workspace dependencies. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the full contributor guide: conventions, scaffolding and audit slash commands, the version-bump workflow, and pre-commit hook details.
 
+## Releases
+
+To release, merge the Version Packages pull request. The merge to `main` runs [`npmjs`](./.github/workflows/publish-npm.yml), which publishes to npm.
+
+The workflow also has a manual trigger. It is break-glass only: use it when GitHub drops or fails the push event for a merge to `main`. Do not use it as a normal release path. Run it from `main`:
+
+```sh
+gh workflow run publish-npm.yml --ref main
+```
+
+A manual run does the same job as a push run. It skips each version that is already on npm. It runs on the tip of `main`, not on the lost commit. If the tip has a pending changeset, the run updates the Version Packages pull request and publishes nothing. After the run, check npm for the version.
+
 ## Using with AI Agents
 
 Mantle ships machine-readable entry points for coding agents. See [For AI Agents](https://mantle.ngrok.com/for-ai-agents) for the system-prompt snippet, conventions, and the full list of `/api/*.json` and `llms.txt` endpoints. Agents with MCP support can connect to the hosted server at `https://mantle.ngrok.com/mcp`.
