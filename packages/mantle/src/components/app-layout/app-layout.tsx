@@ -394,6 +394,9 @@ const Content = ({
 			enter={role}
 			exit={role}
 			update="none"
+			onEnter={timeRootCrossfade}
+			onExit={timeRootCrossfade}
+			onShare={timeRootCrossfade}
 		>
 			<MorphHomeContext value={homeActive ? "page" : null}>{card}</MorphHomeContext>
 		</Morph>
@@ -990,6 +993,32 @@ function Morph(props: ViewTransitionProps) {
 		return props.children;
 	}
 	return <ViewTransition {...props} />;
+}
+
+/**
+ * Puts the root crossfade of a running home morph on the card's clock in
+ * `mantle.css`: 200ms on ease-out-strong. Why script, not a rule: the app
+ * starts the transition, so no selector tells the morph from the app's other
+ * view transitions, which keep their own root crossfade. Reduced motion runs no
+ * root crossfade, so nothing changes there.
+ */
+function timeRootCrossfade(): void {
+	for (const animation of document.documentElement.getAnimations({ subtree: true })) {
+		const effect = animation.effect;
+		if (
+			effect instanceof KeyframeEffect &&
+			/^::view-transition-(old|new)\(root\)$/.test(effect.pseudoElement ?? "")
+		) {
+			// Why the keyframes: a CSS animation keeps its easing on each keyframe.
+			effect.setKeyframes(
+				effect.getKeyframes().map((keyframe) => ({
+					...keyframe,
+					easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+				})),
+			);
+			effect.updateTiming({ duration: 200 });
+		}
+	}
 }
 
 /** A view transition name from a generated id or an app's part name. */

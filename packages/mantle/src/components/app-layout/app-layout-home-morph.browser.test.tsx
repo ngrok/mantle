@@ -159,6 +159,23 @@ function renderApp({
 	};
 }
 
+/** Each clock that the root crossfade's old and new snapshots run on, such as `250ms ease`. */
+function rootClocks(): Set<string> {
+	return new Set(
+		document
+			.getAnimations()
+			.map((animation) => animation.effect)
+			.filter((effect) => effect instanceof KeyframeEffect)
+			.filter((effect) => /^::view-transition-(old|new)\(root\)$/.test(effect.pseudoElement ?? ""))
+			.map(
+				(effect) => `${String(effect.getTiming().duration)}ms ${effect.getKeyframes()[0]?.easing}`,
+			),
+	);
+}
+
+/** The card's clock in `mantle.css`: 200ms on ease-out-strong. */
+const morphClock = "200ms cubic-bezier(0.23, 1, 0.32, 1)";
+
 /** Whether a pseudo-element of the morph's own group runs an animation. */
 function animatesCard(animated: Array<string>, pseudo: "group" | "old" | "new"): boolean {
 	return animated.some((name) =>
@@ -255,6 +272,32 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 		);
 
 		await expect(document.startViewTransition(() => {}).ready).resolves.toBeUndefined();
+	});
+
+	// Why both crossings: the paired morph and the lone fade run different boundary
+	// events. Why a poll: React runs the events in a task after `ready`.
+	test.each([
+		{ route: "home", open: true, to: "endpoints" },
+		{ route: "endpoints", open: false, to: "home" },
+	] as const)(
+		"the root crossfade runs on the morph's clock from $route to $to",
+		async (crossing) => {
+			const navigateTo = renderApp(crossing);
+			await navigateTo(crossing.to);
+
+			await expect.poll(rootClocks).toEqual(new Set([morphClock]));
+		},
+	);
+
+	// Why it ends on the home: a clock keyed to the home page fails here too.
+	test("an app's own view transition after a morph keeps the browser's root crossfade", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true });
+		await navigateTo("home");
+		await expect.poll(rootClocks).toEqual(new Set([morphClock]));
+
+		await document.startViewTransition(() => {}).ready;
+
+		expect(rootClocks()).toEqual(new Set(["250ms ease"]));
 	});
 
 	test("a navigation between two product pages does not morph", async () => {
