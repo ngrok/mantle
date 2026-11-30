@@ -420,7 +420,7 @@ type ValueLabelsPrimitiveProps = {
 
 /**
  * Register value labels for one line (renderless). Line charts only: the
- * engine paints a label above each point it keeps.
+ * engine paints a label above each point it keeps, or below a dip.
  */
 const useValueLabelsPrimitive = (partName: string, props: ValueLabelsPrimitiveProps): null => {
 	const context = useChartContext(partName);

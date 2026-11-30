@@ -388,9 +388,16 @@ const ReferenceLine = (props: LineChartReferenceLineProps) =>
 	useReferenceLinePrimitive("LineChart.ReferenceLine", props);
 
 /**
- * A formatted value label above each point of one line, such as the cost of
- * each week (renderless; the chart paints it). Compose one for each line to
- * label, with the line's `dataKey`.
+ * A formatted value label at each point of one line, such as the cost of each
+ * week (renderless; the chart paints it). Compose one for each line to label,
+ * with the line's `dataKey`.
+ *
+ * A label paints above its point, except at a dip: a point lower than the
+ * point the line joins it to on each side. The line joins points across a gap
+ * only with `connectNulls`, so without it a point beside a gap is no dip. An
+ * end of the line is never a dip. The line climbs out of a dip on both sides
+ * and can cross a label above it, so a dip's label paints below its point.
+ * A dip too near the bottom of the plot for its label keeps the label above.
  *
  * The labels fit the chart's own width with no breakpoint. When the plot is
  * too narrow to show every label apart, the chart keeps the first label and
