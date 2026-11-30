@@ -1,5 +1,13 @@
 # @ngrok/mantle-vite-plugins
 
+## 1.3.2
+
+### Patch Changes
+
+- [#2032](https://github.com/ngrok/mantle/pull/2032) [`d7117d1`](https://github.com/ngrok/mantle/commit/d7117d1c73b10689706c060cc40f63013a1f0483) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update oxc-parser from 0.160.0 to 0.161.0.
+- Updated dependencies [[`d7117d1`](https://github.com/ngrok/mantle/commit/d7117d1c73b10689706c060cc40f63013a1f0483)]:
+  - @ngrok/mantle-server-syntax-highlighter@1.2.1
+
 ## 1.3.1
 
 ### Patch Changes
