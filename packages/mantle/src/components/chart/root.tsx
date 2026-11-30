@@ -789,6 +789,15 @@ const ChartRootPrimitive = ({
 				// sets the variable to `grid`, and a consumer's `hidden` or `md:hidden`
 				// still wins over both.
 				"relative aspect-video w-full flex-col where:[display:var(--_chart-display,flex)]",
+				// An axis title (`data-axis`) turns the Root into a grid: the plot in the middle cell,
+				// and each other child that is not absolute across the full row. Why `:has()` only on
+				// the Root's own class, and child rules that read variables: a `:has()` on any element,
+				// such as `*:has(>.title)`, made Chromium restyle the whole page on each DOM insert. A
+				// streamed answer spent 9.2 s of 11.2 s in style recalc. Why the resets: a nested chart
+				// must not inherit its parent's grid.
+				"[--_chart-display:initial] [--_chart-span:initial] [--_chart-plot-area:initial] [--_chart-plot-self:initial]",
+				"has-[>[data-axis]]:[--_chart-display:grid] has-[>[data-axis]]:grid-cols-[auto_minmax(0,1fr)_auto] has-[>[data-axis]]:grid-rows-[minmax(0,1fr)] has-[>[data-axis]]:[--_chart-span:1/-1] has-[>[data-axis]]:[--_chart-plot-area:1/2] has-[>[data-axis]]:[--_chart-plot-self:stretch]",
+				"[:where(&>:not(:where(.absolute)))]:col-(--_chart-span)",
 				className,
 			)}
 			// A decorative chart is a placeholder backdrop, not information: hide the
@@ -851,6 +860,8 @@ const ChartRootPrimitive = ({
 				<div
 					data-slot={`${slotName}-plot`}
 					className={cx(
+						// Why the variables: the Root sets them when it holds an axis title. With none, they compute to `auto`.
+						"[grid-area:var(--_chart-plot-area)] [align-self:var(--_chart-plot-self)]",
 						// Why select-none and no touch callout: a long press on a phone
 						// must inspect a datum, not select the plot or open a callout.
 						"relative min-h-0 w-full flex-1 select-none transition-opacity duration-300 ease-out-strong motion-reduce:transition-none [-webkit-touch-callout:none]",

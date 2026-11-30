@@ -15,7 +15,7 @@ import * as LineChart from "../line-chart/line-chart-parts.js";
 let styleElement: HTMLStyleElement;
 
 // Why the compiled CSS: the browser project loads no stylesheet, and the grid
-// lives in the title's classes. Why the title last: one Tailwind build sorts a
+// lives in the Root's classes. Why the title last: one Tailwind build sorts a
 // variant rule after a plain utility such as the Root's `flex`, and three
 // builds keep that order only in this order.
 beforeAll(async () => {

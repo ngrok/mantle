@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 import { render } from "@testing-library/react";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { cdp, commands, server } from "vitest/browser";
@@ -7,16 +9,12 @@ let styleElement: HTMLStyleElement;
 
 beforeAll(async () => {
 	styleElement = document.createElement("style");
-	styleElement.textContent = await commands.tailwindCss(
-		[
-			"./markdown.tsx",
-			"../code-block/code-block.tsx",
-			"../button/icon-button.tsx",
-			"../button/icon-button-variants.ts",
-			"../table/table.tsx",
-		],
-		{ mantleCss: true },
+	// Why each component's classes: an app that imports `source-all.css` ships them all, and a rule
+	// of another component, such as a chart's `*:has(>&)`, can restyle the whole page on each update.
+	const sources = Object.keys(
+		import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../**/*.d.ts"]),
 	);
+	styleElement.textContent = await commands.tailwindCss(sources, { mantleCss: true });
 	document.head.appendChild(styleElement);
 });
 
@@ -73,7 +71,10 @@ async function restyledPerUpdate(run: (mark: () => void) => Promise<void>): Prom
 	})?.args?.beginData?.frame;
 	if (frame === undefined) {
 		// Why throw: with no frame, the sum would count every frame's recalcs.
-		throw new Error("No style recalc matched the frame marker.");
+		// A rule that restyles the whole page on each insert also restyles more than the marker.
+		throw new Error(
+			"No style recalc matched the frame marker. Look for a rule that restyles the whole page.",
+		);
 	}
 	const marks = events
 		.filter((event) => event.name === UPDATE_MARK)

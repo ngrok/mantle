@@ -112,9 +112,7 @@ const ChartAxisTitlePrimitive = ({
 			data-axis={axis === "x" ? "x" : "y"}
 			className={cx(
 				"text-muted truncate text-xs",
-				// Why the parent selectors: a title turns its Root into a grid, and a
-				// chart with no title matches none of these rules, nested charts included.
-				"[*:has(>&)]:[--_chart-display:grid] [*:has(>&)]:grid-cols-[auto_minmax(0,1fr)_auto] [*:has(>&)]:grid-rows-[minmax(0,1fr)] [*:has(>&)>:first-child]:col-2 [*:has(>&)>:first-child]:row-1 [*:has(>&)>:first-child]:self-stretch [:where(*:has(>&))>:not(:where(.absolute))]:col-span-full [:where(*:has(>&)_*)]:[--_chart-display:flex]",
+				// Why no parent selectors here: the Root turns into a grid when it holds a title (see `root.tsx`).
 				EDGE_CLASSES[edge],
 				edge !== "bottom" && (bottomAxis ? "mb-[24px]" : "mb-[8px]"),
 				className,
