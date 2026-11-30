@@ -788,6 +788,60 @@ export function fragmentSwap(expression: JsxExpression): { inner: boolean; outer
 	return { inner: forward.inner || back.inner, outer: forward.outer || back.outer };
 }
 
+/** Whether a child renders the same nodes on every render of its parent. */
+function isFixedChild(child: JsxChild): boolean {
+	if (child.type === "JSXElement") {
+		return !hasConditionalKey(child);
+	}
+	if (child.type === "JSXExpressionContainer") {
+		return child.expression.type === "JSXEmptyExpression" || !canChange(child.expression);
+	}
+	return true;
+}
+
+/**
+ * How a ternary between two layouts of one host element changes its children, or `null` when the
+ * branches are not one host. React reuses the host and matches the two child lists by position, so
+ * the children read the way two matched fragments do. A branch with fewer than two children is
+ * skipped: React writes a lone string as text content, and that path does not throw.
+ *
+ * @example
+ * // `busy ? <button><Spinner />Saving</button> : <button><Icon />Save</button>`
+ * // → { inner: true, hazard: null }, because the new icon inserts before the old text
+ * // `busy ? <button><i />Sending</button> : <button>Send<b /></button>`
+ * // → { inner: true, hazard: "becomesElement" }
+ * const swap = hostSwap(expression);
+ */
+export function hostSwap(
+	expression: JsxExpression,
+): { inner: boolean; hazard: TextHazard | null } | null {
+	const node = unwrap(expression);
+	if (node.type !== "ConditionalExpression") {
+		return null;
+	}
+	const consequent = unwrap(node.consequent);
+	const alternate = unwrap(node.alternate);
+	if (
+		consequent.type !== "JSXElement" ||
+		alternate.type !== "JSXElement" ||
+		!isSameElement(consequent, alternate) ||
+		isTranslateNoSubtree(consequent) ||
+		isTranslateNoSubtree(alternate)
+	) {
+		return null;
+	}
+	const left = renderedChildren(consequent.children);
+	const right = renderedChildren(alternate.children);
+	// Why fixed children only: the element rules already read a child that changes by itself.
+	if (left.length < 2 || right.length < 2 || ![...left, ...right].every(isFixedChild)) {
+		return null;
+	}
+	return {
+		inner: swapInserts(left, right).inner || swapInserts(right, left).inner,
+		hazard: pairedHazard(left, right),
+	};
+}
+
 /**
  * How a conditional child can remove a text node that an engine moved, or `null` when it
  * cannot.

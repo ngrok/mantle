@@ -1,4 +1,5 @@
 import {
+	hostSwap,
 	hasConditionalKey,
 	renderKinds,
 	canChange,
@@ -119,6 +120,19 @@ export const jsxNoConditionalTextWithSiblings: Rule = {
 			}
 		}
 
-		return { JSXElement: check, JSXFragment: check };
+		return {
+			JSXElement: check,
+			JSXFragment: check,
+			// Why: a ternary between two layouts of one host reuses it, so old text can be removed.
+			ConditionalExpression(node) {
+				const hazard = hostSwap(node)?.hazard;
+				if (hazard != null) {
+					context.report({
+						node,
+						messageId: hazard === "unmount" ? "textCanUnmount" : "textBecomesElement",
+					});
+				}
+			},
+		};
 	},
 };

@@ -224,9 +224,10 @@ report these shapes. A `valid` test pins each of the first six:
 - A keyed element that moves inside a fragment ternary, such as
   `{flip ? <><i key="a" /><b key="b" /></> : <><b key="b" /><i key="a" /></>}Save`. React moves it with an
   insert before the text.
-- Two branches of a ternary that render the same host with different children, such as
-  `pending ? <button><i />Sending</button> : <button>Send<b /></button>`. React reuses the button and removes
-  the old text. Each rule reads one element's children, not a pair of branches.
+- A ternary between two layouts of one host where a branch has a single child, such as
+  `busy ? <button><i />Saving</button> : <button>Save</button>`, or where a child changes on its own. React
+  reuses the host in both cases. The rules read a host swap only when both branches hold two or more fixed
+  children, such as `busy ? <button><Spinner />Saving</button> : <button><Icon />Save</button>`.
 - A component that returns bare text at its root, or that renders anything beside the `children` it
   receives.
 

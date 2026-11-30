@@ -98,8 +98,16 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 		'<p>{(items?.length ?? 0) && "Items"}<i /></p>',
 		// `&&` and `||` pick between two fragments the way a ternary does.
 		"<p>{(online && <><i />Online</>) || <><i />Offline</>}</p>",
+
+		// Two layouts with text in the same slot update the text in place.
+		"pending ? <button><i />Sending</button> : <button><i />Send</button>",
 	],
 	invalid: [
+		{
+			// React reuses the button and swaps the old text for an element.
+			code: "pending ? <button><i />Sending</button> : <button>Send<b /></button>",
+			errors: [{ messageId: "textBecomesElement" }],
+		},
 		{
 			// An optional `.map()` can stop at `undefined`, so `??` can reach the text.
 			code: '<p>{items?.map((item) => <i key={item} />) ?? "Empty"}<b /></p>',

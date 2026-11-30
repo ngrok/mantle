@@ -137,8 +137,20 @@ ruleTester.run("jsx-no-conditional-before-text", jsxNoConditionalBeforeText, {
 		"<button>{false && <i />}Save</button>",
 		// React hoists a keyed `title` into `<head>`.
 		'<div><title key={busy ? "a" : "b"}>Inbox</title>Save</div>',
+
+		// Two layouts that keep the same icon and text slots update in place.
+		"busy ? <button><i />Saving</button> : <button><i />Save</button>",
+		// A lone string branch goes through text content, which does not throw.
+		"busy ? <button><i />Saving</button> : <button>Save</button>",
+		// Two different hosts remount whole.
+		"busy ? <span><i />Saving</span> : <button><b />Save</button>",
 	],
 	invalid: [
+		{
+			// React reuses the button, so the new icon inserts before the old text.
+			code: "busy ? <button><Spinner />Saving</button> : <button><Icon />Save</button>",
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
 		{
 			// Control: a later spread can replace the `notranslate` class.
 			code: '<p className="notranslate" {...{ className: "ordinary" }}>{on && <i />}Save</p>',

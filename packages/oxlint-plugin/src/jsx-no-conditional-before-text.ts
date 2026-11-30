@@ -1,6 +1,7 @@
 import {
 	firstNodeKinds,
 	fragmentSwap,
+	hostSwap,
 	hasConditionalKey,
 	isFragmentElement,
 	isGuardedByAncestor,
@@ -133,6 +134,15 @@ export const jsxNoConditionalBeforeText: Rule = {
 			}
 		}
 
-		return { JSXElement: check, JSXFragment: check };
+		return {
+			JSXElement: check,
+			JSXFragment: check,
+			// Why: a ternary between two layouts of one host reuses it, so a new child inserts there.
+			ConditionalExpression(node) {
+				if (hostSwap(node)?.inner === true) {
+					context.report({ node, messageId: "conditionalBeforeText" });
+				}
+			},
+		};
 	},
 };
