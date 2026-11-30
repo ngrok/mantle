@@ -253,7 +253,9 @@ type YScale = {
 	plot: (columns: readonly Float64Array[], fixed: YDomain) => YScalePlot;
 	/**
 	 * The engine code that only a scaled axis runs. Why on the scale: a chart
-	 * that never sets a `YScale` then ships none of it.
+	 * that never sets a `YScale` then ships none of it. Each `YScale` sets
+	 * `createScaledAxes`: the engine makes one for both axes from the first
+	 * scale it reads, and keeps it for the chart's life.
 	 */
 	engine: ScaledAxesFactory;
 };
@@ -288,7 +290,7 @@ type ScaledAxes = {
 	/** Read the state before an ingest: `previous` holds the specs of the last ingest. */
 	beforeIngest: (previous: readonly SeriesSpec[]) => void;
 	/** Plot the new columns, and return the columns marks paint, in `specs` order. */
-	plotColumns: (specs: readonly SeriesSpec[]) => Float64Array[];
+	plotColumns: (specs: readonly SeriesSpec[]) => readonly Float64Array[];
 	/**
 	 * Glide each moved mark from where it painted, and return which side moved,
 	 * left then right, so the engine drops that side's fading labels.

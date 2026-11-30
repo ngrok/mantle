@@ -20,18 +20,28 @@ const AUTO_DOMAIN: YDomain = ["auto", "auto"];
 
 const SIDES = ["left", "right"] as const;
 
+/** The state one ingest reads from before it plots the new columns. */
+type Previous = {
+	keys: string[];
+	plots: Record<YAxisSide, YScalePlot | null>;
+	sides: ReadonlyMap<string, YAxisSide>;
+	before: Record<YAxisSide, { k: number; b: number }> | null;
+};
+
+const NO_PREVIOUS: Previous = {
+	keys: ["", ""],
+	plots: { left: null, right: null },
+	sides: new Map(),
+	before: null,
+};
+
 /** Make the scaled-axes state of one engine. */
 const createScaledAxes = (host: ScaledAxesHost): ScaledAxes => {
 	const plots: Record<YAxisSide, YScalePlot | null> = { left: null, right: null };
 	/** The scale inputs the last ingest read, so a change plots the columns again. */
 	let scaleKey = "|";
 	/** The state an ingest reads before it plots the new columns. */
-	let previous: {
-		keys: string[];
-		plots: Record<YAxisSide, YScalePlot | null>;
-		sides: ReadonlyMap<string, YAxisSide>;
-		before: Record<YAxisSide, { k: number; b: number }> | null;
-	} = { keys: ["", ""], plots: { left: null, right: null }, sides: new Map(), before: null };
+	let previous: Previous = NO_PREVIOUS;
 
 	/** The scale and the domain of each scaled axis: the inputs of `plotColumns`. */
 	const scaleInputs = (): string => {
@@ -66,7 +76,8 @@ const createScaledAxes = (host: ScaledAxesHost): ScaledAxes => {
 		plotColumns: (specs) => {
 			const yAxes = host.yAxes();
 			const columns = host.columns();
-			let painted = [...columns];
+			// Why no copy: a chart back on linear axes paints the raw columns.
+			let painted = columns;
 			for (const side of SIDES) {
 				// Why every column: the plot keeps the indexes; it reads only the side's columns.
 				const plot = (plots[side] =
@@ -117,6 +128,8 @@ const createScaledAxes = (host: ScaledAxesHost): ScaledAxes => {
 					}
 				}
 			}
+			// Why: the old plots hold full columns, and an idle chart must not keep them.
+			previous = NO_PREVIOUS;
 			return [left, right];
 		},
 	};

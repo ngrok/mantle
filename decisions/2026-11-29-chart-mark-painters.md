@@ -41,13 +41,13 @@ The scaled-axes move (#2013), measured the same way against `main` at `439ce82f`
 
 | Scenario (gzip, before render) | Base     | This change | Change |
 | ------------------------------ | -------- | ----------- | ------ |
-| `bar-chart`                    | 43,392 B | 43,119 B    | −273 B |
-| `line-chart`                   | 44,051 B | 43,794 B    | −257 B |
-| `area-chart`                   | 43,191 B | 42,934 B    | −257 B |
-| `scatter-plot`                 | 40,009 B | 39,735 B    | −274 B |
-| `bar-chart-with-line`          | 45,929 B | 45,686 B    | −243 B |
+| `bar-chart`                    | 43,392 B | 43,125 B    | −267 B |
+| `line-chart`                   | 44,051 B | 43,801 B    | −250 B |
+| `area-chart`                   | 43,191 B | 42,941 B    | −250 B |
+| `scatter-plot`                 | 40,009 B | 39,741 B    | −268 B |
+| `bar-chart-with-line`          | 45,929 B | 45,692 B    | −237 B |
 
-- Each family with `logScale` grows by 345 B (local entries). It pays for the seam: the host closures and the field names that the minifier cannot shorten across a chunk.
+- Each family with `logScale` grows by 336 to 342 B (local entries). It pays for the seam: the host closures and the field names that the minifier cannot shorten across a chunk.
 - The code joins the existing chunk of `logScale`, so `dist` keeps its chunk count.
 
 ## Measured and not shipped

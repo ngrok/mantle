@@ -286,7 +286,7 @@ class ChartEngine {
 	 * with a `YScale` paints that scale's units, and any other its own column.
 	 * The tooltip and the table read `#columns`.
 	 */
-	#plotColumns: Float64Array[] = [];
+	#plotColumns: readonly Float64Array[] = [];
 	/** The code of the scaled axes, which the first `YScale` brings; `null` until then. */
 	#scaled: ScaledAxes | null = null;
 	/** The series specs of the last ingest, so a series that moves glides from its old side. */
@@ -1383,7 +1383,11 @@ class ChartEngine {
 		this.#columns = ingested.columns;
 		this.#columnIndex = new Map(specs.map((spec, index) => [spec.dataKey, index]));
 		this.#extents = ingested.extents;
-		this.#plotColumns = scaled?.plotColumns(specs) ?? this.#columns;
+		// Why first the raw columns: the old columns can then be freed while the scale plots the new ones.
+		this.#plotColumns = this.#columns;
+		if (scaled != null) {
+			this.#plotColumns = scaled.plotColumns(specs);
+		}
 		this.#store.assertAxes({
 			root: this.#names.root,
 			kind: this.#kind,
