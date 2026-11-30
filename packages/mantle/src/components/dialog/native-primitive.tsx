@@ -791,9 +791,9 @@ const Content = ({
 		const outside = createPointerDownOutsideEvent(originalEvent);
 		// Why the check: a dialog composed in a prompt sits in the prompt, and a
 		// press on its own backdrop is still outside it.
-		if (
-			!(originalEvent.target instanceof Node && dialogRef.current?.contains(originalEvent.target))
-		) {
+		if (!(
+			originalEvent.target instanceof Node && dialogRef.current?.contains(originalEvent.target)
+		)) {
 			preventCloseOnPromptInteraction(outside);
 		}
 		onPointerDownOutside?.(outside);
