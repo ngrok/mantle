@@ -393,10 +393,11 @@ const ReferenceLine = (props: LineChartReferenceLineProps) =>
  * with the line's `dataKey`.
  *
  * A label paints above its point, except at a dip: a point lower than the
- * nearest point with a value on each side. The line climbs out of a dip on
- * both sides and would cross a label above it, so a dip's label paints below
- * its point. A dip too near the bottom of the plot for its label keeps the
- * label above.
+ * point the line joins it to on each side. The line joins points across a gap
+ * only with `connectNulls`, so without it a point beside a gap is no dip. An
+ * end of the line is never a dip. The line climbs out of a dip on both sides
+ * and can cross a label above it, so a dip's label paints below its point.
+ * A dip too near the bottom of the plot for its label keeps the label above.
  *
  * The labels fit the chart's own width with no breakpoint. When the plot is
  * too narrow to show every label apart, the chart keeps the first label and
