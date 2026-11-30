@@ -122,8 +122,38 @@ ruleTester.run("jsx-no-conditional-before-text", jsxNoConditionalBeforeText, {
 		"<noscript><p>{on && <i />}Enable JavaScript</p></noscript>",
 		// A sidebar row wraps the text of fragments a block-bodied `.map()` returns.
 		"<Sidebar.ItemButton>{rows.map((row) => { return <>{row.active && <i />}Inbox</>; })}</Sidebar.ItemButton>",
+
+		// A braced string is the same static class.
+		'<p className={"notranslate"}>{on && <i />}Save</p>',
+		// Object rows with literal ids never move.
+		'<p>{[{ id: "a" }, { id: "b" }].map((row) => <i key={row.id} title={title} />)}Save</p>',
+		// The ternary changes on the same value as the host's key, so the host remounts.
+		'<button key={busy ? "sending" : "idle"}>{busy ? <i /> : <b />}Save</button>',
+		// A sidebar row wraps fragments that an `if` returns.
+		"<Sidebar.ItemButton>{rows.map((row) => { if (row.visible) return <>{row.active && <i />}Inbox</>; return null; })}</Sidebar.ItemButton>",
+		// Mantle's `Code` renders a native `code`, which the engine skips.
+		"<Code translate={undefined}>{on && <i />}Filename</Code>",
+		// A literal `false` never renders its right side.
+		"<button>{false && <i />}Save</button>",
+		// React hoists a keyed `title` into `<head>`.
+		'<div><title key={busy ? "a" : "b"}>Inbox</title>Save</div>',
 	],
 	invalid: [
+		{
+			// Control: a later spread can replace the `notranslate` class.
+			code: '<p className="notranslate" {...{ className: "ordinary" }}>{on && <i />}Save</p>',
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: both branches render the same `p`, so React reuses it and inserts the icon.
+			code: "on ? <p>{on && <i />}Save</p> : <p>{null}Save</p>",
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
+		{
+			// Control: the icon's own key changes while `show` keeps the parent mounted.
+			code: '{show && <p>{show && <i key={version ? "b" : "a"} />}Save</p>}',
+			errors: [{ messageId: "conditionalBeforeText" }],
+		},
 		{
 			// Control: the key toggles on another value, so `busy` inserts into a mounted element.
 			code: '<p key={compact ? "a" : "b"}>{busy && <i />}Save</p>',

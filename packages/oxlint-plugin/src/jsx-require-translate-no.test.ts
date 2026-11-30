@@ -81,6 +81,8 @@ ruleTester.run("jsx-require-translate-no", jsxRequireTranslateNo, {
 
 		// A part that renders its `shortcut` under `translate="no"` covers a spread prop too.
 		"<Sidebar.SearchTrigger {...{ shortcut: <kbd>K</kbd> }}>Search</Sidebar.SearchTrigger>",
+
+		'<Sidebar.SearchTrigger {...{ "shortcut": <kbd>K</kbd> }}>Search</Sidebar.SearchTrigger>',
 	],
 	invalid: [
 		{

@@ -170,7 +170,23 @@ function mapsFixedList(expression: JsxExpression): boolean {
 	// Why literal items: a key over variables can swap rows, and a swap is an insert.
 	return (
 		readsParameter(value.expression, parameters) &&
-		list.elements.every((element) => element?.type === "Literal")
+		list.elements.every((element) => element != null && isLiteralRow(element))
+	);
+}
+
+/** Whether an array item is a literal, or an object literal whose every value is a literal. */
+function isLiteralRow(element: JsxExpression | { type: "SpreadElement" }): boolean {
+	if (element.type === "Literal") {
+		return true;
+	}
+	return (
+		element.type === "ObjectExpression" &&
+		element.properties.every(
+			(property) =>
+				property.type === "Property" &&
+				!property.computed &&
+				unwrap(property.value).type === "Literal",
+		)
 	);
 }
 
@@ -250,12 +266,37 @@ function isNumeric(expression: JsxExpression): boolean {
 			node.operator !== "typeof"
 		);
 	}
+	// Why: `items?.length ?? 0` is a count with a number fallback.
+	if (node.type === "LogicalExpression" && node.operator === "??") {
+		return (readsCount(node.left) || isNumeric(node.left)) && isNumeric(node.right);
+	}
 	// Why not `+` between two values: it joins strings.
 	return (
 		node.type === "BinaryExpression" &&
 		NUMERIC_OPERATORS.has(node.operator) &&
 		node.operator !== "+"
 	);
+}
+
+/**
+ * Whether an interpolated value always prints at least one character: a number, or a `+` with a
+ * nonempty literal on one side, such as `index + 1`.
+ */
+function printsSomething(expression: JsxExpression): boolean {
+	const node = unwrap(expression);
+	if (isNumeric(node)) {
+		return true;
+	}
+	if (node.type !== "BinaryExpression" || node.operator !== "+") {
+		return false;
+	}
+	return [node.left, node.right].some((side) => {
+		const value = unwrap(side);
+		return (
+			value.type === "Literal" &&
+			(typeof value.value === "number" || (typeof value.value === "string" && value.value !== ""))
+		);
+	});
 }
 
 function falsyKinds(left: JsxExpression): RenderKinds {
@@ -372,6 +413,11 @@ function logicalKinds(node: LogicalExpression, readFragment: FragmentReader): Re
 	) {
 		return kindsOf(node.left, readFragment);
 	}
+	// Why: a literal left side decides which side renders, so the other side never does.
+	const left = unwrap(node.left);
+	if (node.operator === "&&" && left.type === "Literal") {
+		return left.value ? kindsOf(node.right, readFragment) : literalKinds(left.value);
+	}
 	const right = kindsOf(node.right, readFragment);
 	if (node.operator === "&&") {
 		// Why text for a count: `items.length && <Row />` renders `0` while the list is empty.
@@ -414,6 +460,10 @@ function kindsOf(expression: JsxExpression, readFragment: FragmentReader): Rende
 		case "TemplateLiteral":
 			if (node.expressions.length === 0) {
 				return literalKinds(node.quasis[0]?.value.cooked);
+			}
+			// Why: a number always prints at least one character.
+			if (node.expressions.some((part) => printsSomething(part))) {
+				return TEXT;
 			}
 			// Why nothing too: with no fixed text, `${label}` renders `""` when `label` is empty.
 			return node.quasis.every((quasi) => quasi.value.cooked === "") ? union(TEXT, NOTHING) : TEXT;
@@ -754,6 +804,18 @@ export function fragmentSwap(expression: JsxExpression): { inner: boolean; outer
  */
 export function textHazard(expression: JsxExpression): TextHazard | null {
 	const node = unwrap(expression);
+	// Why: `(on && <>…</>) || <>…</>` picks between two fragments the way a ternary does.
+	if (node.type === "LogicalExpression" && node.operator === "||") {
+		const guarded = unwrap(node.left);
+		const first =
+			guarded.type === "LogicalExpression" && guarded.operator === "&&"
+				? fragmentParts(guarded.right)
+				: null;
+		const second = fragmentParts(node.right);
+		if (first?.key != null && first.key === second?.key) {
+			return pairedHazard(first.children, second.children);
+		}
+	}
 	if (node.type === "ConditionalExpression") {
 		const pair = matchedFragments(node);
 		if (pair != null) {
@@ -1080,7 +1142,9 @@ function isSameElement(left: JsxElement, right: JsxElement): boolean {
 export function mountsElement(child: JsxChild): boolean {
 	if (child.type === "JSXElement") {
 		return (
-			hasConditionalKey(child) && (!isFragmentElement(child) || everyNode(child.children).element)
+			hasConditionalKey(child) &&
+			!isMetadata(child) &&
+			(!isFragmentElement(child) || everyNode(child.children).element)
 		);
 	}
 	if (child.type !== "JSXExpressionContainer" || child.expression.type === "JSXEmptyExpression") {
@@ -1340,7 +1404,12 @@ const DEFAULT_UNTRANSLATED = new Set(["Code", "CodeBlock.Title", "TruncatedText"
  */
 export function engineMode(node: JsxElement): TranslateMode {
 	const name = elementName(node.openingElement.name);
-	if (NATIVE_UNTRANSLATED.has(name) || hasNotranslateClass(node)) {
+	// Why `Code`: without `asChild`, it renders a native `code`, which the engine skips.
+	if (
+		NATIVE_UNTRANSLATED.has(name) ||
+		(name === "Code" && !hasAsChild(node)) ||
+		hasNotranslateClass(node)
+	) {
 		return "no";
 	}
 	return partMode(node);
@@ -1366,17 +1435,48 @@ export function partMode(node: JsxElement): TranslateMode {
 	return translateMode(node);
 }
 
-/** Whether a host element's static `className` holds Google's `notranslate` class. */
+/**
+ * Whether an element's static `className` holds Google's `notranslate` class, with no later spread
+ * that can replace it.
+ */
 function hasNotranslateClass(node: JsxElement): boolean {
-	return node.openingElement.attributes.some(
-		(attribute) =>
-			attribute.type === "JSXAttribute" &&
-			attribute.name.type === "JSXIdentifier" &&
-			attribute.name.name === "className" &&
-			attribute.value?.type === "Literal" &&
-			typeof attribute.value.value === "string" &&
-			attribute.value.value.split(/\s+/).includes("notranslate"),
-	);
+	let found = false;
+	for (const attribute of node.openingElement.attributes) {
+		if (attribute.type === "JSXSpreadAttribute") {
+			const argument = unwrap(attribute.argument);
+			const replaces =
+				argument.type !== "ObjectExpression" ||
+				argument.properties.some(
+					(property) =>
+						property.type === "SpreadElement" ||
+						property.computed ||
+						(property.key.type === "Identifier" && property.key.name === "className") ||
+						(property.key.type === "Literal" && property.key.value === "className"),
+				);
+			found &&= !replaces;
+		} else if (attribute.name.type === "JSXIdentifier" && attribute.name.name === "className") {
+			found = staticString(attribute.value)?.split(/\s+/).includes("notranslate") ?? false;
+		}
+	}
+	return found;
+}
+
+/** The string an attribute value always holds, or `null` when it is not static. */
+function staticString(value: JsxAttributeValue): string | null {
+	if (value?.type === "Literal" && typeof value.value === "string") {
+		return value.value;
+	}
+	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
+		return null;
+	}
+	const expression = unwrap(value.expression);
+	if (expression.type === "Literal" && typeof expression.value === "string") {
+		return expression.value;
+	}
+	if (expression.type === "TemplateLiteral" && expression.expressions.length === 0) {
+		return expression.quasis[0]?.value.cooked ?? null;
+	}
+	return null;
 }
 
 /** The props that a mantle part renders under `translate="no"`, by part. */
@@ -1399,8 +1499,8 @@ function spreadsUntranslatedProp(spread: JsxSpreadAttribute, property: unknown):
 			entry === property &&
 			entry.type === "Property" &&
 			!entry.computed &&
-			entry.key.type === "Identifier" &&
-			entry.key.name === prop,
+			((entry.key.type === "Identifier" && entry.key.name === prop) ||
+				(entry.key.type === "Literal" && entry.key.value === prop)),
 	);
 }
 
@@ -1453,6 +1553,7 @@ export function isTextWrapped(node: JsxElement | JsxFragment): boolean {
 			current.type !== "ArrowFunctionExpression" &&
 			current.type !== "BlockStatement" &&
 			current.type !== "ReturnStatement" &&
+			current.type !== "IfStatement" &&
 			!(current.type === "CallExpression" && isMapCall(current))
 		) {
 			return false;
@@ -1554,6 +1655,37 @@ function guardOf(child: JsxChild): JsxExpression | null {
 		: null;
 }
 
+/** Whether a value changes only with its guard: no condition, `.map()`, or toggle key of its own. */
+function isFixed(expression: JsxExpression): boolean {
+	const node = unwrap(expression);
+	return !canChange(node) && !(node.type === "JSXElement" && hasConditionalKey(node));
+}
+
+/**
+ * The condition a child changes on, when nothing else can change it: `on` in `{on && <i />}` or in
+ * `{on ? <i /> : <b />}`, or `null`.
+ */
+function ancestorGuard(child: JsxChild): JsxExpression | null {
+	if (child.type !== "JSXExpressionContainer" || child.expression.type === "JSXEmptyExpression") {
+		return null;
+	}
+	const expression = unwrap(child.expression);
+	if (expression.type === "LogicalExpression" && expression.operator === "&&") {
+		return isFixed(expression.right) ? expression.left : null;
+	}
+	if (expression.type === "ConditionalExpression") {
+		return isFixed(expression.consequent) && isFixed(expression.alternate) ? expression.test : null;
+	}
+	return null;
+}
+
+/** Whether React reuses the root host of one branch for the other: the same type and key. */
+function reusesHost(left: JsxExpression, right: JsxExpression): boolean {
+	const a = unwrap(left);
+	const b = unwrap(right);
+	return a.type === "JSXElement" && b.type === "JSXElement" && isSameElement(a, b);
+}
+
 /**
  * Whether two children mount and unmount together: both are `{guard && …}` with the same guard.
  * React then places both in one commit, so the later one is never a text node the engine moved.
@@ -1586,13 +1718,8 @@ export function sharesGuard(left: JsxChild, right: JsxChild): boolean {
  * // `<p key={compact ? "a" : "b"}>{busy && <i />}Save</p>` → false
  */
 export function isGuardedByAncestor(node: JsxElement | JsxFragment, child: JsxChild): boolean {
-	const guard = guardOf(child);
-	if (
-		guard == null ||
-		child.type !== "JSXExpressionContainer" ||
-		child.expression.type !== "LogicalExpression" ||
-		canChange(child.expression.right)
-	) {
+	const guard = ancestorGuard(child);
+	if (guard == null) {
 		return false;
 	}
 	let current: JsxElement["parent"] | JsxElement | JsxFragment | null = node;
@@ -1615,7 +1742,8 @@ export function isGuardedByAncestor(node: JsxElement | JsxFragment, child: JsxCh
 		if (
 			current.type === "ConditionalExpression" &&
 			current.consequent === previous &&
-			isSameExpression(current.test, guard)
+			isSameExpression(current.test, guard) &&
+			!reusesHost(current.consequent, current.alternate)
 		) {
 			return true;
 		}

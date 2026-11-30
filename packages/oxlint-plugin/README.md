@@ -224,6 +224,9 @@ report these shapes. A `valid` test pins each of the first six:
 - A keyed element that moves inside a fragment ternary, such as
   `{flip ? <><i key="a" /><b key="b" /></> : <><b key="b" /><i key="a" /></>}Save`. React moves it with an
   insert before the text.
+- Two branches of a ternary that render the same host with different children, such as
+  `pending ? <button><i />Sending</button> : <button>Send<b /></button>`. React reuses the button and removes
+  the old text. Each rule reads one element's children, not a pair of branches.
 - A component that returns bare text at its root, or that renders anything beside the `children` it
   receives.
 

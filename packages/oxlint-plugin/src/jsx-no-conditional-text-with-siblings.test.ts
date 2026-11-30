@@ -91,6 +91,13 @@ ruleTester.run("jsx-no-conditional-text-with-siblings", jsxNoConditionalTextWith
 		'<p>{[1].map(() => (on ? "Ready" : " "))}<i /></p>',
 		// An out-of-range character reference does not stop the rule.
 		"<p>{on ? <>&#x110000;</> : <>Hello</>}</p>",
+
+		// A number always prints, so both branches render text.
+		'<p>{loading ? "Loading" : `${index + 1}`}<i /></p>',
+		// A count with a `0` fallback renders `0` as text.
+		'<p>{(items?.length ?? 0) && "Items"}<i /></p>',
+		// `&&` and `||` pick between two fragments the way a ternary does.
+		"<p>{(online && <><i />Online</>) || <><i />Offline</>}</p>",
 	],
 	invalid: [
 		{
