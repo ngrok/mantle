@@ -414,11 +414,19 @@ const niceZeroAnchoredDomain = (
 };
 
 /**
+ * The mantissas of an aligned axis's step. Why more than 1/2/5: the second
+ * axis spans as many steps as the first, so a 1/2/5 step can leave it half
+ * empty. Each has one significant digit, so a default label is exact.
+ */
+const ALIGNED_STEPS = [1, 2, 3, 4, 5, 6, 8];
+
+/**
  * The domain of a second value axis whose ticks land on the first axis's
  * ticks, so one set of grid lines reads on both sides. The result covers
  * `extent`, keeps each `fixed` end exactly, and puts a round value (a whole
- * multiple of a 1/2/5 step) on each tick of the first axis. Returns `null`
- * when no step within a few sizes of the data meets the fixed ends.
+ * multiple of a step of one significant digit) on each tick of the first
+ * axis. Returns `null` when no step within a few sizes of the data meets the
+ * fixed ends.
  *
  * @example
  * ```ts
@@ -457,14 +465,14 @@ const alignedDomain = (options: {
 		return null;
 	}
 	const raw = (max - min) / (above - below) || Math.abs(max) || 1;
-	let power = 10 ** Math.floor(Math.log10(raw));
+	const power = 10 ** Math.floor(Math.log10(raw));
 	// Why a bound: past a few step sizes the second axis wastes most of its height.
-	for (let attempt = 0; attempt < 9; attempt++) {
-		const candidate = [1, 2, 5][attempt % 3] ?? 1;
-		const secondStep = candidate * power;
-		if (attempt % 3 === 2) {
-			power *= 10;
-		}
+	for (let attempt = 0; attempt < 3 * ALIGNED_STEPS.length; attempt++) {
+		const mantissa = ALIGNED_STEPS[attempt % ALIGNED_STEPS.length] ?? 1;
+		// Why the precision: `3 * 0.1` is 0.30000000000000004.
+		const secondStep = Number(
+			(mantissa * power * 10 ** Math.floor(attempt / ALIGNED_STEPS.length)).toPrecision(12),
+		);
 		if (secondStep < raw || (integer && secondStep < 1)) {
 			continue;
 		}

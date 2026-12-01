@@ -360,11 +360,33 @@ describe("niceZeroAnchoredDomain", () => {
 describe("alignedDomain", () => {
 	const left = { domain: [0, 100], tick: 0, step: 20 } as const;
 
-	test("picks the smallest 1/2/5 step that covers the data on the left's ticks", () => {
+	test("picks the smallest one-digit step that covers the data on the left's ticks", () => {
 		// 5 intervals; 2.2e9 / 5 = 4.4e8, so 5e8 is the first step that covers it.
 		expect(alignedDomain({ ...left, extent: [0, 2.2e9], fixed: [0, null], integer: true })).toEqual(
 			[0, 2.5e9],
 		);
+	});
+
+	test("fits the data more tightly than a 1/2/5 step", () => {
+		// The left axis 0–120M ticks every 20M: 6 intervals. 2,196,467,968 / 6 is
+		// 3.66e8, so 4e8 tops it at 2.4B. A 1/2/5 step of 5e8 would top it at 3B.
+		expect(
+			alignedDomain({
+				domain: [0, 1.2e8],
+				tick: 0,
+				step: 2e7,
+				extent: [78_082_526, 2_196_467_968],
+				fixed: [null, null],
+				integer: true,
+			}),
+		).toEqual([0, 2.4e9]);
+	});
+
+	test("keeps a step such as 0.3 free of float error", () => {
+		// 3 * 0.1 is 0.30000000000000004 in floating point.
+		expect(alignedDomain({ ...left, extent: [0, 1.3], fixed: [0, null], integer: false })).toEqual([
+			0, 1.5,
+		]);
 	});
 
 	test("floats a free minimum down to a whole multiple of its step", () => {
@@ -392,7 +414,7 @@ describe("alignedDomain", () => {
 				fixed: [null, null],
 				integer: false,
 			}),
-		).toEqual([-25, 175]);
+		).toEqual([-15, 105]);
 	});
 
 	test("keeps both fixed ends when they land on the grid", () => {
@@ -402,7 +424,7 @@ describe("alignedDomain", () => {
 	});
 
 	test("returns null when a fixed end cannot land on the grid", () => {
-		// 73 over 5 intervals is no 1/2/5 step.
+		// 73 over 5 intervals is no step of one significant digit.
 		expect(alignedDomain({ ...left, extent: [0, 70], fixed: [0, 73], integer: false })).toBeNull();
 	});
 
@@ -424,7 +446,7 @@ describe("alignedDomain", () => {
 				fixed: [null, 0],
 				integer: true,
 			}),
-		).toEqual([-25, 0]);
+		).toEqual([-15, 0]);
 	});
 
 	test("keeps a whole step for whole-number data", () => {

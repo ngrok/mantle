@@ -2313,7 +2313,7 @@ class ChartEngine {
 		const ticks =
 			aligned.length > 1 &&
 			aligned.length <= limit &&
-			[1, 2, 5, 10].some((nice) => Math.abs(mantissa - nice) < 1e-6) &&
+			Math.abs(mantissa - Math.round(mantissa)) < 1e-6 &&
 			aligned.every(
 				(value, index) => Math.abs(value - (snapped[index] ?? Number.NaN)) <= alignedStep * 1e-6,
 			) &&
@@ -2755,8 +2755,8 @@ class ChartEngine {
 				if ((entry.target === 0) !== exiting) {
 					continue;
 				}
-				const at = position(key);
 				const half = this.#textWidth(ctx, entry.text) / 2;
+				const at = this.#xLabelCenter(position(key), half);
 				if (
 					exiting &&
 					placed.some((label) => Math.abs(label.position - at) < label.half + half + 8)
@@ -2767,6 +2767,15 @@ class ChartEngine {
 			}
 		}
 		return placed;
+	}
+
+	/**
+	 * Where an x label of half-width `half` centers so its text stays inside
+	 * the surface. Why: the plot keeps only a small padding past its last
+	 * tick, so a centered end label such as `1,000` would clip.
+	 */
+	#xLabelCenter(at: number, half: number): number {
+		return Math.min(Math.max(at, half), this.#cssWidth - half);
 	}
 
 	/**
@@ -2784,13 +2793,14 @@ class ChartEngine {
 		let previousEnd = Number.NEGATIVE_INFINITY;
 		for (const tick of this.#xTicks()) {
 			const isBand = tick.index != null && this.#bandLayout != null;
-			const position =
+			const center =
 				isBand && this.#bandLayout != null
 					? bandCenter(this.#bandLayout, tick.index ?? 0)
 					: tick.value * xCo.k + xCo.b;
 			// Horizontal labels stack vertically, so they collide by line height,
 			// not text width.
 			const half = horizontal ? (AXIS_FONT_SIZE + 4) / 2 : this.#textWidth(ctx, tick.text) / 2;
+			const position = horizontal ? center : this.#xLabelCenter(center, half);
 			const gap = horizontal ? 2 : 8;
 			if (position - half < previousEnd + gap) {
 				continue;

@@ -143,10 +143,10 @@ type BarChartXAxisProps = XAxisPrimitiveProps;
 
 /**
  * Props for {@link BarChart.YAxis}. Bars encode value by length from a shared
- * zero baseline, so the `domain` minimum is fixed at `0`. A truncated-bar axis
- * is unrepresentable.
+ * zero baseline, so a `domain` must include `0`: a negative minimum makes room
+ * for bars below zero, and a domain that leaves out zero throws.
  */
-type BarChartYAxisProps = YAxisPrimitiveProps<[0, number | "auto"]>;
+type BarChartYAxisProps = YAxisPrimitiveProps;
 
 /**
  * Props for {@link BarChart.ReferenceLine}.

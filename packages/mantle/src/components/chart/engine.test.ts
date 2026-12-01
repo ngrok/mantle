@@ -2333,10 +2333,10 @@ describe("ChartEngine right y axis", () => {
 		const [top, big] = dots();
 		const height = (bottom?.y ?? Number.NaN) - (top?.y ?? Number.NaN);
 
-		// Why 0.48: 10 tops the left axis, and 1,300 sits 1 - 1,300 / 2,500 of the
+		// Why 0.13: 10 tops the left axis, and 1,300 sits 1 - 1,300 / 1,500 of the
 		// way down the right one. On one shared scale, 10 would sit at the bottom.
 		expect(height).toBeGreaterThan(0);
-		expect(((big?.y ?? Number.NaN) - (top?.y ?? Number.NaN)) / height).toBeCloseTo(0.48);
+		expect(((big?.y ?? Number.NaN) - (top?.y ?? Number.NaN)) / height).toBeCloseTo(0.133);
 	});
 
 	test("the right axis labels the left grid lines with round values", () => {
@@ -2345,16 +2345,10 @@ describe("ChartEngine right y axis", () => {
 		const left = labels(mount, "end");
 		const right = labels(mount, "start");
 
-		// Why 500: 1,300 over the left's 5 steps needs 260 a step. Ticks of their
-		// own would step by 200 to 1,400 and miss the left grid lines.
-		expect(right.map((label) => label.text)).toEqual([
-			"0",
-			"500",
-			"1,000",
-			"1,500",
-			"2,000",
-			"2,500",
-		]);
+		// Why 300: 1,300 over the left's 5 steps needs 260 a step. A 1/2/5 step
+		// of 500 would leave the top 40% empty; ticks of their own would step by
+		// 200 to 1,400 and miss the left grid lines.
+		expect(right.map((label) => label.text)).toEqual(["0", "300", "600", "900", "1,200", "1,500"]);
 		expect(right.map((label) => label.y)).toEqual(left.map((label) => label.y));
 	});
 
