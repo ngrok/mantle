@@ -103,7 +103,9 @@ const items = (count: number) =>
  * structural rule that restyles a subtree on each insert raises it. On the
  * base of #1940 and #1941 this answer restyled a median of 1,393 elements
  * for each of its 158 updates, a 90th percentile of 2,777, and 218,291 in
- * total; with them, 19, 25, and about 3,200.
+ * total; with them, 19, 25, and about 3,200. Later, with the `ExpanderButton`
+ * collapse rule tested on each insert, 41, 50, and about 6,100; without it,
+ * 28, 36, and about 4,800.
  */
 test.runIf(server.browser === "chromium")(
 	"a streamed answer restyles a bounded number of elements for each update",
@@ -125,10 +127,10 @@ test.runIf(server.browser === "chromium")(
 		// Why a floor on the count: a stream that reached the page in a few updates proves nothing.
 		expect(counts.length).toBeGreaterThan(100);
 		expect(counts.filter((count) => count > 0).length).toBeGreaterThan(100);
-		expect(sorted[sorted.length >> 1]).toBeLessThanOrEqual(60);
-		expect(sorted[Math.floor(sorted.length * 0.9)]).toBeLessThanOrEqual(100);
+		expect(sorted[sorted.length >> 1]).toBeLessThanOrEqual(35);
+		expect(sorted[Math.floor(sorted.length * 0.9)]).toBeLessThanOrEqual(45);
 		// Why the total too: a cost in the table's updates alone moves no percentile.
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(10_000);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(5_500);
 	},
 	60_000,
 );
