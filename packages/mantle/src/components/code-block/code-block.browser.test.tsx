@@ -577,6 +577,113 @@ describe("CodeBlock (browser)", () => {
 		});
 	});
 
+	test("highlighted lines hydrate the server HTML with no mismatch and no new nodes", async () => {
+		const element = (
+			<CodeBlock.Root>
+				<CodeBlock.Body>
+					<CodeBlock.Code
+						value={createMantleCodeBlockValue({
+							language: "ts",
+							code: "const a = '<b>' && \"x\";\nlet b = a<c;\nlet b;",
+							// Why three lines: an inline style, a finished line as HTML, and the line that streams.
+							lines: [
+								[
+									{ content: "const", color: "var(--shiki-token-keyword)" },
+									{ content: " a = " },
+									{ content: "'<b>'", color: "#123456", fontStyle: 1 },
+									{ content: ' && "x";', fontStyle: 14 },
+								],
+								[
+									{ content: "let", color: "var(--shiki-token-keyword)" },
+									{ content: " b = " },
+									{ content: "a<c" },
+									{ content: ";", color: "var(--shiki-token-punctuation)" },
+								],
+								[{ content: "let b;", color: "var(--shiki-token-keyword)" }],
+							],
+						})}
+					/>
+				</CodeBlock.Body>
+			</CodeBlock.Root>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(element);
+		document.body.append(container);
+		onTestFinished(() => container.remove());
+		const lines = [...container.querySelectorAll(".mantle-code-line-content")];
+		const tokens = [...container.querySelectorAll(".mantle-code-line-content > span")];
+		const errors: unknown[] = [];
+		const consoleError = console.error;
+		console.error = (...args: unknown[]) => errors.push(args);
+		onTestFinished(() => {
+			console.error = consoleError;
+		});
+
+		const root = await act(() =>
+			hydrateRoot(container, element, { onRecoverableError: (error) => errors.push(error) }),
+		);
+
+		expect(errors).toEqual([]);
+		// Why `every` and `===`: `toEqual` compares nodes by their markup, and a new node with the same markup passes it.
+		const after = [...container.querySelectorAll(".mantle-code-line-content > span")];
+		expect(tokens.length).toBeGreaterThan(0);
+		expect(
+			after.length === tokens.length && after.every((token, index) => token === tokens[index]),
+		).toBe(true);
+		expect(lines[0]?.innerHTML).toBe(
+			'<span class="tk">const</span> a = <span style="color:#123456;font-style:italic">\'&lt;b&gt;\'</span>' +
+				'<span style="font-weight:bold;text-decoration:underline line-through"> &amp;&amp; "x";</span>',
+		);
+		act(() => root.unmount());
+	});
+
+	test("a selection in the line that streams keeps its text as the line grows and finishes", async () => {
+		type Token = { content: string; color?: string };
+		const keyword = { content: "const", color: "var(--shiki-token-keyword)" };
+		function LineCode({ lines }: { lines: readonly (readonly Token[])[] }) {
+			return (
+				<CodeBlock.Root>
+					<CodeBlock.Body>
+						<CodeBlock.Code
+							value={createMantleCodeBlockValue({
+								language: "ts",
+								code: lines.map((line) => line.map((token) => token.content).join("")).join("\n"),
+								lines,
+							})}
+						/>
+					</CodeBlock.Body>
+				</CodeBlock.Root>
+			);
+		}
+		const first = [{ content: "let a;", color: "var(--shiki-token-keyword)" }];
+		const { container, rerender } = render(
+			<LineCode lines={[first, [keyword, { content: " b" }]]} />,
+		);
+		const text = container.querySelector("[data-line-number='2'] .tk")?.firstChild;
+		if (text == null) {
+			throw new Error("line 2 has no keyword");
+		}
+		window.getSelection()?.setBaseAndExtent(text, 1, text, 4);
+
+		rerender(<LineCode lines={[first, [keyword, { content: " b" }, { content: " = 1;" }]]} />);
+		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;");
+		expect(window.getSelection()?.toString()).toBe("ons");
+
+		// A new line finishes line 2, and the selection holds its text nodes until it moves away.
+		const finished = [keyword, { content: " b" }, { content: " = 1;" }];
+		await act(async () => {
+			rerender(<LineCode lines={[first, finished, [{ content: "x" }]]} />);
+		});
+		expect(window.getSelection()?.toString()).toBe("ons");
+		expect(text.isConnected).toBe(true);
+
+		await act(async () => {
+			window.getSelection()?.removeAllRanges();
+		});
+		await expect.poll(() => text.isConnected).toBe(false);
+		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;\nx");
+	});
+
 	test("a line that fills a hole keeps the selection in the lines after it", () => {
 		function LineCode({ code, lines }: { code: string; lines: readonly string[] }) {
 			return (

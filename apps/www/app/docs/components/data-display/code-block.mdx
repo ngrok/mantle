@@ -619,6 +619,10 @@ The attribute also protects the render itself: Google Translate replaces each te
 
 The two parts differ on whether a call site may turn the guard off. `CodeBlock.Code` omits the `translate` prop from its type, because a block of code is never translatable. `CodeBlock.Title` keeps it, because the slot takes arbitrary children; pass `translate="yes"` for a title that is prose rather than a filename.
 
+## Trusted Types
+
+`CodeBlock.Code` writes highlighted code as HTML through `innerHTML`: the pre-rendered HTML from `mantleCode` and the server highlighter, and most finished lines of a `useCodeBlockStream` block. Mantle escapes the code text first. A page that enforces [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API) with `require-trusted-types-for 'script'` needs a default policy. Without one, the browser refuses those writes and the lines render empty.
+
 ## Accessibility
 
 - `CodeBlock.CopyButton` is an icon button named by `label` (default "Copy code"). After a copy, a shared `role="status"` region announces "Copied", so a screen-reader user hears the result and not only the icon swap. All copy buttons in a page, or in a dialog, use the same region: an answer with many code blocks holds one region, not one for each.

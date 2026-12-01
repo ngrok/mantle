@@ -41,7 +41,7 @@ import type { SvgAttributes } from "../icon/types.js";
 import { TrafficPolicyFileIcon } from "../icons/traffic-policy-file.js";
 import { IconButton } from "../button/icon-button.js";
 import { Slot } from "../slot/index.js";
-import { escapeHtml } from "./escape-html.js";
+import { escapeHtml, escapeHtmlAsReact } from "./escape-html.js";
 import { tokenClassForColor } from "./token-classes.js";
 import { indexFoldRanges, type LineFold as FoldMarkup } from "./decorate-highlighted-html.js";
 import { attachFoldHandler, resetFoldState } from "./fold-runtime.js";
@@ -438,7 +438,57 @@ type CodeBlockCodeProps = Omit<ComponentProps<"pre">, "children" | "translate"> 
 };
 
 /**
- * One highlighted token: plain text in the inherited foreground color, a
+ * The HTML of one finished highlighted line, or `undefined` when React must
+ * render it. Why a string: React keeps a fiber for each element, and a
+ * 665-line block has more than 7,000 token spans. Why only text and token
+ * classes: an inline style is an attribute that a strict `style-src-attr`
+ * blocks, and React sets it through the CSSOM. Why not NUL or CR: the HTML
+ * parser drops NUL and reads CR as LF, and a text node keeps both.
+ */
+function lineHtml(line: CodeLine): string | undefined {
+	// Why parts and `join`: a string built with `+=` stays a chain of pieces, and the line keeps it.
+	const parts: string[] = [];
+	let afterText = false;
+	for (let index = 0; index < line.length; index += 1) {
+		const token = line[index];
+		// Why: `map` skips a hole, and the elements path renders nothing for it.
+		if (token === undefined) {
+			continue;
+		}
+		const { content } = token;
+		if (
+			typeof content !== "string" ||
+			(token.fontStyle ?? 0) !== 0 ||
+			content.includes("\0") ||
+			content.includes("\r")
+		) {
+			return undefined;
+		}
+		const tokenClass = token.color == null ? "" : tokenClassForColor(token.color);
+		if (tokenClass == null) {
+			return undefined;
+		}
+		if (tokenClass === "") {
+			if (content === "") {
+				// Why: React renders no node and no comment for empty text.
+				continue;
+			}
+			// Why the comment: React's server HTML splits two text children with it, and hydration expects it.
+			if (afterText) {
+				parts.push("<!-- -->");
+			}
+			parts.push(escapeHtmlAsReact(content));
+			afterText = true;
+		} else {
+			parts.push('<span class="', tokenClass, '">', escapeHtmlAsReact(content), "</span>");
+			afterText = false;
+		}
+	}
+	return parts.join("");
+}
+
+/**
+ * One token as an element: plain text in the inherited foreground color, a
  * `<span>` with a short token class from `mantle.css`, or a `<span>` with an
  * inline style for a color with no class or a font style. Why a function and
  * not a component: a component adds a React fiber for each token, and a
@@ -475,6 +525,75 @@ function renderToken(token: CodeToken, index: number): ReactNode {
 	);
 }
 
+/**
+ * The text of one line. A finished highlighted line is one HTML string when
+ * `lineHtml` can write it; the line that streams renders each token as an
+ * element, so React patches only its new tokens and a selection in it keeps
+ * its text. Why `memo` on the line alone: a new gutter or fold must not set
+ * the HTML again, as React 19.2 does for each new `__html` object.
+ */
+const CodeLineContent = memo(function CodeLineContent({
+	line,
+	streams,
+}: {
+	line: CodeLine | string;
+	streams: boolean;
+}) {
+	const ref = useRef<HTMLSpanElement>(null);
+	// Whether the line shows its HTML. Why state: a line that stops streaming keeps its elements while a selection
+	// touches them, because the HTML replaces each text node and the selection would collapse.
+	const [settled, setSettled] = useState(!streams);
+	useEffect(() => {
+		if (streams || settled) {
+			return;
+		}
+		const selection = document.getSelection();
+		const touches = () =>
+			ref.current != null &&
+			selection != null &&
+			!selection.isCollapsed &&
+			selection.containsNode(ref.current, true);
+		if (!touches()) {
+			setSettled(true);
+			return;
+		}
+		const settle = () => {
+			if (!touches()) {
+				setSettled(true);
+			}
+		};
+		document.addEventListener("selectionchange", settle);
+		return () => document.removeEventListener("selectionchange", settle);
+	}, [streams, settled]);
+
+	if (typeof line === "string" || line.length === 0) {
+		// Why a space: an empty line keeps its height, and each browser copies it as a blank line (see `decorateHighlightedHtml`).
+		return (
+			<span className="mantle-code-line-content">
+				{typeof line === "string" && line !== "" ? line : " "}
+			</span>
+		);
+	}
+	const html = streams || !settled ? undefined : lineHtml(line);
+	if (html == null) {
+		return (
+			<span key="tokens" ref={ref} className="mantle-code-line-content">
+				{line.map(renderToken)}
+			</span>
+		);
+	}
+	return (
+		<span
+			// Why a new key: React keeps the old children of a span on its alternate fiber, and a finished line
+			// never renders again to drop them. A new span frees the fibers of the tokens that streamed.
+			key="html"
+			className="mantle-code-line-content"
+			// Why safe: `lineHtml` writes only escaped text and the fixed token class names.
+			dangerouslySetInnerHTML={{ __html: html }}
+		/>
+	);
+});
+
 /** The fold markup of one streamed line, with the `counter-set` value of a line that closes a fold. */
 type LineFold = FoldMarkup & { counterSet: string };
 
@@ -489,22 +608,16 @@ const CodeLineView = memo(function CodeLineView({
 	lineNumber,
 	fold,
 	gutter,
+	streams,
 }: {
 	line: CodeLine | string;
 	lineNumber: number;
 	fold: LineFold | undefined;
 	/** The numbers of this line's group, one on each row, on the first line of a group with line numbers. */
 	gutter?: string | undefined;
+	/** Whether this is the last line of the block, which more code can still extend. */
+	streams: boolean;
 }) {
-	// Why a space: an empty line keeps its height, and each browser copies it as a blank line (see `decorateHighlightedHtml`).
-	let content: ReactNode;
-	if (line.length === 0) {
-		content = " ";
-	} else if (typeof line === "string") {
-		content = line;
-	} else {
-		content = line.map(renderToken);
-	}
 	// Why no number element: `mantle.css` draws the numbers from a counter or
 	// from the gutter string, so the digits stay out of the code's text.
 	// Why the same fold markup as `decorateHighlightedHtml`: the fold runtime and `mantle.css` read only these attributes.
@@ -528,7 +641,7 @@ const CodeLineView = memo(function CodeLineView({
 					aria-label="Toggle code folding"
 				/>
 			)}
-			<span className="mantle-code-line-content">{content}</span>
+			<CodeLineContent line={line} streams={streams} />
 		</span>
 	);
 });
@@ -557,6 +670,8 @@ type CodeLineGroupProps = {
 	lineNumberStart: number;
 	/** Whether the group draws the numbers of its lines in its gutter. */
 	showLineNumbers: boolean;
+	/** Whether the group holds the last line of the block. */
+	endsBlock: boolean;
 };
 
 /**
@@ -570,6 +685,7 @@ function isSameLineGroup(previous: CodeLineGroupProps, next: CodeLineGroupProps)
 		previous.folds !== next.folds ||
 		previous.lineNumberStart !== next.lineNumberStart ||
 		previous.showLineNumbers !== next.showLineNumbers ||
+		previous.endsBlock !== next.endsBlock ||
 		previous.lines.length !== next.lines.length
 	) {
 		return false;
@@ -598,6 +714,7 @@ const CodeLineGroup = memo(function CodeLineGroup({
 	start,
 	lineNumberStart,
 	showLineNumbers,
+	endsBlock,
 }: CodeLineGroupProps) {
 	// Why no element for a group of holes: a sparse `lines` array can leave the
 	// first group empty, and the copy-button clearance reserves space only in
@@ -629,6 +746,7 @@ const CodeLineGroup = memo(function CodeLineGroup({
 						? gutterNumbers(lineNumberStart + start, lines.length)
 						: undefined
 				}
+				streams={endsBlock && index === lines.length - 1}
 			/>,
 		);
 	}
@@ -897,6 +1015,7 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 							start={group * LINE_GROUP_SIZE}
 							lineNumberStart={effectiveLineNumberStart}
 							showLineNumbers={showGutter}
+							endsBlock={(group + 1) * LINE_GROUP_SIZE >= lines.length}
 						/>
 					))}
 				</code>

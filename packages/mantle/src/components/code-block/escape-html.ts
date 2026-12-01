@@ -18,52 +18,57 @@
  * // Returns: '&lt;div&gt;Hello &amp; &quot;world&quot;&lt;/div&gt;'
  */
 function escapeHtml(value: string): string {
-	let firstSpecialCharIndex = -1;
+	return escapeWith(value, "&#39;");
+}
+
+/**
+ * Escapes text as `escapeHtml` does, with React's entity for `'`. Why: a
+ * line of HTML that `CodeBlock` writes must match the bytes of React's
+ * server HTML for the same tokens.
+ */
+function escapeHtmlAsReact(value: string): string {
+	return escapeWith(value, "&#x27;");
+}
+
+function escapeWith(value: string, apostrophe: string): string {
+	// Why parts and `join`: `+=` builds a chain of pieces, and a long token or a line that keeps the result keeps
+	// each piece. `join` returns one flat string.
+	let parts: string[] | undefined;
+	let from = 0;
 	for (let i = 0; i < value.length; i++) {
-		const character = value[i];
-		if (
-			character === "&" ||
-			character === "<" ||
-			character === ">" ||
-			character === '"' ||
-			character === "'"
-		) {
-			firstSpecialCharIndex = i;
-			break;
-		}
-	}
-
-	if (firstSpecialCharIndex === -1) {
-		return value;
-	}
-
-	let escaped = value.slice(0, firstSpecialCharIndex);
-	for (let i = firstSpecialCharIndex; i < value.length; i++) {
-		const character = value[i];
-		switch (character) {
-			case "&":
-				escaped += "&amp;";
+		let entity: string;
+		switch (value.charCodeAt(i)) {
+			case 38:
+				entity = "&amp;";
 				break;
-			case "<":
-				escaped += "&lt;";
+			case 60:
+				entity = "&lt;";
 				break;
-			case ">":
-				escaped += "&gt;";
+			case 62:
+				entity = "&gt;";
 				break;
-			case '"':
-				escaped += "&quot;";
+			case 34:
+				entity = "&quot;";
 				break;
-			case "'":
-				escaped += "&#39;";
+			case 39:
+				entity = apostrophe;
 				break;
 			default:
-				escaped += character;
+				continue;
 		}
+		parts ??= [];
+		parts.push(value.slice(from, i), entity);
+		from = i + 1;
 	}
-	return escaped;
+	if (parts == null) {
+		return value;
+	}
+	parts.push(value.slice(from));
+	return parts.join("");
 }
 
 export {
 	//,
 	escapeHtml,
+	escapeHtmlAsReact,
 };
