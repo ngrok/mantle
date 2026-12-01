@@ -62,11 +62,13 @@ function renderApp({
 	open,
 	panelHeader,
 	signInTransition = false,
+	keyByRoute = false,
 }: {
 	route: Route;
 	open: boolean;
 	panelHeader?: ReactNode;
 	signInTransition?: boolean;
+	keyByRoute?: boolean;
 }) {
 	const style = document.createElement("style");
 	style.textContent = morphCss();
@@ -84,10 +86,14 @@ function renderApp({
 			<AppLayout.SidePanelRoot defaultOpen={open} homeActive={current === "home"}>
 				<TooltipProvider>
 					<AppLayout.Workspace style={{ display: "flex", height: 400 }}>
-						<AppLayout.Content style={{ flex: 1 }}>
+						<AppLayout.Content key={keyByRoute ? current : undefined} style={{ flex: 1 }}>
 							<p data-route={current}>{current}</p>
 						</AppLayout.Content>
-						<AppLayout.SidePanel aria-label="Assistant" style={{ width: 300 }}>
+						<AppLayout.SidePanel
+							key={keyByRoute ? current : undefined}
+							aria-label="Assistant"
+							style={{ width: 300 }}
+						>
 							{panelHeader}
 							<p>Conversation</p>
 						</AppLayout.SidePanel>
@@ -346,6 +352,26 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 			expect(rootClocks()).toEqual(["old 0+250ms ease"]);
 		},
 	);
+
+	// Why keyed parts: a router that keys each route remounts the card and the
+	// panel, and only a flip of `homeActive` is a home crossing.
+	test("a route that remounts the card still retimes a home crossing", async () => {
+		const navigateTo = renderApp({ route: "home", open: true, keyByRoute: true });
+		await navigateTo("endpoints");
+
+		await expect.poll(rootClocks).toEqual([`old ${morphClock}`]);
+	});
+
+	test("a route that remounts the card and the panel keeps the browser's root crossfade between two product pages", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true, keyByRoute: true });
+		const { animated } = await navigateTo("domains");
+		await new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		});
+
+		expect(animated).toContain("::view-transition-old(root)");
+		expect(rootClocks()).toEqual(["old 0+250ms ease"]);
+	});
 
 	test("reduced motion cuts the morph", async () => {
 		await commands.emulateMedia({ reducedMotion: "reduce" });

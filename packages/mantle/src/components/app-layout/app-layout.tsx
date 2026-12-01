@@ -352,15 +352,6 @@ const Content = ({
 	const Comp = asChild ? Slot : "div";
 	const sidePanel = useContext(SidePanelContext);
 	const homeActive = sidePanel?.homeActive;
-	// Why: a crossing of the home keeps `Content` mounted, and a navigation out of
-	// the shell unmounts it, so only a crossing retimes the root crossfade.
-	const mounted = useRef(false);
-	useLayoutEffect(() => {
-		mounted.current = true;
-		return () => {
-			mounted.current = false;
-		};
-	}, []);
 
 	const card = (
 		<Comp
@@ -395,15 +386,8 @@ const Content = ({
 	// Why the classes: a product page holds still under the moving panel, and the
 	// home fades alone when the panel is closed and nothing pairs with it.
 	// Why `update="none"`: a navigation between two product pages does not fade.
-	// Why exit and share only: each crossing removes one card, and a navigation
-	// into the shell only adds one. `AppLayout.SidePanel` gets the share when
-	// the panel leaves.
 	const role = homeActive ? "app-layout-card-alone" : "app-layout-card-under";
-	const timeCrossing = () => {
-		if (mounted.current) {
-			timeRootCrossfade();
-		}
-	};
+	const timeCrossing = () => timeHomeCrossing(sidePanel.crossedRef);
 	return (
 		<Morph
 			key={homeActive ? "home" : "page"}
@@ -411,6 +395,7 @@ const Content = ({
 			enter={role}
 			exit={role}
 			update="none"
+			onEnter={timeCrossing}
 			onExit={timeCrossing}
 			onShare={timeCrossing}
 		>
@@ -967,6 +952,11 @@ type SidePanelContextValue = {
 	 */
 	morphName: string;
 	/**
+	 * `true` from the commit that flips `homeActive` between `true` and `false`
+	 * until the first view transition event of that crossing reads it.
+	 */
+	crossedRef: RefObject<boolean>;
+	/**
 	 * The last element focused inside the panel, or `null` once focus landed
 	 * outside it. The panel writes it; the root reads it on close.
 	 */
@@ -1011,6 +1001,14 @@ function Morph(props: ViewTransitionProps) {
 	return <ViewTransition {...props} />;
 }
 
+/** Retimes the root crossfade once for each home crossing. */
+function timeHomeCrossing(crossedRef: RefObject<boolean>): void {
+	if (crossedRef.current) {
+		crossedRef.current = false;
+		timeRootCrossfade();
+	}
+}
+
 /**
  * Puts the root crossfade of a running home morph on the card's clock in
  * `mantle.css`: 200ms on ease-out-strong. Why script, not a rule: the app
@@ -1032,12 +1030,11 @@ function timeRootCrossfade(): void {
 			/^::view-transition-(old|new)\(root\)$/.test(effect.pseudoElement ?? "")
 		) {
 			// Why the keyframes: a CSS animation keeps its easing on each keyframe.
-			effect.setKeyframes(
-				effect.getKeyframes().map((keyframe) => ({
-					...keyframe,
-					easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-				})),
-			);
+			// Why the mirror: a reversed animation also reverses its easing.
+			const easing = effect.getTiming().direction?.includes("reverse")
+				? "cubic-bezier(0.68, 0, 0.77, 0)"
+				: "cubic-bezier(0.23, 1, 0.32, 1)";
+			effect.setKeyframes(effect.getKeyframes().map((keyframe) => ({ ...keyframe, easing })));
 			effect.updateTiming({ delay: 0, duration: 200 });
 		}
 	}
@@ -1299,9 +1296,20 @@ const SidePanelRoot = ({
 		}
 	}, [open, panelId]);
 
+	// Why the root, not the card: a route can remount the card or the panel, and
+	// only a flip of `homeActive` is a home crossing.
+	const crossedRef = useRef(false);
+	const lastHomeActiveRef = useRef(homeActive);
+	useLayoutEffect(() => {
+		const last = lastHomeActiveRef.current;
+		lastHomeActiveRef.current = homeActive;
+		crossedRef.current = last != null && homeActive != null && last !== homeActive;
+	}, [homeActive]);
+
 	const contextValue = useMemo<SidePanelContextValue>(
 		() => ({
 			armFocusTrap,
+			crossedRef,
 			homeActive,
 			lastFocusedInsideRef,
 			morphName,
@@ -1810,6 +1818,7 @@ const SidePanelBox = ({
  */
 const SidePanel = (props: AppLayoutSidePanelProps) => {
 	const {
+		crossedRef,
 		homeActive,
 		morphName,
 		state: { open },
@@ -1833,7 +1842,7 @@ const SidePanel = (props: AppLayoutSidePanelProps) => {
 		<Morph
 			name={open ? morphName : undefined}
 			share="app-layout-card"
-			onShare={timeRootCrossfade}
+			onShare={() => timeHomeCrossing(crossedRef)}
 			enter="none"
 			exit="none"
 			update="none"
