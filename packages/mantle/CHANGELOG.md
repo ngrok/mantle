@@ -1,5 +1,11 @@
 # @ngrok/mantle
 
+## 0.100.3
+
+### Patch Changes
+
+- [#2037](https://github.com/ngrok/mantle/pull/2037) [`487c9a5`](https://github.com/ngrok/mantle/commit/487c9a5b2afba86ce4fe3b9bb73985af4e4e906f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a long code fence cheaper to stream in `Markdown` and `useCodeBlockStream`. While a fence is open, the parser now adds each new line to the fence's token, and no longer lexes the whole fence again for each update. `useCodeBlockStream` sends only the new text to its worker. Rendered output does not change.
+
 ## 0.100.2
 
 ### Patch Changes
