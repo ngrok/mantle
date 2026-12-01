@@ -15,6 +15,7 @@ import {
 	useState,
 } from "react";
 import invariant from "tiny-invariant";
+import { createStore, type Store, useStoreValue } from "../../behaviors/store.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -23,7 +24,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon, type IconProps } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
-import { type AccordionType, isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
+import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
 
 /**
@@ -80,8 +81,7 @@ function settle(node: HTMLElement, apply: () => void) {
 }
 
 type AccordionContextValue = {
-	type: AccordionType;
-	openValues: readonly string[];
+	store: Store<{ values: readonly string[] }>;
 	setItemOpen: (options: { itemValue: string; open: boolean }) => void;
 };
 
@@ -227,9 +227,9 @@ const Root = (props: AccordionRootProps) => {
 	// the discriminated-union narrowing on `props.type`, so `onValueChange` is only
 	// destructured to exclude it from `domProps` (hence the `_` name).
 	const {
-		// `type` defaults to "multiple": omitting it opens sections independently.
-		// `type="single"` is the opt-in for the auto-closing accordion.
-		type = "multiple",
+		// Why `_type`: `setItemOpen` reads `type` from the latest props, so it is
+		// only destructured to keep it out of `domProps`.
+		type: _type,
 		value,
 		defaultValue,
 		onValueChange: _onValueChange,
@@ -241,37 +241,40 @@ const Root = (props: AccordionRootProps) => {
 		...domProps
 	} = props;
 	const isControlled = value != null;
-
-	const [internalOpenValues, setInternalOpenValues] = useState<readonly string[]>(() =>
-		toOpenValues(defaultValue),
-	);
+	const [store] = useState(() => createStore({ values: toOpenValues(value ?? defaultValue) }));
 	// Why the memo: `toOpenValues` wraps a controlled single `value` in a fresh
-	// array, and a fresh array on every render misses the context memo below.
-	const openValues = useMemo(
-		() => (isControlled ? toOpenValues(value) : internalOpenValues),
-		[isControlled, value, internalOpenValues],
+	// array, and the layout effect below publishes only a changed array.
+	const controlledValues = useMemo(
+		() => (isControlled ? toOpenValues(value) : null),
+		[isControlled, value],
 	);
 
 	// Why a ref: `setItemOpen` reads the latest render through it, so it stays one
-	// function for the life of the accordion. A new `setItemOpen` gives every item
-	// a new context, so each `Item` hands its `Trigger` and `Content` a new item
-	// context and a tap re-renders all of them, not only the sections it opens or
-	// closes.
+	// function for the life of the accordion.
 	// Why an insertion effect: it writes the ref in the mutation phase, before any
 	// layout effect or ref callback in the same commit. A descendant's layout
 	// effect that clicks a `Trigger` then reads this render's open values. A
 	// passive effect (`useCallbackRef`) runs later still: a commit from a
 	// non-discrete update defers it to a later task, and a click in that gap reads
 	// the previous render.
-	const latestRef = useRef({ props, openValues });
+	const latestRef = useRef({ props, controlledValues });
 	useInsertionEffect(() => {
-		latestRef.current = { props, openValues };
+		latestRef.current = { props, controlledValues };
 	});
+
+	// Why a store and not context: each `Item` reads only whether it is open, so
+	// a toggle re-renders the items that open or close, not every item.
+	useIsomorphicLayoutEffect(() => {
+		if (controlledValues != null) {
+			store.set({ values: controlledValues });
+		}
+	}, [store, controlledValues]);
 
 	const [setItemOpen] = useState(
 		() =>
 			({ itemValue, open }: { itemValue: string; open: boolean }) => {
-				const { props: latestProps, openValues: current } = latestRef.current;
+				const { props: latestProps, controlledValues: latestControlled } = latestRef.current;
+				const current = latestControlled ?? store.get().values;
 				const next = nextOpenValues({
 					openValues: current,
 					value: itemValue,
@@ -281,16 +284,16 @@ const Root = (props: AccordionRootProps) => {
 				if (next === current) {
 					return;
 				}
-				if (latestProps.value == null) {
-					setInternalOpenValues(next);
+				if (latestControlled == null) {
+					store.set({ values: next });
 				}
 				emitValueChange(latestProps, next);
 			},
 	);
 
 	const context = useMemo<AccordionContextValue>(
-		() => ({ type, openValues, setItemOpen }),
-		[type, openValues, setItemOpen],
+		() => ({ store, setItemOpen }),
+		[store, setItemOpen],
 	);
 
 	const containerProps = {
@@ -358,8 +361,8 @@ const Item = ({
 	/** The unique value identifying this item within its accordion. */
 	value: string;
 } & WithDataSlot) => {
-	const { openValues, setItemOpen } = useAccordionContext("Accordion.Item");
-	const open = isItemOpen(openValues, value);
+	const { store, setItemOpen } = useAccordionContext("Accordion.Item");
+	const open = useStoreValue(store, (state) => isItemOpen(state.values, value));
 	const contentId = useId();
 
 	const setOpen = useCallback(
@@ -571,10 +574,9 @@ const Content = ({
 	...props
 }: Omit<ComponentProps<"div">, "id"> & WithDataSlot) => {
 	const { open, setOpen, contentId } = useAccordionItemContext("Accordion.Content");
-	// Track the node ourselves (for the find-in-page reveal effects below) while
+	// Track the node ourselves (for the find-in-page reveal check below) while
 	// still forwarding it to any ref the consumer passes.
 	const nodeRef = useRef<ComponentRef<"div">>(null);
-	const composedRef = useComposedRefs(nodeRef, ref);
 	// Counts find-in-page reveals. Each one commits with the open it asks for.
 	const [reveals, setReveals] = useState(0);
 	// The pending frame of the check below. A new reveal cancels it in its event, so a check of
@@ -583,42 +585,47 @@ const Content = ({
 
 	// When the browser is about to reveal a find-in-page match inside this
 	// (collapsed) region, open the item so our state agrees and it stays open.
-	useEffect(() => {
-		const node = nodeRef.current;
-		if (!node || !supportsBeforeMatch()) {
-			return;
-		}
-		const handleBeforeMatch = () => {
-			// The browser reveals and highlights the match synchronously right after
-			// this event, but our React-driven height (`data-open:h-auto`) only
-			// applies a tick later. Without expanding now, the box is still
-			// `h-0 overflow-hidden` when the browser paints its find highlight, so the
-			// match opens but its highlight is clipped to zero height and lost. Removing
-			// `hidden` restores `content-visibility`, so setting `height: auto` lays the
-			// text out at full height before the highlight paints. The closed state is
-			// also transparent, so show the content at full opacity for the same paint.
-			// The height transition would start the box at zero and slide it open, so
-			// the highlight would still be clipped when it paints. The close branch of
-			// the effect below clears the inline height and opacity so the slide and
-			// the fade resume.
-			settle(node, () => {
-				node.removeAttribute("hidden");
-				node.style.height = "auto";
-				node.style.opacity = "1";
-			});
-			cancelAnimationFrame(checkFrameRef.current);
-			// Why one batch: the reveal count commits with an open the root accepts at once, so
-			// the check below sees that open.
-			setOpen(true);
-			setReveals((count) => count + 1);
-		};
+	// Why a ref callback: it subscribes in the commit that attaches the node, so a
+	// mount runs no effect for it.
+	const beforeMatchRef = useCallback(
+		(node: ComponentRef<"div"> | null) => {
+			if (node == null || !supportsBeforeMatch()) {
+				return;
+			}
+			const handleBeforeMatch = () => {
+				// The browser reveals and highlights the match synchronously right after
+				// this event, but our React-driven height (`data-open:h-auto`) only
+				// applies a tick later. Without expanding now, the box is still
+				// `h-0 overflow-hidden` when the browser paints its find highlight, so the
+				// match opens but its highlight is clipped to zero height and lost. Removing
+				// `hidden` restores `content-visibility`, so setting `height: auto` lays the
+				// text out at full height before the highlight paints. The closed state is
+				// also transparent, so show the content at full opacity for the same paint.
+				// The height transition would start the box at zero and slide it open, so
+				// the highlight would still be clipped when it paints. The close branch of
+				// the effect below clears the inline height and opacity so the slide and
+				// the fade resume.
+				settle(node, () => {
+					node.removeAttribute("hidden");
+					node.style.height = "auto";
+					node.style.opacity = "1";
+				});
+				cancelAnimationFrame(checkFrameRef.current);
+				// Why one batch: the reveal count commits with an open the root accepts at once, so
+				// the check below sees that open.
+				setOpen(true);
+				setReveals((count) => count + 1);
+			};
 
-		node.addEventListener("beforematch", handleBeforeMatch);
+			node.addEventListener("beforematch", handleBeforeMatch);
 
-		return () => {
-			node.removeEventListener("beforematch", handleBeforeMatch);
-		};
-	}, [setOpen]);
+			return () => {
+				node.removeEventListener("beforematch", handleBeforeMatch);
+			};
+		},
+		[setOpen],
+	);
+	const composedRef = useComposedRefs(nodeRef, beforeMatchRef, ref);
 
 	// Why an effect: a root can refuse the open, and only a commit shows the answer. Why after
 	// the commit: WebKit and Firefox can run two frames before React commits an open that the
