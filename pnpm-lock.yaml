@@ -498,7 +498,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.7(@tsdown/css@0.23.7)(tsrs@7.1.0-beta.tsrs6)(typescript@7.0.2)
+        version: 0.23.7(@tsdown/css@0.23.7)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
