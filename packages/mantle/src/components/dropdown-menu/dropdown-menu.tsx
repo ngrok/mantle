@@ -27,7 +27,6 @@ import { disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { enterModal } from "../../behaviors/enter-modal.js";
 import { swallowOutsideClick } from "../../behaviors/swallow-outside-click.js";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
-import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -1049,18 +1048,13 @@ const MountedContent = ({
 		syncModal(modalBoundary.current, { modal: state.modal, trigger: state.triggerRef.current });
 	});
 	// Why: a custom trigger can replace its own element with no render here.
-	// Why a layout effect: content that mounts on its first open must listen
-	// before a trigger that the same commit replaces attaches its ref.
-	const { onTriggerChangeRef } = state;
-	useIsomorphicLayoutEffect(() => {
-		onTriggerChangeRef.current = () => {
-			reconcile();
-			syncModal(modalBoundary.current, { modal: state.modal, trigger: state.triggerRef.current });
-		};
-		return () => {
-			onTriggerChangeRef.current = null;
-		};
+	// Why a stable callback: the listener stays in place across updates, so a
+	// trigger that a rerender replaces finds it when its ref attaches.
+	const onTriggerChange = useCallbackRef(() => {
+		reconcile();
+		syncModal(modalBoundary.current, { modal: state.modal, trigger: state.triggerRef.current });
 	});
+	useReconcileOnTriggerChange(state.onTriggerChangeRef, onTriggerChange);
 	const menuElementRef = useCallback((element: HTMLElement | null) => {
 		menuRef.current = element;
 		setMenu(element);
@@ -1624,6 +1618,8 @@ const SubTrigger = ({
 const SubContent = (props: DropdownMenuSubContentProps) => {
 	const root = useRootState("SubContent");
 	const sub = useSubState("SubContent");
+	// Why here: a misplaced submenu panel fails on the closed render, not on the first open.
+	useMenuLevel("SubContent");
 	return useOpenedOnce(root.open && sub.open) ? <MountedSubContent {...props} /> : null;
 };
 

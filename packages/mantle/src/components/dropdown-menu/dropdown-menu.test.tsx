@@ -45,6 +45,19 @@ describe("DropdownMenu", () => {
 		expect(screen.getByRole("button", { name: "Open" })).toHaveAttribute("aria-expanded", "false");
 	});
 
+	test("a SubContent outside Content throws while the menu is closed", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<DropdownMenu.Root>
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubContent />
+					</DropdownMenu.Sub>
+				</DropdownMenu.Root>,
+			),
+		).toThrow("`DropdownMenu.SubContent` must be rendered inside `DropdownMenu.Content`.");
+	});
+
 	describe("asChild", () => {
 		test("Trigger renders the child and merges class, data-*, and ref", () => {
 			const ref = createRef<HTMLButtonElement>();

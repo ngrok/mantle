@@ -464,6 +464,32 @@ describe("DropdownMenu modal (browser)", () => {
 		await waitFor(() => expect(outside.closest("[inert]")).toBeNull());
 	});
 
+	test("an open modal menu stays open when a rerender replaces its trigger", async () => {
+		// The trigger comes before the content, so its new element attaches in the
+		// commit's layout phase, before the content's layout effects run.
+		const Fixture = ({ replaced }: { replaced: boolean }) => (
+			<>
+				<DropdownMenu.Root defaultOpen modal>
+					<DropdownMenu.Trigger key={String(replaced)}>Open</DropdownMenu.Trigger>
+					<DropdownMenu.Content data-replaced={String(replaced)}>
+						<DropdownMenu.Item>Apple</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				{/* oxlint-disable-next-line jsx-a11y/no-autofocus -- a field that takes focus in the same commit is the scenario */}
+				{replaced && <input aria-label="Later field" autoFocus />}
+			</>
+		);
+		const { rerender } = render(<Fixture replaced={false} />);
+		await screen.findByRole("menu");
+		rerender(<Fixture replaced />);
+		await act(async () => {});
+		expect(screen.getByRole("textbox", { name: "Later field", hidden: true })).not.toHaveFocus();
+		expect(screen.getByRole("button", { name: "Open", hidden: true })).toHaveAttribute(
+			"aria-expanded",
+			"true",
+		);
+	});
+
 	test("a menu is not modal by default: the page stays interactive and scrolls", async () => {
 		const user = userEvent.setup();
 		render(<FruitMenu />);
