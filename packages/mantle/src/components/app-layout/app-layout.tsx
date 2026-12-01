@@ -1,6 +1,6 @@
 "use client";
 
-import { SidebarSimpleIcon } from "@phosphor-icons/react/SidebarSimple";
+import { SidebarSimpleIcon } from "@ngrok/mantle-icons/SidebarSimple";
 import type {
 	ComponentProps,
 	CSSProperties,

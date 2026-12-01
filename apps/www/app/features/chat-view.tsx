@@ -17,11 +17,11 @@ import { type ScrollAnchor, useCopyToClipboard, useScrollAnchor } from "@ngrok/m
 import { Toast, makeToast } from "@ngrok/mantle/toast";
 import { ToolCall } from "@ngrok/mantle/tool-call";
 import { Work } from "@ngrok/mantle/work";
-import { ArrowClockwiseIcon } from "@phosphor-icons/react/ArrowClockwise";
-import { ChatsCircleIcon } from "@phosphor-icons/react/ChatsCircle";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { GoogleLogoIcon } from "@phosphor-icons/react/GoogleLogo";
-import { OpenAiLogoIcon } from "@phosphor-icons/react/OpenAiLogo";
+import { ArrowClockwiseIcon } from "@ngrok/mantle-icons/ArrowClockwise";
+import { ChatsCircleIcon } from "@ngrok/mantle-icons/ChatsCircle";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { GoogleLogoIcon } from "@ngrok/mantle-icons/GoogleLogo";
+import { OpenAiLogoIcon } from "@ngrok/mantle-icons/OpenAiLogo";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import {
 	type ChatAnswer,

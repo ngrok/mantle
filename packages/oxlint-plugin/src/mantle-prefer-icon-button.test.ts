@@ -3,7 +3,7 @@ import { ruleTester } from "./rule-tester.ts";
 
 const IMPORTS = `import { Button } from "@ngrok/mantle/button";
 import { Icon } from "@ngrok/mantle/icon";
-import { TrashIcon } from "@phosphor-icons/react/Trash";
+import { TrashIcon } from "@ngrok/mantle-icons/Trash";
 `;
 
 const error = {
@@ -22,7 +22,7 @@ ruleTester.run("mantle-prefer-icon-button", mantlePreferIconButton, {
 		`${IMPORTS}<Button children={label} icon={<TrashIcon />} />`,
 		`${IMPORTS}<Button asChild><a href="/"><TrashIcon /></a></Button>`,
 		// A Button from another module is not mantle's.
-		`import { Button } from "./button";\nimport { TrashIcon } from "@phosphor-icons/react/Trash";\n<Button><TrashIcon /></Button>`,
+		`import { Button } from "./button";\nimport { TrashIcon } from "@ngrok/mantle-icons/Trash";\n<Button><TrashIcon /></Button>`,
 		// A local component named like an icon can render text.
 		`${IMPORTS}function DeleteIcon() { return "Delete"; }\n<Button><DeleteIcon /></Button>`,
 		// The child expression can render text.
@@ -46,12 +46,12 @@ ruleTester.run("mantle-prefer-icon-button", mantlePreferIconButton, {
 		{ code: `${IMPORTS}<Button title="  "><TrashIcon /></Button>`, errors: [error] },
 		// A namespace icon, and an icon in a fragment.
 		{
-			code: `import { Button } from "@ngrok/mantle/button";\nimport * as Icons from "@phosphor-icons/react";\n<Button><Icons.TrashIcon /></Button>`,
+			code: `import { Button } from "@ngrok/mantle/button";\nimport * as Icons from "@ngrok/mantle-icons";\n<Button><Icons.TrashIcon /></Button>`,
 			errors: [error],
 		},
 		{ code: `${IMPORTS}<Button><><TrashIcon /></></Button>`, errors: [error] },
 		{
-			code: `import { Button as Action } from "@ngrok/mantle/button";\nimport { TrashIcon } from "@phosphor-icons/react/Trash";\n<Action><TrashIcon /></Action>`,
+			code: `import { Button as Action } from "@ngrok/mantle/button";\nimport { TrashIcon } from "@ngrok/mantle-icons/Trash";\n<Action><TrashIcon /></Action>`,
 			errors: [error],
 		},
 	],

@@ -1,7 +1,7 @@
 "use client";
 
-import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
-import { CheckIcon } from "@phosphor-icons/react/Check";
+import { CaretRightBoldIcon } from "@ngrok/mantle-icons/CaretRightBold";
+import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import {
 	createContext,
@@ -729,7 +729,7 @@ function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
 				{label}
 			</span>
 			<span className="absolute right-2 flex items-center">
-				<Icon svg={<CaretRightIcon weight="bold" />} className="size-4 rtl:rotate-180" />
+				<Icon svg={<CaretRightBoldIcon />} className="size-4 rtl:rotate-180" />
 			</span>
 		</>
 	);
@@ -1205,7 +1205,7 @@ function renderCheckContent({
 	return (label: ReactNode) => (
 		<>
 			<span className="absolute right-2 flex items-center">
-				{checked && <Icon svg={<CheckIcon weight="bold" />} className="size-4 text-accent-600" />}
+				{checked && <Icon svg={<CheckBoldIcon />} className="size-4 text-accent-600" />}
 			</span>
 			<ItemIcon icon={icon} slot={`${slot}-icon`} label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}

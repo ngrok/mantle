@@ -63,7 +63,7 @@ Set `appearance` on `Tabs.Root` to choose how the tabs look. The default, `class
 import { Field } from "@ngrok/mantle/field";
 import { Icon } from "@ngrok/mantle/icon";
 import { Tabs } from "@ngrok/mantle/tabs";
-import { UserIcon } from "@phosphor-icons/react/User";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 <div className="flex flex-col items-center gap-8">
 	<Field.Set className="w-auto items-center">
@@ -116,7 +116,7 @@ Pass an icon in the `icon` prop of `Tabs.Trigger` to help the user scan the tabs
 ```tsx
 import { Avatar } from "@ngrok/mantle/avatar";
 import { Tabs } from "@ngrok/mantle/tabs";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 
 <div className="space-y-6">
 	<Tabs.Root defaultValue="tab-1">
@@ -169,7 +169,7 @@ Put a `Tabs.Badge` after the label in `Tabs.Trigger` to show a count for the tab
 ```tsx
 import { Icon } from "@ngrok/mantle/icon";
 import { Tabs } from "@ngrok/mantle/tabs";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 
 <Tabs.Root defaultValue="tab-1">
 	<Tabs.List>
@@ -458,9 +458,9 @@ Use `HeadlessTabs` when a page needs tabs in its own visual language, such as th
 import { Card } from "@ngrok/mantle/card";
 import { Icon } from "@ngrok/mantle/icon";
 import { HeadlessTabs } from "@ngrok/mantle/tabs";
-import { DoorOpenIcon } from "@phosphor-icons/react/DoorOpen";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
-import { StackIcon } from "@phosphor-icons/react/Stack";
+import { DoorOpenIcon } from "@ngrok/mantle-icons/DoorOpen";
+import { GlobeHemisphereWestIcon } from "@ngrok/mantle-icons/GlobeHemisphereWest";
+import { StackIcon } from "@ngrok/mantle-icons/Stack";
 
 <Card.Root className="w-full max-w-2xl">
 	<HeadlessTabs.Root defaultValue="front-door">

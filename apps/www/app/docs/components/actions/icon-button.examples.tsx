@@ -1,7 +1,7 @@
 import { IconButton } from "@ngrok/mantle/button";
 import { Field } from "@ngrok/mantle/field";
 import { Tooltip } from "@ngrok/mantle/tooltip";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 import { Link, href } from "react-router";
 
 import { PreviewCanvas } from "~/components/preview-canvas";

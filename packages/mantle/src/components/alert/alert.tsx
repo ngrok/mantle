@@ -1,12 +1,12 @@
 "use client";
 
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { InfoIcon } from "@phosphor-icons/react/Info";
-import { MegaphoneIcon } from "@phosphor-icons/react/Megaphone";
-import { WarningIcon } from "@phosphor-icons/react/Warning";
-import { WarningDiamondIcon } from "@phosphor-icons/react/WarningDiamond";
-import { XIcon } from "@phosphor-icons/react/X";
+import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
+import { CheckCircleIcon } from "@ngrok/mantle-icons/CheckCircle";
+import { InfoIcon } from "@ngrok/mantle-icons/Info";
+import { MegaphoneIcon } from "@ngrok/mantle-icons/Megaphone";
+import { WarningIcon } from "@ngrok/mantle-icons/Warning";
+import { WarningDiamondIcon } from "@ngrok/mantle-icons/WarningDiamond";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import invariant from "tiny-invariant";
@@ -648,8 +648,7 @@ const ExpandButton = ({
 			data-slot={joinDataSlot(dataSlot, "alert-expand-button")}
 			data-alert-expand
 			icon={
-				<CaretDownIcon
-					weight="bold"
+				<CaretDownBoldIcon
 					className={cx(
 						"size-4 transition-transform duration-200 ease-out-strong motion-reduce:transition-none",
 						expanded && "-rotate-180",

@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { InfoIcon } from "@phosphor-icons/react/Info";
-import { WarningIcon } from "@phosphor-icons/react/Warning";
-import { WarningDiamondIcon } from "@phosphor-icons/react/WarningDiamond";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { InfoFillIcon } from "@ngrok/mantle-icons/InfoFill";
+import { WarningDiamondFillIcon } from "@ngrok/mantle-icons/WarningDiamondFill";
+import { WarningFillIcon } from "@ngrok/mantle-icons/WarningFill";
 import {
 	type ComponentProps,
 	type MouseEvent,
@@ -545,10 +545,10 @@ export type {
 
 /** The default icon and its tone class for each intent. */
 const intentIcons = {
-	danger: { className: "text-danger-600", svg: <WarningIcon weight="fill" /> },
-	info: { className: "text-accent-600", svg: <InfoIcon weight="fill" /> },
-	success: { className: "text-success-600", svg: <CheckCircleIcon weight="fill" /> },
-	warning: { className: "text-warning-600", svg: <WarningDiamondIcon weight="fill" /> },
+	danger: { className: "text-danger-600", svg: <WarningFillIcon /> },
+	info: { className: "text-accent-600", svg: <InfoFillIcon /> },
+	success: { className: "text-success-600", svg: <CheckCircleFillIcon /> },
+	warning: { className: "text-warning-600", svg: <WarningDiamondFillIcon /> },
 } as const satisfies Record<ToastIntent, { className: string; svg: ReactNode }>;
 
 const intentBackgroundColor = {

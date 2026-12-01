@@ -4,9 +4,9 @@ Read this file before you add an import to `packages/mantle/src`, or before you 
 
 `@ngrok/mantle` depends on React and on nothing else in an app's stack. Code under `packages/mantle/src` never
 imports a router, a data framework, or an app framework: not `react-router`, `@tanstack/react-router`,
-`next`, `@remix-run/*`, or their types. The peer set is `react`, `react-dom`, `tailwindcss`, and
-`@phosphor-icons/react`, and a router never joins it. An oxlint override on `packages/mantle/src/**` makes
-such an import an error.
+`next`, `@remix-run/*`, or their types. The peer set is `react`, `react-dom`, and `tailwindcss`, and
+a router never joins it. An oxlint override on `packages/mantle/src/**` makes such an import an error. Icons
+come from `@ngrok/mantle-icons`, a dependency from this repo.
 
 **Why:** a router in mantle's source is a peer every consumer installs, pinned to that router's major.
 Mantle shipped `AutoScrollToHash` with a `react-router` peer once and removed both in a breaking release.

@@ -4,7 +4,7 @@ import { IconButton } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
 import { Checkbox } from "@ngrok/mantle/checkbox";
 import { Tooltip } from "@ngrok/mantle/tooltip";
-import { DotsThreeIcon } from "@phosphor-icons/react/DotsThree";
+import { DotsThreeBoldIcon } from "@ngrok/mantle-icons/DotsThreeBold";
 import type { CSSProperties } from "react";
 import type { Config } from "./config";
 import type { Row } from "./data";
@@ -148,7 +148,7 @@ export const AgentCard = ({
 							appearance="ghost"
 							size="sm"
 							label={`Open actions for ${name}`}
-							icon={<DotsThreeIcon weight="bold" />}
+							icon={<DotsThreeBoldIcon />}
 						/>
 					</div>
 				</div>

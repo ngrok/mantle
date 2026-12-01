@@ -8,14 +8,10 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
-import {
-	PreventWrongThemeFlashScript,
-	ThemeProvider,
-	themeCookieDomain,
-	useAppliedTheme,
-	useInitialHtmlThemeProps,
-	useTheme,
-} from "./theme-provider.js";
+import { getInitialHtmlThemeProps } from "./initial-html-theme-props.js";
+import { PreventWrongThemeFlashScript } from "./prevent-wrong-theme-flash-script.js";
+import { themeCookieDomain } from "./theme-cookie-domain.js";
+import { ThemeProvider, useAppliedTheme, useTheme } from "./theme-provider.js";
 import {
 	extractThemeCookie,
 	getStoredTheme,
@@ -58,20 +54,15 @@ function renderOnServer(element: ReactElement): string {
 }
 
 /**
- * Render `useInitialHtmlThemeProps` on the server and read its result back out of
- * the markup, so the probe component never writes to a variable during render.
+ * Calls `getInitialHtmlThemeProps` as the server does: with no `window`.
  */
-function renderHtmlThemePropsOnServer(
-	options: Parameters<typeof useInitialHtmlThemeProps>[0],
-): unknown {
-	const Probe = () => <pre>{JSON.stringify(useInitialHtmlThemeProps(options))}</pre>;
-	const template = document.createElement("template");
-	template.innerHTML = renderOnServer(<Probe />);
-	const text = template.content.querySelector("pre")?.textContent;
-	if (text == null) {
-		throw new Error("expected the server render to carry the hook result");
+function htmlThemePropsOnServer(options: Parameters<typeof getInitialHtmlThemeProps>[0]) {
+	vi.stubGlobal("window", undefined);
+	try {
+		return getInitialHtmlThemeProps(options);
+	} finally {
+		vi.unstubAllGlobals();
 	}
-	return JSON.parse(text);
 }
 
 /**
@@ -837,27 +828,25 @@ describe("forceTheme pins what lands on <html>", () => {
 		expect(screen.getByText("theme=dark applied=light")).toBeInTheDocument();
 	});
 
-	test("useInitialHtmlThemeProps forces the applied theme and keeps the preference", () => {
+	test("getInitialHtmlThemeProps forces the applied theme and keeps the preference", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
 
-		const { result } = renderHook(() =>
-			useInitialHtmlThemeProps({ className: "app", forceTheme: "light" }),
-		);
+		const props = getInitialHtmlThemeProps({ className: "app", forceTheme: "light" });
 
-		expect(result.current["data-applied-theme"]).toBe("light");
-		expect(result.current["data-theme"]).toBe("dark");
-		expect(result.current.className).toBe("app light");
+		expect(props["data-applied-theme"]).toBe("light");
+		expect(props["data-theme"]).toBe("dark");
+		expect(props.className).toBe("app light");
 	});
 
-	test("useInitialHtmlThemeProps resolves the cookie when nothing is forced", () => {
+	test("getInitialHtmlThemeProps resolves the cookie when nothing is forced", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
 
-		const { result } = renderHook(() => useInitialHtmlThemeProps({ className: "app" }));
+		const props = getInitialHtmlThemeProps({ className: "app" });
 
-		expect(result.current["data-applied-theme"]).toBe("dark");
-		expect(result.current.className).toBe("app dark");
+		expect(props["data-applied-theme"]).toBe("dark");
+		expect(props.className).toBe("app dark");
 	});
 });
 
@@ -883,24 +872,57 @@ describe("a sandboxed frame that blocks cookies", () => {
 		expect(screen.getByTestId("current-theme")).toHaveTextContent("system");
 	});
 
-	test("useInitialHtmlThemeProps resolves the default theme with no ssrCookie", () => {
+	test("getInitialHtmlThemeProps resolves the default theme with no ssrCookie", () => {
 		mockMatchMedia({});
 		blockCookies();
 
-		const { result } = renderHook(() => useInitialHtmlThemeProps());
+		const props = getInitialHtmlThemeProps();
 
-		expect(result.current["data-theme"]).toBe("system");
+		expect(props["data-theme"]).toBe("system");
 	});
 
-	test("useInitialHtmlThemeProps resolves the theme from ssrCookie", () => {
+	// Why: the server rendered the `ssrCookie` theme, and the script must not
+	// repaint it with the OS theme before the provider restores it.
+	test("the flash script keeps the theme the server rendered", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "dark";
+		blockCookies();
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement).toHaveClass("dark");
+		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
+	});
+
+	test("the flash script reads a malformed readable cookie as system", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "dark";
+		document.cookie = `${THEME_COOKIE}=%E0%A4%A; path=/`;
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement.dataset.theme).toBe("system");
+		expect(document.documentElement).toHaveClass("light");
+	});
+
+	test("the flash script ignores a server theme that is not a theme", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "toString";
+		blockCookies();
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement.dataset.theme).toBe("system");
+		expect(document.documentElement).toHaveClass("light");
+	});
+
+	test("getInitialHtmlThemeProps resolves the theme from ssrCookie", () => {
 		mockMatchMedia({});
 		blockCookies();
 
-		const { result } = renderHook(() =>
-			useInitialHtmlThemeProps({ ssrCookie: `${THEME_COOKIE}=dark` }),
-		);
+		const props = getInitialHtmlThemeProps({ ssrCookie: `${THEME_COOKIE}=dark` });
 
-		expect(result.current["data-theme"]).toBe("dark");
+		expect(props["data-theme"]).toBe("dark");
 	});
 
 	// Why: the server can read the cookie that the frame cannot, so the client must
@@ -935,14 +957,14 @@ describe("a sandboxed frame that blocks cookies", () => {
 	});
 });
 
-describe("useInitialHtmlThemeProps resolves a system preference", () => {
+describe("getInitialHtmlThemeProps resolves a system preference", () => {
 	test("against the OS media queries on the client", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=system; path=/`;
 
-		const { result } = renderHook(() => useInitialHtmlThemeProps());
+		const props = getInitialHtmlThemeProps();
 
-		expect(result.current).toEqual({
+		expect(props).toEqual({
 			className: "dark",
 			"data-applied-theme": "dark",
 			"data-theme": "system",
@@ -952,7 +974,7 @@ describe("useInitialHtmlThemeProps resolves a system preference", () => {
 	test("from ssrCookie, never document.cookie, during server rendering", () => {
 		// Why a different client cookie: it proves the server render reads only `ssrCookie`.
 		document.cookie = `${THEME_COOKIE}=light; path=/`;
-		const ssrProps = renderHtmlThemePropsOnServer({
+		const ssrProps = htmlThemePropsOnServer({
 			className: "app",
 			ssrCookie: `${THEME_COOKIE}=dark`,
 		});
@@ -969,7 +991,7 @@ describe("useInitialHtmlThemeProps resolves a system preference", () => {
 		// script corrects the class before paint. Resolving dark here would
 		// hydrate-mismatch every system user.
 		mockMatchMedia({ [PREFERS_DARK]: true });
-		const ssrProps = renderHtmlThemePropsOnServer({ ssrCookie: `${THEME_COOKIE}=system` });
+		const ssrProps = htmlThemePropsOnServer({ ssrCookie: `${THEME_COOKIE}=system` });
 
 		expect(ssrProps).toEqual({
 			className: "light",

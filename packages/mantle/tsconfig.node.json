@@ -13,10 +13,5 @@
   },
   // Why a second config: the build tooling runs in Node, and `node` types in tsconfig.json would hide a stray `process` in browser source.
   // Why the emit: a referenced project may not disable emit, so it writes declarations to a cache directory.
-  // Why the plugin file: `tsdown.config.ts` imports it by path (see the comment there).
-  "include": [
-    "*.config.ts",
-    "scripts/**/*",
-    "../mantle-vite-plugins/src/mantle-phosphor-prune-plugin.ts"
-  ]
+  "include": ["*.config.ts", "scripts/**/*"]
 }

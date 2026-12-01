@@ -246,16 +246,83 @@ function lineText(line: CodeLine): string {
 	return text;
 }
 
+/** Resolves one line: the highlighted line when its tokens match `text`, else `text`. */
+function resolveLine(line: CodeLine | undefined, text: string): CodeLine | string {
+	return line != null && lineText(line) === text ? line : text;
+}
+
+/** The last lines that `resolveLines` returned for one block, with the code and tokens they are for. */
+type Resolved = {
+	code: string;
+	highlighted: readonly CodeLine[];
+	lines: (CodeLine | string)[];
+};
+
+/**
+ * The last result of each block, keyed by an object the block owns. Why a `WeakMap`: a render
+ * that React discards runs no cleanup, so a map keyed by the block ID would keep its entry.
+ */
+const resolvedByOwner = new WeakMap<object, Resolved>();
+
 /**
  * Returns each line of `code`: the highlighted line when its tokens match the
  * line's text, else the text itself. A line whose tokens are for older text
  * shows plain until its new tokens arrive, so a line never shows stale text.
+ *
+ * Why a result for each `owner`: a stream appends to the code, and a result
+ * changes only its tail. So when the lines before the last one stay the same,
+ * a render resolves the lines from the first line whose tokens changed, not
+ * the whole block. Any other edit resolves every line. `owner` is an object the block keeps for its life, so
+ * the result goes with it.
  */
-function resolveLines(code: string, highlighted: readonly CodeLine[]): (CodeLine | string)[] {
-	return code.split("\n").map((text, index) => {
-		const line = highlighted[index];
-		return line != null && lineText(line) === text ? line : text;
-	});
+function resolveLines(
+	owner: object,
+	code: string,
+	highlighted: readonly CodeLine[],
+): (CodeLine | string)[] {
+	const previous = resolvedByOwner.get(owner);
+	// Why all lines but the last: the last line of the previous code can change. Why compare only
+	// the lines before it: a long last line costs a compare and keeps no line.
+	const lastLine = previous?.lines.at(-1) ?? "";
+	const kept =
+		previous == null
+			? 0
+			: previous.code.length -
+				(typeof lastLine === "string" ? lastLine.length : lineText(lastLine).length);
+	let same =
+		previous != null &&
+		kept > 0 &&
+		code.length >= kept &&
+		code.slice(0, kept) === previous.code.slice(0, kept)
+			? previous.lines.length - 1
+			: 0;
+	if (previous != null && previous.highlighted !== highlighted) {
+		let index = 0;
+		while (index < same && highlighted[index] === previous.highlighted[index]) {
+			index++;
+		}
+		same = index;
+	}
+	// Why slice a kept text line again: a slice keeps the whole string it came from alive, so each
+	// older code would stay in memory, about 10 MB for a 665-line plain-text block.
+	const lines: (CodeLine | string)[] = [];
+	let start = 0;
+	for (let index = 0; index < same; index++) {
+		const line = previous?.lines[index] ?? "";
+		const length = typeof line === "string" ? line.length : lineText(line).length;
+		lines.push(typeof line === "string" ? code.slice(start, start + length) : line);
+		start += length + 1;
+	}
+	for (let index = same; ; index++) {
+		const end = code.indexOf("\n", start);
+		lines.push(resolveLine(highlighted[index], code.slice(start, end < 0 ? code.length : end)));
+		if (end < 0) {
+			break;
+		}
+		start = end + 1;
+	}
+	resolvedByOwner.set(owner, { code, highlighted, lines });
+	return lines;
 }
 
 /** A new block ID, unique on the page. */

@@ -12,7 +12,7 @@ A rule tagged `(lint: name)` has an oxlint check, and the lint message says why 
 - ESM only: `import`/`export`, `const`, `async`/`await`, arrow functions.
 - Prefer named exports. Use `import type` for type-only imports.
 - Relative imports in `/packages`, `~/` aliases in `/apps`.
-- Import one phosphor icon per module: `@phosphor-icons/react/Check`, never the barrel or the `ssr` variants. (lint: `mantle/no-barrel-imports`)
+- Import icons from `@ngrok/mantle-icons`, one weight per module: `@ngrok/mantle-icons/CheckBold`. (lint: `no-restricted-imports`)
 
 ## Formatting & Linting
 

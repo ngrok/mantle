@@ -1,8 +1,8 @@
 "use client";
 
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { FileTextIcon } from "@phosphor-icons/react/FileText";
-import { TerminalIcon } from "@phosphor-icons/react/Terminal";
+import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
+import { FileTextFillIcon } from "@ngrok/mantle-icons/FileTextFill";
+import { TerminalFillIcon } from "@ngrok/mantle-icons/TerminalFill";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
 import {
 	createContext,
@@ -1317,7 +1317,7 @@ const ExpanderButtonPart = ({
 		>
 			{isCodeExpanded ? "Show less" : "Show more"}{" "}
 			<MantleIcon
-				svg={<CaretDownIcon weight="bold" />}
+				svg={<CaretDownBoldIcon />}
 				className={cx(
 					"size-4",
 					isCodeExpanded && "rotate-180",
@@ -1425,10 +1425,10 @@ function CodeBlockIconComponent({
 	if (preset != null) {
 		switch (preset) {
 			case "file":
-				svg = <FileTextIcon weight="fill" />;
+				svg = <FileTextFillIcon />;
 				break;
 			case "cli":
-				svg = <TerminalIcon weight="fill" />;
+				svg = <TerminalFillIcon />;
 				break;
 			case "traffic-policy":
 				svg = <TrafficPolicyFileIcon />;

@@ -29,7 +29,8 @@ element for a pattern, such as a listbox, tabs, or a command palette, Mantle's o
 supply the keyboard, focus, and ARIA wiring.
 
 Mantle uses [Phosphor Icons](https://phosphoricons.com/) as the primary icon library, a versatile
-and consistent set of icons. In addition, custom-designed icons tailored to ngrok's
+and consistent set of icons. [`@ngrok/mantle-icons`](https://www.npmjs.com/package/@ngrok/mantle-icons)
+ships them as plain SVG components that render on the server with no client JavaScript. In addition, custom-designed icons tailored to ngrok's
 needs are available through the [`@ngrok/mantle/icons`](/components/data-display/icons) module.
 
 ## Status
@@ -51,13 +52,13 @@ Install `@ngrok/mantle` and all required `peerDependencies`:
 
 ```sh mode=cli title="install required mantle peerDependencies"
 # npm
-npm install -E @ngrok/mantle @phosphor-icons/react react react-dom
+npm install -E @ngrok/mantle @ngrok/mantle-icons react react-dom
 
 # pnpm
-pnpm add -E @ngrok/mantle @phosphor-icons/react react react-dom
+pnpm add -E @ngrok/mantle @ngrok/mantle-icons react react-dom
 
 # bun
-bun add -E @ngrok/mantle @phosphor-icons/react react react-dom
+bun add -E @ngrok/mantle @ngrok/mantle-icons react react-dom
 ```
 
 Install `tailwindcss` as a dev dependency (all frameworks):
@@ -166,9 +167,9 @@ responseHeaders.set(
 ```tsx
 // app/root.tsx
 import {
+	getInitialHtmlThemeProps,
 	PreventWrongThemeFlashScript,
 	ThemeProvider,
-	useInitialHtmlThemeProps,
 } from "@ngrok/mantle/theme";
 import { Toaster } from "@ngrok/mantle/toast";
 import { TooltipProvider } from "@ngrok/mantle/tooltip";
@@ -186,14 +187,15 @@ import type { Route } from "./+types/root";
 import "./app.css";
 
 export function Layout({ children }: PropsWithChildren) {
-	const initialHtmlThemeProps = useInitialHtmlThemeProps({
-		className: "h-full",
-	});
-
 	return (
 		// suppressHydrationWarning prevents React from fighting the inline
 		// theme script that corrects the class before paint on prerendered/SSR pages.
-		<html {...initialHtmlThemeProps} lang="en-US" dir="ltr" suppressHydrationWarning>
+		<html
+			{...getInitialHtmlThemeProps({ className: "h-full" })}
+			lang="en-US"
+			dir="ltr"
+			suppressHydrationWarning
+		>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -255,7 +257,7 @@ You are now ready to use mantle components in your application! Start with the
 #### SSR theme cookie (optional)
 
 For apps **behind authentication** where responses are **not publicly cached by a CDN**, pass the
-theme cookie to `useInitialHtmlThemeProps` to eliminate the hydration mismatch entirely.
+theme cookie to `getInitialHtmlThemeProps` and `ThemeProvider` to eliminate the hydration mismatch entirely.
 The server then renders the correct theme class, so React hydration matches the inline
 script without needing `suppressHydrationWarning`.
 
@@ -269,7 +271,7 @@ script without needing `suppressHydrationWarning`.
 > into the HTML. Always use `extractThemeCookie` to return only the theme cookie.
 
 ```tsx
-import { extractThemeCookie, useInitialHtmlThemeProps } from "@ngrok/mantle/theme";
+import { extractThemeCookie, getInitialHtmlThemeProps } from "@ngrok/mantle/theme";
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
 	const themeCookie = extractThemeCookie(request.headers.get("Cookie"));
@@ -278,10 +280,11 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
 export function Layout({ children }: PropsWithChildren) {
 	const loaderData = useRouteLoaderData<typeof loader>("root");
-	const initialHtmlThemeProps = useInitialHtmlThemeProps({
+	const htmlThemeProps = getInitialHtmlThemeProps({
 		className: "h-full",
 		ssrCookie: loaderData?.themeCookie,
 	});
+	// <html {...htmlThemeProps}> and <ThemeProvider ssrCookie={loaderData?.themeCookie}>
 	// ...
 }
 ```

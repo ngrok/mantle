@@ -10,13 +10,6 @@ const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/
 const SOURCE_RE = /[\\/]src[\\/].+\.tsx?$/;
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
 
-/** Matches a Phosphor import as written, such as `@phosphor-icons/react/Check`, or as bundled from `node_modules`. */
-const PHOSPHOR_RE = /(?:^|[\\/])@phosphor-icons[\\/]react[\\/]/;
-
-/** Captures the icon name of a bundled Phosphor module, such as `Check` for `dist/csr/Check.es.js`. */
-const PHOSPHOR_ICON_RE =
-	/[\\/]@phosphor-icons[\\/]react[\\/]dist[\\/](?:csr|defs|ssr)[\\/](\w+)\.es\.js$/;
-
 /**
  * Reports whether a source module starts with the `"use client"` directive.
  *
@@ -104,12 +97,12 @@ const OWNER_DIR_RE = /[\\/]src[\\/](?:(?:components|utils)[\\/])?([^\\/.]+)[\\/]
 
 /**
  * Reports whether a transformed source module is client code: it starts with
- * `"use client"`, the React Compiler gave it a hook from
- * `react/compiler-runtime`, or it imports a Phosphor icon. Each Phosphor icon
- * module calls `createContext` when it loads, so it cannot load on the server.
+ * `"use client"`, or the React Compiler gave it a hook from
+ * `react/compiler-runtime`. An icon from `@ngrok/mantle-icons` has no
+ * hooks or context, so a module that only imports icons stays server code.
  *
  * @example
- * isClientModule({ code: "export {};", importedIds: ["@phosphor-icons/react/Check"] }); // => true
+ * isClientModule({ code: "export {};", importedIds: ["react/compiler-runtime"] }); // => true
  */
 function isClientModule({
 	code,
@@ -118,10 +111,7 @@ function isClientModule({
 	code: string;
 	importedIds: readonly string[];
 }): boolean {
-	return (
-		hasUseClientDirective(code) ||
-		importedIds.some((id) => id === "react/compiler-runtime" || PHOSPHOR_RE.test(id))
-	);
+	return hasUseClientDirective(code) || importedIds.includes("react/compiler-runtime");
 }
 
 /**
@@ -175,12 +165,13 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 }
 
 /**
- * Lists each plain helper that an entry exports from a client chunk, as
- * `"<entry>: <name> comes from <chunk>"`. A React Server Components host
- * turns each export of a `"use client"` chunk into a client reference that
- * throws when server code calls it, even when a server chunk re-exports it.
- * Components, part namespaces, hooks, and the names in `browserOnlyExports`
- * may come from a client chunk.
+ * Lists each plain helper and server component that an entry exports from a
+ * client chunk, as `"<entry>: <name> comes from <chunk>"`. A React Server
+ * Components host turns each export of a `"use client"` chunk into a client
+ * reference that throws when server code calls it, even when a server chunk
+ * re-exports it. Components, part namespaces, hooks, and the names in
+ * `browserOnlyExports` may come from a client chunk, except the names in
+ * `serverComponents`.
  *
  * @example
  * findClientHelperExports({
@@ -194,9 +185,11 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 function findClientHelperExports({
 	bundle,
 	browserOnlyExports,
+	serverComponents = [],
 }: {
 	bundle: Readonly<Record<string, OutputChunkLike>>;
 	browserOnlyExports: readonly string[];
+	serverComponents?: readonly string[];
 }): string[] {
 	const bindingsByFile = new Map<string, Map<string, ExportBinding>>();
 	const clientOrigin = (fileName: string, name: string): string | undefined => {
@@ -226,7 +219,11 @@ function findClientHelperExports({
 			continue;
 		}
 		for (const name of chunk.exports ?? []) {
-			if (COMPONENT_OR_HOOK_NAME_RE.test(name) || browserOnlyExports.includes(name)) {
+			// Why `serverComponents` first: a name in both lists must still fail the build.
+			const mayBeClient =
+				!serverComponents.includes(name) &&
+				(COMPONENT_OR_HOOK_NAME_RE.test(name) || browserOnlyExports.includes(name));
+			if (mayBeClient) {
 				continue;
 			}
 			const origin = clientOrigin(fileName, name);
@@ -257,16 +254,19 @@ function findClientHelperExports({
  * helper from a client chunk ({@link findClientHelperExports}).
  *
  * @example
- * defineConfig({ plugins: [preserveUseClient({ serverEntries: ["cx.js"], browserOnlyExports: [] })] });
+ * defineConfig({ plugins: [preserveUseClient({ serverEntries: ["cx.js"], browserOnlyExports: [], serverComponents: [] })] });
  */
 function preserveUseClient({
 	serverEntries,
 	browserOnlyExports,
+	serverComponents,
 }: {
 	/** The entries that server code calls. The build fails when one imports a client chunk. */
 	serverEntries: readonly string[];
 	/** The helper exports that read a browser-only API, such as `document`, so they stay client code. */
 	browserOnlyExports: readonly string[];
+	/** The components that a server layout renders. The build fails when one comes from a client chunk. */
+	serverComponents: readonly string[];
 }) {
 	const clientModuleIds = new Set<string>();
 	const importedIdsById = new Map<string, readonly string[]>();
@@ -314,14 +314,6 @@ function preserveUseClient({
 			codeSplitting: {
 				groups: [
 					{
-						// Why: an icon left out of the groups goes into the one entry chunk that reaches it, and a
-						// client chunk that renders the icon imports that entry back. One chunk for each icon,
-						// not one for each component, so a consumer bundle drops each icon that it never renders.
-						debugName: "Phosphor icons",
-						// A `null` name leaves the module out of this group.
-						name: (moduleId: string) => PHOSPHOR_ICON_RE.exec(moduleId)?.[1] ?? null,
-					},
-					{
 						debugName: "client modules",
 						name: chunkGroupName,
 						test: (moduleId: string) => clientModuleIds.has(moduleId),
@@ -363,10 +355,14 @@ function preserveUseClient({
 					);
 				}
 			}
-			const clientHelpers = findClientHelperExports({ bundle, browserOnlyExports });
+			const clientHelpers = findClientHelperExports({
+				bundle,
+				browserOnlyExports,
+				serverComponents,
+			});
 			if (clientHelpers.length > 0) {
 				throw new Error(
-					`Each plain helper must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each helper to a module with no "use client", hooks, or Phosphor icons. If it reads a browser-only API, add it to browserOnlyExports.`,
+					`Each plain helper and server component must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each one to a module with no "use client" or hooks. If a helper reads a browser-only API, add it to browserOnlyExports.`,
 				);
 			}
 		},

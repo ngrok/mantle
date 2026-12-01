@@ -4,7 +4,7 @@ import { Choice } from "@ngrok/mantle/choice";
 import { Field, toErrorMessages } from "@ngrok/mantle/field";
 import { Icon } from "@ngrok/mantle/icon";
 import { Label } from "@ngrok/mantle/label";
-import { CheckIcon } from "@phosphor-icons/react/Check";
+import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { z } from "zod";
@@ -277,7 +277,7 @@ export function CheckmarkIndicatorExample() {
 						<CheckboxGroup.Indicator>
 							<Icon
 								className="text-accent-600 invisible group-has-[>input:checked]/checkbox:visible"
-								svg={<CheckIcon weight="bold" />}
+								svg={<CheckBoldIcon />}
 							/>
 						</CheckboxGroup.Indicator>
 					</CheckboxGroup.Card>

@@ -569,6 +569,7 @@
 		"typecheck": "tsrs && tsrs -p tsconfig.node.json"
 	},
 	"dependencies": {
+		"@ngrok/mantle-icons": "workspace:*",
 		"@shikijs/core": "4.6.0",
 		"@shikijs/engine-javascript": "4.6.0",
 		"@shikijs/langs": "4.6.0",
@@ -582,7 +583,6 @@
 	"devDependencies": {
 		"@cfg/tsconfig": "workspace:*",
 		"@jridgewell/remapping": "catalog:",
-		"@phosphor-icons/react": "catalog:",
 		"@tailwindcss/node": "catalog:",
 		"@tailwindcss/oxide": "catalog:",
 		"@testing-library/dom": "catalog:",
@@ -607,7 +607,7 @@
 		"postcss": "8.5.34",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"tailwind-merge": "3.7.1",
+		"tailwind-merge": "3.7.2",
 		"tailwindcss": "catalog:",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
@@ -615,7 +615,6 @@
 		"world-atlas": "2.0.2"
 	},
 	"peerDependencies": {
-		"@phosphor-icons/react": "^2.1.10",
 		"react": "^19",
 		"react-dom": "^19",
 		"tailwindcss": "^4.3.3"

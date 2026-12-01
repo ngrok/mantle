@@ -1,7 +1,7 @@
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { DescriptionList } from "@ngrok/mantle/description-list";
 import { Panel } from "@ngrok/mantle/panel";
-import { XIcon } from "@phosphor-icons/react/X";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import { PreviewCanvas } from "~/components/preview-canvas";
 
 const endpoint = [

@@ -13,28 +13,25 @@ import {
 import invariant from "tiny-invariant";
 import { useMatchesMediaQuery } from "../../hooks/use-matches-media-query.js";
 import { readCookie } from "../../utils/cookie.js";
-import { cx } from "../../utils/cx/cx.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { applyThemeToHtml } from "./apply-theme-to-html.js";
+import { closeBroadcastChannel, notifyOtherTabs } from "./notify-other-tabs.js";
 import { swapTheme } from "./swap-theme.js";
 import {
 	DEFAULT_THEME,
 	THEME_STORAGE_KEY,
 	getStoredTheme,
-	preventWrongThemeFlashScriptContent,
+	readDocumentCookie,
 	themeByCookieValue,
 } from "./theme-storage.js";
 import {
 	type ResolvedTheme,
 	type Theme,
-	isResolvedTheme,
 	isTheme,
-	resolvedThemes,
+	prefersDarkModeMediaQuery,
+	resolveTheme,
 } from "./themes.js";
-
-/**
- * The media query for the OS dark-mode preference.
- */
-const prefersDarkModeMediaQuery = "(prefers-color-scheme: dark)";
+import { writeThemeCookie } from "./write-theme-cookie.js";
 
 /**
  * The options for the `setTheme` function that `useTheme` returns.
@@ -118,7 +115,7 @@ type ThemeProviderProps = PropsWithChildren<{
 	/**
 	 * Pin the theme that renders, ignoring the stored preference and the OS. Pass
 	 * the same value you pass `PreventWrongThemeFlashScript` and
-	 * `useInitialHtmlThemeProps`: each one writes the `<html>` class. Leaving them
+	 * `getInitialHtmlThemeProps`: each one writes the `<html>` class. Leaving them
 	 * out of sync makes a page paint in a theme nobody asked for, because `mantle.css`
 	 * holds both themes and a stale `.dark` on the root takes over a
 	 * `forceTheme="light"` page.
@@ -132,7 +129,7 @@ type ThemeProviderProps = PropsWithChildren<{
 	/**
 	 * The theme cookie pair from the incoming request, read on the server only.
 	 * Pass the value `extractThemeCookie` returns. Pass the same value to
-	 * `useInitialHtmlThemeProps`. The server then seeds
+	 * `getInitialHtmlThemeProps`. The server then seeds
 	 * the context with the stored theme, so the hydrated client agrees with the
 	 * server HTML. When omitted, the server and the hydration render use
 	 * `"system"`, and the render after hydration shows the stored theme. The client
@@ -222,7 +219,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 			!isTheme(storedValue) &&
 			Object.hasOwn(themeByCookieValue, storedValue)
 		) {
-			setCookie(getStoredTheme({ cookie: readDocumentCookie() }));
+			writeThemeCookie(getStoredTheme({ cookie: readDocumentCookie() }));
 		}
 
 		// Why the feature test and the catch: Safari before 15.4 ships no
@@ -293,7 +290,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 				};
 				const update = () => {
 					const resolved = resolveNext();
-					setCookie(resolved);
+					writeThemeCookie(resolved);
 					store.setTheme(resolved);
 					applyThemeToHtml(resolved, { forceTheme });
 					notifyOtherTabs(resolved, {
@@ -379,80 +376,6 @@ function useStoredTheme(context: ContextType<typeof ThemeProviderContext>): Them
 }
 
 /**
- * Applies the given theme to the `<html>` element.
- *
- * `forceTheme` pins what actually lands on the element: `data-theme` still
- * records the stored preference (so a theme switcher and the cookie stay
- * meaningful), while the class and `data-applied-theme` are the forced theme.
- */
-function applyThemeToHtml(theme: Theme, { forceTheme }: { forceTheme?: ResolvedTheme } = {}) {
-	if (!canUseDOM()) {
-		return;
-	}
-
-	const html = window.document.documentElement;
-
-	const prefersDarkMode = window.matchMedia?.(prefersDarkModeMediaQuery).matches ?? false;
-	const resolvedTheme = forceTheme ?? resolveTheme(theme, { prefersDarkMode });
-
-	const htmlTheme = html.dataset.theme;
-	const htmlAppliedTheme = html.dataset.appliedTheme;
-
-	const currentTheme = isTheme(htmlTheme) ? htmlTheme : undefined;
-	const currentResolvedTheme = isResolvedTheme(htmlAppliedTheme) ? htmlAppliedTheme : undefined;
-
-	if (currentTheme === theme && currentResolvedTheme === resolvedTheme) {
-		return;
-	}
-
-	// Remove before add: `resolvedThemes` contains `resolvedTheme`, so the reverse order strips it.
-	html.classList.remove(...resolvedThemes);
-	html.classList.add(resolvedTheme);
-	html.dataset.theme = theme;
-	html.dataset.appliedTheme = resolvedTheme;
-}
-
-/**
- * Read the theme and applied theme from the `<html>` element.
- *
- * @see https://mantle.ngrok.com/components/primitives/theme
- */
-function readThemeFromHtmlElement() {
-	if (!canUseDOM()) {
-		return {
-			appliedTheme: undefined,
-			theme: undefined,
-		};
-	}
-
-	const htmlElement = window.document.documentElement;
-	const theme = isTheme(htmlElement.dataset.theme) ? htmlElement.dataset.theme : undefined;
-	const appliedTheme = isResolvedTheme(htmlElement.dataset.appliedTheme)
-		? htmlElement.dataset.appliedTheme
-		: undefined;
-
-	return {
-		appliedTheme,
-		theme,
-	};
-}
-
-/**
- * Resolves `"system"` against the OS dark-mode preference, and returns any other theme unchanged.
- * The result mirrors what lands on the `<html>` element.
- */
-function resolveTheme(
-	theme: Theme,
-	{ prefersDarkMode }: { prefersDarkMode: boolean },
-): ResolvedTheme {
-	if (theme === "system") {
-		return prefersDarkMode ? "dark" : "light";
-	}
-
-	return theme;
-}
-
-/**
  * Returns the theme the page paints in: the provider's `forceTheme` when it
  * has one, else the stored theme with `"system"` resolved against the OS
  * dark-mode preference. The result mirrors what lands on the `<html>` element.
@@ -479,132 +402,11 @@ function useForcedTheme() {
 	return useContext(ForcedThemeContext);
 }
 
-export type PreventWrongThemeFlashScriptProps = {
-	/**
-	 * Pin the theme this page paints in, bypassing the stored preference and the
-	 * OS. Mirror the same value you pass `ThemeProvider` and
-	 * `useInitialHtmlThemeProps`. This one writes the `<html>` class before first
-	 * paint.
-	 */
-	forceTheme?: ResolvedTheme;
-	/**
-	 * An optional CSP nonce to allowlist this inline script. Using this can help
-	 * you to avoid using the CSP `unsafe-inline` directive, which disables
-	 * XSS protection and would allowlist all inline scripts or styles.
-	 *
-	 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/nonce
-	 */
-	nonce?: string;
-};
-
-/**
- * Renders an inline script that prevents Flash of Unstyled Content (FOUC) or the
- * wrong theme flashing on first paint.
- *
- * This is the preferred building block for SSR apps. Pair it with
- * {@link preloadFontLink} HTTP `Link` headers in your server entry so font fetches
- * begin before HTML is parsed. For client-only apps without header control, pair
- * it with {@link PreloadFont} elements in `<head>` instead.
- *
- * Place this as early as possible in the `<head>`.
- *
- * @see https://mantle.ngrok.com/components/primitives/theme#preventwrongthemeflashscript
- *
- * @example
- * ```tsx
- * // entry.server.tsx: send font preloads as HTTP headers (preferred for SSR)
- * headers.set("Link", [
- *   `<${assetsCdnOrigin}>; rel=preconnect; crossorigin`,
- *   preloadFontLink("roobert"),
- *   preloadFontLink("jetbrains-mono"),
- * ].join(", "));
- *
- * // root.tsx: only the FOUC script in <head>
- * <head>
- *   <PreventWrongThemeFlashScript nonce={nonce} />
- * </head>
- * ```
- *
- * @param forceTheme - Optional theme to pin, mirroring `ThemeProvider` and `useInitialHtmlThemeProps`.
- * @param nonce - Optional CSP nonce to allowlist the inline script under a strict CSP.
- * @returns {JSX.Element} A script tag injected before first paint.
- * @see preloadFontLink
- * @see PreloadFont
- * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/nonce
- */
-const PreventWrongThemeFlashScript = ({ forceTheme, nonce }: PreventWrongThemeFlashScriptProps) => (
-	<script
-		dangerouslySetInnerHTML={{
-			__html: preventWrongThemeFlashScriptContent(forceTheme),
-		}}
-		nonce={nonce}
-		suppressHydrationWarning
-	/>
-);
-type InitialThemeProps = {
-	className: string;
-	"data-applied-theme": ResolvedTheme;
-	"data-theme": Theme;
-};
-
-type UseInitialHtmlThemePropsOptions = {
-	className?: string;
-	/**
-	 * Pin the resolved theme in the returned props, bypassing the cookie and the
-	 * OS. Mirror the same value you pass `PreventWrongThemeFlashScript` and
-	 * `ThemeProvider`.
-	 */
-	forceTheme?: ResolvedTheme;
-	/**
-	 * Theme cookie string for SSR theme resolution. Pass only the theme cookie
-	 * pair (via {@link extractThemeCookie}) rather than the full raw `Cookie`
-	 * header to avoid leaking sensitive cookies in serialized loader data.
-	 */
-	ssrCookie?: string;
-};
-
-/**
- * useInitialHtmlThemeProps returns the initial props that should be applied to the <html> element to prevent react hydration errors.
- *
- * @see https://mantle.ngrok.com/components/primitives/theme#useinitialhtmlthemeprops
- */
-function useInitialHtmlThemeProps(props: UseInitialHtmlThemePropsOptions = {}): InitialThemeProps {
-	const { className = "", forceTheme, ssrCookie } = props ?? {};
-
-	return useMemo(() => {
-		let initialTheme: Theme;
-		let resolvedTheme: ResolvedTheme;
-
-		if (!canUseDOM()) {
-			initialTheme = getStoredTheme({ cookie: ssrCookie });
-			// Why assume light: the server cannot read media queries. The inline script
-			// corrects a "system" page before paint.
-			resolvedTheme = resolveTheme(initialTheme, { prefersDarkMode: false });
-		} else {
-			const prefersDarkMode = window.matchMedia?.(prefersDarkModeMediaQuery).matches ?? false;
-			initialTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
-			resolvedTheme = resolveTheme(initialTheme, { prefersDarkMode });
-		}
-
-		const appliedTheme = forceTheme ?? resolvedTheme;
-
-		return {
-			className: cx(className, appliedTheme),
-			"data-applied-theme": appliedTheme,
-			"data-theme": initialTheme,
-		};
-	}, [className, forceTheme, ssrCookie]);
-}
-
 export {
-	PreventWrongThemeFlashScript,
-	ThemeProvider,
 	//,
-	readThemeFromHtmlElement,
-	themeCookieDomain,
+	ThemeProvider,
 	useAppliedTheme,
 	useForcedTheme,
-	useInitialHtmlThemeProps,
 	useSetTheme,
 	useTheme,
 };
@@ -613,153 +415,3 @@ export type {
 	//,
 	SetThemeOptions,
 };
-
-/**
- * Notifies other open tabs (same origin) that the theme changed.
- *
- * Prefers a shared {@link BroadcastChannel} for immediate, reliable delivery.
- * Falls back to writing a unique “ping” value to `localStorage`, which triggers
- * the cross-tab `storage` event. Both mechanisms only work across the same origin.
- *
- * A timestamp in the ping value makes every write a new value, so the event fires.
- *
- * @remarks
- * - Same-origin only: BroadcastChannel and the `storage` event do not cross subdomains
- *   or different schemes/ports. For cross-subdomain sync, use a postMessage hub or server push.
- * - Fire-and-forget: it swallows every error on purpose.
- * - Receivers should re-read the cookie/source of truth and then apply the theme;
- *   don’t trust the payload blindly.
- *
- * @example
- * // Sender (inside your setter)
- * notifyOtherTabs(nextTheme, {
- *   broadcastChannel: broadcastChannelRef.current,
- *   pingKey: `${storageKey}__ping`,
- * });
- *
- * @example
- * // Receiver (setup once per tab)
- * const bc = new BroadcastChannel(storageKey);
- * bc.onmessage = () => syncThemeFromCookie();
- * window.addEventListener('storage', (e) => {
- *   if (e.key === `${storageKey}__ping`) syncThemeFromCookie();
- * });
- */
-function notifyOtherTabs(
-	theme: Theme,
-	options: {
-		broadcastChannel: BroadcastChannel | null;
-		pingKey: `${string}__ping`;
-	},
-) {
-	const { broadcastChannel, pingKey } = options;
-
-	try {
-		if (broadcastChannel) {
-			// oxlint-disable unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage has no `targetOrigin` parameter, unlike Window.postMessage. A block, because the rule reports the closing line of the call.
-			broadcastChannel.postMessage({
-				theme,
-				timestamp: Date.now(),
-			});
-			// oxlint-enable unicorn/require-post-message-target-origin
-			return;
-		}
-	} catch {
-		// silently swallow errors
-	}
-
-	// Why a separate ping key: the cookie stays the source of truth for the theme.
-	try {
-		localStorage.setItem(pingKey, JSON.stringify({ theme, timestamp: Date.now() }));
-	} catch {
-		// silently swallow errors
-	}
-}
-
-/**
- * The ngrok sites that share one theme cookie. A cookie cannot span two
- * registrable domains, so each one keeps its own.
- */
-const themeCookieDomains = ["ngrok.com", "ngrok.ai"] as const;
-
-/**
- * Returns the `domain` attribute for the theme cookie on `hostname`: the ngrok
- * site that `hostname` is on or under, with a leading dot. Returns `undefined`
- * on every other host, so the cookie stays host-only there.
- *
- * Why a domain: the theme must follow the user across the subdomains of one
- * ngrok site, such as `ngrok.ai` and `app.ngrok.ai`.
- *
- * @example
- * themeCookieDomain("app.ngrok.ai"); // ".ngrok.ai"
- * themeCookieDomain("dashboard.ngrok.com"); // ".ngrok.com"
- * themeCookieDomain("localhost"); // undefined
- */
-function themeCookieDomain(hostname: string) {
-	const site = themeCookieDomains.find(
-		(domain) => hostname === domain || hostname.endsWith(`.${domain}`),
-	);
-
-	return site == null ? undefined : `.${site}`;
-}
-
-function buildThemeCookie(value: string) {
-	const expires = new Date();
-	expires.setFullYear(expires.getFullYear() + 1);
-
-	const { hostname, protocol } = window.location;
-	const domain = themeCookieDomain(hostname);
-	const domainAttribute = domain == null ? "" : `; domain=${domain}`;
-	const secureAttribute = protocol === "https:" ? "; Secure" : "";
-
-	return `${THEME_STORAGE_KEY}=${encodeURIComponent(value)}; expires=${expires.toUTCString()}; path=/${domainAttribute}; SameSite=Lax${secureAttribute}` as const;
-}
-
-/**
- * Reads `document.cookie`, or `undefined` when the environment blocks cookies. A
- * sandboxed iframe with no `allow-same-origin` throws a `SecurityError` on the read.
- */
-function readDocumentCookie(): string | undefined {
-	try {
-		return document.cookie;
-	} catch {
-		return undefined;
-	}
-}
-
-/**
- * Writes the theme cookie. Swallows the error when the environment blocks cookie writes.
- */
-function setCookie(value: string) {
-	if (!canUseDOM()) {
-		return;
-	}
-
-	try {
-		document.cookie = buildThemeCookie(value);
-	} catch {
-		// silently swallow errors
-	}
-}
-
-/**
- * Closes the cross-tab channel. Swallows the error a channel in a torn-down
- * iframe throws, so the rest of the effect cleanup still runs.
- *
- * Why a module function: when a `try` inside a component holds a value block
- * (optional chaining, a ternary, or `&&`/`??`), React Compiler skips the whole
- * component. An `if` statement inside a `try` compiles, so the `BroadcastChannel`
- * feature test stays in the effect. This `try` therefore lives outside
- * `ThemeProvider`.
- */
-function closeBroadcastChannel(channel: BroadcastChannel | null) {
-	if (channel == null) {
-		return;
-	}
-
-	try {
-		channel.close();
-	} catch {
-		// silently swallow errors
-	}
-}

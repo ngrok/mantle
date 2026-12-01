@@ -1,12 +1,12 @@
 import { Button, ButtonGroup, IconButton } from "@ngrok/mantle/button";
 import { Field } from "@ngrok/mantle/field";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { FireIcon } from "@phosphor-icons/react/Fire";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
-import { TextBIcon } from "@phosphor-icons/react/TextB";
-import { TextItalicIcon } from "@phosphor-icons/react/TextItalic";
-import { TextUnderlineIcon } from "@phosphor-icons/react/TextUnderline";
+import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { FireFillIcon } from "@ngrok/mantle-icons/FireFill";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
+import { TextBIcon } from "@ngrok/mantle-icons/TextB";
+import { TextItalicIcon } from "@ngrok/mantle-icons/TextItalic";
+import { TextUnderlineIcon } from "@ngrok/mantle-icons/TextUnderline";
 import { Link, href } from "react-router";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -94,19 +94,19 @@ export function SizeExample() {
 				</Button>
 			</div>
 			<div className="flex flex-wrap items-center justify-center gap-2">
-				<Button appearance="outlined" intent="neutral" size="xs" icon={<FireIcon weight="fill" />}>
+				<Button appearance="outlined" intent="neutral" size="xs" icon={<FireFillIcon />}>
 					Extra small
 				</Button>
-				<Button appearance="outlined" intent="neutral" size="sm" icon={<FireIcon weight="fill" />}>
+				<Button appearance="outlined" intent="neutral" size="sm" icon={<FireFillIcon />}>
 					Small
 				</Button>
-				<Button appearance="outlined" intent="neutral" size="md" icon={<FireIcon weight="fill" />}>
+				<Button appearance="outlined" intent="neutral" size="md" icon={<FireFillIcon />}>
 					Medium
 				</Button>
-				<Button appearance="outlined" intent="neutral" size="lg" icon={<FireIcon weight="fill" />}>
+				<Button appearance="outlined" intent="neutral" size="lg" icon={<FireFillIcon />}>
 					Large
 				</Button>
-				<Button appearance="outlined" intent="neutral" size="xl" icon={<FireIcon weight="fill" />}>
+				<Button appearance="outlined" intent="neutral" size="xl" icon={<FireFillIcon />}>
 					Extra large
 				</Button>
 			</div>
@@ -119,15 +119,10 @@ export function IconAndPositioningExample() {
 	return (
 		<PreviewCanvas>
 			<div className="flex items-center gap-2">
-				<Button appearance="outlined" intent="neutral" icon={<FireIcon weight="fill" />}>
+				<Button appearance="outlined" intent="neutral" icon={<FireFillIcon />}>
 					Icon start
 				</Button>
-				<Button
-					appearance="outlined"
-					intent="neutral"
-					icon={<FireIcon weight="fill" />}
-					iconPlacement="end"
-				>
+				<Button appearance="outlined" intent="neutral" icon={<FireFillIcon />} iconPlacement="end">
 					Icon end
 				</Button>
 			</div>
@@ -171,13 +166,13 @@ export function IsloadingExample() {
 					<Button appearance="outlined" intent="neutral">
 						No Icon + Idle
 					</Button>
-					<Button appearance="outlined" intent="neutral" icon={<FireIcon weight="fill" />}>
+					<Button appearance="outlined" intent="neutral" icon={<FireFillIcon />}>
 						Icon Start + Idle
 					</Button>
 					<Button
 						appearance="outlined"
 						intent="neutral"
-						icon={<FireIcon weight="fill" />}
+						icon={<FireFillIcon />}
 						iconPlacement="end"
 					>
 						Icon End + Idle
@@ -190,18 +185,13 @@ export function IsloadingExample() {
 					<Button appearance="outlined" intent="neutral" isLoading>
 						No Icon + isLoading
 					</Button>
-					<Button
-						appearance="outlined"
-						intent="neutral"
-						icon={<FireIcon weight="fill" />}
-						isLoading
-					>
+					<Button appearance="outlined" intent="neutral" icon={<FireFillIcon />} isLoading>
 						Icon Start + isLoading
 					</Button>
 					<Button
 						appearance="outlined"
 						intent="neutral"
-						icon={<FireIcon weight="fill" />}
+						icon={<FireFillIcon />}
 						iconPlacement="end"
 						isLoading
 					>
@@ -266,7 +256,7 @@ export function ButtonGroupExample() {
 export function PolymorphismExample() {
 	return (
 		<PreviewCanvas>
-			<Button appearance="filled" intent="neutral" icon={<FireIcon weight="fill" />} asChild>
+			<Button appearance="filled" intent="neutral" icon={<FireFillIcon />} asChild>
 				<Link to={href("/base/colors")} target="_top">
 					See our colors!
 				</Link>

@@ -1,12 +1,12 @@
 /**
  * Re-exports for the Icons component: the ngrok-specific icons that
- * `@phosphor-icons/react` does not ship.
+ * `@ngrok/mantle-icons` does not ship.
  *
- * @useWhen Show an ngrok glyph that `@phosphor-icons/react` does not ship, such as the ngrok
+ * @useWhen Show an ngrok glyph that `@ngrok/mantle-icons` does not ship, such as the ngrok
  * wordmark or the icon for a traffic policy file.
  *
  * @siblings
- * - `Icon`: the glyph comes from `@phosphor-icons/react`.
+ * - `Icon`: the glyph comes from `@ngrok/mantle-icons`.
  *
  * @see https://mantle.ngrok.com/components/data-display/icons
  */

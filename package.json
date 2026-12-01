@@ -34,7 +34,7 @@
     "prepare": "husky",
     "changeset": "changeset",
     "changeset:version": "changeset version && node ./scripts/stamp-migrations.ts",
-    "changeset:publish": "turbo run build --filter=@ngrok/mantle --filter=@ngrok/mantle-vite-plugins --filter=@ngrok/mantle-server-syntax-highlighter --filter=@ngrok/oxlint-plugin && changeset publish",
+    "changeset:publish": "turbo run build --filter=@ngrok/mantle --filter=@ngrok/mantle-icons --filter=@ngrok/mantle-vite-plugins --filter=@ngrok/mantle-server-syntax-highlighter --filter=@ngrok/oxlint-plugin && changeset publish",
     "migrate": "node ./scripts/migrate.ts"
   },
   "devDependencies": {
@@ -50,7 +50,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "7.0.2009",
-    "tsrs": "7.1.0-beta.tsrs6",
+    "tsrs": "7.1.0-beta.tsrs7",
     "turbo": "2.11.13",
     "typescript": "catalog:",
     "vitest": "5.1.2"
@@ -58,5 +58,5 @@
   "engines": {
     "node": "^26.0.0"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.25.1"
 }

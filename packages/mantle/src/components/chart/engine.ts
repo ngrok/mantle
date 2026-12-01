@@ -2302,20 +2302,25 @@ class ChartEngine {
 				? []
 				: source.map((tick) => tick.value * align.k + align.b);
 		const alignedStep = Math.abs((aligned[1] ?? 0) - (aligned[0] ?? 0));
-		const mantissa = alignedStep / 10 ** Math.floor(Math.log10(alignedStep));
-		// Why snap: the projection leaves float error, and `tickFormat` gets the value.
-		const snapped = aligned.map((value) =>
-			Number((Math.round(value / alignedStep) * alignedStep).toPrecision(12)),
-		);
+		const exponent = Math.floor(Math.log10(alignedStep));
+		const mantissa = alignedStep / 10 ** exponent;
+		// Why snap to the whole mantissa: the projection leaves float error that
+		// grows with the value, and `tickFormat` gets the value.
+		const snapped = aligned.map((value) => {
+			const steps = Math.round(value / alignedStep) * Math.round(mantissa);
+			return exponent < 0 ? steps / 10 ** -exponent : steps * 10 ** exponent;
+		});
 		// Why a fallback: a thinned or resized left grid can map to more labels
 		// than the right axis allows, to values off a round step, to fractions on a
 		// count axis, or to a step such as 0.25 that the default label rounds.
 		const ticks =
 			aligned.length > 1 &&
 			aligned.length <= limit &&
-			[1, 2, 5, 10].some((nice) => Math.abs(mantissa - nice) < 1e-6) &&
+			Math.abs(mantissa - Math.round(mantissa)) < 1e-6 &&
 			aligned.every(
-				(value, index) => Math.abs(value - (snapped[index] ?? Number.NaN)) <= alignedStep * 1e-6,
+				(value, index) =>
+					Math.abs(value - (snapped[index] ?? Number.NaN)) <=
+					Math.max(alignedStep * 1e-6, Math.abs(value) * 1e-9),
 			) &&
 			(!integer || snapped.every((value) => Number.isInteger(value)))
 				? snapped
@@ -2709,11 +2714,19 @@ class ChartEngine {
 					}))
 				: this.#xLabelsToDraw(ctx, categoryPosition, colors.fontFamily());
 		}
+		// Why only here: the clamp below measures text, and a chart with no value
+		// axis must not read the font.
+		if (horizontal && snapshot.yAxes.left != null && !frameless) {
+			ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
+		}
 		const valueLabels =
 			snapshot.yAxes.left == null || frameless
 				? []
 				: [...this.#yLabelFade.entries()].map(([key, entry]) => ({
-						position: valuePosition(key),
+						// Why the clamp: horizontal bars center their value labels along x.
+						position: horizontal
+							? this.#xLabelCenter(valuePosition(key), this.#textWidth(ctx, entry.text) / 2)
+							: valuePosition(key),
 						text: entry.text,
 						alpha: entry.alpha,
 					}));
@@ -2755,8 +2768,8 @@ class ChartEngine {
 				if ((entry.target === 0) !== exiting) {
 					continue;
 				}
-				const at = position(key);
 				const half = this.#textWidth(ctx, entry.text) / 2;
+				const at = this.#xLabelCenter(position(key), half);
 				if (
 					exiting &&
 					placed.some((label) => Math.abs(label.position - at) < label.half + half + 8)
@@ -2767,6 +2780,20 @@ class ChartEngine {
 			}
 		}
 		return placed;
+	}
+
+	/**
+	 * Where an x label of half-width `half` centers so its text stays inside
+	 * the surface. Why: the plot keeps only a small padding past its last
+	 * tick, so a centered end label such as `1,000` would clip. A tick that a
+	 * zoom moved off the plot keeps its place, so it never paints in view.
+	 */
+	#xLabelCenter(at: number, half: number): number {
+		const { left, width } = this.#plot;
+		if (at < left - 0.5 || at > left + width + 0.5) {
+			return at;
+		}
+		return Math.min(Math.max(at, half), this.#cssWidth - half);
 	}
 
 	/**
@@ -2784,13 +2811,14 @@ class ChartEngine {
 		let previousEnd = Number.NEGATIVE_INFINITY;
 		for (const tick of this.#xTicks()) {
 			const isBand = tick.index != null && this.#bandLayout != null;
-			const position =
+			const center =
 				isBand && this.#bandLayout != null
 					? bandCenter(this.#bandLayout, tick.index ?? 0)
 					: tick.value * xCo.k + xCo.b;
 			// Horizontal labels stack vertically, so they collide by line height,
 			// not text width.
 			const half = horizontal ? (AXIS_FONT_SIZE + 4) / 2 : this.#textWidth(ctx, tick.text) / 2;
+			const position = horizontal ? center : this.#xLabelCenter(center, half);
 			const gap = horizontal ? 2 : 8;
 			if (position - half < previousEnd + gap) {
 				continue;
@@ -2832,8 +2860,8 @@ class ChartEngine {
 		const desired: Array<{ key: number; text: string }> = [];
 		let previousEnd = Number.NEGATIVE_INFINITY;
 		for (const tick of ticks) {
-			const position = tick.value * valueCo.k + valueCo.b;
 			const half = this.#textWidth(ctx, tick.text) / 2;
+			const position = this.#xLabelCenter(tick.value * valueCo.k + valueCo.b, half);
 			if (position - half < previousEnd + 8) {
 				continue;
 			}

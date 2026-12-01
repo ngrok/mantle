@@ -1123,12 +1123,24 @@ describe("BarChart with a line or an area over the bars", () => {
 		).toThrow(/yAxis="right"/);
 	});
 
-	test("another family's YAxis that lifts the zero baseline throws", () => {
+	test("a YAxis domain with a negative minimum renders the bars below zero", () => {
+		expect(() =>
+			render(
+				<BarChart.Root data={weeks} xKey="week" stacked aria-label="Lines by week">
+					<BarChart.YAxis domain={[-8_000, "auto"]} />
+					<BarChart.Bar dataKey="added" label="Added" color="green" />
+					<BarChart.Bar dataKey="removed" label="Deleted" color="red" />
+				</BarChart.Root>,
+			),
+		).not.toThrow();
+	});
+
+	test("a YAxis that lifts the zero baseline throws", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		expect(() =>
 			render(
 				<BarChart.Root data={weeks} xKey="week" aria-label="Lines by week">
-					<LineChart.YAxis domain={[90, 100]} />
+					<BarChart.YAxis domain={[90, 100]} />
 					<BarChart.Bar dataKey="added" label="Added" color="green" />
 				</BarChart.Root>,
 			),
@@ -1137,12 +1149,12 @@ describe("BarChart with a line or an area over the bars", () => {
 		);
 	});
 
-	test("another family's YAxis that leaves out zero below throws", () => {
+	test("a YAxis that leaves out zero below throws", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		expect(() =>
 			render(
 				<BarChart.Root data={weeks} xKey="week" aria-label="Lines by week">
-					<LineChart.YAxis domain={["auto", -50]} />
+					<BarChart.YAxis domain={["auto", -50]} />
 					<BarChart.Bar dataKey="removed" label="Deleted" color="red" />
 				</BarChart.Root>,
 			),

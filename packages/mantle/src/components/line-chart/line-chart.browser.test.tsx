@@ -418,3 +418,38 @@ describe("LineChart lineStyle", () => {
 		expect(inkRuns(dottedCanvas)).toBeGreaterThan(dashedRuns * 1.4);
 	});
 });
+
+describe("LineChart.XAxis", () => {
+	test("the last tick label stays inside the surface", async () => {
+		const { container } = render(
+			<div style={{ width: 400, height: 240 }}>
+				<LineChart.Root
+					data={[
+						{ size: 100, count: 3 },
+						{ size: 1_000, count: 9 },
+					]}
+					xKey="size"
+					xScale="linear"
+					animate={false}
+					aria-label="Outliers"
+				>
+					<LineChart.XAxis domain={[100, 1_000]} />
+					<LineChart.Line dataKey="count" label="Count" color="blue" />
+				</LineChart.Root>
+			</div>,
+		);
+		await waitFor(() => {
+			expect(container.querySelector("svg path[d]")).not.toBeNull();
+		});
+		const last = [...container.querySelectorAll<SVGTextElement>("svg text")].find(
+			(text) => text.textContent === "1,000",
+		);
+		expect(last).toBeDefined();
+		// Why the box: the tick sits 8px inside the right edge, so a centered
+		// label paints half its width past the surface, about 8px. Why 1px of
+		// slack: the engine places text by its advance width, and a glyph's ink
+		// box can pass it by a fraction of a pixel.
+		const box = last?.getBBox();
+		expect((box?.x ?? Number.NaN) + (box?.width ?? Number.NaN)).toBeLessThanOrEqual(401);
+	});
+});

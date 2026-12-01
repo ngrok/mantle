@@ -254,6 +254,10 @@
                   "next/*"
                 ],
                 "message": "@ngrok/mantle depends on React alone. Type the seam structurally and put the router glue in an apps/www recipe (docs/framework-boundary.md)."
+              },
+              {
+                "group": ["@phosphor-icons/react", "@phosphor-icons/react/*"],
+                "message": "Import the icon from @ngrok/mantle-icons, such as @ngrok/mantle-icons/CheckBold. A @phosphor-icons/react icon reads a React context, so it makes the module client code (CONVENTIONS.md § Files & Modules)."
               }
             ]
           }
@@ -333,6 +337,16 @@
         "ngrok/jsx-no-conditional-text-with-siblings": "off",
         "ngrok/jsx-require-translate-no": "off",
         "ngrok/tailwind-no-empty-class": "off"
+      }
+    },
+    {
+      // Why: the codemod renames a hook to a plain function, so its shadow case needs a local
+      // under the hook's name. The fixture never renders, and any such local breaks a hooks rule.
+      "files": ["packages/mantle/migrations/initial-html-theme-props/**"],
+      "rules": {
+        "react/hooks": "off",
+        "react/rules-of-hooks": "off",
+        "unicorn/consistent-function-scoping": "off"
       }
     },
     {

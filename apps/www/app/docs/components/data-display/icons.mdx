@@ -41,8 +41,8 @@ function IconGallery() {
 
 ## When to use
 
-- Show an ngrok glyph that `@phosphor-icons/react` does not ship, such as the ngrok wordmark or the icon for a traffic policy file.
-- Prefer [`Icon`](/components/data-display/icon) for a glyph that `@phosphor-icons/react` ships.
+- Show an ngrok glyph that `@ngrok/mantle-icons` does not ship, such as the ngrok wordmark or the icon for a traffic policy file.
+- Prefer [`Icon`](/components/data-display/icon) for a glyph that `@ngrok/mantle-icons` ships.
 
 ## Find an icon
 
@@ -63,21 +63,21 @@ Icons inherit the text color, so most icons stay neutral. Tint an icon only when
 
 ```tsx
 import { Icon } from "@ngrok/mantle/icon";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { WarningIcon } from "@phosphor-icons/react/Warning";
-import { XCircleIcon } from "@phosphor-icons/react/XCircle";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { WarningFillIcon } from "@ngrok/mantle-icons/WarningFill";
+import { XCircleFillIcon } from "@ngrok/mantle-icons/XCircleFill";
 
 <>
 	<p className="flex items-center gap-2">
-		<Icon svg={<CheckCircleIcon weight="fill" />} className="text-success-600" />
+		<Icon svg={<CheckCircleFillIcon />} className="text-success-600" />
 		Online
 	</p>
 	<p className="flex items-center gap-2">
-		<Icon svg={<WarningIcon weight="fill" />} className="text-warning-600" />
+		<Icon svg={<WarningFillIcon />} className="text-warning-600" />
 		Degraded
 	</p>
 	<p className="flex items-center gap-2">
-		<Icon svg={<XCircleIcon weight="fill" />} className="text-danger-600" />
+		<Icon svg={<XCircleFillIcon />} className="text-danger-600" />
 		Offline
 	</p>
 </>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { MinusIcon } from "@phosphor-icons/react/Minus";
+import { MinusBoldIcon } from "@ngrok/mantle-icons/MinusBold";
 import type { ComponentProps, ReactNode } from "react";
 import {
 	createContext,
@@ -731,7 +731,7 @@ const Separator = ({
 			{...semanticProps}
 			{...props}
 		>
-			{children ?? <MinusIcon weight="bold" />}
+			{children ?? <MinusBoldIcon />}
 		</Comp>
 	);
 };

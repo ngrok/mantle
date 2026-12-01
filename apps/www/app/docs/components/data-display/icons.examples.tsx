@@ -6,9 +6,9 @@ import {
 	ThemeIcon,
 	TrafficPolicyFileIcon,
 } from "@ngrok/mantle/icons";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { WarningIcon } from "@phosphor-icons/react/Warning";
-import { XCircleIcon } from "@phosphor-icons/react/XCircle";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { WarningFillIcon } from "@ngrok/mantle-icons/WarningFill";
+import { XCircleFillIcon } from "@ngrok/mantle-icons/XCircleFill";
 
 import { Icon } from "@ngrok/mantle/icon";
 
@@ -33,15 +33,15 @@ export function ColorCodedIconsExample() {
 	return (
 		<PreviewCanvas className="flex-col items-start gap-2">
 			<p className="flex items-center gap-2">
-				<Icon svg={<CheckCircleIcon weight="fill" />} className="text-success-600" />
+				<Icon svg={<CheckCircleFillIcon />} className="text-success-600" />
 				Online
 			</p>
 			<p className="flex items-center gap-2">
-				<Icon svg={<WarningIcon weight="fill" />} className="text-warning-600" />
+				<Icon svg={<WarningFillIcon />} className="text-warning-600" />
 				Degraded
 			</p>
 			<p className="flex items-center gap-2">
-				<Icon svg={<XCircleIcon weight="fill" />} className="text-danger-600" />
+				<Icon svg={<XCircleFillIcon />} className="text-danger-600" />
 				Offline
 			</p>
 		</PreviewCanvas>

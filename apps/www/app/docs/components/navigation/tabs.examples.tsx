@@ -3,11 +3,11 @@ import { Card } from "@ngrok/mantle/card";
 import { Field } from "@ngrok/mantle/field";
 import { Icon } from "@ngrok/mantle/icon";
 import { HeadlessTabs, Tabs } from "@ngrok/mantle/tabs";
-import { DoorOpenIcon } from "@phosphor-icons/react/DoorOpen";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
-import { StackIcon } from "@phosphor-icons/react/Stack";
-import { UserIcon } from "@phosphor-icons/react/User";
+import { DoorOpenIcon } from "@ngrok/mantle-icons/DoorOpen";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
+import { GlobeHemisphereWestIcon } from "@ngrok/mantle-icons/GlobeHemisphereWest";
+import { StackIcon } from "@ngrok/mantle-icons/Stack";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 import { Link, href } from "react-router";
 
 import { PreviewCanvas } from "~/components/preview-canvas";

@@ -3,8 +3,8 @@ import { Badge } from "@ngrok/mantle/badge";
 import { Button } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
 import { Separator } from "@ngrok/mantle/separator";
-import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
+import { CaretRightBoldIcon } from "@ngrok/mantle-icons/CaretRightBold";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { useState } from "react";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -299,7 +299,7 @@ export function CustomIndicatorIconExample() {
 					<Accordion.Trigger>
 						Request logs
 						<Accordion.TriggerIcon
-							svg={<CaretRightIcon weight="bold" />}
+							svg={<CaretRightBoldIcon />}
 							className="group-aria-expanded:rotate-90"
 						/>
 					</Accordion.Trigger>
@@ -311,7 +311,7 @@ export function CustomIndicatorIconExample() {
 					<Accordion.Trigger>
 						Metrics
 						<Accordion.TriggerIcon
-							svg={<CaretRightIcon weight="bold" />}
+							svg={<CaretRightBoldIcon />}
 							className="group-aria-expanded:rotate-90"
 						/>
 					</Accordion.Trigger>

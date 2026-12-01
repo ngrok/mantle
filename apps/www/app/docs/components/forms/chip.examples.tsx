@@ -1,4 +1,5 @@
-import { CubeIcon } from "@phosphor-icons/react/Cube";
+import { CubeIcon } from "@ngrok/mantle-icons/Cube";
+import { CubeFillIcon } from "@ngrok/mantle-icons/CubeFill";
 import { Chip } from "@ngrok/mantle/chip";
 import { Field } from "@ngrok/mantle/field";
 import { Tooltip } from "@ngrok/mantle/tooltip";
@@ -48,7 +49,7 @@ export function IconExample() {
 				selectable
 				pressed={pressed}
 				onPressedChange={setPressed}
-				icon={<CubeIcon weight={pressed ? "fill" : "regular"} />}
+				icon={pressed ? <CubeFillIcon /> : <CubeIcon />}
 			>
 				Model A
 			</Chip>

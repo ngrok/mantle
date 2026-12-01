@@ -1,7 +1,7 @@
 "use client";
 
-import { FileTextIcon } from "@phosphor-icons/react/FileText";
-import { XIcon } from "@phosphor-icons/react/X";
+import { FileTextIcon } from "@ngrok/mantle-icons/FileText";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import type { ComponentProps } from "react";
 import { cloneElement, isValidElement } from "react";
 import type { WithAsChild } from "../../types/as-child.js";

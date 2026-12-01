@@ -162,7 +162,7 @@ describe("checkCode", () => {
 	it("reports a raw control, an icon-only Button, and an important override on a mantle part", () => {
 		const code = [
 			'import { Button } from "@ngrok/mantle/button";',
-			'import { TrashIcon } from "@phosphor-icons/react/Trash";',
+			'import { TrashIcon } from "@ngrok/mantle-icons/Trash";',
 			"export default function App() {",
 			"\treturn (",
 			"\t\t<form>",

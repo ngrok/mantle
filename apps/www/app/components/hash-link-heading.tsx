@@ -2,8 +2,8 @@ import { cx } from "@ngrok/mantle/cx";
 import { useCopyToClipboard } from "@ngrok/mantle/hooks";
 import { Icon } from "@ngrok/mantle/icon";
 import { Slot } from "@ngrok/mantle/slot";
-import { CheckIcon } from "@phosphor-icons/react/Check";
-import { LinkIcon } from "@phosphor-icons/react/Link";
+import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
+import { LinkBoldIcon } from "@ngrok/mantle-icons/LinkBold";
 import {
 	Children,
 	type ComponentProps,
@@ -88,7 +88,7 @@ function HashLinkHeading({ id, className, children, ...props }: Props) {
 							}, 2000);
 						}}
 					>
-						<Icon svg={wasCopied ? <CheckIcon weight="bold" /> : <LinkIcon weight="bold" />} />
+						<Icon svg={wasCopied ? <CheckBoldIcon /> : <LinkBoldIcon />} />
 					</StyledLink>
 					{grandchildren}
 				</>,

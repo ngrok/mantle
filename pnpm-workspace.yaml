@@ -28,7 +28,6 @@ minimumReleaseAgeExclude:
 pmOnFail: ignore
 
 catalog:
-  "@phosphor-icons/react": "2.1.10"
   "@types/react": "19.3.3"
   "@types/react-dom": "19.3.0"
   "@jridgewell/remapping": "2.3.5"

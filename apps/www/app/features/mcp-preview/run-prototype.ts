@@ -106,7 +106,7 @@ export async function runPrototype(source: string): Promise<RunPrototypeResult> 
 			return {
 				ok: false,
 				title: "The code imports a module the preview cannot load",
-				message: `\`${error.specifier}\` is not available. A prototype can import react, react-dom, @ngrok/mantle/*, and @phosphor-icons/react.`,
+				message: `\`${error.specifier}\` is not available. A prototype can import react, react-dom, @ngrok/mantle/*, and @ngrok/mantle-icons/*.`,
 			};
 		}
 		return failure("The code throws when it loads", error);

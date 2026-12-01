@@ -2333,10 +2333,10 @@ describe("ChartEngine right y axis", () => {
 		const [top, big] = dots();
 		const height = (bottom?.y ?? Number.NaN) - (top?.y ?? Number.NaN);
 
-		// Why 0.48: 10 tops the left axis, and 1,300 sits 1 - 1,300 / 2,500 of the
+		// Why 0.13: 10 tops the left axis, and 1,300 sits 1 - 1,300 / 1,500 of the
 		// way down the right one. On one shared scale, 10 would sit at the bottom.
 		expect(height).toBeGreaterThan(0);
-		expect(((big?.y ?? Number.NaN) - (top?.y ?? Number.NaN)) / height).toBeCloseTo(0.48);
+		expect(((big?.y ?? Number.NaN) - (top?.y ?? Number.NaN)) / height).toBeCloseTo(0.133);
 	});
 
 	test("the right axis labels the left grid lines with round values", () => {
@@ -2345,16 +2345,10 @@ describe("ChartEngine right y axis", () => {
 		const left = labels(mount, "end");
 		const right = labels(mount, "start");
 
-		// Why 500: 1,300 over the left's 5 steps needs 260 a step. Ticks of their
-		// own would step by 200 to 1,400 and miss the left grid lines.
-		expect(right.map((label) => label.text)).toEqual([
-			"0",
-			"500",
-			"1,000",
-			"1,500",
-			"2,000",
-			"2,500",
-		]);
+		// Why 300: 1,300 over the left's 5 steps needs 260 a step. A 1/2/5 step
+		// of 500 would leave the top 40% empty; ticks of their own would step by
+		// 200 to 1,400 and miss the left grid lines.
+		expect(right.map((label) => label.text)).toEqual(["0", "300", "600", "900", "1,200", "1,500"]);
 		expect(right.map((label) => label.y)).toEqual(left.map((label) => label.y));
 	});
 
@@ -2448,6 +2442,39 @@ describe("ChartEngine right y axis", () => {
 		// 4.000000000000002.
 		expect(values.length).toBeGreaterThan(0);
 		expect(values.every((value) => Number.isInteger(value))).toBe(true);
+	});
+
+	test("an aligned right axis far from zero hands tickFormat exact steps", () => {
+		const values: number[] = [];
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("small", "line"), makeSeries("big", "line", { yAxis: "right" })],
+			rows: [0, 1].map((x) => ({ x, small: x * 10, big: 300_000 + x * 1.3 })),
+			yDomain: [0, 10],
+			rightYDomain: ["auto", "auto"],
+		});
+		mount.store.registerYAxis("right", {
+			tickFormat: (value) => {
+				values.push(value);
+				return String(value);
+			},
+			tickCount: undefined,
+			domain: ["auto", "auto"],
+		});
+		mount.engine.commitNow();
+
+		// Why 300,000: the projected step of 0.3 carries float error that grows
+		// with the value, and a snap to that step keeps the error.
+		expect(labels(mount, "start").map((label) => label.text)).toEqual([
+			"300000",
+			"300000.3",
+			"300000.6",
+			"300000.9",
+			"300001.2",
+			"300001.5",
+		]);
+		expect(values.at(-1)).toBe(300_001.5);
 	});
 
 	test("a reference-only right axis labels a range between whole numbers", () => {
@@ -3122,6 +3149,26 @@ describe("ChartEngine x domain", () => {
 			);
 		});
 		expect(vertical).toBeDefined();
+	});
+
+	test("a zoom paints no exiting label inside the plot after its tick leaves", () => {
+		const frames = installFrameClock();
+		const mount = mountLine({
+			animate: true,
+			rows: Array.from({ length: 11 }, (_, index) => ({ x: index * 100, a: index })),
+		});
+		mount.store.registerXAxis({ tickFormat: undefined, tickCount: 5, domain: [0, 1000] });
+		frames.settle();
+		setXDomain(mount, [0, 100]);
+		frames.step();
+		frames.step();
+
+		// Why 800: two frames into the zoom, its tick sits past the right edge.
+		// An inward clamp would paint it at the edge, as a value inside the range.
+		const eight = [...mount.elements.plot.querySelectorAll("svg text")].find(
+			(text) => text.textContent === "800",
+		);
+		expect(eight == null || Number(eight.getAttribute("x")) > 400).toBe(true);
 	});
 
 	test("hover and the keys stop at the rows inside a fixed x domain", () => {

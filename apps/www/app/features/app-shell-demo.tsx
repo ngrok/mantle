@@ -13,51 +13,51 @@ import { Sidebar, useSidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { ThemeDropdownMenuItem } from "@ngrok/mantle/theme-switcher";
 import { Tooltip } from "@ngrok/mantle/tooltip";
-import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
-import { ArrowRightIcon } from "@phosphor-icons/react/ArrowRight";
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ArrowsClockwise";
-import { BellIcon } from "@phosphor-icons/react/Bell";
-import { BookOpenIcon } from "@phosphor-icons/react/BookOpen";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { CaretUpDownIcon } from "@phosphor-icons/react/CaretUpDown";
-import { CertificateIcon } from "@phosphor-icons/react/Certificate";
-import { ChatsIcon } from "@phosphor-icons/react/Chats";
-import { ClipboardTextIcon } from "@phosphor-icons/react/ClipboardText";
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ClockCounterClockwise";
-import { CreditCardIcon } from "@phosphor-icons/react/CreditCard";
-import { DoorOpenIcon } from "@phosphor-icons/react/DoorOpen";
-import { DotsThreeIcon } from "@phosphor-icons/react/DotsThree";
-import { FingerprintIcon } from "@phosphor-icons/react/Fingerprint";
-import { GearIcon } from "@phosphor-icons/react/Gear";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
-import { BankIcon } from "@phosphor-icons/react/Bank";
-import { CloudArrowUpIcon } from "@phosphor-icons/react/CloudArrowUp";
-import { CubeIcon } from "@phosphor-icons/react/Cube";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { HandWavingIcon } from "@phosphor-icons/react/HandWaving";
-import { IdentificationCardIcon } from "@phosphor-icons/react/IdentificationCard";
-import { KeyIcon } from "@phosphor-icons/react/Key";
-import { ShareFatIcon } from "@phosphor-icons/react/ShareFat";
-import { HashIcon } from "@phosphor-icons/react/Hash";
-import { HeartbeatIcon } from "@phosphor-icons/react/Heartbeat";
-import { ListMagnifyingGlassIcon } from "@phosphor-icons/react/ListMagnifyingGlass";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
-import { MapPinIcon } from "@phosphor-icons/react/MapPin";
-import { MegaphoneIcon } from "@phosphor-icons/react/Megaphone";
-import { QuestionIcon } from "@phosphor-icons/react/Question";
-import { ShieldCheckIcon } from "@phosphor-icons/react/ShieldCheck";
-import { ShrimpIcon } from "@phosphor-icons/react/Shrimp";
-import { SignOutIcon } from "@phosphor-icons/react/SignOut";
-import { SlidersHorizontalIcon } from "@phosphor-icons/react/SlidersHorizontal";
-import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
-import { SpeedometerIcon } from "@phosphor-icons/react/Speedometer";
-import { TerminalWindowIcon } from "@phosphor-icons/react/TerminalWindow";
-import { UserIcon } from "@phosphor-icons/react/User";
-import { UserCircleIcon } from "@phosphor-icons/react/UserCircle";
-import { UsersThreeIcon } from "@phosphor-icons/react/UsersThree";
-import { VaultIcon } from "@phosphor-icons/react/Vault";
-import { WarningIcon } from "@phosphor-icons/react/Warning";
+import { ArrowLeftIcon } from "@ngrok/mantle-icons/ArrowLeft";
+import { ArrowRightIcon } from "@ngrok/mantle-icons/ArrowRight";
+import { ArrowsClockwiseIcon } from "@ngrok/mantle-icons/ArrowsClockwise";
+import { BellIcon } from "@ngrok/mantle-icons/Bell";
+import { BookOpenIcon } from "@ngrok/mantle-icons/BookOpen";
+import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
+import { CaretUpDownIcon } from "@ngrok/mantle-icons/CaretUpDown";
+import { CertificateIcon } from "@ngrok/mantle-icons/Certificate";
+import { ChatsIcon } from "@ngrok/mantle-icons/Chats";
+import { ClipboardTextIcon } from "@ngrok/mantle-icons/ClipboardText";
+import { ClockCounterClockwiseIcon } from "@ngrok/mantle-icons/ClockCounterClockwise";
+import { CreditCardIcon } from "@ngrok/mantle-icons/CreditCard";
+import { DoorOpenIcon } from "@ngrok/mantle-icons/DoorOpen";
+import { DotsThreeIcon } from "@ngrok/mantle-icons/DotsThree";
+import { FingerprintIcon } from "@ngrok/mantle-icons/Fingerprint";
+import { GearIcon } from "@ngrok/mantle-icons/Gear";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
+import { GlobeHemisphereWestIcon } from "@ngrok/mantle-icons/GlobeHemisphereWest";
+import { BankIcon } from "@ngrok/mantle-icons/Bank";
+import { CloudArrowUpIcon } from "@ngrok/mantle-icons/CloudArrowUp";
+import { CubeIcon } from "@ngrok/mantle-icons/Cube";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { HandWavingIcon } from "@ngrok/mantle-icons/HandWaving";
+import { IdentificationCardIcon } from "@ngrok/mantle-icons/IdentificationCard";
+import { KeyIcon } from "@ngrok/mantle-icons/Key";
+import { ShareFatIcon } from "@ngrok/mantle-icons/ShareFat";
+import { HashIcon } from "@ngrok/mantle-icons/Hash";
+import { HeartbeatIcon } from "@ngrok/mantle-icons/Heartbeat";
+import { ListMagnifyingGlassIcon } from "@ngrok/mantle-icons/ListMagnifyingGlass";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { MapPinIcon } from "@ngrok/mantle-icons/MapPin";
+import { MegaphoneIcon } from "@ngrok/mantle-icons/Megaphone";
+import { QuestionIcon } from "@ngrok/mantle-icons/Question";
+import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
+import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
+import { SignOutIcon } from "@ngrok/mantle-icons/SignOut";
+import { SlidersHorizontalIcon } from "@ngrok/mantle-icons/SlidersHorizontal";
+import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
+import { SpeedometerIcon } from "@ngrok/mantle-icons/Speedometer";
+import { TerminalWindowIcon } from "@ngrok/mantle-icons/TerminalWindow";
+import { UserIcon } from "@ngrok/mantle-icons/User";
+import { UserCircleIcon } from "@ngrok/mantle-icons/UserCircle";
+import { UsersThreeIcon } from "@ngrok/mantle-icons/UsersThree";
+import { VaultIcon } from "@ngrok/mantle-icons/Vault";
+import { WarningIcon } from "@ngrok/mantle-icons/Warning";
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 import { useRef, useState } from "react";
 
@@ -295,7 +295,7 @@ const demoProducts = [
 	{
 		id: "universal-gateway",
 		label: "Gateway",
-		icon: <GlobeIcon weight="regular" />,
+		icon: <GlobeIcon />,
 		iconClassName: "bg-emerald-600/10 text-emerald-600 dark:text-emerald-600",
 		tagline: "Connect to anything, anywhere.",
 		description:
@@ -311,7 +311,7 @@ const demoProducts = [
 	{
 		id: "codename",
 		label: "Shrimp",
-		icon: <ShrimpIcon weight="regular" />,
+		icon: <ShrimpIcon />,
 		iconClassName: "bg-sky-600/10 text-sky-600 dark:text-sky-600",
 		tagline: "Deploy apps without managing infrastructure.",
 		description: "Deploy services close to your users with managed compute, domains, and secrets.",
@@ -325,7 +325,7 @@ const demoProducts = [
 	{
 		id: "ai-gateway",
 		label: "AI Gateway",
-		icon: <SparkleIcon weight="regular" />,
+		icon: <SparkleIcon />,
 		iconClassName: "bg-amber-600/10 text-amber-600 dark:text-amber-600",
 		tagline: "One gateway, every model.",
 		description:

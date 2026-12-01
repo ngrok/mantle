@@ -1,8 +1,8 @@
 "use client";
 
-import { CircleNotchIcon } from "@phosphor-icons/react/CircleNotch";
-import { MoonIcon } from "@phosphor-icons/react/Moon";
-import { SunIcon } from "@phosphor-icons/react/Sun";
+import { CircleNotchIcon } from "@ngrok/mantle-icons/CircleNotch";
+import { MoonIcon } from "@ngrok/mantle-icons/Moon";
+import { SunIcon } from "@ngrok/mantle-icons/Sun";
 import type { ComponentProps, ReactNode, RefCallback } from "react";
 import { useCallback } from "react";
 import { useMatchesMediaQuery } from "../../hooks/use-matches-media-query.js";

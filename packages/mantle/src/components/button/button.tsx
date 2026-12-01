@@ -1,5 +1,5 @@
-import { CircleNotchIcon } from "@phosphor-icons/react/CircleNotch";
-import type { ComponentProps, MouseEvent, ReactNode } from "react";
+import { CircleNotchIcon } from "@ngrok/mantle-icons/CircleNotch";
+import type { ComponentProps, ReactNode } from "react";
 import { Children, cloneElement, isValidElement } from "react";
 import invariant from "tiny-invariant";
 import { parseBooleanish } from "../../types/index.js";
@@ -12,6 +12,7 @@ import { Icon } from "../icon/index.js";
 import { IconSwap } from "../icon/icon-swap.js";
 import { Slot } from "../slot/index.js";
 import { slotContent } from "../slot/slot.js";
+import { blockClick } from "./block-click.js";
 import type { ButtonIntent } from "./intents.js";
 import type { ButtonSize } from "./sizes.js";
 
@@ -421,13 +422,13 @@ const Button = ({
  * Why on the child through `cloneElement`, not on the `Slot`: `Slot` composes a
  * child handler ahead of a slot handler, so a child's own `onClickCapture`
  * would run before the blocker. Set on the child, these props replace it.
+ *
+ * `blockClick` comes from a client module, so a server `Button` sends it as a
+ * client reference and the button itself stays server code.
  */
 const disabledChildProps = {
 	tabIndex: -1,
-	onClickCapture: (event: MouseEvent<HTMLElement>) => {
-		event.preventDefault();
-		event.stopPropagation();
-	},
+	onClickCapture: blockClick,
 } as const;
 
 export {
