@@ -2,160 +2,186 @@
 
 import { CaretLeftIcon } from "@phosphor-icons/react/CaretLeft";
 import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
-import type { ComponentProps } from "react";
-import { useMemo } from "react";
-import type { ChevronProps, ClassNames } from "react-day-picker";
-import { DayPicker } from "react-day-picker";
 import { cx } from "../../utils/cx/cx.js";
-import type { WithDataSlot } from "../../utils/data-slot.js";
-import { joinDataSlot } from "../../utils/data-slot.js";
 import { iconButtonVariants } from "../button/icon-button-variants.js";
 import { Icon } from "../icon/icon.js";
+import * as HeadlessCalendar from "./headless-calendar-parts.js";
+import type {
+	DayProps,
+	GridProps,
+	HeaderProps,
+	MonthButtonProps,
+	RootProps,
+	TitleProps,
+} from "./headless-calendar.js";
 
 /**
- * Props for `Calendar`: every `DayPicker` prop. `showOutsideDays` defaults to
- * `false` here, and `className` lands on the calendar root alongside any
- * `classNames.root` you pass.
- */
-type CalendarProps = ComponentProps<typeof DayPicker> & WithDataSlot;
-
-/**
- * Shared ghost icon-button styling for the calendar's previous/next
- * navigation buttons, computed once at module scope.
- */
-const calendarNavButtonClasses = iconButtonVariants({
-	appearance: "ghost",
-	intent: "neutral",
-	size: "sm",
-});
-
-/**
- * The caret inside each navigation button. `DayPicker` derives `orientation`
- * from the button's direction and the `dir` prop.
- */
-function CalendarChevron({ orientation }: ChevronProps) {
-	const icon = orientation === "left" ? <CaretLeftIcon /> : <CaretRightIcon />;
-
-	return <Icon svg={icon} className="size-4" />;
-}
-
-// Why module scope: `DayPicker` memoizes its date model on the identity of
-// `components` and `classNames`. It renders `components.Chevron` as an element
-// type. A per-render object misses that memo on every `Calendar` render. A
-// per-render `Chevron` remounts both navigation carets.
-const calendarComponents = { Chevron: CalendarChevron } as const;
-
-const calendarClassNames = {
-	button_next: cx(calendarNavButtonClasses, "absolute right-0"),
-	button_previous: cx(calendarNavButtonClasses, "absolute left-0"),
-	caption_label: "text-sm font-medium",
-	day_button: "size-full rounded-md not-aria-selected:not-disabled:hover:bg-filled-accent/15",
-	disabled: "text-muted opacity-50",
-	hidden: "invisible",
-	month: "between:mbe-4",
-	month_caption: "flex justify-center pt-1 relative items-center",
-	month_grid: "w-full border-collapse",
-	months: "flex flex-col sm:flex-row gap-y-4 sm:gap-x-4 sm:gap-y-0 relative max-w-min",
-	nav: "flex items-center absolute inset-x-0 top-1 h-5 justify-between z-10",
-	outside: "aria-selected:text-on-filled opacity-50 text-muted",
-	range_end: "day-range-end [&:not(.day-range-start)]:rounded-l-none",
-	range_middle:
-		"not-disabled:aria-selected:bg-filled-accent/15 aria-selected:text-strong rounded-none not-disabled:aria-selected:hover:bg-filled-accent/25",
-	range_start: "day-range-start [&:not(.day-range-end)]:rounded-r-none",
-	selected: "not-disabled:bg-filled-accent text-on-filled not-disabled:hover:bg-filled-accent",
-	today:
-		"not-aria-selected:not-disabled:text-accent-600 font-medium not-aria-selected:not-disabled:bg-filled-accent/10 rounded-md",
-	week: "flex w-full mt-1",
-	weekday: "text-body w-7 text-[0.8rem] text-center font-normal",
-	weekdays: "flex",
-} as const satisfies Partial<ClassNames>;
-
-/**
- * A calendar component that allows users to select a date or a range of dates.
- * Renders a month grid with previous/next navigation; it has no text entry.
+ * The outermost part of a calendar. It owns the selection, the shown months,
+ * and the focused day. `mode="single"` selects one day, `mode="multiple"` any
+ * number of days, and `mode="range"` a span of days.
  *
- * **Server rendering.** If you omit `today`, `DayPicker` reads the clock during
- * render, once on the server and again in the browser. If the two clocks or
- * time zones disagree on the date, the `today` cell and its `Today, …` label
- * land on different days. React then reports a hydration mismatch. If you also
- * omit `month` and `defaultMonth`, the grid can open on a different month.
- * Under SSR, pass `today` and `defaultMonth` (or `month`) from one
- * request-scoped date. `timeZone` aligns the zone only, not the clock.
+ * **Server rendering.** If you omit `today`, the calendar reads the clock on
+ * the server and again in the browser. If the two clocks or time zones
+ * disagree on the date, the `today` cell lands on different days and React
+ * reports a hydration mismatch. Under SSR, pass `today` and `defaultMonth` (or
+ * `month`) from one request-scoped date.
  *
- * | Data Attribute | Value | Description |
- * | --- | --- | --- |
- * | `data-slot` | `"calendar"` | The calendar root. |
+ * | Data Attribute | Value                                   | Description          |
+ * | -------------- | --------------------------------------- | -------------------- |
+ * | `data-slot`    | `"calendar"`                            | On the root element. |
+ * | `data-mode`    | `"single"` \| `"multiple"` \| `"range"` | The `mode` prop.     |
  *
- * @preview The API is not stable and may change. There may also be bugs.
- * Please file an issue at https://github.com/ngrok/mantle/issues if you find any.
- *
- * @useWhen Pick one date or a range of dates from a month grid.
- *
- * @see https://mantle.ngrok.com/components/preview/calendar
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendarroot
  *
  * @example
  * ```tsx
- * <Calendar
- *   mode="single"
- *   selected={selectedDate}
- *   onSelect={setSelectedDate}
- * />
- *
- * <Calendar
- *   mode="range"
- *   selected={dateRange}
- *   onSelect={setDateRange}
- * />
+ * <Calendar.Root mode="single" value={date} onValueChange={setDate}>
+ *   <Calendar.Header>
+ *     <Calendar.Prev />
+ *     <Calendar.Title />
+ *     <Calendar.Next />
+ *   </Calendar.Header>
+ *   <Calendar.Grid />
+ * </Calendar.Root>
  * ```
  */
-function Calendar({
-	"data-slot": dataSlot,
-	className,
-	classNames,
-	showOutsideDays = false,
-	...props
-}: CalendarProps) {
-	const mode = props.mode;
-	const mergedClassNames = useMemo(() => {
-		const { root, ...rest } = classNames ?? {};
+const Root = ({ className, ...props }: RootProps) => (
+	<HeadlessCalendar.Root className={cx("isolate w-fit", className)} {...props} />
+);
 
-		return {
-			...calendarClassNames,
-			// Why both: DayPicker's own `className` contract targets the root, and
-			// a consumer `classNames.root` must add to it, not erase it.
-			root: cx("isolate", className, root),
-			day: cx(
-				"overflow-hidden text-center text-sm p-0 relative focus-within:relative focus-within:z-20 size-7 rounded-md",
-				mode === "range" &&
-					"first:has-aria-selected:rounded-l-md last:has-aria-selected:rounded-r-md",
-			),
-			...rest,
-		};
-	}, [className, classNames, mode]);
+/**
+ * The row above the grid: the previous month button, the title, and the next
+ * month button, spread to the edges.
+ *
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendarheader
+ *
+ * @example
+ * ```tsx
+ * <Calendar.Header>
+ *   <Calendar.Prev />
+ *   <Calendar.Title />
+ *   <Calendar.Next />
+ * </Calendar.Header>
+ * ```
+ */
+const Header = ({ className, ...props }: HeaderProps) => (
+	<HeadlessCalendar.Header
+		className={cx("flex h-7 items-center justify-between", className)}
+		{...props}
+	/>
+);
 
-	return (
-		<DayPicker
-			data-slot={joinDataSlot(dataSlot, "calendar")}
-			animate={false}
-			components={calendarComponents}
-			classNames={mergedClassNames}
-			showOutsideDays={showOutsideDays}
-			{...props}
-		/>
-	);
-}
+/**
+ * The shown month and year, such as `May 2024`.
+ *
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendartitle
+ *
+ * @example
+ * ```tsx
+ * <Calendar.Title />
+ * ```
+ */
+const Title = ({ className, ...props }: TitleProps) => (
+	<HeadlessCalendar.Title className={cx("text-sm font-medium", className)} {...props} />
+);
+
+const monthButtonClassName = cx(
+	iconButtonVariants({ appearance: "ghost", intent: "neutral", size: "sm" }),
+	"aria-disabled:cursor-default aria-disabled:opacity-50",
+);
+
+/**
+ * The ghost icon button that shows the previous month, with a left caret.
+ *
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendarprev
+ *
+ * @example
+ * ```tsx
+ * <Calendar.Prev />
+ * ```
+ */
+const Prev = ({ children, className, ...props }: MonthButtonProps) => (
+	<HeadlessCalendar.Prev className={cx(monthButtonClassName, className)} {...props}>
+		{children ?? <Icon svg={<CaretLeftIcon />} className="size-4 rtl:-scale-x-100" />}
+	</HeadlessCalendar.Prev>
+);
+
+/**
+ * The ghost icon button that shows the next month, with a right caret.
+ *
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendarnext
+ *
+ * @example
+ * ```tsx
+ * <Calendar.Next />
+ * ```
+ */
+const Next = ({ children, className, ...props }: MonthButtonProps) => (
+	<HeadlessCalendar.Next className={cx(monthButtonClassName, className)} {...props}>
+		{children ?? <Icon svg={<CaretRightIcon />} className="size-4 rtl:-scale-x-100" />}
+	</HeadlessCalendar.Next>
+);
+
+/**
+ * The month grid, with a weekday header row and a 28 pixel cell for each day.
+ * The keyboard of the WAI-ARIA date picker grid moves focus between the days.
+ *
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendargrid
+ *
+ * @example
+ * ```tsx
+ * <Calendar.Grid />
+ * ```
+ */
+const Grid = ({ children, className, ...props }: GridProps) => (
+	<HeadlessCalendar.Grid
+		className={cx(
+			"mt-3 border-separate border-spacing-x-0 border-spacing-y-1",
+			"[&_th]:w-7 [&_th]:text-[0.8rem] [&_th]:font-normal [&_th]:text-body",
+			"[&_td]:size-7 [&_td]:p-0",
+			className,
+		)}
+		{...props}
+	>
+		{children ?? ((date) => <Day date={date} />)}
+	</HeadlessCalendar.Grid>
+);
+
+/**
+ * The button of one day, with the selected, range, today, disabled, and
+ * outside looks.
+ *
+ * @see https://mantle.ngrok.com/components/preview/calendar#calendarday
+ *
+ * @example
+ * ```tsx
+ * <Calendar.Grid>{(date) => <Calendar.Day date={date} />}</Calendar.Grid>
+ * ```
+ */
+const Day = ({ className, ...props }: DayProps) => (
+	<HeadlessCalendar.Day
+		className={cx(
+			"size-7 cursor-pointer rounded-md text-center text-sm",
+			"not-data-selected:not-data-range-middle:not-aria-disabled:hover:bg-filled-accent/15",
+			"aria-[current=date]:font-medium aria-[current=date]:not-data-selected:not-data-range-middle:bg-filled-accent/10 aria-[current=date]:not-data-selected:text-accent-600",
+			"data-selected:not-data-range-middle:bg-filled-accent data-selected:not-data-range-middle:text-on-filled",
+			"data-range-middle:rounded-none data-range-middle:bg-filled-accent/15 data-range-middle:text-strong data-range-middle:hover:bg-filled-accent/25",
+			"data-range-start:not-data-range-end:rounded-e-none data-range-end:not-data-range-start:rounded-s-none",
+			"aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:opacity-50",
+			"data-outside:text-muted data-outside:opacity-50",
+			className,
+		)}
+		{...props}
+	/>
+);
 
 export {
 	//,
-	Calendar,
+	Day,
+	Grid,
+	Header,
+	Next,
+	Prev,
+	Root,
+	Title,
 };
-
-export type {
-	//,
-	CalendarProps,
-};
-
-export type {
-	//,
-	DateRange,
-} from "react-day-picker";
