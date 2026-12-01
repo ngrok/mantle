@@ -1,5 +1,11 @@
 # @ngrok/oxlint-plugin
 
+## 0.1.1
+
+### Patch Changes
+
+- [#2040](https://github.com/ngrok/mantle/pull/2040) [`c118da7`](https://github.com/ngrok/mantle/commit/c118da79f3b6534b370bc656d1a13e45e5070bcf) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Publish from CI with npm provenance. `0.1.0` was published by hand, so it has no provenance. The rules do not change.
+
 ## 0.1.0
 
 ### Minor Changes
