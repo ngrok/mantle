@@ -82,6 +82,8 @@ function failWorker() {
 		const code = stream.queued ?? stream.inFlight;
 		stream.inFlight = undefined;
 		stream.queued = undefined;
+		// Why: no request goes to a worker again, and the last code can be the size of the block.
+		stream.sent = "";
 		if (code !== undefined) {
 			send(stream.id, code, isQueued ? stream.queuedFoldLanguage : stream.foldLanguage);
 		}

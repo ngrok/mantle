@@ -61,6 +61,9 @@ describe("createMarkdownParser", () => {
 			"```ts\na\n> ``\n> ```\nb\n```\n",
 			"```\na\n```\u00a0\nb\n\u00a0``\n```\n",
 			"```\na\n\t```\nb\n  ~~~\n```\n",
+			"[~~~\n](u)\n\n[r]: /r",
+			"~~~\n~~~\u00a0\nword **a\n",
+			"~~~\n> ~",
 		];
 		for (const source of fences) {
 			for (const size of [1, 7]) {
@@ -71,8 +74,31 @@ describe("createMarkdownParser", () => {
 					const { blocks } = parser.parse(frame, { streaming: true });
 					expect({ frame, blocks }).toEqual({ frame, blocks: once.blocks });
 				}
+				const stopped = parser.parse(source, { streaming: false, truncated: true });
+				const once = createMarkdownParser().parse(source, { streaming: false, truncated: true });
+				expect({ source, stopped }).toEqual({ source, stopped: once });
 			}
 		}
+	});
+
+	test("a block extension can take an open fence once its body arrives", () => {
+		const parser = createMarkdownParser({
+			extensions: [
+				{
+					extensions: [
+						{
+							name: "diagram",
+							level: "block",
+							tokenizer: (source) =>
+								source.startsWith("~~~diagram\nA") ? { type: "diagram", raw: source } : undefined,
+						},
+					],
+				},
+			],
+		});
+		parser.parse("~~~diagram\n", { streaming: true });
+		const { blocks } = parser.parse("~~~diagram\nA", { streaming: true });
+		expect(blocks.map((block) => block.type)).toEqual(["diagram"]);
 	});
 
 	test("closes unfinished emphasis at the end of the stream", () => {

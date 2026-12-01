@@ -1,5 +1,5 @@
 import { lexMarkdown, type MarkdownTokenizer } from "./markdown-lexer.js";
-import { closeMarkdown } from "./close-markdown.js";
+import { closeMarkdown, endsInFence } from "./close-markdown.js";
 import type {
 	FootnoteToken,
 	MarkdownFootnotes,
@@ -168,16 +168,26 @@ const MAY_BE_PARTIAL_CLOSER = /^[\s>]*[`~]/;
 
 /**
  * The text that the last parse lexed after the finished blocks, its tokens,
- * and where in it the open code fence that ends it starts, or -1.
+ * where in it the open code fence that ends it starts, or -1, and where its
+ * last line starts.
  */
-type LexedTail = { tail: string; tokens: ReturnType<typeof lexMarkdown>; fenceStart: number };
+type LexedTail = {
+	tail: string;
+	tokens: ReturnType<typeof lexMarkdown>;
+	fenceStart: number;
+	lineStart: number;
+};
 
 /**
  * Where the open top-level code fence that ends `tail` starts, or -1. Why
  * once for each lex: later updates then slice the fence from the source and
  * read no more than their new text.
  */
-function openFenceStart(tail: string, tokens: readonly Token[]): number {
+function openFenceStart(
+	tail: string,
+	tokens: readonly Token[],
+	{ math }: { math: boolean },
+): number {
 	const fence = tokens.at(-1);
 	if (
 		fence?.type !== "code" ||
@@ -193,19 +203,35 @@ function openFenceStart(tail: string, tokens: readonly Token[]): number {
 	}
 	// Why: a fence whose last line is a closer is closed, and text after it starts a new block.
 	const lines = fence.raw.endsWith("\n") ? fence.raw.slice(0, -1) : fence.raw;
-	const closed =
-		lines.includes("\n") && FENCE_CLOSER.test(lines.slice(lines.lastIndexOf("\n") + 1));
-	return closed ? -1 : tail.length - fence.raw.length;
+	if (lines.includes("\n") && FENCE_CLOSER.test(lines.slice(lines.lastIndexOf("\n") + 1))) {
+		return -1;
+	}
+	// Why `closeMarkdown` must agree: it closes the inline markup of a fence that it reads as closed, such as
+	// after a closer with a no-break space, and it can make a fence from a line, such as `[~~~`.
+	return endsInFence(tail, { math }) ? tail.length - fence.raw.length : -1;
+}
+
+/** Whether the last line of `text` holds only spaces and tabs. Why from the end: a long line costs no more. */
+function endsInBlankLine(text: string): boolean {
+	let at = text.length;
+	while (at > 0 && (text.charCodeAt(at - 1) === 32 || text.charCodeAt(at - 1) === 9)) {
+		at -= 1;
+	}
+	return at === 0 || text.charCodeAt(at - 1) === 10;
 }
 
 /**
- * The tokens of `tail` when the last parse ended in an open top-level code
- * fence, and `tail` only adds lines to it that cannot close it. Else
- * `undefined`, and the caller lexes `tail`. Why: an open fence never
- * finishes, so without this each update lexes the whole fence again, and a
- * long fence costs O(n²) over its stream.
+ * The tokens and last line start of `tail` when the last parse ended in an
+ * open top-level code fence, and `tail` only adds lines to it that cannot
+ * close it. Else `undefined`, and the caller lexes `tail`. Why: an open fence
+ * never finishes, so without this each update lexes the whole fence again,
+ * and a long fence costs O(n²) over its stream.
  */
-function appendToOpenFence(previous: LexedTail | undefined, tail: string) {
+function appendToOpenFence(
+	previous: LexedTail | undefined,
+	tail: string,
+	blockTokenizers: readonly MarkdownTokenizer[],
+) {
 	const fence = previous?.tokens.at(-1);
 	if (
 		previous == null ||
@@ -216,26 +242,37 @@ function appendToOpenFence(previous: LexedTail | undefined, tail: string) {
 	) {
 		return undefined;
 	}
-	// Why from the last line of the previous text: its end can arrive now.
-	const added = tail.slice(previous.tail.lastIndexOf("\n") + 1).split("\n");
-	const last = added.pop() ?? "";
-	if (added.some((line) => MAY_CLOSE.test(line)) || MAY_BE_PARTIAL_CLOSER.test(last)) {
+	// Why from the last line of the previous text: its end can arrive now. Why no read before it: a long line
+	// would cost each update.
+	let lineStart = previous.lineStart;
+	for (
+		let newline = tail.indexOf("\n", previous.tail.length);
+		newline !== -1;
+		newline = tail.indexOf("\n", lineStart)
+	) {
+		if (MAY_CLOSE.test(tail.slice(lineStart, newline))) {
+			return undefined;
+		}
+		lineStart = newline + 1;
+	}
+	const raw = tail.slice(previous.fenceStart);
+	if (
+		MAY_BE_PARTIAL_CLOSER.test(tail.slice(lineStart)) ||
+		// Why: the lexer asks block extensions first, and one can take the fence once its body arrives.
+		blockTokenizers.some((extension) => extension.tokenizer(raw, []) != null)
+	) {
 		return undefined;
 	}
-	// Why slices: a joined string would be copied whole by each later read.
-	const raw = tail.slice(previous.fenceStart);
 	// The lexer's text of an open fence: the lines after the opener, with no
 	// break after the last line, and one more break when the last line is blank.
 	const body = raw.slice(raw.indexOf("\n") + 1);
 	const text = body.endsWith("\n") ? body.slice(0, -1) : body;
-	const lastLine = text.slice(text.lastIndexOf("\n") + 1);
 	const tokens = previous.tokens.slice(0, -1);
-	tokens.push({
-		...fence,
-		raw,
-		text: body !== "" && /^[ \t]*$/.test(lastLine) ? `${text}\n` : text,
-	});
-	return Object.assign(tokens, { links: previous.tokens.links, notes: previous.tokens.notes });
+	tokens.push({ ...fence, raw, text: body !== "" && endsInBlankLine(text) ? `${text}\n` : text });
+	return {
+		tokens: Object.assign(tokens, { links: previous.tokens.links, notes: previous.tokens.notes }),
+		lineStart,
+	};
 }
 
 /** Each block of `tokens` that renders: all but the blank lines between blocks. */
@@ -267,6 +304,7 @@ function createMarkdownParser({
 		seed: { links: MarkdownLinks; notes: MarkdownFootnotes; awaitNotes: boolean },
 	) => lexMarkdown(source, { ...seed, extensions: tokenizers });
 	const closeMath = extensions.some((extension) => extension[closesMath] === true);
+	const blockTokenizers = tokenizers.filter((tokenizer) => tokenizer.level === "block");
 
 	let frozen: Token[] = [];
 	/** The last lexed tail, while no block finished since. Why: an open fence then appends to its token. */
@@ -345,11 +383,15 @@ function createMarkdownParser({
 			const tail = source.slice(frozenSource.length);
 			const previousTail = lexedTail;
 			lexedTail = undefined;
-			const appended = closes && !reset ? appendToOpenFence(previousTail, tail) : undefined;
-			const closedTail = () => (closes ? closeMarkdown(tail, { math: closeMath }) : tail);
+			const appended =
+				closes && !reset ? appendToOpenFence(previousTail, tail, blockTokenizers) : undefined;
+			let closed: string | undefined;
+			// Why once: a stopped answer can read the closed tail twice.
+			const closedTail = () =>
+				(closed ??= closes ? closeMarkdown(tail, { math: closeMath }) : tail);
 			// Why `closes`: a stopped answer keeps each reference that showed while it streamed.
 			const tokens =
-				appended ??
+				appended?.tokens ??
 				lex(closedTail(), { links: frozenLinks, notes: frozenNotes, awaitNotes: closes });
 			const previousLinks = links;
 			setLinks(tokens.links);
@@ -423,12 +465,20 @@ function createMarkdownParser({
 				}
 				frozenAwaits &&= closes;
 			} else if (closes) {
-				lexedTail = {
-					tail,
-					tokens,
-					fenceStart:
-						appended == null ? openFenceStart(tail, tokens) : (previousTail?.fenceStart ?? -1),
-				};
+				lexedTail =
+					appended == null
+						? {
+								tail,
+								tokens,
+								fenceStart: openFenceStart(tail, tokens, { math: closeMath }),
+								lineStart: tail.lastIndexOf("\n") + 1,
+							}
+						: {
+								tail,
+								tokens,
+								fenceStart: previousTail?.fenceStart ?? -1,
+								lineStart: appended.lineStart,
+							};
 			}
 			const blocks = [
 				...frozen,
