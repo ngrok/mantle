@@ -15,25 +15,31 @@ describe("collectPreviewSources", () => {
 	// but this makes them agree: rename a demo's export or move it to another
 	// module and the published source stops carrying the component the preview
 	// renders, while `/preview/<name>` keeps working.
-	it("publishes the module that declares each preview's component", async () => {
-		const componentNames = await Promise.all(
-			collectPreviewSources().flatMap(({ path, previewNames, source }) =>
-				previewNames.map(async (name) => ({
-					componentName: (await previewExamples[name].load()).name,
-					path,
-					source,
-				})),
-			),
-		);
-		const missing = componentNames
-			.filter(({ componentName, source }) => !source.includes(`export function ${componentName}`))
-			.map(({ componentName, path }) => `${path} declares no ${componentName}`);
+	// Why the long timeout: the test imports every demo module. With no module cache
+	// (CI after a lockfile change) and a busy CPU, those imports take more than 5 seconds.
+	it(
+		"publishes the module that declares each preview's component",
+		{ timeout: 30_000 },
+		async () => {
+			const componentNames = await Promise.all(
+				collectPreviewSources().flatMap(({ path, previewNames, source }) =>
+					previewNames.map(async (name) => ({
+						componentName: (await previewExamples[name].load()).name,
+						path,
+						source,
+					})),
+				),
+			);
+			const missing = componentNames
+				.filter(({ componentName, source }) => !source.includes(`export function ${componentName}`))
+				.map(({ componentName, path }) => `${path} declares no ${componentName}`);
 
-		// An anonymous component would turn the substring check into
-		// `includes("export function ")`, which every module satisfies.
-		expect(componentNames.filter(({ componentName }) => componentName.length === 0)).toEqual([]);
-		expect(missing).toEqual([]);
-	});
+			// An anonymous component would turn the substring check into
+			// `includes("export function ")`, which every module satisfies.
+			expect(componentNames.filter(({ componentName }) => componentName.length === 0)).toEqual([]);
+			expect(missing).toEqual([]);
+		},
+	);
 
 	it("lists a module once, however many previews it renders", () => {
 		const modules = collectPreviewSources();

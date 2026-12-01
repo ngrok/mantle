@@ -1,20 +1,22 @@
 /**
- * Helpers for converting parser byte offsets into 1-indexed line numbers.
+ * Helpers for converting parser string offsets into 1-indexed line numbers.
  *
  * Every AST-based fold strategy in this package speaks line numbers (because
- * `FoldableRange.startLine` / `endLine` are line-anchored), but parsers like
- * `oxc-parser` and `postcss` report offsets / line+col tuples derived from
- * byte positions. Building a single sorted `lineOffsets` array up front keeps
- * the per-node lookup `O(log n)` instead of rescanning the source each call.
+ * `FoldableRange.startLine` / `endLine` are line-anchored), but `@babel/parser`
+ * reports UTF-16 string indices and `postcss` reports line+col tuples.
+ * Building a single sorted `lineOffsets` array up front keeps the per-node
+ * lookup `O(log n)` instead of rescanning the source each call.
  */
 
 /**
- * Returns an array where index `i` holds the byte offset of the start of
+ * Returns an array where index `i` holds the string index of the start of
  * the `i + 1`-th line of `source`. The first entry is always `0`.
  *
- * Treats `\n`, `\r\n`, and bare `\r` as line breaks so it agrees with how
- * Shiki, oxc, parse5, and postcss split lines (they all match the JS
- * runtime's `String.prototype.split(/\r\n|\r|\n/)` behavior in practice).
+ * Treats `\n`, `\r\n`, and bare `\r` as line breaks, like
+ * `String.prototype.split(/\r\n|\r|\n/)`. It agrees with parse5, postcss, and
+ * the Shiki lines, because `normalizeIndentation` changes each line break to
+ * `\n` before Shiki runs. The Babel strategy reads only offsets, so Babel's own
+ * line count (which also breaks on U+2028 and U+2029) does not apply.
  */
 function buildLineOffsets(source: string): number[] {
 	const offsets: number[] = [0];
