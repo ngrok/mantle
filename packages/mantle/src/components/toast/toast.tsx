@@ -29,6 +29,7 @@ import type * as Stack from "./toast-stack.js";
 import {
 	ToastIdContext,
 	dismissToast,
+	getToasts,
 	nextGeneratedToastId,
 	subscribeToToasts,
 	upsertToast,
@@ -131,6 +132,10 @@ function subscribeToStack(onLoad: () => void): () => void {
 	stackListeners.add(onLoad);
 	// Why the store: a `makeToast` from another copy of this module fills the shared store, and this copy must load its own stack to show it.
 	const unsubscribe = subscribeToToasts(() => void loadStack());
+	// Why now too: another copy can fill the store before this `Toaster` mounts.
+	if (getToasts().length > 0) {
+		void loadStack();
+	}
 	return () => {
 		unsubscribe();
 		stackListeners.delete(onLoad);
@@ -155,8 +160,8 @@ function getStack(): typeof Stack | undefined {
  * paint above the dialog and stay usable.
  *
  * The stack shows the newest toast in front and up to two behind it. It
- * expands, and each toast's timer pauses, while the pointer or focus is in the
- * stack, while a press holds, and while the page is hidden. A swipe toward the
+ * expands while the mouse pointer or keyboard focus is in the stack. Each
+ * toast's timer pauses then too, and while a press holds or the page is hidden. A swipe toward the
  * nearest screen edge dismisses a toast. `alt+T` moves focus to the toasts,
  * and `Escape` collapses them.
  *

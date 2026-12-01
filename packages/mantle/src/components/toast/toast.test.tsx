@@ -469,6 +469,53 @@ describe("Toaster", () => {
 		expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
 	});
 
+	test("resumes the timers when a `makeToast` with the same id removes the focused action", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(
+			<>
+				<button type="button">Save</button>
+				<Toaster />
+			</>,
+		);
+		act(() => {
+			makeToast(
+				<Toast.Root intent="info">
+					<Toast.Message>Uploading</Toast.Message>
+					<Toast.Action>Cancel</Toast.Action>
+				</Toast.Root>,
+				{ id: "upload", duration_ms: 0 },
+			);
+		});
+		await screen.findByText("Uploading");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.keyboard("{Alt>}t{/Alt}");
+		await user.tab();
+		expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+
+		showToast("Uploaded", { id: "upload", duration_ms: 250 });
+		// Why a first short step: the lost focus surfaces in a mutation observer, and `act` applies its update when the step ends.
+		await act(() => vi.advanceTimersByTimeAsync(10));
+		await act(() => vi.advanceTimersByTimeAsync(600));
+
+		expect(screen.queryByText("Uploaded")).toBeNull();
+	});
+
+	test("keeps the timer paused under the mouse after Escape collapses the stack", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Toaster duration_ms={500} />);
+		showToast("Saved");
+		const list = await screen.findByRole("list");
+		fireEvent.pointerEnter(list, { pointerType: "mouse" });
+		await user.keyboard("{Alt>}t{/Alt}");
+		await user.keyboard("{Escape}");
+
+		await act(() => vi.advanceTimersByTimeAsync(2000));
+
+		expect(screen.getByText("Saved")).toBeInTheDocument();
+	});
+
 	test("`dismissToast` with no id removes every toast at once", async () => {
 		render(<Toaster />);
 		showToast("First");

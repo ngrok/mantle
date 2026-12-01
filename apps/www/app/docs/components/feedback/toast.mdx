@@ -204,7 +204,7 @@ The `Toaster` component renders all toasts. It accepts the following props:
 | `containerAriaLabel?` | `string`                                                                                          |                | ARIA label for the toast container for screen readers.                                                                                                                                                                 |
 | `dir?`                | `"ltr" \| "rtl" \| "auto"`                                                                        |                | Direction of text for internationalization support. `"auto"` and `undefined` follow the page.                                                                                                                          |
 
-The stack shows the newest toast in front, with up to two more behind it. It spreads out, and each toast's timer pauses, while the pointer or keyboard focus is in the stack, while a press holds, and while the page is hidden. A swipe toward the nearest screen edge dismisses a toast. `alt+T` moves focus to the toasts, and `Escape` collapses them. With reduced motion, toasts fade and do not move.
+The stack shows the newest toast in front, with up to two more behind it. It spreads out while the mouse pointer or keyboard focus is in the stack. Each toast's timer pauses then too, and while a press holds or the page is hidden. A swipe toward the nearest screen edge dismisses a toast. `alt+T` moves focus to the toasts, and `Escape` collapses them. With reduced motion, toasts fade and do not move.
 
 #### Data attributes
 
