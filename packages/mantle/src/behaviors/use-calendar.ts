@@ -278,7 +278,9 @@ function useCalendar(options: UseCalendarOptions) {
 		const selectedDays = Array.isArray(selected)
 			? selected
 			: [selected instanceof Date ? selected : range?.from];
-		const candidate = [focused, ...selectedDays, today].find(
+		// Why the first shown day: a range that starts before the shown months still selects it.
+		const rangeStart = isInRange(month, range) ? month : undefined;
+		const candidate = [focused, ...selectedDays, rangeStart, today].find(
 			(date) => date != null && isVisible(date) && !isHidden(date),
 		);
 		if (candidate != null) {
@@ -382,7 +384,11 @@ function useCalendar(options: UseCalendarOptions) {
 
 	const onGridKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		const grid = event.currentTarget;
-		const target = event.target instanceof HTMLElement ? event.target.dataset.date : undefined;
+		// Why the slot: a custom control in a cell can carry its own `data-date`.
+		const target =
+			event.target instanceof HTMLElement && event.target.matches('[data-slot~="calendar-day"]')
+				? event.target.dataset.date
+				: undefined;
 		// Why the target's date: a press on a disabled or outside day focuses it
 		// but does not make it the Tab stop, and the move starts where focus is.
 		const [year = 0, monthIndex = 1, date = 1] = target?.split("-").map(Number) ?? [];
@@ -398,12 +404,21 @@ function useCalendar(options: UseCalendarOptions) {
 		}
 		event.preventDefault();
 		let next = clamp(move(start));
-		// Why a day step past a hidden day: Home or End from a hidden day would
-		// land on it again. Home and End step back into the row, and a step that
+		// Why two ways past a hidden day: like react-day-picker, a key repeats
+		// its move, so ArrowDown keeps its column. Home and End would land on the
+		// same day again, so they step back into the row by days, and a step that
 		// a bound stops turns around.
 		const intoRow = event.key === "Home" || event.key === "End";
 		let step = next < start !== intoRow ? -1 : 1;
 		for (let attempt = 0; isHidden(next) && attempt < 365; attempt += 1) {
+			if (!intoRow) {
+				const repeated = clamp(move(next));
+				if (isSameDay(repeated, next)) {
+					return;
+				}
+				next = repeated;
+				continue;
+			}
 			const stepped = clamp(addDays(next, step));
 			if (isSameDay(stepped, next)) {
 				step = -step;
@@ -413,6 +428,8 @@ function useCalendar(options: UseCalendarOptions) {
 		if (isHidden(next)) {
 			return;
 		}
+		// Why before the render: a parent that keys the grid by month replaces this table.
+		const root = grid.closest('[data-slot~="calendar"]');
 		// Why flushSync: the next day may sit in a month that is not rendered yet,
 		// and focus moves in this event, not in an effect after the commit.
 		flushSync(() => {
@@ -421,10 +438,12 @@ function useCalendar(options: UseCalendarOptions) {
 				goToMonth(next < month ? next : addMonths(next, 1 - numberOfMonths));
 			}
 		});
-		const root = grid.closest('[data-slot~="calendar"]') ?? grid;
-		root
-			.querySelector<HTMLElement>(`[data-date="${toISODate(next)}"]:not([data-outside])`)
-			?.focus();
+		const selector = `[data-slot~="calendar-day"][data-date="${toISODate(next)}"]:not([data-outside])`;
+		// Why the document as a fallback: a grid can be portaled out of the root.
+		(
+			root?.querySelector<HTMLElement>(selector) ??
+			grid.ownerDocument.querySelector<HTMLElement>(selector)
+		)?.focus();
 	};
 
 	return {
@@ -434,6 +453,8 @@ function useCalendar(options: UseCalendarOptions) {
 		weekStartsOn,
 		canGoPrevious,
 		canGoNext,
+		/** Whether the month at `offset` is inside `endMonth`. A grid or title past it renders nothing. */
+		isMonthShown: (offset: number) => lastDay == null || addMonths(month, offset) <= lastDay,
 		/** The first day of the shown month at `offset`. */
 		monthAt: (offset: number) => addMonths(month, offset),
 		/** The weeks of the shown month at `offset`. */
@@ -441,6 +462,12 @@ function useCalendar(options: UseCalendarOptions) {
 		/** Shows the months from `date`, inside `startMonth` and `endMonth`. A controlled month only calls `onMonthChange`. */
 		goToMonth,
 		isHidden,
+		/** Makes a focused shown day the Tab stop, such as a disabled day that a press focused. */
+		focusDay: (date: Date) => {
+			if (isVisible(date) && !isSameDay(focused, date)) {
+				setFocused(date);
+			}
+		},
 		select,
 		getDayState,
 		onGridKeyDown,

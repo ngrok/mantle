@@ -121,6 +121,8 @@ const Root = (props: RootProps) => {
 			<Component
 				data-slot={joinDataSlot(dataSlot, "calendar")}
 				data-mode={mode}
+				// Why: the labels are in `locale`, so assistive technology reads them in its language.
+				lang={props.locale}
 				{...domProps}
 				// Why: a disabled day or a month button at a bound keeps its focus, so a
 				// click must not reach a consumer handler or an `asChild` link.
@@ -184,6 +186,9 @@ const Title = ({
 	...props
 }: TitleProps) => {
 	const calendar = useCalendarBehavior("Title");
+	if (!calendar.isMonthShown(offset)) {
+		return null;
+	}
 	const Component = asChild ? Slot : "div";
 	return (
 		<Component data-slot={joinDataSlot(dataSlot, "calendar-title")} aria-live="polite" {...props}>
@@ -313,6 +318,9 @@ const Grid = ({
 	...props
 }: GridProps) => {
 	const calendar = useCalendarBehavior("Grid");
+	if (!calendar.isMonthShown(offset)) {
+		return null;
+	}
 	const month = calendar.monthAt(offset);
 	const weeks = calendar.weeksAt(offset);
 	const longWeekday = getFormatter(calendar.locale, { weekday: "long" });
@@ -410,6 +418,7 @@ const Day = ({
 	"data-slot": dataSlot,
 	date,
 	onClick,
+	onFocus,
 	...props
 }: DayProps) => {
 	const calendar = useCalendarBehavior("Day");
@@ -438,6 +447,11 @@ const Day = ({
 			className={cx("outline-hidden focus-visible:focus-ring", className)}
 			{...props}
 			onClick={composeHandlers(onClick, () => calendar.select(date))}
+			onFocus={composeHandlers(onFocus, () => {
+				if (!outside) {
+					calendar.focusDay(date);
+				}
+			})}
 		>
 			{children ?? getFormatter(calendar.locale, { day: "numeric" }).format(date)}
 		</Component>

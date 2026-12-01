@@ -96,7 +96,8 @@ utils:
   # every `DayPicker` prop outside this list needs a choice, such as
   # `numberOfMonths` (one grid for each month), `disabled` and `hidden` (a
   # function in place of a matcher), or `locale` (a string in place of a
-  # date-fns object).
+  # date-fns object), or `timeZone` (`onSelect` got a `TZDate` whose getters
+  # read that zone, and `onValueChange` gets a plain `Date`).
   manual-attribute:
     any:
       - kind: jsx_expression
@@ -106,7 +107,7 @@ utils:
         has:
           kind: property_identifier
           not:
-            regex: ^(mode|selected|onSelect|required|min|max|month|defaultMonth|onMonthChange|startMonth|endMonth|today|weekStartsOn|timeZone|className|id|dir|style|key|aria-[a-z-]+|data-[a-z-]+)$
+            regex: ^(mode|selected|onSelect|required|min|max|month|defaultMonth|onMonthChange|startMonth|endMonth|today|weekStartsOn|className|id|dir|style|key|aria-[a-z-]+|data-[a-z-]+)$
       - kind: jsx_attribute
         has:
           kind: jsx_namespace_name
@@ -129,6 +130,20 @@ utils:
                       - kind: required_parameter
                       - kind: optional_parameter
                     nthChild: 2
+  # `onSelect` with no `selected`: `DayPicker` kept the selection empty, and
+  # `Root` with no `value` owns it, so the element needs a choice.
+  on-select-alone:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^onSelect$
+    not:
+      inside:
+        has:
+          kind: jsx_attribute
+          has:
+            kind: property_identifier
+            regex: ^selected$
   # The element's own `onSelect` attribute.
   on-select-attribute:
     kind: jsx_attribute
@@ -152,6 +167,9 @@ rule:
     - not:
         has:
           matches: manual-attribute
+    - not:
+        has:
+          matches: on-select-alone
     - inside:
         stopBy: end
         kind: program

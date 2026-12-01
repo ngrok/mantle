@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "react";
+import { useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import type { DateRange } from "../../behaviors/calendar-dates.js";
@@ -265,6 +266,27 @@ describe("Calendar", () => {
 		).not.toBeInTheDocument();
 	});
 
+	test("a month past endMonth renders no grid or title, and locale sets lang", () => {
+		render(
+			<Calendar.Root
+				mode="single"
+				today={may(15)}
+				locale="de-DE"
+				startMonth={may(1)}
+				endMonth={may(1)}
+				numberOfMonths={2}
+			>
+				<Calendar.Title offset={1} />
+				<Calendar.Grid />
+				<Calendar.Grid offset={1} />
+			</Calendar.Root>,
+		);
+
+		expect(screen.getAllByRole("grid")).toHaveLength(1);
+		expect(screen.queryByText("Juni 2024")).not.toBeInTheDocument();
+		expect(screen.getByRole("grid").closest("[lang]")).toHaveAttribute("lang", "de-DE");
+	});
+
 	test("a predicate reads the shown day under a timeZone", () => {
 		// Why Tokyo: tests run in UTC, where midnight in Tokyo is the day before.
 		renderCalendar({
@@ -383,6 +405,85 @@ describe("Calendar keyboard", () => {
 
 		await user.keyboard("{End}");
 		expect(day(/Friday, May 17, 2024/)).toHaveFocus();
+	});
+
+	test("ArrowDown past a hidden day keeps its column", async () => {
+		const user = userEvent.setup();
+		renderCalendar({
+			mode: "single",
+			defaultValue: may(8),
+			isDateHidden: (date) => date.getDate() === 15,
+		});
+		day(/May 8, 2024/).focus();
+
+		await user.keyboard("{ArrowDown}");
+
+		expect(day(/Wednesday, May 22, 2024/)).toHaveFocus();
+	});
+
+	test("a key on a custom control with its own data-date moves nothing", async () => {
+		const user = userEvent.setup();
+		renderCalendar(
+			{ mode: "single", defaultMonth: may(1) },
+			{
+				children: (date) => (
+					<>
+						<Calendar.Day date={date} />
+						<button type="button" data-date={date.toISOString()}>
+							Details {date.getDate()}
+						</button>
+					</>
+				),
+			},
+		);
+		const details = screen.getByRole("button", { name: "Details 9" });
+		details.focus();
+
+		await user.keyboard("{ArrowRight}");
+
+		expect(details).toHaveFocus();
+	});
+
+	test("Tab leaves the grid after a press on a disabled day", async () => {
+		const user = userEvent.setup();
+		renderCalendar({
+			mode: "single",
+			defaultMonth: may(1),
+			isDateDisabled: (date) => date.getDate() === 9,
+		});
+
+		await user.click(day(/May 9, 2024/));
+
+		expect(day(/May 9, 2024/)).toHaveAttribute("tabindex", "0");
+		expect(day(/May 15, 2024/)).toHaveAttribute("tabindex", "-1");
+	});
+
+	test("a visible day of a range that starts earlier is the Tab stop", () => {
+		renderCalendar({
+			mode: "range",
+			defaultMonth: may(1),
+			defaultValue: { from: new Date(2024, 3, 30), to: may(5) },
+		});
+
+		expect(day(/May 1, 2024/)).toHaveAttribute("tabindex", "0");
+	});
+
+	test("focus follows a parent that keys the grid by month", async () => {
+		const user = userEvent.setup();
+		function Keyed() {
+			const [month, setMonth] = useState(may(1));
+			return (
+				<Calendar.Root mode="single" today={may(15)} month={month} onMonthChange={setMonth}>
+					<Calendar.Grid key={month.getMonth()} />
+				</Calendar.Root>
+			);
+		}
+		render(<Keyed />);
+		day(/May 31, 2024/).focus();
+
+		await user.keyboard("{ArrowRight}");
+
+		expect(day(/June 1, 2024/)).toHaveFocus();
 	});
 
 	test("dir=rtl swaps the left and right arrow keys", async () => {

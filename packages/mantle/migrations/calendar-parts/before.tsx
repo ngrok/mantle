@@ -69,6 +69,16 @@ export function renderVarShadow() {
 }
 /* oxlint-enable no-var, block-scoped-var */
 
+// Stays: onSelect with no selected kept the selection empty.
+export function NotifyOnly({ notify }: { notify: (day: unknown) => void }) {
+	return <Calendar mode="single" onSelect={notify} />;
+}
+
+// Stays: onSelect read its date in the zone of timeZone.
+export function Zoned() {
+	return <Calendar mode="single" timeZone="Asia/Tokyo" selected={undefined} onSelect={log} />;
+}
+
 // Stays: another library's calendar.
 export function Other() {
 	return <OtherCalendar mode="single" selected={undefined} onSelect={() => {}} />;
