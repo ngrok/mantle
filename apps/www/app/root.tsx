@@ -2,10 +2,10 @@ import { cx } from "@ngrok/mantle/cx";
 import { useScrollBehavior } from "@ngrok/mantle/hooks";
 import {
 	assetsCdnOrigin,
+	getInitialHtmlThemeProps,
 	PreloadFont,
 	PreventWrongThemeFlashScript,
 	ThemeProvider,
-	useInitialHtmlThemeProps,
 } from "@ngrok/mantle/theme";
 import { Toaster } from "@ngrok/mantle/toast";
 import { cspNonce } from "@ngrok/app-server/client";
@@ -150,7 +150,6 @@ const ReactQueryDevtoolsLazy = import.meta.env.DEV
 
 export function Layout({ children }: PropsWithChildren) {
 	const loaderData = useRouteLoaderData<typeof loader>("root");
-	const initialHtmlThemeProps = useInitialHtmlThemeProps({ className: "h-full" });
 	const scrollBehavior = useScrollBehavior();
 	const isFramedPreview = useIsFramedPreview();
 	const isPrototypeFrame = useMatches().some((match) => match.id === "mcp-preview-frame");
@@ -163,7 +162,12 @@ export function Layout({ children }: PropsWithChildren) {
 	invariant(currentMantleVersion, "current version should be defined");
 
 	return (
-		<html {...initialHtmlThemeProps} lang="en-US" dir="ltr" suppressHydrationWarning>
+		<html
+			{...getInitialHtmlThemeProps({ className: "h-full" })}
+			lang="en-US"
+			dir="ltr"
+			suppressHydrationWarning
+		>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />

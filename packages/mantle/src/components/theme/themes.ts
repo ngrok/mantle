@@ -95,9 +95,37 @@ function getToggledTheme({
 	return nextTheme === systemTheme ? "system" : nextTheme;
 }
 
+/**
+ * The media query for the OS dark-mode preference.
+ */
+const prefersDarkModeMediaQuery = "(prefers-color-scheme: dark)";
+
+/**
+ * Resolves `"system"` against the OS dark-mode preference, and returns any other theme unchanged.
+ * The result mirrors what lands on the `<html>` element.
+ *
+ * @example
+ * ```ts
+ * resolveTheme("system", { prefersDarkMode: true }); // "dark"
+ * resolveTheme("light", { prefersDarkMode: true }); // "light"
+ * ```
+ */
+function resolveTheme(
+	theme: Theme,
+	{ prefersDarkMode }: { prefersDarkMode: boolean },
+): ResolvedTheme {
+	if (theme === "system") {
+		return prefersDarkMode ? "dark" : "light";
+	}
+
+	return theme;
+}
+
 export {
 	//,
 	getToggledTheme,
+	prefersDarkModeMediaQuery,
+	resolveTheme,
 	themes,
 	resolvedThemes,
 	$resolvedTheme,

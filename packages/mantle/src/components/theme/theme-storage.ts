@@ -84,7 +84,7 @@ function preventThemeFlash({
  * @see https://mantle.ngrok.com/components/primitives/theme
  *
  * @param forceTheme - Pin the applied theme, bypassing the stored preference and
- * the OS. Mirror the value passed to `ThemeProvider` and `useInitialHtmlThemeProps`.
+ * the OS. Mirror the value passed to `ThemeProvider` and `getInitialHtmlThemeProps`.
  *
  * @example
  * ```ts
@@ -143,7 +143,7 @@ function getStoredTheme({ cookie }: GetStoredThemeOptions): Theme {
  * Extract only the mantle theme cookie from a raw `Cookie` header string.
  *
  * Use this in SSR loaders to pass the theme cookie to {@link ThemeProvider}
- * and {@link useInitialHtmlThemeProps} without exposing
+ * and {@link getInitialHtmlThemeProps} without exposing
  * the full `Cookie` header (which may contain HttpOnly/session cookies) in
  * serialized loader data.
  *
@@ -165,6 +165,19 @@ function extractThemeCookie(cookieHeader: string | null | undefined): string | u
 	return findCookiePair(cookieHeader, THEME_STORAGE_KEY);
 }
 
+/**
+ * Reads `document.cookie`, or `undefined` on the server and where the
+ * environment blocks cookies. A sandboxed iframe with no `allow-same-origin`
+ * throws a `SecurityError` on the read.
+ */
+function readDocumentCookie(): string | undefined {
+	try {
+		return document.cookie;
+	} catch {
+		return undefined;
+	}
+}
+
 export {
 	//,
 	DEFAULT_THEME,
@@ -172,5 +185,6 @@ export {
 	extractThemeCookie,
 	getStoredTheme,
 	preventWrongThemeFlashScriptContent,
+	readDocumentCookie,
 	themeByCookieValue,
 };

@@ -83,7 +83,7 @@ responseHeaders.set(
 );
 ```
 
-Pass the theme cookie from the request to `ThemeProvider` and `useInitialHtmlThemeProps` as `ssrCookie`. The server then renders the stored theme, and the client hydrates without a mismatch.
+Pass the theme cookie from the request to `ThemeProvider` and `getInitialHtmlThemeProps` as `ssrCookie`. The server then renders the stored theme, and the client hydrates without a mismatch.
 
 ```tsx
 // root.tsx loader: extract the theme cookie so the server renders the stored theme
@@ -100,20 +100,20 @@ export async function loader({ request }: Route.LoaderArgs) {
 ```tsx
 // root.tsx: place PreventWrongThemeFlashScript in <head>
 import {
+	getInitialHtmlThemeProps,
 	PreventWrongThemeFlashScript,
 	ThemeProvider,
-	useInitialHtmlThemeProps,
 } from "@ngrok/mantle/theme";
 
 export function Layout({ children }: PropsWithChildren) {
 	const loaderData = useRouteLoaderData<typeof loader>("root");
-	const initialHtmlThemeProps = useInitialHtmlThemeProps({
+	const htmlThemeProps = getInitialHtmlThemeProps({
 		className: "h-full",
 		ssrCookie: loaderData?.ssrCookie,
 	});
 
 	return (
-		<html {...initialHtmlThemeProps} lang="en-US" dir="ltr" suppressHydrationWarning>
+		<html {...htmlThemeProps} lang="en-US" dir="ltr" suppressHydrationWarning>
 			<head>
 				{/* 👇 add as early as possible in <head> to prevent FOUC */}
 				<PreventWrongThemeFlashScript nonce={nonce} />
@@ -262,7 +262,7 @@ on `<html>`:
 
 - `PreventWrongThemeFlashScript`, before first paint
 - `ThemeProvider`, after mount
-- `useInitialHtmlThemeProps`, in the server-rendered markup
+- `getInitialHtmlThemeProps`, in the server-rendered markup
 
 `mantle.css` holds both themes. If one writer resolves the stored preference instead of the forced
 theme, it puts `class="dark"` on a `forceTheme="light"` page, `:root.dark` outranks the light
@@ -273,7 +273,7 @@ base, and the page paints dark. Pass the same value everywhere:
 const FORCED_THEME = "light" as const;
 
 export default function Root() {
-	const htmlProps = useInitialHtmlThemeProps({ forceTheme: FORCED_THEME, ssrCookie });
+	const htmlProps = getInitialHtmlThemeProps({ forceTheme: FORCED_THEME, ssrCookie });
 
 	return (
 		<html {...htmlProps}>
@@ -323,7 +323,7 @@ The `ThemeProvider` accepts the following props in addition to the [PropsWithChi
 | ------------- | --------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children`    | `ReactNode`     |         | The React components to be wrapped by the theme provider context.                                                                                                                                                                                                                                                                                           |
 | `forceTheme?` | `ResolvedTheme` |         | Pin the theme that renders, ignoring the stored preference and the OS. See [Locking a page to one theme](#locking-a-page-to-one-theme). Pass the same value to every component that forces a theme.                                                                                                                                                         |
-| `ssrCookie?`  | `string`        |         | The theme cookie pair from the request, via `extractThemeCookie`. On the server, the provider seeds the theme from it, so `useTheme` and `useAppliedTheme` hydrate without a mismatch. When omitted, the server and the hydration render use `system`, and the next render shows the stored theme. Pass the same value you pass `useInitialHtmlThemeProps`. |
+| `ssrCookie?`  | `string`        |         | The theme cookie pair from the request, via `extractThemeCookie`. On the server, the provider seeds the theme from it, so `useTheme` and `useAppliedTheme` hydrate without a mismatch. When omitted, the server and the hydration render use `system`, and the next render shows the stored theme. Pass the same value you pass `getInitialHtmlThemeProps`. |
 
 The `ThemeProvider` uses a hardcoded storage key of `mantle-ui-theme` and defaults to `system` theme. The provider manages both values internally, so they need no configuration.
 
@@ -396,7 +396,7 @@ import { PreloadFont } from "@ngrok/mantle/theme";
 
 ### extractThemeCookie
 
-Extracts only the theme cookie key-value pair from a full `Cookie` header string. Pass the result to `ThemeProvider` and `useInitialHtmlThemeProps` as `ssrCookie`. This keeps the other cookies from the request out of loader data.
+Extracts only the theme cookie key-value pair from a full `Cookie` header string. Pass the result to `ThemeProvider` and `getInitialHtmlThemeProps` as `ssrCookie`. This keeps the other cookies from the request out of loader data.
 
 ```ts
 import { extractThemeCookie } from "@ngrok/mantle/theme";
@@ -412,16 +412,48 @@ const ssrCookie = extractThemeCookie(request.headers.get("Cookie"));
 
 **Returns:** The `mantle-ui-theme=<value>` pair as a string, or `undefined` if the cookie is not present.
 
-### useInitialHtmlThemeProps
+### getInitialHtmlThemeProps
 
-The `useInitialHtmlThemeProps` hook returns props that should be applied to the `<html>` element to prevent React hydration errors. It accepts the following options:
+`getInitialHtmlThemeProps` returns the props for the `<html>` element, so the server HTML carries the stored theme and hydration does not mismatch. It is a plain function, not a hook, in a module with no `"use client"`. Call it from a React Router `Layout`, a client component, or a server layout. It accepts the following options:
 
-| Prop          | Type            | Default | Description                                                                                                                                                                                         |
-| ------------- | --------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `className?`  | `string`        | `""`    | Additional CSS classes to apply to the `<html>` element. The hook combines these with the theme class.                                                                                              |
-| `forceTheme?` | `ResolvedTheme` |         | Pin the resolved theme in the returned props. See [Locking a page to one theme](#locking-a-page-to-one-theme).                                                                                      |
-| `ssrCookie?`  | `string`        |         | Theme cookie string to read the persisted theme during SSR. Pass only the theme cookie pair (via `extractThemeCookie`) rather than the full raw `Cookie` header to avoid leaking sensitive cookies. |
+| Option        | Type            | Default | Description                                                                                                                                                                                 |
+| ------------- | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `className?`  | `string`        | `""`    | Classes to merge with the theme class on the `<html>` element.                                                                                                                              |
+| `forceTheme?` | `ResolvedTheme` |         | Pin the resolved theme in the returned props. See [Locking a page to one theme](#locking-a-page-to-one-theme).                                                                              |
+| `ssrCookie?`  | `string`        |         | The theme cookie of the request. Pass the pair that `extractThemeCookie` returns. Loader data goes to the client, so a loader returns only the theme pair, never the whole `Cookie` header. |
 
 **Returns:** An object with `className`, `data-theme`, and `data-applied-theme` props to spread onto your `<html>` element.
 
-On the server, when `ssrCookie` is set, the hook reads the theme from the cookie to render the correct class. When omitted, it defaults to `system` theme (resolved to `light`). On the client, it reads the current theme from `document.cookie` to match what the FOUC prevention script applied, so React hydration succeeds.
+On the server, the function reads only `ssrCookie`. When it is omitted, the theme is `system`, which renders as `light`, because the server cannot read the OS preference. `PreventWrongThemeFlashScript` corrects a `system` page before first paint. In the browser, the function reads `document.cookie` and the OS preference, so a layout that also renders on the client agrees with what the script wrote.
+
+### React Server Components
+
+`getInitialHtmlThemeProps`, `PreventWrongThemeFlashScript`, `extractThemeCookie`, and the font helpers are server code. A server layout calls them directly, and they add no client JavaScript. `ThemeProvider` is a client component that the server layout renders.
+
+In React Router RSC Framework Mode, a `ServerLayout` gets only `children`, so it reads the cookie from the request instead of from loader data:
+
+```tsx
+// app/root.tsx in React Router RSC Framework Mode
+import {
+	extractThemeCookie,
+	getInitialHtmlThemeProps,
+	PreventWrongThemeFlashScript,
+	ThemeProvider,
+} from "@ngrok/mantle/theme";
+import { unstable_getRequest as getRequest } from "react-router";
+
+export function ServerLayout({ children }: PropsWithChildren) {
+	const ssrCookie = extractThemeCookie(getRequest().headers.get("Cookie"));
+
+	return (
+		<html lang="en-US" {...getInitialHtmlThemeProps({ className: "h-full", ssrCookie })}>
+			<head>
+				<PreventWrongThemeFlashScript />
+			</head>
+			<body>
+				<ThemeProvider ssrCookie={ssrCookie}>{children}</ThemeProvider>
+			</body>
+		</html>
+	);
+}
+```

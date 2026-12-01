@@ -20,11 +20,23 @@ export {
 
 export {
 	//,
+	getInitialHtmlThemeProps,
+} from "./initial-html-theme-props.js";
+
+export {
+	//,
 	PreventWrongThemeFlashScript,
+} from "./prevent-wrong-theme-flash-script.js";
+
+export {
+	//,
 	readThemeFromHtmlElement,
+} from "./read-theme-from-html-element.js";
+
+export {
+	//,
 	ThemeProvider,
 	useAppliedTheme,
-	useInitialHtmlThemeProps,
 	useTheme,
 } from "./theme-provider.js";
 

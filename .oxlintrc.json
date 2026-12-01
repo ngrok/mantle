@@ -336,6 +336,16 @@
       }
     },
     {
+      // Why: the codemod renames a hook to a plain function, so its shadow case needs a local
+      // under the hook's name. The fixture never renders, and any such local breaks a hooks rule.
+      "files": ["packages/mantle/migrations/initial-html-theme-props/**"],
+      "rules": {
+        "react/hooks": "off",
+        "react/rules-of-hooks": "off",
+        "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    {
       // Why: React Router calls `handleRequest` with five positional arguments.
       "files": ["apps/www/app/entry.server.tsx"],
       "rules": {

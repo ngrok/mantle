@@ -138,6 +138,24 @@ describe("findClientHelperExports", () => {
 		).toEqual(["otp.js: REGEXP_ONLY_DIGITS comes from otp.js"]);
 	});
 
+	it("checks a server component", () => {
+		expect(
+			findClientHelperExports({
+				bundle: {
+					"theme.js": {
+						type: "chunk",
+						isEntry: true,
+						code: 'import{t as e}from"./client.js";export{e as PreventWrongThemeFlashScript};',
+						exports: ["PreventWrongThemeFlashScript"],
+					},
+					"client.js": clientChunk,
+				},
+				browserOnlyExports: [],
+				serverComponents: ["PreventWrongThemeFlashScript"],
+			}),
+		).toEqual(["theme.js: PreventWrongThemeFlashScript comes from client.js"]);
+	});
+
 	it("passes a helper that a server chunk declares", () => {
 		expect(
 			findClientHelperExports({

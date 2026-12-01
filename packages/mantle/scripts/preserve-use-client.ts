@@ -175,12 +175,13 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 }
 
 /**
- * Lists each plain helper that an entry exports from a client chunk, as
- * `"<entry>: <name> comes from <chunk>"`. A React Server Components host
- * turns each export of a `"use client"` chunk into a client reference that
- * throws when server code calls it, even when a server chunk re-exports it.
- * Components, part namespaces, hooks, and the names in `browserOnlyExports`
- * may come from a client chunk.
+ * Lists each plain helper and server component that an entry exports from a
+ * client chunk, as `"<entry>: <name> comes from <chunk>"`. A React Server
+ * Components host turns each export of a `"use client"` chunk into a client
+ * reference that throws when server code calls it, even when a server chunk
+ * re-exports it. Components, part namespaces, hooks, and the names in
+ * `browserOnlyExports` may come from a client chunk, except the names in
+ * `serverComponents`.
  *
  * @example
  * findClientHelperExports({
@@ -194,9 +195,11 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 function findClientHelperExports({
 	bundle,
 	browserOnlyExports,
+	serverComponents = [],
 }: {
 	bundle: Readonly<Record<string, OutputChunkLike>>;
 	browserOnlyExports: readonly string[];
+	serverComponents?: readonly string[];
 }): string[] {
 	const bindingsByFile = new Map<string, Map<string, ExportBinding>>();
 	const clientOrigin = (fileName: string, name: string): string | undefined => {
@@ -226,7 +229,8 @@ function findClientHelperExports({
 			continue;
 		}
 		for (const name of chunk.exports ?? []) {
-			if (COMPONENT_OR_HOOK_NAME_RE.test(name) || browserOnlyExports.includes(name)) {
+			const mayBeClient = COMPONENT_OR_HOOK_NAME_RE.test(name) && !serverComponents.includes(name);
+			if (mayBeClient || browserOnlyExports.includes(name)) {
 				continue;
 			}
 			const origin = clientOrigin(fileName, name);
@@ -257,16 +261,19 @@ function findClientHelperExports({
  * helper from a client chunk ({@link findClientHelperExports}).
  *
  * @example
- * defineConfig({ plugins: [preserveUseClient({ serverEntries: ["cx.js"], browserOnlyExports: [] })] });
+ * defineConfig({ plugins: [preserveUseClient({ serverEntries: ["cx.js"], browserOnlyExports: [], serverComponents: [] })] });
  */
 function preserveUseClient({
 	serverEntries,
 	browserOnlyExports,
+	serverComponents,
 }: {
 	/** The entries that server code calls. The build fails when one imports a client chunk. */
 	serverEntries: readonly string[];
 	/** The helper exports that read a browser-only API, such as `document`, so they stay client code. */
 	browserOnlyExports: readonly string[];
+	/** The components that a server layout renders. The build fails when one comes from a client chunk. */
+	serverComponents: readonly string[];
 }) {
 	const clientModuleIds = new Set<string>();
 	const importedIdsById = new Map<string, readonly string[]>();
@@ -363,10 +370,14 @@ function preserveUseClient({
 					);
 				}
 			}
-			const clientHelpers = findClientHelperExports({ bundle, browserOnlyExports });
+			const clientHelpers = findClientHelperExports({
+				bundle,
+				browserOnlyExports,
+				serverComponents,
+			});
 			if (clientHelpers.length > 0) {
 				throw new Error(
-					`Each plain helper must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each helper to a module with no "use client", hooks, or Phosphor icons. If it reads a browser-only API, add it to browserOnlyExports.`,
+					`Each plain helper and server component must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each one to a module with no "use client", hooks, or Phosphor icons. If a helper reads a browser-only API, add it to browserOnlyExports.`,
 				);
 			}
 		},
