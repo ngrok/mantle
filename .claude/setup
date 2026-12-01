@@ -22,11 +22,14 @@ step() {
 export PATH="${HOME}/.local/bin:${PATH}"
 step "scripts/setup" ./scripts/setup
 
-# The browser-mode tests of @ngrok/mantle need Chromium.
-# Install it here so that the snapshot keeps it.
+# The browser-mode tests of @ngrok/mantle run in Chromium, Firefox, and WebKit.
+# Install the three engines here, so that the snapshot keeps them.
+browsers=(chromium firefox webkit)
+MANTLE_BROWSERS="$(IFS=,; echo "${browsers[*]}")"
+export MANTLE_BROWSERS
 install_playwright() {
 	local dirs dir
-	dirs="$(mise x -- pnpm -F @ngrok/mantle exec playwright install --dry-run chromium | awk '/Install location:/ { print $3 }')"
+	dirs="$(mise x -- pnpm -F @ngrok/mantle exec playwright install --dry-run "${browsers[@]}" | awk '/Install location:/ { print $3 }')"
 	if [ -z "${dirs}" ]; then
 		echo "mantle: playwright install --dry-run printed no install locations" >&2
 		return 1
@@ -37,9 +40,22 @@ install_playwright() {
 			return
 		fi
 	done
-	echo "Playwright Chromium is already installed."
+	echo "The Playwright browsers are already installed."
 }
 step "playwright" install_playwright
+
+# Why: these packages hold the fonts of the GitHub runner, such as fonts-liberation, and the
+# libraries that Firefox and WebKit link. Without fonts-liberation, Chromium draws `sans-serif`
+# and `Arial` in the wider DejaVu Sans, and the browser tests that measure text fail.
+# `install-deps --dry-run` fails when a package is missing.
+install_playwright_deps() {
+	if mise x -- pnpm -F @ngrok/mantle exec playwright install-deps --dry-run "${browsers[@]}" >/dev/null; then
+		echo "The Playwright system dependencies are already installed."
+		return
+	fi
+	mise x -- pnpm -F @ngrok/mantle exec playwright install-deps "${browsers[@]}"
+}
+step "playwright system dependencies" install_playwright_deps
 
 # Amp and orb services start in login shells. In an orb, ~/.bash_profile reads
 # ~/.env after the mise activation of scripts/setup in ~/.bashrc, and ~/.env sets PATH.
