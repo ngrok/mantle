@@ -10,6 +10,9 @@ import type { CodeLine } from "./line-tokenizer.js";
 import { createMantleCodeBlockValue, type MantleCodeBlockValue } from "./mantle-code.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
+/** Why one empty array: a new one each render would resolve every line again. */
+const noLines: readonly CodeLine[] = [];
+
 /** Options for {@link useCodeBlockStream}. */
 type UseCodeBlockStreamOptions = {
 	/** The code so far. Each update may append to it or change it. */
@@ -122,7 +125,7 @@ function useCodeBlockStream({
 	return createMantleCodeBlockValue({
 		code,
 		language,
-		lines: resolveLines(code, isCurrent ? highlighted.lines : []),
+		lines: resolveLines(id, code, isCurrent ? highlighted.lines : noLines),
 		foldableRanges: canFold
 			? ((complete && hasCurrentFolds ? highlighted.foldableRanges : undefined) ??
 				pendingFoldRanges)

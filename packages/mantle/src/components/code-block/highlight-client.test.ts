@@ -173,4 +173,49 @@ describe("highlight client", () => {
 		await vi.waitFor(() => expect(results).toHaveLength(2), { timeout: 5000 });
 		expect(FakeWorker.instances).toHaveLength(1);
 	});
+
+	// Why random edits: a block resolves only the lines after the first change, and an
+	// edit before the tail, a shorter code, or a new grammar must still resolve every line again.
+	test("resolves the same lines as a full pass while code and tokens change", async () => {
+		const { createStreamId, dispose, resolveLines } = await import("./highlight-client.js");
+		type Line = LineTokenizerResult["lines"][number];
+		const full = (code: string, highlighted: readonly Line[]) =>
+			code.split("\n").map((text, index) => {
+				const line = highlighted[index];
+				return line != null && line.map((token) => token.content).join("") === text ? line : text;
+			});
+		let seed = 7;
+		const random = (count: number) => {
+			seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+			return seed % count;
+		};
+		for (let run = 0; run < 300; run++) {
+			const id = createStreamId();
+			let code = "";
+			let highlighted: Line[] = [];
+			for (let step = 0; step < 60; step++) {
+				const edit = random(10);
+				if (edit < 5) {
+					code += ["a", "b ", "\n", "x\ny", "\n\n", ""][random(6)];
+				} else if (edit < 6) {
+					code = code.slice(0, random(code.length + 1));
+				} else if (edit < 7) {
+					const at = random(code.length + 1);
+					code = `${code.slice(0, at)}Z${code.slice(at)}`;
+				} else if (edit < 9) {
+					// A result from a random line on, with some tokens for older text.
+					const lines = code.split("\n");
+					const start = random(lines.length + 1);
+					highlighted = [
+						...highlighted.slice(0, start),
+						...lines.slice(start).map((text) => [{ content: random(4) > 0 ? text : `${text}?` }]),
+					];
+				} else {
+					highlighted = random(2) > 0 ? [] : [...highlighted];
+				}
+				expect(resolveLines(id, code, highlighted)).toEqual(full(code, highlighted));
+			}
+			dispose(id);
+		}
+	});
 });
