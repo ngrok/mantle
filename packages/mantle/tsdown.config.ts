@@ -195,6 +195,11 @@ export default defineConfig((options) => [
 					"makeToast", // the sonner toast store
 					"readThemeFromHtmlElement", // document
 				],
+				serverComponents: [
+					//,
+					"PreloadFont",
+					"PreventWrongThemeFlashScript",
+				],
 			}),
 			// Before the React Compiler: it must see the folded `cx` calls (see `scripts/fold-cx.ts`).
 			foldCxPlugin(),
