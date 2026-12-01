@@ -44,6 +44,19 @@ describe("computeJsxFoldRanges", () => {
 		]);
 	});
 
+	test("folds an awaited array in a snippet with no import or export", () => {
+		// Why this fixture: as a script, `await [` reads as an index into a variable named `await`.
+		const code = [
+			"await using resource = null;",
+			"await [",
+			"  Promise.resolve(42),",
+			"][0];",
+		].join("\n");
+		expect(computeJsxFoldRanges({ code, language: "javascript" })).toEqual([
+			{ id: "2", startLine: 2, endLine: 4 },
+		]);
+	});
+
 	test("does not fold parenthesized argument lists", () => {
 		const code = ["fn(", "  a,", "  b,", ");"].join("\n");
 		// Parenthesized expressions aren't in our foldable set, matching VS Code.

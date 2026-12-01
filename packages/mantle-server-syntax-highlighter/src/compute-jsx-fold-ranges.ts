@@ -200,6 +200,9 @@ function computeJsxFoldRanges({
 		// `unambiguous` accepts both `script` and `module` code, matching how a
 		// code block is rendered without `import`/`export` context.
 		sourceType: "unambiguous",
+		// Why: a snippet with top-level `await` and no `import` or `export` parses
+		// as a script, where `await [` would read as an index into `await`.
+		allowAwaitOutsideFunction: true,
 		plugins: parserPluginsFor(language),
 		// Records recoverable syntax errors and keeps the partial AST.
 		errorRecovery: true,

@@ -12,11 +12,11 @@
  * Returns an array where index `i` holds the string index of the start of
  * the `i + 1`-th line of `source`. The first entry is always `0`.
  *
- * Treats `\n`, `\r\n`, and bare `\r` as line breaks so it agrees with how
- * Shiki, parse5, and postcss split lines (they all match the JS runtime's
- * `String.prototype.split(/\r\n|\r|\n/)` behavior in practice). The Babel
- * strategy reads only offsets, so Babel's own line count (which also breaks on
- * U+2028 and U+2029) does not apply.
+ * Treats `\n`, `\r\n`, and bare `\r` as line breaks, like
+ * `String.prototype.split(/\r\n|\r|\n/)`. It agrees with parse5, postcss, and
+ * the Shiki lines, because `normalizeIndentation` changes each line break to
+ * `\n` before Shiki runs. The Babel strategy reads only offsets, so Babel's own
+ * line count (which also breaks on U+2028 and U+2029) does not apply.
  */
 function buildLineOffsets(source: string): number[] {
 	const offsets: number[] = [0];
