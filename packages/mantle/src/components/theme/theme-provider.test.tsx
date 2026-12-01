@@ -881,6 +881,41 @@ describe("a sandboxed frame that blocks cookies", () => {
 		expect(props["data-theme"]).toBe("system");
 	});
 
+	// Why: the server rendered the `ssrCookie` theme, and the script must not
+	// repaint it with the OS theme before the provider restores it.
+	test("the flash script keeps the theme the server rendered", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "dark";
+		blockCookies();
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement).toHaveClass("dark");
+		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
+	});
+
+	test("the flash script reads a malformed readable cookie as system", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "dark";
+		document.cookie = `${THEME_COOKIE}=%E0%A4%A; path=/`;
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement.dataset.theme).toBe("system");
+		expect(document.documentElement).toHaveClass("light");
+	});
+
+	test("the flash script ignores a server theme that is not a theme", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "toString";
+		blockCookies();
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement.dataset.theme).toBe("system");
+		expect(document.documentElement).toHaveClass("light");
+	});
+
 	test("getInitialHtmlThemeProps resolves the theme from ssrCookie", () => {
 		mockMatchMedia({});
 		blockCookies();

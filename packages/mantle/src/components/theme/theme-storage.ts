@@ -46,19 +46,22 @@ function preventThemeFlash({
 	themeByCookieValue: Readonly<Record<string, Theme>>;
 	forceTheme: ResolvedTheme | undefined;
 }) {
-	let theme: Theme = "system";
+	// Why the server theme first: where the environment blocks cookies, the read
+	// throws, and the server rendered the `ssrCookie` theme that `ThemeProvider` restores.
+	let value = document.documentElement.dataset.theme ?? "";
 	try {
 		const pair = document.cookie
 			.split(";")
 			.map((cookie) => cookie.trim())
 			.find((cookie) => cookie.startsWith(`${storageKey}=`));
-		const value = decodeURIComponent(pair?.slice(storageKey.length + 1) ?? "");
-		if (Object.hasOwn(themeByCookieValue, value)) {
-			theme = themeByCookieValue[value] ?? "system";
-		}
+		value = pair?.slice(storageKey.length + 1) ?? "";
+		value = decodeURIComponent(value);
 	} catch {
-		// A blocked or malformed cookie falls back to "system".
+		// A malformed cookie keeps its raw value, which falls back to "system".
 	}
+	const theme: Theme = Object.hasOwn(themeByCookieValue, value)
+		? (themeByCookieValue[value] ?? "system")
+		: "system";
 
 	let appliedTheme: ResolvedTheme = matchMedia("(prefers-color-scheme: dark)").matches
 		? "dark"
