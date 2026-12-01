@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { type ComponentProps, createRef, type ReactNode } from "react";
+import { type ComponentProps, createRef, type ReactNode, useState } from "react";
 import { Button } from "../button/button.js";
 import { Icon } from "../icon/icon.js";
 import { describe, expect, test, vi } from "vitest";
@@ -12,6 +12,37 @@ describe("DropdownMenu", () => {
 		const wideProps: Record<string, string> = { translate: "yes" };
 		render(<DropdownMenu.Shortcut {...wideProps}>⌘S</DropdownMenu.Shortcut>);
 		expect(screen.getByText("⌘S")).toHaveAttribute("translate", "no");
+	});
+
+	test("a trigger replaced on the first open does not take focus back from a later field", async () => {
+		// The content mounts on the first open. It must listen for a new trigger
+		// before that trigger attaches, or its late start pulls focus back inside.
+		const Fixture = () => {
+			const [seen, setSeen] = useState(false);
+			return (
+				<>
+					<DropdownMenu.Root
+						onOpenChange={(open) => {
+							if (open) {
+								setSeen(true);
+							}
+						}}
+					>
+						<DropdownMenu.Content>
+							<DropdownMenu.Item>Inside</DropdownMenu.Item>
+						</DropdownMenu.Content>
+						<DropdownMenu.Trigger key={String(seen)}>Open</DropdownMenu.Trigger>
+					</DropdownMenu.Root>
+					{/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the field that takes focus is the scenario */}
+					{seen && <input aria-label="Later field" autoFocus />}
+				</>
+			);
+		};
+		const user = userEvent.setup();
+		render(<Fixture />);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await waitFor(() => expect(screen.getByRole("textbox", { name: "Later field" })).toHaveFocus());
+		expect(screen.getByRole("button", { name: "Open" })).toHaveAttribute("aria-expanded", "false");
 	});
 
 	describe("asChild", () => {
