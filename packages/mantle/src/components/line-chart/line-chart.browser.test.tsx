@@ -446,8 +446,10 @@ describe("LineChart.XAxis", () => {
 		);
 		expect(last).toBeDefined();
 		// Why the box: the tick sits 8px inside the right edge, so a centered
-		// label paints half its width past the surface.
+		// label paints half its width past the surface, about 8px. Why 1px of
+		// slack: the engine places text by its advance width, and a glyph's ink
+		// box can pass it by a fraction of a pixel.
 		const box = last?.getBBox();
-		expect((box?.x ?? Number.NaN) + (box?.width ?? Number.NaN)).toBeLessThanOrEqual(400);
+		expect((box?.x ?? Number.NaN) + (box?.width ?? Number.NaN)).toBeLessThanOrEqual(401);
 	});
 });
