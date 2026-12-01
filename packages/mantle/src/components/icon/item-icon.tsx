@@ -1,3 +1,4 @@
+import { Children } from "react";
 import type { ReactNode } from "react";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
@@ -13,10 +14,18 @@ type ItemIconProps = {
 	 */
 	slot: string;
 	/**
-	 * Whether the part has no label beside the icon, such as an icon-only tab.
+	 * The label beside the icon. With no label, such as on an icon-only tab,
+	 * the icon centers in the part.
 	 */
-	alone?: boolean;
+	label: ReactNode;
 };
+
+/**
+ * Whether a label renders something: not `null`, `undefined`, a boolean, or an
+ * empty array. A function, such as a router link's render children, counts.
+ */
+const hasLabel = (label: ReactNode): boolean =>
+	typeof label === "function" || Children.toArray(label).length > 0;
 
 /**
  * The leading icon slot that each item part with an `icon` prop shares, so
@@ -27,19 +36,23 @@ type ItemIconProps = {
  * line of the label and stays there when the label wraps to more lines. A
  * one-line row is one line tall, so the icon is centered as before. Why
  * `min-` and not `h-lh`: an icon taller than the line, such as an avatar,
- * grows the box and is not clipped. Why centered when `alone`: with no label,
- * the icon has no first line to follow, so it centers in a part of fixed size.
+ * grows the box and is not clipped. Why centered with no label: the icon has
+ * no first line to follow, so it centers in a part of fixed size. Why
+ * `empty:hidden`: an icon component that renders nothing leaves no gap.
  *
  * The icon is one element: an svg or an image-like element, such as an
  * `Avatar`. `Icon` gives it `size-5` and `shrink-0`, and `aria-hidden` unless
  * it has a name. A size class on the element wins.
  */
-const ItemIcon = ({ icon, slot, alone = false }: ItemIconProps) =>
+const ItemIcon = ({ icon, slot, label }: ItemIconProps) =>
 	icon ? (
 		<span
 			// Why `item-icon` too: `shownText` skips the box, so an svg `<title>` is not label text.
 			data-slot={joinDataSlot(slot, "item-icon")}
-			className={cx("flex min-h-lh shrink-0 items-center", alone ? "self-center" : "self-start")}
+			className={cx(
+				"flex min-h-lh shrink-0 items-center empty:hidden",
+				hasLabel(label) ? "self-start" : "self-center",
+			)}
 		>
 			<Icon svg={icon} />
 		</span>
@@ -47,5 +60,6 @@ const ItemIcon = ({ icon, slot, alone = false }: ItemIconProps) =>
 
 export {
 	//,
+	hasLabel,
 	ItemIcon,
 };

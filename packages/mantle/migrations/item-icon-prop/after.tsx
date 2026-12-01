@@ -2,11 +2,12 @@ import { Combobox } from "@ngrok/mantle/combobox";
 import { Command } from "@ngrok/mantle/command";
 import { DropdownMenu as Menu } from "@ngrok/mantle/dropdown-menu";
 import { Icon, Icon as Glyph } from "@ngrok/mantle/icon";
-import { MultiSelect } from "@ngrok/mantle/multi-select";
+import { MultiSelect, MultiSelect as Picker } from "@ngrok/mantle/multi-select";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { Tabs } from "@ngrok/mantle/tabs";
 import { Badge } from "@ngrok/mantle/badge";
 import { DropdownMenu, type Sidebar as AcmeSidebar } from "@acme/ui";
+import { MultiSelect as AcmeMultiSelect } from "@acme/ui";
 import { StatusIcon as AcmeStatusIcon } from "@acme/icons";
 // oxlint-disable-next-line mantle/no-barrel-imports -- pins a namespace import of the Phosphor barrel
 import * as Phosphor from "@phosphor-icons/react";
@@ -89,6 +90,29 @@ export const ComboboxItem = (
 
 export const MultiSelectItem = (
 	<MultiSelect.Item icon={<GearIcon />} value="settings">
+		Settings
+	</MultiSelect.Item>
+);
+
+// An aliased import still matches.
+export const AliasedMultiSelectItem = (
+	<Picker.Item icon={<GearIcon />} value="settings">
+		Settings
+	</Picker.Item>
+);
+
+// Skip: a MultiSelect from another library.
+export const OtherMultiSelectItem = (
+	<AcmeMultiSelect.Item value="settings">
+		<GearIcon />
+		Settings
+	</AcmeMultiSelect.Item>
+);
+
+// Skip: an icon with its own size. The part's `size-5` class would beat it.
+export const SizedIcon = (
+	<MultiSelect.Item value="settings">
+		<GearIcon size={32} />
 		Settings
 	</MultiSelect.Item>
 );

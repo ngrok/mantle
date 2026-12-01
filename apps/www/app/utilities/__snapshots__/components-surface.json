@@ -1717,6 +1717,12 @@
       },
       {
         "part": "Combobox.Item",
+        "name": "data-slot",
+        "value": "`\"combobox-item-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
+      },
+      {
+        "part": "Combobox.Item",
         "name": "data-value",
         "value": "the `value` prop",
         "description": "The option's value."
@@ -1873,6 +1879,12 @@
         "name": "data-slot",
         "value": "`\"command-item-label\"`",
         "description": "Only with `icon`. On the `display: contents` `<span>` wrapping `children`, after the icon. With `asChild`, inside your element."
+      },
+      {
+        "part": "Command.Item",
+        "name": "data-slot",
+        "value": "`\"command-item-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
       },
       {
         "part": "Command.Item",
@@ -2476,6 +2488,12 @@
       },
       {
         "part": "DropdownMenu.Item",
+        "name": "data-slot",
+        "value": "`\"dropdown-menu-item-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
+      },
+      {
+        "part": "DropdownMenu.Item",
         "name": "data-text-value",
         "value": "the `textValue` prop",
         "description": "The text type-ahead matches. Omitted when unset."
@@ -2497,6 +2515,12 @@
         "name": "data-slot",
         "value": "`\"dropdown-menu-checkbox-item-label\"`",
         "description": "On the `<span>` wrapping `children`."
+      },
+      {
+        "part": "DropdownMenu.CheckboxItem",
+        "name": "data-slot",
+        "value": "`\"dropdown-menu-checkbox-item-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
       },
       {
         "part": "DropdownMenu.CheckboxItem",
@@ -2524,6 +2548,12 @@
       },
       {
         "part": "DropdownMenu.RadioItem",
+        "name": "data-slot",
+        "value": "`\"dropdown-menu-radio-item-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
+      },
+      {
+        "part": "DropdownMenu.RadioItem",
         "name": "data-text-value",
         "value": "the `textValue` prop",
         "description": "The text type-ahead matches. Omitted when unset."
@@ -2545,6 +2575,12 @@
         "name": "data-slot",
         "value": "`\"dropdown-menu-sub-trigger-label\"`",
         "description": "On the `<span>` wrapping `children`."
+      },
+      {
+        "part": "DropdownMenu.SubTrigger",
+        "name": "data-slot",
+        "value": "`\"dropdown-menu-sub-trigger-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
       },
       {
         "part": "DropdownMenu.SubTrigger",
@@ -5164,6 +5200,12 @@
       },
       {
         "part": "Select.Item",
+        "name": "data-slot",
+        "value": "`\"select-item-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
+      },
+      {
+        "part": "Select.Item",
         "name": "data-highlighted",
         "value": "present when highlighted",
         "description": "Presence-only. The item under the pointer or the keyboard focus."
@@ -5562,6 +5604,12 @@
         "description": "Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`."
       },
       {
+        "part": "Sidebar.ItemButton",
+        "name": "data-slot",
+        "value": "`\"sidebar-item-button-content-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the content span."
+      },
+      {
         "part": "Sidebar.Disclosure",
         "name": "data-slot",
         "value": "`\"sidebar-disclosure\"`",
@@ -5584,6 +5632,12 @@
         "name": "data-slot",
         "value": "`\"sidebar-disclosure-trigger-content\"`",
         "description": "Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`."
+      },
+      {
+        "part": "Sidebar.DisclosureTrigger",
+        "name": "data-slot",
+        "value": "`\"sidebar-disclosure-trigger-content-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the content span."
       },
       {
         "part": "Sidebar.DisclosureTrigger",
@@ -6234,6 +6288,12 @@
         "name": "data-slot",
         "value": "`\"tabs-trigger-label\"`",
         "description": "On the `display: contents` `<span>` wrapping `children`, after the `icon`."
+      },
+      {
+        "part": "Tabs.Trigger",
+        "name": "data-slot",
+        "value": "`\"tabs-trigger-icon item-icon\"`",
+        "description": "Only with a truthy `icon`. The box one line tall around the icon, before the label."
       },
       {
         "part": "Tabs.Trigger",

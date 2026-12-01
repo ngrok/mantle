@@ -246,12 +246,13 @@ A standard item in the dropdown menu that can be selected or activated.
 | `onSelect?`  | `(event: Event) => void` |         | Event handler called when the user selects an item (via mouse or key). Call `event.preventDefault()` to keep the menu open.                                                                                                                                                                                                                                                   |
 | `textValue?` | `string`                 |         | The text that typeahead matches. Defaults to the text of the item, without the text inside its `icon`.                                                                                                                                                                                                                                                                        |
 
-| Data Attribute     | Value                        | Description                                                                |
-| ------------------ | ---------------------------- | -------------------------------------------------------------------------- |
-| `data-slot`        | `"dropdown-menu-item"`       | On the item element.                                                       |
-| `data-slot`        | `"dropdown-menu-item-label"` | On the `display: contents` `<span>` wrapping `children`. Only with `icon`. |
-| `data-text-value`  | the `textValue` prop         | The text type-ahead matches. Omitted when unset.                           |
-| `data-highlighted` | present while focused        | Presence-only. The item has focus, from the keyboard or the pointer.       |
+| Data Attribute     | Value                                 | Description                                                                         |
+| ------------------ | ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `data-slot`        | `"dropdown-menu-item"`                | On the item element.                                                                |
+| `data-slot`        | `"dropdown-menu-item-label"`          | On the `display: contents` `<span>` wrapping `children`. Only with `icon`.          |
+| `data-slot`        | `"dropdown-menu-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `data-text-value`  | the `textValue` prop                  | The text type-ahead matches. Omitted when unset.                                    |
+| `data-highlighted` | present while focused                 | Presence-only. The item has focus, from the keyboard or the pointer.                |
 
 ### DropdownMenu.CheckboxItem
 
@@ -273,12 +274,13 @@ The item sets `aria-checked` to `true`, `false`, or `mixed` for `"indeterminate"
 
 #### Data attributes
 
-| Data Attribute     | Value                                 | Description                                                          |
-| :----------------- | :------------------------------------ | :------------------------------------------------------------------- |
-| `data-slot`        | `"dropdown-menu-checkbox-item"`       | On the item element.                                                 |
-| `data-slot`        | `"dropdown-menu-checkbox-item-label"` | On the `<span>` wrapping `children`.                                 |
-| `data-text-value`  | the `textValue` prop                  | The text type-ahead matches. Omitted when unset.                     |
-| `data-highlighted` | present while focused                 | Presence-only. The item has focus, from the keyboard or the pointer. |
+| Data Attribute     | Value                                          | Description                                                                         |
+| :----------------- | :--------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `data-slot`        | `"dropdown-menu-checkbox-item"`                | On the item element.                                                                |
+| `data-slot`        | `"dropdown-menu-checkbox-item-label"`          | On the `<span>` wrapping `children`.                                                |
+| `data-slot`        | `"dropdown-menu-checkbox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `data-text-value`  | the `textValue` prop                           | The text type-ahead matches. Omitted when unset.                                    |
+| `data-highlighted` | present while focused                          | Presence-only. The item has focus, from the keyboard or the pointer.                |
 
 ### DropdownMenu.RadioGroup
 
@@ -306,12 +308,13 @@ All props of `DropdownMenu.Item`, plus:
 
 #### Data attributes
 
-| Data Attribute     | Value                              | Description                                                          |
-| :----------------- | :--------------------------------- | :------------------------------------------------------------------- |
-| `data-slot`        | `"dropdown-menu-radio-item"`       | On the item element.                                                 |
-| `data-slot`        | `"dropdown-menu-radio-item-label"` | On the `<span>` wrapping `children`.                                 |
-| `data-text-value`  | the `textValue` prop               | The text type-ahead matches. Omitted when unset.                     |
-| `data-highlighted` | present while focused              | Presence-only. The item has focus, from the keyboard or the pointer. |
+| Data Attribute     | Value                                       | Description                                                                         |
+| :----------------- | :------------------------------------------ | :---------------------------------------------------------------------------------- |
+| `data-slot`        | `"dropdown-menu-radio-item"`                | On the item element.                                                                |
+| `data-slot`        | `"dropdown-menu-radio-item-label"`          | On the `<span>` wrapping `children`.                                                |
+| `data-slot`        | `"dropdown-menu-radio-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `data-text-value`  | the `textValue` prop                        | The text type-ahead matches. Omitted when unset.                                    |
+| `data-highlighted` | present while focused                       | Presence-only. The item has focus, from the keyboard or the pointer.                |
 
 ### DropdownMenu.Label
 
@@ -358,12 +361,13 @@ An icon you pass as a child is now a grandchild of the item, so a `[&>svg]` clas
 
 #### Data attributes
 
-| Data Attribute     | Value                               | Description                                                          |
-| :----------------- | :---------------------------------- | :------------------------------------------------------------------- |
-| `data-slot`        | `"dropdown-menu-sub-trigger"`       | On the item element.                                                 |
-| `data-slot`        | `"dropdown-menu-sub-trigger-label"` | On the `<span>` wrapping `children`.                                 |
-| `data-text-value`  | the `textValue` prop                | The text type-ahead matches. Omitted when unset.                     |
-| `data-highlighted` | present while focused               | Presence-only. The item has focus, from the keyboard or the pointer. |
+| Data Attribute     | Value                                        | Description                                                                         |
+| :----------------- | :------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `data-slot`        | `"dropdown-menu-sub-trigger"`                | On the item element.                                                                |
+| `data-slot`        | `"dropdown-menu-sub-trigger-label"`          | On the `<span>` wrapping `children`.                                                |
+| `data-slot`        | `"dropdown-menu-sub-trigger-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `data-text-value`  | the `textValue` prop                         | The text type-ahead matches. Omitted when unset.                                    |
+| `data-highlighted` | present while focused                        | Presence-only. The item has focus, from the keyboard or the pointer.                |
 
 ### DropdownMenu.SubContent
 

@@ -2217,7 +2217,7 @@ function withIcon(icon: ReactNode, content: ReactNode, slot: string): ReactNode 
 	}
 	return (
 		<>
-			<ItemIcon icon={icon} slot={`${slot}-icon`} />
+			<ItemIcon icon={icon} slot={`${slot}-icon`} label={content} />
 			<span data-slot={slot} className="contents">
 				{content}
 			</span>
@@ -2444,7 +2444,7 @@ const ItemButton = ({
 				// caret, a count, a status dot) size themselves, so composing one
 				// does not need an `!` override to escape this rule.
 				"[&>svg]:text-muted hover:[&>svg]:text-strong aria-[current=page]:[&>svg]:text-strong [&>svg]:shrink-0",
-				"[&>[data-slot=sidebar-item-button-content-icon]]:text-muted hover:[&>[data-slot=sidebar-item-button-content-icon]]:text-strong aria-[current=page]:[&>[data-slot=sidebar-item-button-content-icon]]:text-strong",
+				"[&>[data-slot~=sidebar-item-button-content-icon]]:text-muted hover:[&>[data-slot~=sidebar-item-button-content-icon]]:text-strong aria-[current=page]:[&>[data-slot~=sidebar-item-button-content-icon]]:text-strong",
 				// Why two rules: without `icon`, a caller's `[&>svg:first-child]:size-4`
 				// replaces the default, as before. With `icon`, the `Icon` sets the
 				// size, and a size class on the icon replaces it.
@@ -2886,7 +2886,7 @@ const DisclosureTrigger = ({
 				"[&>svg:first-child]:text-muted hover:[&>svg:first-child]:text-strong",
 				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-muted",
 				"hover:[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-strong",
-				"[&_[data-slot=sidebar-disclosure-trigger-content-icon]]:text-muted hover:[&_[data-slot=sidebar-disclosure-trigger-content-icon]]:text-strong",
+				"[&_[data-slot~=sidebar-disclosure-trigger-content-icon]]:text-muted hover:[&_[data-slot~=sidebar-disclosure-trigger-content-icon]]:text-strong",
 				// Why two rules: see `ItemButton`.
 				icon === undefined
 					? "[&>svg:first-child]:size-5 [&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:size-5"

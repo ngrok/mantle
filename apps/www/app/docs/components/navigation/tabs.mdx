@@ -649,12 +649,13 @@ Pass the icon through `icon`, not as a child. A size class on the `icon` element
 
 #### Data attributes
 
-| Data Attribute    | Value                  | Description                                                                |
-| ----------------- | ---------------------- | -------------------------------------------------------------------------- |
-| `data-slot`       | `"tabs-trigger"`       | On the trigger element.                                                    |
-| `data-slot`       | `"tabs-trigger-label"` | On the `display: contents` `<span>` wrapping `children`, after the `icon`. |
-| `aria-selected`   | `"true"` \| `"false"`  | Whether the trigger's panel is shown. Style it with `aria-selected:`.      |
-| `data-thumb-over` | present during a drag  | The dragged indicator is over this trigger. Presence-only.                 |
+| Data Attribute    | Value                           | Description                                                                         |
+| ----------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `data-slot`       | `"tabs-trigger"`                | On the trigger element.                                                             |
+| `data-slot`       | `"tabs-trigger-label"`          | On the `display: contents` `<span>` wrapping `children`, after the `icon`.          |
+| `data-slot`       | `"tabs-trigger-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `aria-selected`   | `"true"` \| `"false"`           | Whether the trigger's panel is shown. Style it with `aria-selected:`.               |
+| `data-thumb-over` | present during a drag           | The dragged indicator is over this trigger. Presence-only.                          |
 
 ### Tabs.Content
 

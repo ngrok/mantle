@@ -1038,7 +1038,7 @@ const Item = ({
 	});
 	const renderContent = (inner: ReactNode) => (
 		<>
-			<ItemIcon icon={icon} slot="select-item-icon" alone={inner == null} />
+			<ItemIcon icon={icon} slot="select-item-icon" label={inner} />
 			<span data-slot="select-item-label" className="contents" translate={translate}>
 				{inner}
 			</span>

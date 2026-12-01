@@ -584,7 +584,7 @@ const Item = ({
 	};
 	const renderContent = (inner: ReactNode) => (
 		<>
-			<ItemIcon icon={icon} slot="combobox-item-icon" alone={inner == null} />
+			<ItemIcon icon={icon} slot="combobox-item-icon" label={inner} />
 			<span data-slot="combobox-item-label" className="contents">
 				{inner}
 			</span>

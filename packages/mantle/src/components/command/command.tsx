@@ -1237,7 +1237,7 @@ const CommandItem = ({
 	const composedRef = useComposedRefs(register, ref);
 	const renderContent = (inner: ReactNode) => (
 		<>
-			<ItemIcon icon={icon} slot="command-item-icon" alone={inner == null} />
+			<ItemIcon icon={icon} slot="command-item-icon" label={inner} />
 			<span data-slot="command-item-label" className="contents">
 				{inner}
 			</span>

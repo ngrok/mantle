@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, server, userEvent } from "vitest/browser";
+import * as Avatar from "../avatar/avatar-parts.js";
 import * as Dialog from "../dialog/dialog-parts.js";
 import * as Select from "./select-parts.js";
 
@@ -407,6 +408,43 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 		expect(activeOption(screen.getByRole("combobox", { name: "Fruit" }))).toHaveTextContent(
 			"Banana",
 		);
+	});
+
+	test("typeahead skips the text of an avatar icon", async () => {
+		render(
+			<Select.Root>
+				<Select.Trigger aria-label="Account">
+					<Select.Value />
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item
+						value="dev"
+						icon={
+							<Avatar.Root>
+								<Avatar.Fallback name="Acme Corp" />
+							</Avatar.Root>
+						}
+					>
+						Development
+					</Select.Item>
+					<Select.Item
+						value="prod"
+						icon={
+							<Avatar.Root>
+								<Avatar.Fallback name="Acme Corp" />
+							</Avatar.Root>
+						}
+					>
+						Production
+					</Select.Item>
+				</Select.Content>
+			</Select.Root>,
+		);
+		const trigger = screen.getByRole("combobox", { name: "Account" });
+		trigger.focus();
+		// Why "p": with the initials "AC" in the match text, no option starts with it.
+		await userEvent.keyboard("p");
+		expect(activeOption(trigger)).toHaveTextContent("Production");
 	});
 
 	test("Escape and an outside press close without a change", async () => {

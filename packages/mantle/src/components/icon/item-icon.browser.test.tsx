@@ -167,7 +167,8 @@ describe("the item icon slot", () => {
 		expect(centerY(rectOf("icon"))).toBeCloseTo(centerY(rectOf("label")), 0);
 	});
 
-	test("an icon-only tab of fixed size centers its icon", () => {
+	// Why `false`: a conditional label that renders nothing leaves the icon alone too.
+	test.each([undefined, false])("an icon-only tab of fixed size centers its icon (%s)", (label) => {
 		render(
 			<Tabs.Root defaultValue="a">
 				<Tabs.List>
@@ -175,14 +176,53 @@ describe("the item icon slot", () => {
 						data-testid="item"
 						value="a"
 						aria-label="Anthropic"
-						className="size-9 justify-center p-0"
+						className="size-9 p-0"
 						icon={<span data-testid="icon" className="block size-6" />}
-					/>
+					>
+						{label}
+					</Tabs.Trigger>
 				</Tabs.List>
 			</Tabs.Root>,
 		);
+		const item = rectOf("item");
+		const icon = rectOf("icon");
 
-		expect(centerY(rectOf("icon"))).toBeCloseTo(centerY(rectOf("item")), 0);
+		expect(centerY(icon)).toBeCloseTo(centerY(item), 0);
+		expect(icon.left + icon.width / 2).toBeCloseTo(item.left + item.width / 2, 0);
+	});
+
+	test("an icon that renders nothing takes no room", () => {
+		const Nothing = () => null;
+		render(
+			<Command.Root>
+				<Command.List>
+					<Command.Item value="a" icon={<Nothing />}>
+						<span data-testid="label">Bot traffic</span>
+					</Command.Item>
+				</Command.List>
+			</Command.Root>,
+		);
+		const box = document.querySelector("[data-slot~=command-item-icon]");
+
+		expect(box).not.toBeNull();
+		expect(box?.getBoundingClientRect().width).toBe(0);
+		expect(box == null ? "" : getComputedStyle(box).display).toBe("none");
+	});
+
+	test("an icon-only pill tab on a link keeps even padding", () => {
+		render(
+			<Tabs.Root defaultValue="a" appearance="pill">
+				<Tabs.List>
+					<Tabs.Trigger value="a" asChild icon={<svg data-testid="icon" />}>
+						<a href="#a" data-testid="item" aria-label="Anthropic" />
+					</Tabs.Trigger>
+				</Tabs.List>
+			</Tabs.Root>,
+		);
+		const item = rectOf("item");
+		const icon = rectOf("icon");
+
+		expect(icon.left - item.left).toBe(item.right - icon.right);
 	});
 
 	test.each(cases.filter(({ part }) => part !== "Tabs.Trigger"))(

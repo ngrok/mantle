@@ -992,7 +992,7 @@ const Item = ({
 
 	const renderContent = (inner: ReactNode) => (
 		<>
-			<ItemIcon icon={icon} slot="multi-select-item-icon" alone={inner == null} />
+			<ItemIcon icon={icon} slot="multi-select-item-icon" label={inner} />
 			{renderItemLabel(inner)}
 			{check}
 		</>

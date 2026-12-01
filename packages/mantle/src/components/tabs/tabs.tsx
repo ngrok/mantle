@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, useContext, useRef } from "react";
+import { createContext, isValidElement, useContext, useRef } from "react";
 import type { Orientation } from "../../behaviors/use-tabs.js";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -10,7 +10,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { cx } from "../../utils/cx/cx.js";
 import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
-import { ItemIcon } from "../icon/item-icon.js";
+import { hasLabel, ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { slotContent } from "../slot/slot.js";
 import * as HeadlessTabs from "./headless-tabs.js";
@@ -467,6 +467,14 @@ const Trigger = ({
 	...props
 }: TabsTriggerProps) => {
 	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
+	// Why the slotted child's children under `asChild`: the label is what the host holds, not the host.
+	const iconOnly =
+		Boolean(icon) &&
+		!hasLabel(
+			asChild && isValidElement<{ children?: ReactNode }>(children)
+				? children.props.children
+				: children,
+		);
 	// Why one span without `icon`: an `asChild` host, such as `Button asChild`, slots onto its
 	// one child, and a fragment would take the tab's props off the DOM.
 	const renderContent = (inner: ReactNode) => {
@@ -479,7 +487,7 @@ const Trigger = ({
 			label
 		) : (
 			<>
-				<ItemIcon icon={icon} slot="tabs-trigger-icon" alone={inner == null} />
+				<ItemIcon icon={icon} slot="tabs-trigger-icon" label={inner} />
 				{label}
 			</>
 		);
@@ -493,7 +501,9 @@ const Trigger = ({
 				triggerAppearanceClasses[appearance],
 				appearance === "classic" && classicBarClasses[orientation],
 				// Why 0.125rem less: as on `Button`, the glyph has its own inset. Only the pill pads its start.
-				appearance === "pill" && Boolean(icon) && children != null && "ps-2.5",
+				appearance === "pill" && Boolean(icon) && !iconOnly && "ps-2.5",
+				// Why: an icon with no label centers in a trigger of fixed size.
+				iconOnly && "justify-center",
 				className,
 			)}
 			{...props}

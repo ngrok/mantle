@@ -1352,7 +1352,7 @@ function usePathListener() {
 function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
 	return (label: ReactNode) => (
 		<>
-			<ItemIcon icon={icon} slot="dropdown-menu-sub-trigger-icon" alone={label == null} />
+			<ItemIcon icon={icon} slot="dropdown-menu-sub-trigger-icon" label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot="dropdown-menu-sub-trigger-label" className="contents">
 				{label}
@@ -1773,7 +1773,7 @@ function itemContent({
 	}
 	const render = (label: ReactNode) => (
 		<>
-			<ItemIcon icon={icon} slot="dropdown-menu-item-icon" alone={label == null} />
+			<ItemIcon icon={icon} slot="dropdown-menu-item-icon" label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot="dropdown-menu-item-label" className="contents">
 				{label}
@@ -1906,7 +1906,7 @@ function renderCheckContent({
 			<span className="absolute right-2 flex items-center">
 				{checked && <Icon svg={<CheckIcon weight="bold" />} className="size-4 text-accent-600" />}
 			</span>
-			<ItemIcon icon={icon} slot={`${slot}-icon`} alone={label == null} />
+			<ItemIcon icon={icon} slot={`${slot}-icon`} label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot={`${slot}-label`} className="contents">
 				{label}

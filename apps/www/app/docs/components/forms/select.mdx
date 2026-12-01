@@ -511,15 +511,16 @@ All props of a `<div>`, plus `asChild`, `value`, `disabled`, `textValue`, and:
 
 #### Data attributes
 
-| Data Attribute     | Value                    | Description                                                              |
-| ------------------ | ------------------------ | ------------------------------------------------------------------------ |
-| `data-slot`        | `"select-item"`          | On the option element.                                                   |
-| `data-slot`        | `"select-item-label"`    | On the `<span>` wrapping `children`, in the list and in the trigger.     |
-| `aria-selected`    | `"true"` \| `"false"`    | Whether this item is the selected value. Style it with `aria-selected:`. |
-| `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus.         |
-| `aria-disabled`    | `"true"` when disabled   | The `disabled` prop. Style it with `aria-disabled:`.                     |
-| `data-value`       | the `value` prop         | The option's value.                                                      |
-| `data-text-value`  | the `textValue` prop     | The text type-ahead matches. Omitted when unset.                         |
+| Data Attribute     | Value                          | Description                                                                         |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------- |
+| `data-slot`        | `"select-item"`                | On the option element.                                                              |
+| `data-slot`        | `"select-item-label"`          | On the `<span>` wrapping `children`, in the list and in the trigger.                |
+| `data-slot`        | `"select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `aria-selected`    | `"true"` \| `"false"`          | Whether this item is the selected value. Style it with `aria-selected:`.            |
+| `data-highlighted` | present when highlighted       | Presence-only. The item under the pointer or the keyboard focus.                    |
+| `aria-disabled`    | `"true"` when disabled         | The `disabled` prop. Style it with `aria-disabled:`.                                |
+| `data-value`       | the `value` prop               | The option's value.                                                                 |
+| `data-text-value`  | the `textValue` prop           | The text type-ahead matches. Omitted when unset.                                    |
 
 ### Select.Label
 

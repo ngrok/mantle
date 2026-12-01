@@ -66,13 +66,13 @@ export function ItemDescriptionExample() {
 						<Command.Item icon={<TagIcon />}>Engineering</Command.Item>
 					</Command.Group>
 					<Command.Group heading="Posts">
-						<Command.Item value="traffic-policy" icon={<NewspaperClippingIcon />}>
+						<Command.Item icon={<NewspaperClippingIcon />}>
 							<span className="flex flex-col gap-1">
 								<span className="font-medium">Shape traffic with Traffic Policy</span>
 								<span className="text-muted text-xs">Jane Doe • Nov 12, 2026</span>
 							</span>
 						</Command.Item>
-						<Command.Item value="ai-gateway" icon={<NewspaperClippingIcon />}>
+						<Command.Item icon={<NewspaperClippingIcon />}>
 							<span className="flex flex-col gap-1">
 								<span className="font-medium">Route model calls through the AI Gateway</span>
 								<span className="text-muted text-xs">John Roe • Nov 3, 2026</span>
