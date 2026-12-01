@@ -1053,6 +1053,69 @@
       ]
     },
     {
+      "id": "calendar",
+      "component": "Calendar",
+      "path": "components/preview/calendar/server-rendering",
+      "steps": [
+        {
+          "label": "press Tab",
+          "spoken": ["button, Previous month", "focus: button \"Previous month\""],
+          "failed": []
+        },
+        {
+          "label": "press Tab",
+          "spoken": ["button, Next month", "focus: button \"Next month\""],
+          "failed": []
+        },
+        {
+          "label": "press Tab",
+          "spoken": [
+            "button, Today, Wednesday, May 15, 2024, current date",
+            "focus: button \"Today, Wednesday, May 15, 2024\" (in grid \"May 2024\")"
+          ],
+          "failed": []
+        },
+        {
+          "label": "press ArrowRight",
+          "spoken": [
+            "button, Thursday, May 16, 2024",
+            "focus: button \"Thursday, May 16, 2024\" (in grid \"May 2024\")"
+          ],
+          "failed": []
+        },
+        {
+          "label": "press Enter",
+          "spoken": ["focus: button \"Thursday, May 16, 2024, selected\" (in grid \"May 2024\")"],
+          "failed": []
+        },
+        {
+          "label": "press ArrowLeft",
+          "spoken": [
+            "button, Today, Wednesday, May 15, 2024, current date",
+            "focus: button \"Today, Wednesday, May 15, 2024\" (in grid \"May 2024\")"
+          ],
+          "failed": []
+        },
+        {
+          "label": "press ArrowRight",
+          "spoken": [
+            "button, Thursday, May 16, 2024, selected",
+            "focus: button \"Thursday, May 16, 2024, selected\" (in grid \"May 2024\")"
+          ],
+          "failed": []
+        },
+        {
+          "label": "press PageDown",
+          "spoken": [
+            "button, Sunday, June 16, 2024",
+            "polite: June 2024",
+            "focus: button \"Sunday, June 16, 2024\" (in grid \"June 2024\")"
+          ],
+          "failed": []
+        }
+      ]
+    },
+    {
       "id": "alert-center",
       "component": "AlertCenter",
       "path": "components/feedback/alert-center/several-alerts",

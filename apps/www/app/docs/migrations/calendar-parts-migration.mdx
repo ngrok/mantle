@@ -1,0 +1,159 @@
+---
+title: Calendar Parts Migration
+description: Calendar is a compound component on mantle's own date picker behavior. Replace the single Calendar element with its parts, and rename selected to value and onSelect to onValueChange.
+---
+
+# Mantle Calendar Parts Migration Guide
+
+`@ngrok/mantle/calendar` no longer wraps react-day-picker. `Calendar` is a compound component: `Calendar.Root` owns the selection and the shown months, and `Header`, `Prev`, `Title`, `Next`, `Grid`, and `Day` render the parts. `HeadlessCalendar` has the same parts with no look. The `DayPicker` props are gone. `react-day-picker` and `date-fns` are no longer dependencies.
+
+**TL;DR:** Replace each `<Calendar … />` from `@ngrok/mantle/calendar` with `<Calendar.Root …>` and the default parts (`Header` with `Prev`, `Title`, `Next`, then `Grid`). Rename `selected` to `value` and `onSelect` to `onValueChange`. Change `disabled` and `hidden` matchers to the functions `isDateDisabled` and `isDateHidden`. For `numberOfMonths`, render one `Title` and one `Grid` for each month, each with its `offset`. Move `showOutsideDays` to `Grid`.
+
+## Codemod
+
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate calendar-parts <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/calendar-parts.yml --update-all <path>
+```
+
+The rule applies steps 2 and 3. It reads `Calendar` through its import from `@ngrok/mantle/calendar`, under its own name or an alias, and skips a name that a parameter or a local shadows. A second run changes nothing. Pass `--dry-run` first, and run your formatter after. These stay manual, and the rule leaves the element as it is so the type checker names it:
+
+- An element with a spread, because the spread can carry any `DayPicker` prop.
+- An element with `numberOfMonths`, `disabled`, `hidden`, `showOutsideDays`, `classNames`, `components`, `modifiers`, `modifiersClassNames`, `footer`, or `captionLayout`. Each needs a choice (steps 4 to 7).
+- The `CalendarProps` type, and a handler that reads the extra `DayPicker` arguments of `onSelect` (step 8).
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for imports from `@ngrok/mantle/calendar`, including aliased ones such as `import { Calendar as DatePicker }`. Leave a `Calendar` from another library alone.
+2. Replace each `<Calendar … />` with `<Calendar.Root …>` and the default parts:
+   ```tsx
+   <Calendar.Root …>
+   	<Calendar.Header>
+   		<Calendar.Prev />
+   		<Calendar.Title />
+   		<Calendar.Next />
+   	</Calendar.Header>
+   	<Calendar.Grid />
+   </Calendar.Root>
+   ```
+3. On `Calendar.Root`, rename `selected` to `value` and `onSelect` to `onValueChange`. Keep `mode`, `required`, `min`, `max`, `month`, `defaultMonth`, `onMonthChange`, `startMonth`, `endMonth`, `today`, `weekStartsOn`, `timeZone`, and `className`.
+4. Change `disabled={matcher}` to `isDateDisabled={(date) => …}`, and `hidden={matcher}` to `isDateHidden={(date) => …}`. For an array of days, pass `(date) => days.some((day) => day.toDateString() === date.toDateString())`. For `{ before: day }`, pass `(date) => date < day`. For `{ dayOfWeek: [0, 6] }`, pass `(date) => [0, 6].includes(date.getDay())`.
+5. For `numberOfMonths={n}`, keep the prop on `Root` and render one `Title` and one `Grid` for each month, with `offset={0}` to `offset={n - 1}`. Put one `Prev` and one `Next` in the headers.
+6. Move `showOutsideDays` from the root to each `Grid`.
+7. Replace `classNames` with a `className` on each part, and style the day states with `data-selected:`, `data-range-start:`, `data-range-middle:`, `data-range-end:`, `data-outside:`, `aria-[current=date]:`, and `aria-disabled:`. Replace `components` and `footer` with your own children: a render function on `Grid` renders each `Day`. Change `locale` from a date-fns locale object to a BCP 47 string, such as `"de-DE"`.
+8. Remove the `CalendarProps` type. Change an `onSelect` handler that reads `(day, triggerDate, modifiers, event)` to take only the new value: `Date | undefined` (single), `Date[]` (multiple), or `DateRange | undefined` (range).
+9. In tests:
+   - The weekday header text is a two-letter name in the locale: `getByText("Su")` stays.
+   - A day button's name is the `Intl` full date, with no ordinal: `getByRole("button", { name: /May 15th, 2024/ })` becomes `getByRole("button", { name: /May 15, 2024/ })`. A selected day's name still ends with `, selected`.
+   - The month buttons are named `Previous month` and `Next month`: `getByRole("button", { name: "Go to the Next Month" })` becomes `getByRole("button", { name: "Next month" })`.
+10. Run your formatter, linter, type checker, and tests.
+
+> **Why parts?** The `DayPicker` element hid its structure behind a prop bag of `classNames`, `components`, and matchers, and its dependencies cost 17 KB gzip more than the parts. Parts let a page style or swap each piece with `className` and `asChild`, and `HeadlessCalendar` gives the same behavior with no look.
+
+## Before → after
+
+### Single date
+
+```tsx
+// BEFORE
+import { Calendar } from "@ngrok/mantle/calendar";
+
+<Calendar mode="single" selected={date} onSelect={setDate} />;
+```
+
+```tsx
+// AFTER
+import { Calendar } from "@ngrok/mantle/calendar";
+
+<Calendar.Root mode="single" value={date} onValueChange={setDate}>
+	<Calendar.Header>
+		<Calendar.Prev />
+		<Calendar.Title />
+		<Calendar.Next />
+	</Calendar.Header>
+	<Calendar.Grid />
+</Calendar.Root>;
+```
+
+### Two months with disabled days
+
+```tsx
+// BEFORE
+<Calendar
+	mode="range"
+	numberOfMonths={2}
+	selected={range}
+	onSelect={setRange}
+	disabled={{ before: today }}
+/>
+```
+
+```tsx
+// AFTER
+<Calendar.Root
+	mode="range"
+	numberOfMonths={2}
+	value={range}
+	onValueChange={setRange}
+	isDateDisabled={(date) => date < today}
+	className="flex gap-6"
+>
+	<div>
+		<Calendar.Header>
+			<Calendar.Prev />
+			<Calendar.Title />
+			<div className="size-7" />
+		</Calendar.Header>
+		<Calendar.Grid />
+	</div>
+	<div>
+		<Calendar.Header>
+			<div className="size-7" />
+			<Calendar.Title offset={1} />
+			<Calendar.Next />
+		</Calendar.Header>
+		<Calendar.Grid offset={1} />
+	</div>
+</Calendar.Root>
+```
+
+### An aliased import
+
+```tsx
+// BEFORE
+import { Calendar as DatePicker } from "@ngrok/mantle/calendar";
+
+<DatePicker mode="single" defaultMonth={month} />;
+```
+
+```tsx
+// AFTER
+import { Calendar as DatePicker } from "@ngrok/mantle/calendar";
+
+<DatePicker.Root mode="single" defaultMonth={month}>
+	<DatePicker.Header>
+		<DatePicker.Prev />
+		<DatePicker.Title />
+		<DatePicker.Next />
+	</DatePicker.Header>
+	<DatePicker.Grid />
+</DatePicker.Root>;
+```
+
+## Edge cases & gotchas
+
+- `defaultMonth` defaults to the month of `today`, as in `DayPicker`. Under SSR, pass `today` from the request.
+- A second press on the selected day clears it, and `onValueChange` gets `undefined`, as in `DayPicker`. Pass `required` to keep it.
+- `weekStartsOn` defaults to the first day of the week in `locale`, which is Sunday for the default `"en-US"`.
+- For the test changes, see step 9.
+
+## How to verify
+
+Run your type checker: an unmigrated `<Calendar … />` fails, because `Calendar` is a namespace of parts. Then run the tests changed in step 9, and open each calendar to check its look.

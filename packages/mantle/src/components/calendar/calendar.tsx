@@ -16,9 +16,9 @@ import type {
 } from "./headless-calendar.js";
 
 /**
- * The outermost part of a calendar. It owns the selection, the shown month,
- * and the focused day. `mode="single"` selects one day; `mode="range"`
- * selects a span as two presses.
+ * The outermost part of a calendar. It owns the selection, the shown months,
+ * and the focused day. `mode="single"` selects one day, `mode="multiple"` any
+ * number of days, and `mode="range"` a span of days.
  *
  * **Server rendering.** If you omit `today`, the calendar reads the clock on
  * the server and again in the browser. If the two clocks or time zones
@@ -26,10 +26,10 @@ import type {
  * reports a hydration mismatch. Under SSR, pass `today` and `defaultMonth` (or
  * `month`) from one request-scoped date.
  *
- * | Data Attribute | Value                   | Description          |
- * | -------------- | ----------------------- | -------------------- |
- * | `data-slot`    | `"calendar"`            | On the root element. |
- * | `data-mode`    | `"single"` \| `"range"` | The `mode` prop.     |
+ * | Data Attribute | Value                                   | Description          |
+ * | -------------- | --------------------------------------- | -------------------- |
+ * | `data-slot`    | `"calendar"`                            | On the root element. |
+ * | `data-mode`    | `"single"` \| `"multiple"` \| `"range"` | The `mode` prop.     |
  *
  * @see https://mantle.ngrok.com/components/preview/calendar#calendarroot
  *
@@ -85,11 +85,10 @@ const Title = ({ className, ...props }: TitleProps) => (
 	<HeadlessCalendar.Title className={cx("text-sm font-medium", className)} {...props} />
 );
 
-const monthButtonClassName = iconButtonVariants({
-	appearance: "ghost",
-	intent: "neutral",
-	size: "sm",
-});
+const monthButtonClassName = cx(
+	iconButtonVariants({ appearance: "ghost", intent: "neutral", size: "sm" }),
+	"aria-disabled:cursor-default aria-disabled:opacity-50",
+);
 
 /**
  * The ghost icon button that shows the previous month, with a left caret.
@@ -103,7 +102,7 @@ const monthButtonClassName = iconButtonVariants({
  */
 const Prev = ({ children, className, ...props }: MonthButtonProps) => (
 	<HeadlessCalendar.Prev className={cx(monthButtonClassName, className)} {...props}>
-		{children ?? <Icon svg={<CaretLeftIcon />} className="size-4" />}
+		{children ?? <Icon svg={<CaretLeftIcon />} className="size-4 rtl:-scale-x-100" />}
 	</HeadlessCalendar.Prev>
 );
 
@@ -119,7 +118,7 @@ const Prev = ({ children, className, ...props }: MonthButtonProps) => (
  */
 const Next = ({ children, className, ...props }: MonthButtonProps) => (
 	<HeadlessCalendar.Next className={cx(monthButtonClassName, className)} {...props}>
-		{children ?? <Icon svg={<CaretRightIcon />} className="size-4" />}
+		{children ?? <Icon svg={<CaretRightIcon />} className="size-4 rtl:-scale-x-100" />}
 	</HeadlessCalendar.Next>
 );
 
@@ -149,7 +148,8 @@ const Grid = ({ children, className, ...props }: GridProps) => (
 );
 
 /**
- * The button of one day, with the selected, range, today, and disabled looks.
+ * The button of one day, with the selected, range, today, disabled, and
+ * outside looks.
  *
  * @see https://mantle.ngrok.com/components/preview/calendar#calendarday
  *
@@ -164,10 +164,11 @@ const Day = ({ className, ...props }: DayProps) => (
 			"size-7 cursor-pointer rounded-md text-center text-sm",
 			"not-data-selected:not-data-range-middle:not-aria-disabled:hover:bg-filled-accent/15",
 			"aria-[current=date]:font-medium aria-[current=date]:not-data-selected:not-data-range-middle:bg-filled-accent/10 aria-[current=date]:not-data-selected:text-accent-600",
-			"data-selected:bg-filled-accent data-selected:text-on-filled",
+			"data-selected:not-data-range-middle:bg-filled-accent data-selected:not-data-range-middle:text-on-filled",
 			"data-range-middle:rounded-none data-range-middle:bg-filled-accent/15 data-range-middle:text-strong data-range-middle:hover:bg-filled-accent/25",
-			"data-range-start:not-data-range-end:rounded-r-none data-range-end:not-data-range-start:rounded-l-none",
+			"data-range-start:not-data-range-end:rounded-e-none data-range-end:not-data-range-start:rounded-s-none",
 			"aria-disabled:cursor-default aria-disabled:text-muted aria-disabled:opacity-50",
+			"data-outside:text-muted data-outside:opacity-50",
 			className,
 		)}
 		{...props}

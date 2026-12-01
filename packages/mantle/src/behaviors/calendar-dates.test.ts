@@ -1,12 +1,24 @@
 import { describe, expect, test } from "vitest";
-import { addMonths, getMonthWeeks, isInRange, nextRange, toISODate } from "./calendar-dates.js";
+import {
+	addMonths,
+	addToRange,
+	formatWeekdayName,
+	fromCalendarDay,
+	getLocaleWeekStart,
+	getMonthWeeks,
+	isInRange,
+	toCalendarDay,
+	toggleDay,
+	toISODate,
+} from "./calendar-dates.js";
 
 const isoWeeks = (weeks: Date[][]) => weeks.map((week) => week.map(toISODate));
+const may = (day: number) => new Date(2024, 4, day);
 
 describe("getMonthWeeks", () => {
 	// June 2024 starts on a Saturday and ends on a Sunday, so the week start
 	// changes both the first cell and the row count.
-	test("starts each row on a Sunday by default and pads the month to full weeks", () => {
+	test("starts each row on a Sunday and pads the month to full weeks", () => {
 		const weeks = isoWeeks(getMonthWeeks({ month: new Date(2024, 5, 15), weekStartsOn: 0 }));
 		expect(weeks).toHaveLength(6);
 		expect(weeks[0]?.[0]).toBe("2024-05-26");
@@ -32,22 +44,59 @@ test("addMonths clamps the day to the end of a shorter month", () => {
 	expect(toISODate(addMonths(new Date(2024, 2, 31), -13))).toBe("2023-02-28");
 });
 
-describe("nextRange", () => {
-	const may = (day: number) => new Date(2024, 4, day);
-
-	test("a press before the start swaps the ends", () => {
-		expect(nextRange({ from: may(5) }, may(1))).toEqual({ from: may(1), to: may(5) });
+// The expected ranges follow react-day-picker 10's `addToRange`, which the old Calendar ran.
+describe("addToRange", () => {
+	test("the first press selects one day as a complete range", () => {
+		expect(addToRange({ date: may(5), range: undefined })).toEqual({ from: may(5), to: may(5) });
 	});
 
-	test("a press after the start sets the end", () => {
-		expect(nextRange({ from: may(5) }, may(9))).toEqual({ from: may(5), to: may(9) });
+	test("a press before the start moves the start, and a press after it moves the end", () => {
+		const range = { from: may(5), to: may(9) };
+		expect(addToRange({ date: may(1), range })).toEqual({ from: may(1), to: may(9) });
+		expect(addToRange({ date: may(12), range })).toEqual({ from: may(5), to: may(12) });
 	});
 
-	test("a press on a complete range starts a new range", () => {
-		expect(nextRange({ from: may(1), to: may(5) }, may(3))).toEqual({
-			from: may(3),
+	test("a press inside a range moves its end", () => {
+		expect(addToRange({ date: may(7), range: { from: may(5), to: may(9) } })).toEqual({
+			from: may(5),
+			to: may(7),
+		});
+	});
+
+	test("a press on a one-day range clears it unless required", () => {
+		const range = { from: may(5), to: may(5) };
+		expect(addToRange({ date: may(5), range })).toBeUndefined();
+		expect(addToRange({ date: may(5), range, required: true })).toEqual(range);
+	});
+
+	test("a range longer than max nights starts again at the pressed day", () => {
+		const range = { from: may(1), to: may(1) };
+		expect(addToRange({ date: may(4), range, max: 3 })).toEqual({ from: may(1), to: may(4) });
+		expect(addToRange({ date: may(5), range, max: 3 })).toEqual({ from: may(5), to: undefined });
+	});
+
+	test("with min, the first press leaves the end open", () => {
+		expect(addToRange({ date: may(5), range: undefined, min: 2 })).toEqual({
+			from: may(5),
 			to: undefined,
 		});
+		expect(addToRange({ date: may(6), range: { from: may(5) }, min: 2 })).toEqual({
+			from: may(6),
+			to: undefined,
+		});
+	});
+});
+
+describe("toggleDay", () => {
+	test("adds an unselected day and removes a selected one", () => {
+		expect(toggleDay({ date: may(2), days: [may(1)] })).toEqual([may(1), may(2)]);
+		expect(toggleDay({ date: may(1), days: [may(1), may(2)] })).toEqual([may(2)]);
+	});
+
+	test("starts again past max, and keeps min or the required last day", () => {
+		expect(toggleDay({ date: may(3), days: [may(1), may(2)], max: 2 })).toEqual([may(3)]);
+		expect(toggleDay({ date: may(1), days: [may(1), may(2)], min: 2 })).toBeUndefined();
+		expect(toggleDay({ date: may(1), days: [may(1)], required: true })).toBeUndefined();
 	});
 });
 
@@ -56,4 +105,45 @@ test("isInRange includes both ends and ignores the time of day", () => {
 	expect(isInRange(new Date(2024, 4, 1, 9), range)).toBe(true);
 	expect(isInRange(new Date(2024, 4, 5, 23), range)).toBe(true);
 	expect(isInRange(new Date(2024, 4, 6), range)).toBe(false);
+});
+
+test("formatWeekdayName writes the two-letter name of the locale", () => {
+	expect(formatWeekdayName(may(5), "en-US")).toBe("Su");
+	expect(formatWeekdayName(may(6), "de-DE")).toBe("Mo");
+});
+
+test("formatWeekdayName gives each weekday its own name where two letters do not", () => {
+	const hebrew = [5, 6, 7, 8, 9, 10, 11].map((day) => formatWeekdayName(may(day), "he-IL"));
+	expect(hebrew[0]).toBe("א׳");
+	expect(new Set(hebrew).size).toBe(7);
+});
+
+test("getLocaleWeekStart reads the first day of the week of the locale", () => {
+	expect(getLocaleWeekStart("en-US")).toBe(0);
+	expect(getLocaleWeekStart("de-DE")).toBe(1);
+});
+
+describe("time zones", () => {
+	test("toCalendarDay reads the day in the zone, not the local day", () => {
+		// 02:00 UTC on May 15 is 22:00 on May 14 in New York.
+		expect(toISODate(toCalendarDay(new Date("2024-05-15T02:00:00Z"), "America/New_York"))).toBe(
+			"2024-05-14",
+		);
+		expect(toISODate(toCalendarDay(new Date("2024-05-15T02:00:00Z"), "Asia/Tokyo"))).toBe(
+			"2024-05-15",
+		);
+	});
+
+	test("fromCalendarDay returns midnight in the zone, across a daylight saving change", () => {
+		expect(fromCalendarDay(may(14), "America/New_York").toISOString()).toBe(
+			"2024-05-14T04:00:00.000Z",
+		);
+		// New York moves its clocks on March 10, 2024, at 02:00.
+		expect(fromCalendarDay(new Date(2024, 2, 10), "America/New_York").toISOString()).toBe(
+			"2024-03-10T05:00:00.000Z",
+		);
+		expect(fromCalendarDay(new Date(2024, 2, 11), "America/New_York").toISOString()).toBe(
+			"2024-03-11T04:00:00.000Z",
+		);
+	});
 });

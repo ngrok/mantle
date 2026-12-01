@@ -6,12 +6,16 @@ import { flushSync } from "react-dom";
 import {
 	addDays,
 	addMonths,
+	addToRange,
+	differenceInMonths,
+	fromCalendarDay,
+	getLocaleWeekStart,
 	getMonthWeeks,
 	isInRange,
 	isSameDay,
-	isSameMonth,
-	nextRange,
 	startOfMonth,
+	toCalendarDay,
+	toggleDay,
 	toISODate,
 } from "./calendar-dates.js";
 import type { DateRange, Weekday } from "./calendar-dates.js";
@@ -20,59 +24,98 @@ import type { DateRange, Weekday } from "./calendar-dates.js";
  * What the calendar selects. A `value` key in the options, even `undefined`,
  * makes the parent own the selection.
  */
-type CalendarSelection =
+type CalendarSelection = (
 	| {
-			/** One day. */
+			/** One day. A second press on the selected day clears it, unless `required`. */
 			mode: "single";
 			/** The selected day. `undefined` selects nothing. */
 			value?: Date | undefined;
 			/** The selected day on first render, for an uncontrolled calendar. */
 			defaultValue?: Date;
-			/** Called with the day that the user selects. */
-			onValueChange?: (value: Date) => void;
+			/** Called with the selected day after a press, or `undefined` when the press clears it. */
+			onValueChange?: (value: Date | undefined) => void;
+			// Why: `Root` takes the options out of its DOM props, so each mode names every option.
+			min?: never;
+			max?: never;
 	  }
 	| {
-			/** A span of days, picked as two ends. */
+			/** Any number of days. A press adds or removes a day. */
+			mode: "multiple";
+			/** The selected days. */
+			value?: Date[];
+			/** The selected days on first render, for an uncontrolled calendar. */
+			defaultValue?: Date[];
+			/** Called with the selected days after a press. */
+			onValueChange?: (value: Date[]) => void;
+			/** The fewest days the user can leave selected. */
+			min?: number;
+			/** The most days the user can select. A press past it starts a new selection. */
+			max?: number;
+	  }
+	| {
+			/** A span of days. The first press selects one day, and later presses move the ends. */
 			mode: "range";
 			/** The selected range. `undefined` selects nothing. */
 			value?: DateRange | undefined;
 			/** The selected range on first render, for an uncontrolled calendar. */
 			defaultValue?: DateRange;
-			/** Called with the range after each press on a day. */
-			onValueChange?: (value: DateRange) => void;
-	  };
+			/** Called with the range after a press, or `undefined` when the press clears it. */
+			onValueChange?: (value: DateRange | undefined) => void;
+			/** The fewest nights a range can span. A shorter range starts again. */
+			min?: number;
+			/** The most nights a range can span. A longer range starts again. */
+			max?: number;
+	  }
+) & {
+	/** Whether a press never clears the last selected day. */
+	required?: boolean;
+};
 
 type UseCalendarOptions = CalendarSelection & {
-	/** The shown month. Pass it with `onMonthChange` to control the month. */
+	/** The first shown month. Pass it with `onMonthChange` to control the month. */
 	month?: Date;
-	/** The shown month on first render. Defaults to the month of the selection, else of `today`. */
+	/** The first shown month on first render. Defaults to the month of `today`. */
 	defaultMonth?: Date;
 	/** Called with the first day of the month that the user goes to. */
 	onMonthChange?: (month: Date) => void;
+	/**
+	 * How many months the calendar shows. Render one `Grid` for each, with its `offset`.
+	 * @default 1
+	 */
+	numberOfMonths?: number;
+	/** The first month the user can go to. */
+	startMonth?: Date;
+	/** The last month the user can go to. */
+	endMonth?: Date;
 	/**
 	 * The day to mark as today. When omitted, the calendar reads the clock once
 	 * on mount. Under SSR, pass one request-scoped date so the server and the
 	 * browser mark the same day.
 	 */
 	today?: Date;
-	/**
-	 * The first day of each week row: `0` is Sunday.
-	 * @default 0
-	 */
+	/** The first day of each week row: `0` is Sunday. Defaults to the first day of the week in `locale`. */
 	weekStartsOn?: Weekday;
 	/** Whether the user can select `date`. A disabled day still takes focus, so the arrow keys never skip it. */
 	isDateDisabled?: (date: Date) => boolean;
+	/** Whether `date` is left out of the grid. The arrow keys skip a hidden day. */
+	isDateHidden?: (date: Date) => boolean;
 	/**
-	 * The BCP 47 locale of the month, weekday, and day labels. A fixed default
-	 * keeps the server and the browser markup the same.
+	 * The BCP 47 locale of the labels and the week start. A fixed default keeps
+	 * the server and the browser markup the same.
 	 * @default "en-US"
 	 */
 	locale?: string;
+	/**
+	 * The IANA time zone of the calendar days, such as `"America/New_York"`.
+	 * The calendar reads each date in this zone, and returns midnight in it.
+	 * When omitted, the calendar uses the local time zone.
+	 */
+	timeZone?: string;
 };
 
-/** The state of one day in the shown month, which a day part renders. */
+/** The state of one day, which a day part renders. */
 type CalendarDayState = {
-	/** Whether the day is the selected day, or one end of the selected range. */
+	/** Whether the day is selected: the selected day, one of the selected days, or a day of the range. */
 	selected: boolean;
 	/** Whether the day is the first day of a complete selected range. */
 	rangeStart: boolean;
@@ -82,30 +125,56 @@ type CalendarDayState = {
 	rangeMiddle: boolean;
 	today: boolean;
 	disabled: boolean;
-	/** Whether the day is the one Tab stop of the grid. */
+	/** Whether the day is the one Tab stop of the calendar. */
 	focusable: boolean;
 };
 
-/** The keys that move focus in the grid, and the day each one goes to. */
-const keyMoves: Record<
-	string,
-	(args: { date: Date; shiftKey: boolean; weekStartsOn: Weekday }) => Date
-> = {
-	ArrowLeft: ({ date }) => addDays(date, -1),
-	ArrowRight: ({ date }) => addDays(date, 1),
-	ArrowUp: ({ date }) => addDays(date, -7),
-	ArrowDown: ({ date }) => addDays(date, 7),
-	Home: ({ date, weekStartsOn }) => addDays(date, -((date.getDay() - weekStartsOn + 7) % 7)),
-	End: ({ date, weekStartsOn }) => addDays(date, 6 - ((date.getDay() - weekStartsOn + 7) % 7)),
-	PageUp: ({ date, shiftKey }) => addMonths(date, shiftKey ? -12 : -1),
-	PageDown: ({ date, shiftKey }) => addMonths(date, shiftKey ? 12 : 1),
+type Selected = Date | Date[] | DateRange | undefined;
+
+/** How a key moves focus from a day: by days, by months, or to the ends of the week. */
+const moveFor = ({
+	key,
+	shiftKey,
+	rtl,
+	weekStartsOn,
+}: {
+	key: string;
+	shiftKey: boolean;
+	rtl: boolean;
+	weekStartsOn: Weekday;
+}): ((date: Date) => Date) | undefined => {
+	const weekIndex = (date: Date) => (date.getDay() - weekStartsOn + 7) % 7;
+	switch (key) {
+		case "ArrowLeft":
+			return (date) => addDays(date, rtl ? 1 : -1);
+		case "ArrowRight":
+			return (date) => addDays(date, rtl ? -1 : 1);
+		case "ArrowUp":
+			return (date) => addDays(date, -7);
+		case "ArrowDown":
+			return (date) => addDays(date, 7);
+		case "Home":
+			return (date) => addDays(date, -weekIndex(date));
+		case "End":
+			return (date) => addDays(date, 6 - weekIndex(date));
+		case "PageUp":
+			return (date) => addMonths(date, shiftKey ? -12 : -1);
+		case "PageDown":
+			return (date) => addMonths(date, shiftKey ? 12 : 1);
+		default:
+			return undefined;
+	}
 };
 
 /**
  * The state and keyboard of a month grid date picker, on `Date` and `Intl`
- * only. It owns the selection, the shown month, and the one focusable day,
+ * only. It owns the selection, the shown months, and the one focusable day,
  * and returns what the parts read. It has no effects: a key press moves DOM
  * focus in the same event, after a synchronous render.
+ *
+ * Inside the hook, each date is a calendar day: a local midnight. The hook
+ * moves dates into that form in `timeZone` as they come in, and back out as
+ * they leave through a callback.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/
  *
@@ -116,86 +185,209 @@ const keyMoves: Record<
  * ```
  */
 function useCalendar(options: UseCalendarOptions) {
-	const { weekStartsOn = 0, locale = "en-US", isDateDisabled } = options;
-	const [clock] = useState(() => new Date());
-	const today = options.today ?? clock;
+	const { locale = "en-US", timeZone, numberOfMonths = 1, isDateDisabled, isDateHidden } = options;
+	const weekStartsOn = options.weekStartsOn ?? getLocaleWeekStart(locale);
+	const inZone = (date: Date) => toCalendarDay(date, timeZone);
+	const outZone = (day: Date) => fromCalendarDay(day, timeZone);
+
+	const [clock] = useState(() => toCalendarDay(new Date(), timeZone));
+	const today = options.today == null ? clock : inZone(options.today);
 
 	const controlled = "value" in options;
-	const [uncontrolledValue, setUncontrolledValue] = useState(options.defaultValue);
-	const value = controlled ? options.value : uncontrolledValue;
-	const selectedDay = value instanceof Date ? value : value?.from;
+	const [uncontrolledValue, setUncontrolledValue] = useState<Selected>(options.defaultValue);
+	const raw: Selected = controlled ? options.value : uncontrolledValue;
+	const selected = ((): Selected => {
+		if (raw == null || raw instanceof Date) {
+			return raw == null ? undefined : inZone(raw);
+		}
+		if (Array.isArray(raw)) {
+			return raw.map(inZone);
+		}
+		return {
+			from: raw.from == null ? undefined : inZone(raw.from),
+			to: raw.to == null ? undefined : inZone(raw.to),
+		};
+	})();
+	const range =
+		selected == null || selected instanceof Date || Array.isArray(selected) ? undefined : selected;
+
+	const startBound =
+		options.startMonth == null ? undefined : startOfMonth(inZone(options.startMonth));
+	const endBound = options.endMonth == null ? undefined : startOfMonth(inZone(options.endMonth));
+	// Why this order: like react-day-picker, the start bound wins when the bounds hold fewer months than show.
+	const clampMonth = (date: Date) => {
+		const first = startOfMonth(date);
+		const beforeEnd =
+			endBound != null && differenceInMonths(endBound, first) < numberOfMonths - 1
+				? addMonths(endBound, 1 - numberOfMonths)
+				: first;
+		return startBound != null && beforeEnd < startBound ? startBound : beforeEnd;
+	};
 
 	const [uncontrolledMonth, setUncontrolledMonth] = useState(() =>
-		startOfMonth(options.defaultMonth ?? selectedDay ?? today),
+		clampMonth(options.defaultMonth == null ? today : inZone(options.defaultMonth)),
 	);
-	const month = options.month == null ? uncontrolledMonth : startOfMonth(options.month);
-	const setMonth = (next: Date) => {
-		const first = startOfMonth(next);
-		if (isSameMonth(first, month)) {
+	const month = options.month == null ? uncontrolledMonth : startOfMonth(inZone(options.month));
+	const goToMonth = (date: Date) => {
+		const first = clampMonth(date);
+		if (isSameDay(first, month)) {
 			return;
 		}
 		setUncontrolledMonth(first);
-		options.onMonthChange?.(first);
+		options.onMonthChange?.(outZone(first));
 	};
+	const canGoPrevious = startBound == null || month > startBound;
+	const canGoNext = endBound == null || differenceInMonths(endBound, month) >= numberOfMonths;
+
+	const isVisible = (date: Date) => {
+		const offset = differenceInMonths(date, month);
+		return offset >= 0 && offset < numberOfMonths;
+	};
+	const isHidden = (date: Date) => isDateHidden?.(outZone(date)) === true;
+	const isDisabled = (date: Date) => isDateDisabled?.(outZone(date)) === true;
 
 	const [focused, setFocused] = useState<Date | undefined>(undefined);
-	// Why derived: the Tab stop follows the shown month with no state to sync.
-	// The last focused day wins, then the selection, then today, then the first day.
-	const focusDate =
-		[focused, selectedDay, today].find((date) => date != null && isSameMonth(date, month)) ?? month;
+	// Why derived: the Tab stop follows the shown months with no state to sync.
+	// The last focused day wins, then a selected day, then today, then the first shown day.
+	const focusDate = (() => {
+		const selectedDays = Array.isArray(selected)
+			? selected
+			: [selected instanceof Date ? selected : range?.from];
+		const candidate = [focused, ...selectedDays, today].find(
+			(date) => date != null && isVisible(date) && !isHidden(date),
+		);
+		if (candidate != null) {
+			return candidate;
+		}
+		for (let day = month; isVisible(day); day = addDays(day, 1)) {
+			if (!isHidden(day)) {
+				return day;
+			}
+		}
+		return month;
+	})();
 
 	const select = (date: Date) => {
-		if (isDateDisabled?.(date) === true) {
+		if (isDisabled(date)) {
 			return;
 		}
 		setFocused(date);
-		if (options.mode === "single") {
-			if (!controlled) {
-				setUncontrolledValue(date);
+		const { required = false } = options;
+		switch (options.mode) {
+			case "single": {
+				const current = selected instanceof Date ? selected : undefined;
+				const next = !required && isSameDay(current, date) ? undefined : date;
+				const value = next == null ? undefined : outZone(next);
+				if (!controlled) {
+					setUncontrolledValue(value);
+				}
+				options.onValueChange?.(value);
+				return;
 			}
-			options.onValueChange?.(date);
-			return;
+			case "multiple": {
+				const next = toggleDay({
+					date,
+					days: Array.isArray(selected) ? selected : [],
+					min: options.min,
+					max: options.max,
+					required,
+				});
+				if (next == null) {
+					return;
+				}
+				const value = next.map(outZone);
+				if (!controlled) {
+					setUncontrolledValue(value);
+				}
+				options.onValueChange?.(value);
+				return;
+			}
+			case "range": {
+				const next = addToRange({ date, range, min: options.min, max: options.max, required });
+				const value =
+					next == null
+						? undefined
+						: {
+								from: next.from == null ? undefined : outZone(next.from),
+								to: next.to == null ? undefined : outZone(next.to),
+							};
+				if (!controlled) {
+					setUncontrolledValue(value);
+				}
+				options.onValueChange?.(value);
+				return;
+			}
 		}
-		const next = nextRange(value instanceof Date ? undefined : value, date);
-		if (!controlled) {
-			setUncontrolledValue(next);
-		}
-		options.onValueChange?.(next);
 	};
 
-	const getDayState = (date: Date): CalendarDayState => {
-		const range = value instanceof Date ? undefined : value;
+	const getDayState = (
+		date: Date,
+		{ outside = false }: { outside?: boolean } = {},
+	): CalendarDayState => {
 		const complete = range?.from != null && range.to != null;
 		const rangeStart = complete && isSameDay(date, range.from);
 		const rangeEnd = complete && isSameDay(date, range.to);
+		const isSelected = (() => {
+			if (selected instanceof Date) {
+				return isSameDay(date, selected);
+			}
+			if (Array.isArray(selected)) {
+				return selected.some((day) => isSameDay(day, date));
+			}
+			return isInRange(date, range);
+		})();
 		return {
-			selected:
-				value instanceof Date ? isSameDay(date, value) : isSameDay(date, range?.from) || rangeEnd,
+			selected: isSelected,
 			rangeStart,
 			rangeEnd,
-			rangeMiddle: complete && !rangeStart && !rangeEnd && isInRange(date, range),
+			rangeMiddle: complete && !rangeStart && !rangeEnd && isSelected,
 			today: isSameDay(date, today),
-			disabled: isDateDisabled?.(date) === true,
-			focusable: isSameDay(date, focusDate),
+			disabled: isDisabled(date),
+			focusable: !outside && isSameDay(date, focusDate),
 		};
 	};
 
 	const onGridKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		const move = keyMoves[event.key];
-		const current = event.target instanceof HTMLElement ? event.target.dataset.date : undefined;
-		if (move == null || current == null || event.altKey || event.ctrlKey || event.metaKey) {
+		const grid = event.currentTarget;
+		const target = event.target instanceof HTMLElement ? event.target.dataset.date : undefined;
+		const move = moveFor({
+			key: event.key,
+			shiftKey: event.shiftKey,
+			rtl: grid.closest("[dir]")?.getAttribute("dir") === "rtl",
+			weekStartsOn,
+		});
+		if (move == null || target == null || event.altKey || event.ctrlKey || event.metaKey) {
 			return;
 		}
 		event.preventDefault();
-		const next = move({ date: focusDate, shiftKey: event.shiftKey, weekStartsOn });
-		const grid = event.currentTarget;
+		const lastDay = endBound == null ? undefined : addDays(addMonths(endBound, 1), -1);
+		const clamp = (date: Date) => {
+			if (startBound != null && date < startBound) {
+				return startBound;
+			}
+			return lastDay != null && date > lastDay ? lastDay : date;
+		};
+		let next = clamp(move(focusDate));
+		// Why a day step past a hidden day: Home or End from a hidden day would land on it again.
+		const step = next < focusDate ? -1 : 1;
+		for (let attempt = 0; isHidden(next) && attempt < 365; attempt += 1) {
+			next = clamp(addDays(next, step));
+		}
+		if (isHidden(next)) {
+			return;
+		}
 		// Why flushSync: the next day may sit in a month that is not rendered yet,
 		// and focus moves in this event, not in an effect after the commit.
 		flushSync(() => {
 			setFocused(next);
-			setMonth(next);
+			if (!isVisible(next)) {
+				goToMonth(next < month ? next : addMonths(next, 1 - numberOfMonths));
+			}
 		});
-		grid.querySelector<HTMLElement>(`[data-date="${toISODate(next)}"]`)?.focus();
+		const root = grid.closest('[data-slot~="calendar"]') ?? grid;
+		root
+			.querySelector<HTMLElement>(`[data-date="${toISODate(next)}"]:not([data-outside])`)
+			?.focus();
 	};
 
 	return {
@@ -203,9 +395,15 @@ function useCalendar(options: UseCalendarOptions) {
 		locale,
 		month,
 		weekStartsOn,
-		weeks: getMonthWeeks({ month, weekStartsOn }),
-		/** Shows `month`. A controlled month only calls `onMonthChange`. */
-		goToMonth: setMonth,
+		canGoPrevious,
+		canGoNext,
+		/** The first day of the shown month at `offset`. */
+		monthAt: (offset: number) => addMonths(month, offset),
+		/** The weeks of the shown month at `offset`. */
+		weeksAt: (offset: number) => getMonthWeeks({ month: addMonths(month, offset), weekStartsOn }),
+		/** Shows the months from `date`, inside `startMonth` and `endMonth`. A controlled month only calls `onMonthChange`. */
+		goToMonth,
+		isHidden,
 		select,
 		getDayState,
 		onGridKeyDown,

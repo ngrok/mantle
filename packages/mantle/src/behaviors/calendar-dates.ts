@@ -1,7 +1,8 @@
 /**
- * Pure date math for a month grid, on `Date` and `Intl` only. Every function
- * works in local time and builds each date from its year, month, and day, so a
- * daylight saving change never shifts a day.
+ * Pure date math for a month grid, on `Date` and `Intl` only. A calendar day
+ * is a local `Date` at midnight, built from its year, month, and day, so a
+ * daylight saving change never shifts a day. `toCalendarDay` and
+ * `fromCalendarDay` move a date into and out of that form for a time zone.
  */
 
 /** A day of the week: `0` is Sunday and `6` is Saturday, as `Date.getDay()` returns. */
@@ -12,6 +13,8 @@ type DateRange = {
 	from: Date | undefined;
 	to?: Date | undefined;
 };
+
+const DAY_MS = 86_400_000;
 
 /**
  * The local date at midnight, with no time of day.
@@ -61,6 +64,28 @@ const addMonths = (date: Date, amount: number): Date => {
 };
 
 /**
+ * The number of calendar months from `right` to `left`.
+ *
+ * @example
+ * ```ts
+ * differenceInMonths(new Date(2025, 1, 1), new Date(2024, 10, 30)); // 3
+ * ```
+ */
+const differenceInMonths = (left: Date, right: Date): number =>
+	(left.getFullYear() - right.getFullYear()) * 12 + left.getMonth() - right.getMonth();
+
+/**
+ * The number of calendar days from `right` to `left`.
+ *
+ * @example
+ * ```ts
+ * differenceInDays(new Date(2024, 2, 11), new Date(2024, 2, 9)); // 2
+ * ```
+ */
+const differenceInDays = (left: Date, right: Date): number =>
+	Math.round((startOfDay(left).getTime() - startOfDay(right).getTime()) / DAY_MS);
+
+/**
  * Whether two dates fall on the same local day. `undefined` never matches.
  *
  * @example
@@ -105,7 +130,7 @@ const toISODate = (date: Date): string =>
 /**
  * The weeks that show `month`, each a row of seven local dates that starts on
  * `weekStartsOn`. The first and last rows hold days of the next and previous
- * months; a grid shows them as empty cells. A month takes four to six rows.
+ * months. A month takes four to six rows.
  *
  * @example
  * ```ts
@@ -150,21 +175,97 @@ const isInRange = (date: Date, range: DateRange | undefined): boolean => {
 };
 
 /**
- * The range after a press on `date`. The first press starts a new range. The
- * second press sets the other end, and an earlier day becomes `from`. A press
- * on a complete range starts a new one.
+ * The range after a press on `date`, with the rules of react-day-picker's
+ * `addToRange`. With no range, the press selects one day. A press before the
+ * start moves the start, and a later press moves the end. A press on a
+ * one-day range clears it unless `required`. `min` and `max` count nights:
+ * a range outside them starts again at `date`.
  *
  * @example
  * ```ts
- * nextRange(undefined, may1); // { from: may1, to: undefined }
- * nextRange({ from: may5 }, may1); // { from: may1, to: may5 }
+ * addToRange({ date: may1, range: undefined }); // { from: may1, to: may1 }
+ * addToRange({ date: may1, range: { from: may5, to: may5 } }); // { from: may1, to: may5 }
  * ```
  */
-const nextRange = (range: DateRange | undefined, date: Date): DateRange => {
-	if (range?.from == null || range.to != null) {
-		return { from: date, to: undefined };
+const addToRange = ({
+	date,
+	range,
+	min = 0,
+	max = 0,
+	required = false,
+}: {
+	date: Date;
+	range: DateRange | undefined;
+	min?: number;
+	max?: number;
+	required?: boolean;
+}): DateRange | undefined => {
+	const { from, to } = range ?? {};
+	const next = ((): DateRange | undefined => {
+		if (from == null) {
+			return { from: date, to: min > 0 ? undefined : date };
+		}
+		if (to == null) {
+			if (isSameDay(from, date)) {
+				if (min === 0) {
+					return { from, to: date };
+				}
+				return required ? { from, to: undefined } : undefined;
+			}
+			return date < from ? { from: date, to: from } : { from, to: date };
+		}
+		if (isSameDay(from, date) && isSameDay(to, date)) {
+			return required ? { from, to } : undefined;
+		}
+		if (isSameDay(from, date)) {
+			return { from, to: min > 0 ? undefined : date };
+		}
+		if (isSameDay(to, date)) {
+			return { from: date, to: min > 0 ? undefined : date };
+		}
+		return date < from ? { from: date, to } : { from, to: date };
+	})();
+	if (next?.from != null && next.to != null) {
+		const nights = differenceInDays(next.to, next.from);
+		if ((max > 0 && nights > max) || (min > 1 && nights < min)) {
+			return { from: date, to: undefined };
+		}
 	}
-	return date < range.from ? { from: date, to: range.from } : { from: range.from, to: date };
+	return next;
+};
+
+/**
+ * The days after a press on `date` in a multiple selection, with the rules
+ * of react-day-picker. A press on a selected day removes it, unless that
+ * leaves fewer than `min` days or none when `required`. A press on another
+ * day adds it, or starts again with it when `max` days are already selected.
+ *
+ * @example
+ * ```ts
+ * toggleDay({ date: may2, days: [may1] }); // [may1, may2]
+ * toggleDay({ date: may3, days: [may1, may2], max: 2 }); // [may3]
+ * ```
+ */
+const toggleDay = ({
+	date,
+	days,
+	min,
+	max,
+	required = false,
+}: {
+	date: Date;
+	days: readonly Date[];
+	min?: number;
+	max?: number;
+	required?: boolean;
+}): Date[] | undefined => {
+	if (days.some((day) => isSameDay(day, date))) {
+		if (days.length === min || (required && days.length === 1)) {
+			return undefined;
+		}
+		return days.filter((day) => !isSameDay(day, date));
+	}
+	return days.length === max ? [date] : [...days, date];
 };
 
 /** One cache entry for each locale and options pair, so each render reuses its formatters. */
@@ -190,18 +291,151 @@ const getFormatter = (locale: string, options: Intl.DateTimeFormatOptions): Intl
 	return formatter;
 };
 
+/** The weekday name widths of each locale, from the narrowest that names each weekday once. */
+const weekdayWidths = new Map<string, (date: Date) => string>();
+
+/**
+ * The weekday name of `date` for a column header, such as `Su`, as date-fns
+ * writes it. `Intl` has no two-letter width, so the name is the short name
+ * with no final period, cut to two characters. When two weekdays share that
+ * cut, as in Hebrew, the name is the narrow name, else the short name.
+ *
+ * @example
+ * ```ts
+ * formatWeekdayName(new Date(2024, 4, 5), "en-US"); // "Su"
+ * formatWeekdayName(new Date(2024, 4, 5), "de-DE"); // "So"
+ * formatWeekdayName(new Date(2024, 4, 5), "he-IL"); // "א׳"
+ * ```
+ */
+const formatWeekdayName = (date: Date, locale: string): string => {
+	let format = weekdayWidths.get(locale);
+	if (format == null) {
+		const short = getFormatter(locale, { weekday: "short" });
+		const narrow = getFormatter(locale, { weekday: "narrow" });
+		const twoLetter = (day: Date) =>
+			Array.from(short.format(day).replace(/\.$/, "")).slice(0, 2).join("");
+		// Why a fixed week: 2024-05-05 is a Sunday, so the seven days are the seven weekdays.
+		const week = Array.from({ length: 7 }, (_, index) => new Date(2024, 4, 5 + index));
+		const unique = (name: (day: Date) => string) => new Set(week.map(name)).size === 7;
+		format =
+			[twoLetter, (day: Date) => narrow.format(day)].find(unique) ?? ((day) => short.format(day));
+		weekdayWidths.set(locale, format);
+	}
+	return format(date);
+};
+
+/** The `Intl.Locale` week data. TypeScript's lib types it only in newer targets. */
+type WeekInfo = { firstDay?: number };
+
+/**
+ * The first day of the week in `locale`, from `Intl.Locale` week data. A
+ * runtime with no week data falls back to Sunday.
+ *
+ * @example
+ * ```ts
+ * getLocaleWeekStart("en-US"); // 0
+ * getLocaleWeekStart("de-DE"); // 1
+ * ```
+ */
+const getLocaleWeekStart = (locale: string): Weekday => {
+	const intlLocale: Intl.Locale & {
+		getWeekInfo?: () => WeekInfo;
+		weekInfo?: WeekInfo;
+	} = new Intl.Locale(locale);
+	const firstDay = (intlLocale.getWeekInfo?.() ?? intlLocale.weekInfo)?.firstDay;
+	// Why `% 7`: `Intl` numbers the days 1 (Monday) to 7 (Sunday).
+	const day = firstDay == null ? 0 : firstDay % 7;
+	return day === 1 || day === 2 || day === 3 || day === 4 || day === 5 || day === 6 ? day : 0;
+};
+
+/**
+ * The calendar day of `date`: its year, month, and day in `timeZone`, as a
+ * local midnight. Without `timeZone`, the local day.
+ *
+ * @example
+ * ```ts
+ * // 2024-05-15T02:00Z is still May 14 in New York.
+ * toCalendarDay(new Date("2024-05-15T02:00Z"), "America/New_York"); // 2024-05-14 local
+ * ```
+ */
+const toCalendarDay = (date: Date, timeZone: string | undefined): Date => {
+	if (timeZone == null) {
+		return startOfDay(date);
+	}
+	const parts = getFormatter("en-US", {
+		timeZone,
+		year: "numeric",
+		month: "numeric",
+		day: "numeric",
+	}).formatToParts(date);
+	const part = (type: Intl.DateTimeFormatPartTypes) =>
+		Number(parts.find((entry) => entry.type === type)?.value);
+	return new Date(part("year"), part("month") - 1, part("day"));
+};
+
+/** The offset of `timeZone` from UTC at `time`, in milliseconds. */
+const zoneOffset = (time: number, timeZone: string): number => {
+	const parts = getFormatter("en-US", {
+		timeZone,
+		hourCycle: "h23",
+		year: "numeric",
+		month: "numeric",
+		day: "numeric",
+		hour: "numeric",
+		minute: "numeric",
+		second: "numeric",
+	}).formatToParts(time);
+	const part = (type: Intl.DateTimeFormatPartTypes) =>
+		Number(parts.find((entry) => entry.type === type)?.value);
+	const asUTC = Date.UTC(
+		part("year"),
+		part("month") - 1,
+		part("day"),
+		part("hour"),
+		part("minute"),
+		part("second"),
+	);
+	return asUTC - Math.floor(time / 1000) * 1000;
+};
+
+/**
+ * The instant of midnight in `timeZone` on the calendar day `day`. Without
+ * `timeZone`, `day` itself.
+ *
+ * @example
+ * ```ts
+ * fromCalendarDay(new Date(2024, 4, 14), "America/New_York"); // 2024-05-14T04:00:00Z
+ * ```
+ */
+const fromCalendarDay = (day: Date, timeZone: string | undefined): Date => {
+	if (timeZone == null) {
+		return day;
+	}
+	const utcMidnight = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+	const guess = utcMidnight - zoneOffset(utcMidnight, timeZone);
+	// Why a second pass: the offset at the guess differs from the offset at
+	// UTC midnight when a daylight saving change falls between them.
+	return new Date(utcMidnight - zoneOffset(guess, timeZone));
+};
+
 export {
 	//,
 	addDays,
 	addMonths,
+	addToRange,
+	differenceInMonths,
+	formatWeekdayName,
+	fromCalendarDay,
 	getFormatter,
+	getLocaleWeekStart,
 	getMonthWeeks,
 	isInRange,
 	isSameDay,
 	isSameMonth,
-	nextRange,
 	startOfDay,
 	startOfMonth,
+	toCalendarDay,
+	toggleDay,
 	toISODate,
 };
 

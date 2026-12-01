@@ -1167,7 +1167,7 @@
     "category": "Forms",
     "status": "preview",
     "importPath": "@ngrok/mantle/calendar",
-    "summary": "A month grid that selects a date or a range of dates.",
+    "summary": "A month grid that selects a date, several dates, or a range of dates.",
     "jsdoc": "A month grid that selects a date or a range of dates, with previous and next month buttons and no text entry.",
     "examples": [
       "Composition:\n```\nCalendar.Root\n├── Calendar.Header\n│   ├── Calendar.Prev\n│   ├── Calendar.Title\n│   └── Calendar.Next\n└── Calendar.Grid\n    └── Calendar.Day\n```",
@@ -1189,7 +1189,7 @@
       {
         "part": "Calendar.Root",
         "name": "data-mode",
-        "value": "`\"single\"` \\| `\"range\"`",
+        "value": "`\"single\"` \\| `\"multiple\"` \\| `\"range\"`",
         "description": "The `mode` prop."
       },
       {
@@ -1256,7 +1256,7 @@
         "part": "Calendar.Day",
         "name": "data-selected",
         "value": "present when selected",
-        "description": "The selected day, or an end of the range."
+        "description": "A selected day, or a day of the range."
       },
       {
         "part": "Calendar.Day",
@@ -1275,6 +1275,12 @@
         "name": "data-range-middle",
         "value": "present inside the range",
         "description": "A day strictly inside a complete range."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-outside",
+        "value": "present outside",
+        "description": "A day of the next or previous month."
       }
     ]
   },

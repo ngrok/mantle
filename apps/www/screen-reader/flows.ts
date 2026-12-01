@@ -369,6 +369,21 @@ export const flows: Flow[] = [
 		],
 	},
 	{
+		id: "calendar",
+		component: "Calendar",
+		path: "components/preview/calendar/server-rendering",
+		steps: [
+			{ key: "Tab", expect: ["previous month", BUTTON] },
+			{ key: "Tab", expect: ["next month", BUTTON] },
+			{ key: "Tab", expect: ["today", "wednesday, may 15, 2024"] },
+			{ key: "ArrowRight", expect: ["thursday, may 16, 2024"] },
+			{ key: "Enter" },
+			{ key: "ArrowLeft" },
+			{ key: "ArrowRight", expect: ["may 16, 2024, selected"] },
+			{ key: "PageDown", expect: ["june 16, 2024", "june 2024"], wait: 300 },
+		],
+	},
+	{
 		id: "alert-center",
 		component: "AlertCenter",
 		path: "components/feedback/alert-center/several-alerts",

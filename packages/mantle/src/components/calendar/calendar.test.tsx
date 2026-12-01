@@ -9,7 +9,10 @@ import * as HeadlessCalendar from "./headless-calendar-parts.js";
 
 const may = (day: number) => new Date(2024, 4, day);
 
-function renderCalendar(props: ComponentProps<typeof Calendar.Root>) {
+function renderCalendar(
+	props: ComponentProps<typeof Calendar.Root>,
+	grid: ComponentProps<typeof Calendar.Grid> = {},
+) {
 	return render(
 		<Calendar.Root today={may(15)} {...props}>
 			<Calendar.Header>
@@ -17,7 +20,7 @@ function renderCalendar(props: ComponentProps<typeof Calendar.Root>) {
 				<Calendar.Title />
 				<Calendar.Next />
 			</Calendar.Header>
-			<Calendar.Grid />
+			<Calendar.Grid {...grid} />
 		</Calendar.Root>,
 	);
 }
@@ -31,20 +34,36 @@ describe("Calendar", () => {
 		expect(container.querySelector('[data-slot="calendar"]')).toContainElement(grid);
 		// Why 31: days of April and June fill the first and last rows as empty cells.
 		expect(within(grid).getAllByRole("button")).toHaveLength(31);
-		expect(within(grid).getAllByRole("columnheader", { name: /Sunday|Sun/ })).toHaveLength(1);
+		expect(
+			within(grid)
+				.getAllByRole("columnheader")
+				.map((header) => header.textContent),
+		).toEqual(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
 	});
 
-	test("selects a day on a press and reports it", async () => {
+	test("selects a day on a press, and a second press clears it", async () => {
 		const user = userEvent.setup();
-		const onValueChange = vi.fn<(value: Date) => void>();
+		const onValueChange = vi.fn<(value: Date | undefined) => void>();
 		renderCalendar({ mode: "single", defaultMonth: may(1), onValueChange });
 
 		await user.click(day(/May 9, 2024/));
-
-		expect(onValueChange).toHaveBeenCalledTimes(1);
 		expect(onValueChange).toHaveBeenLastCalledWith(may(9));
 		expect(day(/May 9, 2024/)).toHaveAttribute("data-selected");
 		expect(day(/May 9, 2024/).closest("td")).toHaveAttribute("aria-selected", "true");
+
+		await user.click(day(/May 9, 2024/));
+		expect(onValueChange).toHaveBeenCalledTimes(2);
+		expect(onValueChange).toHaveBeenLastCalledWith(undefined);
+		expect(day(/May 9, 2024/)).not.toHaveAttribute("data-selected");
+	});
+
+	test("a required single selection keeps the day on a second press", async () => {
+		const user = userEvent.setup();
+		renderCalendar({ mode: "single", required: true, defaultValue: may(9) });
+
+		await user.click(day(/May 9, 2024/));
+
+		expect(day(/May 9, 2024/)).toHaveAttribute("data-selected");
 	});
 
 	test("a controlled undefined value keeps the selection empty", async () => {
@@ -58,10 +77,11 @@ describe("Calendar", () => {
 
 	test("selects a range with two presses, earlier day first", async () => {
 		const user = userEvent.setup();
-		const onValueChange = vi.fn<(value: DateRange) => void>();
+		const onValueChange = vi.fn<(value: DateRange | undefined) => void>();
 		renderCalendar({ mode: "range", defaultMonth: may(1), onValueChange });
 
 		await user.click(day(/May 6, 2024/));
+		expect(onValueChange).toHaveBeenLastCalledWith({ from: may(6), to: may(6) });
 		await user.click(day(/May 3, 2024/));
 
 		expect(onValueChange).toHaveBeenCalledTimes(2);
@@ -71,11 +91,27 @@ describe("Calendar", () => {
 		expect(day(/May 4, 2024/)).toHaveAttribute("data-range-middle");
 		expect(day(/May 4, 2024/).closest("td")).toHaveAttribute("aria-selected", "true");
 		expect(day(/May 7, 2024/).closest("td")).toHaveAttribute("aria-selected", "false");
+		expect(screen.getByRole("grid")).toHaveAttribute("aria-multiselectable", "true");
+	});
+
+	test("multiple mode adds and removes days", async () => {
+		const user = userEvent.setup();
+		const onValueChange = vi.fn<(value: Date[]) => void>();
+		renderCalendar({ mode: "multiple", defaultMonth: may(1), onValueChange });
+
+		await user.click(day(/May 2, 2024/));
+		await user.click(day(/May 8, 2024/));
+		await user.click(day(/May 2, 2024/));
+
+		expect(onValueChange).toHaveBeenCalledTimes(3);
+		expect(onValueChange).toHaveBeenLastCalledWith([may(8)]);
+		expect(day(/May 8, 2024/)).toHaveAttribute("data-selected");
+		expect(day(/May 2, 2024/)).not.toHaveAttribute("data-selected");
 	});
 
 	test("a disabled day takes focus but no press", async () => {
 		const user = userEvent.setup();
-		const onValueChange = vi.fn<(value: Date) => void>();
+		const onValueChange = vi.fn<(value: Date | undefined) => void>();
 		renderCalendar({
 			mode: "single",
 			defaultMonth: may(1),
@@ -90,6 +126,30 @@ describe("Calendar", () => {
 		expect(onValueChange).toHaveBeenCalledTimes(0);
 	});
 
+	test("a hidden day leaves an empty cell, and the arrow keys skip it", async () => {
+		const user = userEvent.setup();
+		renderCalendar({
+			mode: "single",
+			defaultValue: may(8),
+			isDateHidden: (date) => date.getDate() === 9,
+		});
+		expect(screen.queryByRole("button", { name: /May 9, 2024/ })).not.toBeInTheDocument();
+		day(/May 8, 2024/).focus();
+
+		await user.keyboard("{ArrowRight}");
+
+		expect(day(/May 10, 2024/)).toHaveFocus();
+	});
+
+	test("showOutsideDays fills the first and last weeks with days that take no Tab stop", () => {
+		renderCalendar({ mode: "single", defaultMonth: may(1) }, { showOutsideDays: true });
+
+		const outside = day(/April 28, 2024/);
+		expect(outside).toHaveAttribute("data-outside");
+		expect(outside).toHaveAttribute("tabindex", "-1");
+		expect(within(screen.getByRole("grid")).getAllByRole("button")).toHaveLength(35);
+	});
+
 	test("the month buttons show the previous and next months", async () => {
 		const user = userEvent.setup();
 		const onMonthChange = vi.fn<(month: Date) => void>();
@@ -102,6 +162,78 @@ describe("Calendar", () => {
 		await user.click(screen.getByRole("button", { name: "Previous month" }));
 		await user.click(screen.getByRole("button", { name: "Previous month" }));
 		expect(screen.getByRole("grid", { name: "April 2024" })).toBeInTheDocument();
+	});
+
+	test("startMonth and endMonth stop the month buttons and the keys", async () => {
+		const user = userEvent.setup();
+		renderCalendar({
+			mode: "single",
+			defaultValue: may(30),
+			startMonth: may(1),
+			endMonth: may(1),
+		});
+		const next = screen.getByRole("button", { name: "Next month" });
+		expect(next).toHaveAttribute("aria-disabled", "true");
+		expect(screen.getByRole("button", { name: "Previous month" })).toHaveAttribute(
+			"aria-disabled",
+			"true",
+		);
+
+		await user.click(next);
+		day(/May 30, 2024/).focus();
+		await user.keyboard("{ArrowDown}");
+
+		expect(screen.getByRole("grid", { name: "May 2024" })).toBeInTheDocument();
+		expect(day(/May 31, 2024/)).toHaveFocus();
+	});
+
+	test("numberOfMonths shows a grid for each offset, and the keys cross between them", async () => {
+		const user = userEvent.setup();
+		render(
+			<Calendar.Root mode="single" today={may(15)} defaultValue={may(31)} numberOfMonths={2}>
+				<Calendar.Prev />
+				<Calendar.Next />
+				<Calendar.Grid offset={0} />
+				<Calendar.Grid offset={1} />
+			</Calendar.Root>,
+		);
+		expect(screen.getByRole("grid", { name: "May 2024" })).toBeInTheDocument();
+		expect(screen.getByRole("grid", { name: "June 2024" })).toBeInTheDocument();
+		day(/May 31, 2024/).focus();
+
+		await user.keyboard("{ArrowRight}");
+		expect(day(/June 1, 2024/)).toHaveFocus();
+		expect(screen.getByRole("grid", { name: "May 2024" })).toBeInTheDocument();
+
+		await user.keyboard("{PageDown}");
+		expect(day(/July 1, 2024/)).toHaveFocus();
+		expect(screen.getByRole("grid", { name: "June 2024" })).toBeInTheDocument();
+		expect(screen.getByRole("grid", { name: "July 2024" })).toBeInTheDocument();
+	});
+
+	test("a locale sets the labels and the first day of the week", () => {
+		renderCalendar({ mode: "single", locale: "de-DE" });
+
+		const grid = screen.getByRole("grid", { name: "Mai 2024" });
+		expect(within(grid).getAllByRole("columnheader")[0]).toHaveTextContent("Mo");
+		expect(day(/Mittwoch, 15\. Mai 2024/)).toHaveAccessibleName(/^Heute, /);
+	});
+
+	test("a timeZone reads and returns the days in that zone", async () => {
+		const user = userEvent.setup();
+		const onValueChange = vi.fn<(value: Date | undefined) => void>();
+		renderCalendar({
+			mode: "single",
+			timeZone: "Asia/Tokyo",
+			// 20:00 UTC on May 14 is already May 15 in Tokyo.
+			defaultValue: new Date("2024-05-14T20:00:00Z"),
+			onValueChange,
+		});
+		expect(day(/May 15, 2024/)).toHaveAttribute("data-selected");
+
+		await user.click(day(/May 20, 2024/));
+
+		expect(onValueChange.mock.lastCall?.[0]?.toISOString()).toBe("2024-05-19T15:00:00.000Z");
 	});
 });
 
@@ -120,7 +252,7 @@ describe("Calendar keyboard", () => {
 
 	test("the arrow keys move one day and one week, and Enter selects", async () => {
 		const user = userEvent.setup();
-		const onValueChange = vi.fn<(value: Date) => void>();
+		const onValueChange = vi.fn<(value: Date | undefined) => void>();
 		renderCalendar({ mode: "single", defaultValue: may(15), onValueChange });
 		day(/May 15, 2024/).focus();
 
@@ -129,6 +261,16 @@ describe("Calendar keyboard", () => {
 
 		await user.keyboard("{Enter}");
 		expect(onValueChange).toHaveBeenLastCalledWith(may(14));
+	});
+
+	test("dir=rtl swaps the left and right arrow keys", async () => {
+		const user = userEvent.setup();
+		renderCalendar({ mode: "single", defaultValue: may(15), dir: "rtl" });
+		day(/May 15, 2024/).focus();
+
+		await user.keyboard("{ArrowLeft}");
+
+		expect(day(/May 16, 2024/)).toHaveFocus();
 	});
 
 	test("Home and End move to the ends of the week that weekStartsOn sets", async () => {

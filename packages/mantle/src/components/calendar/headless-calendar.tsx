@@ -3,7 +3,12 @@
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useContext } from "react";
 import invariant from "tiny-invariant";
-import { addMonths, getFormatter, toISODate } from "../../behaviors/calendar-dates.js";
+import {
+	formatWeekdayName,
+	getFormatter,
+	isSameMonth,
+	toISODate,
+} from "../../behaviors/calendar-dates.js";
 import { composeHandlers } from "../../behaviors/compose-handlers.js";
 import { useCalendar } from "../../behaviors/use-calendar.js";
 import type { CalendarBehavior, UseCalendarOptions } from "../../behaviors/use-calendar.js";
@@ -14,6 +19,9 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
 
 const CalendarContext = createContext<CalendarBehavior | null>(null);
+
+/** The first day of the month that the nearest `Grid` shows, which each `Day` compares against. */
+const GridMonthContext = createContext<Date | null>(null);
 
 /**
  * Reads the state of the nearest `Calendar.Root` or `HeadlessCalendar.Root`.
@@ -31,6 +39,15 @@ function useCalendarBehavior(part: string): CalendarBehavior {
 const monthTitle = { month: "long", year: "numeric" } as const;
 const dayLabel = { weekday: "long", month: "long", day: "numeric", year: "numeric" } as const;
 
+/**
+ * The word for today in `locale`, with a capital first letter, such as
+ * `Today` or `Heute`.
+ */
+const todayWord = (locale: string): string => {
+	const word = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "day");
+	return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
+};
+
 type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "onChange"> &
 	WithAsChild &
 	WithDataSlot &
@@ -38,18 +55,18 @@ type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "onChange"> &
 
 /**
  * The unstyled outermost part of a calendar. It owns the selection, the shown
- * month, and the focused day, and renders a `<div>` with no class.
+ * months, and the focused day, and renders a `<div>` with no class.
  *
- * `mode="single"` selects one day; `mode="range"` selects a span as two
- * presses. A `value` prop, even `undefined`, makes the parent own the
- * selection.
+ * `mode="single"` selects one day, `mode="multiple"` any number of days, and
+ * `mode="range"` a span of days. A `value` prop, even `undefined`, makes the
+ * parent own the selection. Set `dir="rtl"` to swap the left and right arrow keys.
  *
  * **Data attributes:**
  *
- * | Data Attribute | Value                     | Description          |
- * | -------------- | ------------------------- | -------------------- |
- * | `data-slot`    | `"calendar"`              | On the root element. |
- * | `data-mode`    | `"single"` \| `"range"`   | The `mode` prop.     |
+ * | Data Attribute | Value                                   | Description          |
+ * | -------------- | --------------------------------------- | -------------------- |
+ * | `data-slot`    | `"calendar"`                            | On the root element. |
+ * | `data-mode`    | `"single"` \| `"multiple"` \| `"range"` | The `mode` prop.     |
  *
  * @see https://mantle.ngrok.com/components/preview/calendar#headlesscalendar
  *
@@ -71,18 +88,26 @@ const Root = (props: RootProps) => {
 		children,
 		"data-slot": dataSlot,
 		mode,
-		// Why the `_` names: the selection stays whole in `props` for the hook,
+		// Why the `_` names: the options stay whole in `props` for the hook,
 		// which keeps the union of `mode` and `value` narrowed.
 		value: _value,
 		defaultValue: _defaultValue,
 		onValueChange: _onValueChange,
+		required: _required,
+		min: _min,
+		max: _max,
 		month: _month,
 		defaultMonth: _defaultMonth,
 		onMonthChange: _onMonthChange,
+		numberOfMonths: _numberOfMonths,
+		startMonth: _startMonth,
+		endMonth: _endMonth,
 		today: _today,
 		weekStartsOn: _weekStartsOn,
 		isDateDisabled: _isDateDisabled,
+		isDateHidden: _isDateHidden,
 		locale: _locale,
+		timeZone: _timeZone,
 		...domProps
 	} = props;
 	const calendar = useCalendar(props);
@@ -118,7 +143,15 @@ const Header = ({ asChild = false, "data-slot": dataSlot, ...props }: HeaderProp
 	return <Component data-slot={joinDataSlot(dataSlot, "calendar-header")} {...props} />;
 };
 
-type TitleProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
+type TitleProps = ComponentProps<"div"> &
+	WithAsChild &
+	WithDataSlot & {
+		/**
+		 * Which shown month to name, counted from the first.
+		 * @default 0
+		 */
+		offset?: number;
+	};
 
 /**
  * The shown month and year, such as `May 2024`, in the root's `locale`. A
@@ -132,12 +165,18 @@ type TitleProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * <HeadlessCalendar.Title className="font-medium" />
  * ```
  */
-const Title = ({ asChild = false, children, "data-slot": dataSlot, ...props }: TitleProps) => {
+const Title = ({
+	asChild = false,
+	children,
+	"data-slot": dataSlot,
+	offset = 0,
+	...props
+}: TitleProps) => {
 	const calendar = useCalendarBehavior("Title");
 	const Component = asChild ? Slot : "div";
 	return (
 		<Component data-slot={joinDataSlot(dataSlot, "calendar-title")} aria-live="polite" {...props}>
-			{children ?? getFormatter(calendar.locale, monthTitle).format(calendar.month)}
+			{children ?? getFormatter(calendar.locale, monthTitle).format(calendar.monthAt(offset))}
 		</Component>
 	);
 };
@@ -145,7 +184,8 @@ const Title = ({ asChild = false, children, "data-slot": dataSlot, ...props }: T
 type MonthButtonProps = Omit<ComponentProps<"button">, "type"> & WithAsChild & WithDataSlot;
 
 /**
- * A button that shows the month before or after the shown month.
+ * A button that shows the month before or after the shown months. At a
+ * `startMonth` or `endMonth` bound it is `aria-disabled` and does nothing.
  */
 const MonthButton = ({
 	asChild = false,
@@ -158,17 +198,21 @@ const MonthButton = ({
 	...props
 }: MonthButtonProps & { label: string; offset: -1 | 1; direction: "Prev" | "Next" }) => {
 	const calendar = useCalendarBehavior(direction);
+	const enabled = direction === "Prev" ? calendar.canGoPrevious : calendar.canGoNext;
 	const Component = asChild ? Slot : "button";
 	return (
 		<Component
 			type="button"
 			aria-label={label}
+			aria-disabled={enabled ? undefined : true}
 			data-slot={joinDataSlot(dataSlot, `calendar-${direction.toLowerCase()}`)}
 			className={cx("outline-hidden focus-visible:focus-ring", className)}
 			{...props}
-			onClick={composeHandlers(onClick, () =>
-				calendar.goToMonth(addMonths(calendar.month, offset)),
-			)}
+			onClick={composeHandlers(onClick, () => {
+				if (enabled) {
+					calendar.goToMonth(calendar.monthAt(offset));
+				}
+			})}
 		/>
 	);
 };
@@ -185,7 +229,7 @@ const MonthButton = ({
  * ```
  */
 const Prev = (props: MonthButtonProps) => (
-	<MonthButton {...props} label="Previous month" offset={-1} direction="Prev" />
+	<MonthButton label="Previous month" {...props} offset={-1} direction="Prev" />
 );
 
 /**
@@ -200,28 +244,39 @@ const Prev = (props: MonthButtonProps) => (
  * ```
  */
 const Next = (props: MonthButtonProps) => (
-	<MonthButton {...props} label="Next month" offset={1} direction="Next" />
+	<MonthButton label="Next month" {...props} offset={1} direction="Next" />
 );
 
 type GridProps = Omit<ComponentProps<"table">, "children"> &
 	WithDataSlot & {
 		/**
-		 * Renders the content of each cell of the shown month. Defaults to
-		 * `HeadlessCalendar.Day`. Days of the next and previous months render as empty cells.
+		 * Renders the content of each shown day cell. Defaults to `HeadlessCalendar.Day`.
 		 */
 		children?: (date: Date) => ReactNode;
+		/**
+		 * Which shown month the grid draws, counted from the first. With
+		 * `numberOfMonths={2}` on the root, render a grid with `offset={0}` and one with `offset={1}`.
+		 * @default 0
+		 */
+		offset?: number;
+		/**
+		 * Whether the first and last weeks show the days of the next and previous
+		 * months. When `false`, those cells are empty.
+		 * @default false
+		 */
+		showOutsideDays?: boolean;
 	};
 
 /**
  * The month grid: a `role="grid"` table with a weekday header row and one row
  * for each week. It owns the keyboard of the WAI-ARIA date picker grid:
  *
- * - the arrow keys move one day or one week
+ * - the arrow keys move one day or one week, with left and right swapped under `dir="rtl"`
  * - Home and End move to the ends of the week
  * - Page Up and Page Down move one month, and with Shift one year
  *
- * A move past the shown month shows the next month. Only one day is a Tab stop.
- * Each cell of the shown month carries `aria-selected`.
+ * A move past the shown months shows the next month. Only one day is a Tab
+ * stop, and the keys skip hidden days. Each cell of a shown day carries `aria-selected`.
  *
  * Why no `asChild`: the grid renders its own rows and cells, so a swapped
  * element would have to rebuild them.
@@ -236,79 +291,93 @@ type GridProps = Omit<ComponentProps<"table">, "children"> &
  * </HeadlessCalendar.Grid>
  * ```
  */
-const Grid = ({ children, "data-slot": dataSlot, onKeyDown, ...props }: GridProps) => {
+const Grid = ({
+	children,
+	"data-slot": dataSlot,
+	offset = 0,
+	onKeyDown,
+	showOutsideDays = false,
+	...props
+}: GridProps) => {
 	const calendar = useCalendarBehavior("Grid");
-	const shortWeekday = getFormatter(calendar.locale, { weekday: "short" });
+	const month = calendar.monthAt(offset);
+	const weeks = calendar.weeksAt(offset);
 	const longWeekday = getFormatter(calendar.locale, { weekday: "long" });
 	const renderDay = children ?? ((date: Date) => <Day date={date} />);
 	return (
-		<table
-			// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- Why: the WAI-ARIA date picker pattern makes the month table a grid.
-			role="grid"
-			aria-label={getFormatter(calendar.locale, monthTitle).format(calendar.month)}
-			data-slot={joinDataSlot(dataSlot, "calendar-grid")}
-			{...props}
-			onKeyDown={composeHandlers(onKeyDown, calendar.onGridKeyDown)}
-		>
-			<thead>
-				<tr>
-					{calendar.weeks[0]?.map((date) => (
-						<th
-							key={date.getDay()}
-							scope="col"
-							abbr={longWeekday.format(date)}
-							data-slot="calendar-weekday"
-						>
-							{shortWeekday.format(date)}
-						</th>
-					))}
-				</tr>
-			</thead>
-			<tbody>
-				{calendar.weeks.map((week) => (
-					<tr key={toISODate(week[0] ?? calendar.month)} data-slot="calendar-week">
-						{week.map((date) => {
-							const shown = date.getMonth() === calendar.month.getMonth();
-							const state = shown ? calendar.getDayState(date) : undefined;
-							return (
-								<td
-									key={date.getDate()}
-									aria-selected={state == null ? undefined : state.selected || state.rangeMiddle}
-									data-slot="calendar-cell"
-								>
-									{shown && renderDay(date)}
-								</td>
-							);
-						})}
+		<GridMonthContext.Provider value={month}>
+			<table
+				// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- Why: the WAI-ARIA date picker pattern makes the month table a grid.
+				role="grid"
+				aria-label={getFormatter(calendar.locale, monthTitle).format(month)}
+				aria-multiselectable={calendar.mode === "single" ? undefined : true}
+				data-slot={joinDataSlot(dataSlot, "calendar-grid")}
+				{...props}
+				onKeyDown={composeHandlers(onKeyDown, calendar.onGridKeyDown)}
+			>
+				<thead>
+					<tr>
+						{weeks[0]?.map((date) => (
+							<th
+								key={date.getDay()}
+								scope="col"
+								abbr={longWeekday.format(date)}
+								data-slot="calendar-weekday"
+							>
+								{formatWeekdayName(date, calendar.locale)}
+							</th>
+						))}
 					</tr>
-				))}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{weeks.map((week) => (
+						<tr key={toISODate(week[0] ?? month)} data-slot="calendar-week">
+							{week.map((date) => {
+								const outside = !isSameMonth(date, month);
+								const shown = (showOutsideDays || !outside) && !calendar.isHidden(date);
+								const state = shown ? calendar.getDayState(date, { outside }) : undefined;
+								return (
+									<td
+										key={toISODate(date)}
+										aria-selected={state == null ? undefined : state.selected}
+										data-slot="calendar-cell"
+									>
+										{shown && renderDay(date)}
+									</td>
+								);
+							})}
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</GridMonthContext.Provider>
 	);
 };
 
 type DayProps = Omit<ComponentProps<"button">, "type"> &
 	WithAsChild &
 	WithDataSlot & {
-		/** The day the button selects. It must fall in the shown month. */
+		/** The day the button selects. */
 		date: Date;
 	};
 
 /**
  * The button of one day. A press selects the day. Its accessible name is the
- * full date, with a `Today, ` prefix on today. A disabled day keeps its focus
- * and takes no press. Children replace the day number.
+ * full date in the root's `locale`, with the word for today in front on
+ * today and `, selected` after it on a selected day. A disabled day keeps
+ * its focus and takes no press. Children replace the day number.
  *
  * **Data attributes:**
  *
- * | Data Attribute       | Value                    | Description                                   |
- * | -------------------- | ------------------------ | --------------------------------------------- |
- * | `data-slot`          | `"calendar-day"`         | On the button.                                |
- * | `data-date`          | `"YYYY-MM-DD"`           | The local date of the day.                    |
- * | `data-selected`      | present when selected    | The selected day, or an end of the range.     |
- * | `data-range-start`   | present on the first day | The first day of the selected range.          |
- * | `data-range-end`     | present on the last day  | The last day of a complete selected range.    |
- * | `data-range-middle`  | present inside the range | A day strictly inside a complete range.       |
+ * | Data Attribute      | Value                    | Description                                              |
+ * | ------------------- | ------------------------ | -------------------------------------------------------- |
+ * | `data-slot`         | `"calendar-day"`         | On the button.                                           |
+ * | `data-date`         | `"YYYY-MM-DD"`           | The calendar date of the day.                            |
+ * | `data-selected`     | present when selected    | A selected day, or a day of the selected range.          |
+ * | `data-range-start`  | present on the first day | The first day of a complete selected range.              |
+ * | `data-range-end`    | present on the last day  | The last day of a complete selected range.               |
+ * | `data-range-middle` | present inside the range | A day strictly inside a complete range.                  |
+ * | `data-outside`      | present outside          | A day of the next or previous month (`showOutsideDays`). |
  *
  * Today carries `aria-current="date"` and a disabled day `aria-disabled="true"`.
  *
@@ -331,14 +400,19 @@ const Day = ({
 	...props
 }: DayProps) => {
 	const calendar = useCalendarBehavior("Day");
-	const state = calendar.getDayState(date);
-	const label = getFormatter(calendar.locale, dayLabel).format(date);
+	const gridMonth = useContext(GridMonthContext);
+	const outside = gridMonth != null && !isSameMonth(date, gridMonth);
+	const state = calendar.getDayState(date, { outside });
+	const dateText = getFormatter(calendar.locale, dayLabel).format(date);
+	// Why the suffix: a reader names the focused button, not its cell, so the
+	// selection must be in the name, as react-day-picker writes it.
+	const label = state.selected ? `${dateText}, selected` : dateText;
 	const Component = asChild ? Slot : "button";
 	return (
 		<Component
 			type="button"
 			tabIndex={state.focusable ? 0 : -1}
-			aria-label={state.today ? `Today, ${label}` : label}
+			aria-label={state.today ? `${todayWord(calendar.locale)}, ${label}` : label}
 			aria-current={state.today ? "date" : undefined}
 			aria-disabled={state.disabled || undefined}
 			data-slot={joinDataSlot(dataSlot, "calendar-day")}
@@ -347,6 +421,7 @@ const Day = ({
 			data-range-start={state.rangeStart ? "" : undefined}
 			data-range-end={state.rangeEnd ? "" : undefined}
 			data-range-middle={state.rangeMiddle ? "" : undefined}
+			data-outside={outside ? "" : undefined}
 			className={cx("outline-hidden focus-visible:focus-ring", className)}
 			{...props}
 			onClick={composeHandlers(onClick, () => calendar.select(date))}
