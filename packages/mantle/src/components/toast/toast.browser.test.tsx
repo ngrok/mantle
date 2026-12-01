@@ -83,10 +83,12 @@ describe("Toaster", () => {
 			].map(findItem),
 		);
 
-		// Collapsed: each toast behind the front one starts inside the front toast's box.
+		// Collapsed: each toast behind the front one starts inside the front toast's box, and the
+		// two-line toast peeks out no further than the 14px peek, not by its own height.
 		await waitFor(() => {
 			const [front, second] = items.map((item) => item.getBoundingClientRect());
 			expect(second?.top).toBeLessThan(front?.bottom ?? 0);
+			expect(second?.bottom).toBeLessThanOrEqual((front?.bottom ?? 0) + 14 + 1);
 		});
 
 		await user.hover(items[0] as HTMLElement);
@@ -130,5 +132,30 @@ describe("Toaster", () => {
 
 		act(() => drag(item.offsetWidth * 0.5));
 		await waitFor(() => expect(screen.queryByText("Copied")).toBeNull());
+	});
+
+	test("a drag down dismisses a toast in a bottom corner, as a drag toward the side edge does", async () => {
+		render(<Toaster position="bottom-right" duration_ms={0} />);
+		showToast("Exported");
+		const item = await findItem("Exported");
+
+		act(() => {
+			const { left, top } = item.getBoundingClientRect();
+			const base = { pointerId: 1, isPrimary: true, button: 0, bubbles: true, clientX: left + 10 };
+			item.dispatchEvent(new PointerEvent("pointerdown", { ...base, clientY: top + 4 }));
+			for (let step = 1; step <= 10; step++) {
+				document.dispatchEvent(
+					new PointerEvent("pointermove", {
+						...base,
+						clientY: top + 4 + item.offsetHeight * 0.06 * step,
+					}),
+				);
+			}
+			document.dispatchEvent(
+				new PointerEvent("pointerup", { ...base, clientY: top + 4 + item.offsetHeight * 0.6 }),
+			);
+		});
+
+		await waitFor(() => expect(screen.queryByText("Exported")).toBeNull());
 	});
 });

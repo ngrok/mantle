@@ -208,12 +208,13 @@ The stack shows the newest toast in front, with up to two more behind it. It spr
 
 #### Data attributes
 
-| Data Attribute  | Value       | Description                                     |
-| --------------- | ----------- | ----------------------------------------------- |
-| `data-slot`     | `"toaster"` | On the `<ol>` that holds the toasts.            |
-| `data-expanded` | `""`        | On the list, while the stack spreads out.       |
-| `data-closing`  | `""`        | On a toast's `<li>`, during its exit.           |
-| `data-swiped`   | `""`        | On a toast's `<li>`, once a swipe dismissed it. |
+| Data Attribute              | Value       | Description                                                                               |
+| --------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| `data-react-aria-top-layer` | `""`        | On the notifications landmark, so a React Aria modal leaves it in the accessibility tree. |
+| `data-slot`                 | `"toaster"` | On the `<ol>` that holds the toasts.                                                      |
+| `data-expanded`             | `""`        | On the list, while the stack spreads out.                                                 |
+| `data-closing`              | `""`        | On a toast's `<li>`, during its exit.                                                     |
+| `data-swiped`               | `""`        | On a toast's `<li>`, once a swipe dismissed it.                                           |
 
 ### Toast.Root
 

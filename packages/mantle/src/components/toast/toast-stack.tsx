@@ -35,8 +35,8 @@ type ToastStackProps = Pick<ToasterProps, "className" | "dir" | "style"> & {
 
 /**
  * Writes the geometry of the stack into CSS variables: each open toast's
- * `--toast-offset`, and the list's `--toast-front-height` and
- * `--toast-stack-height`. It reads the heights that the `ResizeObserver`
+ * `--toast-offset`, and the list's `--toast-front-card-height`,
+ * `--toast-front-height`, and `--toast-stack-height`. It reads the heights that the `ResizeObserver`
  * reported, so it never forces a layout. A closing toast keeps its last
  * offset while it fades.
  */
@@ -51,9 +51,15 @@ function layoutStack(list: HTMLElement, heights: WeakMap<Element, number>) {
 		offset += (heights.get(item) ?? 0) + GAP;
 	}
 	const front = items[0] == null ? 0 : (heights.get(items[0]) ?? 0);
-	const behind = Math.max(Math.min(items.length, VISIBLE_TOASTS) - 1, 0);
-	list.style.setProperty("--toast-front-height", `${front + behind * PEEK}px`);
-	list.style.setProperty("--toast-stack-height", `${Math.max(offset - GAP, 0)}px`);
+	const visible = items.slice(0, VISIBLE_TOASTS);
+	// Why only the visible toasts: the hidden ones are inert, and a taller list would take clicks meant for the page.
+	const stackHeight = visible.reduce((sum, item) => sum + (heights.get(item) ?? 0) + GAP, -GAP);
+	list.style.setProperty("--toast-front-card-height", `${front}px`);
+	list.style.setProperty(
+		"--toast-front-height",
+		`${front + Math.max(visible.length - 1, 0) * PEEK}px`,
+	);
+	list.style.setProperty("--toast-stack-height", `${Math.max(stackHeight, 0)}px`);
 }
 
 /**
@@ -108,16 +114,23 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 	);
 	const [expanded, setExpanded] = useState(false);
 	const [pressed, setPressed] = useState(false);
+	/** Whether keyboard focus is in the stack. It pauses the timers even after `Escape` collapses the stack. */
+	const [focused, setFocused] = useState(false);
+	/** Removes the release listeners of the press in progress. */
+	const pressRef = useRef<AbortController | null>(null);
 	const listRef = useRef<HTMLOListElement | null>(null);
 	const observerRef = useRef<ResizeObserver | null>(null);
 	const heightsRef = useRef(new WeakMap<Element, number>());
 	/** The element that had focus before focus entered the stack. */
 	const returnFocusRef = useRef<HTMLElement | null>(null);
+	/** Whether focus is in the stack, for the unmount: the portal host leaves the page first, so `document.activeElement` is already `<body>`. */
+	const focusWithinRef = useRef(false);
 
 	// Why during render: a stack that empties under the pointer gets no `pointerleave`, so the next toast would open expanded and paused.
-	if (toasts.length === 0 && (expanded || pressed)) {
+	if (toasts.length === 0 && (expanded || pressed || focused)) {
 		setExpanded(false);
 		setPressed(false);
+		setFocused(false);
 	}
 
 	const listCallbackRef = useCallback((list: HTMLOListElement | null) => {
@@ -131,7 +144,13 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 		const observer =
 			typeof ResizeObserver === "function"
 				? new ResizeObserver((entries) => {
+						const collapsed = !list.hasAttribute("data-expanded");
+						const frontItem = [...list.children].find((item) => !item.hasAttribute("data-closing"));
 						for (const entry of entries) {
+							// Why skip a toast behind the front toast while collapsed: it takes the front card's height, and the expanded stack needs its own.
+							if (collapsed && entry.target !== frontItem) {
+								continue;
+							}
 							heightsRef.current.set(entry.target, entry.borderBoxSize[0]?.blockSize ?? 0);
 						}
 						layoutStack(list, heightsRef.current);
@@ -141,20 +160,33 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.altKey && event.code === "KeyT") {
 				setExpanded(true);
+				setFocused(true);
 				list.focus();
 				return;
 			}
 			if (event.key === "Escape" && list.contains(document.activeElement)) {
 				setExpanded(false);
+				// Why move focus: a collapsed toast behind the front toast hides its content, and focus must not stay on a control nobody sees.
+				if (returnFocusRef.current?.isConnected) {
+					returnFocusRef.current.focus({ preventScroll: true });
+				} else if (document.activeElement instanceof HTMLElement) {
+					document.activeElement.blur();
+				}
 			}
 		};
 		document.addEventListener("keydown", handleKeyDown);
 		return () => {
 			observer?.disconnect();
+			pressRef.current?.abort();
 			document.removeEventListener("keydown", handleKeyDown);
-			if (list.contains(document.activeElement)) {
+			// Why clear the refs: React 19 calls this cleanup in place of the ref with `null`, and the layout effect must not observe a list that left the page.
+			listRef.current = null;
+			observerRef.current = null;
+			const focusLeftWithList = focusWithinRef.current && document.activeElement === document.body;
+			if (list.contains(document.activeElement) || focusLeftWithList) {
 				returnFocusRef.current?.focus({ preventScroll: true });
 			}
+			focusWithinRef.current = false;
 		};
 	}, []);
 
@@ -184,7 +216,7 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 
 	const [y, x] = position.split("-");
 	const lift = y === "top" ? 1 : -1;
-	const paused = expanded || pressed || documentHidden;
+	const paused = expanded || focused || pressed || documentHidden;
 	const indexes = openIndexes(toasts);
 
 	return (
@@ -192,7 +224,8 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 			ref={listCallbackRef}
 			data-slot="toaster"
 			data-expanded={expanded ? "" : undefined}
-			dir={dir === "auto" ? undefined : dir}
+			// Why the page's direction: the list's parent can be a modal with its own `dir`.
+			dir={dir == null || dir === "auto" ? pageDirection() : dir}
 			tabIndex={-1}
 			className={cx(
 				"fixed z-999999999 w-89 outline-none",
@@ -211,42 +244,59 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 			}}
 			onPointerLeave={(event) => {
 				// Why not while pressed: a swipe that leaves the stack keeps it open until the release.
-				if (event.pointerType === "mouse" && !pressed) {
+				if (event.pointerType === "mouse" && !pressed && !focused) {
 					setExpanded(false);
 				}
 			}}
 			onPointerDown={(event) => {
 				const list = event.currentTarget;
+				const { pointerId } = event;
+				pressRef.current?.abort();
+				const press = new AbortController();
+				pressRef.current = press;
 				setPressed(true);
-				const release = () => {
+				const release = (releaseEvent: PointerEvent) => {
+					if (releaseEvent.pointerId !== pointerId) {
+						return;
+					}
+					press.abort();
 					setPressed(false);
 					if (!list.matches(":hover")) {
 						setExpanded(false);
 					}
 				};
-				document.addEventListener("pointerup", release, { once: true });
-				document.addEventListener("pointercancel", release, { once: true });
+				// Why capture: a control in a toast can stop its `pointerup`, and the timers would stay paused.
+				const options = { capture: true, signal: press.signal };
+				document.addEventListener("pointerup", release, options);
+				document.addEventListener("pointercancel", release, options);
 			}}
 			onFocus={(event) => {
+				focusWithinRef.current = true;
 				if (!event.currentTarget.contains(event.relatedTarget)) {
 					returnFocusRef.current =
 						event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
 				}
 				// Why keyboard focus only: a click in a toast focuses the list, and that must not pause the toasts until the next click elsewhere.
 				if (event.target.matches(":focus-visible")) {
+					setFocused(true);
 					setExpanded(true);
 				}
 			}}
 			onBlur={(event) => {
 				if (!event.currentTarget.contains(event.relatedTarget)) {
-					setExpanded(false);
+					focusWithinRef.current = false;
+					setFocused(false);
+					if (!event.currentTarget.matches(":hover")) {
+						setExpanded(false);
+					}
 				}
 			}}
 		>
 			{toasts.map((toast, order) => {
 				return (
 					<ToastItem
-						key={toast.id}
+						// Why the type in the key: the store tells `-1` from `"-1"`, and React would not.
+						key={`${typeof toast.id}:${toast.id}`}
 						toast={toast}
 						index={indexes[order] ?? -1}
 						lift={lift}
@@ -254,6 +304,7 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 						paused={paused}
 						duration={toast.duration ?? duration}
 						swipeDirection={swipeDirectionFor(y, x)}
+						edgeDirection={y === "top" ? "up" : "down"}
 					/>
 				);
 			})}
@@ -267,6 +318,11 @@ function swipeDirectionFor(y: string | undefined, x: string | undefined): SwipeD
 		return x;
 	}
 	return y === "top" ? "up" : "down";
+}
+
+/** The direction of the page, from `<html>`. */
+function pageDirection(): "ltr" | "rtl" {
+	return document.documentElement.dir === "rtl" ? "rtl" : "ltr";
 }
 
 /** The classes for each direction a toast leaves in: its swipe, and its exit when the swipe ends. */
@@ -286,7 +342,10 @@ type ToastItemProps = {
 	expanded: boolean;
 	paused: boolean;
 	duration: number | undefined;
+	/** The edge a swipe dismisses the toast toward: the side edge in a corner. */
 	swipeDirection: SwipeDirection;
+	/** The top or bottom edge, which a swipe also dismisses toward in a corner. */
+	edgeDirection: SwipeDirection;
 };
 
 /** One toast in the stack: its place, its timer, and its swipe. */
@@ -298,13 +357,34 @@ function ToastItem({
 	paused,
 	duration = 4000,
 	swipeDirection,
+	edgeDirection,
 }: ToastItemProps) {
 	const itemRef = useRef<HTMLLIElement>(null);
 	const remainingRef = useRef(duration);
+	const durationRef = useRef(duration);
+	const versionRef = useRef(toast.version);
+	/** The edge a swipe dismissed the toast toward, which its exit slides off. */
+	const [swiped, setSwiped] = useState<SwipeDirection | null>(null);
+	/** The toast's last open place, which a closing toast keeps while it fades. */
+	const [openPlace, setOpenPlace] = useState(index);
+	if (index >= 0 && index !== openPlace) {
+		setOpenPlace(index);
+	}
+	// Why during render: a `makeToast` with the same ID during the exit opens the toast again, in place.
+	if (swiped != null && !toast.closing) {
+		setSwiped(null);
+	}
+	const place = toast.closing ? openPlace : index;
 
 	// Why an effect: the timer is a subscription to the clock. It stops while
-	// the stack is paused and keeps the time that is left.
+	// the stack is paused and keeps the time that is left. A `makeToast` with the
+	// same ID, or a new `Toaster` duration, starts the time over.
 	useEffect(() => {
+		if (durationRef.current !== duration || versionRef.current !== toast.version) {
+			durationRef.current = duration;
+			versionRef.current = toast.version;
+			remainingRef.current = duration;
+		}
 		if (paused || toast.closing || !Number.isFinite(remainingRef.current)) {
 			return undefined;
 		}
@@ -314,44 +394,64 @@ function ToastItem({
 			clearTimeout(timer);
 			remainingRef.current -= Date.now() - start;
 		};
-	}, [paused, toast.closing, toast.id]);
+	}, [duration, paused, toast.closing, toast.id, toast.version]);
 
+	const canSwipe = (event: PointerEvent) =>
+		!toast.closing &&
+		// Why not on the message with a mouse: a drag there selects text, such as an error to copy.
+		!(
+			event.pointerType === "mouse" &&
+			event.target instanceof Element &&
+			event.target.closest('[data-slot~="toast-message"]') != null
+		);
 	useSwipeToDismiss(itemRef, {
 		direction: swipeDirection,
-		active: () => !toast.closing,
+		active: canSwipe,
 		onDismiss: () => {
-			itemRef.current?.setAttribute("data-swiped", "");
+			setSwiped(swipeDirection);
+			dismissToast(toast.id);
+		},
+	});
+	// Why a second swipe: in a corner, a swipe toward the side edge or the top or bottom edge dismisses. Each hook ends a drag that runs along the other axis.
+	const corner = edgeDirection !== swipeDirection;
+	useSwipeToDismiss(itemRef, {
+		direction: edgeDirection,
+		active: (event) => corner && canSwipe(event),
+		onDismiss: () => {
+			setSwiped(edgeDirection);
 			dismissToast(toast.id);
 		},
 	});
 
-	const hidden = index >= VISIBLE_TOASTS;
-	// Why a lift and an index in the transform: the collapsed stack scales each toast behind the front toast and peeks it out by `PEEK`.
-	const transform =
-		expanded || index <= 0
-			? `translateY(calc(${lift} * var(--toast-offset, 0px)))`
-			: `translateY(${lift * index * PEEK}px) scale(${1 - index * 0.05})`;
-	const itemStyle: CSSProperties = { transform, zIndex: VISIBLE_TOASTS - index };
+	const hidden = place >= VISIBLE_TOASTS;
+	const behind = !expanded && place > 0;
+	// Why a lift and a place in the transform: the collapsed stack scales each toast behind the front toast and peeks it out by `PEEK`.
+	const transform = behind
+		? `translateY(${lift * place * PEEK}px) scale(${1 - place * 0.05})`
+		: `translateY(calc(${lift} * var(--toast-offset, 0px)))`;
+	const itemStyle: CSSProperties = { transform, zIndex: VISIBLE_TOASTS - place };
 
 	return (
 		<li
 			ref={itemRef}
 			data-closing={toast.closing ? "" : undefined}
+			data-swiped={swiped != null ? "" : undefined}
 			inert={toast.closing || hidden}
 			className={cx(
-				"absolute inset-x-0",
-				// Why the pan axis: the page still scrolls across the swipe direction.
-				swipeDirection === "up" || swipeDirection === "down" ? "touch-pan-x" : "touch-pan-y",
+				"absolute inset-x-0 wrap-anywhere",
+				// Why the pan axis: the page still scrolls across the swipe direction. A corner swipes on both axes.
+				corner ? "touch-none" : "touch-pan-x",
 				lift === 1 ? "top-0 origin-bottom" : "bottom-0 origin-top",
 				"transition-[transform,translate,opacity] duration-200 ease-out-strong motion-reduce:transition-opacity",
 				"starting:opacity-0 data-closing:opacity-0 data-closing:duration-150",
 				lift === 1
 					? "motion-safe:starting:-translate-y-2 motion-safe:not-data-swiped:data-closing:-translate-y-2"
 					: "motion-safe:starting:translate-y-2 motion-safe:not-data-swiped:data-closing:translate-y-2",
-				swipeOutClasses[swipeDirection],
+				swiped != null && swipeOutClasses[swiped],
 				// Why fade the content behind the front toast: only the card's edge peeks out, and a line of text cut to 2px reads as a glitch.
 				"[&>*_*]:transition-opacity [&>*_*]:duration-200",
-				!expanded && index > 0 && "[&>*_*]:opacity-0",
+				// Why the front card's height: a taller toast behind it would stick out past the peek.
+				behind && "[&>*]:h-(--toast-front-card-height) [&>*]:overflow-hidden [&>*_*]:opacity-0",
 				hidden && "opacity-0",
 			)}
 			style={itemStyle}

@@ -26,7 +26,13 @@ import { Slot } from "../slot/index.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
 import type * as Stack from "./toast-stack.js";
-import { ToastIdContext, dismissToast, nextGeneratedToastId, upsertToast } from "./toast-store.js";
+import {
+	ToastIdContext,
+	dismissToast,
+	nextGeneratedToastId,
+	subscribeToToasts,
+	upsertToast,
+} from "./toast-store.js";
 
 /** Where the `Toaster` shows its toasts on the screen. */
 type ToastPosition =
@@ -123,7 +129,10 @@ async function loadStack(): Promise<void> {
  */
 function subscribeToStack(onLoad: () => void): () => void {
 	stackListeners.add(onLoad);
+	// Why the store: a `makeToast` from another copy of this module fills the shared store, and this copy must load its own stack to show it.
+	const unsubscribe = subscribeToToasts(() => void loadStack());
 	return () => {
+		unsubscribe();
 		stackListeners.delete(onLoad);
 	};
 }
@@ -153,6 +162,7 @@ function getStack(): typeof Stack | undefined {
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
+ * | `data-react-aria-top-layer` | `""` | On the notifications landmark, so a React Aria modal leaves it in the accessibility tree. |
  * | `data-slot` | `"toaster"` | On the `<ol>` that holds the toasts. |
  * | `data-expanded` | `""` | On the list, while the stack spreads out. |
  * | `data-closing` | `""` | On a toast's `<li>`, during its exit. |
@@ -205,6 +215,8 @@ const Toaster = ({
 			<section
 				aria-label={`${containerAriaLabel} alt+T`}
 				aria-live="polite"
+				// Why: React Aria keeps an element with this marker out of the `aria-hidden` that its modals put on the page.
+				data-react-aria-top-layer=""
 				aria-relevant="additions text"
 				aria-atomic="false"
 				tabIndex={-1}

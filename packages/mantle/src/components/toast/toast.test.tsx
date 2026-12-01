@@ -311,11 +311,12 @@ describe("Toaster", () => {
 	});
 
 	function showToast(message: string, options?: { duration_ms?: number; id?: string }) {
-		let id: string | number = "";
+		// Why an object: TypeScript narrows a `let` to its first value, since it does not see the assignment inside the callback.
+		const made: { id: string | number } = { id: "" };
 		act(() => {
-			id = makeToast(<p>{message}</p>, options);
+			made.id = makeToast(<p>{message}</p>, options);
 		});
-		return id;
+		return made.id;
 	}
 
 	test("marks its list as an overlay prompt, so a toast interaction cannot close a modal", async () => {
@@ -373,6 +374,99 @@ describe("Toaster", () => {
 		act(() => dismissToast(id));
 		await act(() => vi.advanceTimersByTimeAsync(250));
 		expect(screen.queryByText("Action required")).toBeNull();
+	});
+
+	test("a `makeToast` with the same id and a new duration starts the timer over", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		render(<Toaster />);
+		showToast("Uploading", { id: "upload", duration_ms: 0 });
+		await screen.findByText("Uploading");
+		await act(() => vi.advanceTimersByTimeAsync(5000));
+
+		showToast("Uploaded", { id: "upload", duration_ms: 1000 });
+		await act(() => vi.advanceTimersByTimeAsync(1250));
+
+		expect(screen.queryByText("Uploaded")).toBeNull();
+	});
+
+	test("keeps the timer paused while keyboard focus stays in a toast after the mouse leaves", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(<Toaster duration_ms={1000} />);
+		act(() => {
+			makeToast(
+				<Toast.Root intent="info">
+					<Toast.Message>Saved</Toast.Message>
+					<Toast.Action>Undo</Toast.Action>
+				</Toast.Root>,
+			);
+		});
+		const list = await screen.findByRole("list");
+		fireEvent.pointerEnter(list, { pointerType: "mouse" });
+		await user.keyboard("{Alt>}t{/Alt}");
+		await user.tab();
+		expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
+
+		fireEvent.pointerLeave(list, { pointerType: "mouse" });
+		await act(() => vi.advanceTimersByTimeAsync(5000));
+
+		expect(screen.getByText("Saved")).toBeInTheDocument();
+	});
+
+	test("a `makeToast` with the same id and the same duration starts the timer over", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		render(<Toaster />);
+		showToast("Saving", { id: "save", duration_ms: 1000 });
+		await screen.findByText("Saving");
+		await act(() => vi.advanceTimersByTimeAsync(800));
+
+		showToast("Saved", { id: "save", duration_ms: 1000 });
+		await act(() => vi.advanceTimersByTimeAsync(800));
+
+		expect(screen.getByText("Saved")).toBeInTheDocument();
+	});
+
+	test("keeps a toast with a custom id that looks like a generated id apart from it", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		render(<Toaster duration_ms={0} />);
+		const id = showToast("Generated");
+		showToast("Look-alike", { id: String(id) });
+		showToast("Third", { id: "third" });
+		await screen.findByText("Third");
+
+		act(() => dismissToast(String(id)));
+		await act(() => vi.advanceTimersByTimeAsync(250));
+
+		expect(screen.queryByText("Look-alike")).toBeNull();
+		expect(screen.getByText("Generated")).toBeInTheDocument();
+	});
+
+	test("moves focus out of the stack on Escape, so no hidden control keeps it", async () => {
+		const user = userEvent.setup();
+		render(
+			<>
+				<button type="button">Save</button>
+				<Toaster duration_ms={0} />
+			</>,
+		);
+		act(() => {
+			makeToast(
+				<Toast.Root intent="info">
+					<Toast.Message>Older</Toast.Message>
+					<Toast.Action>Undo older</Toast.Action>
+				</Toast.Root>,
+			);
+		});
+		showToast("Newer");
+		await screen.findByText("Newer");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.keyboard("{Alt>}t{/Alt}");
+		await user.tab();
+		expect(screen.getByRole("button", { name: "Undo older" })).toHaveFocus();
+
+		await user.keyboard("{Escape}");
+
+		expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
 	});
 
 	test("`dismissToast` with no id removes every toast at once", async () => {

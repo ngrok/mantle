@@ -8,6 +8,8 @@ type ToastRecord = {
 	duration: number | undefined;
 	/** `true` from the dismiss until the exit ends and the toast leaves the store. */
 	closing: boolean;
+	/** Changes on each `makeToast` call for the toast, so its timer starts over. */
+	version: number;
 };
 
 type ToastStore = {
@@ -16,6 +18,8 @@ type ToastStore = {
 	listeners: Set<() => void>;
 	/** The last generated toast ID. */
 	count: number;
+	/** The number of `makeToast` calls, which gives each record its `version`. */
+	updates: number;
 	/** The ID of the toast that renders a part, which `Toast.Action` dismisses. */
 	idContext: Context<string | number>;
 };
@@ -33,6 +37,7 @@ const store = (storeHost[TOAST_STORE_KEY] ??= {
 	toasts: [],
 	listeners: new Set(),
 	count: 0,
+	updates: 0,
 	idContext: createContext<string | number>(""),
 });
 
@@ -72,8 +77,9 @@ function nextGeneratedToastId(): number {
  * Adds a toast in front of the stack. A toast with the same ID changes in
  * place: it keeps its spot and its timer, and a closing one opens again.
  */
-function upsertToast(record: Omit<ToastRecord, "closing">) {
-	const open = { ...record, closing: false };
+function upsertToast(record: Omit<ToastRecord, "closing" | "version">) {
+	store.updates += 1;
+	const open = { ...record, closing: false, version: store.updates };
 	const exists = store.toasts.some((toast) => toast.id === record.id);
 	setToasts(
 		exists

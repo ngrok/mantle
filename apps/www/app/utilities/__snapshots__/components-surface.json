@@ -6663,6 +6663,12 @@
     "dataAttributes": [
       {
         "part": "Toaster",
+        "name": "data-react-aria-top-layer",
+        "value": "`\"\"`",
+        "description": "On the notifications landmark, so a React Aria modal leaves it in the accessibility tree."
+      },
+      {
+        "part": "Toaster",
         "name": "data-slot",
         "value": "`\"toaster\"`",
         "description": "On the `<ol>` that holds the toasts."
