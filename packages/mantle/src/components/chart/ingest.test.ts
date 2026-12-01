@@ -12,6 +12,7 @@ const series = (dataKey: string): SeriesSpec => ({
 	connectNulls: false,
 	shape: "circle",
 	texture: "solid",
+	lineStyle: "solid",
 	yAxis: "left",
 });
 

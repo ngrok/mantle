@@ -358,3 +358,63 @@ describe("LineChart.ValueLabels", () => {
 		expect(valueTexts(texts)).toEqual([]);
 	});
 });
+
+/**
+ * How many separate runs of chart-1 columns the stroke paints, left to right.
+ * Why a looser test than `scanInk`: a 2px dot at one device pixel per CSS pixel
+ * antialiases under its alpha bound.
+ */
+const inkRuns = (canvas: HTMLCanvasElement): number => {
+	const context = canvas.getContext("2d");
+	if (context == null) {
+		return 0;
+	}
+	const image = context.getImageData(0, 0, canvas.width, canvas.height);
+	const inked = Array.from({ length: canvas.width }, (_, x) => {
+		for (let y = 0; y < canvas.height; y++) {
+			const offset = (y * canvas.width + x) * 4;
+			const red = image.data[offset] ?? 0;
+			const blue = image.data[offset + 2] ?? 0;
+			if ((image.data[offset + 3] ?? 0) > 64 && blue > red + 40) {
+				return true;
+			}
+		}
+		return false;
+	});
+	return inked.filter((ink, x) => ink && !inked[x - 1]).length;
+};
+
+const flat = Array.from({ length: 3 }, (_, attempt) => ({ attempt, latency: 100 }));
+
+const renderFlat = (lineStyle: "solid" | "dashed" | "dotted") =>
+	render(
+		<div style={{ width: 600, height: 300 }}>
+			<CanvasLineChartRoot data={flat} xKey="attempt" animate={false} aria-label="Latency">
+				<LineChart.Line dataKey="latency" label="Latency" color="blue" lineStyle={lineStyle} />
+			</CanvasLineChartRoot>
+		</div>,
+	);
+
+describe("LineChart lineStyle", () => {
+	test("a solid line paints one unbroken run", async () => {
+		const { container } = renderFlat("solid");
+		const canvas = await findChartCanvas(container);
+		await waitFor(() => expect(inkRuns(canvas)).toBeGreaterThan(0));
+		expect(inkRuns(canvas)).toBe(1);
+	});
+
+	test("a dotted line breaks into more runs than a dashed one", async () => {
+		const dashed = renderFlat("dashed");
+		const dashedCanvas = await findChartCanvas(dashed.container);
+		await waitFor(() => expect(inkRuns(dashedCanvas)).toBeGreaterThan(0));
+		const dashedRuns = inkRuns(dashedCanvas);
+		dashed.unmount();
+		const dotted = renderFlat("dotted");
+		const dottedCanvas = await findChartCanvas(dotted.container);
+		await waitFor(() => expect(inkRuns(dottedCanvas)).toBeGreaterThan(0));
+		// Why these bounds: a dash repeats every 10 CSS px and a dot every 6, so a
+		// line about 550px wide paints about 55 dashes and about 90 dots.
+		expect(dashedRuns).toBeGreaterThan(40);
+		expect(inkRuns(dottedCanvas)).toBeGreaterThan(dashedRuns * 1.4);
+	});
+});

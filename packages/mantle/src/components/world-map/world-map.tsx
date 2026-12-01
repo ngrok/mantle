@@ -405,7 +405,8 @@ const Tooltip = ({ indicator, ...props }: WorldMapTooltipProps) =>
 
 /**
  * The legend: series names keyed by their point glyphs, rendered as real DOM
- * in flow below the map. Compose it on every map with more than one series,
+ * in flow below the map by default. `placement` moves it above the map or over
+ * the map's top-end corner. Compose it on every map with more than one series,
  * so identity never relies on color alone. It renders nothing for a single
  * series.
  *
@@ -418,6 +419,7 @@ const Tooltip = ({ indicator, ...props }: WorldMapTooltipProps) =>
  * | --- | --- | --- |
  * | `data-slot` | `"world-map-legend"` | The legend list. |
  * | `data-slot` | `"world-map-legend-label"` | On the `<div>` wrapping a `children` render prop. The default legend has none. |
+ * | `data-placement` | `"bottom"` \| `"top"` \| `"inset"` | On the legend list, naming its `placement`: in flow below the map (the default), in flow above it, or over the map's top-end corner. |
  * | `data-shape` | `"circle"` \| `"square"` \| `"triangle"` \| `"diamond"` \| `"triangle-down"` \| `"plus"` \| `"cross"` \| `"star"` | On each series' swatch, naming the glyph its `WorldMap.Point` wears. |
  *
  * @see https://mantle.ngrok.com/components/preview/world-map#worldmaplegend

@@ -443,9 +443,10 @@ const Tooltip = (props: ScatterPlotTooltipProps) =>
 
 /**
  * The legend: series names keyed by color dots, rendered as real DOM in flow
- * below the plot. Always compose it on multi-series charts: identity must
- * never rely on color-matching alone. It renders nothing for a single series
- * (the chart's title already names it).
+ * below the plot by default. `placement` moves it above the plot or over the
+ * plot's top-end corner. Always compose it on multi-series charts: identity
+ * must never rely on color-matching alone. It renders nothing for a single
+ * series (the chart's title already names it).
  *
  * **Structure.** A `children` render prop renders inside a
  * `<div data-slot="scatter-plot-legend-label">`. When it goes away, React removes
@@ -458,8 +459,9 @@ const Tooltip = (props: ScatterPlotTooltipProps) =>
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
- * | `data-slot` | `"scatter-plot-legend"` | The legend list. `ScatterPlot.Legend` renders it in flow below the plot. |
+ * | `data-slot` | `"scatter-plot-legend"` | The legend list. |
  * | `data-slot` | `"scatter-plot-legend-label"` | On the `<div>` wrapping a `children` render prop. The default legend has none. |
+ * | `data-placement` | `"bottom"` \| `"top"` \| `"inset"` | On the legend list, naming its `placement`: in flow below the plot (the default), in flow above it, or over the plot's top-end corner. |
  * | `data-shape` | `"circle"` \| `"square"` \| `"triangle"` \| `"diamond"` \| `"triangle-down"` \| `"plus"` \| `"cross"` \| `"star"` | On each series' swatch, naming the glyph its `ScatterPlot.Point` wears: the `shape` it set, else the circle. The swatch clips itself to that glyph, so target this only to restyle a key. |
  *
  * @see https://mantle.ngrok.com/components/charts/scatter-plot#scatterplotlegend

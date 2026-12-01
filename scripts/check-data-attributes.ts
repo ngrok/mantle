@@ -104,11 +104,17 @@ const notRendered: Record<string, Record<string, Record<string, string>>> = {
 	"area-chart": { "chart/legend.tsx": { "data-texture": "The swatch of a bar series only." } },
 	"line-chart": { "chart/legend.tsx": { "data-texture": "The swatch of a bar series only." } },
 	"scatter-plot": {
-		"chart/legend.tsx": { "data-texture": "The swatch of a bar series only." },
+		"chart/legend.tsx": {
+			"data-texture": "The swatch of a bar series only.",
+			"data-line-style": "The key of a `LineChart.Line`, which a scatter plot cannot hold.",
+		},
 		"chart/root.tsx": { "data-y-scale": "A log YAxis, which a scatter plot throws on." },
 	},
 	"world-map": {
-		"chart/legend.tsx": { "data-texture": "The swatch of a bar series only." },
+		"chart/legend.tsx": {
+			"data-texture": "The swatch of a bar series only.",
+			"data-line-style": "The key of a `LineChart.Line`, which a world map cannot hold.",
+		},
 		"chart/root.tsx": { "data-y-scale": "A log YAxis, which a world map has no part for." },
 	},
 	"bar-chart": {

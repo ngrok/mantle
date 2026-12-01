@@ -261,6 +261,42 @@ const traceLine = (
 };
 
 /**
+ * Trace each run of one defined point into the current path of `ctx` as a
+ * closed point, the dot that `traceLine` draws between two gaps. Returns how
+ * many it traced. Why: a dash pattern paints no zero-length subpath, so a
+ * dashed line strokes its lone points again with no dash.
+ *
+ * @example
+ * ```ts
+ * ctx.beginPath();
+ * if (traceLonePoints(ctx, { indexes: [0, 1, 2], xAt, yAt, definedAt }) > 0) {
+ *   ctx.stroke();
+ * }
+ * ```
+ */
+const traceLonePoints = (
+	ctx: PathContext,
+	options: {
+		indexes: readonly number[];
+		xAt: (index: number) => number;
+		yAt: (index: number) => number;
+		definedAt: (index: number) => boolean;
+	},
+): number => {
+	const { indexes, xAt, yAt, definedAt } = options;
+	let count = 0;
+	forEachRun(indexes, definedAt, (from, to) => {
+		const index = indexes[from];
+		if (from === to && index != null) {
+			ctx.moveTo(xAt(index), yAt(index));
+			ctx.closePath();
+			count += 1;
+		}
+	});
+	return count;
+};
+
+/**
  * Trace the band between `y0At` and `y1At` into the current path of `ctx`, as
  * d3-shape's `area` generator does. Each run of defined points is one closed
  * subpath: forward along `y1At`, then back along `y0At`.
@@ -303,4 +339,5 @@ export {
 	//,
 	traceArea,
 	traceLine,
+	traceLonePoints,
 };

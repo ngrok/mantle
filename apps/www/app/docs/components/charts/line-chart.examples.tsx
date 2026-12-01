@@ -583,3 +583,79 @@ export function RestyleAColorForOneChartExample() {
 		</PreviewCanvas>
 	);
 }
+
+export const regionLatency = [
+	{ day: "Mon", us: 92, eu: 118, ap: 164 },
+	{ day: "Tue", us: 88, eu: 124, ap: 158 },
+	{ day: "Wed", us: 97, eu: 131, ap: 171 },
+	{ day: "Thu", us: 104, eu: 127, ap: 166 },
+	{ day: "Fri", us: 99, eu: 136, ap: 182 },
+	{ day: "Sat", us: 81, eu: 112, ap: 149 },
+	{ day: "Sun", us: 78, eu: 109, ap: 143 },
+];
+
+export function LineStylesLineChartExample() {
+	return (
+		<LineChart.Root data={regionLatency} xKey="day" aria-label="Median latency by region">
+			<LineChart.Grid />
+			<LineChart.XAxis />
+			<LineChart.YAxis tickFormat={(value) => `${value}ms`} />
+			<LineChart.Line dataKey="us" label="US" color="blue" />
+			<LineChart.Line dataKey="eu" label="EU" color="emerald" lineStyle="dashed" />
+			<LineChart.Line dataKey="ap" label="AP" color="amber" lineStyle="dotted" />
+			<LineChart.Tooltip valueFormat={(value) => `${value}ms`} />
+			<LineChart.Legend />
+		</LineChart.Root>
+	);
+}
+
+const legendPlacements = ["bottom", "top", "inset"] as const;
+
+export function LegendPlacementLineChartExample() {
+	const [placement, setPlacement] = useState<(typeof legendPlacements)[number]>("inset");
+	return (
+		<div className="w-full space-y-3">
+			<SegmentedControl.Root
+				aria-label="Legend placement"
+				value={placement}
+				onValueChange={(value) => {
+					const next = legendPlacements.find((item) => item === value);
+					if (next != null) {
+						setPlacement(next);
+					}
+				}}
+			>
+				<SegmentedControl.Item value="bottom">Bottom</SegmentedControl.Item>
+				<SegmentedControl.Item value="top">Top</SegmentedControl.Item>
+				<SegmentedControl.Item value="inset">Inset</SegmentedControl.Item>
+			</SegmentedControl.Root>
+			<LineChart.Root data={weightDistribution} xKey="weight" aria-label="Weights by value">
+				<LineChart.Grid />
+				<LineChart.XAxis domain={[-0.5, 0.5]} />
+				<LineChart.YAxis domain={[0, "auto"]} />
+				<LineChart.Line dataKey="fp16" label="FP16" color="blue" />
+				<LineChart.Line dataKey="int4" label="INT4" color="emerald" lineStyle="dashed" />
+				<LineChart.Tooltip />
+				<LineChart.Legend placement={placement} />
+			</LineChart.Root>
+		</div>
+	);
+}
+
+/** The "Line styles" example on the Line Chart docs page. */
+export function LineStylesExample() {
+	return (
+		<PreviewCanvas>
+			<LineStylesLineChartExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Legend placement" example on the Line Chart docs page. */
+export function LegendPlacementExample() {
+	return (
+		<PreviewCanvas>
+			<LegendPlacementLineChartExample />
+		</PreviewCanvas>
+	);
+}

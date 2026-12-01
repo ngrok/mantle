@@ -96,6 +96,43 @@ function CurveMarkersExample() {
 
 </Example>
 
+## Line styles
+
+`lineStyle` draws a line `"solid"` (the default), `"dashed"`, or `"dotted"`, and the legend key draws the same stroke. Like `shape`, it tells series apart without color. It also reads on a line too dense for markers, and in a grayscale print.
+
+<Example name="components/charts/line-chart/line-styles" title="Line Chart line styles example">
+
+```tsx
+import { LineChart } from "@ngrok/mantle/line-chart";
+
+const regionLatency = [
+	{ day: "Mon", us: 92, eu: 118, ap: 164 },
+	{ day: "Tue", us: 88, eu: 124, ap: 158 },
+	{ day: "Wed", us: 97, eu: 131, ap: 171 },
+	{ day: "Thu", us: 104, eu: 127, ap: 166 },
+	{ day: "Fri", us: 99, eu: 136, ap: 182 },
+	{ day: "Sat", us: 81, eu: 112, ap: 149 },
+	{ day: "Sun", us: 78, eu: 109, ap: 143 },
+];
+
+function LineStylesLineChartExample() {
+	return (
+		<LineChart.Root data={regionLatency} xKey="day" aria-label="Median latency by region">
+			<LineChart.Grid />
+			<LineChart.XAxis />
+			<LineChart.YAxis tickFormat={(value) => `${value}ms`} />
+			<LineChart.Line dataKey="us" label="US" color="blue" />
+			<LineChart.Line dataKey="eu" label="EU" color="emerald" lineStyle="dashed" />
+			<LineChart.Line dataKey="ap" label="AP" color="amber" lineStyle="dotted" />
+			<LineChart.Tooltip valueFormat={(value) => `${value}ms`} />
+			<LineChart.Legend />
+		</LineChart.Root>
+	);
+}
+```
+
+</Example>
+
 ## High-density series
 
 Rendering decimates each series to its min/max per pixel column, so series of 100,000+ points stay smooth. This chart plots a 50,000-point seeded pseudo-random walk on a `"linear"` x scale. Past 4 points per device pixel, the engine decimates each series to its min/max per device-pixel column, so a redraw costs O(plot width), not O(points). It is also visually lossless, because a line through every intermediate value paints the same column of pixels anyway. The idle chart costs zero CPU: there is no always-on render loop; every mutation coalesces into a single `requestAnimationFrame` commit. And hover never repaints the chart: the crosshair, active-point markers, and tooltip are DOM overlay elements moved with transforms.
@@ -445,6 +482,62 @@ function AxisTitlesLineChartExample() {
 			<LineChart.Tooltip valueFormat={(value) => `${value}ms`} />
 			<LineChart.Legend />
 		</LineChart.Root>
+	);
+}
+```
+
+</Example>
+
+## Legend placement
+
+The legend sits in flow below the plot. `placement="top"` moves it above the plot, and `placement="inset"` lays it over the plot's top-end corner as one column on the card surface, so the plot keeps its full height. Pick `"inset"` only when that corner is empty, as it is on a distribution that peaks in the middle. Over a right y axis, an inset legend covers the top tick labels, so use `"top"` there. Every chart family's `Legend` takes `placement`. To center a top legend with no right-axis series, add `className="justify-center"`. A right-axis series keeps its keys at the far edge, over its axis.
+
+<Example name="components/charts/line-chart/legend-placement" title="Line Chart legend placement example">
+
+```tsx
+import { LineChart } from "@ngrok/mantle/line-chart";
+import { SegmentedControl } from "@ngrok/mantle/segmented-control";
+import { useState } from "react";
+
+const weightDistribution = Array.from({ length: 401 }, (_, index) => {
+	const weight = Number(((index - 200) / 100).toFixed(2));
+	return {
+		weight,
+		fp16: Math.round(1200 * Math.exp(-(weight ** 2) / 0.02)),
+		int4: Math.round(960 * Math.exp(-(weight ** 2) / 0.05)),
+	};
+});
+
+const legendPlacements = ["bottom", "top", "inset"] as const;
+
+function LegendPlacementLineChartExample() {
+	const [placement, setPlacement] = useState<(typeof legendPlacements)[number]>("inset");
+	return (
+		<div className="w-full space-y-3">
+			<SegmentedControl.Root
+				aria-label="Legend placement"
+				value={placement}
+				onValueChange={(value) => {
+					const next = legendPlacements.find((item) => item === value);
+					if (next != null) {
+						setPlacement(next);
+					}
+				}}
+			>
+				<SegmentedControl.Item value="bottom">Bottom</SegmentedControl.Item>
+				<SegmentedControl.Item value="top">Top</SegmentedControl.Item>
+				<SegmentedControl.Item value="inset">Inset</SegmentedControl.Item>
+			</SegmentedControl.Root>
+			<LineChart.Root data={weightDistribution} xKey="weight" aria-label="Weights by value">
+				<LineChart.Grid />
+				<LineChart.XAxis domain={[-0.5, 0.5]} />
+				<LineChart.YAxis domain={[0, "auto"]} />
+				<LineChart.Line dataKey="fp16" label="FP16" color="blue" />
+				<LineChart.Line dataKey="int4" label="INT4" color="emerald" lineStyle="dashed" />
+				<LineChart.Tooltip />
+				<LineChart.Legend placement={placement} />
+			</LineChart.Root>
+		</div>
 	);
 }
 ```
@@ -815,6 +908,7 @@ One line series. Renders nothing itself: it registers the series with the chart,
 | `markers?`      | `boolean`                                                                                           | `false`    | Draw point markers with a surface ring. Auto-hidden when points are denser than ~12px apart.                                                                                              |
 | `connectNulls?` | `boolean`                                                                                           | `false`    | Join across `null`/missing values instead of leaving gaps. Gaps are the default and usually correct.                                                                                      |
 | `shape?`        | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph the hover dot, the painted point markers, and the legend key wear. Set it for a second encoding beside color. See [Point shapes](/components/charts/scatter-plot#point-shapes). |
+| `lineStyle?`    | `"solid" \| "dashed" \| "dotted"`                                                                   | `"solid"`  | The stroke the line and its legend key draw. Set it for an encoding beside color that still reads where markers hide. See [Line styles](#line-styles).                                    |
 | `yAxis?`        | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `LineChart.YAxis` with `side="right"` and a series on the left axis beside it.                                      |
 
 ### LineChart.Grid
@@ -917,23 +1011,26 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### LineChart.Legend
 
-The legend: series names keyed by swatches carrying each series' color and glyph, rendered as real DOM in flow below the plot. Always compose it on multi-series charts: identity must never rely on color-matching alone. It renders nothing for a single series (the chart's title already names it). The legend is at most 64px tall (`max-h-16`) and scrolls past that, so many series never take the plot's height in a fixed-height Root. Set a `max-h-*` class in `className` to change the bound.
+The legend: series names keyed by swatches carrying each series' color and glyph, rendered as real DOM in flow below the plot by default; `placement` moves it. Always compose it on multi-series charts: identity must never rely on color-matching alone. It renders nothing for a single series (the chart's title already names it). The legend is at most 64px tall (`max-h-16`) and scrolls past that, so many series never take the plot's height in a fixed-height Root. Set a `max-h-*` class in `className` to change the bound. An inset legend scrolls past the plot's height instead.
 
 A `children` render prop renders inside a `<div data-slot="line-chart-legend-label">`. When it goes away, React removes that div instead of your own text nodes: a browser translation engine reparents text nodes, and a removal aimed at one throws. The div is `display: contents`, so it adds no box and your content stays a direct layout child of the parent. To style it as a box, set a display of your own on it first. [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `children`, plus:
 
-| Prop        | Type                                  | Default | Description                                                                                                                                     |
-| ----------- | ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?` | `(series: SeriesMeta[]) => ReactNode` |         | Replace the default legend items. Receives the registered series with their `dataKey`, `label`, `mark`, resolved `color`, and resolved `shape`. |
+| Prop         | Type                                  | Default    | Description                                                                                                                                                                      |
+| ------------ | ------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children?`  | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items. Receives the registered series with their `dataKey`, `label`, `mark`, resolved `color`, and resolved `shape`.                                  |
+| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the plot, in flow above it, or over the plot's top-end corner as one column that takes no space. See [Legend placement](#legend-placement). |
 
 **Data attributes**
 
-| Data Attribute | Value                                                                                               | Description                                                                                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-slot`    | `"line-chart-legend"`                                                                               | The legend list. `LineChart.Legend` renders it in flow below the plot.                                                                                                        |
-| `data-slot`    | `"line-chart-legend-label"`                                                                         | On the `<div>` wrapping a `children` render prop. The default legend has none.                                                                                                |
-| `data-shape`   | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | On the glyph riding each swatch's stroke, naming what its [LineChart.Line](#linechartline) wears. The glyph clips itself to that shape, so target this only to restyle a key. |
+| Data Attribute    | Value                                                                                               | Description                                                                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-slot`       | `"line-chart-legend"`                                                                               | The legend list.                                                                                                                                                              |
+| `data-slot`       | `"line-chart-legend-label"`                                                                         | On the `<div>` wrapping a `children` render prop. The default legend has none.                                                                                                |
+| `data-placement`  | `"bottom" \| "top" \| "inset"`                                                                      | On the legend list, naming its `placement`.                                                                                                                                   |
+| `data-line-style` | `"solid" \| "dashed" \| "dotted"`                                                                   | On the stroke of each line key, naming the `lineStyle` its `LineChart.Line` draws. The stroke paints the pattern itself, so target this only to restyle a key.                |
+| `data-shape`      | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | On the glyph riding each swatch's stroke, naming what its [LineChart.Line](#linechartline) wears. The glyph clips itself to that shape, so target this only to restyle a key. |
 
 ### LineChart.CopyButton
 

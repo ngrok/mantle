@@ -552,6 +552,7 @@ class ChartStore {
 				colorInput,
 				shape: spec.shape,
 				texture: spec.texture,
+				lineStyle: spec.lineStyle,
 				yAxis: spec.yAxis,
 			};
 		});

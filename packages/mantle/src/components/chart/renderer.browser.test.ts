@@ -177,6 +177,7 @@ describe("drawDecimatedLine", () => {
 			columnToX,
 			valueK: 1,
 			valueB: 0,
+			lineStyle: "solid",
 		});
 		expect(recorder.ops).toEqual([
 			{ op: "moveTo", args: [0, 1] },
@@ -209,6 +210,7 @@ describe("drawDecimatedLine", () => {
 			// A flipped axis: value 0 sits at the plot bottom (y = 100).
 			valueK: -2,
 			valueB: 100,
+			lineStyle: "solid",
 		});
 		expect(recorder.ops).toEqual([
 			{ op: "moveTo", args: [0, 100] },

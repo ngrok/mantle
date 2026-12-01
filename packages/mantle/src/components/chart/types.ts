@@ -125,6 +125,15 @@ type BarTexture =
 	| "dots";
 
 /**
+ * The stroke a line series draws: one solid line (the default), dashes
+ * (`"dashed"`), or round dots (`"dotted"`). The legend key draws the same
+ * stroke. Line style is a redundant identity encoding beside color and
+ * `shape`, so lines stay apart without color vision, in grayscale print, and
+ * where markers hide on a dense line.
+ */
+type LineStyle = "solid" | "dashed" | "dotted";
+
+/**
  * The direction a bar chart's bars run: vertical columns rising from a bottom
  * baseline (the default), or horizontal bars growing rightward from a left
  * baseline: the layout for long category labels, which move into the left
@@ -161,6 +170,8 @@ type SeriesSpec = {
 	shape: PointShape;
 	/** The fill texture (bar marks only). */
 	texture: BarTexture;
+	/** The stroke a line mark draws (line marks only). */
+	lineStyle: LineStyle;
 	/** The y axis whose scale places the series' values. */
 	yAxis: YAxisSide;
 };
@@ -184,6 +195,8 @@ type SeriesMeta = {
 	shape: PointShape;
 	/** The fill texture the series wears (bar marks and their legend keys). */
 	texture: BarTexture;
+	/** The stroke the series draws (line marks and their legend keys). */
+	lineStyle: LineStyle;
 	/** The y axis the series binds to. The legend gathers right-axis keys at its end. */
 	yAxis: YAxisSide;
 };
@@ -439,6 +452,7 @@ export type {
 	CurveKind,
 	GridLines,
 	HoverSnapshot,
+	LineStyle,
 	PointShape,
 	ReferenceLineSpec,
 	SeriesColor,

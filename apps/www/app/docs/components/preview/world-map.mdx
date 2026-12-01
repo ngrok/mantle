@@ -466,18 +466,20 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### WorldMap.Legend
 
-Series names keyed by their point glyphs, rendered as real DOM in flow below the map. It renders nothing for a single series.
+Series names keyed by their point glyphs, rendered as real DOM in flow below the map by default; `placement` moves it. It renders nothing for a single series.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), except `children`, plus:
 
-| Prop        | Type                                  | Default | Description                                                       |
-| ----------- | ------------------------------------- | ------- | ----------------------------------------------------------------- |
-| `children?` | `(series: SeriesMeta[]) => ReactNode` |         | Replace the default legend items; receives the registered series. |
+| Prop         | Type                                  | Default    | Description                                                                                                                                                                                                 |
+| ------------ | ------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children?`  | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items; receives the registered series.                                                                                                                                           |
+| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the map, in flow above it, or over the map's top-end corner as one column that takes no space. See [Legend placement](/components/charts/line-chart#legend-placement). |
 
 **Data attributes**
 
-| Data Attribute | Value                                                                                                             | Description                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `data-slot`    | `"world-map-legend"`                                                                                              | The legend list.                                                      |
-| `data-slot`    | `"world-map-legend-label"`                                                                                        | On the `display: contents` `<div>` wrapping a `children` render prop. |
-| `data-shape`   | `"circle"` \| `"square"` \| `"triangle"` \| `"diamond"` \| `"triangle-down"` \| `"plus"` \| `"cross"` \| `"star"` | On each series' swatch, naming the glyph its `WorldMap.Point` wears.  |
+| Data Attribute   | Value                                                                                                             | Description                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `data-slot`      | `"world-map-legend"`                                                                                              | The legend list.                                                      |
+| `data-slot`      | `"world-map-legend-label"`                                                                                        | On the `display: contents` `<div>` wrapping a `children` render prop. |
+| `data-placement` | `"bottom" \| "top" \| "inset"`                                                                                    | On the legend list, naming its `placement`.                           |
+| `data-shape`     | `"circle"` \| `"square"` \| `"triangle"` \| `"diamond"` \| `"triangle-down"` \| `"plus"` \| `"cross"` \| `"star"` | On each series' swatch, naming the glyph its `WorldMap.Point` wears.  |
