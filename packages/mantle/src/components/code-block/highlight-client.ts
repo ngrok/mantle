@@ -63,7 +63,10 @@ function getWorker(): Worker | null {
 			// Why: the block closed or changed its grammar after its request.
 			return;
 		}
-		if (response.type === "lines") {
+		if (response.type === "lines" && response.partial) {
+			// Why no `deliver`: the request is still in flight, and its full reply follows.
+			stream.listener(response, stream.inFlight ?? "");
+		} else if (response.type === "lines") {
 			deliver(stream, response);
 		} else {
 			failWorker();

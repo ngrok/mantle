@@ -113,6 +113,30 @@ describe("highlight client", () => {
 		).toEqual(["[1", ", 2", "[3]"]);
 	});
 
+	test("shows a partial reply, and sends the queued code only after the full reply", async () => {
+		const { createStreamId, openStream, send } = await import("./highlight-client.js");
+		const results: LineTokenizerResult[] = [];
+		const codes: string[] = [];
+		const id = createStreamId();
+		openStream(id, "json", (result, code) => {
+			results.push(result);
+			codes.push(code);
+		});
+		send(id, "[\n1");
+		const worker = FakeWorker.instances[0];
+		await vi.waitFor(() => expect(worker?.highlights()).toHaveLength(1));
+		send(id, "[\n1]");
+		const request = worker?.highlights()[0];
+		const key = request?.type === "highlight" ? request.id : -1;
+
+		// If the partial reply ended the request, the queued code would be in flight for the full reply.
+		worker?.reply({ type: "lines", id: key, partial: true, ...linesOf("[") });
+		worker?.reply({ type: "lines", id: key, ...linesOf("[\n1") });
+		expect(results.map(textOf)).toEqual([["["], ["[", "1"]]);
+		expect(codes).toEqual(["[\n1", "[\n1"]);
+		await vi.waitFor(() => expect(worker?.highlights()).toHaveLength(2));
+	});
+
 	test("drops a reply for the old grammar after a block changes its grammar", async () => {
 		const { createStreamId, openStream, send } = await import("./highlight-client.js");
 		const results: LineTokenizerResult[] = [];

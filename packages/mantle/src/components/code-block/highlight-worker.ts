@@ -43,6 +43,21 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 	void highlight(request.id, async () => {
 		await (grammars.get(request.grammar) ??
 			Promise.reject(new Error(`No grammar for ${request.grammar}.`)));
+		// Why a first screen: the first pass of a grammar compiles each pattern that it meets, and
+		// that compile is most of a long block's time. The lines that a reader sees first must not wait for it.
+		const screenEnd = blockState.lines.length === 0 ? nthLineEnd(code, firstScreenLines) : -1;
+		if (screenEnd !== -1) {
+			postMessage({
+				type: "lines",
+				id: request.id,
+				partial: true,
+				...(await tokenizeChangedLines({
+					state: blockState,
+					code: code.slice(0, screenEnd),
+					grammar: request.grammar,
+				})),
+			} satisfies HighlightResponse);
+		}
 		return tokenizeChangedLines({
 			state: blockState,
 			code,
@@ -51,6 +66,27 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 		});
 	});
 });
+
+/** The lines of a long block's first reply: about one screen. */
+const firstScreenLines = 60;
+
+/**
+ * The index of the line break that ends line `count` of `code`, or -1 when
+ * the code has no more than twice that many lines. Why twice: a short block
+ * colors in one reply as fast as in two.
+ */
+function nthLineEnd(code: string, count: number): number {
+	const ends: number[] = [];
+	let end = -1;
+	while (ends.length < count * 2) {
+		end = code.indexOf("\n", end + 1);
+		if (end === -1) {
+			return -1;
+		}
+		ends.push(end);
+	}
+	return ends[count - 1] ?? -1;
+}
 
 /** Posts the changed lines of one block, or the error that stopped them. */
 async function highlight(id: number, tokenize: () => Promise<LineTokenizerResult>) {
