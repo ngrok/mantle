@@ -1,7 +1,7 @@
 import { Icon } from "@ngrok/mantle/icon";
 import { cx } from "@ngrok/mantle/cx";
-import { CheckIcon } from "@phosphor-icons/react/Check";
-import { XIcon } from "@phosphor-icons/react/X";
+import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
+import { XBoldIcon } from "@ngrok/mantle-icons/XBold";
 
 type VariantIndicatorProps = {
 	/**
@@ -20,11 +20,8 @@ type VariantIndicatorProps = {
 function VariantIndicator({ show, hide }: VariantIndicatorProps) {
 	return (
 		<span className="inline-flex">
-			<Icon
-				className={cx("text-success-600 hidden size-4", show)}
-				svg={<CheckIcon weight="bold" />}
-			/>
-			<Icon className={cx("text-danger-600 block size-4", hide)} svg={<XIcon weight="bold" />} />
+			<Icon className={cx("text-success-600 hidden size-4", show)} svg={<CheckBoldIcon />} />
+			<Icon className={cx("text-danger-600 block size-4", hide)} svg={<XBoldIcon />} />
 		</span>
 	);
 }

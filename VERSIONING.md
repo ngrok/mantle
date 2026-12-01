@@ -59,9 +59,10 @@ describes what a consumer has to do about it, and the answer for an additive cha
 
 ## Which packages get a changeset
 
-Only the four published packages:
+Only the five published packages:
 
 - `@ngrok/mantle`
+- `@ngrok/mantle-icons`
 - `@ngrok/mantle-vite-plugins`
 - `@ngrok/mantle-server-syntax-highlighter`
 - `@ngrok/oxlint-plugin`

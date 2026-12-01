@@ -5,17 +5,17 @@ import { Button } from "@ngrok/mantle/button";
 import { Command, MetaKey } from "@ngrok/mantle/command";
 import { Kbd } from "@ngrok/mantle/kbd";
 import { Sidebar, useSidebar } from "@ngrok/mantle/sidebar";
-import { CalculatorIcon } from "@phosphor-icons/react/Calculator";
-import { CalendarIcon } from "@phosphor-icons/react/Calendar";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { CreditCardIcon } from "@phosphor-icons/react/CreditCard";
-import { GearIcon } from "@phosphor-icons/react/Gear";
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
-import { ShieldCheckIcon } from "@phosphor-icons/react/ShieldCheck";
-import { SmileyIcon } from "@phosphor-icons/react/Smiley";
-import { UserIcon } from "@phosphor-icons/react/User";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
+import { CreditCardIcon } from "@ngrok/mantle-icons/CreditCard";
+import { GearIcon } from "@ngrok/mantle-icons/Gear";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 import type { ReactNode } from "react";
 
 /**

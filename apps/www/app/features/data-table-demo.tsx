@@ -28,13 +28,13 @@ import { Empty } from "@ngrok/mantle/empty";
 import { Icon } from "@ngrok/mantle/icon";
 import { Input } from "@ngrok/mantle/input";
 import { CursorPagination, PaginationRange } from "@ngrok/mantle/pagination";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
-import { DotsThreeIcon } from "@phosphor-icons/react/DotsThree";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
-import { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
-import { TrashIcon } from "@phosphor-icons/react/Trash";
-import { TrayIcon } from "@phosphor-icons/react/Tray";
+import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
+import { CaretRightIcon } from "@ngrok/mantle-icons/CaretRight";
+import { DotsThreeBoldIcon } from "@ngrok/mantle-icons/DotsThreeBold";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { PencilSimpleIcon } from "@ngrok/mantle-icons/PencilSimple";
+import { TrashIcon } from "@ngrok/mantle-icons/Trash";
+import { TrayIcon } from "@ngrok/mantle-icons/Tray";
 import { SandboxedOnClick } from "@ngrok/mantle/sandboxed-on-click";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -66,7 +66,7 @@ function RowActionsMenu() {
 					type="button"
 					size="sm"
 					label="Open actions"
-					icon={<DotsThreeIcon weight="bold" />}
+					icon={<DotsThreeBoldIcon />}
 				/>
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end">

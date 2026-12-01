@@ -4,15 +4,15 @@ import { Button, IconButton } from "@ngrok/mantle/button";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { TextArea } from "@ngrok/mantle/text-area";
-import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
-import { TrashIcon } from "@phosphor-icons/react/Trash";
-import { WarningCircleIcon } from "@phosphor-icons/react/WarningCircle";
-import { XIcon } from "@phosphor-icons/react/X";
+import { ArrowLeftIcon } from "@ngrok/mantle-icons/ArrowLeft";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { GlobeHemisphereWestIcon } from "@ngrok/mantle-icons/GlobeHemisphereWest";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
+import { TrashIcon } from "@ngrok/mantle-icons/Trash";
+import { WarningCircleFillIcon } from "@ngrok/mantle-icons/WarningCircleFill";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 
 /**
@@ -31,7 +31,7 @@ export function AppLayoutDemo() {
 			<AppLayout.Notice>
 				{showNotice && (
 					<div className="text-on-filled flex items-center gap-2 bg-red-600 px-4 py-1 text-xs">
-						<WarningCircleIcon weight="fill" className="shrink-0" />
+						<WarningCircleFillIcon className="shrink-0" />
 						Scheduled maintenance in progress. The dashboard is read-only.
 					</div>
 				)}
@@ -141,7 +141,7 @@ function DemoPage({ shape }: { shape: PageShape }) {
 					</div>
 				</div>
 				<div className="border-card-muted text-muted flex shrink-0 items-center gap-2 border-t px-6 py-2 text-xs">
-					<CheckCircleIcon weight="fill" className="fill-success-600 shrink-0" />
+					<CheckCircleFillIcon className="fill-success-600 shrink-0" />
 					Status bar, on the card&rsquo;s bottom edge
 				</div>
 			</div>
@@ -369,7 +369,7 @@ export function AppLayoutPinnedFooterExample() {
 									{/* the footer: mt-auto puts it on the bottom edge of a short page,
 									    sticky keeps it there once the page scrolls */}
 									<div className="bg-card border-card-muted text-muted sticky bottom-0 mt-auto flex shrink-0 items-center gap-2 border-t px-6 py-2 text-xs">
-										<CheckCircleIcon weight="fill" className="fill-success-600 shrink-0" />
+										<CheckCircleFillIcon className="fill-success-600 shrink-0" />
 										Traffic policy is valid: {ruleCount} rules
 									</div>
 								</div>

@@ -75,22 +75,26 @@ describe("findClientImport", () => {
 });
 
 describe("isClientModule", () => {
-	it("marks a module that imports a Phosphor icon or the React Compiler runtime", () => {
-		expect(isClientModule({ code: "", importedIds: ["@phosphor-icons/react/Check"] })).toBe(true);
-		// The build bundles icons, so it hands over the resolved path, not the specifier.
-		expect(
-			isClientModule({
-				code: "",
-				importedIds: ["/m/node_modules/@phosphor-icons/react/dist/csr/Check.es.js"],
-			}),
-		).toBe(true);
+	it("marks a module that imports the React Compiler runtime", () => {
 		expect(isClientModule({ code: "", importedIds: ["react/compiler-runtime"] })).toBe(true);
 	});
 
-	it("ignores an import that only a comment shows", () => {
+	it("leaves a module that only imports icons as server code", () => {
 		expect(
 			isClientModule({
-				code: '/** import { CheckIcon } from "@phosphor-icons/react/Check"; */\nexport {};',
+				code: "export {};",
+				importedIds: [
+					"@ngrok/mantle-icons/CircleNotch",
+					"/m/node_modules/@ngrok/mantle-icons/dist/icons/Check.js",
+				],
+			}),
+		).toBe(false);
+	});
+
+	it("ignores a directive that only a comment shows", () => {
+		expect(
+			isClientModule({
+				code: '/** "use client" */\nexport {};',
 				importedIds: ["tiny-invariant"],
 			}),
 		).toBe(false);

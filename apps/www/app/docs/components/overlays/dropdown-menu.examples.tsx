@@ -2,11 +2,11 @@ import { Button } from "@ngrok/mantle/button";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Icon } from "@ngrok/mantle/icon";
 import { Tooltip } from "@ngrok/mantle/tooltip";
-import { DesktopIcon } from "@phosphor-icons/react/Desktop";
-import { GearIcon } from "@phosphor-icons/react/Gear";
-import { MoonIcon } from "@phosphor-icons/react/Moon";
-import { SignOutIcon } from "@phosphor-icons/react/SignOut";
-import { SunIcon } from "@phosphor-icons/react/Sun";
+import { DesktopIcon } from "@ngrok/mantle-icons/Desktop";
+import { GearIcon } from "@ngrok/mantle-icons/Gear";
+import { MoonIcon } from "@ngrok/mantle-icons/Moon";
+import { SignOutIcon } from "@ngrok/mantle-icons/SignOut";
+import { SunIcon } from "@ngrok/mantle-icons/Sun";
 import { useState } from "react";
 
 import { PreviewCanvas } from "~/components/preview-canvas";

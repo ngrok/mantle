@@ -1,6 +1,6 @@
 "use client";
 
-import { ListBulletsIcon } from "@phosphor-icons/react/ListBullets";
+import { ListBulletsIcon } from "@ngrok/mantle-icons/ListBullets";
 import type { ComponentProps, RefObject } from "react";
 import { createContext, use, useCallback, useRef, useState } from "react";
 import invariant from "tiny-invariant";

@@ -1,11 +1,11 @@
 import { Command } from "@ngrok/mantle/command";
 import type { ResolvedTheme } from "@ngrok/mantle/theme";
 import { useAppliedTheme, useTheme } from "@ngrok/mantle/theme";
-import { ArrowRightIcon } from "@phosphor-icons/react/ArrowRight";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react/ArrowSquareOut";
-import { CheckIcon } from "@phosphor-icons/react/Check";
-import { MoonIcon } from "@phosphor-icons/react/Moon";
-import { SunIcon } from "@phosphor-icons/react/Sun";
+import { ArrowRightIcon } from "@ngrok/mantle-icons/ArrowRight";
+import { ArrowSquareOutIcon } from "@ngrok/mantle-icons/ArrowSquareOut";
+import { CheckIcon } from "@ngrok/mantle-icons/Check";
+import { MoonIcon } from "@ngrok/mantle-icons/Moon";
+import { SunIcon } from "@ngrok/mantle-icons/Sun";
 import type { PropsWithChildren, ReactNode } from "react";
 import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";

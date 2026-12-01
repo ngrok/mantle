@@ -1,6 +1,6 @@
 "use client";
 
-import { GlobeIcon } from "@phosphor-icons/react/Globe";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 import { render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { commands } from "vitest/browser";

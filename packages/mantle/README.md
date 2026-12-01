@@ -19,12 +19,12 @@
 
 Install `@ngrok/mantle` and all of the required `peerDependencies` with your preferred package manager:
 
-| package manager | command                                            |
-| --------------- | -------------------------------------------------- |
-| npm             | npm install -E @ngrok/mantle @phosphor-icons/react |
-| pnpm            | pnpm add -E @ngrok/mantle @phosphor-icons/react    |
-| bun             | bun add -E @ngrok/mantle @phosphor-icons/react     |
-| yarn            | yarn add -E @ngrok/mantle @phosphor-icons/react    |
+| package manager | command                      |
+| --------------- | ---------------------------- |
+| npm             | npm install -E @ngrok/mantle |
+| pnpm            | pnpm add -E @ngrok/mantle    |
+| bun             | bun add -E @ngrok/mantle     |
+| yarn            | yarn add -E @ngrok/mantle    |
 
 Also install the required `devDependencies`:
 

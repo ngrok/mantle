@@ -1,10 +1,10 @@
 "use client";
 
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { CircleDashedIcon } from "@phosphor-icons/react/CircleDashed";
-import { MinusCircleIcon } from "@phosphor-icons/react/MinusCircle";
-import { WrenchIcon } from "@phosphor-icons/react/Wrench";
-import { XCircleIcon } from "@phosphor-icons/react/XCircle";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { MinusCircleFillIcon } from "@ngrok/mantle-icons/MinusCircleFill";
+import { XCircleFillIcon } from "@ngrok/mantle-icons/XCircleFill";
+import { CircleDashedIcon } from "@ngrok/mantle-icons/CircleDashed";
+import { WrenchIcon } from "@ngrok/mantle-icons/Wrench";
 import type { ComponentProps, ReactElement } from "react";
 import { cloneElement, createContext, isValidElement, use } from "react";
 import invariant from "tiny-invariant";
@@ -40,16 +40,10 @@ const statusIcons = {
 			className="text-muted size-4 shrink-0 animate-pulse motion-reduce:animate-none"
 		/>
 	),
-	done: (
-		<Icon svg={<CheckCircleIcon weight="fill" />} className="text-success-600 size-4 shrink-0" />
-	),
-	failed: <Icon svg={<XCircleIcon weight="fill" />} className="text-danger-600 size-4 shrink-0" />,
-	interrupted: (
-		<Icon svg={<MinusCircleIcon weight="fill" />} className="text-muted size-4 shrink-0" />
-	),
-	requested: (
-		<Icon svg={<CircleDashedIcon weight="regular" />} className="text-muted size-4 shrink-0" />
-	),
+	done: <Icon svg={<CheckCircleFillIcon />} className="text-success-600 size-4 shrink-0" />,
+	failed: <Icon svg={<XCircleFillIcon />} className="text-danger-600 size-4 shrink-0" />,
+	interrupted: <Icon svg={<MinusCircleFillIcon />} className="text-muted size-4 shrink-0" />,
+	requested: <Icon svg={<CircleDashedIcon />} className="text-muted size-4 shrink-0" />,
 } as const satisfies Record<ToolCallStatus, ReactElement>;
 
 const ToolCallContext = createContext<ToolCallStatus | null>(null);

@@ -1,0 +1,1114 @@
+# Moves an app from `@phosphor-icons/react` to `@ngrok/mantle-icons`. Each rule binds
+# the local name of an icon's import, so another library's `weight` prop does not match.
+# An aliased import, a computed `weight`, and `IconContext` stay for a person.
+id: mantle-icons-source
+language: tsx
+message: import each icon from @ngrok/mantle-icons
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: string_fragment
+  regex: ^@phosphor-icons/react/[A-Z][A-Za-z0-9]*$
+  pattern: $SRC
+  inside:
+    kind: string
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+  # Why: a weight rule below rewrites the whole source of an icon it renders with a weight.
+  not:
+    inside:
+      stopBy: end
+      kind: import_statement
+      all:
+        - matches: icon-import
+        - inside:
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_self_closing_element
+              all:
+                - has:
+                    field: name
+                    pattern: $ICON
+                - has:
+                    kind: jsx_attribute
+                    all:
+                      - has:
+                          kind: property_identifier
+                          regex: ^weight$
+                      - any:
+                          - has:
+                              kind: string
+                              has:
+                                kind: string_fragment
+                                regex: ^(thin|light|bold|fill|duotone)$
+                          - has:
+                              kind: jsx_expression
+                              has:
+                                kind: string
+                                has:
+                                  kind: string_fragment
+                                  regex: ^(thin|light|bold|fill|duotone)$
+transform:
+  NEW:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+fix: $NEW
+---
+id: mantle-icons-source-ts
+language: typescript
+message: import each icon from @ngrok/mantle-icons
+rule:
+  kind: string_fragment
+  regex: ^@phosphor-icons/react/[A-Z][A-Za-z0-9]*$
+  pattern: $SRC
+  inside:
+    kind: string
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+transform:
+  NEW:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+fix: $NEW
+---
+id: mantle-icons-types
+language: tsx
+message: import the Icon, IconProps, and IconWeight types from @ngrok/mantle-icons
+rule:
+  kind: string_fragment
+  regex: ^@phosphor-icons/react$
+  inside:
+    kind: string
+    inside:
+      kind: import_statement
+      regex: ^import\s+type\b
+fix: "@ngrok/mantle-icons"
+---
+id: mantle-icons-types-ts
+language: typescript
+message: import the Icon, IconProps, and IconWeight types from @ngrok/mantle-icons
+rule:
+  kind: string_fragment
+  regex: ^@phosphor-icons/react$
+  inside:
+    kind: string
+    inside:
+      kind: import_statement
+      regex: ^import\s+type\b
+fix: "@ngrok/mantle-icons"
+---
+id: mantle-icons-import-thin
+language: tsx
+message: import thin icons as their own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: string
+  inside:
+    matches: icon-import
+    inside:
+      kind: program
+      has:
+        stopBy: end
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^thin$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^thin$
+  has:
+    kind: string_fragment
+    pattern: $SRC
+transform:
+  MODULE:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+  WEIGHT_MODULE:
+    replace:
+      source: $MODULE
+      replace: $
+      by: Thin
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: ThinIcon
+fix: |-
+  "$MODULE";
+  import { $NAME } from "$WEIGHT_MODULE"
+---
+id: mantle-icons-element-thin
+language: tsx
+message: render the thin weight as its own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: identifier
+  pattern: $ICON
+  any:
+    - inside:
+        field: name
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^thin$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^thin$
+    - inside:
+        field: name
+        kind: jsx_closing_element
+        inside:
+          kind: jsx_element
+          has:
+            field: open_tag
+            any:
+              - kind: jsx_opening_element
+              - kind: jsx_self_closing_element
+            all:
+              - has:
+                  field: name
+                  pattern: $ICON
+              - has:
+                  kind: jsx_attribute
+                  all:
+                    - has:
+                        kind: property_identifier
+                        regex: ^weight$
+                    - any:
+                        - has:
+                            kind: string
+                            has:
+                              kind: string_fragment
+                              regex: ^thin$
+                        - has:
+                            kind: jsx_expression
+                            has:
+                              kind: string
+                              has:
+                                kind: string_fragment
+                                regex: ^thin$
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      matches: icon-import
+transform:
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: ThinIcon
+fix: $NAME
+---
+id: mantle-icons-import-light
+language: tsx
+message: import light icons as their own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: string
+  inside:
+    matches: icon-import
+    inside:
+      kind: program
+      has:
+        stopBy: end
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^light$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^light$
+  has:
+    kind: string_fragment
+    pattern: $SRC
+transform:
+  MODULE:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+  WEIGHT_MODULE:
+    replace:
+      source: $MODULE
+      replace: $
+      by: Light
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: LightIcon
+fix: |-
+  "$MODULE";
+  import { $NAME } from "$WEIGHT_MODULE"
+---
+id: mantle-icons-element-light
+language: tsx
+message: render the light weight as its own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: identifier
+  pattern: $ICON
+  any:
+    - inside:
+        field: name
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^light$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^light$
+    - inside:
+        field: name
+        kind: jsx_closing_element
+        inside:
+          kind: jsx_element
+          has:
+            field: open_tag
+            any:
+              - kind: jsx_opening_element
+              - kind: jsx_self_closing_element
+            all:
+              - has:
+                  field: name
+                  pattern: $ICON
+              - has:
+                  kind: jsx_attribute
+                  all:
+                    - has:
+                        kind: property_identifier
+                        regex: ^weight$
+                    - any:
+                        - has:
+                            kind: string
+                            has:
+                              kind: string_fragment
+                              regex: ^light$
+                        - has:
+                            kind: jsx_expression
+                            has:
+                              kind: string
+                              has:
+                                kind: string_fragment
+                                regex: ^light$
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      matches: icon-import
+transform:
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: LightIcon
+fix: $NAME
+---
+id: mantle-icons-import-bold
+language: tsx
+message: import bold icons as their own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: string
+  inside:
+    matches: icon-import
+    inside:
+      kind: program
+      has:
+        stopBy: end
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^bold$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^bold$
+  has:
+    kind: string_fragment
+    pattern: $SRC
+transform:
+  MODULE:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+  WEIGHT_MODULE:
+    replace:
+      source: $MODULE
+      replace: $
+      by: Bold
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: BoldIcon
+fix: |-
+  "$MODULE";
+  import { $NAME } from "$WEIGHT_MODULE"
+---
+id: mantle-icons-element-bold
+language: tsx
+message: render the bold weight as its own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: identifier
+  pattern: $ICON
+  any:
+    - inside:
+        field: name
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^bold$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^bold$
+    - inside:
+        field: name
+        kind: jsx_closing_element
+        inside:
+          kind: jsx_element
+          has:
+            field: open_tag
+            any:
+              - kind: jsx_opening_element
+              - kind: jsx_self_closing_element
+            all:
+              - has:
+                  field: name
+                  pattern: $ICON
+              - has:
+                  kind: jsx_attribute
+                  all:
+                    - has:
+                        kind: property_identifier
+                        regex: ^weight$
+                    - any:
+                        - has:
+                            kind: string
+                            has:
+                              kind: string_fragment
+                              regex: ^bold$
+                        - has:
+                            kind: jsx_expression
+                            has:
+                              kind: string
+                              has:
+                                kind: string_fragment
+                                regex: ^bold$
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      matches: icon-import
+transform:
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: BoldIcon
+fix: $NAME
+---
+id: mantle-icons-import-fill
+language: tsx
+message: import fill icons as their own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: string
+  inside:
+    matches: icon-import
+    inside:
+      kind: program
+      has:
+        stopBy: end
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^fill$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^fill$
+  has:
+    kind: string_fragment
+    pattern: $SRC
+transform:
+  MODULE:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+  WEIGHT_MODULE:
+    replace:
+      source: $MODULE
+      replace: $
+      by: Fill
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: FillIcon
+fix: |-
+  "$MODULE";
+  import { $NAME } from "$WEIGHT_MODULE"
+---
+id: mantle-icons-element-fill
+language: tsx
+message: render the fill weight as its own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: identifier
+  pattern: $ICON
+  any:
+    - inside:
+        field: name
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^fill$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^fill$
+    - inside:
+        field: name
+        kind: jsx_closing_element
+        inside:
+          kind: jsx_element
+          has:
+            field: open_tag
+            any:
+              - kind: jsx_opening_element
+              - kind: jsx_self_closing_element
+            all:
+              - has:
+                  field: name
+                  pattern: $ICON
+              - has:
+                  kind: jsx_attribute
+                  all:
+                    - has:
+                        kind: property_identifier
+                        regex: ^weight$
+                    - any:
+                        - has:
+                            kind: string
+                            has:
+                              kind: string_fragment
+                              regex: ^fill$
+                        - has:
+                            kind: jsx_expression
+                            has:
+                              kind: string
+                              has:
+                                kind: string_fragment
+                                regex: ^fill$
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      matches: icon-import
+transform:
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: FillIcon
+fix: $NAME
+---
+id: mantle-icons-import-duotone
+language: tsx
+message: import duotone icons as their own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: string
+  inside:
+    matches: icon-import
+    inside:
+      kind: program
+      has:
+        stopBy: end
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^duotone$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^duotone$
+  has:
+    kind: string_fragment
+    pattern: $SRC
+transform:
+  MODULE:
+    replace:
+      source: $SRC
+      replace: ^@phosphor-icons/react/
+      by: "@ngrok/mantle-icons/"
+  WEIGHT_MODULE:
+    replace:
+      source: $MODULE
+      replace: $
+      by: Duotone
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: DuotoneIcon
+fix: |-
+  "$MODULE";
+  import { $NAME } from "$WEIGHT_MODULE"
+---
+id: mantle-icons-element-duotone
+language: tsx
+message: render the duotone weight as its own component
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  kind: identifier
+  pattern: $ICON
+  any:
+    - inside:
+        field: name
+        any:
+          - kind: jsx_opening_element
+          - kind: jsx_self_closing_element
+        all:
+          - has:
+              field: name
+              pattern: $ICON
+          - has:
+              kind: jsx_attribute
+              all:
+                - has:
+                    kind: property_identifier
+                    regex: ^weight$
+                - any:
+                    - has:
+                        kind: string
+                        has:
+                          kind: string_fragment
+                          regex: ^duotone$
+                    - has:
+                        kind: jsx_expression
+                        has:
+                          kind: string
+                          has:
+                            kind: string_fragment
+                            regex: ^duotone$
+    - inside:
+        field: name
+        kind: jsx_closing_element
+        inside:
+          kind: jsx_element
+          has:
+            field: open_tag
+            any:
+              - kind: jsx_opening_element
+              - kind: jsx_self_closing_element
+            all:
+              - has:
+                  field: name
+                  pattern: $ICON
+              - has:
+                  kind: jsx_attribute
+                  all:
+                    - has:
+                        kind: property_identifier
+                        regex: ^weight$
+                    - any:
+                        - has:
+                            kind: string
+                            has:
+                              kind: string_fragment
+                              regex: ^duotone$
+                        - has:
+                            kind: jsx_expression
+                            has:
+                              kind: string
+                              has:
+                                kind: string_fragment
+                                regex: ^duotone$
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      matches: icon-import
+transform:
+  NAME:
+    replace:
+      source: $ICON
+      replace: Icon$
+      by: DuotoneIcon
+fix: $NAME
+---
+id: mantle-icons-weight
+language: tsx
+message: the weight is the component's name, so the weight prop goes away
+utils:
+  icon-import:
+    # The import of one icon, without an alias, from a Phosphor or a mantle-icons module.
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          has:
+            kind: string_fragment
+            regex: "^@(?:phosphor-icons/react|ngrok/mantle-icons)/[A-Z][A-Za-z0-9]*$"
+      - has:
+          stopBy: end
+          kind: import_specifier
+          not:
+            has:
+              field: alias
+              kind: identifier
+          has:
+            field: name
+            regex: Icon$
+            pattern: $ICON
+
+rule:
+  all:
+    - has:
+        kind: property_identifier
+        regex: ^weight$
+    - any:
+        - has:
+            kind: string
+            has:
+              kind: string_fragment
+              regex: ^(regular|thin|light|bold|fill|duotone)$
+        - has:
+            kind: jsx_expression
+            has:
+              kind: string
+              has:
+                kind: string_fragment
+                regex: ^(regular|thin|light|bold|fill|duotone)$
+  kind: jsx_attribute
+  inside:
+    any:
+      - kind: jsx_opening_element
+      - kind: jsx_self_closing_element
+    # Why `all`: ast-grep reads `inside` before `has`, so the name binds `$ICON` first here.
+    all:
+      - has:
+          field: name
+          pattern: $ICON
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: icon-import
+fix: ""

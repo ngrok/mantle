@@ -18,11 +18,12 @@ describe("previewModules", () => {
 });
 
 describe("loadPreviewModule", () => {
-	// Why the long timeout: the barrel holds every phosphor icon, and its first import
-	// takes seconds when the full suite runs in parallel.
-	it("loads a phosphor icon subpath from the barrel", { timeout: 30_000 }, async () => {
-		const icons = await loadPreviewModule("@phosphor-icons/react/Trash");
-		expect(icons).toHaveProperty("TrashIcon");
+	it("loads an icon subpath, at each weight", async () => {
+		expect(await loadPreviewModule("@ngrok/mantle-icons/Trash")).toHaveProperty("TrashIcon");
+		expect(await loadPreviewModule("@ngrok/mantle-icons/TrashBold")).toHaveProperty(
+			"TrashBoldIcon",
+		);
+		expect(await loadPreviewModule("@ngrok/mantle-icons/NoSuchIcon")).toBeNull();
 	});
 
 	it("returns null for a module the preview does not bundle", async () => {

@@ -1,6 +1,6 @@
 import { Anchor } from "@ngrok/mantle/anchor";
 import { Button, IconButton } from "@ngrok/mantle/button";
-import { InfoIcon } from "@phosphor-icons/react/Info";
+import { InfoIcon } from "@ngrok/mantle-icons/Info";
 import { Input } from "@ngrok/mantle/input";
 import { Popover } from "@ngrok/mantle/popover";
 

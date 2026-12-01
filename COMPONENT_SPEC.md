@@ -1104,7 +1104,7 @@ helpers the examples share live in the same module. Move a demo to `~/features/<
 (plural, the canonical suffix for new files) when it is large, shared across pages, or worth unit-testing, or
 to `apps/www/app/examples/<component-name>/` when it is a multi-file example app, and render it from the
 example. Keep the live example and its code block in sync; the live one may use a larger
-generated dataset. Icons come from `@phosphor-icons/react`.
+generated dataset. Icons come from `@ngrok/mantle-icons`.
 
 ### 7.4. Prose rules
 

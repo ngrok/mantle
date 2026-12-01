@@ -1,4 +1,4 @@
-import { BookIcon } from "@phosphor-icons/react/Book";
+import { BookIcon } from "@ngrok/mantle-icons/Book";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";

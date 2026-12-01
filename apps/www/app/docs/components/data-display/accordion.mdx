@@ -252,7 +252,7 @@ import { Badge } from "@ngrok/mantle/badge";
 import { Button } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
 import { Separator } from "@ngrok/mantle/separator";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 
 <Accordion.Root
 	type="multiple"
@@ -370,14 +370,14 @@ its `className` to change that: here a right caret rotates 90° into a downward 
 
 ```tsx
 import { Accordion } from "@ngrok/mantle/accordion";
-import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
+import { CaretRightBoldIcon } from "@ngrok/mantle-icons/CaretRightBold";
 
 <Accordion.Root type="single" defaultValue="logs" className="max-w-xl">
 	<Accordion.Item value="logs">
 		<Accordion.Trigger>
 			Request logs
 			<Accordion.TriggerIcon
-				svg={<CaretRightIcon weight="bold" />}
+				svg={<CaretRightBoldIcon />}
 				className="group-aria-expanded:rotate-90"
 			/>
 		</Accordion.Trigger>
@@ -389,7 +389,7 @@ import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 		<Accordion.Trigger>
 			Metrics
 			<Accordion.TriggerIcon
-				svg={<CaretRightIcon weight="bold" />}
+				svg={<CaretRightBoldIcon />}
 				className="group-aria-expanded:rotate-90"
 			/>
 		</Accordion.Trigger>

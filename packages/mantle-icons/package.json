@@ -1,0 +1,69 @@
+{
+  "name": "@ngrok/mantle-icons",
+  "version": "0.0.0",
+  "description": "Phosphor icons for @ngrok/mantle: one plain SVG component for each icon and weight, with no context and no client code.",
+  "keywords": [
+    "icons",
+    "mantle",
+    "ngrok",
+    "phosphor",
+    "react",
+    "react-server-components"
+  ],
+  "homepage": "https://mantle.ngrok.com",
+  "license": "MIT",
+  "author": "ngrok",
+  "contributors": [
+    "Phosphor Icons (https://phosphoricons.com)"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ngrok/mantle",
+    "directory": "packages/mantle-icons"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE.md",
+    "package.json"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@ngrok/src-live-types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/icons/*.d.ts",
+      "import": "./dist/icons/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown && node ./scripts/generate.ts",
+    "vendor": "node ./scripts/vendor.ts",
+    "prepack": "node ../../scripts/clean-publish-manifest.js clean",
+    "postpack": "node ../../scripts/clean-publish-manifest.js restore",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "typecheck": "tsrs"
+  },
+  "devDependencies": {
+    "@cfg/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  },
+  "engines": {
+    "node": "^26.0.0"
+  }
+}

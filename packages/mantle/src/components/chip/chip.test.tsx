@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { StarIcon } from "@phosphor-icons/react/Star";
+import { StarIcon } from "@ngrok/mantle-icons/Star";
 import { type ComponentProps, createElement, createRef, useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";

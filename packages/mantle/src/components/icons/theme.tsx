@@ -1,8 +1,8 @@
 "use client";
 
-import { DesktopIcon } from "@phosphor-icons/react/Desktop";
-import { MoonIcon } from "@phosphor-icons/react/Moon";
-import { SunIcon } from "@phosphor-icons/react/Sun";
+import { DesktopIcon } from "@ngrok/mantle-icons/Desktop";
+import { MoonIcon } from "@ngrok/mantle-icons/Moon";
+import { SunIcon } from "@ngrok/mantle-icons/Sun";
 import type { SvgAttributes } from "../icon/types.js";
 import { useAppliedTheme } from "../theme/theme-provider.js";
 import type { Theme } from "../theme/themes.js";
@@ -41,14 +41,13 @@ type ThemeIconProps = SvgAttributes & { theme: Theme };
  * ```
  */
 function ThemeIcon({ theme, ...props }: ThemeIconProps) {
-	// Why the weight after the spread: the published build then keeps only the regular paths.
 	switch (theme) {
 		case "system":
-			return <DesktopIcon {...props} weight="regular" />;
+			return <DesktopIcon {...props} />;
 		case "light":
-			return <SunIcon {...props} weight="regular" />;
+			return <SunIcon {...props} />;
 		case "dark":
-			return <MoonIcon {...props} weight="regular" />;
+			return <MoonIcon {...props} />;
 	}
 }
 export {

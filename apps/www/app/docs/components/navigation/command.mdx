@@ -22,13 +22,11 @@ A command palette that allows users to search and execute commands. It ranks ite
 
 ```tsx
 import { Command } from "@ngrok/mantle/command";
-import {
-	CalculatorIcon,
-	CalendarIcon,
-	MagnifyingGlassIcon,
-	SmileyIcon,
-	UserIcon,
-} from "@phosphor-icons/react";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 function SearchPalette() {
 	return (
@@ -96,7 +94,10 @@ function SearchPalette() {
 
 ```tsx
 import { Command } from "@ngrok/mantle/command";
-import { CalculatorIcon, CalendarIcon, SmileyIcon, UserIcon } from "@phosphor-icons/react";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 <Command.Root className="rounded-lg border border-dialog shadow-lg bg-dialog md:min-w-112.5">
 	<Command.Input placeholder="Type a command or search..." />
@@ -137,8 +138,8 @@ An item can show a title and a description on two lines. Its `icon` stays on the
 
 ```tsx
 import { Command } from "@ngrok/mantle/command";
-import { NewspaperClippingIcon } from "@phosphor-icons/react/NewspaperClipping";
-import { TagIcon } from "@phosphor-icons/react/Tag";
+import { NewspaperClippingIcon } from "@ngrok/mantle-icons/NewspaperClipping";
+import { TagIcon } from "@ngrok/mantle-icons/Tag";
 
 <Command.Root className="rounded-lg border border-dialog shadow-lg bg-dialog md:min-w-112.5">
 	<Command.Input placeholder="Search the blog..." />
@@ -176,7 +177,10 @@ When the trigger should not behave like a search field at all, use `Command.Dial
 ```tsx
 import { Button } from "@ngrok/mantle/button";
 import { Command } from "@ngrok/mantle/command";
-import { CalculatorIcon, CalendarIcon, SmileyIcon, UserIcon } from "@phosphor-icons/react";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 function ButtonTriggerPalette() {
 	return (
@@ -319,8 +323,8 @@ Collapse the panel with the toggle to watch the row become a chip. The preview i
 import { Command, MetaKey } from "@ngrok/mantle/command";
 import { Kbd } from "@ngrok/mantle/kbd";
 import { Sidebar, useSidebar } from "@ngrok/mantle/sidebar";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import type { ReactNode } from "react";
 
 function SidebarSearch({ children }: { children: ReactNode }) {

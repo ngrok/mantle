@@ -12,8 +12,8 @@
 // re-runs the part as well. Parts that read the React-facing `table` from
 // context need no boundary: `useTable` returns a new value with each state
 // change the consumer's selector includes and with each new options object.
-import { MinusIcon } from "@phosphor-icons/react/Minus";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
+import { MinusBoldIcon } from "@ngrok/mantle-icons/MinusBold";
+import { PlusBoldIcon } from "@ngrok/mantle-icons/PlusBold";
 import {
 	type CellData,
 	type Column,
@@ -1333,8 +1333,8 @@ type DataTableEmptyRowProps = ComponentProps<typeof Table.Row> & WithDataSlot;
  * import { DataTable } from "@ngrok/mantle/data-table";
  * import { Empty } from "@ngrok/mantle/empty";
  * import { Button } from "@ngrok/mantle/button";
- * import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
- * import { TrayIcon } from "@phosphor-icons/react/Tray";
+ * import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+ * import { TrayIcon } from "@ngrok/mantle-icons/Tray";
  *
  * // `table` is your useTable instance; derive everything else from it.
  * const rows = table.getRowModel().rows;
@@ -1906,8 +1906,8 @@ function ExpandHeader({
 // react/no-object-type-as-default-prop). `size-3.5` overrides Icon's default
 // `size-5` (the `+`/`−` glyphs fill their full box, so 20px reads oversized for
 // a row affordance); the svg's own className wins the cx/tailwind-merge.
-const defaultExpandIcon = <PlusIcon weight="bold" className="size-3.5" />;
-const defaultCollapseIcon = <MinusIcon weight="bold" className="size-3.5" />;
+const defaultExpandIcon = <PlusBoldIcon className="size-3.5" />;
+const defaultCollapseIcon = <MinusBoldIcon className="size-3.5" />;
 
 type DataTableRowExpandButtonProps<
 	TFeatures extends ExpandableTableFeatures,
@@ -1950,12 +1950,12 @@ type DataTableRowExpandButtonProps<
 	label: string;
 	/**
 	 * Icon shown while the row is collapsed (activating it expands the row).
-	 * @default <PlusIcon weight="bold" />
+	 * @default <PlusBoldIcon />
 	 */
 	expandIcon?: ReactNode;
 	/**
 	 * Icon shown while the row is expanded (activating it collapses the row).
-	 * @default <MinusIcon weight="bold" />
+	 * @default <MinusBoldIcon />
 	 */
 	collapseIcon?: ReactNode;
 } & SelfClosingWithAsChild &

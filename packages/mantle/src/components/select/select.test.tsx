@@ -1,4 +1,4 @@
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
+import { CheckCircleIcon } from "@ngrok/mantle-icons/CheckCircle";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";

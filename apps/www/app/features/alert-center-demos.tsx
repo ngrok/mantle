@@ -7,11 +7,11 @@ import { Button } from "@ngrok/mantle/button";
 import { useIsHydrated, useSessionStorage } from "@ngrok/mantle/hooks";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
-import { GearIcon } from "@phosphor-icons/react/Gear";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { HashIcon } from "@phosphor-icons/react/Hash";
-import { LightbulbIcon } from "@phosphor-icons/react/Lightbulb";
-import { TerminalWindowIcon } from "@phosphor-icons/react/TerminalWindow";
+import { GearIcon } from "@ngrok/mantle-icons/Gear";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { HashIcon } from "@ngrok/mantle-icons/Hash";
+import { LightbulbIcon } from "@ngrok/mantle-icons/Lightbulb";
+import { TerminalWindowIcon } from "@ngrok/mantle-icons/TerminalWindow";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
-import { SidebarSimpleIcon } from "@phosphor-icons/react/SidebarSimple";
+import { CaretRightIcon } from "@ngrok/mantle-icons/CaretRight";
+import { SidebarSimpleIcon } from "@ngrok/mantle-icons/SidebarSimple";
 import type {
 	ComponentProps,
 	CSSProperties,

@@ -1,9 +1,9 @@
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { Field, toErrorMessages } from "@ngrok/mantle/field";
 import { SegmentedControl } from "@ngrok/mantle/segmented-control";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { ListIcon } from "@phosphor-icons/react/List";
-import { SquaresFourIcon } from "@phosphor-icons/react/SquaresFour";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { ListIcon } from "@ngrok/mantle-icons/List";
+import { SquaresFourIcon } from "@ngrok/mantle-icons/SquaresFour";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { z } from "zod";

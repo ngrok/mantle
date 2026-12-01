@@ -91,7 +91,7 @@ import { CenteredLayout } from "@ngrok/mantle/centered-layout";
 import { Main } from "@ngrok/mantle/main";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { ThemeSwitcher } from "@ngrok/mantle/theme-switcher";
-import { XIcon } from "@phosphor-icons/react/X";
+import { XIcon } from "@ngrok/mantle-icons/X";
 
 <CenteredLayout.Root>
 	<SkipToMainLink />
@@ -132,8 +132,8 @@ import { Card } from "@ngrok/mantle/card";
 import { CenteredLayout } from "@ngrok/mantle/centered-layout";
 import { Main } from "@ngrok/mantle/main";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
-import { WarningCircleIcon } from "@phosphor-icons/react/WarningCircle";
-import { XIcon } from "@phosphor-icons/react/X";
+import { WarningCircleFillIcon } from "@ngrok/mantle-icons/WarningCircleFill";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import { useState } from "react";
 
 export function CheckoutPage() {
@@ -145,7 +145,7 @@ export function CheckoutPage() {
 			<CenteredLayout.Notice>
 				{isUnderMaintenance && (
 					<div className="text-on-filled flex items-center gap-2 bg-red-600 px-4 py-1 text-xs">
-						<WarningCircleIcon weight="fill" className="shrink-0" />
+						<WarningCircleFillIcon className="shrink-0" />
 						Scheduled maintenance in progress. The dashboard is read-only.
 					</div>
 				)}

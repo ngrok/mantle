@@ -1,6 +1,7 @@
 import { Code } from "@ngrok/mantle/code";
 import { Icon } from "@ngrok/mantle/icon";
-import { FireIcon } from "@phosphor-icons/react/Fire";
+import { FireIcon } from "@ngrok/mantle-icons/Fire";
+import { FireFillIcon } from "@ngrok/mantle-icons/FireFill";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
 
@@ -9,7 +10,7 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas>
 			<Icon svg={<FireIcon />} />
-			<Icon className="text-danger-600" svg={<FireIcon weight="fill" />} />
+			<Icon className="text-danger-600" svg={<FireFillIcon />} />
 		</PreviewCanvas>
 	);
 }

@@ -83,7 +83,8 @@ Pass `icon` to place an SVG before the label. On a selectable chip, it replaces 
 <Example name="components/forms/chip/icon" title="Chip with icon example">
 
 ```tsx
-import { CubeIcon } from "@phosphor-icons/react/Cube";
+import { CubeIcon } from "@ngrok/mantle-icons/Cube";
+import { CubeFillIcon } from "@ngrok/mantle-icons/CubeFill";
 import { Chip } from "@ngrok/mantle/chip";
 import { useState } from "react";
 
@@ -94,7 +95,7 @@ function Example() {
 			selectable
 			pressed={pressed}
 			onPressedChange={setPressed}
-			icon={<CubeIcon weight={pressed ? "fill" : "regular"} />}
+			icon={pressed ? <CubeFillIcon /> : <CubeIcon />}
 		>
 			Model A
 		</Chip>

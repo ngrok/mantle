@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckIcon } from "@phosphor-icons/react/Check";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
+import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
+import { PlusBoldIcon } from "@ngrok/mantle-icons/PlusBold";
 import {
 	Children,
 	cloneElement,
@@ -200,7 +200,7 @@ function SelectableChip({
 }: SelectableChipProps) {
 	const [uncontrolledPressed, setUncontrolledPressed] = useState(defaultPressed);
 	const isPressed = pressed ?? uncontrolledPressed;
-	const StateIcon = isPressed ? CheckIcon : PlusIcon;
+	const StateIcon = isPressed ? CheckBoldIcon : PlusBoldIcon;
 
 	function handleClick(event: MouseEvent<HTMLButtonElement>) {
 		if (disabled || parseBooleanish(props["aria-disabled"])) {
@@ -242,7 +242,7 @@ function SelectableChip({
 	const icon = isValidElement(customIcon) ? (
 		<Icon data-slot="chip-icon" svg={customIcon} className={iconClassName[size]} />
 	) : (
-		<StateIcon aria-hidden weight="bold" className={cx("shrink-0", iconClassName[size])} />
+		<StateIcon aria-hidden className={cx("shrink-0", iconClassName[size])} />
 	);
 	if (asChild) {
 		invariant(

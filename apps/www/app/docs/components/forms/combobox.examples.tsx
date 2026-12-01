@@ -3,7 +3,7 @@ import { Combobox } from "@ngrok/mantle/combobox";
 import { Field, toErrorMessages } from "@ngrok/mantle/field";
 import { Switch } from "@ngrok/mantle/switch";
 import { useState } from "react";
-import { CirclesThreePlusIcon } from "@phosphor-icons/react/CirclesThreePlus";
+import { CirclesThreePlusDuotoneIcon } from "@ngrok/mantle-icons/CirclesThreePlusDuotone";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 
@@ -114,7 +114,7 @@ export function WithoutHelperTextExample() {
 								<Combobox.ItemValue />
 							</Combobox.Item>
 							<Combobox.Item value="https://${random}.ngrok.app">
-								<CirclesThreePlusIcon weight="duotone" className="text-accent-600" />
+								<CirclesThreePlusDuotoneIcon className="text-accent-600" />
 								<Combobox.ItemValue />
 							</Combobox.Item>
 							<Combobox.Item value="https://${random}.ngrok.dev">

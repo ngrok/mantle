@@ -8,8 +8,8 @@ import {
 	filterItemsByQuery,
 } from "@ngrok/mantle/query-filter";
 import { Query } from "@ngrok/mantle/query";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import { useDeferredValue, useState } from "react";
 
 export type Project = {

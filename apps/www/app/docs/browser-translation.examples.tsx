@@ -1,6 +1,6 @@
 import { Button } from "@ngrok/mantle/button";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
+import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
 

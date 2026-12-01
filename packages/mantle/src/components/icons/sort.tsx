@@ -1,5 +1,5 @@
-import { SortAscendingIcon } from "@phosphor-icons/react/SortAscending";
-import { SortDescendingIcon } from "@phosphor-icons/react/SortDescending";
+import { SortAscendingIcon } from "@ngrok/mantle-icons/SortAscending";
+import { SortDescendingIcon } from "@ngrok/mantle-icons/SortDescending";
 import {
 	$timeSortingDirection,
 	type AlphanumericSortingDirection,
@@ -46,12 +46,11 @@ type Props = SvgAttributes &
 const SortIcon = ({ mode, direction, ...props }: Props) => {
 	switch (mode) {
 		case "alphanumeric": {
-			// Why the weight after the spread: the published build then keeps only the regular paths.
 			switch (direction) {
 				case "asc":
-					return <SortAscendingIcon {...props} weight="regular" />;
+					return <SortAscendingIcon {...props} />;
 				case "desc":
-					return <SortDescendingIcon {...props} weight="regular" />;
+					return <SortDescendingIcon {...props} />;
 				default:
 					throw new Error(`Invalid alphanumeric sorting direction given: "${String(direction)}"`);
 			}
@@ -61,9 +60,9 @@ const SortIcon = ({ mode, direction, ...props }: Props) => {
 
 			switch (timeSortingDirection) {
 				case "oldest-to-newest":
-					return <SortDescendingIcon {...props} weight="regular" />;
+					return <SortDescendingIcon {...props} />;
 				case "newest-to-oldest":
-					return <SortAscendingIcon {...props} weight="regular" />;
+					return <SortAscendingIcon {...props} />;
 				default:
 					throw new Error(`Invalid time sorting direction given: "${direction}"`);
 			}

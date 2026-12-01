@@ -15,7 +15,7 @@ type SvgOnlyProps = Omit<SvgAttributes, "children"> & {
 
 type NamedSvgProps = SvgAttributes & {
 	/**
-	 * Phosphor's `alt` prop. `IconBase` renders it as a `<title>` child, so it
+	 * Phosphor's `alt` prop. The icon renders it as a `<title>` child, so it
 	 * names the svg the same way an authored `<title>` does.
 	 */
 	alt?: string;
@@ -54,7 +54,7 @@ const hasAccessibleNaming = (props: NamedSvgProps) =>
  *
  * @example
  * ```tsx
- * import { ShrimpIcon } from "@phosphor-icons/react/Shrimp";
+ * import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
  *
  * // Decorative: renders aria-hidden="true".
  * <SvgOnly svg={<ShrimpIcon />} />

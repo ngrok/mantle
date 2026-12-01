@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownIcon } from "@phosphor-icons/react/ArrowDown";
+import { ArrowDownIcon } from "@ngrok/mantle-icons/ArrowDown";
 import type { ComponentProps, RefObject } from "react";
 import { createContext, use, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import invariant from "tiny-invariant";

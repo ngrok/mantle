@@ -1,10 +1,10 @@
 import { Command, MetaKey } from "@ngrok/mantle/command";
-import { CalculatorIcon } from "@phosphor-icons/react/Calculator";
-import { CalendarIcon } from "@phosphor-icons/react/Calendar";
-import { NewspaperClippingIcon } from "@phosphor-icons/react/NewspaperClipping";
-import { SmileyIcon } from "@phosphor-icons/react/Smiley";
-import { TagIcon } from "@phosphor-icons/react/Tag";
-import { UserIcon } from "@phosphor-icons/react/User";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { NewspaperClippingIcon } from "@ngrok/mantle-icons/NewspaperClipping";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { TagIcon } from "@ngrok/mantle-icons/Tag";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 import { CommandDialogDemo, CommandSearchTriggerDemo } from "~/features/command-demos";
 

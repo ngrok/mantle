@@ -6,12 +6,12 @@ import { Separator } from "@ngrok/mantle/separator";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { Tabs } from "@ngrok/mantle/tabs";
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { DownloadSimpleIcon } from "@phosphor-icons/react/DownloadSimple";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { ShieldCheckIcon } from "@phosphor-icons/react/ShieldCheck";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { DownloadSimpleIcon } from "@ngrok/mantle-icons/DownloadSimple";
+import { GlobeHemisphereWestIcon } from "@ngrok/mantle-icons/GlobeHemisphereWest";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
 import { useState } from "react";
 
 /**
@@ -148,7 +148,7 @@ export function AppLayoutEditorDemo() {
 
 								{/* Status bar: shrink-0, so it pins to the card's bottom edge */}
 								<div className="border-card-muted text-muted flex shrink-0 items-center gap-2 border-t px-6 py-2 text-xs">
-									<CheckCircleIcon weight="fill" className="fill-success-600 shrink-0" />
+									<CheckCircleFillIcon className="fill-success-600 shrink-0" />
 									Policy is valid: {ruleCount} rules
 								</div>
 							</div>
@@ -286,7 +286,7 @@ export function AppLayoutPinnedFooterDemo() {
 											{fakePolicy(ruleCount)}
 										</pre>
 										<div className="bg-card border-card-muted text-muted sticky bottom-0 mt-auto flex shrink-0 items-center gap-2 border-t px-6 py-2 text-xs">
-											<CheckCircleIcon weight="fill" className="fill-success-600 shrink-0" />
+											<CheckCircleFillIcon className="fill-success-600 shrink-0" />
 											Traffic policy is valid
 										</div>
 									</div>

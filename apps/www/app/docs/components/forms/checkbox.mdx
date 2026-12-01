@@ -173,7 +173,7 @@ To show only a checkmark on the checked card, pass `CheckboxGroup.Indicator` you
 ```tsx
 import { CheckboxGroup } from "@ngrok/mantle/checkbox";
 import { Icon } from "@ngrok/mantle/icon";
-import { CheckIcon } from "@phosphor-icons/react/Check";
+import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
 
 const sources = [
 	{ value: "review-site", title: "Review site", description: "G2, Capterra" },
@@ -197,7 +197,7 @@ const sources = [
 			<CheckboxGroup.Indicator>
 				<Icon
 					className="text-accent-600 invisible group-has-[>input:checked]/checkbox:visible"
-					svg={<CheckIcon weight="bold" />}
+					svg={<CheckBoldIcon />}
 				/>
 			</CheckboxGroup.Indicator>
 		</CheckboxGroup.Card>

@@ -1,11 +1,11 @@
 import { cx } from "@ngrok/mantle/cx";
 import { MediaObject } from "@ngrok/mantle/media-object";
 import { List } from "@ngrok/mantle/list";
-import { BuildingsIcon } from "@phosphor-icons/react/Buildings";
-import { FingerprintIcon } from "@phosphor-icons/react/Fingerprint";
-import { KeyIcon } from "@phosphor-icons/react/Key";
-import { LockKeyIcon } from "@phosphor-icons/react/LockKey";
-import { ShieldCheckIcon } from "@phosphor-icons/react/ShieldCheck";
+import { BuildingsDuotoneIcon } from "@ngrok/mantle-icons/BuildingsDuotone";
+import { FingerprintDuotoneIcon } from "@ngrok/mantle-icons/FingerprintDuotone";
+import { KeyDuotoneIcon } from "@ngrok/mantle-icons/KeyDuotone";
+import { LockKeyDuotoneIcon } from "@ngrok/mantle-icons/LockKeyDuotone";
+import { ShieldCheckDuotoneIcon } from "@ngrok/mantle-icons/ShieldCheckDuotone";
 import { useState } from "react";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -100,35 +100,35 @@ export const providers = [
 		id: "okta",
 		name: "Okta Workforce",
 		owner: "ngrok eng (dev)",
-		Icon: ShieldCheckIcon,
+		Icon: ShieldCheckDuotoneIcon,
 		tint: "text-blue-600",
 	},
 	{
 		id: "entra",
 		name: "Microsoft Entra ID",
 		owner: "corp@ngrok.com",
-		Icon: BuildingsIcon,
+		Icon: BuildingsDuotoneIcon,
 		tint: "text-sky-500",
 	},
 	{
 		id: "onelogin",
 		name: "OneLogin",
 		owner: "Cody Price",
-		Icon: FingerprintIcon,
+		Icon: FingerprintDuotoneIcon,
 		tint: "text-orange-500",
 	},
 	{
 		id: "google",
 		name: "Google Workspace",
 		owner: "platform@ngrok.com",
-		Icon: KeyIcon,
+		Icon: KeyDuotoneIcon,
 		tint: "text-red-500",
 	},
 	{
 		id: "auth0",
 		name: "Auth0",
 		owner: "security@ngrok.com",
-		Icon: LockKeyIcon,
+		Icon: LockKeyDuotoneIcon,
 		tint: "text-violet-600",
 	},
 ];
@@ -142,7 +142,7 @@ export function ListLinkExample() {
 						<a href={`#${provider.id}`}>
 							<MediaObject.Root className="items-center gap-3">
 								<MediaObject.Media>
-									<provider.Icon weight="duotone" className={cx("size-8", provider.tint)} />
+									<provider.Icon className={cx("size-8", provider.tint)} />
 								</MediaObject.Media>
 								<MediaObject.Content className="flex flex-col gap-0.5">
 									<List.ItemTitle>{provider.name}</List.ItemTitle>

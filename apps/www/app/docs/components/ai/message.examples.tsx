@@ -2,7 +2,7 @@ import { IconButton } from "@ngrok/mantle/button";
 import { Conversation } from "@ngrok/mantle/conversation";
 import { useCopyToClipboard } from "@ngrok/mantle/hooks";
 import { Message } from "@ngrok/mantle/message";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
 

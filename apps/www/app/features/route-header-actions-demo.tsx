@@ -2,12 +2,12 @@ import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Breadcrumb } from "@ngrok/mantle/breadcrumb";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { makeToast, Toast } from "@ngrok/mantle/toast";
-import { ArrowLeftIcon } from "@phosphor-icons/react/ArrowLeft";
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ArrowsClockwise";
-import { BookOpenIcon } from "@phosphor-icons/react/BookOpen";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
-import { TrashIcon } from "@phosphor-icons/react/Trash";
+import { ArrowLeftIcon } from "@ngrok/mantle-icons/ArrowLeft";
+import { ArrowsClockwiseIcon } from "@ngrok/mantle-icons/ArrowsClockwise";
+import { BookOpenIcon } from "@ngrok/mantle-icons/BookOpen";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
+import { TrashIcon } from "@ngrok/mantle-icons/Trash";
 import { Fragment, useState } from "react";
 import {
 	findHeaderActions,

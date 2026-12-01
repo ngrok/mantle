@@ -1,8 +1,8 @@
 "use client";
 
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
-import { WarningIcon } from "@phosphor-icons/react/Warning";
-import { WarningDiamondIcon } from "@phosphor-icons/react/WarningDiamond";
+import { CheckCircleFillIcon } from "@ngrok/mantle-icons/CheckCircleFill";
+import { WarningDiamondFillIcon } from "@ngrok/mantle-icons/WarningDiamondFill";
+import { WarningFillIcon } from "@ngrok/mantle-icons/WarningFill";
 import type {
 	ComponentProps,
 	ComponentRef,
@@ -294,19 +294,19 @@ const ValidationFeedback = ({
 					<span className="sr-only">
 						{clsx("The value entered for the", name, "input has failed validation.")}
 					</span>
-					<Icon svg={<WarningIcon aria-hidden weight="fill" />} />
+					<Icon svg={<WarningFillIcon aria-hidden />} />
 				</div>
 			);
 		case "success":
 			return (
 				<div className="text-success-600 order-last select-none">
-					<Icon svg={<CheckCircleIcon weight="fill" />} />
+					<Icon svg={<CheckCircleFillIcon />} />
 				</div>
 			);
 		case "warning":
 			return (
 				<div className="text-warning-600 order-last select-none">
-					<Icon svg={<WarningDiamondIcon weight="fill" />} />
+					<Icon svg={<WarningDiamondFillIcon />} />
 				</div>
 			);
 		default:

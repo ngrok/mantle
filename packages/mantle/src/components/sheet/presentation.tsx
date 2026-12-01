@@ -3,7 +3,7 @@
  * sheet: the class recipes and the parts with no behavior.
  */
 
-import { XIcon } from "@phosphor-icons/react/X";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import type { ComponentProps, HTMLAttributes } from "react";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";

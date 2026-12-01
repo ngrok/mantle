@@ -1,8 +1,8 @@
-import { CopyIcon } from "@phosphor-icons/react/Copy";
-import { FileTextIcon } from "@phosphor-icons/react/FileText";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
-import { DownloadIcon } from "@phosphor-icons/react/Download";
-import { RocketLaunchIcon } from "@phosphor-icons/react/RocketLaunch";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
+import { FileTextIcon } from "@ngrok/mantle-icons/FileText";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
+import { DownloadIcon } from "@ngrok/mantle-icons/Download";
+import { RocketLaunchIcon } from "@ngrok/mantle-icons/RocketLaunch";
 import { Field } from "@ngrok/mantle/field";
 import { Icon } from "@ngrok/mantle/icon";
 import { SplitButton } from "@ngrok/mantle/split-button";
