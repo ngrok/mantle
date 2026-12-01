@@ -209,10 +209,17 @@ describe("highlight client", () => {
 					// A result from a random line on, with some tokens for older text.
 					const lines = code.split("\n");
 					const start = random(lines.length + 1);
+					// A new color each step, so a kept line with old tokens fails the compare.
 					highlighted = [
 						...highlighted.slice(0, start),
-						...lines.slice(start).map((text) => [{ content: random(4) > 0 ? text : `${text}?` }]),
+						...lines
+							.slice(start)
+							.map((text) => [{ content: random(4) > 0 ? text : `${text}?`, color: `#${step}` }]),
 					];
+					// Why: a worker result and an append can reach the same render.
+					if (random(2) > 0) {
+						code += ["a", "\n", "x\ny"][random(3)];
+					}
 				} else if (random(2) > 0) {
 					cleared += highlighted.length > 0 ? 1 : 0;
 					highlighted = [];

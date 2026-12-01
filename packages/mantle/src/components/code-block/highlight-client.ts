@@ -270,9 +270,9 @@ const resolvedByOwner = new WeakMap<object, Resolved>();
  * shows plain until its new tokens arrive, so a line never shows stale text.
  *
  * Why a result for each `owner`: a stream appends to the code, and a result
- * changes only its tail. So after an append, a render resolves the lines from
- * the first line whose tokens changed, not the whole block. Any other edit
- * resolves every line. `owner` is an object the block keeps for its life, so
+ * changes only its tail. So when the lines before the last one stay the same,
+ * a render resolves the lines from the first line whose tokens changed, not
+ * the whole block. Any other edit resolves every line. `owner` is an object the block keeps for its life, so
  * the result goes with it.
  */
 function resolveLines(
@@ -281,14 +281,19 @@ function resolveLines(
 	highlighted: readonly CodeLine[],
 ): (CodeLine | string)[] {
 	const previous = resolvedByOwner.get(owner);
-	// Why all lines but the last: the last line of the previous code can grow. Why not for one
-	// line: no line can stay, so the compare is waste.
+	// Why all lines but the last: the last line of the previous code can change. Why compare only
+	// the lines before it: a long last line costs a compare and keeps no line.
+	const lastLine = previous?.lines.at(-1) ?? "";
+	const kept =
+		previous == null
+			? 0
+			: previous.code.length -
+				(typeof lastLine === "string" ? lastLine.length : lineText(lastLine).length);
 	let same =
 		previous != null &&
-		previous.lines.length > 1 &&
-		code.length >= previous.code.length &&
-		// oxlint-disable-next-line typescript/prefer-string-starts-ends-with -- Why: `startsWith` took 1.1 s of a 1.2 s profile over 2,332 updates of a 665-line block.
-		code.slice(0, previous.code.length) === previous.code
+		kept > 0 &&
+		code.length >= kept &&
+		code.slice(0, kept) === previous.code.slice(0, kept)
 			? previous.lines.length - 1
 			: 0;
 	if (previous != null && previous.highlighted !== highlighted) {
