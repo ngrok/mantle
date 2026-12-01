@@ -2709,11 +2709,15 @@ class ChartEngine {
 					}))
 				: this.#xLabelsToDraw(ctx, categoryPosition, colors.fontFamily());
 		}
+		ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
 		const valueLabels =
 			snapshot.yAxes.left == null || frameless
 				? []
 				: [...this.#yLabelFade.entries()].map(([key, entry]) => ({
-						position: valuePosition(key),
+						// Why the clamp: horizontal bars center their value labels along x.
+						position: horizontal
+							? this.#xLabelCenter(valuePosition(key), this.#textWidth(ctx, entry.text) / 2)
+							: valuePosition(key),
 						text: entry.text,
 						alpha: entry.alpha,
 					}));
@@ -2842,8 +2846,8 @@ class ChartEngine {
 		const desired: Array<{ key: number; text: string }> = [];
 		let previousEnd = Number.NEGATIVE_INFINITY;
 		for (const tick of ticks) {
-			const position = tick.value * valueCo.k + valueCo.b;
 			const half = this.#textWidth(ctx, tick.text) / 2;
+			const position = this.#xLabelCenter(tick.value * valueCo.k + valueCo.b, half);
 			if (position - half < previousEnd + 8) {
 				continue;
 			}
