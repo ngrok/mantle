@@ -894,6 +894,17 @@ describe("a sandboxed frame that blocks cookies", () => {
 		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
 	});
 
+	test("the flash script reads a malformed readable cookie as system", () => {
+		mockMatchMedia({});
+		document.documentElement.dataset.theme = "dark";
+		document.cookie = `${THEME_COOKIE}=%E0%A4%A; path=/`;
+
+		new Function(preventWrongThemeFlashScriptContent())();
+
+		expect(document.documentElement.dataset.theme).toBe("system");
+		expect(document.documentElement).toHaveClass("light");
+	});
+
 	test("the flash script ignores a server theme that is not a theme", () => {
 		mockMatchMedia({});
 		document.documentElement.dataset.theme = "toString";
