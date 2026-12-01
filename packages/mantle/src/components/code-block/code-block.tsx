@@ -468,11 +468,11 @@ function lineHtml(line: CodeLine): string | undefined {
 		if (tokenClass == null) {
 			return undefined;
 		}
-		if (content === "") {
-			// Why: React renders no node and no comment for empty text.
-			continue;
-		}
 		if (tokenClass === "") {
+			if (content === "") {
+				// Why: React renders no node and no comment for empty text.
+				continue;
+			}
 			// Why the comment: React's server HTML splits two text children with it, and hydration expects it.
 			if (afterText) {
 				parts.push("<!-- -->");
@@ -539,6 +539,33 @@ const CodeLineContent = memo(function CodeLineContent({
 	line: CodeLine | string;
 	streams: boolean;
 }) {
+	const ref = useRef<HTMLSpanElement>(null);
+	// Whether the line shows its HTML. Why state: a line that stops streaming keeps its elements while a selection
+	// touches them, because the HTML replaces each text node and the selection would collapse.
+	const [settled, setSettled] = useState(!streams);
+	useEffect(() => {
+		if (streams || settled) {
+			return;
+		}
+		const selection = document.getSelection();
+		const touches = () =>
+			ref.current != null &&
+			selection != null &&
+			!selection.isCollapsed &&
+			selection.containsNode(ref.current, true);
+		if (!touches()) {
+			setSettled(true);
+			return;
+		}
+		const settle = () => {
+			if (!touches()) {
+				setSettled(true);
+			}
+		};
+		document.addEventListener("selectionchange", settle);
+		return () => document.removeEventListener("selectionchange", settle);
+	}, [streams, settled]);
+
 	if (typeof line === "string" || line.length === 0) {
 		// Why a space: an empty line keeps its height, and each browser copies it as a blank line (see `decorateHighlightedHtml`).
 		return (
@@ -547,10 +574,10 @@ const CodeLineContent = memo(function CodeLineContent({
 			</span>
 		);
 	}
-	const html = streams ? undefined : lineHtml(line);
+	const html = streams || !settled ? undefined : lineHtml(line);
 	if (html == null) {
 		return (
-			<span key="tokens" className="mantle-code-line-content">
+			<span key="tokens" ref={ref} className="mantle-code-line-content">
 				{line.map(renderToken)}
 			</span>
 		);

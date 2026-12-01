@@ -986,8 +986,9 @@ describe("useCodeBlockStream", () => {
 			{ content: "let", color: "var(--shiki-token-keyword)" },
 			{ content: " a" },
 			{ content: "" },
+			{ content: "", color: "var(--shiki-token-keyword)" },
 			{ content: " = 1;" },
-			{ content: "x", fontStyle: 1 },
+			{ content: "x", color: "var(--shiki-token-string)" },
 		];
 		const html = renderToString(
 			<CodeBlock.Root>

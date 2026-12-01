@@ -31,9 +31,9 @@ function escapeHtmlAsReact(value: string): string {
 }
 
 function escapeWith(value: string, apostrophe: string): string {
-	// Why slices between the special characters: a string built one character at a time keeps a piece for each,
-	// and a long token then holds many times its size.
-	let escaped = "";
+	// Why parts and `join`: `+=` builds a chain of pieces, and a long token or a line that keeps the result keeps
+	// each piece. `join` returns one flat string.
+	let parts: string[] | undefined;
 	let from = 0;
 	for (let i = 0; i < value.length; i++) {
 		let entity: string;
@@ -56,10 +56,15 @@ function escapeWith(value: string, apostrophe: string): string {
 			default:
 				continue;
 		}
-		escaped += value.slice(from, i) + entity;
+		parts ??= [];
+		parts.push(value.slice(from, i), entity);
 		from = i + 1;
 	}
-	return from === 0 ? value : escaped + value.slice(from);
+	if (parts == null) {
+		return value;
+	}
+	parts.push(value.slice(from));
+	return parts.join("");
 }
 
 export {

@@ -637,34 +637,51 @@ describe("CodeBlock (browser)", () => {
 		act(() => root.unmount());
 	});
 
-	test("a selection in the line that streams keeps its text when the line grows", () => {
+	test("a selection in the line that streams keeps its text as the line grows and finishes", async () => {
+		type Token = { content: string; color?: string };
 		const keyword = { content: "const", color: "var(--shiki-token-keyword)" };
-		function LineCode({ last }: { last: readonly { content: string; color?: string }[] }) {
+		function LineCode({ lines }: { lines: readonly (readonly Token[])[] }) {
 			return (
 				<CodeBlock.Root>
 					<CodeBlock.Body>
 						<CodeBlock.Code
 							value={createMantleCodeBlockValue({
 								language: "ts",
-								code: `let a;\n${last.map((token) => token.content).join("")}`,
-								lines: [[{ content: "let a;", color: "var(--shiki-token-keyword)" }], last],
+								code: lines.map((line) => line.map((token) => token.content).join("")).join("\n"),
+								lines,
 							})}
 						/>
 					</CodeBlock.Body>
 				</CodeBlock.Root>
 			);
 		}
-		const { container, rerender } = render(<LineCode last={[keyword, { content: " b" }]} />);
+		const first = [{ content: "let a;", color: "var(--shiki-token-keyword)" }];
+		const { container, rerender } = render(
+			<LineCode lines={[first, [keyword, { content: " b" }]]} />,
+		);
 		const text = container.querySelector("[data-line-number='2'] .tk")?.firstChild;
 		if (text == null) {
 			throw new Error("line 2 has no keyword");
 		}
 		window.getSelection()?.setBaseAndExtent(text, 1, text, 4);
 
-		rerender(<LineCode last={[keyword, { content: " b" }, { content: " = 1;" }]} />);
-
+		rerender(<LineCode lines={[first, [keyword, { content: " b" }, { content: " = 1;" }]]} />);
 		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;");
 		expect(window.getSelection()?.toString()).toBe("ons");
+
+		// A new line finishes line 2, and the selection holds its text nodes until it moves away.
+		const finished = [keyword, { content: " b" }, { content: " = 1;" }];
+		await act(async () => {
+			rerender(<LineCode lines={[first, finished, [{ content: "x" }]]} />);
+		});
+		expect(window.getSelection()?.toString()).toBe("ons");
+		expect(text.isConnected).toBe(true);
+
+		await act(async () => {
+			window.getSelection()?.removeAllRanges();
+		});
+		await expect.poll(() => text.isConnected).toBe(false);
+		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;\nx");
 	});
 
 	test("a line that fills a hole keeps the selection in the lines after it", () => {
