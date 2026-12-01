@@ -8,7 +8,7 @@ import { POINT_SHAPE_CLIP_PATHS } from "./engine.js";
 import { observeResize } from "./environment.js";
 import type { ChartStore } from "./store.js";
 import { textureGroundColor } from "./texture.js";
-import type { BarOrientation, BarTexture, SeriesMeta } from "./types.js";
+import type { BarOrientation, BarTexture, LineStyle, SeriesMeta } from "./types.js";
 import { useChartContext, useStoreSeries } from "./context.js";
 
 /**
@@ -25,12 +25,26 @@ const useStoreOrientation = (store: ChartStore): BarOrientation =>
 		() => store.getSnapshot().orientation,
 	);
 
+/**
+ * Where the legend sits: in flow below the plot (`"bottom"`), in flow above it
+ * (`"top"`), or over the plot's top-end corner (`"inset"`).
+ */
+type LegendPlacement = "bottom" | "top" | "inset";
+
 type LegendPrimitiveProps = Omit<ComponentProps<"div">, "children"> & {
 	/**
 	 * Classes for the legend. The legend wraps its items and does not shrink.
 	 * Past `max-h-16` it scrolls; set another `max-h-*` to change the bound.
 	 */
 	className?: string;
+	/**
+	 * Where the legend sits: `"bottom"` (the default) in flow below the plot,
+	 * `"top"` in flow above it, or `"inset"` over the plot's top-end corner, as
+	 * one column on the card surface that takes no space from the plot. An
+	 * inset legend covers the top tick labels of a right y axis, so use `"top"`
+	 * on a chart with one.
+	 */
+	placement?: LegendPlacement;
 	/** Replace the default legend items; receives the registered series. */
 	children?: (series: SeriesMeta[]) => ReactNode;
 };
@@ -125,6 +139,27 @@ const legendTextureStyle = (
 };
 
 /**
+ * The stroke of a line key. Why centered, symmetric tiles: the pattern then
+ * mirrors around the glyph and ends whole at each edge of the 26px key. The
+ * lengths match `LINE_DASHES` in `renderer.ts`: 5px dashes 5px apart, and 2px
+ * dots 4px apart.
+ */
+const legendStrokeStyle = (lineStyle: LineStyle, color: string): CSSProperties => {
+	if (lineStyle === "solid") {
+		return { backgroundColor: color };
+	}
+	const dashed = lineStyle === "dashed";
+	return {
+		backgroundImage: dashed
+			? `linear-gradient(90deg, transparent 2.5px, ${color} 2.5px, ${color} 7.5px, transparent 7.5px)`
+			: `radial-gradient(circle, ${color} 1px, transparent 1.25px)`,
+		backgroundSize: dashed ? "10px 100%" : "6px 100%",
+		backgroundPosition: "center",
+		backgroundRepeat: "repeat-x",
+	};
+};
+
+/**
  * A legend key that mirrors its series' mark AND its redundant encoding
  * (the channel that keeps series apart without color vision), so the key
  * carries it everywhere the marks do: scatter and area keys are the glyph
@@ -154,15 +189,23 @@ const LegendSwatch = ({
 	}
 	if (series.mark === "line") {
 		// The classic composite line key: the series' glyph centered on a short
-		// stroke, mirroring canvas markers and the hover dot.
+		// stroke, mirroring canvas markers and the hover dot. A dashed or dotted
+		// key is wider, so its stroke shows its pattern on each side of the glyph.
 		return (
-			<span aria-hidden className="relative flex h-2 w-3 shrink-0 items-center justify-center">
+			<span
+				aria-hidden
+				className={cx(
+					"relative flex h-2 shrink-0 items-center justify-center",
+					series.lineStyle === "solid" ? "w-3" : "w-6.5",
+				)}
+			>
 				<span
+					data-line-style={series.lineStyle}
 					className={cx(
 						"absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full",
 						LEGEND_SWATCH_PAINT_CLASSES,
 					)}
-					style={{ backgroundColor: series.color }}
+					style={legendStrokeStyle(series.lineStyle, series.color)}
 				/>
 				<span
 					data-shape={series.shape}
@@ -205,6 +248,7 @@ const ChartLegendPrimitive = ({
 	slotName,
 	className,
 	children,
+	placement = "bottom",
 	ref,
 	...props
 }: LegendPrimitiveProps & { partName: string; slotName: string }) => {
@@ -235,14 +279,41 @@ const ChartLegendPrimitive = ({
 			{item.label}
 		</div>
 	);
+	// One column has no edge for each axis, so an inset legend keeps the series order.
+	const defaultKeys =
+		placement === "inset" ? (
+			series.map(renderKey)
+		) : (
+			<>
+				{series.filter((item) => item.yAxis === "left").map(renderKey)}
+				{series.some((item) => item.yAxis === "right") && (
+					// Why a group: it sits at the far edge, over its axis, and a key that
+					// wraps inside it stays on that edge instead of the left one.
+					<div className="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+						{series.filter((item) => item.yAxis === "right").map(renderKey)}
+					</div>
+				)}
+			</>
+		);
 	return (
 		<div
 			ref={composedRef}
 			data-slot={`${slotName}-legend`}
+			data-placement={placement}
 			className={cx(
-				// Why the height bound: the plot is the only part of a fixed-height Root that
-				// shrinks, so a legend with many series can take all of its height.
-				"text-muted focus-visible:focus-ring flex max-h-16 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 overflow-y-auto rounded-sm pt-3 text-xs focus-visible:ring-2",
+				"text-muted focus-visible:focus-ring flex shrink-0 overflow-y-auto rounded-sm text-xs focus-visible:ring-2",
+				placement === "inset"
+					? // Why the plot's grid cell: with an axis title, the Root is a grid, and the cell
+						// is then the containing block, so a right title stays clear. Why the spans: an
+						// `auto` end line of an absolute item is the grid's edge. A flex Root ignores it.
+						"bg-card absolute inset-e-2 top-2 max-h-[calc(100%-1rem)] flex-col gap-y-1 px-2 py-1.5 [grid-area:1/2/span_1/span_1]"
+					: // Why the height bound: the plot is the only part of a fixed-height Root that
+						// shrinks, so a legend with many series can take all of its height.
+						"max-h-16 flex-wrap items-center gap-x-4 gap-y-1",
+				placement === "bottom" && "pt-3",
+				// Why `grid-row: span 1 / 1`: with an axis title, the Root is a grid, and a row
+				// that ends at line 1 is a new row above the plot's row. A flex Root reads `order`.
+				placement === "top" && "order-first pb-3 row-[span_1/1]",
 				className,
 			)}
 			// Why: Safari does not put a scroll container in the Tab order, so keyboard
@@ -256,16 +327,7 @@ const ChartLegendPrimitive = ({
 					{children(series)}
 				</div>
 			) : (
-				<>
-					{series.filter((item) => item.yAxis === "left").map(renderKey)}
-					{series.some((item) => item.yAxis === "right") && (
-						// Why a group: it sits at the far edge, over its axis, and a key that
-						// wraps inside it stays on that edge instead of the left one.
-						<div className="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-							{series.filter((item) => item.yAxis === "right").map(renderKey)}
-						</div>
-					)}
-				</>
+				defaultKeys
 			)}
 		</div>
 	);

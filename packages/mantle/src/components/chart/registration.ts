@@ -7,6 +7,7 @@ import type {
 	BarTexture,
 	CurveKind,
 	GridLines,
+	LineStyle,
 	PointShape,
 	SeriesColor,
 	SeriesMark,
@@ -43,6 +44,8 @@ type SeriesPrimitiveProps = {
 	shape?: PointShape;
 	/** The fill texture (bar marks only), worn by the bars and their legend key. */
 	texture?: BarTexture;
+	/** The stroke (line marks only), drawn by the line and its legend key. Defaults to `"solid"`. */
+	lineStyle?: LineStyle;
 	/**
 	 * The y axis whose scale places the series' values: `"left"` (the default)
 	 * or `"right"`. A `"right"` series needs a `YAxis side="right"` in the same Root.
@@ -90,6 +93,7 @@ const useSeriesPrimitive = (
 		connectNulls = false,
 		shape = "circle",
 		texture = "solid",
+		lineStyle = "solid",
 		yAxis = "left",
 	} = props;
 	useLayoutEffect(
@@ -105,6 +109,7 @@ const useSeriesPrimitive = (
 					connectNulls,
 					shape,
 					texture,
+					lineStyle,
 					yAxis,
 				},
 				painter,
@@ -121,6 +126,7 @@ const useSeriesPrimitive = (
 			connectNulls,
 			shape,
 			texture,
+			lineStyle,
 			yAxis,
 		],
 	);

@@ -21,6 +21,7 @@ beforeAll(async () => {
 	styleElement.textContent = [
 		await commands.tailwindCss("./root.tsx"),
 		await commands.tailwindCss("./legend.tsx"),
+		await commands.tailwindCss("./axis-title.tsx"),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });
@@ -102,4 +103,52 @@ describe("the legend", () => {
 		expect(Math.abs(key("First right series").right - edge)).toBeLessThanOrEqual(1);
 		expect(Math.abs(key("Second right series").right - edge)).toBeLessThanOrEqual(1);
 	});
+});
+
+describe("the legend placement", () => {
+	const data = [{ day: "Mon", left: 1, right: 2 }];
+	const PlacedChart = ({ placement, titled }: { placement: "top" | "inset"; titled: boolean }) => (
+		<div style={{ width: 480 }}>
+			<BarChart.Root data={data} xKey="day" animate={false} aria-label="Requests">
+				<BarChart.XAxis>{titled && <BarChart.AxisTitle>Day</BarChart.AxisTitle>}</BarChart.XAxis>
+				<BarChart.YAxis />
+				<BarChart.YAxis side="right">
+					{titled && <BarChart.AxisTitle>Right</BarChart.AxisTitle>}
+				</BarChart.YAxis>
+				<BarChart.Bar dataKey="left" label="Left" color="blue" />
+				<BarChart.Bar dataKey="right" label="Right" color="green" yAxis="right" />
+				<BarChart.Legend data-testid="legend" placement={placement} />
+			</BarChart.Root>
+		</div>
+	);
+	const plotRect = () => {
+		const plot = document.querySelector("[data-slot=bar-chart-plot]");
+		if (plot == null) {
+			throw new Error("expected the plot");
+		}
+		return plot.getBoundingClientRect();
+	};
+
+	// Why both layouts: an axis title turns the Root into a grid, where `order` alone
+	// still places the legend in a row below the plot.
+	test.each([false, true])("top sits above the plot (axis titles: %s)", async (titled) => {
+		render(<PlacedChart placement="top" titled={titled} />);
+		const legend = (await screen.findByTestId("legend")).getBoundingClientRect();
+		expect(legend.height).toBeGreaterThan(0);
+		expect(legend.bottom).toBeLessThanOrEqual(plotRect().top + 0.5);
+	});
+
+	test.each([false, true])(
+		"inset sits inside the plot's top-end corner (axis titles: %s)",
+		async (titled) => {
+			render(<PlacedChart placement="inset" titled={titled} />);
+			const legend = (await screen.findByTestId("legend")).getBoundingClientRect();
+			const plot = plotRect();
+			expect(legend.top).toBeGreaterThanOrEqual(plot.top);
+			expect(legend.right).toBeLessThanOrEqual(plot.right);
+			// The end corner, not the start.
+			expect(legend.right).toBeGreaterThan(plot.right - 16);
+			expect(legend.left).toBeGreaterThan(plot.left + plot.width / 2);
+		},
+	);
 });

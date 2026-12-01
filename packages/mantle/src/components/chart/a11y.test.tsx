@@ -20,6 +20,7 @@ const p50: SeriesSpec = {
 	connectNulls: false,
 	shape: "circle",
 	texture: "solid",
+	lineStyle: "solid",
 	yAxis: "left",
 };
 

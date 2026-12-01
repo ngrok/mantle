@@ -452,6 +452,7 @@ describe("drawLinePath", () => {
 			xAt: (index) => index * 10,
 			yAt: (index) => index,
 			definedAt: () => true,
+			lineStyle: "solid",
 		});
 		expect(calls).toEqual(["beginPath", "moveTo", "lineTo", "lineTo", "stroke"]);
 	});
@@ -467,6 +468,7 @@ describe("drawLinePath", () => {
 				xAt: (index) => index * 30,
 				yAt: (index) => (index === 1 ? 30 : 0),
 				definedAt: () => true,
+				lineStyle: "solid",
 			});
 		});
 		expect(paths).toEqual([["stroke", "M0 0C10 15 20 30 30 30C40 30 50 15 60 0"]]);

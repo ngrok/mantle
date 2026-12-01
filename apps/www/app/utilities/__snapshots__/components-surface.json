@@ -628,13 +628,25 @@
         "part": "AreaChart.Legend",
         "name": "data-slot",
         "value": "`\"area-chart-legend\"`",
-        "description": "The legend list. `AreaChart.Legend` renders it in flow below the plot."
+        "description": "The legend list."
       },
       {
         "part": "AreaChart.Legend",
         "name": "data-slot",
         "value": "`\"area-chart-legend-label\"`",
         "description": "On the `<div>` wrapping a `children` render prop. The default legend has none."
+      },
+      {
+        "part": "AreaChart.Legend",
+        "name": "data-placement",
+        "value": "`\"bottom\" \\| \"top\" \\| \"inset\"`",
+        "description": "On the legend list, naming its `placement`."
+      },
+      {
+        "part": "AreaChart.Legend",
+        "name": "data-line-style",
+        "value": "`\"solid\" \\| \"dashed\" \\| \"dotted\"`",
+        "description": "On the stroke of each line key, naming the `lineStyle` its `LineChart.Line` draws. The stroke paints the pattern itself, so target this only to restyle a key."
       },
       {
         "part": "AreaChart.Legend",
@@ -984,13 +996,25 @@
         "part": "BarChart.Legend",
         "name": "data-slot",
         "value": "`\"bar-chart-legend\"`",
-        "description": "The legend list. `BarChart.Legend` renders it in flow below the plot."
+        "description": "The legend list."
       },
       {
         "part": "BarChart.Legend",
         "name": "data-slot",
         "value": "`\"bar-chart-legend-label\"`",
         "description": "On the `<div>` wrapping a `children` render prop. The default legend has none."
+      },
+      {
+        "part": "BarChart.Legend",
+        "name": "data-placement",
+        "value": "`\"bottom\" \\| \"top\" \\| \"inset\"`",
+        "description": "On the legend list, naming its `placement`."
+      },
+      {
+        "part": "BarChart.Legend",
+        "name": "data-line-style",
+        "value": "`\"solid\" \\| \"dashed\" \\| \"dotted\"`",
+        "description": "On the stroke of each line key, naming the `lineStyle` its `LineChart.Line` draws. The stroke paints the pattern itself, so target this only to restyle a key."
       },
       {
         "part": "BarChart.Legend",
@@ -3213,13 +3237,25 @@
         "part": "LineChart.Legend",
         "name": "data-slot",
         "value": "`\"line-chart-legend\"`",
-        "description": "The legend list. `LineChart.Legend` renders it in flow below the plot."
+        "description": "The legend list."
       },
       {
         "part": "LineChart.Legend",
         "name": "data-slot",
         "value": "`\"line-chart-legend-label\"`",
         "description": "On the `<div>` wrapping a `children` render prop. The default legend has none."
+      },
+      {
+        "part": "LineChart.Legend",
+        "name": "data-placement",
+        "value": "`\"bottom\" \\| \"top\" \\| \"inset\"`",
+        "description": "On the legend list, naming its `placement`."
+      },
+      {
+        "part": "LineChart.Legend",
+        "name": "data-line-style",
+        "value": "`\"solid\" \\| \"dashed\" \\| \"dotted\"`",
+        "description": "On the stroke of each line key, naming the `lineStyle` its `LineChart.Line` draws. The stroke paints the pattern itself, so target this only to restyle a key."
       },
       {
         "part": "LineChart.Legend",
@@ -4958,13 +4994,19 @@
         "part": "ScatterPlot.Legend",
         "name": "data-slot",
         "value": "`\"scatter-plot-legend\"`",
-        "description": "The legend list. `ScatterPlot.Legend` renders it in flow below the plot."
+        "description": "The legend list."
       },
       {
         "part": "ScatterPlot.Legend",
         "name": "data-slot",
         "value": "`\"scatter-plot-legend-label\"`",
         "description": "On the `<div>` wrapping a `children` render prop. The default legend has none."
+      },
+      {
+        "part": "ScatterPlot.Legend",
+        "name": "data-placement",
+        "value": "`\"bottom\" \\| \"top\" \\| \"inset\"`",
+        "description": "On the legend list, naming its `placement`."
       },
       {
         "part": "ScatterPlot.Legend",
@@ -7069,6 +7111,12 @@
         "name": "data-slot",
         "value": "`\"world-map-legend-label\"`",
         "description": "On the `display: contents` `<div>` wrapping a `children` render prop."
+      },
+      {
+        "part": "WorldMap.Legend",
+        "name": "data-placement",
+        "value": "`\"bottom\" \\| \"top\" \\| \"inset\"`",
+        "description": "On the legend list, naming its `placement`."
       },
       {
         "part": "WorldMap.Legend",

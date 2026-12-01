@@ -1,4 +1,4 @@
-import type { CurveKind, PointShape } from "./types.js";
+import type { CurveKind, LineStyle, PointShape } from "./types.js";
 import type { DecimatedColumns } from "./decimate.js";
 import type { PaintContext } from "./paint-backend.js";
 import { traceArea, traceLine } from "./curve.js";
@@ -8,7 +8,8 @@ import { traceArea, traceLine } from "./curve.js";
  * backend's recorder. Fixed mark specs (the loud parts of a chart are
  * the data, never the chrome):
  *
- * - lines: 2px, round join/cap
+ * - lines: 2px, round join/cap; a series can dash or dot its line (see
+ *   {@link LINE_DASHES})
  * - bars: fill the band step except a 2px gap, which narrows to 1px and then
  *   to none as the step narrows; on a wide step, `barThickness` caps the bar
  *   (see ./bar-geometry.js); a bar or a whole stack rounds both ends at 2px;
@@ -16,7 +17,8 @@ import { traceArea, traceLine } from "./curve.js";
  * - bar textures: marks in the full series color over a ground that mixes 25%
  *   of that color into the card surface (see ./texture.js)
  * - area fills: the series hue at 10% opacity with a 2px band-edge stroke
- * - grid/axes: solid 1px hairlines, one step off the surface, never dashed
+ * - grid/axes: solid 1px hairlines, one step off the surface (chrome stays
+ *   quiet, so it never dashes)
  * - markers: r ≥ 4 dots with a 2px surface ring
  *
  * All coordinates are CSS pixels (the engine sets a devicePixelRatio
@@ -37,6 +39,30 @@ type PlotRect = {
 };
 
 const LINE_WIDTH = 2;
+
+/**
+ * The dash array of each line style. Why these numbers: a round cap adds half
+ * the 2px width to each end of a dash, so `[3, 7]` shows 5px dashes 5px apart
+ * and `[0, 6]` shows 2px dots 4px apart. The legend key in `legend.tsx` draws
+ * the same lengths.
+ */
+const LINE_DASHES: Record<Exclude<LineStyle, "solid">, number[]> = {
+	dashed: [3, 7],
+	dotted: [0, 6],
+};
+
+/** Stroke the current path in a line style. A solid line makes no dash call. */
+const strokeLine = (ctx: PaintContext, lineStyle: LineStyle): void => {
+	if (lineStyle === "solid") {
+		ctx.stroke();
+		return;
+	}
+	ctx.setLineDash(LINE_DASHES[lineStyle]);
+	ctx.stroke();
+	// Why the reset: the markers paint next in the same state, and a dashed ring is wrong.
+	ctx.setLineDash([]);
+};
+
 const BAR_CORNER_RADIUS = 2;
 const BAR_GAP = 2;
 const MARKER_RADIUS = 4;
@@ -298,16 +324,17 @@ const drawLinePath = (
 		xAt: (index: number) => number;
 		yAt: (index: number) => number;
 		definedAt: (index: number) => boolean;
+		lineStyle: LineStyle;
 	},
 ): void => {
-	const { color, curve, indexes, xAt, yAt, definedAt } = options;
+	const { color, curve, indexes, xAt, yAt, definedAt, lineStyle } = options;
 	ctx.strokeStyle = color;
 	ctx.lineWidth = LINE_WIDTH;
 	ctx.lineJoin = "round";
 	ctx.lineCap = "round";
 	ctx.beginPath();
 	traceLine(ctx, { curve, indexes, xAt, yAt, definedAt });
-	ctx.stroke();
+	strokeLine(ctx, lineStyle);
 };
 
 /**
@@ -357,9 +384,10 @@ const drawDecimatedLine = (
 		columnToX: (column: number) => number;
 		valueK: number;
 		valueB: number;
+		lineStyle: LineStyle;
 	},
 ): void => {
-	const { color, columns, columnToX, valueK, valueB } = options;
+	const { color, columns, columnToX, valueK, valueB, lineStyle } = options;
 	ctx.strokeStyle = color;
 	ctx.lineWidth = LINE_WIDTH;
 	ctx.lineJoin = "round";
@@ -390,7 +418,7 @@ const drawDecimatedLine = (
 			ctx.lineTo(x, outY);
 		}
 	}
-	ctx.stroke();
+	strokeLine(ctx, lineStyle);
 };
 
 /**
@@ -452,7 +480,14 @@ const drawDecimatedArea = (
 	ctx.fillStyle = color;
 	ctx.fill();
 	ctx.restore();
-	drawDecimatedLine(ctx, { color, columns: upperColumns, columnToX, valueK, valueB });
+	drawDecimatedLine(ctx, {
+		color,
+		columns: upperColumns,
+		columnToX,
+		valueK,
+		valueB,
+		lineStyle: "solid",
+	});
 };
 
 /**
@@ -653,8 +688,8 @@ const drawMarkers = (
 
 /**
  * A dashed reference line with an optional right-aligned label above it.
- * Dashing is reserved for thresholds (gridlines stay solid). The dash is
- * what says "this is a marker, not data".
+ * Why it reads as a marker and not a series: it is 1px, neutral, and
+ * labeled, where a dashed series is 2px in its own color with a legend key.
  */
 const drawReferenceLine = (
 	ctx: PaintContext,

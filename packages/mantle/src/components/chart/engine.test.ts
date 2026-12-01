@@ -98,6 +98,7 @@ const makeSeries = (
 	connectNulls: false,
 	shape: "circle",
 	texture: "solid",
+	lineStyle: "solid",
 	yAxis: "left",
 	...overrides,
 });

@@ -161,6 +161,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 						columnToX,
 						valueK: yCo.k,
 						valueB: yCo.b,
+						lineStyle: spec.lineStyle,
 					});
 				} else {
 					let lower = stacks
@@ -217,7 +218,15 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					definedAt,
 				});
 			} else {
-				drawLinePath(ctx, { color, curve: spec.curve, indexes, xAt, yAt, definedAt });
+				drawLinePath(ctx, {
+					color,
+					curve: spec.curve,
+					indexes,
+					xAt,
+					yAt,
+					definedAt,
+					lineStyle: spec.lineStyle,
+				});
 				if (spec.markers && plot.width / host.visibleRowCount() >= 12) {
 					drawMarkers(ctx, {
 						color,

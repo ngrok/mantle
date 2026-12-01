@@ -34,6 +34,7 @@ import type {
 	ChartDatumEvent,
 	ContinuousXScale,
 	CurveKind,
+	LineStyle,
 	PointShape,
 	SeriesColor,
 	YAxisSide,
@@ -121,6 +122,17 @@ type LineChartLineProps = {
 	 * vision. Defaults to `"circle"`.
 	 */
 	shape?: PointShape;
+	/**
+	 * The stroke the line and its legend key draw: `"solid"` (the default),
+	 * `"dashed"`, or `"dotted"`. Like `shape`, it keeps series apart without
+	 * color, and it still reads on a dense line where markers hide.
+	 *
+	 * @example
+	 * ```tsx
+	 * <LineChart.Line dataKey="cached" label="Cached input" color="gray" lineStyle="dashed" />
+	 * ```
+	 */
+	lineStyle?: LineStyle;
 	/**
 	 * The y axis whose scale places this series: `"left"` (the default) or
 	 * `"right"`. A `"right"` series needs a {@link LineChart.YAxis} with `side="right"`.
@@ -467,9 +479,10 @@ const Tooltip = (props: LineChartTooltipProps) => useTooltipPrimitive("LineChart
 
 /**
  * The legend: series names keyed by color swatches, rendered as real DOM in
- * flow below the plot. Always compose it on multi-series charts: identity
- * must never rely on color-matching alone. It renders nothing for a single
- * series (the chart's title already names it).
+ * flow below the plot by default. `placement` moves it above the plot or over
+ * the plot's top-end corner. Always compose it on multi-series charts:
+ * identity must never rely on color-matching alone. It renders nothing for a
+ * single series (the chart's title already names it).
  *
  * **Structure.** A `children` render prop renders inside a
  * `<div data-slot="line-chart-legend-label">`. When it goes away, React removes
@@ -482,8 +495,10 @@ const Tooltip = (props: LineChartTooltipProps) => useTooltipPrimitive("LineChart
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
- * | `data-slot` | `"line-chart-legend"` | The legend list. `LineChart.Legend` renders it in flow below the plot. |
+ * | `data-slot` | `"line-chart-legend"` | The legend list. |
  * | `data-slot` | `"line-chart-legend-label"` | On the `<div>` wrapping a `children` render prop. The default legend has none. |
+ * | `data-placement` | `"bottom"` \| `"top"` \| `"inset"` | On the legend list, naming its `placement`: in flow below the plot (the default), in flow above it, or over the plot's top-end corner. |
+ * | `data-line-style` | `"solid"` \| `"dashed"` \| `"dotted"` | On the stroke of each line key, naming the `lineStyle` its `LineChart.Line` draws. The stroke paints the pattern itself, so target this only to restyle a key. |
  * | `data-shape` | `"circle"` \| `"square"` \| `"triangle"` \| `"diamond"` \| `"triangle-down"` \| `"plus"` \| `"cross"` \| `"star"` | On the glyph riding each swatch's stroke, naming what its `LineChart.Line` wears: the `shape` it set, else the circle. The glyph clips itself to that shape, so target this only to restyle a key. |
  *
  * @see https://mantle.ngrok.com/components/charts/line-chart#linechartlegend
