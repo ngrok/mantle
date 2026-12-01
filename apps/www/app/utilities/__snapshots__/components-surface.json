@@ -69,6 +69,12 @@
       {
         "part": "Summary",
         "name": "data-slot",
+        "value": "`\"summary-label\"`",
+        "description": "The label, a `display: contents` wrapper of `children`."
+      },
+      {
+        "part": "Summary",
+        "name": "data-slot",
         "value": "`\"summary-icon\"`",
         "description": "The caret, the last child of the header."
       }

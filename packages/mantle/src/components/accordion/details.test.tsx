@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Details, Summary } from "./index.js";
 
 describe("Details", () => {
@@ -36,13 +37,14 @@ describe("Details", () => {
 				Two to five business days.
 			</Details>,
 		);
-		const summary = screen.getByText("Shipping");
+		const summary = screen.getByText("Shipping").closest("summary");
 
 		expect(screen.getByTestId("details")).toHaveAttribute("data-slot", "details");
 		expect(summary).toHaveAttribute("data-slot", "summary");
 		// Why `~=`: `Icon` joins its own slot after the one it receives.
-		expect(summary.lastElementChild).toBe(summary.querySelector('[data-slot~="summary-icon"]'));
-		expect(summary.lastElementChild).toHaveAttribute("aria-hidden", "true");
+		expect(summary?.lastElementChild).toBe(summary?.querySelector('[data-slot~="summary-icon"]'));
+		expect(summary?.lastElementChild).toHaveAttribute("aria-hidden", "true");
+		expect(screen.getByText("Shipping")).toHaveAttribute("data-slot", "summary-label");
 	});
 
 	// Why a class assertion: a tailwind-merge override contract. A consumer padding wins
@@ -54,8 +56,26 @@ describe("Details", () => {
 			</Details>,
 		);
 
-		const summary = screen.getByText("Shipping");
+		const summary = screen.getByText("Shipping").closest("summary");
 		expect(summary).toHaveClass("py-6");
-		expect(summary.className.split(" ")).not.toContain("py-4");
+		expect(summary?.className.split(" ")).not.toContain("py-4");
+	});
+
+	test("a translated Summary label swaps to an element without a DOM error", () => {
+		const { container, rerender } = render(
+			<Details>
+				<Summary>Shipping</Summary>
+			</Details>,
+		);
+		translateTextNodes(container);
+
+		rerender(
+			<Details>
+				<Summary>
+					<strong>Shipping</strong>
+				</Summary>
+			</Details>,
+		);
+		expect(screen.getByText("Shipping").tagName).toBe("STRONG");
 	});
 });

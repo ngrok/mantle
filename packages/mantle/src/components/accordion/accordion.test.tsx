@@ -615,6 +615,94 @@ describe("Accordion Root context", () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(["a", "b", "c"]);
 	});
 
+	test("a click from a layout effect toggles the item that the same commit opened", async () => {
+		const user = userEvent.setup();
+		const onValueChange = vi.fn<(value: string[]) => void>();
+		// Clicks Trigger B from a layout effect in the commit that opens section B.
+		const CloseBWhenBOpens = ({ open }: { open: boolean }) => {
+			useLayoutEffect(() => {
+				if (open) {
+					screen.getByRole("button", { name: "Trigger B" }).click();
+				}
+			}, [open]);
+			return null;
+		};
+		const Controlled = () => {
+			const [value, setValue] = useState<string[]>([]);
+			return (
+				<>
+					<button type="button" onClick={() => setValue(["b"])}>
+						Open B
+					</button>
+					<Accordion.Root value={value} onValueChange={onValueChange}>
+						<Accordion.Item value="b">
+							<Accordion.Trigger>Trigger B</Accordion.Trigger>
+							<Accordion.Content>
+								<CloseBWhenBOpens open={value.includes("b")} />
+							</Accordion.Content>
+						</Accordion.Item>
+					</Accordion.Root>
+				</>
+			);
+		};
+		render(<Controlled />);
+
+		await user.click(screen.getByRole("button", { name: "Open B" }));
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		expect(onValueChange).toHaveBeenLastCalledWith([]);
+	});
+
+	test("the commit that changes a controlled value shows the new open state to effects", () => {
+		const seen: string[] = [];
+		const App = ({ value }: { value: string }) => {
+			useLayoutEffect(() => {
+				seen.push(`${value}:${screen.getByTestId("content-b").hasAttribute("data-open")}`);
+			}, [value]);
+			return (
+				<Accordion.Root type="single" value={value}>
+					<Accordion.Item value="a">
+						<Accordion.Trigger>Trigger A</Accordion.Trigger>
+						<Accordion.Content />
+					</Accordion.Item>
+					<Accordion.Item value="b">
+						<Accordion.Trigger>Trigger B</Accordion.Trigger>
+						<Accordion.Content data-testid="content-b" />
+					</Accordion.Item>
+				</Accordion.Root>
+			);
+		};
+		const { rerender } = render(<App value="a" />);
+		rerender(<App value="b" />);
+
+		expect(seen).toEqual(["a:false", "b:true"]);
+	});
+
+	test("a root that drops `value` shows its own uncontrolled state again", () => {
+		const App = ({ value }: { value?: string }) => (
+			<Accordion.Root type="single" value={value} defaultValue="b">
+				<Accordion.Item value="a">
+					<Accordion.Trigger>Trigger A</Accordion.Trigger>
+					<Accordion.Content />
+				</Accordion.Item>
+				<Accordion.Item value="b">
+					<Accordion.Trigger>Trigger B</Accordion.Trigger>
+					<Accordion.Content />
+				</Accordion.Item>
+			</Accordion.Root>
+		);
+		const { rerender } = render(<App value="a" />);
+		rerender(<App />);
+
+		expect(screen.getByRole("button", { name: "Trigger A" })).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
+		expect(screen.getByRole("button", { name: "Trigger B" })).toHaveAttribute(
+			"aria-expanded",
+			"true",
+		);
+	});
+
 	// happy-dom has no `beforematch`, so `supportsBeforeMatch()` reads false in
 	// the tests above. An own `onbeforematch` property on `document.body` flips
 	// the detection, which routes `Content` through its `beforematch`

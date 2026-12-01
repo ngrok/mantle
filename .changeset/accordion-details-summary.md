@@ -2,7 +2,7 @@
 "@ngrok/mantle": patch
 ---
 
-Add `Details` and `Summary` to `@ngrok/mantle/accordion`: native `<details>` and `<summary>` elements with the `Accordion` look. The browser owns the open state, so they need no client JavaScript and work in a Server Component. Give each `Details` in a group the same `name` to keep at most one section open. `Summary` draws the caret, and `Details` pads its content and draws the divider between sections.
+Add `Details` and `Summary` to `@ngrok/mantle/accordion`: native `<details>` and `<summary>` elements with the `Accordion` look. The browser owns the open state, so they need no client JavaScript and work in a Server Component. Give each `Details` in a group the same `name` to keep at most one section open. `Summary` draws the caret and wraps its children in a `summary-label` slot. `Details` pads its content and draws the divider between sections.
 
 ```tsx
 import { Details, Summary } from "@ngrok/mantle/accordion";

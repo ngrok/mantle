@@ -81,11 +81,19 @@ function settle(node: HTMLElement, apply: () => void) {
 }
 
 type AccordionContextValue = {
+	/** The uncontrolled open values. */
 	store: Store<{ values: readonly string[] }>;
 	setItemOpen: (options: { itemValue: string; open: boolean }) => void;
 };
 
 const AccordionContext = createContext<AccordionContextValue | null>(null);
+
+/**
+ * The open values of a controlled root, or `null` when the root is uncontrolled.
+ * Why a context apart from the store: an `Item` must read a new controlled `value`
+ * in the same render, so the commit that carries it shows the new open state.
+ */
+const AccordionControlledContext = createContext<readonly string[] | null>(null);
 
 /**
  * Reads the nearest {@link Root} context, throwing a helpful error if a part is
@@ -241,9 +249,11 @@ const Root = (props: AccordionRootProps) => {
 		...domProps
 	} = props;
 	const isControlled = value != null;
-	const [store] = useState(() => createStore({ values: toOpenValues(value ?? defaultValue) }));
+	// Why a store for the uncontrolled values: each `Item` reads only whether it is
+	// open, so a toggle re-renders the items that open or close, not every item.
+	const [store] = useState(() => createStore({ values: toOpenValues(defaultValue) }));
 	// Why the memo: `toOpenValues` wraps a controlled single `value` in a fresh
-	// array, and the layout effect below publishes only a changed array.
+	// array, and a fresh array on every render re-renders every `Item`.
 	const controlledValues = useMemo(
 		() => (isControlled ? toOpenValues(value) : null),
 		[isControlled, value],
@@ -261,14 +271,6 @@ const Root = (props: AccordionRootProps) => {
 	useInsertionEffect(() => {
 		latestRef.current = { props, controlledValues };
 	});
-
-	// Why a store and not context: each `Item` reads only whether it is open, so
-	// a toggle re-renders the items that open or close, not every item.
-	useIsomorphicLayoutEffect(() => {
-		if (controlledValues != null) {
-			store.set({ values: controlledValues });
-		}
-	}, [store, controlledValues]);
 
 	const [setItemOpen] = useState(
 		() =>
@@ -307,15 +309,17 @@ const Root = (props: AccordionRootProps) => {
 
 	return (
 		<AccordionContext.Provider value={context}>
-			{asChild ? (
-				<Slot ref={ref} {...containerProps}>
-					{children}
-				</Slot>
-			) : (
-				<div ref={ref} {...containerProps}>
-					{children}
-				</div>
-			)}
+			<AccordionControlledContext.Provider value={controlledValues}>
+				{asChild ? (
+					<Slot ref={ref} {...containerProps}>
+						{children}
+					</Slot>
+				) : (
+					<div ref={ref} {...containerProps}>
+						{children}
+					</div>
+				)}
+			</AccordionControlledContext.Provider>
 		</AccordionContext.Provider>
 	);
 };
@@ -362,7 +366,9 @@ const Item = ({
 	value: string;
 } & WithDataSlot) => {
 	const { store, setItemOpen } = useAccordionContext("Accordion.Item");
-	const open = useStoreValue(store, (state) => isItemOpen(state.values, value));
+	const controlledValues = useContext(AccordionControlledContext);
+	const uncontrolledOpen = useStoreValue(store, (state) => isItemOpen(state.values, value));
+	const open = controlledValues == null ? uncontrolledOpen : isItemOpen(controlledValues, value);
 	const contentId = useId();
 
 	const setOpen = useCallback(

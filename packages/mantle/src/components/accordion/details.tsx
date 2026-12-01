@@ -48,8 +48,9 @@ const Details = ({
 		{...props}
 		data-slot={joinDataSlot(dataSlot, "details")}
 		className={cx(
-			// Why on the section and not a root: a group of `Details` has no wrapper part.
-			"group/details w-full not-last:border-b not-last:border-separator",
+			// Why a top border on the next section: a group of `Details` has no wrapper part,
+			// and a closing paragraph after the group must not get a divider.
+			"w-full border-separator [[data-slot~=details]+&]:border-t",
 			// The same slide and fade as `Accordion.Content`, on the native content box.
 			// Why the padding moves with the height: the content box takes no
 			// `border-box`, so a closed box with padding would stop short of zero height.
@@ -77,6 +78,7 @@ const caret = (
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"summary"` | The header. |
+ * | `data-slot` | `"summary-label"` | The label, a `display: contents` wrapper of `children`. |
  * | `data-slot` | `"summary-icon"` | The caret, the last child of the header. |
  *
  * @see https://mantle.ngrok.com/components/data-display/accordion#details-and-summary
@@ -105,11 +107,15 @@ const Summary = ({
 			className,
 		)}
 	>
-		{children}
+		{/* Why the wrapper: a translation engine reparents a bare text label, and React then
+		cannot swap it beside the caret. `contents` keeps the label in the flex row. */}
+		<span data-slot="summary-label" className="contents">
+			{children}
+		</span>
 		<Icon
 			data-slot="summary-icon"
 			svg={caret}
-			className="h-lh w-4 shrink-0 self-start text-muted transition-transform duration-200 ease-out-strong group-open/details:rotate-180 motion-reduce:transition-none"
+			className="h-lh w-4 shrink-0 self-start text-muted transition-transform duration-200 ease-out-strong in-[details[open]>summary]:rotate-180 motion-reduce:transition-none"
 		/>
 	</summary>
 );
