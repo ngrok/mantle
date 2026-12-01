@@ -26,6 +26,8 @@ const VISIBLE_TOASTS = 3;
 const GAP = 12;
 /** How far each toast behind the front toast peeks out of the collapsed stack, in CSS pixels. */
 const PEEK = 14;
+/** The share of a toast's height a slow swipe toward the top or bottom edge must cross. A quarter of a one-line toast is a few pixels, and a small touch adjustment would dismiss it. */
+const EDGE_SWIPE_THRESHOLD = 0.75;
 
 type ToastStackProps = Pick<ToasterProps, "className" | "dir" | "style"> & {
 	position: ToastPosition;
@@ -143,24 +145,20 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 		}
 		// Why an observer: it reports each toast's height after layout, with no forced layout. A
 		// toast's content can also change its height with no store change, such as a label that wraps.
+		// It observes only toasts at their own height (see the layout effect), so each height is the
+		// one the expanded stack needs, and its writes resize no toast it observes.
 		// Why the guard: jsdom has no `ResizeObserver`.
 		const observer =
 			typeof ResizeObserver === "function"
 				? new ResizeObserver((entries) => {
-						const collapsed = !list.hasAttribute("data-expanded");
-						const frontItem = [...list.children].find((item) => !item.hasAttribute("data-closing"));
 						for (const entry of entries) {
-							// Why skip a measured toast behind the front toast while collapsed: it takes the front card's height, and the expanded stack needs its own. A toast with no height yet keeps its first one: when its own height differs, the expand resizes it and the observer reports it again.
-							if (collapsed && entry.target !== frontItem && heightsRef.current.has(entry.target)) {
-								continue;
-							}
 							heightsRef.current.set(entry.target, entry.borderBoxSize[0]?.blockSize ?? 0);
 						}
 						layoutStack(list, heightsRef.current);
 					})
 				: null;
 		observerRef.current = observer;
-		// Why: a `makeToast` with the same ID can remove the focused control. Focus falls to `<body>` with no blur, and the timers would stay paused.
+		// Why: a `makeToast` with the same ID can remove or disable the focused control. Focus falls to `<body>` with no blur, and the timers would stay paused.
 		const removals = new MutationObserver(() => {
 			if (!focusWithinRef.current || list.contains(document.activeElement)) {
 				return;
@@ -174,12 +172,20 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 				setExpanded(false);
 			}
 		});
-		removals.observe(list, { childList: true, subtree: true });
+		removals.observe(list, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ["disabled"],
+		});
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.altKey && event.code === "KeyT") {
-				setExpanded(true);
-				setFocused(true);
 				list.focus();
+				// Why check: behind a modal the list is inert and takes no focus, so it gets no blur to end the pause.
+				if (document.activeElement === list) {
+					setExpanded(true);
+					setFocused(true);
+				}
 				return;
 			}
 			if (event.key === "Escape" && list.contains(document.activeElement)) {
@@ -215,8 +221,17 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 			return;
 		}
 		layoutStack(list, heightsRef.current);
+		// Why not observe a toast behind the front toast while collapsed: it takes the front card's height. The expand observes it again, and the observer reports its own height.
+		const collapsed = !list.hasAttribute("data-expanded");
+		let open = 0;
 		for (const item of list.children) {
-			observerRef.current?.observe(item);
+			const closing = item.hasAttribute("data-closing");
+			if (closing || (collapsed && open > 0)) {
+				observerRef.current?.unobserve(item);
+			} else {
+				observerRef.current?.observe(item);
+			}
+			open += closing ? 0 : 1;
 		}
 		// Why the page's direction: the list's parent can be a modal with its own `dir`.
 		if (dir == null || dir === "auto") {
@@ -255,16 +270,16 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 				className,
 			)}
 			style={style}
-			// Why mouse only: a touch has no hover to end it, so a tap would pause the toasts for good. A press pauses them instead.
+			// Why not touch: a touch has no hover to end it, so a tap would pause the toasts for good. A press pauses them instead.
 			onPointerEnter={(event) => {
-				if (event.pointerType === "mouse") {
+				if (event.pointerType !== "touch") {
 					setHovered(true);
 					setExpanded(true);
 				}
 			}}
 			onPointerLeave={(event) => {
 				// Why not while pressed: a swipe that leaves the stack keeps it open until the release.
-				if (event.pointerType !== "mouse") {
+				if (event.pointerType === "touch") {
 					return;
 				}
 				setHovered(false);
@@ -282,22 +297,37 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 				// Why a set of pointers: a second finger that lifts must not end the press of the first.
 				const press = { pointers: new Set([event.pointerId]), listeners: new AbortController() };
 				pressRef.current = press;
-				const release = (releaseEvent: PointerEvent) => {
-					if (!press.pointers.delete(releaseEvent.pointerId) || press.pointers.size > 0) {
-						return;
-					}
+				const endPress = () => {
 					press.listeners.abort();
 					pressRef.current = null;
 					setPressed(false);
 					if (!list.matches(":hover")) {
 						setHovered(false);
-						setExpanded(false);
+						// Why not with keyboard focus in the stack: a collapse would hide the focused control.
+						if (list.querySelector(":focus-visible") == null) {
+							setExpanded(false);
+						}
+					}
+				};
+				const release = (releaseEvent: PointerEvent) => {
+					if (press.pointers.delete(releaseEvent.pointerId) && press.pointers.size === 0) {
+						endPress();
 					}
 				};
 				// Why capture: a control in a toast can stop its `pointerup`, and the timers would stay paused.
 				const options = { capture: true, signal: press.listeners.signal };
 				document.addEventListener("pointerup", release, options);
 				document.addEventListener("pointercancel", release, options);
+				// Why a move with no button: a release over an iframe goes to the iframe's document, and the next move on this page shows it.
+				document.addEventListener(
+					"pointermove",
+					(moveEvent) => {
+						if (moveEvent.buttons === 0) {
+							endPress();
+						}
+					},
+					options,
+				);
 			}}
 			onFocus={(event) => {
 				focusWithinRef.current = true;
@@ -317,6 +347,10 @@ function ToastStack({ className, dir, duration, position, style }: ToastStackPro
 					setFocused(false);
 					if (!event.currentTarget.matches(":hover")) {
 						setExpanded(false);
+					}
+					// Why return focus: focus that leaves the toasts, such as by Tab, goes back to where it came from, as it did with sonner. Not to an element the pointer clicked.
+					if (!(event.relatedTarget instanceof Element && event.relatedTarget.matches(":hover"))) {
+						returnFocusRef.current?.focus({ preventScroll: true });
 					}
 				}
 			}}
@@ -445,13 +479,18 @@ function ToastItem({
 		if (event.target.closest("button, a, input, select, textarea") != null) {
 			return false;
 		}
-		// Why not on the message with a mouse: a drag there selects text, such as an error to copy.
+		// Why not on text with a mouse: a drag there selects text, such as an error to copy.
 		return !(
-			event.pointerType === "mouse" && event.target.closest('[data-slot~="toast-message"]') != null
+			event.pointerType === "mouse" &&
+			[...event.target.childNodes].some(
+				(node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+			)
 		);
 	};
+	const corner = edgeDirection !== swipeDirection;
 	useSwipeToDismiss(itemRef, {
 		direction: swipeDirection,
+		threshold: corner ? undefined : EDGE_SWIPE_THRESHOLD,
 		active: canSwipe,
 		onDismiss: () => {
 			setSwiped(swipeDirection);
@@ -459,9 +498,9 @@ function ToastItem({
 		},
 	});
 	// Why a second swipe: in a corner, a swipe toward the side edge or the top or bottom edge dismisses. Each hook ends a drag that runs along the other axis.
-	const corner = edgeDirection !== swipeDirection;
 	useSwipeToDismiss(itemRef, {
 		direction: edgeDirection,
+		threshold: EDGE_SWIPE_THRESHOLD,
 		active: (event) => corner && canSwipe(event),
 		onDismiss: () => {
 			setSwiped(edgeDirection);
@@ -493,12 +532,15 @@ function ToastItem({
 				lift === 1
 					? "motion-safe:starting:-translate-y-2 motion-safe:not-data-swiped:data-closing:-translate-y-2"
 					: "motion-safe:starting:translate-y-2 motion-safe:not-data-swiped:data-closing:translate-y-2",
-				// Why motion-safe: with reduced motion, a swiped toast fades where it is.
+				// Why a cut with reduced motion: the release clears the drag's translate, and a fade would show the toast spring back.
 				swiped != null && swipeOutClasses[swiped],
+				"motion-reduce:data-swiped:transition-none",
 				// Why fade the content behind the front toast: only the card's edge peeks out, and a line of text cut to 2px reads as a glitch.
 				"[&>*_*]:transition-opacity [&>*_*]:duration-200",
 				// Why the front card's height: a taller toast behind it would stick out past the peek.
-				behind && "[&>*]:h-(--toast-front-card-height) [&>*]:overflow-hidden [&>*_*]:opacity-0",
+				// Why also the item when it holds several elements: each one takes the front card's height, and together they would stick out.
+				behind &&
+					"has-[>*+*]:h-(--toast-front-card-height) has-[>*+*]:overflow-hidden [&>*]:h-(--toast-front-card-height) [&>*]:overflow-hidden [&>*_*]:opacity-0",
 				hidden && "opacity-0",
 			)}
 			style={itemStyle}

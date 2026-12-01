@@ -189,6 +189,7 @@ describe("Toast", () => {
 			[-1, Number.POSITIVE_INFINITY],
 			[5000, 5000],
 			[undefined, undefined],
+			[Number.NaN, undefined],
 		])("resolves %s to %s", (input, expected) => {
 			expect(resolveToastDuration(input)).toBe(expected);
 		});
@@ -467,6 +468,46 @@ describe("Toaster", () => {
 		await user.keyboard("{Escape}");
 
 		expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+	});
+
+	test("returns focus to where it came from when Tab leaves the toasts", async () => {
+		const user = userEvent.setup();
+		render(
+			<>
+				<button type="button">First</button>
+				<button type="button">Save</button>
+				<Toaster duration_ms={0} />
+			</>,
+		);
+		act(() => {
+			makeToast(
+				<Toast.Root intent="info">
+					<Toast.Message>Saved</Toast.Message>
+					<Toast.Action>Undo</Toast.Action>
+				</Toast.Root>,
+			);
+		});
+		await screen.findByText("Saved");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		await user.keyboard("{Alt>}t{/Alt}");
+		await user.tab();
+		expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
+
+		await user.tab();
+
+		expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+	});
+
+	test("a hovering pen pauses the timer as a mouse does", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		render(<Toaster duration_ms={500} />);
+		showToast("Saved");
+		const list = await screen.findByRole("list");
+
+		fireEvent.pointerEnter(list, { pointerType: "pen" });
+		await act(() => vi.advanceTimersByTimeAsync(2000));
+
+		expect(screen.getByText("Saved")).toBeInTheDocument();
 	});
 
 	test("resumes the timers when a `makeToast` with the same id removes the focused action", async () => {

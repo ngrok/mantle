@@ -72,20 +72,23 @@ type ToasterProps = WithStyleProps & {
 /**
  * Resolves a `duration_ms` option to the time a toast stays open. A value
  * `<= 0` keeps a toast open until the user dismisses it, so it becomes
- * `Number.POSITIVE_INFINITY`; every other value passes through unchanged.
+ * `Number.POSITIVE_INFINITY`. `NaN`, such as from a failed number parse, is
+ * no value, so the `Toaster`'s duration applies. Every other value passes
+ * through unchanged.
  *
  * @example
  * ```ts
  * resolveToastDuration(0); // Number.POSITIVE_INFINITY
  * resolveToastDuration(5000); // 5000
  * resolveToastDuration(undefined); // undefined
+ * resolveToastDuration(Number.NaN); // undefined
  * ```
  */
 function resolveToastDuration(duration_ms: number | undefined) {
-	if (typeof duration_ms === "number" && duration_ms <= 0) {
-		return Number.POSITIVE_INFINITY;
+	if (duration_ms == null || Number.isNaN(duration_ms)) {
+		return undefined;
 	}
-	return duration_ms;
+	return duration_ms <= 0 ? Number.POSITIVE_INFINITY : duration_ms;
 }
 
 /**

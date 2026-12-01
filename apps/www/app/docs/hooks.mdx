@@ -492,7 +492,7 @@ The target follows the pointer one to one: while the pointer is down the hook wr
 `transition: none` on the target's inline style, and clears both on release. `translate` slides the target;
 `flex-basis` shrinks a flex item from its size toward nothing, the way a lane collapses. A tap on a control
 inside the handle stays a tap: the drag starts after 8px of travel along the direction, a gesture that
-travels further across it never starts, and a release after a drag swallows the click that follows it. Give
+travels as far or further across it never starts, and a release after a drag swallows the click that follows it. Give
 the handle `touch-action: pan-y` (`touch-pan-y`) for a horizontal swipe, or `pan-x` for a vertical one, so
 the other axis still scrolls. [`AppLayout.SidePanelHeader`](/layouts/app-layout#applayoutsidepanelheader)
 is the handle for the side panel, with `property` picked at pointer down: `translate` while the panel

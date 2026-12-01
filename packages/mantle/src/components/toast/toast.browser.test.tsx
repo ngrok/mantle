@@ -102,6 +102,32 @@ describe("Toaster", () => {
 		});
 	});
 
+	test("equal toasts made at once spread out with no overlap, and the layout raises no ResizeObserver error", async () => {
+		const errors: string[] = [];
+		const onError = (event: ErrorEvent) => errors.push(event.message);
+		window.addEventListener("error", onError);
+		const user = userEvent.setup();
+		render(<Toaster position="top-center" duration_ms={0} />);
+		showToast("First");
+		showToast("Second");
+		showToast("Third");
+		const items = await Promise.all(["Third", "Second", "First"].map(findItem));
+		await new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		});
+
+		await user.hover(items[0] as HTMLElement);
+
+		await waitFor(() => {
+			const rects = items.map((item) => item.getBoundingClientRect());
+			for (let index = 1; index < rects.length; index++) {
+				expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
+			}
+		});
+		window.removeEventListener("error", onError);
+		expect(errors).toEqual([]);
+	});
+
 	test("a drag toward the right edge dismisses a toast in a right corner, and a drag the other way keeps it", async () => {
 		render(<Toaster position="bottom-right" duration_ms={0} />);
 		showToast("Copied");
