@@ -382,6 +382,34 @@ describe("BarChart.YAxis domain", () => {
 			expect(paintedLabels()).toContain("1,000");
 		});
 	});
+
+	test("the last value label of horizontal bars stays inside the surface", async () => {
+		const { container } = render(
+			<div style={{ width: 400, height: 240 }}>
+				<BarChart.Root
+					data={data}
+					xKey="month"
+					orientation="horizontal"
+					animate={false}
+					aria-label="Visitors by month"
+				>
+					<BarChart.YAxis domain={[0, 1000]} />
+					<BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
+				</BarChart.Root>
+			</div>,
+		);
+		await waitFor(() => {
+			expect(container.querySelector("svg text")).not.toBeNull();
+		});
+		const last = [...container.querySelectorAll<SVGTextElement>("svg text")].find(
+			(text) => text.textContent === "1,000",
+		);
+		expect(last).toBeDefined();
+		// Why 1px of slack: a glyph's ink box can pass its advance width by a
+		// fraction of a pixel. A centered label passes the edge by about 8px.
+		const box = last?.getBBox();
+		expect((box?.x ?? Number.NaN) + (box?.width ?? Number.NaN)).toBeLessThanOrEqual(401);
+	});
 });
 
 describe("BarChart pointer activation", () => {

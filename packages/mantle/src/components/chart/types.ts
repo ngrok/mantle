@@ -407,8 +407,8 @@ type ChartDatumEvent<TDatum extends ChartDatum = ChartDatum> = {
 
 /**
  * The domain of a y axis. Bar and area charts anchor the baseline at zero, so
- * their minimum is fixed at `0`; line charts and scatter plots may set both
- * ends.
+ * their domain includes `0`: an area's minimum is fixed at `0`, and a bar's
+ * may sit below it. Line charts and scatter plots may set both ends freely.
  */
 type YDomain = [number | "auto", number | "auto"];
 
