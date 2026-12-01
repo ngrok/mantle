@@ -605,29 +605,34 @@ const CodeLineGroup = memo(function CodeLineGroup({
 	if (!lines.some(() => true)) {
 		return null;
 	}
-	return (
-		<span className="mantle-code-group">
-			{lines.flatMap((line, index) => {
-				const view = (
-					<CodeLineView
-						// oxlint-disable-next-line react/no-array-index-key -- Why: a line has no identity but its position, and an appended line must not remount the lines above it.
-						key={index}
-						line={line}
-						lineNumber={lineNumberStart + (start + index)}
-						fold={folds?.get(start + index)}
-						gutter={
-							showLineNumbers && index === 0
-								? gutterNumbers(lineNumberStart + start, lines.length)
-								: undefined
-						}
-					/>
-				);
-				// Why a newline: `textContent` keeps the line breaks, the same as pre-rendered HTML.
-				// Why no `Fragment`: it adds a fiber for each line.
-				return start + index > 0 ? ["\n", view] : [view];
-			})}
-		</span>
-	);
+	// Why two slots for each line, with a hole as two empty slots: React matches the unkeyed newlines by their
+	// position, so a hole that fills must not shift them and move the lines after it.
+	// Why no `Fragment`: it adds a fiber for each line.
+	const children: ReactNode[] = [];
+	for (let index = 0; index < lines.length; index += 1) {
+		const line = lines[index];
+		if (line === undefined) {
+			children.push(null, null);
+			continue;
+		}
+		children.push(
+			// Why a newline: `textContent` keeps the line breaks, the same as pre-rendered HTML.
+			start + index > 0 ? "\n" : null,
+			<CodeLineView
+				// oxlint-disable-next-line react/no-array-index-key -- Why: a line has no identity but its position, and an appended line must not remount the lines above it.
+				key={index}
+				line={line}
+				lineNumber={lineNumberStart + (start + index)}
+				fold={folds?.get(start + index)}
+				gutter={
+					showLineNumbers && index === 0
+						? gutterNumbers(lineNumberStart + start, lines.length)
+						: undefined
+				}
+			/>,
+		);
+	}
+	return <span className="mantle-code-group">{children}</span>;
 }, isSameLineGroup);
 
 /**
