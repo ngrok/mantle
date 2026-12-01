@@ -2823,6 +2823,7 @@ pre[data-slot~="code-block-code"] .te {
  * (`app-layout-card-under`) holds still. A card with no pair
  * (`app-layout-card-alone`) fades. Shared parts and the panel's close control
  * move on the same clock: the panel's own 200ms slide, on ease-out-strong.
+ * `timeRootCrossfade` in `app-layout.tsx` puts the root crossfade on it too.
  * Reduced motion makes all of it a cut.
  */
 ::view-transition-group(*.app-layout-card),

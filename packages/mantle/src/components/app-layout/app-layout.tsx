@@ -387,6 +387,7 @@ const Content = ({
 	// home fades alone when the panel is closed and nothing pairs with it.
 	// Why `update="none"`: a navigation between two product pages does not fade.
 	const role = homeActive ? "app-layout-card-alone" : "app-layout-card-under";
+	const timeCrossing = () => timeHomeCrossing(sidePanel.crossedRef);
 	return (
 		<Morph
 			key={homeActive ? "home" : "page"}
@@ -394,6 +395,9 @@ const Content = ({
 			enter={role}
 			exit={role}
 			update="none"
+			onEnter={timeCrossing}
+			onExit={timeCrossing}
+			onShare={timeCrossing}
 		>
 			<MorphHomeContext value={homeActive ? "page" : null}>{card}</MorphHomeContext>
 		</Morph>
@@ -948,6 +952,11 @@ type SidePanelContextValue = {
 	 */
 	morphName: string;
 	/**
+	 * `true` from the commit that flips `homeActive` between `true` and `false`
+	 * until the first view transition event of that crossing reads it.
+	 */
+	crossedRef: RefObject<boolean>;
+	/**
 	 * The last element focused inside the panel, or `null` once focus landed
 	 * outside it. The panel writes it; the root reads it on close.
 	 */
@@ -990,6 +999,45 @@ function Morph(props: ViewTransitionProps) {
 		return props.children;
 	}
 	return <ViewTransition {...props} />;
+}
+
+/** Retimes the root crossfade once for each home crossing. */
+function timeHomeCrossing(crossedRef: RefObject<boolean>): void {
+	if (crossedRef.current) {
+		crossedRef.current = false;
+		timeRootCrossfade();
+	}
+}
+
+/**
+ * Puts the root crossfade of a running home morph on the card's clock in
+ * `mantle.css`: 200ms on ease-out-strong. Why script, not a rule: the app
+ * starts the transition, so no selector tells the morph from the app's other
+ * view transitions, which keep their own root crossfade. Under reduced motion
+ * the crossfade is a cut, so it keeps the app's timing.
+ */
+function timeRootCrossfade(): void {
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		return;
+	}
+	const root = document.documentElement;
+	// Why the target check: an element's own view transition has a root pair too.
+	for (const animation of root.getAnimations({ subtree: true })) {
+		const effect = animation.effect;
+		if (
+			effect instanceof KeyframeEffect &&
+			effect.target === root &&
+			/^::view-transition-(old|new)\(root\)$/.test(effect.pseudoElement ?? "")
+		) {
+			// Why the keyframes: a CSS animation keeps its easing on each keyframe.
+			// Why the mirror: a reversed animation also reverses its easing.
+			const easing = effect.getTiming().direction?.includes("reverse")
+				? "cubic-bezier(0.68, 0, 0.77, 0)"
+				: "cubic-bezier(0.23, 1, 0.32, 1)";
+			effect.setKeyframes(effect.getKeyframes().map((keyframe) => ({ ...keyframe, easing })));
+			effect.updateTiming({ delay: 0, duration: 200 });
+		}
+	}
 }
 
 /** A view transition name from a generated id or an app's part name. */
@@ -1248,9 +1296,20 @@ const SidePanelRoot = ({
 		}
 	}, [open, panelId]);
 
+	// Why the root, not the card: a route can remount the card or the panel, and
+	// only a flip of `homeActive` is a home crossing.
+	const crossedRef = useRef(false);
+	const lastHomeActiveRef = useRef(homeActive);
+	useLayoutEffect(() => {
+		const last = lastHomeActiveRef.current;
+		lastHomeActiveRef.current = homeActive;
+		crossedRef.current = last != null && homeActive != null && last !== homeActive;
+	}, [homeActive]);
+
 	const contextValue = useMemo<SidePanelContextValue>(
 		() => ({
 			armFocusTrap,
+			crossedRef,
 			homeActive,
 			lastFocusedInsideRef,
 			morphName,
@@ -1759,6 +1818,7 @@ const SidePanelBox = ({
  */
 const SidePanel = (props: AppLayoutSidePanelProps) => {
 	const {
+		crossedRef,
 		homeActive,
 		morphName,
 		state: { open },
@@ -1782,6 +1842,7 @@ const SidePanel = (props: AppLayoutSidePanelProps) => {
 		<Morph
 			name={open ? morphName : undefined}
 			share="app-layout-card"
+			onShare={() => timeHomeCrossing(crossedRef)}
 			enter="none"
 			exit="none"
 			update="none"

@@ -1,7 +1,8 @@
 "use client";
 
 import { render } from "@testing-library/react";
-import { type ReactNode, startTransition, useState } from "react";
+// oxlint-disable-next-line no-restricted-imports -- Why: the browser tests run on a React that ships `ViewTransition`.
+import { type ReactNode, startTransition, useState, ViewTransition } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import mantleCss from "../../mantle.css?raw";
@@ -60,10 +61,14 @@ function renderApp({
 	route,
 	open,
 	panelHeader,
+	signInTransition = false,
+	keyByRoute = false,
 }: {
 	route: Route;
 	open: boolean;
 	panelHeader?: ReactNode;
+	signInTransition?: boolean;
+	keyByRoute?: boolean;
 }) {
 	const style = document.createElement("style");
 	style.textContent = morphCss();
@@ -74,16 +79,21 @@ function renderApp({
 		const [current, setCurrent] = useState(route);
 		navigate = setCurrent;
 		if (current === "sign-in") {
-			return <main data-route={current}>Sign in</main>;
+			const signIn = <main data-route={current}>Sign in</main>;
+			return signInTransition ? <ViewTransition>{signIn}</ViewTransition> : signIn;
 		}
 		return (
 			<AppLayout.SidePanelRoot defaultOpen={open} homeActive={current === "home"}>
 				<TooltipProvider>
 					<AppLayout.Workspace style={{ display: "flex", height: 400 }}>
-						<AppLayout.Content style={{ flex: 1 }}>
+						<AppLayout.Content key={keyByRoute ? current : undefined} style={{ flex: 1 }}>
 							<p data-route={current}>{current}</p>
 						</AppLayout.Content>
-						<AppLayout.SidePanel aria-label="Assistant" style={{ width: 300 }}>
+						<AppLayout.SidePanel
+							key={keyByRoute ? current : undefined}
+							aria-label="Assistant"
+							style={{ width: 300 }}
+						>
 							{panelHeader}
 							<p>Conversation</p>
 						</AppLayout.SidePanel>
@@ -158,6 +168,24 @@ function renderApp({
 		return crossing;
 	};
 }
+
+/** Each root crossfade snapshot and its clock, such as `old 0+250ms ease`. */
+function rootClocks(): Array<string> {
+	return document
+		.getAnimations()
+		.map((animation) => animation.effect)
+		.filter((effect) => effect instanceof KeyframeEffect)
+		.flatMap((effect) => {
+			const pseudo = /^::view-transition-(old|new)\(root\)$/.exec(effect.pseudoElement ?? "")?.[1];
+			const { delay, duration } = effect.getTiming();
+			const clock = `${String(delay)}+${String(duration)}ms ${effect.getKeyframes()[0]?.easing}`;
+			return pseudo == null ? [] : [`${pseudo} ${clock}`];
+		})
+		.toSorted();
+}
+
+/** The card's clock in `mantle.css`: 200ms on ease-out-strong, with no delay. */
+const morphClock = "0+200ms cubic-bezier(0.23, 1, 0.32, 1)";
 
 /** Whether a pseudo-element of the morph's own group runs an animation. */
 function animatesCard(animated: Array<string>, pseudo: "group" | "old" | "new"): boolean {
@@ -257,6 +285,38 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 		await expect(document.startViewTransition(() => {}).ready).resolves.toBeUndefined();
 	});
 
+	// Why both crossings: the paired morph and the lone fade run different boundary
+	// events. Why a poll: React runs the events in a task after `ready`.
+	test.each([
+		{ route: "home", open: true, to: "endpoints" },
+		{ route: "endpoints", open: false, to: "home" },
+	] as const)(
+		"the root crossfade runs on the morph's clock from $route to $to",
+		async (crossing) => {
+			const navigateTo = renderApp(crossing);
+			await navigateTo(crossing.to);
+
+			await expect.poll(rootClocks).toEqual([`old ${morphClock}`]);
+		},
+	);
+
+	// Why it ends on the home: a clock keyed to the home page fails here too.
+	test("an app's own view transition after a morph keeps the browser's root crossfade", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true });
+		await navigateTo("home");
+		await expect.poll(rootClocks).toEqual([`old ${morphClock}`]);
+
+		await document.startViewTransition(() => {}).ready;
+
+		// Why each twice: the browser fades each snapshot and sets its blend mode.
+		expect(rootClocks()).toEqual([
+			"new 0+250ms ease",
+			"new 0+250ms ease",
+			"old 0+250ms ease",
+			"old 0+250ms ease",
+		]);
+	});
+
 	test("a navigation between two product pages does not morph", async () => {
 		const navigateTo = renderApp({ route: "endpoints", open: true });
 		const { animated } = await navigateTo("domains");
@@ -270,6 +330,47 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 
 		expect(before.some((name) => cardName.test(name))).toBe(false);
 		expect(after).toEqual([]);
+	});
+
+	// Why the sign-in boundary: an app's own route transition runs this view
+	// transition. Why two frames: React runs the boundary events in a task after `ready`.
+	test.each([
+		{ route: "endpoints", to: "sign-in" },
+		{ route: "home", to: "sign-in" },
+		{ route: "sign-in", to: "endpoints" },
+		{ route: "sign-in", to: "home" },
+	] as const)(
+		"a navigation from $route to $to keeps the browser's root crossfade",
+		async (crossing) => {
+			const navigateTo = renderApp({ ...crossing, open: true, signInTransition: true });
+			const { animated } = await navigateTo(crossing.to);
+			await new Promise((resolve) => {
+				requestAnimationFrame(() => requestAnimationFrame(resolve));
+			});
+
+			expect(animated).toContain("::view-transition-old(root)");
+			expect(rootClocks()).toEqual(["old 0+250ms ease"]);
+		},
+	);
+
+	// Why keyed parts: a router that keys each route remounts the card and the
+	// panel, and only a flip of `homeActive` is a home crossing.
+	test("a route that remounts the card still retimes a home crossing", async () => {
+		const navigateTo = renderApp({ route: "home", open: true, keyByRoute: true });
+		await navigateTo("endpoints");
+
+		await expect.poll(rootClocks).toEqual([`old ${morphClock}`]);
+	});
+
+	test("a route that remounts the card and the panel keeps the browser's root crossfade between two product pages", async () => {
+		const navigateTo = renderApp({ route: "endpoints", open: true, keyByRoute: true });
+		const { animated } = await navigateTo("domains");
+		await new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		});
+
+		expect(animated).toContain("::view-transition-old(root)");
+		expect(rootClocks()).toEqual(["old 0+250ms ease"]);
 	});
 
 	test("reduced motion cuts the morph", async () => {
