@@ -122,7 +122,7 @@ const Root = (props: RootProps) => {
 				data-slot={joinDataSlot(dataSlot, "calendar")}
 				data-mode={mode}
 				// Why: the labels are in `locale`, so assistive technology reads them in its language.
-				lang={props.locale}
+				lang={calendar.locale}
 				{...domProps}
 				// Why: a disabled day or a month button at a bound keeps its focus, so a
 				// click must not reach a consumer handler or an `asChild` link.

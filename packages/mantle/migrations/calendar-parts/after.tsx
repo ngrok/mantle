@@ -114,6 +114,27 @@ export function Zoned() {
 	return <Calendar mode="single" timeZone="Asia/Tokyo" selected={undefined} onSelect={log} />;
 }
 
+// Stays: a rest parameter reads every DayPicker argument.
+export function Forward() {
+	return <Calendar mode="single" selected={undefined} onSelect={(...args) => log(...args)} />;
+}
+
+// Migrates: a line comment before the end of the tag.
+export function Commented() {
+	return (
+		<Calendar.Root
+			mode="single" // editable
+		>
+			<Calendar.Header>
+				<Calendar.Prev />
+				<Calendar.Title />
+				<Calendar.Next />
+			</Calendar.Header>
+			<Calendar.Grid />
+		</Calendar.Root>
+	);
+}
+
 // Stays: another library's calendar.
 export function Other() {
 	return <OtherCalendar mode="single" selected={undefined} onSelect={() => {}} />;

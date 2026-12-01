@@ -266,6 +266,12 @@ describe("Calendar", () => {
 		).not.toBeInTheDocument();
 	});
 
+	test("the default locale sets lang", () => {
+		renderCalendar({ mode: "single" });
+
+		expect(screen.getByRole("grid").closest("[lang]")).toHaveAttribute("lang", "en-US");
+	});
+
 	test("a month past endMonth renders no grid or title, and locale sets lang", () => {
 		render(
 			<Calendar.Root
@@ -456,6 +462,37 @@ describe("Calendar keyboard", () => {
 
 		expect(day(/May 9, 2024/)).toHaveAttribute("tabindex", "0");
 		expect(day(/May 15, 2024/)).toHaveAttribute("tabindex", "-1");
+	});
+
+	test("a shown day of a range whose start is hidden is the Tab stop", () => {
+		renderCalendar({
+			mode: "range",
+			defaultMonth: may(1),
+			defaultValue: { from: may(13), to: may(17) },
+			isDateHidden: (date) => date.getDate() === 13,
+			today: may(25),
+		});
+
+		expect(day(/May 14, 2024/)).toHaveAttribute("tabindex", "0");
+	});
+
+	test("an arrow key never focuses a day of another calendar", async () => {
+		const user = userEvent.setup();
+		render(
+			<>
+				<Calendar.Root mode="single" today={may(15)} month={may(1)}>
+					<Calendar.Grid />
+				</Calendar.Root>
+				<Calendar.Root mode="single" today={may(15)} month={new Date(2024, 5, 1)}>
+					<Calendar.Grid />
+				</Calendar.Root>
+			</>,
+		);
+		day(/May 31, 2024/).focus();
+
+		await user.keyboard("{ArrowRight}");
+
+		expect(day(/June 1, 2024/)).not.toHaveFocus();
 	});
 
 	test("a visible day of a range that starts earlier is the Tab stop", () => {

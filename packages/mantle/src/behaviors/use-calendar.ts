@@ -278,8 +278,13 @@ function useCalendar(options: UseCalendarOptions) {
 		const selectedDays = Array.isArray(selected)
 			? selected
 			: [selected instanceof Date ? selected : range?.from];
-		// Why the first shown day: a range that starts before the shown months still selects it.
-		const rangeStart = isInRange(month, range) ? month : undefined;
+		// Why a search: the start of a range can be hidden or before the shown months.
+		let rangeStart: Date | undefined;
+		if (range != null) {
+			for (let day = month; rangeStart == null && isVisible(day); day = addDays(day, 1)) {
+				rangeStart = isInRange(day, range) && !isHidden(day) ? day : undefined;
+			}
+		}
 		const candidate = [focused, ...selectedDays, rangeStart, today].find(
 			(date) => date != null && isVisible(date) && !isHidden(date),
 		);
@@ -439,11 +444,8 @@ function useCalendar(options: UseCalendarOptions) {
 			}
 		});
 		const selector = `[data-slot~="calendar-day"][data-date="${toISODate(next)}"]:not([data-outside])`;
-		// Why the document as a fallback: a grid can be portaled out of the root.
-		(
-			root?.querySelector<HTMLElement>(selector) ??
-			grid.ownerDocument.querySelector<HTMLElement>(selector)
-		)?.focus();
+		// Why no document search: it could focus the same date in another calendar.
+		(root ?? grid).querySelector<HTMLElement>(selector)?.focus();
 	};
 
 	return {

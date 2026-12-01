@@ -125,11 +125,16 @@ utils:
                   - kind: function_expression
                 has:
                   kind: formal_parameters
-                  has:
-                    any:
-                      - kind: required_parameter
-                      - kind: optional_parameter
-                    nthChild: 2
+                  any:
+                    - has:
+                        any:
+                          - kind: required_parameter
+                          - kind: optional_parameter
+                        nthChild: 2
+                    # A rest parameter can read every argument.
+                    - has:
+                        stopBy: end
+                        kind: rest_pattern
   # `onSelect` with no `selected`: `DayPicker` kept the selection empty, and
   # `Root` with no `value` owns it, so the element needs a choice.
   on-select-alone:
@@ -270,7 +275,8 @@ transform:
   ATTRIBUTES:
     replace:
       source: $WITHOUT_NAME
-      replace: '\s*/>$'
+      # Why no newline: a `//` comment before `/>` needs its line end.
+      replace: '[^\S\n]*/>$'
       by: ""
 fix: |-
   <$CAL.Root$ATTRIBUTES>
