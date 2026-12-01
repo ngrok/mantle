@@ -10,6 +10,9 @@ import type { CodeLine } from "./line-tokenizer.js";
 import { createMantleCodeBlockValue, type MantleCodeBlockValue } from "./mantle-code.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
+/** Why one empty array: a render with no tokens then keeps the lines that stay, with no compare. */
+const noLines: readonly CodeLine[] = [];
+
 /** Options for {@link useCodeBlockStream}. */
 type UseCodeBlockStreamOptions = {
 	/** The code so far. Each update may append to it or change it. */
@@ -77,6 +80,8 @@ function useCodeBlockStream({
 	const code = source.includes("\r") ? source.replace(/\r\n?/g, "\n") : source;
 	const grammar = grammarForLanguage(language);
 	const [id] = useState(createStreamId);
+	// Why an object: it keys the block's resolved lines, which go with it when React drops the block.
+	const [linesOwner] = useState(() => ({}));
 	// Why the grammar with the lines: lines of another language never show, with no reset in an effect.
 	const [highlighted, setHighlighted] = useState<{
 		grammar: GrammarId | undefined;
@@ -122,7 +127,7 @@ function useCodeBlockStream({
 	return createMantleCodeBlockValue({
 		code,
 		language,
-		lines: resolveLines(code, isCurrent ? highlighted.lines : []),
+		lines: resolveLines(linesOwner, code, isCurrent ? highlighted.lines : noLines),
 		foldableRanges: canFold
 			? ((complete && hasCurrentFolds ? highlighted.foldableRanges : undefined) ??
 				pendingFoldRanges)
