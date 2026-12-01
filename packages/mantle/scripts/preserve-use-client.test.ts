@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	chunkNeedsUseClient,
+	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findServerExports,
 	hasUseClientDirective,
 	isClientModule,
 } from "./preserve-use-client.ts";
@@ -142,24 +144,6 @@ describe("findClientHelperExports", () => {
 		).toEqual(["otp.js: REGEXP_ONLY_DIGITS comes from otp.js"]);
 	});
 
-	it("checks a server component", () => {
-		expect(
-			findClientHelperExports({
-				bundle: {
-					"theme.js": {
-						type: "chunk",
-						isEntry: true,
-						code: 'import{t as e}from"./client.js";export{e as PreventWrongThemeFlashScript};',
-						exports: ["PreventWrongThemeFlashScript"],
-					},
-					"client.js": clientChunk,
-				},
-				browserOnlyExports: ["PreventWrongThemeFlashScript"],
-				serverComponents: ["PreventWrongThemeFlashScript"],
-			}),
-		).toEqual(["theme.js: PreventWrongThemeFlashScript comes from client.js"]);
-	});
-
 	it("passes a helper that a server chunk declares", () => {
 		expect(
 			findClientHelperExports({
@@ -176,5 +160,37 @@ describe("findClientHelperExports", () => {
 				browserOnlyExports: [],
 			}),
 		).toEqual([]);
+	});
+});
+
+describe("findServerExports", () => {
+	it("lists a part as client code when a server chunk re-exports it from a client chunk", () => {
+		expect(
+			findServerExports({
+				"table-parts.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import{t as e}from"./table-shell.js";export{e as Root,n as Cell};const n=()=>null;',
+					exports: ["Root", "Cell"],
+				},
+				"table-shell.js": { type: "chunk", code: 'export{t}from"./table-client.js";' },
+				"table-client.js": { type: "chunk", code: '"use client";\nconst t=()=>null;export{t};' },
+				"table-parts.d.ts": { type: "chunk", isEntry: true, code: "", exports: ["Root"] },
+			}),
+		).toEqual({ "table-parts.js": ["Cell"] });
+	});
+});
+
+describe("diffServerExports", () => {
+	it("reports a listed export that is now client code and a server export the list omits", () => {
+		expect(
+			diffServerExports({
+				actual: { "card-parts.js": ["Body"], "badge.js": ["Badge"] },
+				expected: { "card-parts.js": ["Body", "Root"] },
+			}),
+		).toEqual([
+			"card-parts.js: Root is no longer server code",
+			"badge.js: Badge is server code but server-exports.json omits it",
+		]);
 	});
 });

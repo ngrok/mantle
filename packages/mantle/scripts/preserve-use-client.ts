@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import process from "node:process";
+
 import { parseSync } from "oxc-parser";
 
 /** Matches an import of the React Compiler runtime in an output chunk. */
@@ -165,32 +168,15 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 }
 
 /**
- * Lists each plain helper and server component that an entry exports from a
- * client chunk, as `"<entry>: <name> comes from <chunk>"`. A React Server
- * Components host turns each export of a `"use client"` chunk into a client
- * reference that throws when server code calls it, even when a server chunk
- * re-exports it. Components, part namespaces, hooks, and the names in
- * `browserOnlyExports` may come from a client chunk, except the names in
- * `serverComponents`.
+ * Returns a function that names the `"use client"` chunk an export of a chunk
+ * comes from, through re-exports, or `undefined` when the export is server code.
  *
  * @example
- * findClientHelperExports({
- *   bundle: {
- *     "theme.js": { type: "chunk", isEntry: true, code: 'import{t}from"./a.js";export{t as isTheme};', imports: ["a.js"] },
- *     "a.js": { type: "chunk", code: '"use client";\nconst t=()=>1;export{t};', imports: [] },
- *   },
- *   browserOnlyExports: [],
- * }); // => ["theme.js: isTheme comes from a.js"]
+ * clientOriginIn({ "a.js": { type: "chunk", code: '"use client";\nexport{t};' } })("a.js", "t"); // => "a.js"
  */
-function findClientHelperExports({
-	bundle,
-	browserOnlyExports,
-	serverComponents = [],
-}: {
-	bundle: Readonly<Record<string, OutputChunkLike>>;
-	browserOnlyExports: readonly string[];
-	serverComponents?: readonly string[];
-}): string[] {
+function clientOriginIn(
+	bundle: Readonly<Record<string, OutputChunkLike>>,
+): (fileName: string, name: string) => string | undefined {
 	const bindingsByFile = new Map<string, Map<string, ExportBinding>>();
 	const clientOrigin = (fileName: string, name: string): string | undefined => {
 		const chunk = bundle[fileName];
@@ -213,22 +199,117 @@ function findClientHelperExports({
 		// A namespace import (`*`) names no export, so only the directive of its chunk decides.
 		return clientOrigin(binding.source.slice(2), binding.imported === "*" ? "" : binding.imported);
 	};
+	return clientOrigin;
+}
+
+/** The JavaScript entry chunks of a bundle, without the declaration chunks. */
+const jsEntries = (bundle: Readonly<Record<string, OutputChunkLike>>) =>
+	Object.entries(bundle).filter(
+		([fileName, chunk]) =>
+			chunk.type === "chunk" && chunk.isEntry === true && fileName.endsWith(".js"),
+	);
+
+/**
+ * Lists each plain helper that an entry exports from a client chunk, as
+ * `"<entry>: <name> comes from <chunk>"`. A React Server Components host turns
+ * each export of a `"use client"` chunk into a client reference that throws
+ * when server code calls it, even when a server chunk re-exports it.
+ * Components, part namespaces, hooks, and the names in `browserOnlyExports`
+ * may come from a client chunk.
+ *
+ * @example
+ * findClientHelperExports({
+ *   bundle: {
+ *     "theme.js": { type: "chunk", isEntry: true, code: 'import{t}from"./a.js";export{t as isTheme};', imports: ["a.js"] },
+ *     "a.js": { type: "chunk", code: '"use client";\nconst t=()=>1;export{t};', imports: [] },
+ *   },
+ *   browserOnlyExports: [],
+ * }); // => ["theme.js: isTheme comes from a.js"]
+ */
+function findClientHelperExports({
+	bundle,
+	browserOnlyExports,
+}: {
+	bundle: Readonly<Record<string, OutputChunkLike>>;
+	browserOnlyExports: readonly string[];
+}): string[] {
+	const clientOrigin = clientOriginIn(bundle);
 	const found: string[] = [];
-	for (const [fileName, chunk] of Object.entries(bundle)) {
-		if (chunk.type !== "chunk" || chunk.isEntry !== true) {
-			continue;
-		}
+	for (const [fileName, chunk] of jsEntries(bundle)) {
 		for (const name of chunk.exports ?? []) {
-			// Why `serverComponents` first: a name in both lists must still fail the build.
-			const mayBeClient =
-				!serverComponents.includes(name) &&
-				(COMPONENT_OR_HOOK_NAME_RE.test(name) || browserOnlyExports.includes(name));
-			if (mayBeClient) {
+			if (COMPONENT_OR_HOOK_NAME_RE.test(name) || browserOnlyExports.includes(name)) {
 				continue;
 			}
 			const origin = clientOrigin(fileName, name);
 			if (origin != null) {
 				found.push(`${fileName}: ${name} comes from ${origin}`);
+			}
+		}
+	}
+	return found;
+}
+
+/** The server exports of each entry, sorted, as `server-exports.json` stores them. */
+type ServerExports = Record<string, string[]>;
+
+/**
+ * Lists the exports of each entry that are server code: no `"use client"`
+ * chunk holds them. A compound component's parts entry, such as
+ * `card-parts.js`, lists each part. Entries with no server export are left out.
+ *
+ * @example
+ * findServerExports({
+ *   "card-parts.js": { type: "chunk", isEntry: true, code: "const t=1,n=2;export{t as Root,n as Body};", exports: ["Root", "Body"] },
+ * }); // => { "card-parts.js": ["Body", "Root"] }
+ */
+function findServerExports(bundle: Readonly<Record<string, OutputChunkLike>>): ServerExports {
+	const clientOrigin = clientOriginIn(bundle);
+	const found: ServerExports = {};
+	for (const [fileName, chunk] of jsEntries(bundle).toSorted(([left], [right]) =>
+		left.localeCompare(right),
+	)) {
+		const names = (chunk.exports ?? [])
+			.filter((name) => clientOrigin(fileName, name) == null)
+			.toSorted();
+		if (names.length > 0) {
+			found[fileName] = names;
+		}
+	}
+	return found;
+}
+
+/**
+ * Compares the server exports of a build with the committed list. Lists each
+ * export that the list names but the build no longer ships as server code, and
+ * each server export that the list omits.
+ *
+ * Why both ways: a client import that pulls a server part into a client chunk
+ * fails the build, and a part that becomes server code joins the list in the
+ * same change, so it stays server code after that.
+ *
+ * @example
+ * diffServerExports({ actual: { "card-parts.js": ["Body"] }, expected: { "card-parts.js": ["Body", "Root"] } });
+ * // => ["card-parts.js: Root is no longer server code"]
+ */
+function diffServerExports({
+	actual,
+	expected,
+}: {
+	actual: Readonly<ServerExports>;
+	expected: Readonly<ServerExports>;
+}): string[] {
+	const found: string[] = [];
+	for (const [fileName, names] of Object.entries(expected)) {
+		for (const name of names) {
+			if (!actual[fileName]?.includes(name)) {
+				found.push(`${fileName}: ${name} is no longer server code`);
+			}
+		}
+	}
+	for (const [fileName, names] of Object.entries(actual)) {
+		for (const name of names) {
+			if (!expected[fileName]?.includes(name)) {
+				found.push(`${fileName}: ${name} is server code but server-exports.json omits it`);
 			}
 		}
 	}
@@ -251,22 +332,24 @@ function findClientHelperExports({
  * ({@link isClientModule}) into a chunk of client modules. `entriesAware`
  * keeps the split for each set of entries that rolldown would make anyway, so
  * no entry loads more code. The build fails when an entry exports a plain
- * helper from a client chunk ({@link findClientHelperExports}).
+ * helper from a client chunk ({@link findClientHelperExports}), and when its
+ * server exports differ from `serverExportsFile` ({@link diffServerExports}).
+ * With `MANTLE_WRITE_SERVER_EXPORTS=1`, the build writes that file instead.
  *
  * @example
- * defineConfig({ plugins: [preserveUseClient({ serverEntries: ["cx.js"], browserOnlyExports: [], serverComponents: [] })] });
+ * defineConfig({ plugins: [preserveUseClient({ serverEntries: ["cx.js"], browserOnlyExports: [], serverExportsFile: "server-exports.json" })] });
  */
 function preserveUseClient({
 	serverEntries,
 	browserOnlyExports,
-	serverComponents,
+	serverExportsFile,
 }: {
 	/** The entries that server code calls. The build fails when one imports a client chunk. */
 	serverEntries: readonly string[];
 	/** The helper exports that read a browser-only API, such as `document`, so they stay client code. */
 	browserOnlyExports: readonly string[];
-	/** The components that a server layout renders. The build fails when one comes from a client chunk. */
-	serverComponents: readonly string[];
+	/** The JSON file that lists the server exports of each entry (see {@link diffServerExports}). */
+	serverExportsFile: string;
 }) {
 	const clientModuleIds = new Set<string>();
 	const importedIdsById = new Map<string, readonly string[]>();
@@ -358,11 +441,24 @@ function preserveUseClient({
 			const clientHelpers = findClientHelperExports({
 				bundle,
 				browserOnlyExports,
-				serverComponents,
 			});
 			if (clientHelpers.length > 0) {
 				throw new Error(
-					`Each plain helper and server component must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each one to a module with no "use client" or hooks. If a helper reads a browser-only API, add it to browserOnlyExports.`,
+					`Each plain helper must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each helper to a module with no "use client" or hooks. If it reads a browser-only API, add it to browserOnlyExports.`,
+				);
+			}
+			const actual = findServerExports(bundle);
+			if (process.env.MANTLE_WRITE_SERVER_EXPORTS === "1") {
+				fs.writeFileSync(serverExportsFile, `${JSON.stringify(actual, null, "\t")}\n`);
+				return;
+			}
+			const changes = diffServerExports({
+				actual,
+				expected: JSON.parse(fs.readFileSync(serverExportsFile, "utf8")),
+			});
+			if (changes.length > 0) {
+				throw new Error(
+					`The server exports differ from ${serverExportsFile}:\n${changes.join("\n")}\nAn export that is no longer server code comes from a "use client" chunk now: move the client code into a leaf module. When an export becomes server code on purpose, run the build with MANTLE_WRITE_SERVER_EXPORTS=1 and commit the file.`,
 				);
 			}
 		},
@@ -372,8 +468,10 @@ function preserveUseClient({
 export {
 	//,
 	chunkNeedsUseClient,
+	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findServerExports,
 	hasUseClientDirective,
 	isClientModule,
 	preserveUseClient,
