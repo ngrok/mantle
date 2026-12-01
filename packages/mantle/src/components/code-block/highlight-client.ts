@@ -30,6 +30,8 @@ type Stream = {
 	foldLanguage: SupportedLanguage | undefined;
 	/** The same for the queued code. Why apart: a final request must not make the one in flight compute folds too. */
 	queuedFoldLanguage: SupportedLanguage | undefined;
+	/** The code of the last request to the worker. Each request sends only the text after the part it keeps. */
+	sent: string;
 };
 
 const streams = new Map<number, Stream>();
@@ -61,7 +63,10 @@ function getWorker(): Worker | null {
 			// Why: the block closed or changed its grammar after its request.
 			return;
 		}
-		if (response.type === "lines") {
+		if (response.type === "lines" && response.partial) {
+			// Why no `deliver`: the request is still in flight, and its full reply follows.
+			stream.listener(response, stream.inFlight ?? "");
+		} else if (response.type === "lines") {
 			deliver(stream, response);
 		} else {
 			failWorker();
@@ -80,6 +85,8 @@ function failWorker() {
 		const code = stream.queued ?? stream.inFlight;
 		stream.inFlight = undefined;
 		stream.queued = undefined;
+		// Why: no request goes to a worker again, and the last code can be the size of the block.
+		stream.sent = "";
 		if (code !== undefined) {
 			send(stream.id, code, isQueued ? stream.queuedFoldLanguage : stream.foldLanguage);
 		}
@@ -182,10 +189,16 @@ async function highlightInWorker(target: Worker, stream: Stream, code: string) {
 	}
 	// Why the check: the worker can fail while the grammar loads, and `failWorker` already sent this code again.
 	if (worker === target && streams.get(stream.id) === stream && stream.inFlight === code) {
+		// Why a prefix: a streamed block grows at its end, so the copy to the worker is only the new text.
+		// Why a slice and not `startsWith`: V8 compares a slice as one block, and `startsWith` one character at a time.
+		// oxlint-disable-next-line typescript/prefer-string-starts-ends-with -- Why: the line above.
+		const keep = code.slice(0, stream.sent.length) === stream.sent ? stream.sent.length : 0;
+		stream.sent = code;
 		post(target, {
 			type: "highlight",
 			id: stream.key,
-			code,
+			keep,
+			code: code.slice(keep),
 			grammar: stream.grammar,
 			foldLanguage: stream.foldLanguage,
 		});
@@ -271,6 +284,7 @@ function openStream(id: number, grammar: GrammarId, listener: Listener) {
 		queued: undefined,
 		foldLanguage: undefined,
 		queuedFoldLanguage: undefined,
+		sent: "",
 	};
 	streams.set(id, stream);
 	streamsByKey.set(stream.key, stream);

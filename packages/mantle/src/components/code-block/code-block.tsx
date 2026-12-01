@@ -490,7 +490,9 @@ function lineHtml(line: CodeLine): string | undefined {
 /**
  * One token as an element: plain text in the inherited foreground color, a
  * `<span>` with a short token class from `mantle.css`, or a `<span>` with an
- * inline style for a color with no class or a font style.
+ * inline style for a color with no class or a font style. Why a function and
+ * not a component: a component adds a React fiber for each token, and a
+ * 665-line block has more than 7,000 tokens.
  */
 function renderToken(token: CodeToken, index: number): ReactNode {
 	const fontStyle = token.fontStyle ?? 0;

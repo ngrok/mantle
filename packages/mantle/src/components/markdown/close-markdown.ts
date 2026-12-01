@@ -187,6 +187,11 @@ function lineContent(line: string): string {
 	}
 }
 
+/** Whether `text` ends in a code fence, as `closeMarkdown` reads it. */
+function endsInFence(text: string, { math }: { math: boolean }): boolean {
+	return scanBlocks(text, { math }).inFence;
+}
+
 /** Finds the open fence or `$$` block at the end, and where the last paragraph starts. */
 function scanBlocks(text: string, { math }: { math: boolean }): BlockScan {
 	let fence: { char: string; length: number; column: number; quotes: number } | undefined;
@@ -750,5 +755,6 @@ function closeInline(region: string, { math }: { math: boolean }): string {
 export {
 	//,
 	closeMarkdown,
+	endsInFence,
 	INLINE_TAGS,
 };
