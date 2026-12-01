@@ -1,11 +1,4 @@
-import {
-	barReveal,
-	barThickness,
-	isStackedBaseEnd,
-	isStackedDataEnd,
-	revealStack,
-	stackedSegmentEdges,
-} from "./bar-geometry.js";
+import { barReveal, barThickness, revealStack, stackedSegmentEdges } from "./bar-geometry.js";
 import type { MarkHost, MarkPainter, YCoefficients } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
 import type { BarRect, HorizontalBarRect } from "./renderer.js";
@@ -55,8 +48,6 @@ const emptyBarRect = (): BarRect => ({
 	width: 0,
 	baselineY: 0,
 	valueY: 0,
-	rounded: false,
-	roundedBase: false,
 });
 
 const emptyHorizontalBarRect = (): HorizontalBarRect => ({
@@ -64,8 +55,6 @@ const emptyHorizontalBarRect = (): HorizontalBarRect => ({
 	height: 0,
 	baselineX: 0,
 	valueX: 0,
-	rounded: false,
-	roundedBase: false,
 });
 
 /** Make the bar painter of one engine. */
@@ -121,38 +110,6 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 			upper: revealed.upper[seriesIndex] ?? new Float64Array(0),
 			progress: 1,
 		}));
-	};
-
-	/**
-	 * Whether this segment sits at the data end of its column's pile, and so
-	 * wears the renderer's rounded cap. Every unstacked bar is its own data end.
-	 *
-	 * Stacked, the answer is per column and per pile. The last-registered series
-	 * tops the stack only where it carries a value. Rounding it everywhere leaves
-	 * a square cap on every column where it is zero. Boundaries come from the
-	 * settled stack, which holds the cap still through a transition.
-	 */
-	const isDataEnd = (
-		seriesIndex: number,
-		index: number,
-		toPixel: (value: number) => number,
-	): boolean => {
-		const stack = host.stack();
-		if (stack == null) {
-			return true;
-		}
-		const lower = stack.lower[seriesIndex]?.[index] ?? Number.NaN;
-		const upper = stack.upper[seriesIndex]?.[index] ?? Number.NaN;
-		if (Number.isNaN(lower) || Number.isNaN(upper)) {
-			return false;
-		}
-		const negative = lower < 0;
-		const end = (negative ? stack.negativeEnd : stack.positiveEnd)[index] ?? -1;
-		if (end < 0) {
-			return false;
-		}
-		const pileOuter = (negative ? stack.lower : stack.upper)[end]?.[index] ?? Number.NaN;
-		return isStackedDataEnd({ lower, upper, pileOuter, toPixel });
 	};
 
 	/**
@@ -264,8 +221,6 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.width = barWidth;
 				rect.baselineY = edges.baseline;
 				rect.valueY = edges.value;
-				rect.rounded = isDataEnd(seriesIndex, index, toPixel);
-				rect.roundedBase = isStackedBaseEnd({ baseline: edges.baseline, toPixel });
 			}
 			// Textured series paint with their cached pattern; a missing pattern
 			// (solid texture, or tile rasterization unavailable) falls back to the
@@ -338,8 +293,6 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.height = barHeight;
 				rect.baselineX = edges.baseline;
 				rect.valueX = edges.value;
-				rect.rounded = isDataEnd(seriesIndex, index, toPixel);
-				rect.roundedBase = isStackedBaseEnd({ baseline: edges.baseline, toPixel });
 			}
 			drawHorizontalBars(ctx, {
 				fill:
