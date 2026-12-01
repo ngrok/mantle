@@ -945,6 +945,38 @@ describe("useCodeBlockStream", () => {
 		expect(numbers).toEqual(lines.map((_, index) => index + 1));
 	});
 
+	test("a highlighted line shows code that looks like markup as text", () => {
+		const attacks = [
+			`<img src=x onerror="globalThis.hit=1">`,
+			"</span></code><script>globalThis.hit=1</script>",
+			"&lt;b&gt; & ' \" `",
+		];
+		const value = createMantleCodeBlockValue({
+			language: "text",
+			code: attacks.join("\n"),
+			lines: [
+				[{ content: attacks[0] ?? "", color: "var(--shiki-token-string)" }],
+				[{ content: attacks[1] ?? "", fontStyle: 1 }],
+				[
+					// Why: a color must not end its declaration or its attribute.
+					{ content: attacks[2] ?? "", color: `red;background:url(x)" onclick="globalThis.hit=1` },
+				],
+			],
+		});
+		const { container } = render(
+			<CodeBlock.Root>
+				<CodeBlock.Body>
+					<CodeBlock.Code value={value} />
+				</CodeBlock.Body>
+			</CodeBlock.Root>,
+		);
+		const code = container.querySelector("[data-slot='code-block-code'] code");
+
+		expect(code?.textContent).toBe(attacks.join("\n"));
+		expect(code?.querySelectorAll("img, script, b, [onclick], [onerror]")).toHaveLength(0);
+		expect(code?.querySelector("[style*='background']")).toBeNull();
+	});
+
 	test("a line that fills a hole in the lines shows", () => {
 		function LineCode({ code, lines }: { code: string; lines: readonly string[] }) {
 			return (

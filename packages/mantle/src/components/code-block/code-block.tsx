@@ -46,7 +46,7 @@ import { tokenClassForColor } from "./token-classes.js";
 import { indexFoldRanges, type LineFold as FoldMarkup } from "./decorate-highlighted-html.js";
 import { attachFoldHandler, resetFoldState } from "./fold-runtime.js";
 import type { Mode } from "./resolve-pre-rendered-props.js";
-import type { CodeLine, CodeToken } from "./line-tokenizer.js";
+import type { CodeLine } from "./line-tokenizer.js";
 import { pendingFoldRanges } from "./fold-range-utils.js";
 import type { MantleCodeBlockValue } from "./mantle-code.js";
 
@@ -437,42 +437,45 @@ type CodeBlockCodeProps = Omit<ComponentProps<"pre">, "children" | "translate"> 
 	value: MantleCodeBlockValue;
 };
 
+/** A CSS color that cannot end its declaration or its attribute, such as `var(--shiki-token-keyword)` or `#d73a49`. */
+const SAFE_COLOR = /^[#\w(),.%\s-]+$/;
+
 /**
- * One highlighted token: plain text in the inherited foreground color, a
- * `<span>` with a short token class from `mantle.css`, or a `<span>` with an
- * inline style for a color with no class or a font style. Why a function and
- * not a component: a component adds a React fiber for each token, and a
- * 665-line block has more than 7,000 tokens.
+ * The HTML of one highlighted line: each token as plain text in the
+ * inherited foreground color, a `<span>` with a short token class from
+ * `mantle.css`, or a `<span>` with an inline style for a color with no class
+ * or a font style. Why a string and not elements: React keeps a fiber for
+ * each element, and a 665-line block has more than 7,000 token spans.
  */
-function renderToken(token: CodeToken, index: number): ReactNode {
-	const fontStyle = token.fontStyle ?? 0;
-	const tokenClass = token.color == null ? "" : tokenClassForColor(token.color);
-	if (tokenClass === "" && fontStyle === 0) {
-		return token.content;
+function lineHtml(line: CodeLine): string {
+	let html = "";
+	for (const token of line) {
+		const content = escapeHtml(token.content);
+		const fontStyle = token.fontStyle ?? 0;
+		const tokenClass = token.color == null ? "" : tokenClassForColor(token.color);
+		if (tokenClass === "" && fontStyle === 0) {
+			html += content;
+			continue;
+		}
+		// Why the same order and format as React's `style` on the server: the server and the browser render the same HTML.
+		let style = "";
+		if (tokenClass == null && token.color != null && SAFE_COLOR.test(token.color)) {
+			style += `;color:${token.color}`;
+		}
+		if (fontStyle & 1) {
+			style += ";font-style:italic";
+		}
+		if (fontStyle & 2) {
+			style += ";font-weight:bold";
+		}
+		if (fontStyle & 12) {
+			style += `;text-decoration:${clsx(fontStyle & 4 && "underline", fontStyle & 8 && "line-through")}`;
+		}
+		const classAttribute = tokenClass == null || tokenClass === "" ? "" : ` class="${tokenClass}"`;
+		const styleAttribute = style === "" ? "" : ` style="${style.slice(1)}"`;
+		html += `<span${classAttribute}${styleAttribute}>${content}</span>`;
 	}
-	const className = tokenClass === "" ? undefined : tokenClass;
-	return (
-		<span
-			// oxlint-disable-next-line react/no-array-index-key -- Why: a token has no identity but its position in a line that renders as a whole.
-			key={index}
-			className={className}
-			style={
-				tokenClass == null || fontStyle !== 0
-					? {
-							color: tokenClass == null ? token.color : undefined,
-							fontStyle: fontStyle & 1 ? "italic" : undefined,
-							fontWeight: fontStyle & 2 ? "bold" : undefined,
-							textDecoration:
-								fontStyle & 12
-									? clsx(fontStyle & 4 && "underline", fontStyle & 8 && "line-through")
-									: undefined,
-						}
-					: undefined
-			}
-		>
-			{token.content}
-		</span>
-	);
+	return html;
 }
 
 /** The fold markup of one streamed line, with the `counter-set` value of a line that closes a fold. */
@@ -497,13 +500,12 @@ const CodeLineView = memo(function CodeLineView({
 	gutter?: string | undefined;
 }) {
 	// Why a space: an empty line keeps its height, and each browser copies it as a blank line (see `decorateHighlightedHtml`).
-	let content: ReactNode;
-	if (line.length === 0) {
-		content = " ";
-	} else if (typeof line === "string") {
-		content = line;
-	} else {
-		content = line.map(renderToken);
+	let text = " ";
+	let html: string | undefined;
+	if (typeof line === "string") {
+		text = line || text;
+	} else if (line.length > 0) {
+		html = lineHtml(line);
 	}
 	// Why no number element: `mantle.css` draws the numbers from a counter or
 	// from the gutter string, so the digits stay out of the code's text.
@@ -528,7 +530,15 @@ const CodeLineView = memo(function CodeLineView({
 					aria-label="Toggle code folding"
 				/>
 			)}
-			<span className="mantle-code-line-content">{content}</span>
+			{html != null ? (
+				<span
+					className="mantle-code-line-content"
+					// Why safe: `lineHtml` escapes each token's text and takes only a CSS color with no quote or `;`.
+					dangerouslySetInnerHTML={{ __html: html }}
+				/>
+			) : (
+				<span className="mantle-code-line-content">{text}</span>
+			)}
 		</span>
 	);
 });

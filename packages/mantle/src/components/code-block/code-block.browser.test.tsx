@@ -577,6 +577,53 @@ describe("CodeBlock (browser)", () => {
 		});
 	});
 
+	test("highlighted lines hydrate the server HTML with no mismatch and no new nodes", async () => {
+		const element = (
+			<CodeBlock.Root>
+				<CodeBlock.Body>
+					<CodeBlock.Code
+						value={createMantleCodeBlockValue({
+							language: "ts",
+							code: "const a = '<b>' && \"x\";\nlet b;",
+							lines: [
+								[
+									{ content: "const", color: "var(--shiki-token-keyword)" },
+									{ content: " a = " },
+									{ content: "'<b>'", color: "#123456", fontStyle: 1 },
+									{ content: ' && "x";', fontStyle: 14 },
+								],
+								[{ content: "let b;", color: "var(--shiki-token-keyword)" }],
+							],
+						})}
+					/>
+				</CodeBlock.Body>
+			</CodeBlock.Root>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(element);
+		document.body.append(container);
+		onTestFinished(() => container.remove());
+		const lines = [...container.querySelectorAll(".mantle-code-line-content")];
+		const errors: unknown[] = [];
+		const consoleError = console.error;
+		console.error = (...args: unknown[]) => errors.push(args);
+		onTestFinished(() => {
+			console.error = consoleError;
+		});
+
+		const root = await act(() =>
+			hydrateRoot(container, element, { onRecoverableError: (error) => errors.push(error) }),
+		);
+
+		expect(errors).toEqual([]);
+		expect([...container.querySelectorAll(".mantle-code-line-content")]).toEqual(lines);
+		expect(lines[0]?.innerHTML).toBe(
+			'<span class="tk">const</span> a = <span style="color:#123456;font-style:italic">\'&lt;b&gt;\'</span>' +
+				'<span style="font-weight:bold;text-decoration:underline line-through"> &amp;&amp; "x";</span>',
+		);
+		act(() => root.unmount());
+	});
+
 	test("a line that fills a hole keeps the selection in the lines after it", () => {
 		function LineCode({ code, lines }: { code: string; lines: readonly string[] }) {
 			return (
