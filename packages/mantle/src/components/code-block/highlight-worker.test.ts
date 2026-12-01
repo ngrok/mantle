@@ -30,30 +30,30 @@ describe("highlight worker", () => {
 	};
 
 	test("replies with the first screen of a long block, with no folds, before the whole block", async () => {
-		highlight({ id: 1, keep: 0, code: arrayOf(121), grammar: "json", foldLanguage: "json" });
+		highlight({ id: 1, keep: 0, code: arrayOf(129), grammar: "json", foldLanguage: "json" });
 		await vi.waitFor(() => expect(replies).toHaveLength(2));
 		const [first, last] = replies;
-		expect(first).toMatchObject({ type: "lines", partial: true, start: 0, lineCount: 60 });
+		expect(first).toMatchObject({ type: "lines", partial: true, start: 0, lineCount: 64 });
 		expect(first?.type === "lines" && first.foldableRanges).toBeUndefined();
-		expect(first?.type === "lines" && first.lines[59]?.map((token) => token.content).join("")).toBe(
-			"58,",
+		expect(first?.type === "lines" && first.lines[63]?.map((token) => token.content).join("")).toBe(
+			"62,",
 		);
-		expect(last).toMatchObject({ type: "lines", start: 60, lineCount: 121 });
+		expect(last).toMatchObject({ type: "lines", start: 64, lineCount: 129 });
 		expect(last).not.toHaveProperty("partial");
 		expect(last?.type === "lines" && last.foldableRanges).toContainEqual(
-			expect.objectContaining({ startLine: 1, endLine: 121 }),
+			expect.objectContaining({ startLine: 1, endLine: 129 }),
 		);
 	});
 
 	test("replies once for a block of up to two screens, and once for each later update", async () => {
-		const code = arrayOf(120);
+		const code = arrayOf(128);
 		highlight({ id: 1, keep: 0, code, grammar: "json" });
 		await vi.waitFor(() => expect(replies).toHaveLength(1));
-		expect(replies[0]).toMatchObject({ type: "lines", start: 0, lineCount: 120 });
+		expect(replies[0]).toMatchObject({ type: "lines", start: 0, lineCount: 128 });
 
 		highlight({ id: 1, keep: code.length, code: "\n[\n1\n]", grammar: "json" });
 		await vi.waitFor(() => expect(replies).toHaveLength(2));
-		expect(replies[1]).toMatchObject({ type: "lines", start: 120, lineCount: 123 });
+		expect(replies[1]).toMatchObject({ type: "lines", start: 128, lineCount: 131 });
 		expect(replies.some((reply) => reply.type === "lines" && reply.partial)).toBe(false);
 	});
 });

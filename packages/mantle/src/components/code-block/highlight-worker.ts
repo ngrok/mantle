@@ -67,8 +67,12 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 	});
 });
 
-/** The lines of a long block's first reply: about one screen. */
-const firstScreenLines = 60;
+/**
+ * The lines of a long block's first reply: about one screen. Why 64: it is
+ * `LINE_GROUP_SIZE` in `code-block.tsx`, so the full reply keeps the first
+ * group's lines, and that group does not render again.
+ */
+const firstScreenLines = 64;
 
 /**
  * The index of the line break that ends line `count` of `code`, or -1 when
