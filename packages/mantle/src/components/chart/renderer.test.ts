@@ -457,6 +457,27 @@ describe("drawLinePath", () => {
 		expect(calls).toEqual(["beginPath", "moveTo", "lineTo", "lineTo", "stroke"]);
 	});
 
+	test("a dashed line strokes a point between two gaps again with no dash", () => {
+		const recorder = new SvgRecorder(document);
+		drawLinePath(recorder, {
+			color: "red",
+			curve: "linear",
+			indexes: [0, 1, 2, 3, 4],
+			xAt: (index) => index * 10,
+			yAt: (index) => index,
+			// A run of two points, a gap, a lone point, and a gap.
+			definedAt: (index) => index !== 2 && index !== 4,
+			lineStyle: "dashed",
+		});
+		const strokes = recorder.marks.overlay.flatMap((mark) =>
+			mark.type === "path" ? [[mark.data, mark.state.dash]] : [],
+		);
+		expect(strokes).toEqual([
+			["M0 0L10 1M30 3Z", "3 7"],
+			["M30 3Z", ""],
+		]);
+	});
+
 	test("strokes a monotone line into an SVG path as one cubic curve per interval", () => {
 		// Why these numbers: the slope is 1.5 at the start, 0 at the peak, and -1.5
 		// at the end. A control point sits 10px in from its end, a third of the interval.

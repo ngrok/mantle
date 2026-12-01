@@ -115,7 +115,7 @@ const regionLatency = [
 	{ day: "Sun", us: 78, eu: 109, ap: 143 },
 ];
 
-function LineStylesExample() {
+function LineStylesLineChartExample() {
 	return (
 		<LineChart.Root data={regionLatency} xKey="day" aria-label="Median latency by region">
 			<LineChart.Grid />
@@ -490,7 +490,7 @@ function AxisTitlesLineChartExample() {
 
 ## Legend placement
 
-The legend sits in flow below the plot. `placement="top"` moves it above the plot, and `placement="inset"` lays it over the plot's top-end corner as one column on the card surface, so the plot keeps its full height. Pick `"inset"` only when that corner is empty, as it is on a distribution that peaks in the middle. Over a right y axis, an inset legend covers the top tick labels, so use `"top"` there. Every chart family's `Legend` takes `placement`. To center a top legend, add `className="justify-center"`.
+The legend sits in flow below the plot. `placement="top"` moves it above the plot, and `placement="inset"` lays it over the plot's top-end corner as one column on the card surface, so the plot keeps its full height. Pick `"inset"` only when that corner is empty, as it is on a distribution that peaks in the middle. Over a right y axis, an inset legend covers the top tick labels, so use `"top"` there. Every chart family's `Legend` takes `placement`. To center a top legend with no right-axis series, add `className="justify-center"`. A right-axis series keeps its keys at the far edge, over its axis.
 
 <Example name="components/charts/line-chart/legend-placement" title="Line Chart legend placement example">
 
@@ -510,7 +510,7 @@ const weightDistribution = Array.from({ length: 401 }, (_, index) => {
 
 const legendPlacements = ["bottom", "top", "inset"] as const;
 
-function LegendPlacementExample() {
+function LegendPlacementLineChartExample() {
 	const [placement, setPlacement] = useState<(typeof legendPlacements)[number]>("inset");
 	return (
 		<div className="w-full space-y-3">

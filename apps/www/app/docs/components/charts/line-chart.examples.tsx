@@ -594,7 +594,7 @@ export const regionLatency = [
 	{ day: "Sun", us: 78, eu: 109, ap: 143 },
 ];
 
-export function LineStylesExample() {
+export function LineStylesLineChartExample() {
 	return (
 		<LineChart.Root data={regionLatency} xKey="day" aria-label="Median latency by region">
 			<LineChart.Grid />
@@ -611,7 +611,7 @@ export function LineStylesExample() {
 
 const legendPlacements = ["bottom", "top", "inset"] as const;
 
-export function LegendPlacementExample() {
+export function LegendPlacementLineChartExample() {
 	const [placement, setPlacement] = useState<(typeof legendPlacements)[number]>("inset");
 	return (
 		<div className="w-full space-y-3">
@@ -639,5 +639,23 @@ export function LegendPlacementExample() {
 				<LineChart.Legend placement={placement} />
 			</LineChart.Root>
 		</div>
+	);
+}
+
+/** The "Line styles" example on the Line Chart docs page. */
+export function LineStylesExample() {
+	return (
+		<PreviewCanvas>
+			<LineStylesLineChartExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Legend placement" example on the Line Chart docs page. */
+export function LegendPlacementExample() {
+	return (
+		<PreviewCanvas>
+			<LegendPlacementLineChartExample />
+		</PreviewCanvas>
 	);
 }

@@ -306,7 +306,7 @@ const ChartLegendPrimitive = ({
 					? // Why the plot's grid cell: with an axis title, the Root is a grid, and the cell
 						// is then the containing block, so a right title stays clear. Why the spans: an
 						// `auto` end line of an absolute item is the grid's edge. A flex Root ignores it.
-						"bg-card absolute inset-e-2 top-2 max-h-[calc(100%-1rem)] flex-col gap-y-1 px-2 py-1.5 [grid-area:1/2/span_1/span_1]"
+						"bg-card absolute inset-e-2 top-2 max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] flex-col gap-y-1 px-2 py-1.5 wrap-anywhere [grid-area:1/2/span_1/span_1]"
 					: // Why the height bound: the plot is the only part of a fixed-height Root that
 						// shrinks, so a legend with many series can take all of its height.
 						"max-h-16 flex-wrap items-center gap-x-4 gap-y-1",

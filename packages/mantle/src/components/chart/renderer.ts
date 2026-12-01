@@ -1,7 +1,7 @@
 import type { CurveKind, LineStyle, PointShape } from "./types.js";
 import type { DecimatedColumns } from "./decimate.js";
 import type { PaintContext } from "./paint-backend.js";
-import { traceArea, traceLine } from "./curve.js";
+import { traceArea, traceLine, traceLonePoints } from "./curve.js";
 
 /**
  * 2D draw routines over a {@link PaintContext}: a canvas context, or the SVG
@@ -335,6 +335,14 @@ const drawLinePath = (
 	ctx.beginPath();
 	traceLine(ctx, { curve, indexes, xAt, yAt, definedAt });
 	strokeLine(ctx, lineStyle);
+	// Why: a dash pattern paints no zero-length subpath, so the dot of a point
+	// between two gaps would vanish. It paints solid, as it does on a solid line.
+	if (lineStyle !== "solid") {
+		ctx.beginPath();
+		if (traceLonePoints(ctx, { indexes, xAt, yAt, definedAt }) > 0) {
+			ctx.stroke();
+		}
+	}
 };
 
 /**
