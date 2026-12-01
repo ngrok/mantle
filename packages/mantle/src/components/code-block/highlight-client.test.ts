@@ -177,7 +177,7 @@ describe("highlight client", () => {
 	// Why random edits: a block resolves only the lines after the first change, and an
 	// edit before the tail, a shorter code, or a new grammar must still resolve every line again.
 	test("resolves the same lines as a full pass while code and tokens change", async () => {
-		const { createStreamId, dispose, resolveLines } = await import("./highlight-client.js");
+		const { resolveLines } = await import("./highlight-client.js");
 		type Line = LineTokenizerResult["lines"][number];
 		const full = (code: string, highlighted: readonly Line[]) =>
 			code.split("\n").map((text, index) => {
@@ -187,10 +187,13 @@ describe("highlight client", () => {
 		let seed = 7;
 		const random = (count: number) => {
 			seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-			return seed % count;
+			// Why the high bits: the low bits of this generator repeat in a short cycle.
+			return (seed >>> 16) % count;
 		};
+		// Why count: a switch from colored lines to none must happen, or the test proves nothing about it.
+		let cleared = 0;
 		for (let run = 0; run < 300; run++) {
-			const id = createStreamId();
+			const owner = {};
 			let code = "";
 			let highlighted: Line[] = [];
 			for (let step = 0; step < 60; step++) {
@@ -210,12 +213,15 @@ describe("highlight client", () => {
 						...highlighted.slice(0, start),
 						...lines.slice(start).map((text) => [{ content: random(4) > 0 ? text : `${text}?` }]),
 					];
+				} else if (random(2) > 0) {
+					cleared += highlighted.length > 0 ? 1 : 0;
+					highlighted = [];
 				} else {
-					highlighted = random(2) > 0 ? [] : [...highlighted];
+					highlighted = [...highlighted];
 				}
-				expect(resolveLines(id, code, highlighted)).toEqual(full(code, highlighted));
+				expect(resolveLines(owner, code, highlighted)).toEqual(full(code, highlighted));
 			}
-			dispose(id);
 		}
+		expect(cleared).toBeGreaterThan(10);
 	});
 });

@@ -4,7 +4,6 @@
  * `useCodeBlockStream` is the only caller.
  */
 
-import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { loadGrammar, type GrammarId } from "./grammars.js";
 import type { HighlightRequest, HighlightResponse } from "./highlight-protocol.js";
 import type { CodeLine, LineTokenizerResult, LineTokenizerState } from "./line-tokenizer.js";
@@ -229,7 +228,6 @@ function close(stream: Stream) {
 
 /** Stops one block's requests and drops its tokenizer state. */
 function dispose(id: number) {
-	resolvedById.delete(id);
 	const stream = streams.get(id);
 	if (stream != null) {
 		close(stream);
@@ -253,60 +251,46 @@ function resolveLine(line: CodeLine | undefined, text: string): CodeLine | strin
 	return line != null && lineText(line) === text ? line : text;
 }
 
-/** The last lines that `resolveLines` returned for one block, with the start offset of each line. */
+/** The last lines that `resolveLines` returned for one block, with the code and tokens they are for. */
 type Resolved = {
 	code: string;
 	highlighted: readonly CodeLine[];
 	lines: (CodeLine | string)[];
-	starts: number[];
 };
 
-const resolvedById = new Map<number, Resolved>();
-
-/** Resolves the lines of `code` after the ones in `lines`, from the offsets in `starts`. */
-function resolveFrom(
-	code: string,
-	highlighted: readonly CodeLine[],
-	{ lines, starts }: { lines: (CodeLine | string)[]; starts: number[] },
-): Resolved {
-	let start = starts[lines.length] ?? 0;
-	for (let index = lines.length; ; index++) {
-		const end = code.indexOf("\n", start);
-		lines.push(resolveLine(highlighted[index], code.slice(start, end < 0 ? code.length : end)));
-		if (end < 0) {
-			return { code, highlighted, lines, starts };
-		}
-		start = end + 1;
-		starts.push(start);
-	}
-}
+/**
+ * The last result of each block, keyed by an object the block owns. Why a `WeakMap`: a render
+ * that React discards runs no cleanup, so a map keyed by the block ID would keep its entry.
+ */
+const resolvedByOwner = new WeakMap<object, Resolved>();
 
 /**
  * Returns each line of `code`: the highlighted line when its tokens match the
  * line's text, else the text itself. A line whose tokens are for older text
  * shows plain until its new tokens arrive, so a line never shows stale text.
  *
- * Why a result for each block `id`: a stream appends to the code, and a
- * result changes only its tail. So a render resolves the lines from the first
- * line whose text or tokens changed, not the whole block. In the browser only,
- * because no effect disposes the block on the server.
+ * Why a result for each `owner`: a stream appends to the code, and a result
+ * changes only its tail. So after an append, a render resolves the lines from
+ * the first line whose tokens changed, not the whole block. Any other edit
+ * resolves every line. `owner` is an object the block keeps for its life, so
+ * the result goes with it.
  */
 function resolveLines(
-	id: number,
+	owner: object,
 	code: string,
 	highlighted: readonly CodeLine[],
 ): (CodeLine | string)[] {
-	const previous = resolvedById.get(id);
-	if (previous?.code === code && previous.highlighted === highlighted) {
-		return previous.lines;
-	}
-	// Why all lines but the last: the last line of the previous code can grow.
-	const isAppend =
+	const previous = resolvedByOwner.get(owner);
+	// Why all lines but the last: the last line of the previous code can grow. Why not for one
+	// line: no line can stay, so the compare is waste.
+	let same =
 		previous != null &&
+		previous.lines.length > 1 &&
 		code.length >= previous.code.length &&
 		// oxlint-disable-next-line typescript/prefer-string-starts-ends-with -- Why: `startsWith` took 1.1 s of a 1.2 s profile over 2,332 updates of a 665-line block.
-		code.slice(0, previous.code.length) === previous.code;
-	let same = isAppend ? previous.starts.length - 1 : 0;
+		code.slice(0, previous.code.length) === previous.code
+			? previous.lines.length - 1
+			: 0;
 	if (previous != null && previous.highlighted !== highlighted) {
 		let index = 0;
 		while (index < same && highlighted[index] === previous.highlighted[index]) {
@@ -314,22 +298,26 @@ function resolveLines(
 		}
 		same = index;
 	}
-	// Why slice a kept text line again: a slice keeps the whole string it came from alive, and
-	// each older code would stay in memory, about 10 MB for a 665-line plain-text block.
+	// Why slice a kept text line again: a slice keeps the whole string it came from alive, so each
+	// older code would stay in memory, about 10 MB for a 665-line plain-text block.
 	const lines: (CodeLine | string)[] = [];
+	let start = 0;
 	for (let index = 0; index < same; index++) {
 		const line = previous?.lines[index] ?? "";
-		const start = previous?.starts[index] ?? 0;
-		lines.push(typeof line === "string" ? code.slice(start, start + line.length) : line);
+		const length = typeof line === "string" ? line.length : lineText(line).length;
+		lines.push(typeof line === "string" ? code.slice(start, start + length) : line);
+		start += length + 1;
 	}
-	const resolved = resolveFrom(code, highlighted, {
-		lines,
-		starts: previous?.starts.slice(0, same + 1) ?? [0],
-	});
-	if (canUseDOM()) {
-		resolvedById.set(id, resolved);
+	for (let index = same; ; index++) {
+		const end = code.indexOf("\n", start);
+		lines.push(resolveLine(highlighted[index], code.slice(start, end < 0 ? code.length : end)));
+		if (end < 0) {
+			break;
+		}
+		start = end + 1;
 	}
-	return resolved.lines;
+	resolvedByOwner.set(owner, { code, highlighted, lines });
+	return lines;
 }
 
 /** A new block ID, unique on the page. */
