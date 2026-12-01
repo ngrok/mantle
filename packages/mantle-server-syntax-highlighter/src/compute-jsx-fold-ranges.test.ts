@@ -184,6 +184,21 @@ describe("computeJsxFoldRanges", () => {
 			]);
 		});
 
+		test("folds a decorated class with a parameter decorator", () => {
+			const code = [
+				"@Injectable()",
+				"class Service {",
+				"  constructor(@Inject(TOKEN) private readonly token: string) {",
+				"    this.token = token;",
+				"  }",
+				"}",
+			].join("\n");
+			expect(computeJsxFoldRanges({ code, language: "typescript" })).toEqual([
+				{ id: "2", startLine: 2, endLine: 6 },
+				{ id: "3", startLine: 3, endLine: 5 },
+			]);
+		});
+
 		test("folds an enum declaration", () => {
 			const code = ["enum Status {", "  Open,", "  Closed,", "}"].join("\n");
 			expect(computeJsxFoldRanges({ code, language: "typescript" })).toEqual([

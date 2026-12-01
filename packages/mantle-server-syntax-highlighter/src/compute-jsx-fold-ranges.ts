@@ -23,6 +23,18 @@ import { buildLineOffsets, offsetToLine } from "./line-offsets.js";
 type JsxFoldLanguage = "javascript" | "js" | "typescript" | "ts" | "jsx" | "tsx";
 
 /**
+ * Babel plugins for syntax that Babel parses only behind a flag. Without them,
+ * a snippet with a decorator, an `accessor` field, or an `import source` or
+ * `import defer` statement does not parse and folds nothing.
+ */
+const proposalPlugins: ParserPlugin[] = [
+	"decorators",
+	"decoratorAutoAccessors",
+	"sourcePhaseImports",
+	"deferredImportEvaluation",
+];
+
+/**
  * Maps a Mantle language to the Babel parser plugins. JavaScript keeps JSX
  * enabled so JSX-in-JS examples still fold, but TypeScript must stay without
  * JSX: TSX parses generic arrow functions (`<T>(x: T) => ...`) as JSX and drops
@@ -31,14 +43,14 @@ type JsxFoldLanguage = "javascript" | "js" | "typescript" | "ts" | "jsx" | "tsx"
 function parserPluginsFor(language: JsxFoldLanguage): ParserPlugin[] {
 	switch (language) {
 		case "tsx":
-			return ["typescript", "jsx"];
+			return ["typescript", "jsx", ...proposalPlugins];
 		case "typescript":
 		case "ts":
-			return ["typescript"];
+			return ["typescript", ...proposalPlugins];
 		case "jsx":
 		case "javascript":
 		case "js":
-			return ["jsx"];
+			return ["jsx", ...proposalPlugins];
 	}
 }
 
