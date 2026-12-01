@@ -1,4 +1,4 @@
-import { Accordion } from "@ngrok/mantle/accordion";
+import { Accordion, Details, Summary } from "@ngrok/mantle/accordion";
 import { Badge } from "@ngrok/mantle/badge";
 import { Button } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
@@ -344,6 +344,32 @@ export function PolymorphismExample() {
 					</Accordion.Item>
 				</section>
 			</Accordion.Root>
+		</PreviewCanvas>
+	);
+}
+
+/** The "Details and Summary" example on the Accordion docs page. */
+export function DetailsAndSummaryExample() {
+	return (
+		<PreviewCanvas className="flex-col gap-6">
+			<div className="w-full max-w-xl">
+				<Details name="faq" open>
+					<Summary>How do I point my custom domain at an ngrok endpoint?</Summary>
+					Add a CNAME record at your DNS provider that targets the CNAME value shown on your
+					reserved domain, then start your tunnel with the matching{" "}
+					<code translate="no">--domain</code> flag.
+				</Details>
+				<Details name="faq">
+					<Summary>Can I verify inbound webhook signatures?</Summary>
+					Yes. ngrok can validate webhook signatures from providers like Stripe, GitHub, and Slack
+					at the edge before the request ever reaches your service.
+				</Details>
+				<Details name="faq">
+					<Summary>Is there a free tier for development?</Summary>
+					The free plan includes ephemeral endpoints and one reserved domain: enough to demo a
+					deployment or prototype an integration.
+				</Details>
+			</div>
 		</PreviewCanvas>
 	);
 }

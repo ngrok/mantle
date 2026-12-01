@@ -28,7 +28,7 @@
         "boundary": "every section stays open, with its title and explanation beside its content."
       }
     ],
-    "useWhen": "Stack titled sections that each expand and collapse in place to show and hide their content, such as questions and answers or a group of advanced settings.",
+    "useWhen": "Stack titled sections that each expand and collapse in place to show and hide their content, such as questions and answers or a group of advanced settings. Use `Accordion` when the page reads or sets which sections are open, or when a header holds a control beside the toggle. Use `Details` and `Summary` from the same entry for static sections, such as a marketing FAQ: the same look on native `<details>`, with no client JavaScript. Never mix the two in one group.",
     "dataAttributes": [
       {
         "part": "Accordion.Item",
@@ -53,6 +53,24 @@
         "name": "data-open",
         "value": "present while open",
         "description": "Presence-only. Drives the height and opacity slide."
+      },
+      {
+        "part": "Details",
+        "name": "data-slot",
+        "value": "`\"details\"`",
+        "description": "The section."
+      },
+      {
+        "part": "Summary",
+        "name": "data-slot",
+        "value": "`\"summary\"`",
+        "description": "The header."
+      },
+      {
+        "part": "Summary",
+        "name": "data-slot",
+        "value": "`\"summary-icon\"`",
+        "description": "The caret, the last child of the header."
       }
     ]
   },

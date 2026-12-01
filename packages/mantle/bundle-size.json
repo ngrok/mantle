@@ -40,5 +40,7 @@
   "bar-chart": "import { BarChart } from \"@ngrok/mantle/bar-chart\"; export default [BarChart.Root, BarChart.Grid, BarChart.XAxis, BarChart.YAxis, BarChart.Bar, BarChart.Tooltip, BarChart.Legend];",
   "bar-chart-with-line": "import { BarChart } from \"@ngrok/mantle/bar-chart\"; import { LineChart } from \"@ngrok/mantle/line-chart\"; export default [BarChart.Root, BarChart.Grid, BarChart.XAxis, BarChart.YAxis, BarChart.Bar, BarChart.Tooltip, BarChart.Legend, LineChart.Line];",
   "area-chart": "import { AreaChart } from \"@ngrok/mantle/area-chart\"; export default [AreaChart.Root, AreaChart.Grid, AreaChart.XAxis, AreaChart.YAxis, AreaChart.Area, AreaChart.Tooltip];",
-  "scatter-plot": "import { ScatterPlot } from \"@ngrok/mantle/scatter-plot\"; export default [ScatterPlot.Root, ScatterPlot.Grid, ScatterPlot.XAxis, ScatterPlot.YAxis, ScatterPlot.Point, ScatterPlot.Tooltip];"
+  "scatter-plot": "import { ScatterPlot } from \"@ngrok/mantle/scatter-plot\"; export default [ScatterPlot.Root, ScatterPlot.Grid, ScatterPlot.XAxis, ScatterPlot.YAxis, ScatterPlot.Point, ScatterPlot.Tooltip];",
+  "accordion": "import { Accordion } from \"@ngrok/mantle/accordion\"; export default [Accordion.Root, Accordion.Item, Accordion.Trigger, Accordion.TriggerIcon, Accordion.Content, Accordion.Body];",
+  "details": "import { Details, Summary } from \"@ngrok/mantle/accordion\"; export default [Details, Summary];"
 }
