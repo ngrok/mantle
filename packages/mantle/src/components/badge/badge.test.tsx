@@ -1,4 +1,4 @@
-import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
+import { CheckCircleIcon } from "@ngrok/mantle-icons/CheckCircle";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";

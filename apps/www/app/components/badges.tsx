@@ -1,8 +1,8 @@
 import { Badge } from "@ngrok/mantle/badge";
 import type { WithStyleProps } from "@ngrok/mantle/types";
-import { HandPalmIcon } from "@phosphor-icons/react/HandPalm";
-import { LightbulbIcon } from "@phosphor-icons/react/Lightbulb";
-import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
+import { HandPalmIcon } from "@ngrok/mantle-icons/HandPalm";
+import { LightbulbIcon } from "@ngrok/mantle-icons/Lightbulb";
+import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
 
 const PreviewBadge = ({ className, style }: WithStyleProps) => (
 	<Badge

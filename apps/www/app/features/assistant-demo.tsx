@@ -6,12 +6,12 @@ import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { Table } from "@ngrok/mantle/table";
 import { Tooltip } from "@ngrok/mantle/tooltip";
-import { GlobeHemisphereWestIcon } from "@phosphor-icons/react/GlobeHemisphereWest";
-import { GraphIcon } from "@phosphor-icons/react/Graph";
-import { PencilSimpleLineIcon } from "@phosphor-icons/react/PencilSimpleLine";
-import { PlusIcon } from "@phosphor-icons/react/Plus";
-import { SparkleIcon } from "@phosphor-icons/react/Sparkle";
-import { XIcon } from "@phosphor-icons/react/X";
+import { GlobeHemisphereWestIcon } from "@ngrok/mantle-icons/GlobeHemisphereWest";
+import { GraphIcon } from "@ngrok/mantle-icons/Graph";
+import { PencilSimpleLineIcon } from "@ngrok/mantle-icons/PencilSimpleLine";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
+import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import { startTransition, useState, type ReactNode } from "react";
 import { Chat, ChatOutline, ChatSessionProvider, useChatSession } from "~/features/chat-view";
 

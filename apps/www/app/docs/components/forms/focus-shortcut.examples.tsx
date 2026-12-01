@@ -1,7 +1,7 @@
 import { Combobox } from "@ngrok/mantle/combobox";
 import { FocusShortcut } from "@ngrok/mantle/focus-shortcut";
 import { Input, InputCapture } from "@ngrok/mantle/input";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
 import { KeyboardShortcutQueryExample } from "~/features/query-demos";

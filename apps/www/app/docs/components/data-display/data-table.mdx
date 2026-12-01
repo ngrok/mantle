@@ -112,10 +112,10 @@ import {
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Empty } from "@ngrok/mantle/empty";
 import { Icon } from "@ngrok/mantle/icon";
-import { DotsThreeIcon } from "@phosphor-icons/react/DotsThree";
-import { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
-import { TrashIcon } from "@phosphor-icons/react/Trash";
-import { TrayIcon } from "@phosphor-icons/react/Tray";
+import { DotsThreeBoldIcon } from "@ngrok/mantle-icons/DotsThreeBold";
+import { PencilSimpleIcon } from "@ngrok/mantle-icons/PencilSimple";
+import { TrashIcon } from "@ngrok/mantle-icons/Trash";
+import { TrayIcon } from "@ngrok/mantle-icons/Tray";
 import { href, useNavigate } from "react-router";
 
 type Payment = {
@@ -207,7 +207,7 @@ const columns = columnHelper.columns([
 							type="button"
 							size="sm"
 							label="Open actions"
-							icon={<DotsThreeIcon weight="bold" />}
+							icon={<DotsThreeBoldIcon />}
 						/>
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="end">
@@ -446,8 +446,8 @@ Type into the filter below to see the "no results" branch and its working `Clear
 import { Button } from "@ngrok/mantle/button";
 import { DataTable } from "@ngrok/mantle/data-table";
 import { Empty } from "@ngrok/mantle/empty";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
-import { TrayIcon } from "@phosphor-icons/react/Tray";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { TrayIcon } from "@ngrok/mantle-icons/Tray";
 
 const rows = table.getRowModel().rows;
 const isFiltered = globalFilter.trim() !== ""; // or table.state.columnFilters.length > 0
@@ -506,7 +506,7 @@ With no data at all, the table shows the first branch:
 import { Button } from "@ngrok/mantle/button";
 import { DataTable, useTable } from "@ngrok/mantle/data-table";
 import { Empty } from "@ngrok/mantle/empty";
-import { TrayIcon } from "@phosphor-icons/react/Tray";
+import { TrayIcon } from "@ngrok/mantle-icons/Tray";
 
 const noPayments: Payment[] = [];
 
@@ -629,9 +629,9 @@ import { IconButton } from "@ngrok/mantle/button";
 import { DataTable } from "@ngrok/mantle/data-table";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Icon } from "@ngrok/mantle/icon";
-import { DotsThreeIcon } from "@phosphor-icons/react/DotsThree";
-import { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
-import { TrashIcon } from "@phosphor-icons/react/Trash";
+import { DotsThreeBoldIcon } from "@ngrok/mantle-icons/DotsThreeBold";
+import { PencilSimpleIcon } from "@ngrok/mantle-icons/PencilSimple";
+import { TrashIcon } from "@ngrok/mantle-icons/Trash";
 
 columnHelper.display({
 	id: "actions",
@@ -646,7 +646,7 @@ columnHelper.display({
 						size="sm"
 						type="button"
 						label="Open actions"
-						icon={<DotsThreeIcon weight="bold" />}
+						icon={<DotsThreeBoldIcon />}
 					/>
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
@@ -1199,8 +1199,8 @@ import {
 	useTable,
 } from "@ngrok/mantle/data-table";
 import { SandboxedOnClick } from "@ngrok/mantle/sandboxed-on-click";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
+import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
+import { CaretRightIcon } from "@ngrok/mantle-icons/CaretRight";
 import { useState } from "react";
 import { Link, href, useNavigate } from "react-router";
 
@@ -1524,15 +1524,15 @@ An accessible `+`/`−` toggle that expands or collapses a row's detail panel or
 
 The table must register `rowExpandingFeature`; the `row` prop rejects a row from a table without it at compile time. Add `expandedRowModel: createExpandedRowModel()` when rows have sub-rows; a detail panel expands without it.
 
-| Prop            | Type                                | Default                      | Description                                                                                                                                                                         |
-| :-------------- | :---------------------------------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `row`           | `Row<TFeatures, TData>`             |                              | The TanStack Table row this button toggles. `TFeatures` must include `rowExpandingFeature`. **Required.**                                                                           |
-| `label`         | `string`                            |                              | A human-readable row name, woven into the accessible label: `Show details for …` / `Hide details for …`, or `Expand …` / `Collapse …` for a row with sub-rows. **Required.**        |
-| `expandIcon?`   | `ReactNode`                         | `<PlusIcon weight="bold"/>`  | Icon shown while the row is collapsed.                                                                                                                                              |
-| `collapseIcon?` | `ReactNode`                         | `<MinusIcon weight="bold"/>` | Icon shown while the row is expanded.                                                                                                                                               |
-| `appearance?`   | `"filled" \| "ghost" \| "outlined"` | `"ghost"`                    | The visual style of the underlying [`IconButton`](/components/actions/icon-button). Optional here: the expand toggle's design is a ghost button, so the wrapper defaults it.        |
-| `intent?`       | `"neutral"`                         | `"neutral"`                  | The tone of the underlying [`IconButton`](/components/actions/icon-button). Optional here: the expand toggle's design is neutral-toned, and it is the only tone `IconButton` draws. |
-| `onClick?`      | `(event) => void`                   |                              | Runs before the toggle; call `event.preventDefault()` to veto expansion. Other `IconButton` props forward too.                                                                      |
+| Prop            | Type                                | Default             | Description                                                                                                                                                                         |
+| :-------------- | :---------------------------------- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `row`           | `Row<TFeatures, TData>`             |                     | The TanStack Table row this button toggles. `TFeatures` must include `rowExpandingFeature`. **Required.**                                                                           |
+| `label`         | `string`                            |                     | A human-readable row name, woven into the accessible label: `Show details for …` / `Hide details for …`, or `Expand …` / `Collapse …` for a row with sub-rows. **Required.**        |
+| `expandIcon?`   | `ReactNode`                         | `<PlusBoldIcon />`  | Icon shown while the row is collapsed.                                                                                                                                              |
+| `collapseIcon?` | `ReactNode`                         | `<MinusBoldIcon />` | Icon shown while the row is expanded.                                                                                                                                               |
+| `appearance?`   | `"filled" \| "ghost" \| "outlined"` | `"ghost"`           | The visual style of the underlying [`IconButton`](/components/actions/icon-button). Optional here: the expand toggle's design is a ghost button, so the wrapper defaults it.        |
+| `intent?`       | `"neutral"`                         | `"neutral"`         | The tone of the underlying [`IconButton`](/components/actions/icon-button). Optional here: the expand toggle's design is neutral-toned, and it is the only tone `IconButton` draws. |
+| `onClick?`      | `(event) => void`                   |                     | Runs before the toggle; call `event.preventDefault()` to veto expansion. Other `IconButton` props forward too.                                                                      |
 
 ### DataTable.ExpandedRow
 

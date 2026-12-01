@@ -55,7 +55,7 @@ const reactCompiler = (): Plugin => ({
 	},
 });
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
 	optimizeDeps: {
 		exclude: ["@ngrok/mantle"],
 		// Why: the compiler adds the `react/compiler-runtime` import in the transform, so
@@ -186,15 +186,6 @@ export default defineConfig(({ command }) => ({
 		host: "127.0.0.1",
 	},
 	ssr: {
-		// Why only in development: for the build, `appServer` bundles each dependency into the
-		// server build, so the image runs with no `node_modules`.
-		noExternal:
-			command === "build"
-				? undefined
-				: [
-						// https://github.com/phosphor-icons/react/issues/45#issuecomment-2721119452
-						"@phosphor-icons/react",
-					],
 		resolve: {
 			// Same as above, but for the SSR renderer.
 			// Without this, the server falls back to dist and causes hydration mismatches
@@ -202,4 +193,4 @@ export default defineConfig(({ command }) => ({
 			conditions: ["@ngrok/src-live-types"],
 		},
 	},
-}));
+});

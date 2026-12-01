@@ -10,13 +10,6 @@ const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/
 const SOURCE_RE = /[\\/]src[\\/].+\.tsx?$/;
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
 
-/** Matches a Phosphor import as written, such as `@phosphor-icons/react/Check`, or as bundled from `node_modules`. */
-const PHOSPHOR_RE = /(?:^|[\\/])@phosphor-icons[\\/]react[\\/]/;
-
-/** Captures the icon name of a bundled Phosphor module, such as `Check` for `dist/csr/Check.es.js`. */
-const PHOSPHOR_ICON_RE =
-	/[\\/]@phosphor-icons[\\/]react[\\/]dist[\\/](?:csr|defs|ssr)[\\/](\w+)\.es\.js$/;
-
 /**
  * Reports whether a source module starts with the `"use client"` directive.
  *
@@ -104,12 +97,12 @@ const OWNER_DIR_RE = /[\\/]src[\\/](?:(?:components|utils)[\\/])?([^\\/.]+)[\\/]
 
 /**
  * Reports whether a transformed source module is client code: it starts with
- * `"use client"`, the React Compiler gave it a hook from
- * `react/compiler-runtime`, or it imports a Phosphor icon. Each Phosphor icon
- * module calls `createContext` when it loads, so it cannot load on the server.
+ * `"use client"`, or the React Compiler gave it a hook from
+ * `react/compiler-runtime`. An icon from `@ngrok/mantle-icons` has no
+ * hooks or context, so a module that only imports icons stays server code.
  *
  * @example
- * isClientModule({ code: "export {};", importedIds: ["@phosphor-icons/react/Check"] }); // => true
+ * isClientModule({ code: "export {};", importedIds: ["react/compiler-runtime"] }); // => true
  */
 function isClientModule({
 	code,
@@ -118,10 +111,7 @@ function isClientModule({
 	code: string;
 	importedIds: readonly string[];
 }): boolean {
-	return (
-		hasUseClientDirective(code) ||
-		importedIds.some((id) => id === "react/compiler-runtime" || PHOSPHOR_RE.test(id))
-	);
+	return hasUseClientDirective(code) || importedIds.includes("react/compiler-runtime");
 }
 
 /**
@@ -324,14 +314,6 @@ function preserveUseClient({
 			codeSplitting: {
 				groups: [
 					{
-						// Why: an icon left out of the groups goes into the one entry chunk that reaches it, and a
-						// client chunk that renders the icon imports that entry back. One chunk for each icon,
-						// not one for each component, so a consumer bundle drops each icon that it never renders.
-						debugName: "Phosphor icons",
-						// A `null` name leaves the module out of this group.
-						name: (moduleId: string) => PHOSPHOR_ICON_RE.exec(moduleId)?.[1] ?? null,
-					},
-					{
 						debugName: "client modules",
 						name: chunkGroupName,
 						test: (moduleId: string) => clientModuleIds.has(moduleId),
@@ -380,7 +362,7 @@ function preserveUseClient({
 			});
 			if (clientHelpers.length > 0) {
 				throw new Error(
-					`Each plain helper and server component must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each one to a module with no "use client", hooks, or Phosphor icons. If a helper reads a browser-only API, add it to browserOnlyExports.`,
+					`Each plain helper and server component must stay server-callable, but these come from a "use client" chunk:\n${clientHelpers.join("\n")}\nMove each one to a module with no "use client" or hooks. If a helper reads a browser-only API, add it to browserOnlyExports.`,
 				);
 			}
 		},

@@ -1,4 +1,4 @@
-import { CircleNotchIcon } from "@phosphor-icons/react/CircleNotch";
+import { CircleNotchIcon } from "@ngrok/mantle-icons/CircleNotch";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { Children, cloneElement, isValidElement } from "react";
 import invariant from "tiny-invariant";

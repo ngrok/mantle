@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
+import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
 import {
 	type ComponentProps,
 	type ComponentRef,
@@ -466,7 +466,7 @@ const Trigger = ({
 
 // Hoisted so the default `svg` is a stable element reference instead of a new
 // element allocated on every render.
-const defaultTriggerIcon = <CaretDownIcon weight="bold" />;
+const defaultTriggerIcon = <CaretDownBoldIcon />;
 
 /**
  * The icon that indicates the open/closed state of its {@link Trigger}. Defaults
@@ -495,7 +495,7 @@ const defaultTriggerIcon = <CaretDownIcon weight="bold" />;
  * @example
  * ```tsx
  * // Custom icon
- * import { PlusIcon } from "@phosphor-icons/react/Plus";
+ * import { PlusIcon } from "@ngrok/mantle-icons/Plus";
  *
  * <Accordion.Root type="single" defaultValue="item-1">
  *   <Accordion.Item value="item-1">

@@ -20,3 +20,6 @@ bun.lockb
 packages/mantle/migrations/*/before.ts
 packages/mantle/migrations/*/before.tsx
 packages/mantle/migrations/*/before.*.tsx
+
+# Upstream data that scripts/vendor.ts writes; a format pass would hide upstream diffs.
+packages/mantle-icons/vendor/

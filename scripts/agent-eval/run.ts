@@ -122,7 +122,9 @@ async function prepareApp(dir: string, { mantle, skill }: { mantle: string; skil
 				type: "module",
 				dependencies: {
 					"@ngrok/mantle": mantleSpec,
-					...catalogVersions(["react", "react-dom", "@phosphor-icons/react"]),
+					// Why `latest`: the eval app imports icons directly, and pnpm installs no dependency of mantle for it.
+					"@ngrok/mantle-icons": "latest",
+					...catalogVersions(["react", "react-dom"]),
 				},
 				devDependencies: catalogVersions(["typescript", "@types/react", "@types/react-dom"]),
 			},

@@ -6,9 +6,9 @@ import { Label } from "@ngrok/mantle/label";
 import { Main } from "@ngrok/mantle/main";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { ThemeSwitcher } from "@ngrok/mantle/theme-switcher";
-import { CheckIcon } from "@phosphor-icons/react/Check";
-import { WarningCircleIcon } from "@phosphor-icons/react/WarningCircle";
-import { XIcon } from "@phosphor-icons/react/X";
+import { CheckIcon } from "@ngrok/mantle-icons/Check";
+import { WarningCircleFillIcon } from "@ngrok/mantle-icons/WarningCircleFill";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import { useState } from "react";
 
 function SignInCard() {
@@ -227,7 +227,7 @@ export function CenteredLayoutNoticeDemo() {
 			<CenteredLayout.Notice>
 				{showNotice && (
 					<div className="text-on-filled flex items-center gap-2 bg-red-600 px-4 py-1 text-xs">
-						<WarningCircleIcon weight="fill" className="shrink-0" />
+						<WarningCircleFillIcon className="shrink-0" />
 						Scheduled maintenance in progress. The dashboard is read-only.
 					</div>
 				)}

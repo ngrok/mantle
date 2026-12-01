@@ -54,7 +54,7 @@ type EmptyIconProps = Omit<SvgAttributes, "children"> & {
 
 /**
  * Renders a large icon for the empty state. Pass a single SVG icon element
- * via the `svg` prop (e.g. from `@phosphor-icons/react`).
+ * via the `svg` prop (e.g. from `@ngrok/mantle-icons`).
  *
  * @see https://mantle.ngrok.com/components/feedback/empty
  *

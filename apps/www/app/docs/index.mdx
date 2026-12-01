@@ -29,7 +29,8 @@ element for a pattern, such as a listbox, tabs, or a command palette, Mantle's o
 supply the keyboard, focus, and ARIA wiring.
 
 Mantle uses [Phosphor Icons](https://phosphoricons.com/) as the primary icon library, a versatile
-and consistent set of icons. In addition, custom-designed icons tailored to ngrok's
+and consistent set of icons. [`@ngrok/mantle-icons`](https://www.npmjs.com/package/@ngrok/mantle-icons)
+ships them as plain SVG components that render on the server with no client JavaScript. In addition, custom-designed icons tailored to ngrok's
 needs are available through the [`@ngrok/mantle/icons`](/components/data-display/icons) module.
 
 ## Status
@@ -51,13 +52,13 @@ Install `@ngrok/mantle` and all required `peerDependencies`:
 
 ```sh mode=cli title="install required mantle peerDependencies"
 # npm
-npm install -E @ngrok/mantle @phosphor-icons/react react react-dom
+npm install -E @ngrok/mantle @ngrok/mantle-icons react react-dom
 
 # pnpm
-pnpm add -E @ngrok/mantle @phosphor-icons/react react react-dom
+pnpm add -E @ngrok/mantle @ngrok/mantle-icons react react-dom
 
 # bun
-bun add -E @ngrok/mantle @phosphor-icons/react react react-dom
+bun add -E @ngrok/mantle @ngrok/mantle-icons react react-dom
 ```
 
 Install `tailwindcss` as a dev dependency (all frameworks):

@@ -9,9 +9,6 @@ catalogs:
     '@jridgewell/remapping':
       specifier: 2.3.5
       version: 2.3.5
-    '@phosphor-icons/react':
-      specifier: 2.1.10
-      version: 2.1.10
     '@tailwindcss/node':
       specifier: 4.3.5
       version: 4.3.5
@@ -164,15 +161,15 @@ importers:
       '@ngrok/mantle':
         specifier: workspace:*
         version: link:../../packages/mantle
+      '@ngrok/mantle-icons':
+        specifier: workspace:*
+        version: link:../../packages/mantle-icons
       '@ngrok/mantle-server-syntax-highlighter':
         specifier: workspace:*
         version: link:../../packages/mantle-server-syntax-highlighter
       '@ngrok/mantle-vite-plugins':
         specifier: workspace:*
         version: link:../../packages/mantle-vite-plugins
-      '@phosphor-icons/react':
-        specifier: 'catalog:'
-        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@react-router/node':
         specifier: 8.5.3
         version: 8.5.3(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.0.2)
@@ -348,6 +345,9 @@ importers:
 
   packages/mantle:
     dependencies:
+      '@ngrok/mantle-icons':
+        specifier: workspace:*
+        version: link:../mantle-icons
       '@shikijs/core':
         specifier: 4.6.0
         version: 4.6.0
@@ -385,9 +385,6 @@ importers:
       '@jridgewell/remapping':
         specifier: 'catalog:'
         version: 2.3.5
-      '@phosphor-icons/react':
-        specifier: 'catalog:'
-        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tailwindcss/node':
         specifier: 'catalog:'
         version: 4.3.5
@@ -479,6 +476,33 @@ importers:
         specifier: 2.0.2
         version: 2.0.2
 
+  packages/mantle-icons:
+    devDependencies:
+      '@cfg/tsconfig':
+        specifier: workspace:*
+        version: link:../../config/tsconfig
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(@tsdown/css@0.23.7)(tsrs@7.1.0-beta.tsrs6)(typescript@7.0.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   packages/mantle-server-syntax-highlighter:
     dependencies:
       '@babel/parser':
@@ -528,9 +552,6 @@ importers:
       '@ngrok/mantle':
         specifier: workspace:*
         version: link:../mantle
-      '@phosphor-icons/react':
-        specifier: 'catalog:'
-        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tailwindcss/oxide':
         specifier: 'catalog:'
         version: 4.3.5
@@ -1499,13 +1520,6 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
-
-  '@phosphor-icons/react@2.1.10':
-    resolution: {integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==}
-    engines: {node: '>=10'}
-    peerDependencies:
-      react: '>= 16.8'
-      react-dom: '>= 16.8'
 
   '@playwright/test@1.65.1':
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
@@ -4910,11 +4924,6 @@ snapshots:
 
   '@oxlint/binding-win32-x64-msvc@1.96.0':
     optional: true
-
-  '@phosphor-icons/react@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   '@playwright/test@1.65.1':
     dependencies:

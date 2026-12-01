@@ -48,7 +48,6 @@
   "devDependencies": {
     "@cfg/tsconfig": "workspace:*",
     "@ngrok/mantle": "workspace:*",
-    "@phosphor-icons/react": "catalog:",
     "@tailwindcss/oxide": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

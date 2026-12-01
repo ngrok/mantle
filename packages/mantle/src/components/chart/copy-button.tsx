@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckIcon } from "@phosphor-icons/react/Check";
-import { CopyIcon } from "@phosphor-icons/react/Copy";
+import { CheckIcon } from "@ngrok/mantle-icons/Check";
+import { CopyIcon } from "@ngrok/mantle-icons/Copy";
 import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";

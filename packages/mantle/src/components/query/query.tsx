@@ -1,7 +1,7 @@
 "use client";
 
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/MagnifyingGlass";
-import { XIcon } from "@phosphor-icons/react/X";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import type {
 	ComponentProps,
 	Dispatch,

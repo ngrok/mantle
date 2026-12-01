@@ -5,10 +5,10 @@ import { Icon } from "@ngrok/mantle/icon";
 import { NgrokWordmarkIcon } from "@ngrok/mantle/icons";
 import { Popover } from "@ngrok/mantle/popover";
 import { ThemeSwitcher } from "@ngrok/mantle/theme-switcher";
-import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
-import { RssSimpleIcon } from "@phosphor-icons/react/RssSimple";
-import { XLogoIcon } from "@phosphor-icons/react/XLogo";
-import { YoutubeLogoIcon } from "@phosphor-icons/react/YoutubeLogo";
+import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
+import { RssSimpleBoldIcon } from "@ngrok/mantle-icons/RssSimpleBold";
+import { XLogoIcon } from "@ngrok/mantle-icons/XLogo";
+import { YoutubeLogoFillIcon } from "@ngrok/mantle-icons/YoutubeLogoFill";
 import { BlueskyIcon } from "./icons/bluesky";
 import { GitHubIcon } from "./icons/github";
 import { LinkedInIcon } from "./icons/linkedin";
@@ -89,7 +89,7 @@ export function PrimaryFooter({ className, ...props }: Props) {
 										type="button"
 									>
 										Delivery
-										<Icon className="size-3" svg={<CaretDownIcon weight="bold" />} />
+										<Icon className="size-3" svg={<CaretDownBoldIcon />} />
 									</button>
 								</Popover.Trigger>
 								<Popover.Content className="grid grid-cols-1 gap-2 p-3">
@@ -126,7 +126,7 @@ export function PrimaryFooter({ className, ...props }: Props) {
 										type="button"
 									>
 										Connectivity
-										<Icon className="size-3" svg={<CaretDownIcon weight="bold" />} />
+										<Icon className="size-3" svg={<CaretDownBoldIcon />} />
 									</button>
 								</Popover.Trigger>
 								<Popover.Content className="grid grid-cols-1 gap-2 p-3">
@@ -157,7 +157,7 @@ export function PrimaryFooter({ className, ...props }: Props) {
 										type="button"
 									>
 										Development
-										<Icon className="size-3" svg={<CaretDownIcon weight="bold" />} />
+										<Icon className="size-3" svg={<CaretDownBoldIcon />} />
 									</button>
 								</Popover.Trigger>
 								<Popover.Content className="grid grid-cols-1 gap-2 p-3">
@@ -326,7 +326,7 @@ export function PrimaryFooter({ className, ...props }: Props) {
 										type="button"
 									>
 										Legal
-										<Icon className="size-3" svg={<CaretDownIcon weight="bold" />} />
+										<Icon className="size-3" svg={<CaretDownBoldIcon />} />
 									</button>
 								</Popover.Trigger>
 								<Popover.Content className="grid grid-cols-1 gap-2 p-3">
@@ -397,14 +397,14 @@ export function PrimaryFooter({ className, ...props }: Props) {
 								href="https://www.youtube.com/@ngrokHQ"
 								className="text-muted hover:text-strong flex items-center gap-1 font-mono text-[0.8125rem] leading-[1.5em] font-medium"
 							>
-								<Icon svg={<YoutubeLogoIcon weight="fill" />} />
+								<Icon svg={<YoutubeLogoFillIcon />} />
 								<span className="hidden min-[70.625rem]:block">YouTube</span>
 							</a>
 							<a
 								href="https://ngrok.com/blog/rss.xml"
 								className="text-muted hover:text-strong flex items-center gap-1 font-mono text-[0.8125rem] leading-[1.5em] font-medium"
 							>
-								<Icon svg={<RssSimpleIcon weight="bold" />} />
+								<Icon svg={<RssSimpleBoldIcon />} />
 								<span className="hidden min-[70.625rem]:block">RSS</span>
 							</a>
 						</div>

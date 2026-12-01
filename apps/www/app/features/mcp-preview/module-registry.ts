@@ -1,3 +1,5 @@
+import { icons } from "./icon-modules";
+
 /**
  * The modules a preview prototype can import, keyed by import specifier. Each
  * entry loads on first use, so a prototype pays only for what it imports.
@@ -109,13 +111,12 @@ export const previewModules: Readonly<Record<string, () => Promise<unknown>>> = 
 	"@ngrok/mantle/world-map": () => import("@ngrok/mantle/world-map"),
 };
 
-const phosphorPackage = "@phosphor-icons/react";
+const iconsPackage = "@ngrok/mantle-icons";
 
 /**
  * Loads the module for one import specifier, or returns `null` when a
- * prototype cannot import it. Phosphor icons load from the package barrel:
- * a prototype imports icons the way an app does (`@phosphor-icons/react/Trash`),
- * and one barrel chunk serves every icon.
+ * prototype cannot import it. A prototype imports icons the way an app does
+ * (`@ngrok/mantle-icons/Trash`), and each icon loads as its own small chunk.
  *
  * @example
  * await loadPreviewModule("@ngrok/mantle/button"); // => the button module
@@ -126,9 +127,13 @@ export async function loadPreviewModule(specifier: string): Promise<unknown> {
 	if (load != null) {
 		return load();
 	}
-	if (specifier === phosphorPackage || specifier.startsWith(`${phosphorPackage}/`)) {
-		// oxlint-disable-next-line mantle/no-barrel-imports -- Why: a prototype can import any of the 1,500 icons, so one lazy barrel chunk serves them all.
-		return import("@phosphor-icons/react");
+	if (specifier === iconsPackage) {
+		return import("@ngrok/mantle-icons");
+	}
+	if (specifier.startsWith(`${iconsPackage}/`)) {
+		const name = specifier.slice(iconsPackage.length + 1);
+		const loadIcon = Object.hasOwn(icons, name) ? icons[name] : undefined;
+		return loadIcon == null ? null : loadIcon();
 	}
 	return null;
 }

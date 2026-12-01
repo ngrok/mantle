@@ -1,0 +1,9 @@
+{
+  "extends": "@cfg/tsconfig/tsconfig.client-package.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "customConditions": ["@ngrok/src-live-types"]
+  },
+  "include": ["src/**/*", "scripts/**/*", "*.config.ts"]
+}

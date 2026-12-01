@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowUpIcon } from "@phosphor-icons/react/ArrowUp";
-import { MicrophoneIcon } from "@phosphor-icons/react/Microphone";
-import { PaperclipIcon } from "@phosphor-icons/react/Paperclip";
-import { StopIcon } from "@phosphor-icons/react/Stop";
+import { StopFillIcon } from "@ngrok/mantle-icons/StopFill";
+import { ArrowUpIcon } from "@ngrok/mantle-icons/ArrowUp";
+import { MicrophoneIcon } from "@ngrok/mantle-icons/Microphone";
+import { MicrophoneFillIcon } from "@ngrok/mantle-icons/MicrophoneFill";
+import { PaperclipIcon } from "@ngrok/mantle-icons/Paperclip";
 import type { ComponentProps, DragEvent } from "react";
 import {
 	createContext,
@@ -518,7 +519,7 @@ function Submit({
 			size="sm"
 			data-slot={joinDataSlot(dataSlot, "prompt-input-submit")}
 			className={cx("ms-auto size-8 shrink-0 rounded-full", className)}
-			icon={stops ? <StopIcon weight="fill" /> : <ArrowUpIcon />}
+			icon={stops ? <StopFillIcon /> : <ArrowUpIcon />}
 			label={stops ? stopLabel : label}
 			onClick={(event) => {
 				onClick?.(event);
@@ -832,7 +833,7 @@ function Dictate({
 			size="sm"
 			data-slot={joinDataSlot(dataSlot, "prompt-input-dictate")}
 			className={cx("aria-pressed:text-accent-600 size-8 shrink-0 rounded-full", className)}
-			icon={<MicrophoneIcon weight={listening ? "fill" : "regular"} />}
+			icon={listening ? <MicrophoneFillIcon /> : <MicrophoneIcon />}
 			label={label}
 			onClick={(event) => {
 				onClick?.(event);
