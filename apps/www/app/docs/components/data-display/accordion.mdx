@@ -61,6 +61,7 @@ import { Accordion } from "@ngrok/mantle/accordion";
 
 ## When to use
 
+- Use [`Details` and `Summary`](#accordion-or-details) instead for static sections, such as a marketing FAQ, that need no client JavaScript.
 - Stack titled sections that each expand and collapse in place, such as an FAQ or a group of advanced settings.
 - Keep long content findable: collapsed sections stay in the DOM, so find-in-page matches text inside them and expands the section.
 - Give each section its own header controls beside the toggle, as in a dense layout like the dashboard's Traffic Policy GUI.
@@ -71,6 +72,21 @@ import { Accordion } from "@ngrok/mantle/accordion";
 
 - A single, always-relevant block of content: don't hide it behind a toggle; render it.
 - Content a user must not miss: a collapsed section is easy to overlook, so keep critical information visible.
+
+## Accordion or Details
+
+`@ngrok/mantle/accordion` exports two ways to build the same sections. They look the same and behave the same for a
+reader: one click opens a section, find-in-page opens a closed section, and the slide and the focus ring match. Pick
+one for each group of sections, and never mix their parts in one group.
+
+| Use                                             | When                                                                                                                      |
+| :---------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `Accordion`                                     | The page reads or sets which sections are open (`value`, `onValueChange`), or a header holds a control beside the toggle. |
+| [`Details` and `Summary`](#details-and-summary) | The sections are static content, such as a marketing FAQ, and the page should send no client JavaScript for them.         |
+
+`Accordion` gives you more layout freedom: its `Trigger` is a `<button>` inside a plain `<div>` header, so a header can
+hold other controls. `Summary` is a native `<summary>`: the whole header toggles the section, so it holds only the
+label.
 
 ## Examples
 
@@ -386,6 +402,44 @@ import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 
 </Example>
 
+### Details and Summary
+
+`Details` and `Summary` are native `<details>` and `<summary>` elements with the `Accordion` look. The browser owns the
+open state, so they work in a Server Component and need no client JavaScript. Give each `Details` in a group the same
+`name` to keep at most one open, like `type="single"`; leave out `name` to let sections open independently. Set `open`
+on a section to open it first. `Summary` draws the caret, and `Details` pads its content and draws the divider between
+sections, so there is no `Root`, `TriggerIcon`, or `Body` to add.
+
+<Example name="components/data-display/accordion/details-and-summary" title="Details and Summary example">
+
+```tsx
+import { Details, Summary } from "@ngrok/mantle/accordion";
+
+<div className="w-full max-w-xl">
+	<Details name="faq" open>
+		<Summary>How do I point my custom domain at an ngrok endpoint?</Summary>
+		Add a CNAME record at your DNS provider that targets the CNAME value shown on your reserved
+		domain, then start your tunnel with the matching <code translate="no">--domain</code> flag.
+	</Details>
+	<Details name="faq">
+		<Summary>Can I verify inbound webhook signatures?</Summary>
+		Yes. ngrok can validate webhook signatures from providers like Stripe, GitHub, and Slack at the
+		edge before the request ever reaches your service.
+	</Details>
+	<Details name="faq">
+		<Summary>Is there a free tier for development?</Summary>
+		The free plan includes ephemeral endpoints and one reserved domain: enough to demo a deployment
+		or prototype an integration.
+	</Details>
+</div>;
+```
+
+</Example>
+
+> [!WARNING]
+> Do not put `Details` or `Summary` inside an `Accordion.Root`, or `Accordion` parts inside a `Details`. The two keep
+> their open state in different places, so a mixed group does not open and close as one.
+
 ## Accessibility
 
 The accessibility mirrors a native `<details>`/`<summary>`: each `Accordion.Item` is a `role="group"`, and each
@@ -552,3 +606,24 @@ can stay an unpadded animation viewport (a padded `h-0` border-box can't collaps
 slide would never reach zero height). Text inherits the ambient size rather than being forced to a fixed size. Set a
 text class where you need one. Override `className` to retune the spacing (e.g. `pb-0` to remove the bottom padding,
 `px-6` for horizontal padding). `cx` resolves last-wins over the defaults. Accepts all `<div>` props.
+
+### Details
+
+A native `<details>` with the section look, the content padding, and a divider before the next section. Accepts all
+`<details>` props, such as `name`, `open`, and `onToggle`.
+
+| Data Attribute | Value       | Description  |
+| -------------- | ----------- | ------------ |
+| `data-slot`    | `"details"` | The section. |
+
+### Summary
+
+A native `<summary>` with the `Accordion.Trigger` look and a caret that turns when its section opens. Put it first in
+its `Details`. The browser gives a `<summary>` its own role, which can differ between browsers. Accepts all
+`<summary>` props. Hide the caret with `[&>[data-slot~=summary-icon]]:hidden`.
+
+| Data Attribute | Value             | Description                                             |
+| -------------- | ----------------- | ------------------------------------------------------- |
+| `data-slot`    | `"summary"`       | The header.                                             |
+| `data-slot`    | `"summary-label"` | The label, a `display: contents` wrapper of `children`. |
+| `data-slot`    | `"summary-icon"`  | The caret, the last child of the header.                |

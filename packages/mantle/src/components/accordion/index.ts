@@ -5,6 +5,7 @@
  */
 
 import * as AccordionParts from "./accordion-parts.js";
+import { Details, Summary } from "./details.js";
 
 /**
  * A vertically stacked set of disclosure sections styled after the shadcn /
@@ -21,7 +22,10 @@ import * as AccordionParts from "./accordion-parts.js";
  * pass `type="single"` when opening one section should auto-close the others.
  *
  * @useWhen Stack titled sections that each expand and collapse in place to show and hide their
- * content, such as questions and answers or a group of advanced settings.
+ * content, such as questions and answers or a group of advanced settings. Use `Accordion` when the
+ * page reads or sets which sections are open, or when a header holds a control beside the toggle.
+ * Use `Details` and `Summary` from the same entry for static sections, such as a marketing FAQ: the
+ * same look on native `<details>`, with no client JavaScript. Never mix the two in one group.
  *
  * @siblings
  * - `Tabs`: one section shows at a time, and a row of tabs switches between them.
@@ -60,4 +64,6 @@ const Accordion = AccordionParts;
 export {
 	//,
 	Accordion,
+	Details,
+	Summary,
 };
