@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { useLayoutEffect, useState } from "react";
+import { Profiler, useLayoutEffect, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
@@ -701,6 +701,32 @@ describe("Accordion Root context", () => {
 			"aria-expanded",
 			"true",
 		);
+	});
+
+	test("a toggle in an uncontrolled root re-renders only the item it opens", async () => {
+		const user = userEvent.setup();
+		const renders = new Map<string, number>();
+		const count = (id: string) => {
+			renders.set(id, (renders.get(id) ?? 0) + 1);
+		};
+		render(
+			<Accordion.Root>
+				{["a", "b", "c"].map((item) => (
+					<Profiler key={item} id={item} onRender={count}>
+						<Accordion.Item value={item}>
+							<Accordion.Trigger>{`Trigger ${item.toUpperCase()}`}</Accordion.Trigger>
+							<Accordion.Content />
+						</Accordion.Item>
+					</Profiler>
+				))}
+			</Accordion.Root>,
+		);
+		renders.clear();
+
+		await user.click(screen.getByRole("button", { name: "Trigger B" }));
+		// Why a Profiler: the render count of each item is the cost the store removes, and
+		// it has no DOM trace. Every item re-rendered when the open values lived in context.
+		expect(Object.fromEntries(renders)).toEqual({ b: 1 });
 	});
 
 	// happy-dom has no `beforematch`, so `supportsBeforeMatch()` reads false in
