@@ -440,9 +440,11 @@ type CodeBlockCodeProps = Omit<ComponentProps<"pre">, "children" | "translate"> 
 /**
  * One highlighted token: plain text in the inherited foreground color, a
  * `<span>` with a short token class from `mantle.css`, or a `<span>` with an
- * inline style for a color with no class or a font style.
+ * inline style for a color with no class or a font style. Why a function and
+ * not a component: a component adds a React fiber for each token, and a
+ * 665-line block has more than 7,000 tokens.
  */
-function TokenView({ token }: { token: CodeToken }) {
+function renderToken(token: CodeToken, index: number): ReactNode {
 	const fontStyle = token.fontStyle ?? 0;
 	const tokenClass = token.color == null ? "" : tokenClassForColor(token.color);
 	if (tokenClass === "" && fontStyle === 0) {
@@ -451,6 +453,8 @@ function TokenView({ token }: { token: CodeToken }) {
 	const className = tokenClass === "" ? undefined : tokenClass;
 	return (
 		<span
+			// oxlint-disable-next-line react/no-array-index-key -- Why: a token has no identity but its position in a line that renders as a whole.
+			key={index}
 			className={className}
 			style={
 				tokenClass == null || fontStyle !== 0
@@ -499,10 +503,7 @@ const CodeLineView = memo(function CodeLineView({
 	} else if (typeof line === "string") {
 		content = line;
 	} else {
-		content = line.map((token, index) => (
-			// oxlint-disable-next-line react/no-array-index-key -- Why: a token has no identity but its position in a line that renders as a whole.
-			<TokenView key={index} token={token} />
-		));
+		content = line.map(renderToken);
 	}
 	// Why no number element: `mantle.css` draws the numbers from a counter or
 	// from the gutter string, so the digits stay out of the code's text.
@@ -606,12 +607,11 @@ const CodeLineGroup = memo(function CodeLineGroup({
 	}
 	return (
 		<span className="mantle-code-group">
-			{lines.map((line, index) => (
-				// oxlint-disable-next-line react/no-array-index-key -- Why: a line has no identity but its position, and an appended line must not remount the lines above it.
-				<Fragment key={index}>
-					{/* Why a newline: `textContent` keeps the line breaks, the same as pre-rendered HTML. */}
-					{start + index > 0 && "\n"}
+			{lines.flatMap((line, index) => {
+				const view = (
 					<CodeLineView
+						// oxlint-disable-next-line react/no-array-index-key -- Why: a line has no identity but its position, and an appended line must not remount the lines above it.
+						key={index}
 						line={line}
 						lineNumber={lineNumberStart + (start + index)}
 						fold={folds?.get(start + index)}
@@ -621,8 +621,11 @@ const CodeLineGroup = memo(function CodeLineGroup({
 								: undefined
 						}
 					/>
-				</Fragment>
-			))}
+				);
+				// Why a newline: `textContent` keeps the line breaks, the same as pre-rendered HTML.
+				// Why no `Fragment`: it adds a fiber for each line.
+				return start + index > 0 ? ["\n", view] : [view];
+			})}
 		</span>
 	);
 }, isSameLineGroup);
