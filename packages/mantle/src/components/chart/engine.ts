@@ -2626,7 +2626,7 @@ class ChartEngine {
 
 		// baseline (bars grow from a single baseline; keep it visible): a vertical
 		// baseline at value zero when horizontal, a horizontal one otherwise. A
-		// chart without ticks skips it: its rounded bar ends mark the base.
+		// chart without ticks skips it: its bars' flat ends mark the base.
 		if (this.#kind === "bar" && this.#rowCount > 0 && this.#hasTicks()) {
 			if (horizontal) {
 				drawVerticalBaseline(ctx, { plot, color: colors.chrome.baseline, x: valuePosition(0) });
