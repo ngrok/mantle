@@ -37,6 +37,7 @@ import {
 	floatClassName,
 	hasPopoverApi,
 	useFloat,
+	useOpenedOnce,
 	useReconcileOnTriggerChange,
 	useTriggerRef,
 } from "../../utils/float/use-float.js";
@@ -931,7 +932,13 @@ type DropdownMenuContentProps = MenuPanelProps & {
  * </DropdownMenu.Root>
  * ```
  */
-const Content = ({
+const Content = (props: DropdownMenuContentProps) => {
+	const state = useRootState("Content");
+	return useOpenedOnce(state.open) ? <MountedContent {...props} /> : null;
+};
+
+/** `DropdownMenu.Content` after its first open, when it holds the float. */
+const MountedContent = ({
 	align = "center",
 	asChild = false,
 	children,
@@ -1041,16 +1048,13 @@ const Content = ({
 		syncModal(modalBoundary.current, { modal: state.modal, trigger: state.triggerRef.current });
 	});
 	// Why: a custom trigger can replace its own element with no render here.
-	const { onTriggerChangeRef } = state;
-	useEffect(() => {
-		onTriggerChangeRef.current = () => {
-			reconcile();
-			syncModal(modalBoundary.current, { modal: state.modal, trigger: state.triggerRef.current });
-		};
-		return () => {
-			onTriggerChangeRef.current = null;
-		};
+	// Why a stable callback: the listener stays in place across updates, so a
+	// trigger that a rerender replaces finds it when its ref attaches.
+	const onTriggerChange = useCallbackRef(() => {
+		reconcile();
+		syncModal(modalBoundary.current, { modal: state.modal, trigger: state.triggerRef.current });
 	});
+	useReconcileOnTriggerChange(state.onTriggerChangeRef, onTriggerChange);
 	const menuElementRef = useCallback((element: HTMLElement | null) => {
 		menuRef.current = element;
 		setMenu(element);
@@ -1611,7 +1615,29 @@ const SubTrigger = ({
  * </DropdownMenu.Root>
  * ```
  */
-const SubContent = ({
+const SubContent = (props: DropdownMenuSubContentProps) => {
+	const root = useRootState("SubContent");
+	const sub = useSubState("SubContent");
+	// Why here: a misplaced submenu panel fails on the closed render, not on the first open.
+	useMenuLevel("SubContent");
+	return useOpenedOnce(root.open && sub.open) ? <MountedSubContent {...props} /> : null;
+};
+
+type DropdownMenuSubContentProps = MenuPanelProps & {
+	/**
+	 * Which edge of the submenu lines up with the sub-trigger: its top edge (`start`) or its bottom edge (`end`).
+	 * @default "start"
+	 */
+	align?: "start" | "end";
+	/**
+	 * The gap between the sub-trigger and the submenu, in pixels.
+	 * @default 2
+	 */
+	sideOffset?: number;
+};
+
+/** `DropdownMenu.SubContent` after its first open, when it holds the float. */
+const MountedSubContent = ({
 	align = "start",
 	asChild = false,
 	children,
@@ -1627,18 +1653,7 @@ const SubContent = ({
 	ref,
 	sideOffset = 2,
 	...props
-}: MenuPanelProps & {
-	/**
-	 * Which edge of the submenu lines up with the sub-trigger: its top edge (`start`) or its bottom edge (`end`).
-	 * @default "start"
-	 */
-	align?: "start" | "end";
-	/**
-	 * The gap between the sub-trigger and the submenu, in pixels.
-	 * @default 2
-	 */
-	sideOffset?: number;
-}) => {
+}: DropdownMenuSubContentProps) => {
 	const root = useRootState("SubContent");
 	const sub = useSubState("SubContent");
 	const parent = useMenuLevel("SubContent");
