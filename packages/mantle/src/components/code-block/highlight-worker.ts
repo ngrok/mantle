@@ -1,8 +1,9 @@
 /**
  * The module worker that highlights streamed code off the main thread.
  * `use-code-block-stream.tsx` starts it and sends each grammar before the
- * first block of that grammar. Each highlight message carries one block's
- * whole code, and the reply carries only the lines that changed.
+ * first block of that grammar. Each highlight message carries the text that
+ * changed after the block's last request, and the reply carries only the
+ * lines that changed.
  */
 
 import type { GrammarId } from "./grammars.js";
@@ -15,6 +16,8 @@ import {
 } from "./line-tokenizer.js";
 
 const states = new Map<number, LineTokenizerState>();
+/** The code of each block's last request. */
+const codes = new Map<number, string>();
 const grammars = new Map<GrammarId, Promise<void>>();
 
 // Why no `self`: the global `addEventListener` and `postMessage` are the worker scope's.
@@ -26,8 +29,11 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 	}
 	if (request.type === "dispose") {
 		states.delete(request.id);
+		codes.delete(request.id);
 		return;
 	}
+	const code = (codes.get(request.id) ?? "").slice(0, request.keep) + request.code;
+	codes.set(request.id, code);
 	let state = states.get(request.id);
 	if (state == null) {
 		state = { lines: [], endStates: [] };
@@ -39,7 +45,7 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 			Promise.reject(new Error(`No grammar for ${request.grammar}.`)));
 		return tokenizeChangedLines({
 			state: blockState,
-			code: request.code,
+			code,
 			grammar: request.grammar,
 			foldLanguage: request.foldLanguage,
 		});

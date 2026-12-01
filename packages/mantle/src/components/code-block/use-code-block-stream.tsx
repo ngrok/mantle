@@ -74,7 +74,7 @@ function useCodeBlockStream({
 }: UseCodeBlockStreamOptions): MantleCodeBlockValue {
 	// Why: lines split on LF, so a CR stays at the end of a line, and the HTML
 	// parser reads it as a second line break. `mantleCode` normalizes the same way.
-	const code = source.replace(/\r\n?/g, "\n");
+	const code = source.includes("\r") ? source.replace(/\r\n?/g, "\n") : source;
 	const grammar = grammarForLanguage(language);
 	const [id] = useState(createStreamId);
 	// Why the grammar with the lines: lines of another language never show, with no reset in an effect.

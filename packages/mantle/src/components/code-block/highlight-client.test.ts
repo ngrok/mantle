@@ -66,7 +66,7 @@ describe("highlight client", () => {
 		});
 		expect(results.map(textOf)).toEqual([["{"]]);
 		await vi.waitFor(() =>
-			expect(worker?.highlights().map((request) => request.code)).toEqual(["{", '{\n  "a": 1']),
+			expect(worker?.highlights().map((request) => request.code)).toEqual(["{", '\n  "a": 1']),
 		);
 
 		dispose(id);
@@ -77,6 +77,40 @@ describe("highlight client", () => {
 			...linesOf('{\n  "a": 1'),
 		});
 		expect(results).toHaveLength(1);
+	});
+
+	test("sends only the text that a block adds, and the whole code after an edit", async () => {
+		const { createStreamId, openStream, send } = await import("./highlight-client.js");
+		const id = createStreamId();
+		openStream(id, "json", () => {});
+		send(id, "[1");
+		const worker = FakeWorker.instances[0];
+		const replyTo = (index: number, code: string) => {
+			const request = worker?.highlights()[index];
+			worker?.reply({
+				type: "lines",
+				id: request?.type === "highlight" ? request.id : -1,
+				...linesOf(code),
+			});
+		};
+		await vi.waitFor(() => expect(worker?.highlights()).toHaveLength(1));
+		replyTo(0, "[1");
+		send(id, "[1, 2");
+		await vi.waitFor(() => expect(worker?.highlights()).toHaveLength(2));
+		replyTo(1, "[1, 2");
+		send(id, "[3]");
+		await vi.waitFor(() => expect(worker?.highlights()).toHaveLength(3));
+
+		// The worker reads each request's code as `keep` characters of the last one, then `code`.
+		let code = "";
+		const codes = worker?.highlights().map((request) => {
+			code = request.type === "highlight" ? code.slice(0, request.keep) + request.code : code;
+			return code;
+		});
+		expect(codes).toEqual(["[1", "[1, 2", "[3]"]);
+		expect(
+			worker?.highlights().map((request) => request.type === "highlight" && request.code),
+		).toEqual(["[1", ", 2", "[3]"]);
 	});
 
 	test("drops a reply for the old grammar after a block changes its grammar", async () => {

@@ -146,6 +146,91 @@ function isSameLinks(previous: MarkdownLinks, next: MarkdownLinks): boolean {
 	);
 }
 
+/**
+ * Whether `text` starts with `prefix`. Why not `String.prototype.startsWith`:
+ * V8 compares one character at a time there, and a compare of a slice is a
+ * block compare. On a 37 KB answer it took 15 ms against 0.8 ms over a stream.
+ */
+// oxlint-disable-next-line typescript/prefer-string-starts-ends-with -- Why: see above; the compare of a slice is the fast one.
+const startsWith = (text: string, prefix: string) => text.slice(0, prefix.length) === prefix;
+
+/** A line that can close a code fence, or the start of one. */
+const FENCE_CLOSER = /^ {0,3}(?:`{3,}|~{3,})[ \t]*$/;
+/** A last line that `closeMarkdown` drops in a fence, because more of it can close the fence. */
+const PARTIAL_CLOSER = /^[ \t]*(?:`+|~+)[ \t]*$/;
+
+/**
+ * The text that the last parse lexed after the finished blocks, its tokens,
+ * and where in it the open code fence that ends it starts, or -1.
+ */
+type LexedTail = { tail: string; tokens: ReturnType<typeof lexMarkdown>; fenceStart: number };
+
+/**
+ * Where the open top-level code fence that ends `tail` starts, or -1. Why
+ * once for each lex: later updates then slice the fence from the source and
+ * read no more than their new text.
+ */
+function openFenceStart(tail: string, tokens: readonly Token[]): number {
+	const fence = tokens.at(-1);
+	if (
+		fence?.type !== "code" ||
+		fence.codeBlockStyle != null ||
+		// Why the first characters: a fence with an indent strips it from each line.
+		!(fence.raw.startsWith("```") || fence.raw.startsWith("~~~")) ||
+		// Why: until its opener line is whole, more of it can change the info string.
+		!fence.raw.includes("\n") ||
+		// Why: `closeMarkdown` changed the text, such as for a partial closer.
+		!tail.endsWith(fence.raw)
+	) {
+		return -1;
+	}
+	// Why: a fence whose last line is a closer is closed, and text after it starts a new block.
+	const lines = fence.raw.endsWith("\n") ? fence.raw.slice(0, -1) : fence.raw;
+	const closed =
+		lines.includes("\n") && FENCE_CLOSER.test(lines.slice(lines.lastIndexOf("\n") + 1));
+	return closed ? -1 : tail.length - fence.raw.length;
+}
+
+/**
+ * The tokens of `tail` when the last parse ended in an open top-level code
+ * fence, and `tail` only adds lines to it that cannot close it. Else
+ * `undefined`, and the caller lexes `tail`. Why: an open fence never
+ * finishes, so without this each update lexes the whole fence again, and a
+ * long fence costs O(n²) over its stream.
+ */
+function appendToOpenFence(previous: LexedTail | undefined, tail: string) {
+	const fence = previous?.tokens.at(-1);
+	if (
+		previous == null ||
+		fence == null ||
+		previous.fenceStart < 0 ||
+		tail.length <= previous.tail.length ||
+		!startsWith(tail, previous.tail)
+	) {
+		return undefined;
+	}
+	// Why from the last line of the previous text: its end can arrive now.
+	const added = tail.slice(previous.tail.lastIndexOf("\n") + 1).split("\n");
+	const last = added.pop() ?? "";
+	if (added.some((line) => FENCE_CLOSER.test(line)) || PARTIAL_CLOSER.test(last)) {
+		return undefined;
+	}
+	// Why slices: a joined string would be copied whole by each later read.
+	const raw = tail.slice(previous.fenceStart);
+	// The lexer's text of an open fence: the lines after the opener, with no
+	// break after the last line, and one more break when the last line is blank.
+	const body = raw.slice(raw.indexOf("\n") + 1);
+	const text = body.endsWith("\n") ? body.slice(0, -1) : body;
+	const lastLine = text.slice(text.lastIndexOf("\n") + 1);
+	const tokens = previous.tokens.slice(0, -1);
+	tokens.push({
+		...fence,
+		raw,
+		text: body !== "" && /^[ \t]*$/.test(lastLine) ? `${text}\n` : text,
+	});
+	return Object.assign(tokens, { links: previous.tokens.links, notes: previous.tokens.notes });
+}
+
 /** Each block of `tokens` that renders: all but the blank lines between blocks. */
 function contentTokens(tokens: readonly Token[]): Token[] {
 	return tokens.filter((token) => token.type !== "space");
@@ -177,6 +262,8 @@ function createMarkdownParser({
 	const closeMath = extensions.some((extension) => extension[closesMath] === true);
 
 	let frozen: Token[] = [];
+	/** The last lexed tail, while no block finished since. Why: an open fence then appends to its token. */
+	let lexedTail: LexedTail | undefined;
 	let frozenSource = "";
 	// The definitions in the finished blocks, and in the whole answer so far. Why apart: the text after the last
 	// finished block can still change, so its definitions are read again on each parse.
@@ -237,7 +324,7 @@ function createMarkdownParser({
 			if (closes && !frozenAwaits && !frozenSource.includes("[^")) {
 				frozenAwaits = true;
 			}
-			const reset = !source.startsWith(frozenSource) || (closes && !frozenAwaits);
+			const reset = !startsWith(source, frozenSource) || (closes && !frozenAwaits);
 			if (reset) {
 				// Why a reset: the text before the last finished block changed, such as for a new answer.
 				frozenAwaits = true;
@@ -249,9 +336,14 @@ function createMarkdownParser({
 			}
 
 			const tail = source.slice(frozenSource.length);
-			const text = closes ? closeMarkdown(tail, { math: closeMath }) : tail;
+			const previousTail = lexedTail;
+			lexedTail = undefined;
+			const appended = closes && !reset ? appendToOpenFence(previousTail, tail) : undefined;
+			const closedTail = () => (closes ? closeMarkdown(tail, { math: closeMath }) : tail);
 			// Why `closes`: a stopped answer keeps each reference that showed while it streamed.
-			const tokens = lex(text, { links: frozenLinks, notes: frozenNotes, awaitNotes: closes });
+			const tokens =
+				appended ??
+				lex(closedTail(), { links: frozenLinks, notes: frozenNotes, awaitNotes: closes });
 			const previousLinks = links;
 			setLinks(tokens.links);
 			if (links === previousLinks && !reset) {
@@ -278,7 +370,7 @@ function createMarkdownParser({
 				if (truncated) {
 					// Why the closed tail, and no frozen state: it is the text the last frame showed, and a closer can
 					// split a block that more text would join again.
-					const all = lex(frozenSource + text, {
+					const all = lex(frozenSource + closedTail(), {
 						links: Object.create(null),
 						notes: noNotes(),
 						awaitNotes: true,
@@ -323,6 +415,13 @@ function createMarkdownParser({
 					}
 				}
 				frozenAwaits &&= closes;
+			} else if (closes) {
+				lexedTail = {
+					tail,
+					tokens,
+					fenceStart:
+						appended == null ? openFenceStart(tail, tokens) : (previousTail?.fenceStart ?? -1),
+				};
 			}
 			const blocks = [
 				...frozen,

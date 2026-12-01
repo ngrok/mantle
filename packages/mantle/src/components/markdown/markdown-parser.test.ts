@@ -49,6 +49,29 @@ describe("createMarkdownParser", () => {
 		);
 	});
 
+	test("an open fence streams to the same tokens as one parse of each frame", () => {
+		const fences = [
+			"Intro\n\n```ts\nconst a = 1;\n\n  ``\n`x`\n````\nafter\n",
+			"~~~\n```\nnot a closer\n~~ ~\n   ~~~  \nText after.\n",
+			"````md\n```js\ninner\n```\n````\n\n- item\n",
+			"```\n\n\n  \nlast",
+			"- list\n\n```py\nprint(1)\n    ```\n```\n",
+			"   ```\nindented opener\n ```\n",
+			"Text\n```sh\necho `date`\n``` trailing\n```\n",
+		];
+		for (const source of fences) {
+			for (const size of [1, 7]) {
+				const parser = createMarkdownParser();
+				for (let end = size; end < source.length + size; end += size) {
+					const frame = source.slice(0, end);
+					const once = createMarkdownParser().parse(frame, { streaming: true });
+					const { blocks } = parser.parse(frame, { streaming: true });
+					expect({ frame, blocks }).toEqual({ frame, blocks: once.blocks });
+				}
+			}
+		}
+	});
+
 	test("closes unfinished emphasis at the end of the stream", () => {
 		const snapshot = createMarkdownParser().parse("Some **bol", { streaming: true });
 		const paragraph = snapshot.blocks[0];
