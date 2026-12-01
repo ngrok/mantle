@@ -12,6 +12,12 @@ type HighlightRequest =
 	| {
 			type: "highlight";
 			id: number;
+			/**
+			 * The first characters of the code that the last request of `id` sent.
+			 * The code is those characters, then `code`. Why: a streamed block only
+			 * grows, so each request sends only its new text.
+			 */
+			keep: number;
 			code: string;
 			grammar: GrammarId;
 			/** Set when the code is final: the reply carries its fold ranges, as this language. */
