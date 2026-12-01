@@ -21,34 +21,39 @@ describe("highlight worker", () => {
 		);
 	});
 
-	const highlight = (id: number, lineCount: number) => {
-		const code = Array.from({ length: lineCount }, (_, index) => `${index},`).join("\n");
-		onMessage?.(
-			new MessageEvent("message", {
-				data: { type: "highlight", id, keep: 0, code, grammar: "json" },
-			}),
-		);
+	/** A JSON array of `lineCount` lines: `[`, then numbers, then `]`. */
+	const arrayOf = (lineCount: number) =>
+		["[", ...Array.from({ length: lineCount - 2 }, (_, index) => `${index},`), "]"].join("\n");
+
+	const highlight = (request: Omit<Extract<HighlightRequest, { type: "highlight" }>, "type">) => {
+		onMessage?.(new MessageEvent("message", { data: { type: "highlight", ...request } }));
 	};
 
-	test("replies with the first screen of a long block before the whole block", async () => {
-		highlight(1, 121);
+	test("replies with the first screen of a long block, with no folds, before the whole block", async () => {
+		highlight({ id: 1, keep: 0, code: arrayOf(121), grammar: "json", foldLanguage: "json" });
 		await vi.waitFor(() => expect(replies).toHaveLength(2));
 		const [first, last] = replies;
 		expect(first).toMatchObject({ type: "lines", partial: true, start: 0, lineCount: 60 });
+		expect(first?.type === "lines" && first.foldableRanges).toBeUndefined();
+		expect(first?.type === "lines" && first.lines[59]?.map((token) => token.content).join("")).toBe(
+			"58,",
+		);
 		expect(last).toMatchObject({ type: "lines", start: 60, lineCount: 121 });
 		expect(last).not.toHaveProperty("partial");
-		expect(first?.type === "lines" && first.lines[59]?.map((token) => token.content).join("")).toBe(
-			"59,",
+		expect(last?.type === "lines" && last.foldableRanges).toContainEqual(
+			expect.objectContaining({ startLine: 1, endLine: 121 }),
 		);
 	});
 
-	test("replies once for a block of up to two screens", async () => {
-		highlight(1, 120);
-		// Why a second block: the worker replies in request order, so its reply marks the end of the first.
-		highlight(2, 1);
-		await vi.waitFor(() => expect(replies.map((reply) => reply.id)).toContain(2));
-		expect(replies.map((reply) => reply.id)).toEqual([1, 2]);
+	test("replies once for a block of up to two screens, and once for each later update", async () => {
+		const code = arrayOf(120);
+		highlight({ id: 1, keep: 0, code, grammar: "json" });
+		await vi.waitFor(() => expect(replies).toHaveLength(1));
 		expect(replies[0]).toMatchObject({ type: "lines", start: 0, lineCount: 120 });
-		expect(replies[0]).not.toHaveProperty("partial");
+
+		highlight({ id: 1, keep: code.length, code: "\n[\n1\n]", grammar: "json" });
+		await vi.waitFor(() => expect(replies).toHaveLength(2));
+		expect(replies[1]).toMatchObject({ type: "lines", start: 120, lineCount: 123 });
+		expect(replies.some((reply) => reply.type === "lines" && reply.partial)).toBe(false);
 	});
 });

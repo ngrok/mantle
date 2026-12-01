@@ -129,10 +129,11 @@ describe("highlight client", () => {
 		const request = worker?.highlights()[0];
 		const key = request?.type === "highlight" ? request.id : -1;
 
-		// If the partial reply ended the request, the queued code would be in flight for the full reply.
 		worker?.reply({ type: "lines", id: key, partial: true, ...linesOf("[") });
-		worker?.reply({ type: "lines", id: key, ...linesOf("[\n1") });
-		expect(results.map(textOf)).toEqual([["["], ["[", "1"]]);
+		expect(results.map(textOf)).toEqual([["["]]);
+		// If the partial reply ended the request, the queued code would be in flight for the full reply.
+		worker?.reply({ type: "lines", id: key, start: 1, lines: [[{ content: "1" }]], lineCount: 2 });
+		expect(results.map(textOf)).toEqual([["["], ["1"]]);
 		expect(codes).toEqual(["[\n1", "[\n1"]);
 		await vi.waitFor(() => expect(worker?.highlights()).toHaveLength(2));
 	});
