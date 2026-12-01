@@ -2504,6 +2504,8 @@ pre[data-slot~="code-block-code"][data-foldable]
  * `ExpanderButton`, so only one from a `components` override waits for the
  * stream to end. Why `pre` and not `*` at the end of the gate: with
  * `[data-streaming] *`, the end of a stream restyled each element of the answer.
+ * Why `:where()`: the gate adds no specificity, so an override that tied the
+ * rule before still wins.
  */
 @layer components {
 	[data-slot~="code-block"]:has(
@@ -2513,7 +2515,7 @@ pre[data-slot~="code-block-code"][data-foldable]
 		)
 		pre[data-slot~="code-block-code"]:not(
 			[data-expanded],
-			[data-slot~="markdown"][data-streaming] pre
+			:where([data-slot~="markdown"][data-streaming] pre)
 		),
 	pre[data-slot~="code-block-code"].mantle-code-collapsed:not([data-expanded]) {
 		max-height: 13.6rem;
@@ -2527,7 +2529,7 @@ pre[data-slot~="code-block-code"][data-foldable]
 			)
 			pre[data-slot~="code-block-code"]:not(
 				[data-expanded],
-				[data-slot~="markdown"][data-streaming] pre
+				:where([data-slot~="markdown"][data-streaming] pre)
 			),
 		pre[data-slot~="code-block-code"].mantle-code-collapsed:not([data-expanded]) {
 			max-height: none;
