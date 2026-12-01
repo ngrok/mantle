@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 import * as CodeBlock from "./code-block-parts.js";
 import { jsonCodeBlockValue } from "./json-highlight.js";
+import type { CodeToken } from "./line-tokenizer.js";
 import { createMantleCodeBlockValue } from "./mantle-code.js";
 import { useCodeBlockStream } from "./use-code-block-stream.js";
 
@@ -945,36 +946,68 @@ describe("useCodeBlockStream", () => {
 		expect(numbers).toEqual(lines.map((_, index) => index + 1));
 	});
 
-	test("a highlighted line shows code that looks like markup as text", () => {
-		const attacks = [
-			`<img src=x onerror="globalThis.hit=1">`,
-			"</span></code><script>globalThis.hit=1</script>",
-			"&lt;b&gt; & ' \" `",
+	test("a highlighted line keeps its text exactly and shows code that looks like markup as text", () => {
+		const string = "var(--shiki-token-string)";
+		const attack = `<img src=x onerror="globalThis.hit=1">`;
+		const sparse: CodeToken[] = [];
+		sparse[1] = { content: "x" };
+		const lines: CodeToken[][] = [
+			[{ content: attack, color: string }],
+			[{ content: "</span></code><script>globalThis.hit=1</script>", color: string }],
+			[{ content: "&lt;b&gt; & ' \" `" }],
+			// Why: decoded JSON can hold an array where a string should be, and it must not reach the HTML.
+			[{ content: JSON.parse(JSON.stringify([attack])) as string, color: string }],
+			// Why: a color must not end its declaration or its attribute.
+			[{ content: "c", color: `red;background:url(x)" onclick="globalThis.hit=1` }],
+			// Why: the HTML parser drops NUL and reads CR as LF.
+			[{ content: "A\u0000B\rC", color: string }],
+			sparse,
+			[{ content: "a" }, { content: "" }, { content: "b" }],
+			// Why a last line: the last line can still stream, so it renders as elements.
+			[{ content: "end" }],
 		];
-		const value = createMantleCodeBlockValue({
-			language: "text",
-			code: attacks.join("\n"),
-			lines: [
-				[{ content: attacks[0] ?? "", color: "var(--shiki-token-string)" }],
-				[{ content: attacks[1] ?? "", fontStyle: 1 }],
-				[
-					// Why: a color must not end its declaration or its attribute.
-					{ content: attacks[2] ?? "", color: `red;background:url(x)" onclick="globalThis.hit=1` },
-				],
-			],
-		});
+		const code = lines.map((line) => line.map((token) => token?.content ?? "").join("")).join("\n");
 		const { container } = render(
 			<CodeBlock.Root>
 				<CodeBlock.Body>
-					<CodeBlock.Code value={value} />
+					<CodeBlock.Code value={createMantleCodeBlockValue({ language: "text", code, lines })} />
 				</CodeBlock.Body>
 			</CodeBlock.Root>,
 		);
-		const code = container.querySelector("[data-slot='code-block-code'] code");
+		const element = container.querySelector("[data-slot='code-block-code'] code");
 
-		expect(code?.textContent).toBe(attacks.join("\n"));
-		expect(code?.querySelectorAll("img, script, b, [onclick], [onerror]")).toHaveLength(0);
-		expect(code?.querySelector("[style*='background']")).toBeNull();
+		expect(element?.textContent).toBe(code);
+		expect(element?.querySelectorAll("img, script, b, [onclick], [onerror]")).toHaveLength(0);
+		expect(element?.querySelector("[style*='background']")).toBeNull();
+	});
+
+	test("a finished line has the same server HTML as the line that streams", () => {
+		const line: CodeToken[] = [
+			{ content: "let", color: "var(--shiki-token-keyword)" },
+			{ content: " a" },
+			{ content: "" },
+			{ content: " = 1;" },
+			{ content: "x", fontStyle: 1 },
+		];
+		const html = renderToString(
+			<CodeBlock.Root>
+				<CodeBlock.Body>
+					<CodeBlock.Code
+						value={createMantleCodeBlockValue({
+							language: "ts",
+							code: "let a = 1;x\nlet a = 1;x",
+							lines: [line, line],
+						})}
+					/>
+				</CodeBlock.Body>
+			</CodeBlock.Root>,
+		);
+		const contents = [
+			...html.matchAll(/<span class="mantle-code-line-content">(.*?)<\/span><\/span>/g),
+		];
+
+		expect(contents).toHaveLength(2);
+		expect(contents[0]?.[1]).toBe(contents[1]?.[1]);
 	});
 
 	test("a line that fills a hole in the lines shows", () => {

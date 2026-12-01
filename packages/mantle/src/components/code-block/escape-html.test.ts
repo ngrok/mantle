@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { escapeHtml } from "./escape-html.js";
+import { escapeHtml, escapeHtmlAsReact } from "./escape-html.js";
 
 describe("escapeHtml", () => {
 	test("given empty string, returns empty string", () => {
@@ -34,5 +34,11 @@ describe("escapeHtml", () => {
 
 	test("given an existing entity, escapes its ampersand (double escaping is intentional)", () => {
 		expect(escapeHtml("&amp;")).toBe("&amp;amp;");
+	});
+});
+
+describe("escapeHtmlAsReact", () => {
+	test("escapes as React's server HTML does, with `&#x27;` for an apostrophe", () => {
+		expect(escapeHtmlAsReact(`a&b<c>d"e'f`)).toBe("a&amp;b&lt;c&gt;d&quot;e&#x27;f");
 	});
 });

@@ -584,13 +584,20 @@ describe("CodeBlock (browser)", () => {
 					<CodeBlock.Code
 						value={createMantleCodeBlockValue({
 							language: "ts",
-							code: "const a = '<b>' && \"x\";\nlet b;",
+							code: "const a = '<b>' && \"x\";\nlet b = a<c;\nlet b;",
+							// Why three lines: an inline style, a finished line as HTML, and the line that streams.
 							lines: [
 								[
 									{ content: "const", color: "var(--shiki-token-keyword)" },
 									{ content: " a = " },
 									{ content: "'<b>'", color: "#123456", fontStyle: 1 },
 									{ content: ' && "x";', fontStyle: 14 },
+								],
+								[
+									{ content: "let", color: "var(--shiki-token-keyword)" },
+									{ content: " b = " },
+									{ content: "a<c" },
+									{ content: ";", color: "var(--shiki-token-punctuation)" },
 								],
 								[{ content: "let b;", color: "var(--shiki-token-keyword)" }],
 							],
@@ -604,6 +611,7 @@ describe("CodeBlock (browser)", () => {
 		document.body.append(container);
 		onTestFinished(() => container.remove());
 		const lines = [...container.querySelectorAll(".mantle-code-line-content")];
+		const tokens = [...container.querySelectorAll(".mantle-code-line-content > span")];
 		const errors: unknown[] = [];
 		const consoleError = console.error;
 		console.error = (...args: unknown[]) => errors.push(args);
@@ -616,12 +624,47 @@ describe("CodeBlock (browser)", () => {
 		);
 
 		expect(errors).toEqual([]);
-		expect([...container.querySelectorAll(".mantle-code-line-content")]).toEqual(lines);
+		// Why `every` and `===`: `toEqual` compares nodes by their markup, and a new node with the same markup passes it.
+		const after = [...container.querySelectorAll(".mantle-code-line-content > span")];
+		expect(tokens.length).toBeGreaterThan(0);
+		expect(
+			after.length === tokens.length && after.every((token, index) => token === tokens[index]),
+		).toBe(true);
 		expect(lines[0]?.innerHTML).toBe(
 			'<span class="tk">const</span> a = <span style="color:#123456;font-style:italic">\'&lt;b&gt;\'</span>' +
 				'<span style="font-weight:bold;text-decoration:underline line-through"> &amp;&amp; "x";</span>',
 		);
 		act(() => root.unmount());
+	});
+
+	test("a selection in the line that streams keeps its text when the line grows", () => {
+		const keyword = { content: "const", color: "var(--shiki-token-keyword)" };
+		function LineCode({ last }: { last: readonly { content: string; color?: string }[] }) {
+			return (
+				<CodeBlock.Root>
+					<CodeBlock.Body>
+						<CodeBlock.Code
+							value={createMantleCodeBlockValue({
+								language: "ts",
+								code: `let a;\n${last.map((token) => token.content).join("")}`,
+								lines: [[{ content: "let a;", color: "var(--shiki-token-keyword)" }], last],
+							})}
+						/>
+					</CodeBlock.Body>
+				</CodeBlock.Root>
+			);
+		}
+		const { container, rerender } = render(<LineCode last={[keyword, { content: " b" }]} />);
+		const text = container.querySelector("[data-line-number='2'] .tk")?.firstChild;
+		if (text == null) {
+			throw new Error("line 2 has no keyword");
+		}
+		window.getSelection()?.setBaseAndExtent(text, 1, text, 4);
+
+		rerender(<LineCode last={[keyword, { content: " b" }, { content: " = 1;" }]} />);
+
+		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;");
+		expect(window.getSelection()?.toString()).toBe("ons");
 	});
 
 	test("a line that fills a hole keeps the selection in the lines after it", () => {
