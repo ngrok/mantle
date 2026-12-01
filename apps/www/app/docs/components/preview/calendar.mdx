@@ -317,7 +317,7 @@ function Example() {
 
 ## Month bounds
 
-Pass `startMonth` and `endMonth` to limit the months the user can go to. At a bound, `Prev` or `Next` is `aria-disabled` and does nothing, and the arrow and page keys stop at the first or last day.
+Pass `startMonth` and `endMonth` to limit the months the user can go to. Days outside them are hidden. At a bound, `Prev` or `Next` is `aria-disabled` and does nothing, and the arrow and page keys stop at the first or last day.
 
 <Example name="components/preview/calendar/month-bounds" title="Calendar month bounds example">
 
@@ -424,7 +424,7 @@ function Example() {
 
 ## Time zone
 
-Pass an IANA `timeZone` to show the days of that zone, whatever the time zone of the browser. The calendar reads `value`, `today`, and the month props in that zone, and `onValueChange` gets midnight in it. Without `timeZone`, the calendar uses the local time zone.
+Pass an IANA `timeZone` to show the days of that zone, whatever the time zone of the browser. The calendar reads `value`, `today`, and the month props in that zone, and `onValueChange` gets midnight in it. `isDateDisabled` and `isDateHidden` get the shown day at local midnight, so `getDay()` reads that day. Without `timeZone`, the calendar uses the local time zone.
 
 <Example name="components/preview/calendar/time-zone" title="Calendar time zone example">
 
@@ -569,6 +569,8 @@ With `numberOfMonths`, render a `Title` and a `Grid` for each month, each with i
 | **Home/End**              | Moves focus to the ends of the week. |
 | **PageUp/PageDown**       | Moves focus one month.               |
 | **Shift+PageUp/PageDown** | Moves focus one year.                |
+| **Shift+ArrowLeft/Right** | Moves focus one month.               |
+| **Shift+ArrowUp/Down**    | Moves focus one year.                |
 | **Enter/Space**           | Selects the focused day.             |
 
 A move past the shown months shows the next month. The keys skip hidden days and stop at `startMonth` and `endMonth`. `Title` is a polite live region, so a screen reader reads the new month. The month buttons are named `Previous month` and `Next month`.

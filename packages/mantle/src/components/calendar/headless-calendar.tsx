@@ -9,7 +9,7 @@ import {
 	isSameMonth,
 	toISODate,
 } from "../../behaviors/calendar-dates.js";
-import { composeHandlers } from "../../behaviors/compose-handlers.js";
+import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useCalendar } from "../../behaviors/use-calendar.js";
 import type { CalendarBehavior, UseCalendarOptions } from "../../behaviors/use-calendar.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -82,6 +82,10 @@ type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "onChange"> &
  * </HeadlessCalendar.Root>
  * ```
  */
+/** The parts that carry `aria-disabled` and still take focus. */
+const calendarItems =
+	':is([data-slot~="calendar-day"], [data-slot~="calendar-prev"], [data-slot~="calendar-next"])';
+
 const Root = (props: RootProps) => {
 	const {
 		asChild = false,
@@ -114,7 +118,14 @@ const Root = (props: RootProps) => {
 	const Component = asChild ? Slot : "div";
 	return (
 		<CalendarContext.Provider value={calendar}>
-			<Component data-slot={joinDataSlot(dataSlot, "calendar")} data-mode={mode} {...domProps}>
+			<Component
+				data-slot={joinDataSlot(dataSlot, "calendar")}
+				data-mode={mode}
+				{...domProps}
+				// Why: a disabled day or a month button at a bound keeps its focus, so a
+				// click must not reach a consumer handler or an `asChild` link.
+				{...disabledItemGuard(domProps, calendarItems)}
+			>
 				{children}
 			</Component>
 		</CalendarContext.Provider>
@@ -251,6 +262,7 @@ type GridProps = Omit<ComponentProps<"table">, "children"> &
 	WithDataSlot & {
 		/**
 		 * Renders the content of each shown day cell. Defaults to `HeadlessCalendar.Day`.
+		 * `date` is the shown day at local midnight, as for `isDateDisabled`.
 		 */
 		children?: (date: Date) => ReactNode;
 		/**
@@ -274,6 +286,7 @@ type GridProps = Omit<ComponentProps<"table">, "children"> &
  * - the arrow keys move one day or one week, with left and right swapped under `dir="rtl"`
  * - Home and End move to the ends of the week
  * - Page Up and Page Down move one month, and with Shift one year
+ * - Shift with a left or right arrow moves one month, and with an up or down arrow one year
  *
  * A move past the shown months shows the next month. Only one day is a Tab
  * stop, and the keys skip hidden days. Each cell of a shown day carries `aria-selected`.

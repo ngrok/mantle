@@ -95,9 +95,16 @@ type UseCalendarOptions = CalendarSelection & {
 	today?: Date;
 	/** The first day of each week row: `0` is Sunday. Defaults to the first day of the week in `locale`. */
 	weekStartsOn?: Weekday;
-	/** Whether the user can select `date`. A disabled day still takes focus, so the arrow keys never skip it. */
+	/**
+	 * Whether the user can select `date`. A disabled day still takes focus, so
+	 * the arrow keys never skip it. `date` is the shown day at local midnight,
+	 * so `getDay()` and `getDate()` read that day for any `timeZone`.
+	 */
 	isDateDisabled?: (date: Date) => boolean;
-	/** Whether `date` is left out of the grid. The arrow keys skip a hidden day. */
+	/**
+	 * Whether `date` is left out of the grid. The arrow keys skip a hidden day.
+	 * `date` is the shown day at local midnight, as for `isDateDisabled`.
+	 */
 	isDateHidden?: (date: Date) => boolean;
 	/**
 	 * The BCP 47 locale of the labels and the week start. A fixed default keeps
@@ -145,14 +152,16 @@ const moveFor = ({
 }): ((date: Date) => Date) | undefined => {
 	const weekIndex = (date: Date) => (date.getDay() - weekStartsOn + 7) % 7;
 	switch (key) {
+		// Why Shift: like react-day-picker, Shift with a left or right arrow
+		// moves one month, and with an up or down arrow one year.
 		case "ArrowLeft":
-			return (date) => addDays(date, rtl ? 1 : -1);
+			return (date) => (shiftKey ? addMonths : addDays)(date, rtl ? 1 : -1);
 		case "ArrowRight":
-			return (date) => addDays(date, rtl ? -1 : 1);
+			return (date) => (shiftKey ? addMonths : addDays)(date, rtl ? -1 : 1);
 		case "ArrowUp":
-			return (date) => addDays(date, -7);
+			return (date) => (shiftKey ? addMonths(date, -12) : addDays(date, -7));
 		case "ArrowDown":
-			return (date) => addDays(date, 7);
+			return (date) => (shiftKey ? addMonths(date, 12) : addDays(date, 7));
 		case "Home":
 			return (date) => addDays(date, -weekIndex(date));
 		case "End":
@@ -190,18 +199,27 @@ function useCalendar(options: UseCalendarOptions) {
 	const inZone = (date: Date) => toCalendarDay(date, timeZone);
 	const outZone = (day: Date) => fromCalendarDay(day, timeZone);
 
-	const [clock] = useState(() => toCalendarDay(new Date(), timeZone));
-	const today = options.today == null ? clock : inZone(options.today);
+	// Why the instant, not the day: a later `timeZone` must read the clock in that zone.
+	const [clock] = useState(() => new Date());
+	const today = inZone(options.today ?? clock);
 
 	const controlled = "value" in options;
 	const [uncontrolledValue, setUncontrolledValue] = useState<Selected>(options.defaultValue);
 	const raw: Selected = controlled ? options.value : uncontrolledValue;
+	// Why by mode: an uncontrolled selection outlives a change of `mode`, and
+	// a value of another shape selects nothing.
 	const selected = ((): Selected => {
-		if (raw == null || raw instanceof Date) {
-			return raw == null ? undefined : inZone(raw);
+		if (raw == null) {
+			return undefined;
+		}
+		if (raw instanceof Date) {
+			return options.mode === "single" ? inZone(raw) : undefined;
 		}
 		if (Array.isArray(raw)) {
-			return raw.map(inZone);
+			return options.mode === "multiple" ? raw.map(inZone) : undefined;
+		}
+		if (options.mode !== "range") {
+			return undefined;
 		}
 		return {
 			from: raw.from == null ? undefined : inZone(raw.from),
@@ -227,7 +245,8 @@ function useCalendar(options: UseCalendarOptions) {
 	const [uncontrolledMonth, setUncontrolledMonth] = useState(() =>
 		clampMonth(options.defaultMonth == null ? today : inZone(options.defaultMonth)),
 	);
-	const month = options.month == null ? uncontrolledMonth : startOfMonth(inZone(options.month));
+	// Why clamp at render: a controlled month, or bounds that change later, can put a grid past a bound.
+	const month = clampMonth(options.month == null ? uncontrolledMonth : inZone(options.month));
 	const goToMonth = (date: Date) => {
 		const first = clampMonth(date);
 		if (isSameDay(first, month)) {
@@ -243,8 +262,14 @@ function useCalendar(options: UseCalendarOptions) {
 		const offset = differenceInMonths(date, month);
 		return offset >= 0 && offset < numberOfMonths;
 	};
-	const isHidden = (date: Date) => isDateHidden?.(outZone(date)) === true;
-	const isDisabled = (date: Date) => isDateDisabled?.(outZone(date)) === true;
+	// Why the calendar day, not midnight in `timeZone`: its local getters read the shown day.
+	const lastDay = endBound == null ? undefined : addDays(addMonths(endBound, 1), -1);
+	// Why the bounds: like react-day-picker, a day before `startMonth` or after `endMonth` is hidden.
+	const isHidden = (date: Date) =>
+		(startBound != null && date < startBound) ||
+		(lastDay != null && date > lastDay) ||
+		isDateHidden?.(date) === true;
+	const isDisabled = (date: Date) => isDateDisabled?.(date) === true;
 
 	const [focused, setFocused] = useState<Date | undefined>(undefined);
 	// Why derived: the Tab stop follows the shown months with no state to sync.
@@ -347,9 +372,21 @@ function useCalendar(options: UseCalendarOptions) {
 		};
 	};
 
+	/** `date`, moved inside `startMonth` and `endMonth`. */
+	const clamp = (date: Date) => {
+		if (startBound != null && date < startBound) {
+			return startBound;
+		}
+		return lastDay != null && date > lastDay ? lastDay : date;
+	};
+
 	const onGridKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		const grid = event.currentTarget;
 		const target = event.target instanceof HTMLElement ? event.target.dataset.date : undefined;
+		// Why the target's date: a press on a disabled or outside day focuses it
+		// but does not make it the Tab stop, and the move starts where focus is.
+		const [year = 0, monthIndex = 1, date = 1] = target?.split("-").map(Number) ?? [];
+		const start = target == null ? focusDate : new Date(year, monthIndex - 1, date);
 		const move = moveFor({
 			key: event.key,
 			shiftKey: event.shiftKey,
@@ -360,18 +397,18 @@ function useCalendar(options: UseCalendarOptions) {
 			return;
 		}
 		event.preventDefault();
-		const lastDay = endBound == null ? undefined : addDays(addMonths(endBound, 1), -1);
-		const clamp = (date: Date) => {
-			if (startBound != null && date < startBound) {
-				return startBound;
-			}
-			return lastDay != null && date > lastDay ? lastDay : date;
-		};
-		let next = clamp(move(focusDate));
-		// Why a day step past a hidden day: Home or End from a hidden day would land on it again.
-		const step = next < focusDate ? -1 : 1;
+		let next = clamp(move(start));
+		// Why a day step past a hidden day: Home or End from a hidden day would
+		// land on it again. Home and End step back into the row, and a step that
+		// a bound stops turns around.
+		const intoRow = event.key === "Home" || event.key === "End";
+		let step = next < start !== intoRow ? -1 : 1;
 		for (let attempt = 0; isHidden(next) && attempt < 365; attempt += 1) {
-			next = clamp(addDays(next, step));
+			const stepped = clamp(addDays(next, step));
+			if (isSameDay(stepped, next)) {
+				step = -step;
+			}
+			next = isSameDay(stepped, next) ? clamp(addDays(next, step)) : stepped;
 		}
 		if (isHidden(next)) {
 			return;

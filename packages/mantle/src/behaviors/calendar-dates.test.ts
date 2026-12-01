@@ -100,6 +100,12 @@ describe("toggleDay", () => {
 	});
 });
 
+test("isInRange reads a range with swapped ends or with only `to`", () => {
+	expect(isInRange(may(7), { from: may(9), to: may(5) })).toBe(true);
+	expect(isInRange(may(5), { from: undefined, to: may(5) })).toBe(true);
+	expect(isInRange(may(6), { from: undefined, to: may(5) })).toBe(false);
+});
+
 test("isInRange includes both ends and ignores the time of day", () => {
 	const range = { from: new Date(2024, 4, 1, 18), to: new Date(2024, 4, 5, 6) };
 	expect(isInRange(new Date(2024, 4, 1, 9), range)).toBe(true);
@@ -121,6 +127,8 @@ test("formatWeekdayName gives each weekday its own name where two letters do not
 test("getLocaleWeekStart reads the first day of the week of the locale", () => {
 	expect(getLocaleWeekStart("en-US")).toBe(0);
 	expect(getLocaleWeekStart("de-DE")).toBe(1);
+	expect(getLocaleWeekStart("ar-EG")).toBe(6);
+	expect(getLocaleWeekStart("en")).toBe(0);
 });
 
 describe("time zones", () => {
@@ -132,6 +140,13 @@ describe("time zones", () => {
 		expect(toISODate(toCalendarDay(new Date("2024-05-15T02:00:00Z"), "Asia/Tokyo"))).toBe(
 			"2024-05-15",
 		);
+	});
+
+	test("fromCalendarDay returns the first instant of a day whose midnight a change skips", () => {
+		// Santiago moves its clocks from 24:00 to 01:00 on September 8, 2024.
+		const day = fromCalendarDay(new Date(2024, 8, 8), "America/Santiago");
+		expect(day.toISOString()).toBe("2024-09-08T04:00:00.000Z");
+		expect(toISODate(toCalendarDay(day, "America/Santiago"))).toBe("2024-09-08");
 	});
 
 	test("fromCalendarDay returns midnight in the zone, across a daylight saving change", () => {

@@ -219,6 +219,12 @@ describe("Calendar", () => {
 		expect(day(/Mittwoch, 15\. Mai 2024/)).toHaveAccessibleName(/^Heute, /);
 	});
 
+	test("a locale with another default calendar names the Gregorian month", () => {
+		renderCalendar({ mode: "single", defaultMonth: may(1), locale: "fa-IR" });
+
+		expect(screen.getByRole("grid", { name: "مهٔ ۲۰۲۴" })).toBeInTheDocument();
+	});
+
 	test("a timeZone reads and returns the days in that zone", async () => {
 		const user = userEvent.setup();
 		const onValueChange = vi.fn<(value: Date | undefined) => void>();
@@ -234,6 +240,78 @@ describe("Calendar", () => {
 		await user.click(day(/May 20, 2024/));
 
 		expect(onValueChange.mock.lastCall?.[0]?.toISOString()).toBe("2024-05-19T15:00:00.000Z");
+	});
+
+	test("days past the month bounds are hidden, and a controlled month stays inside them", () => {
+		render(
+			<Calendar.Root
+				mode="single"
+				today={may(15)}
+				month={may(1)}
+				endMonth={may(1)}
+				numberOfMonths={2}
+			>
+				<Calendar.Grid showOutsideDays />
+				<Calendar.Grid offset={1} showOutsideDays />
+			</Calendar.Root>,
+		);
+
+		// Why April and May: the last of the two months stops at endMonth.
+		expect(screen.getByRole("grid", { name: "April 2024" })).toBeInTheDocument();
+		const lastGrid = screen.getByRole("grid", { name: "May 2024" });
+		expect(within(lastGrid).getByRole("button", { name: /May 31, 2024/ })).toBeInTheDocument();
+		expect(
+			within(lastGrid).queryByRole("button", { name: /June 1, 2024/ }),
+		).not.toBeInTheDocument();
+	});
+
+	test("a predicate reads the shown day under a timeZone", () => {
+		// Why Tokyo: tests run in UTC, where midnight in Tokyo is the day before.
+		renderCalendar({
+			mode: "single",
+			timeZone: "Asia/Tokyo",
+			isDateDisabled: (date) => date.getDay() === 6,
+		});
+
+		expect(day(/Saturday, May 18, 2024/)).toHaveAttribute("aria-disabled", "true");
+		expect(day(/Friday, May 17, 2024/)).not.toHaveAttribute("aria-disabled");
+	});
+
+	test("today follows a new timeZone", () => {
+		vi.useFakeTimers({ now: new Date("2024-05-14T20:00:00Z"), toFake: ["Date"] });
+		const calendar = (timeZone: string) => (
+			<Calendar.Root mode="single" timeZone={timeZone}>
+				<Calendar.Grid />
+			</Calendar.Root>
+		);
+		const { rerender } = render(calendar("UTC"));
+		rerender(calendar("Asia/Tokyo"));
+		vi.useRealTimers();
+
+		expect(day(/May 15, 2024/)).toHaveAttribute("aria-current", "date");
+	});
+
+	test("a click on a disabled day or a bound month button reaches no consumer handler", async () => {
+		const user = userEvent.setup();
+		const onClick = vi.fn<() => void>();
+		render(
+			<Calendar.Root
+				mode="single"
+				today={may(15)}
+				startMonth={may(1)}
+				isDateDisabled={(date) => date.getDate() === 9}
+			>
+				<Calendar.Prev onClick={onClick} />
+				<Calendar.Grid>{(date) => <Calendar.Day date={date} onClick={onClick} />}</Calendar.Grid>
+			</Calendar.Root>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "Previous month" }));
+		await user.click(day(/May 9, 2024/));
+		expect(onClick).not.toHaveBeenCalled();
+
+		await user.click(day(/May 10, 2024/));
+		expect(onClick).toHaveBeenCalledOnce();
 	});
 });
 
@@ -261,6 +339,50 @@ describe("Calendar keyboard", () => {
 
 		await user.keyboard("{Enter}");
 		expect(onValueChange).toHaveBeenLastCalledWith(may(14));
+	});
+
+	test("a key moves from the focused day, also a disabled or outside day", async () => {
+		const user = userEvent.setup();
+		renderCalendar(
+			{ mode: "single", defaultMonth: may(1), isDateDisabled: (date) => date.getDate() === 9 },
+			{ showOutsideDays: true },
+		);
+
+		await user.click(day(/May 9, 2024/));
+		await user.keyboard("{ArrowRight}");
+		expect(day(/May 10, 2024/)).toHaveFocus();
+
+		await user.click(day(/April 30, 2024/));
+		await user.keyboard("{ArrowRight}");
+		expect(day(/May 1, 2024/)).toHaveFocus();
+	});
+
+	test("Shift with an arrow moves one month or one year", async () => {
+		const user = userEvent.setup();
+		renderCalendar({ mode: "single", defaultValue: may(15) });
+		day(/May 15, 2024/).focus();
+
+		await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+		expect(day(/June 15, 2024/)).toHaveFocus();
+
+		await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+		expect(day(/June 15, 2023/)).toHaveFocus();
+	});
+
+	test("Home stays in the row when the start of the week is hidden", async () => {
+		const user = userEvent.setup();
+		renderCalendar({
+			mode: "single",
+			defaultValue: may(15),
+			isDateHidden: (date) => date.getDay() === 0 || date.getDay() === 6,
+		});
+		day(/May 15, 2024/).focus();
+
+		await user.keyboard("{Home}");
+		expect(day(/Monday, May 13, 2024/)).toHaveFocus();
+
+		await user.keyboard("{End}");
+		expect(day(/Friday, May 17, 2024/)).toHaveFocus();
 	});
 
 	test("dir=rtl swaps the left and right arrow keys", async () => {

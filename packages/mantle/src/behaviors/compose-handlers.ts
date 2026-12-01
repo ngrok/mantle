@@ -25,8 +25,9 @@ const composeHandlers =
 type GuardedHandler<E> = ((event: E) => void) | undefined;
 
 /**
- * Capture handlers for a list or menu that cancel a click or a middle click on
- * a disabled item, so no handler on the item or its child runs and an
+ * Capture handlers for a list, menu, or calendar that cancel a click or a
+ * middle click on a disabled item (an option or menu item, or the `items`
+ * selector), so no handler on the item or its child runs and an
  * `asChild` link neither navigates nor opens in a new tab. A native disabled
  * button also runs no click handler. Spread it after the caller's props: it
  * runs the caller's own capture handlers for every other click.
@@ -46,19 +47,22 @@ const disabledItemGuard = <
 		preventDefault: () => void;
 		stopPropagation: () => void;
 	},
->({
-	onClickCapture,
-	onAuxClickCapture,
-}: {
-	onClickCapture?: GuardedHandler<E>;
-	onAuxClickCapture?: GuardedHandler<E>;
-}) => {
+>(
+	{
+		onClickCapture,
+		onAuxClickCapture,
+	}: {
+		onClickCapture?: GuardedHandler<E>;
+		onAuxClickCapture?: GuardedHandler<E>;
+	},
+	// Why only options and menu items by default: a popup portaled into a menu can hold
+	// other `aria-disabled` controls that still handle a click, such as a locked tag.
+	items = ':is([role="option"], [role^="menuitem"])',
+) => {
 	const guard = (handler: GuardedHandler<E>) => (event: E) => {
-		// Why only options and menu items: a popup portaled into a menu can hold other
-		// `aria-disabled` controls that still handle a click, such as a locked tag.
 		const item =
 			event.target instanceof Element
-				? event.target.closest(':is([role="option"], [role^="menuitem"])[aria-disabled="true"]')
+				? event.target.closest(`${items}[aria-disabled="true"]`)
 				: null;
 		// Why `contains`: React bubbles a portaled popup's click through this list or menu.
 		if (item != null && event.currentTarget.contains(item)) {

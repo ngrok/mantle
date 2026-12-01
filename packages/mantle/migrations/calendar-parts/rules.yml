@@ -49,6 +49,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   calendar-import:
     kind: import_statement
     all:
@@ -74,9 +92,11 @@ utils:
               has:
                 field: name
                 pattern: $CAL
-  # A prop the parts cannot take as it is: a spread can carry any of them,
-  # `numberOfMonths` needs one grid for each month, `disabled` and `hidden`
-  # take a function in place of a matcher, and `showOutsideDays` moves to the grid.
+  # A prop the parts cannot take as it is: a spread can carry any prop, and
+  # every `DayPicker` prop outside this list needs a choice, such as
+  # `numberOfMonths` (one grid for each month), `disabled` and `hidden` (a
+  # function in place of a matcher), or `locale` (a string in place of a
+  # date-fns object).
   manual-attribute:
     any:
       - kind: jsx_expression
@@ -85,7 +105,36 @@ utils:
       - kind: jsx_attribute
         has:
           kind: property_identifier
-          regex: ^(numberOfMonths|disabled|hidden|showOutsideDays|classNames|components|modifiers|modifiersClassNames|footer|captionLayout)$
+          not:
+            regex: ^(mode|selected|onSelect|required|min|max|month|defaultMonth|onMonthChange|startMonth|endMonth|today|weekStartsOn|timeZone|className|id|dir|style|key|aria-[a-z-]+|data-[a-z-]+)$
+      - kind: jsx_attribute
+        has:
+          kind: jsx_namespace_name
+      # An `onSelect` handler that reads the extra `DayPicker` arguments.
+      - kind: jsx_attribute
+        all:
+          - has:
+              kind: property_identifier
+              regex: ^onSelect$
+          - has:
+              kind: jsx_expression
+              has:
+                any:
+                  - kind: arrow_function
+                  - kind: function_expression
+                has:
+                  kind: formal_parameters
+                  has:
+                    any:
+                      - kind: required_parameter
+                      - kind: optional_parameter
+                    nthChild: 2
+  # The element's own `onSelect` attribute.
+  on-select-attribute:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: ^onSelect$
 rule:
   kind: jsx_self_closing_element
   pattern: $SOURCE
@@ -94,6 +143,12 @@ rule:
         field: name
         kind: identifier
         pattern: $CAL
+    # Why: `mode` is required on `Root`, and a display-only `DayPicker` had none.
+    - has:
+        kind: jsx_attribute
+        has:
+          kind: property_identifier
+          regex: ^mode$
     - not:
         has:
           matches: manual-attribute
@@ -118,9 +173,40 @@ rule:
                 has:
                   field: name
                   pattern: $CAL
+    # Why: a `var` binds in the whole function, even from inside a block or a
+    # loop head that the search above stops at.
+    - not:
+        inside:
+          stopBy: end
+          matches: function-scope
+          has:
+            stopBy:
+              matches: function-scope
+            matches: var-declaration
+            any:
+              - has:
+                  kind: variable_declarator
+                  has:
+                    field: name
+                    any:
+                      - pattern: $CAL
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $CAL }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $CAL }
+              - has:
+                  field: left
+                  any:
+                    - pattern: $CAL
+                    - kind: object_pattern
+                      has: { stopBy: end, matches: binding-name, pattern: $CAL }
+                    - kind: array_pattern
+                      has: { stopBy: end, matches: binding-name, pattern: $CAL }
 rewriters:
   # Renames the element's own attributes through the syntax tree, so a
   # `selected` prop on an element inside an attribute value stays.
+  # Why two: `DayPicker` treated `selected` with no `onSelect` as the initial
+  # selection that the user can change, which is `defaultValue`.
   - id: selected
     rule:
       kind: property_identifier
@@ -129,7 +215,21 @@ rewriters:
         kind: jsx_attribute
         inside:
           pattern: $SOURCE
+          has:
+            matches: on-select-attribute
     fix: value
+  - id: selected-uncontrolled
+    rule:
+      kind: property_identifier
+      regex: ^selected$
+      inside:
+        kind: jsx_attribute
+        inside:
+          pattern: $SOURCE
+          not:
+            has:
+              matches: on-select-attribute
+    fix: defaultValue
   - id: on-select
     rule:
       kind: property_identifier
@@ -143,7 +243,7 @@ transform:
   RENAMED:
     rewrite:
       source: $SOURCE
-      rewriters: [selected, on-select]
+      rewriters: [selected, selected-uncontrolled, on-select]
   WITHOUT_NAME:
     replace:
       source: $RENAMED

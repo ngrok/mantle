@@ -37,6 +37,38 @@ export function NestedSelected() {
 	);
 }
 
+// Migrates: `selected` with no `onSelect` is the initial selection.
+export function Initial() {
+	return (
+		<Calendar mode="single" selected={new Date(2024, 4, 9)} aria-label="Start date" />
+	);
+}
+
+// Stays: no mode, so the calendar only showed a month.
+export function DisplayOnly() {
+	return <Calendar defaultMonth={new Date(2024, 4, 1)} />;
+}
+
+// Stays: locale was a date-fns object.
+export function Localized({ de }: { de: object }) {
+	return <Calendar mode="single" locale={de} />;
+}
+
+// Stays: the handler reads the extra DayPicker arguments.
+export function ExtraArguments() {
+	return <Calendar mode="single" onSelect={(day, triggerDate) => log(day, triggerDate)} />;
+}
+
+// Stays: a `var` in a block shadows the import in the whole function.
+/* oxlint-disable no-var, block-scoped-var -- pins a function-scoped shadow */
+export function renderVarShadow() {
+	{
+		var Calendar = OtherCalendar;
+	}
+	return <Calendar mode="single" />;
+}
+/* oxlint-enable no-var, block-scoped-var */
+
 // Stays: another library's calendar.
 export function Other() {
 	return <OtherCalendar mode="single" selected={undefined} onSelect={() => {}} />;
@@ -63,4 +95,5 @@ export function Shadowed({ Calendar }: { Calendar: (props: object) => null }) {
 }
 
 declare function pick(node: unknown): Date;
+declare function log(...values: unknown[]): void;
 declare function Marker(props: { selected?: boolean }): null;

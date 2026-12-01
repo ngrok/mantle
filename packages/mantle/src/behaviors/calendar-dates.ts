@@ -164,14 +164,15 @@ const getMonthWeeks = ({
  * ```
  */
 const isInRange = (date: Date, range: DateRange | undefined): boolean => {
-	if (range?.from == null) {
+	const ends = [range?.from, range?.to]
+		.filter((end) => end != null)
+		.map((end) => startOfDay(end).getTime());
+	if (ends.length === 0) {
 		return false;
 	}
-	if (range.to == null) {
-		return isSameDay(date, range.from);
-	}
+	// Why both orders: like react-day-picker, a range with its ends swapped or with only `to` still counts.
 	const day = startOfDay(date).getTime();
-	return day >= startOfDay(range.from).getTime() && day <= startOfDay(range.to).getTime();
+	return day >= Math.min(...ends) && day <= Math.max(...ends);
 };
 
 /**
@@ -286,7 +287,9 @@ const getFormatter = (locale: string, options: Intl.DateTimeFormatOptions): Intl
 	if (cached != null) {
 		return cached;
 	}
-	const formatter = new Intl.DateTimeFormat(locale, options);
+	// Why Gregorian: the grid counts Gregorian months, and a locale such as
+	// `fa-IR` would otherwise name the days of another calendar.
+	const formatter = new Intl.DateTimeFormat(locale, { calendar: "gregory", ...options });
 	formatters.set(key, formatter);
 	return formatter;
 };
@@ -324,12 +327,27 @@ const formatWeekdayName = (date: Date, locale: string): string => {
 	return format(date);
 };
 
-/** The `Intl.Locale` week data. TypeScript's lib types it only in newer targets. */
-type WeekInfo = { firstDay?: number };
+/**
+ * The regions whose weeks do not start on Monday, from the CLDR week data.
+ * Why a table and not `Intl.Locale` week info: a browser without that API
+ * would draw another week than the server and break hydration.
+ */
+const weekStarts: Record<string, Weekday> = {
+	...Object.fromEntries(
+		"AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW"
+			.split(" ")
+			.map((region) => [region, 0]),
+	),
+	...Object.fromEntries(
+		"AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY".split(" ").map((region) => [region, 6]),
+	),
+	MV: 5,
+};
 
 /**
- * The first day of the week in `locale`, from `Intl.Locale` week data. A
- * runtime with no week data falls back to Sunday.
+ * The first day of the week in the region of `locale`, from a fixed table,
+ * so each runtime gives the same day. A locale with no region uses its
+ * likely region: `"en"` is the United States.
  *
  * @example
  * ```ts
@@ -337,16 +355,8 @@ type WeekInfo = { firstDay?: number };
  * getLocaleWeekStart("de-DE"); // 1
  * ```
  */
-const getLocaleWeekStart = (locale: string): Weekday => {
-	const intlLocale: Intl.Locale & {
-		getWeekInfo?: () => WeekInfo;
-		weekInfo?: WeekInfo;
-	} = new Intl.Locale(locale);
-	const firstDay = (intlLocale.getWeekInfo?.() ?? intlLocale.weekInfo)?.firstDay;
-	// Why `% 7`: `Intl` numbers the days 1 (Monday) to 7 (Sunday).
-	const day = firstDay == null ? 0 : firstDay % 7;
-	return day === 1 || day === 2 || day === 3 || day === 4 || day === 5 || day === 6 ? day : 0;
-};
+const getLocaleWeekStart = (locale: string): Weekday =>
+	weekStarts[new Intl.Locale(locale).maximize().region ?? ""] ?? 1;
 
 /**
  * The calendar day of `date`: its year, month, and day in `timeZone`, as a
@@ -415,7 +425,11 @@ const fromCalendarDay = (day: Date, timeZone: string | undefined): Date => {
 	const guess = utcMidnight - zoneOffset(utcMidnight, timeZone);
 	// Why a second pass: the offset at the guess differs from the offset at
 	// UTC midnight when a daylight saving change falls between them.
-	return new Date(utcMidnight - zoneOffset(guess, timeZone));
+	const midnight = new Date(utcMidnight - zoneOffset(guess, timeZone));
+	// Why the guess as a fallback: when a change skips midnight, as in
+	// America/Santiago, the second pass lands on the day before, and the
+	// guess is the first instant of the day.
+	return isSameDay(toCalendarDay(midnight, timeZone), day) ? midnight : new Date(guess);
 };
 
 export {
