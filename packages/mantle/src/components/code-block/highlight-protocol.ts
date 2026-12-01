@@ -25,9 +25,12 @@ type HighlightRequest =
 	  }
 	| { type: "dispose"; id: number };
 
-/** A message from the highlight worker. */
+/**
+ * A message from the highlight worker. A `partial` reply holds only the
+ * first lines of a long block, and the reply for the whole request follows.
+ */
 type HighlightResponse =
-	| ({ type: "lines"; id: number } & LineTokenizerResult)
+	| ({ type: "lines"; id: number; partial?: true | undefined } & LineTokenizerResult)
 	| { type: "error"; id: number; message: string };
 
 export type {
