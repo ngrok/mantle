@@ -1,5 +1,23 @@
 # @ngrok/mantle
 
+## 0.100.2
+
+### Patch Changes
+
+- [#2033](https://github.com/ngrok/mantle/pull/2033) [`f1095dd`](https://github.com/ngrok/mantle/commit/f1095dd7a5d5b83847d51576864ede0ea5590b22) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a long code block cheaper to stream. `useCodeBlockStream` lines now render in a `.mantle-code-group` element for each 64 lines, and `mantle.css` gives each group layout containment, so a new line lays out and paints only its own group, unless it widens the block. The line-number gutter of streamed lines also stops a CSS counter that it does not use. In Chromium at 4× CPU, a 665-line fence spent 27% less time in style recalculation and 36% less in layout while it streamed. Code blocks look and behave the same.
+
+- [#2034](https://github.com/ngrok/mantle/pull/2034) [`687c8a7`](https://github.com/ngrok/mantle/commit/687c8a729d2c9e0f33bf7b7ccd9484ef99bd98fc) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Time the root crossfade of the `AppLayout` side panel home morph to the moving card: 200ms on ease-out-strong. Before, the card moved in 200ms but the page behind it kept the browser's 250ms crossfade, so apps added their own `::view-transition-old(root)` and `::view-transition-new(root)` rule. Delete that rule when it only matched the morph's clock. The app's other view transitions keep their own root crossfade, and reduced motion still cuts the morph.
+
+- [#2035](https://github.com/ngrok/mantle/pull/2035) [`593ead4`](https://github.com/ngrok/mantle/commit/593ead490a9c1601ff3f6edaa1d852a754f334f2) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Give every item part the same `icon` slot. `MultiSelect.Item` now takes `icon`, as `Select.Item`, `Combobox.Item`, `Command.Item`, `DropdownMenu.Item`, `Tabs.Trigger`, and the `Sidebar` rows do. To move a child icon to the prop, run the `item-icon-prop` codemod: https://mantle.ngrok.com/migrations/item-icon-prop-migration
+
+  In each of these parts, the icon now sits in a box one line tall at the top of the row (`data-slot="<part>-icon item-icon"`). It centers on the first line of a label that wraps, so a two-line item needs no `items-start` or margin on the icon. A one-line row looks the same as before.
+
+  `icon` takes one svg or one image-like element, such as an `Avatar`. An icon taller than the line grows the box. A `Tabs.Trigger` with an `icon` and no children centers the icon, so give it an `aria-label`.
+
+  As on `Button`, a row with an icon has 0.125rem less start padding, so the glyph lines up with the text of a row with no icon. A pill `Tabs.Trigger` with an icon and a label does the same. The `Sidebar` rows keep their padding, so the collapsed rail does not move.
+
+  `Select` and `MultiSelect` typeahead skip the text in an item's `icon`, such as an `Avatar`'s initials. The `item-icon-prop` codemod leaves an icon with a `size`, `width`, or `height` in place, because the part's `size-5` would replace it.
+
 ## 0.100.1
 
 ### Patch Changes
