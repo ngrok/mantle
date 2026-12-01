@@ -1,6 +1,6 @@
 "use client";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, server, userEvent } from "vitest/browser";
@@ -408,6 +408,27 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 		expect(activeOption(screen.getByRole("combobox", { name: "Fruit" }))).toHaveTextContent(
 			"Banana",
 		);
+	});
+
+	test("typeahead lowercases the whole search, so a final sigma matches", async () => {
+		render(
+			<Select.Root>
+				<Select.Trigger aria-label="Word">
+					<Select.Value />
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="neo">ΝΕΟ</Select.Item>
+					<Select.Item value="neos">ΝΕΟΣ</Select.Item>
+				</Select.Content>
+			</Select.Root>,
+		);
+		const trigger = screen.getByRole("combobox", { name: "Word" });
+		trigger.focus();
+		// Why `fireEvent`: Playwright types a key outside the US layout as text, with no keydown.
+		for (const key of "ΝΕΟΣ") {
+			fireEvent.keyDown(trigger, { key });
+		}
+		expect(activeOption(trigger)).toHaveTextContent("ΝΕΟΣ");
 	});
 
 	test("typeahead skips the text of an avatar icon", async () => {

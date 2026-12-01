@@ -9,9 +9,9 @@ import type {
 	RefCallback,
 	RefObject,
 } from "react";
-import { shownText } from "../utils/shown-text.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
+import { typeahead } from "./typeahead.js";
 
 /** How long a typeahead search keeps the characters typed before it, in ms. */
 const TYPEAHEAD_RESET_MS = 500;
@@ -218,30 +218,23 @@ const useListbox = ({
 
 	// Why it returns a boolean: the owner prevents the key's default only when
 	// the key was a typeahead character.
-	const typeahead = (key: string): boolean => {
-		if (key.length !== 1) {
-			return false;
-		}
+	const typeaheadKey = (key: string): boolean => {
+		// Why the time first: reading the options can take long enough to end the search.
 		const now = Date.now();
 		const previous = searchRef.current;
-		const searching = now - previous.time <= TYPEAHEAD_RESET_MS;
-		if (key === " " && !searching) {
+		const options = getOptions(ref.current);
+		const activeId = getStore().get().activeId;
+		const result = typeahead({
+			key,
+			text: now - previous.time <= TYPEAHEAD_RESET_MS ? previous.text : "",
+			items: options,
+			current: options.findIndex((option) => option.id === activeId),
+		});
+		if (result == null) {
 			return false;
 		}
-		const text = now - previous.time > TYPEAHEAD_RESET_MS ? key : previous.text + key;
-		searchRef.current = { text, time: now };
-		const options = getOptions(ref.current);
-		const activeIndex = options.findIndex((option) => option.id === getStore().get().activeId);
-		// Why the repeat check: pressing one letter again cycles through the
-		// options that start with it, like a native select.
-		const repeated = text.length > 1 && text === text.charAt(0).repeat(text.length);
-		const query = (repeated ? key : text).toLowerCase();
-		const start = repeated || text.length === 1 ? activeIndex + 1 : Math.max(activeIndex, 0);
-		const ordered = [...options.slice(start), ...options.slice(0, start)];
-		// Why `shownText`: an `icon`, such as an `Avatar` with initials, adds no text to match.
-		const match = ordered.find((option) =>
-			(option.dataset.textValue ?? shownText(option)).trim().toLowerCase().startsWith(query),
-		);
+		searchRef.current = { text: result.text, time: now };
+		const [match] = result.matches;
 		if (match != null) {
 			activate(match);
 		}
@@ -326,7 +319,7 @@ const useListbox = ({
 		activate,
 		move,
 		moveOnOpen,
-		typeahead,
+		typeahead: typeaheadKey,
 		listboxProps: {
 			id,
 			ref: listboxRef,
