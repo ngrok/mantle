@@ -58,6 +58,9 @@ describe("createMarkdownParser", () => {
 			"- list\n\n```py\nprint(1)\n    ```\n```\n",
 			"   ```\nindented opener\n ```\n",
 			"Text\n```sh\necho `date`\n``` trailing\n```\n",
+			"```ts\na\n> ``\n> ```\nb\n```\n",
+			"```\na\n```\u00a0\nb\n\u00a0``\n```\n",
+			"```\na\n\t```\nb\n  ~~~\n```\n",
 		];
 		for (const source of fences) {
 			for (const size of [1, 7]) {

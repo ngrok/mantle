@@ -156,8 +156,15 @@ const startsWith = (text: string, prefix: string) => text.slice(0, prefix.length
 
 /** A line that can close a code fence, or the start of one. */
 const FENCE_CLOSER = /^ {0,3}(?:`{3,}|~{3,})[ \t]*$/;
-/** A last line that `closeMarkdown` drops in a fence, because more of it can close the fence. */
-const PARTIAL_CLOSER = /^[ \t]*(?:`+|~+)[ \t]*$/;
+/**
+ * A new line that the lexer or `closeMarkdown` can read as a closer: a run of
+ * 3 fence characters after white space or quote markers. Why so broad:
+ * `closeMarkdown` trims Unicode white space and reads a line in a quote, so
+ * the safe test is the one that matches more.
+ */
+const MAY_CLOSE = /^[\s>]*(?:```|~~~)/;
+/** A last line that `closeMarkdown` can drop, because more of it can close the fence. */
+const MAY_BE_PARTIAL_CLOSER = /^[\s>]*[`~]/;
 
 /**
  * The text that the last parse lexed after the finished blocks, its tokens,
@@ -212,7 +219,7 @@ function appendToOpenFence(previous: LexedTail | undefined, tail: string) {
 	// Why from the last line of the previous text: its end can arrive now.
 	const added = tail.slice(previous.tail.lastIndexOf("\n") + 1).split("\n");
 	const last = added.pop() ?? "";
-	if (added.some((line) => FENCE_CLOSER.test(line)) || PARTIAL_CLOSER.test(last)) {
+	if (added.some((line) => MAY_CLOSE.test(line)) || MAY_BE_PARTIAL_CLOSER.test(last)) {
 		return undefined;
 	}
 	// Why slices: a joined string would be copied whole by each later read.
