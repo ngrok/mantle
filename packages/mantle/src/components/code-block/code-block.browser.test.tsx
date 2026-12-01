@@ -577,6 +577,34 @@ describe("CodeBlock (browser)", () => {
 		});
 	});
 
+	test("a line that fills a hole keeps the selection in the lines after it", () => {
+		function LineCode({ code, lines }: { code: string; lines: readonly string[] }) {
+			return (
+				<CodeBlock.Root>
+					<CodeBlock.Body>
+						<CodeBlock.Code value={createMantleCodeBlockValue({ language: "text", code, lines })} />
+					</CodeBlock.Body>
+				</CodeBlock.Root>
+			);
+		}
+		const sparse: string[] = ["A"];
+		sparse[2] = "C";
+		sparse[3] = "D";
+		const { container, rerender } = render(<LineCode code={"A\n\nC\nD"} lines={sparse} />);
+		const text = container.querySelector(
+			"[data-line-number='3'] .mantle-code-line-content",
+		)?.firstChild;
+		if (text == null) {
+			throw new Error("line 3 has no text");
+		}
+		window.getSelection()?.setBaseAndExtent(text, 0, text, 1);
+
+		rerender(<LineCode code={"A\nB\nC\nD"} lines={["A", "B", "C", "D"]} />);
+
+		expect(container.querySelector("code")?.textContent).toBe("A\nB\nC\nD");
+		expect(window.getSelection()?.toString()).toBe("C");
+	});
+
 	describe("pinned line-number gutter", () => {
 		test("line numbers stay pinned while the code scrolls", () => {
 			render(
