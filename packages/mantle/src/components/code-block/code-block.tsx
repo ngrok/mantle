@@ -586,10 +586,10 @@ function isSameLineGroup(previous: CodeLineGroupProps, next: CodeLineGroupProps)
  * of a streamed block then renders only the group that changed, not an
  * element for each line of the block. Why an element: `mantle.css` gives it
  * layout containment, so a new line lays out and paints only the last group,
- * unless it widens the block. A 665-line stream spent 40% less main-thread
- * time in Chromium, and 89% less in paint. Why a gutter for each group: a
- * full group's numbers never change, so a new line lays out only the numbers
- * of the last group.
+ * unless it widens the block. A 665-line stream at 4x CPU spent 27% less
+ * time in style and 36% less in layout in Chromium. Why a gutter for each
+ * group: a full group's numbers never change, so a new line lays out only the
+ * numbers of the last group.
  */
 const CodeLineGroup = memo(function CodeLineGroup({
 	lines,
