@@ -202,7 +202,18 @@ The `Toaster` component renders all toasts. It accepts the following props:
 | `position?`           | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `"top-center"` | The position where toasts will appear on the screen.                                                                                                                                                                   |
 | `duration_ms?`        | `number`                                                                                          | `4000`         | Time in milliseconds before toasts dismiss automatically. When set here, this is the default duration for all toasts. Pass a value &lt;= 0 or `Number.POSITIVE_INFINITY` to keep toasts open until manually dismissed. |
 | `containerAriaLabel?` | `string`                                                                                          |                | ARIA label for the toast container for screen readers.                                                                                                                                                                 |
-| `dir?`                | `"ltr" \| "rtl"`                                                                                  |                | Direction of text for internationalization support.                                                                                                                                                                    |
+| `dir?`                | `"ltr" \| "rtl" \| "auto"`                                                                        |                | Direction of text for internationalization support. `"auto"` and `undefined` follow the page.                                                                                                                          |
+
+The stack shows the newest toast in front, with up to two more behind it. It spreads out, and each toast's timer pauses, while the pointer or keyboard focus is in the stack, while a press holds, and while the page is hidden. A swipe toward the nearest screen edge dismisses a toast. `alt+T` moves focus to the toasts, and `Escape` collapses them. With reduced motion, toasts fade and do not move.
+
+#### Data attributes
+
+| Data Attribute  | Value       | Description                                     |
+| --------------- | ----------- | ----------------------------------------------- |
+| `data-slot`     | `"toaster"` | On the `<ol>` that holds the toasts.            |
+| `data-expanded` | `""`        | On the list, while the stack spreads out.       |
+| `data-closing`  | `""`        | On a toast's `<li>`, during its exit.           |
+| `data-swiped`   | `""`        | On a toast's `<li>`, once a swipe dismissed it. |
 
 ### Toast.Root
 
@@ -261,3 +272,25 @@ The `makeToast` function creates and displays a toast. It accepts the following 
 | ---------- | ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children` | `ReactNode`        |         | The React component to render inside the toast container. Typically a `Toast.Root` component.                                                                                                |
 | `options?` | `MakeToastOptions` |         | Optional configuration object with the following properties: `duration_ms` (number, optional): time in milliseconds before auto-dismissal; `id` (string, optional): custom ID for the toast. |
+
+### dismissToast
+
+The `dismissToast` function closes a toast by the ID that `makeToast` returns. One toast plays its exit, then leaves. With no ID, every toast leaves at once, with no exit. Call it after each test in a test setup file, so a toast from one test does not show in the next.
+
+```tsx
+import { dismissToast, makeToast, Toast } from "@ngrok/mantle/toast";
+
+const id = makeToast(
+	<Toast.Root intent="info">
+		<Toast.Icon />
+		<Toast.Message>Uploading report.pdf…</Toast.Message>
+	</Toast.Root>,
+	{ duration_ms: Number.POSITIVE_INFINITY },
+);
+await upload(file);
+dismissToast(id);
+```
+
+| Prop  | Type               | Default | Description                                                     |
+| ----- | ------------------ | ------- | --------------------------------------------------------------- |
+| `id?` | `string \| number` |         | The ID of the toast to close. When omitted, every toast closes. |

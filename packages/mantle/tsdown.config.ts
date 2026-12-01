@@ -192,7 +192,8 @@ export default defineConfig((options) => [
 					//,
 					"getPrefersReducedMotion", // window.matchMedia
 					"isDialogOverlayTarget", // HTMLElement
-					"makeToast", // the sonner toast store
+					"makeToast", // the toast store, which only a browser fills
+					"dismissToast", // the toast store
 					"readThemeFromHtmlElement", // document
 				],
 			}),

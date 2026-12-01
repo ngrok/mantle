@@ -9,6 +9,7 @@ import { installDialogCloseRequest } from "./src/test-utils/install-dialog-close
 import { installPopoverApi } from "./src/test-utils/install-popover-api.js";
 import { createIntersectionObserverStub } from "./src/test-utils/mock-intersection-observer.js";
 import { canUseDOM } from "./src/components/browser-only/can-use-dom.js";
+import { dismissToast } from "./src/components/toast/toast-store.js";
 
 // Why: `@vitest/browser` declares its own `toHaveTextContent(text?: string | number)` on
 // `Assertion`, and that declaration hides the jest-dom 8 overload that takes a `RegExp`.
@@ -70,4 +71,6 @@ if (canUseDOM() && !("happyDOM" in window) && !navigator.userAgent.includes("jsd
 
 afterEach(() => {
 	cleanup();
+	// Why: the toast store lives on `globalThis`, so a toast from one test would show in the next test's `Toaster`.
+	dismissToast();
 });

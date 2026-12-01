@@ -1,12 +1,11 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { MouseEvent, ReactNode } from "react";
-import { toast as sonnerToast } from "sonner";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { preventCloseOnPromptInteraction } from "./prevent-close-on-prompt-interaction.js";
 import * as Toast from "./toast-parts.js";
-import { makeToast, resolveToastDuration, Toaster } from "./toast.js";
+import { dismissToast, makeToast, resolveToastDuration, Toaster } from "./toast.js";
 
 function getToastRoot(container: HTMLElement) {
 	return container.querySelector('[data-slot="toast"]');
@@ -72,15 +71,9 @@ describe("Toast", () => {
 
 	describe("makeToast", () => {
 		/**
-		 * A copy of `toast.js` whose sonner chunk has not loaded. sonner itself
-		 * loads once per worker, so each message is unique to its test.
+		 * A copy of `toast.js` whose stack chunk has not loaded. The toast store
+		 * lives on `globalThis`, so each copy shares it.
 		 */
-		// Why: sonner keeps each active toast, and a later `Toaster` would show it again.
-		afterEach(() => {
-			sonnerToast.dismiss();
-			vi.doUnmock("sonner");
-		});
-
 		async function importUnloadedToast() {
 			vi.resetModules();
 			return import("./toast.js");
@@ -93,7 +86,7 @@ describe("Toast", () => {
 			);
 		}
 
-		test("shows the toasts made before the chunk loads and while it loads, in call order", async () => {
+		test("shows the toasts made before the chunk loads and while it loads, newest first", async () => {
 			const unloaded = await importUnloadedToast();
 			const toast = (message: string) => (
 				<unloaded.Root intent="info">
@@ -107,13 +100,8 @@ describe("Toast", () => {
 			render(<unloaded.Toaster />);
 			unloaded.makeToast(toast("Queued third"));
 
-			// sonner stacks the newest toast first.
 			await waitFor(() => {
-				expect(toastTexts().filter((text) => text?.startsWith("Queued"))).toEqual([
-					"Queued third",
-					"Queued second",
-					"Queued first",
-				]);
+				expect(toastTexts()).toEqual(["Queued third", "Queued second", "Queued first"]);
 			});
 		});
 
@@ -130,7 +118,7 @@ describe("Toast", () => {
 
 		test("keeps the page, the landmark, and the waiting toasts when the chunk fails to load", async () => {
 			const chunkError = new Error("Failed to fetch dynamically imported module");
-			vi.doMock("sonner", () => {
+			vi.doMock("./toast-stack.js", () => {
 				throw chunkError;
 			});
 			// Why the stub: happy-dom has no `reportError`, and the report is the only trace of the failure.
@@ -146,7 +134,7 @@ describe("Toast", () => {
 			render(<unloaded.Toaster />);
 			expect(screen.getByRole("region", { name: "Notifications alt+T" })).toBeInTheDocument();
 
-			vi.doUnmock("sonner");
+			vi.doUnmock("./toast-stack.js");
 			unloaded.makeToast(<p>Saved after the outage</p>);
 
 			expect(await screen.findByText("Saved after the outage")).toBeInTheDocument();
@@ -154,26 +142,30 @@ describe("Toast", () => {
 		});
 
 		test("renders the notifications landmark while the chunk loads", async () => {
-			vi.doMock("sonner", () => new Promise(() => {}));
+			vi.doMock("./toast-stack.js", () => new Promise(() => {}));
 			const unloaded = await importUnloadedToast();
-			render(<unloaded.Toaster />);
+			render(<unloaded.Toaster containerAriaLabel="Alerts" />);
 
-			// Why the hotkey in the name: sonner's section uses the same label, Alt+T included.
-			expect(screen.getByRole("region", { name: "Notifications alt+T" })).toBeInTheDocument();
+			// Why the hotkey in the name: the label tells a screen reader user how to reach the toasts.
+			expect(screen.getByRole("region", { name: "Alerts alt+T" })).toBeInTheDocument();
+			vi.doUnmock("./toast-stack.js");
 		});
 
-		test("loads the chunk when the browser is idle, before the first toast", async () => {
+		test("loads the chunk when the browser is idle, so a later toast shows in the same update", async () => {
+			vi.useFakeTimers({ shouldAdvanceTime: true });
 			const unloaded = await importUnloadedToast();
 			render(<unloaded.Toaster />);
-			await waitFor(() => {
-				expect(document.querySelector("section[data-react-aria-top-layer]")).not.toBeNull();
+			// Why the timers: happy-dom has no `requestIdleCallback`, so the `Toaster` loads on a timeout.
+			await act(() => vi.runOnlyPendingTimersAsync());
+			await vi.dynamicImportSettled();
+
+			act(() => {
+				unloaded.makeToast(<p>Copied</p>);
 			});
-			// Why the spy: once the chunk is in, a toast reaches sonner in the same call.
-			const custom = vi.spyOn(sonnerToast, "custom");
 
-			unloaded.makeToast(<p>Copied</p>);
-
-			expect(custom).toHaveBeenCalledTimes(1);
+			// Why `getByText`: a toast that waited for the chunk would not be in the document yet.
+			expect(screen.getByText("Copied")).toBeInTheDocument();
+			vi.useRealTimers();
 		});
 
 		test("gives every generated id a value no other toast holds, across module copies", async () => {
@@ -260,12 +252,14 @@ describe("Toast.Root label slot", () => {
 describe("Toast.Action", () => {
 	function renderToast(message: string, action: ReactNode) {
 		render(<Toaster />);
-		makeToast(
-			<Toast.Root intent="info">
-				<Toast.Message>{message}</Toast.Message>
-				{action}
-			</Toast.Root>,
-		);
+		act(() => {
+			makeToast(
+				<Toast.Root intent="info">
+					<Toast.Message>{message}</Toast.Message>
+					{action}
+				</Toast.Root>,
+			);
+		});
 	}
 
 	test("dismisses the toast on click", async () => {
@@ -274,7 +268,7 @@ describe("Toast.Action", () => {
 
 		await user.click(await screen.findByRole("button", { name: "Dismiss" }));
 
-		// Why `waitFor`: sonner unmounts a dismissed toast on a timer.
+		// Why `waitFor`: a dismissed toast stays for its exit.
 		await waitFor(() => {
 			expect(screen.queryByText("Saved")).toBeNull();
 		});
@@ -288,33 +282,44 @@ describe("Toast.Action", () => {
 		await user.click(await screen.findByRole("button", { name: "Undo" }));
 
 		expect(handleClick).toHaveBeenCalledTimes(1);
-		// Why `waitFor`: sonner unmounts a dismissed toast on a timer.
 		await waitFor(() => {
 			expect(screen.queryByText("Changes saved")).toBeNull();
 		});
 	});
 
 	test("keeps the toast when `onClick` calls `preventDefault`", async () => {
-		const user = userEvent.setup();
-		// Why the spy: a dismissed toast stays in the DOM until sonner's unmount
-		// timer fires, so the skipped `dismiss` call is the only synchronous trace.
-		const dismiss = vi.spyOn(sonnerToast, "dismiss");
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		const handleClick = vi.fn<(event: MouseEvent<HTMLButtonElement>) => void>((event) => {
 			event.preventDefault();
 		});
 		renderToast("Draft kept", <Toast.Action onClick={handleClick}>Keep</Toast.Action>);
 
 		await user.click(await screen.findByRole("button", { name: "Keep" }));
+		// Why past the exit: a dismissed toast leaves the document after its 200ms exit.
+		await act(() => vi.advanceTimersByTimeAsync(500));
 
 		expect(handleClick).toHaveBeenCalledTimes(1);
-		expect(dismiss).toHaveBeenCalledTimes(0);
+		expect(screen.getByText("Draft kept")).toBeInTheDocument();
+		vi.useRealTimers();
 	});
 });
 
 describe("Toaster", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	function showToast(message: string, options?: { duration_ms?: number; id?: string }) {
+		let id: string | number = "";
+		act(() => {
+			id = makeToast(<p>{message}</p>, options);
+		});
+		return id;
+	}
+
 	test("marks its list as an overlay prompt, so a toast interaction cannot close a modal", async () => {
 		render(<Toaster />);
-		// sonner renders the list only once a toast exists, so create a real one
 		act(() => {
 			makeToast(
 				<Toast.Root intent="info">
@@ -325,7 +330,7 @@ describe("Toaster", () => {
 		});
 		const action = await screen.findByRole("button", { name: "View file" });
 
-		const list = document.querySelector("[data-sonner-toaster]");
+		const list = document.querySelector('[data-slot="toaster"]');
 		expect(list).not.toBeNull();
 		expect(list).toContainElement(action);
 
@@ -337,6 +342,85 @@ describe("Toaster", () => {
 		action.dispatchEvent(pointerDown);
 		preventCloseOnPromptInteraction(pointerDown);
 		expect(pointerDown.defaultPrevented).toBe(true);
+	});
+
+	test("dismisses a toast after its duration, and a hover pauses the time that is left", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		render(<Toaster />);
+		showToast("Saved", { duration_ms: 1000 });
+		const list = await screen.findByRole("list");
+
+		await act(() => vi.advanceTimersByTimeAsync(600));
+		fireEvent.pointerEnter(list, { pointerType: "mouse" });
+		await act(() => vi.advanceTimersByTimeAsync(5000));
+		expect(screen.getByText("Saved")).toBeInTheDocument();
+
+		fireEvent.pointerLeave(list, { pointerType: "mouse" });
+		// Why 650: the 400ms left, plus the 200ms exit. A timer that started over would still run.
+		await act(() => vi.advanceTimersByTimeAsync(650));
+		expect(screen.queryByText("Saved")).toBeNull();
+	});
+
+	test("keeps a toast with a `duration_ms` of 0 open until it is dismissed", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		render(<Toaster duration_ms={1000} />);
+		const id = showToast("Action required", { duration_ms: 0 });
+		await screen.findByText("Action required");
+
+		await act(() => vi.advanceTimersByTimeAsync(60_000));
+		expect(screen.getByText("Action required")).toBeInTheDocument();
+
+		act(() => dismissToast(id));
+		await act(() => vi.advanceTimersByTimeAsync(250));
+		expect(screen.queryByText("Action required")).toBeNull();
+	});
+
+	test("`dismissToast` with no id removes every toast at once", async () => {
+		render(<Toaster />);
+		showToast("First");
+		showToast("Second");
+		await screen.findByText("Second");
+
+		act(() => dismissToast());
+
+		expect(screen.queryByText("First")).toBeNull();
+		expect(screen.queryByText("Second")).toBeNull();
+	});
+
+	test("shows a toast made before the `Toaster` mounts", async () => {
+		showToast("Made early");
+
+		render(<Toaster />);
+
+		expect(await screen.findByText("Made early")).toBeInTheDocument();
+	});
+
+	test("moves focus to the toasts on alt+T, and back when the focused toast closes", async () => {
+		const user = userEvent.setup();
+		render(
+			<>
+				<button type="button">Save</button>
+				<Toaster />
+			</>,
+		);
+		act(() => {
+			makeToast(
+				<Toast.Root intent="info">
+					<Toast.Message>Saved</Toast.Message>
+					<Toast.Action>Dismiss</Toast.Action>
+				</Toast.Root>,
+			);
+		});
+		const list = await screen.findByRole("list");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+
+		await user.keyboard("{Alt>}t{/Alt}");
+		expect(list).toHaveFocus();
+		await user.tab();
+		expect(screen.getByRole("button", { name: "Dismiss" })).toHaveFocus();
+		await user.keyboard("{Enter}");
+
+		expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
 	});
 });
 

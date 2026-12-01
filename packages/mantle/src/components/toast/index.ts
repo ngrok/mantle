@@ -8,6 +8,7 @@ import * as ToastParts from "./toast-parts.js";
 
 export {
 	//,
+	dismissToast,
 	makeToast,
 	Toaster,
 } from "./toast.js";
