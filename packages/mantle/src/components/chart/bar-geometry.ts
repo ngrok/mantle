@@ -96,8 +96,8 @@ const dataEndOf = (lower: number, upper: number): number => (lower < 0 ? lower :
  * surface gap carved from its baseline side.
  *
  * `lower` and `upper` are the segment's cumulative boundaries. Pick the two
- * ends by pile, or the cap, the reveal, and the gap all land on the wrong edge
- * of a diverging stack. Pass `lower: 0` for an unstacked bar.
+ * ends by pile, or the reveal and the gap land on the wrong edge of a
+ * diverging stack. Pass `lower: 0` for an unstacked bar.
  *
  * Two rules keep the gap from damaging the segment it separates:
  *

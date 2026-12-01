@@ -10,7 +10,7 @@ import { CanvasAreaChartRoot, CanvasBarChartRoot } from "../../test-utils/canvas
 
 /**
  * Real-browser geometry tests for stacked `BarChart` segments: that every
- * segment ends square, where the 2px surface gap is carved, how wide the
+ * segment ends square, where the 1px surface gap is carved, how wide the
  * hover band is drawn, and which segment a pointer resolves to. All four read
  * the painted canvas or a positioned overlay, so they need real layout and a
  * real 2d context.
