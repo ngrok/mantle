@@ -1,5 +1,15 @@
 # @ngrok/mantle
 
+## 0.100.4
+
+### Patch Changes
+
+- [#2042](https://github.com/ngrok/mantle/pull/2042) [`b283da5`](https://github.com/ngrok/mantle/commit/b283da5bb99322169bb6a69d53801ce87516ef7d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Color the first screen of a long code block sooner in `Markdown` and `useCodeBlockStream`. When a block of more than 128 lines first reaches the highlight worker, the worker sends the first 64 lines before the rest. The first pass of a grammar is slow, so those lines no longer wait for the whole block. For a static 665-line TypeScript fence, the first screen shows color in about half the time in Chromium and Firefox, and in 13–22% less time in WebKit. The main thread does no new highlighting work: a long block renders once more, when its first screen arrives. The final output does not change.
+
+- [#2038](https://github.com/ngrok/mantle/pull/2038) [`b925fb0`](https://github.com/ngrok/mantle/commit/b925fb00f88a061ca4e23161f5e8dd3afce81c8e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a streamed code block use less memory. `useCodeBlockStream` lines now render each token with no component of its own, and each line with no wrapper `Fragment`, so a 665-line block holds about 29,000 fewer React fibers. On that block, the main-thread JS heap after a stream fell from 13.5 MB to 9.7 MB in Chromium. The rendered HTML, on the server and in the browser, does not change.
+
+- [#2041](https://github.com/ngrok/mantle/pull/2041) [`74ab515`](https://github.com/ngrok/mantle/commit/74ab5154b86f982187c7192828aabf982ec54454) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a streamed code block use less memory. In `useCodeBlockStream` blocks, a finished highlighted line now renders as one escaped HTML string, not one React element for each token. The line that still streams keeps one element for each token, so React patches only the tokens that change. A finished line keeps its elements while a selection touches it. A line with an inline style, a font style, NUL, or CR keeps its elements too. Each token keeps its `<span>` and class, and the HTML from `renderToString` does not change. `escapeHtml` returns the same text in less time, as one flat string, and keeps less memory for a long token.
+
 ## 0.100.3
 
 ### Patch Changes
