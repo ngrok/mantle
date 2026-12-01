@@ -1441,7 +1441,13 @@ const RadioItem = ({
 		level,
 		disabled,
 		onSelect,
-		afterSelect: () => group.setValue(value),
+		// Why the check here: the group's setter reads the latest value, and an
+		// `onSelect` that changes the value must not make this checked item select again.
+		afterSelect: () => {
+			if (!checked) {
+				group.setValue(value);
+			}
+		},
 	});
 	const Component = asChild ? Slot : "div";
 	const renderContent = renderCheckContent({ slot: "dropdown-menu-radio-item", checked, icon });

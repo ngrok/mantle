@@ -12,7 +12,7 @@ import { useEffect, useId, useMemo, useRef } from "react";
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
 import { useTriggerRef } from "../utils/float/use-float.js";
 import { enterModal } from "./enter-modal.js";
-import { idleSearch, isSearching, typeahead } from "./typeahead.js";
+import { typeahead } from "./typeahead.js";
 import { useControllableState } from "./use-controllable-state.js";
 
 /**
@@ -102,7 +102,7 @@ function focusWithoutScroll(element: HTMLElement | null | undefined): void {
  * menu so the item shows. Why try each: an item that CSS hides, that is
  * `inert`, or that is a disabled button cannot take focus.
  */
-function focusFirst(items: readonly HTMLElement[]): boolean {
+function focusFirst(items: Iterable<HTMLElement>): boolean {
 	for (const item of items) {
 		const before = item.ownerDocument.activeElement;
 		focusWithoutScroll(item);
@@ -224,7 +224,10 @@ function useMenuKeyboard(loop: boolean): {
 	isTyping: () => boolean;
 	resetTyping: () => void;
 } {
-	const search = useRef(idleSearch);
+	const search = useRef("");
+	const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	// Why an effect: the timer must stop when the menu unmounts.
+	useEffect(() => () => clearTimeout(searchTimer.current), []);
 	return useMemo(() => {
 		const onMenuKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 			const menu = event.currentTarget;
@@ -251,27 +254,27 @@ function useMenuKeyboard(loop: boolean): {
 			if (event.ctrlKey || event.metaKey || event.altKey) {
 				return;
 			}
-			const result = typeahead({
-				key: event.key,
-				search: search.current,
-				now: Date.now(),
-				resetMs: TYPEAHEAD_RESET,
-				items,
-				current,
-			});
+			const result = typeahead({ key: event.key, text: search.current, items, current });
 			if (result == null) {
 				return;
 			}
 			event.preventDefault();
-			search.current = result.search;
+			// Why a timer, not a timestamp: an item and the menu both read `isTyping`
+			// in one key event, and a clock could end the search between the two reads.
+			clearTimeout(searchTimer.current);
+			search.current = result.text;
+			searchTimer.current = setTimeout(() => {
+				search.current = "";
+			}, TYPEAHEAD_RESET);
 			focusFirst(result.matches);
 		};
 		return {
 			onMenuKeyDown,
-			isTyping: () => isSearching(search.current, Date.now(), TYPEAHEAD_RESET),
+			isTyping: () => search.current !== "",
 			// Why: a menu that opens again starts a new search.
 			resetTyping: () => {
-				search.current = idleSearch;
+				clearTimeout(searchTimer.current);
+				search.current = "";
 			},
 		};
 	}, [loop]);

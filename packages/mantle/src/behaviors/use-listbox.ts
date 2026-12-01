@@ -11,7 +11,7 @@ import type {
 } from "react";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
-import { idleSearch, typeahead } from "./typeahead.js";
+import { typeahead } from "./typeahead.js";
 
 /** How long a typeahead search keeps the characters typed before it, in ms. */
 const TYPEAHEAD_RESET_MS = 500;
@@ -148,7 +148,7 @@ const createListboxState = () => {
 	let store: Store<ListboxState> | null = null;
 	return {
 		ref: { current: null as HTMLElement | null },
-		searchRef: { current: idleSearch },
+		searchRef: { current: { text: "", time: 0 } },
 		// A move that found no options, such as before async results arrive.
 		pendingMoveRef: { current: null as MoveTarget | null },
 		getStore: (): Store<ListboxState> => {
@@ -219,20 +219,21 @@ const useListbox = ({
 	// Why it returns a boolean: the owner prevents the key's default only when
 	// the key was a typeahead character.
 	const typeaheadKey = (key: string): boolean => {
+		// Why the time first: reading the options can take long enough to end the search.
+		const now = Date.now();
+		const previous = searchRef.current;
 		const options = getOptions(ref.current);
 		const activeId = getStore().get().activeId;
 		const result = typeahead({
 			key,
-			search: searchRef.current,
-			now: Date.now(),
-			resetMs: TYPEAHEAD_RESET_MS,
+			text: now - previous.time <= TYPEAHEAD_RESET_MS ? previous.text : "",
 			items: options,
 			current: options.findIndex((option) => option.id === activeId),
 		});
 		if (result == null) {
 			return false;
 		}
-		searchRef.current = result.search;
+		searchRef.current = { text: result.text, time: now };
 		const [match] = result.matches;
 		if (match != null) {
 			activate(match);

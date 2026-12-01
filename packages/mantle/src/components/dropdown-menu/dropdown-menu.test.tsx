@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { type ComponentProps, createRef, type ReactNode, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "../button/button.js";
 import { Icon } from "../icon/icon.js";
 import { describe, expect, test, vi } from "vitest";
@@ -319,6 +320,67 @@ describe("DropdownMenu", () => {
 		await user.keyboard("a");
 
 		expect(screen.getByRole("menuitem", { name: "A plus" })).toHaveFocus();
+	});
+
+	test("typeahead lowercases the whole search, so a final sigma matches", () => {
+		render(
+			<DropdownMenu.Root defaultOpen>
+				<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					<DropdownMenu.Item>ΝΕΟ</DropdownMenu.Item>
+					<DropdownMenu.Item>ΝΕΟΣ</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>,
+		);
+		// Why from the menu: with no current item, "Ν" lands on the first item, so only the
+		// whole word moves to "ΝΕΟΣ".
+		const menu = screen.getByRole("menu");
+		menu.focus();
+		// Why `fireEvent`: user-event types a key outside the US layout with no keydown in some engines.
+		for (const key of "ΝΕΟΣ") {
+			fireEvent.keyDown(document.activeElement ?? menu, { key });
+		}
+		expect(screen.getByRole("menuitem", { name: "ΝΕΟΣ" })).toHaveFocus();
+	});
+
+	test("a checked radio whose onSelect checks another radio does not check itself again", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const Fixture = () => {
+			const [value, setValue] = useState("a");
+			return (
+				<DropdownMenu.Root defaultOpen>
+					<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+					<DropdownMenu.Content>
+						<DropdownMenu.RadioGroup
+							value={value}
+							onValueChange={(next) => {
+								onValueChange(next);
+								setValue(next);
+							}}
+						>
+							<DropdownMenu.RadioItem
+								value="a"
+								onSelect={(event) => {
+									event.preventDefault();
+									flushSync(() => setValue("b"));
+								}}
+							>
+								A
+							</DropdownMenu.RadioItem>
+							<DropdownMenu.RadioItem value="b">B</DropdownMenu.RadioItem>
+						</DropdownMenu.RadioGroup>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			);
+		};
+		const user = userEvent.setup();
+		render(<Fixture />);
+		await user.click(screen.getByRole("menuitemradio", { name: "A" }));
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(screen.getByRole("menuitemradio", { name: "B" })).toHaveAttribute(
+			"aria-checked",
+			"true",
+		);
 	});
 
 	// Red if typeahead reads only the label span: it then drops the host's own "Show".
