@@ -6,7 +6,7 @@ import {
 	serverFoldStrategyFor,
 } from "./server-fold-ranges.js";
 
-// Why a spy on parse5: no string input makes parse5 or oxc-parser throw. Only a
+// Why a spy on parse5: no string input makes parse5 or the JSX strategy throw. Only a
 // parser that throws on demand reaches the dispatcher's `catch`.
 vi.mock("parse5", { spy: true });
 

@@ -1,50 +1,6 @@
 import { finalizeFoldRanges, type FoldableRange } from "@ngrok/mantle/highlight-utils";
-import { createRequire } from "node:module";
-import type * as OxcParserModule from "oxc-parser";
-import type { ParserOptions } from "oxc-parser";
+import { parse, type ParserOptions, type ParserPlugin } from "@babel/parser";
 import { buildLineOffsets, offsetToLine } from "./line-offsets.js";
-
-/**
- * Loads `oxc-parser` lazily on first use. Eager `import` of oxc-parser runs
- * its napi-rs bootstrap (`bindings.js`), which `throw`s synchronously when the
- * platform-specific native binding (`@oxc-parser/binding-*`) isn't resolvable
- * (common on serverless hosts that ship the bundled JS without the binding
- * package alongside it). A throw at module-eval time would propagate through
- * the entire server bundle's import graph and 500 every route, not just
- * JSX/TSX folding. Deferring the load until folding runs lets this strategy
- * convert the failure into a cached "no folds" fallback while keeping every
- * other strategy working.
- */
-type OxcParser = typeof OxcParserModule;
-const requireOxc = createRequire(import.meta.url);
-
-/** Creates a memoized parser loader that caches both success and load failure. */
-function createOxcParserLoader(load: () => OxcParser): () => OxcParser | undefined {
-	let cachedOxcParser: OxcParser | undefined;
-	let didFailToLoadOxcParser = false;
-
-	return () => {
-		if (cachedOxcParser != null) {
-			return cachedOxcParser;
-		}
-		if (didFailToLoadOxcParser) {
-			return undefined;
-		}
-		let oxcParser: OxcParser;
-		try {
-			oxcParser = load();
-		} catch {
-			didFailToLoadOxcParser = true;
-			return undefined;
-		}
-		cachedOxcParser = oxcParser;
-		return oxcParser;
-	};
-}
-
-/** Returns the lazily-resolved `oxc-parser` module, or undefined after a cached load failure. */
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: `require` returns `any`, and the type-only import names its shape.
-const loadOxcParser = createOxcParserLoader(() => requireOxc("oxc-parser") as OxcParser);
 
 /**
  * AST-based fold computer for the JS/TS/JSX/TSX language family.
@@ -67,26 +23,26 @@ const loadOxcParser = createOxcParserLoader(() => requireOxc("oxc-parser") as Ox
 type JsxFoldLanguage = "javascript" | "js" | "typescript" | "ts" | "jsx" | "tsx";
 
 /**
- * Maps a Mantle language to the oxc-parser `lang` option. JavaScript keeps
- * JSX enabled so JSX-in-JS examples still fold, but TypeScript must stay in
- * plain `ts` mode: TSX parses generic arrow functions (`<T>(x: T) => ...`) as
- * JSX and drops the AST folds for otherwise-valid TypeScript snippets.
+ * Maps a Mantle language to the Babel parser plugins. JavaScript keeps JSX
+ * enabled so JSX-in-JS examples still fold, but TypeScript must stay without
+ * JSX: TSX parses generic arrow functions (`<T>(x: T) => ...`) as JSX and drops
+ * the AST folds for otherwise-valid TypeScript snippets.
  */
-function oxcLangFor(language: JsxFoldLanguage): "jsx" | "ts" | "tsx" {
+function parserPluginsFor(language: JsxFoldLanguage): ParserPlugin[] {
 	switch (language) {
 		case "tsx":
-			return "tsx";
+			return ["typescript", "jsx"];
 		case "typescript":
 		case "ts":
-			return "ts";
+			return ["typescript"];
 		case "jsx":
 		case "javascript":
 		case "js":
-			return "jsx";
+			return ["jsx"];
 	}
 }
 
-/** Minimal AST node shape: every oxc node carries `type`, `start`, `end`. */
+/** Minimal AST node shape: every Babel node carries `type`, `start`, `end`. */
 type AstNode = {
 	type: string;
 	start: number;
@@ -184,12 +140,6 @@ function walk(root: unknown, visit: (node: AstNode) => void): void {
 }
 
 /**
- * Filename passed to `oxc-parser` purely for diagnostic strings; the actual
- * grammar comes from the `lang` option on the parser options object.
- */
-const SYNTHETIC_FILENAME = "__mantle_fold__";
-
-/**
  * Pushes a {@link FoldableRange} for the source span `[startOffset, endOffset]`
  * (inclusive) when it crosses a line boundary. Single-line spans contribute
  * nothing: there's nothing to fold.
@@ -214,8 +164,8 @@ function pushRange({
 
 /**
  * Computes foldable ranges for a JS/TS/JSX/TSX source string by parsing it
- * with `oxc-parser` and walking the AST. Errors are tolerated: a partial AST
- * still produces useful folds.
+ * with `@babel/parser` and walking the AST. Errors are tolerated: a partial AST
+ * still produces useful folds, and source that does not parse folds nothing.
  *
  * @example
  * computeJsxFoldRanges({ code: "<Foo>\n  <Bar/>\n</Foo>", language: "tsx" });
@@ -235,21 +185,27 @@ function computeJsxFoldRanges({
 	}
 
 	const options: ParserOptions = {
-		// `unambiguous` lets the parser accept both `script` and `module` code,
-		// matching how a code block is rendered without `import`/`export` context.
+		// `unambiguous` accepts both `script` and `module` code, matching how a
+		// code block is rendered without `import`/`export` context.
 		sourceType: "unambiguous",
-		lang: oxcLangFor(language),
+		plugins: parserPluginsFor(language),
+		// Records recoverable syntax errors and keeps the partial AST.
+		errorRecovery: true,
+		// The walk reads no comments, so do not attach them to nodes.
+		attachComment: false,
 	};
-	const oxcParser = loadOxcParser();
-	if (oxcParser == null) {
+	let program: unknown;
+	try {
+		program = parse(code, options).program;
+	} catch {
+		// Why: Babel throws on an error it cannot recover from. A code block
+		// that does not parse still renders, just without folds.
 		return [];
 	}
-	const { parseSync } = oxcParser;
-	const parsed = parseSync(SYNTHETIC_FILENAME, code, options);
 	const lineOffsets = buildLineOffsets(code);
 	const ranges: FoldableRange[] = [];
 
-	walk(parsed.program, (node) => {
+	walk(program, (node) => {
 		// JSX elements get split treatment so multi-line attribute lists fold
 		// even on self-closing tags (which have no separate body to fold).
 		if (node.type === "JSXElement") {
@@ -292,6 +248,5 @@ function computeJsxFoldRanges({
 export {
 	//,
 	computeJsxFoldRanges,
-	createOxcParserLoader,
 };
 export type { JsxFoldLanguage };

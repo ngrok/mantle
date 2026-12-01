@@ -18,7 +18,7 @@ import {
  * Server-side folding strategy applied to a language. This is a richer
  * dispatch than `@ngrok/mantle/highlight-utils`'s `foldStrategyFor`:
  *
- * - `jsx-ast` parses JS / TS / JSX / TSX with `oxc-parser`.
+ * - `jsx-ast` parses JS / TS / JSX / TSX with `@babel/parser`.
  * - `html-ast` parses HTML / XML with `parse5`.
  * - `css-raw` runs a CSS-aware single-pass brace matcher.
  * - `json-raw` reuses the existing `computeJsonFoldRanges` (raw, scope-free).

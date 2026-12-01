@@ -3,7 +3,7 @@
  *
  * Every AST-based fold strategy in this package speaks line numbers (because
  * `FoldableRange.startLine` / `endLine` are line-anchored), but parsers like
- * `oxc-parser` and `postcss` report offsets / line+col tuples derived from
+ * `@babel/parser` and `postcss` report offsets / line+col tuples derived from
  * byte positions. Building a single sorted `lineOffsets` array up front keeps
  * the per-node lookup `O(log n)` instead of rescanning the source each call.
  */
@@ -13,7 +13,7 @@
  * the `i + 1`-th line of `source`. The first entry is always `0`.
  *
  * Treats `\n`, `\r\n`, and bare `\r` as line breaks so it agrees with how
- * Shiki, oxc, parse5, and postcss split lines (they all match the JS
+ * Shiki, Babel, parse5, and postcss split lines (they all match the JS
  * runtime's `String.prototype.split(/\r\n|\r|\n/)` behavior in practice).
  */
 function buildLineOffsets(source: string): number[] {

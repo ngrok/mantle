@@ -1,32 +1,6 @@
-import * as oxcParser from "oxc-parser";
+import { parse } from "@babel/parser";
 import { describe, expect, test } from "vitest";
-import { computeJsxFoldRanges, createOxcParserLoader } from "./compute-jsx-fold-ranges.js";
-
-describe("createOxcParserLoader", () => {
-	test("caches load failures", () => {
-		let calls = 0;
-		const load = createOxcParserLoader(() => {
-			calls += 1;
-			throw new Error("missing native binding");
-		});
-
-		expect(load()).toBeUndefined();
-		expect(load()).toBeUndefined();
-		expect(calls).toBe(1);
-	});
-
-	test("caches successful loads", () => {
-		let calls = 0;
-		const load = createOxcParserLoader(() => {
-			calls += 1;
-			return oxcParser;
-		});
-
-		expect(load()).toBe(oxcParser);
-		expect(load()).toBe(oxcParser);
-		expect(calls).toBe(1);
-	});
-});
+import { computeJsxFoldRanges } from "./compute-jsx-fold-ranges.js";
 
 describe("computeJsxFoldRanges", () => {
 	test("returns no ranges for empty input", () => {
@@ -226,12 +200,18 @@ describe("computeJsxFoldRanges", () => {
 		]);
 	});
 
+	test("returns no ranges when the source does not parse", () => {
+		// Why this fixture: Babel cannot recover from a source that ends inside an object.
+		const code = ["const x = {", "  a: 1,"].join("\n");
+		expect(computeJsxFoldRanges({ code, language: "javascript" })).toEqual([]);
+	});
+
 	test("emits folds for the parts that parse when the source has a syntax error", () => {
-		// Why this fixture: oxc-parser reports the mismatched closing tag and still
+		// Why this fixture: Babel reports the mismatched closing tag and still
 		// returns the element, so the fold survives the error.
 		const code = ["<Foo>", "  <Bar />", "</Baz>"].join("\n");
-		const parsed = oxcParser.parseSync("fixture.tsx", code, { lang: "tsx" });
-		expect(parsed.errors.length).toBeGreaterThan(0);
+		const parsed = parse(code, { plugins: ["typescript", "jsx"], errorRecovery: true });
+		expect(parsed.errors?.length).toBeGreaterThan(0);
 		expect(computeJsxFoldRanges({ code, language: "tsx" })).toEqual([
 			{ id: "1", startLine: 1, endLine: 3 },
 		]);

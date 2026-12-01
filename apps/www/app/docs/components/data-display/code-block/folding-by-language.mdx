@@ -28,7 +28,7 @@ import {
 
 Mantle dispatches each supported language to the folding strategy that best fits its syntax. Most strategies run server- or build-side; only the toggle interaction runs in the browser.
 
-- **AST-based (JS / TS / JSX / TSX)**: `oxc-parser` walks the AST and emits folds for block/class/switch bodies, object/array literals and patterns, JSX elements and fragments, multi-line template literals, and TypeScript constructs such as interfaces, type literals, enums, modules, and mapped types.
+- **AST-based (JS / TS / JSX / TSX)**: `@babel/parser` walks the AST and emits folds for block/class/switch bodies, object/array literals and patterns, JSX elements and fragments, multi-line template literals, and TypeScript constructs such as interfaces, type literals, enums, modules, and mapped types.
 - **AST-based (HTML / XML)**: `parse5` tokenizes the source with `sourceCodeLocationInfo`, so void elements never open folds, self-closing XML tags are honored, and nested content inside `<template>` folds normally. Multi-line opening tags fold their attribute list into the tag name.
 - **Raw-source (CSS / JSON)**: single-pass, parser-quality delimiter matchers. CSS folds `{ … }`; JSON folds `{ … }` and `[ … ]`; both skip strings and escapes, and CSS also skips comments.
 - **Indentation-based (Python / YAML)**: blocks are detected by leading whitespace; the opener line stays visible and child lines collapse.
