@@ -352,6 +352,15 @@ const Content = ({
 	const Comp = asChild ? Slot : "div";
 	const sidePanel = useContext(SidePanelContext);
 	const homeActive = sidePanel?.homeActive;
+	// Why: a crossing of the home keeps `Content` mounted, and a navigation out of
+	// the shell unmounts it, so only a crossing retimes the root crossfade.
+	const mounted = useRef(false);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 
 	const card = (
 		<Comp
@@ -386,7 +395,15 @@ const Content = ({
 	// Why the classes: a product page holds still under the moving panel, and the
 	// home fades alone when the panel is closed and nothing pairs with it.
 	// Why `update="none"`: a navigation between two product pages does not fade.
+	// Why exit and share only: each crossing removes one card, and a navigation
+	// into the shell only adds one. `AppLayout.SidePanel` gets the share when
+	// the panel leaves.
 	const role = homeActive ? "app-layout-card-alone" : "app-layout-card-under";
+	const timeCrossing = () => {
+		if (mounted.current) {
+			timeRootCrossfade();
+		}
+	};
 	return (
 		<Morph
 			key={homeActive ? "home" : "page"}
@@ -394,9 +411,8 @@ const Content = ({
 			enter={role}
 			exit={role}
 			update="none"
-			onEnter={timeRootCrossfade}
-			onExit={timeRootCrossfade}
-			onShare={timeRootCrossfade}
+			onExit={timeCrossing}
+			onShare={timeCrossing}
 		>
 			<MorphHomeContext value={homeActive ? "page" : null}>{card}</MorphHomeContext>
 		</Morph>
@@ -999,14 +1015,20 @@ function Morph(props: ViewTransitionProps) {
  * Puts the root crossfade of a running home morph on the card's clock in
  * `mantle.css`: 200ms on ease-out-strong. Why script, not a rule: the app
  * starts the transition, so no selector tells the morph from the app's other
- * view transitions, which keep their own root crossfade. Reduced motion runs no
- * root crossfade, so nothing changes there.
+ * view transitions, which keep their own root crossfade. Under reduced motion
+ * the crossfade is a cut, so it keeps the app's timing.
  */
 function timeRootCrossfade(): void {
-	for (const animation of document.documentElement.getAnimations({ subtree: true })) {
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		return;
+	}
+	const root = document.documentElement;
+	// Why the target check: an element's own view transition has a root pair too.
+	for (const animation of root.getAnimations({ subtree: true })) {
 		const effect = animation.effect;
 		if (
 			effect instanceof KeyframeEffect &&
+			effect.target === root &&
 			/^::view-transition-(old|new)\(root\)$/.test(effect.pseudoElement ?? "")
 		) {
 			// Why the keyframes: a CSS animation keeps its easing on each keyframe.
@@ -1016,7 +1038,7 @@ function timeRootCrossfade(): void {
 					easing: "cubic-bezier(0.23, 1, 0.32, 1)",
 				})),
 			);
-			effect.updateTiming({ duration: 200 });
+			effect.updateTiming({ delay: 0, duration: 200 });
 		}
 	}
 }
@@ -1811,6 +1833,7 @@ const SidePanel = (props: AppLayoutSidePanelProps) => {
 		<Morph
 			name={open ? morphName : undefined}
 			share="app-layout-card"
+			onShare={timeRootCrossfade}
 			enter="none"
 			exit="none"
 			update="none"
