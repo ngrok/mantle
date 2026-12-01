@@ -262,13 +262,6 @@ const StreamingContext = /* @__PURE__ */ createContext(false);
 /** The fence of a code token, rendered as a mantle `CodeBlock` that highlights as the code streams. */
 function MarkdownCodeBlock({ token }: { token: CodeToken }) {
 	const label = token.lang?.trim().split(/\s/, 1)[0] ?? "";
-	const language = parseLanguage(label);
-	const value = useCodeBlockStream({
-		code: token.text,
-		language,
-		showLineNumbers: defaultShowLineNumbers(language, token.text),
-		complete: !use(StreamingContext),
-	});
 	return (
 		<CodeBlock.Root>
 			{label !== "" && (
@@ -278,10 +271,25 @@ function MarkdownCodeBlock({ token }: { token: CodeToken }) {
 			)}
 			<CodeBlock.Body>
 				<CodeBlock.CopyButton />
-				<CodeBlock.Code value={value} />
+				<MarkdownCode code={token.text} label={label} />
 			</CodeBlock.Body>
 		</CodeBlock.Root>
 	);
+}
+
+/**
+ * The code of a fence. Why apart from the block: each highlight result renders
+ * this part again, and the header and the copy button do not change with it.
+ */
+function MarkdownCode({ code, label }: { code: string; label: string }) {
+	const language = parseLanguage(label);
+	const value = useCodeBlockStream({
+		code,
+		language,
+		showLineNumbers: defaultShowLineNumbers(language, code),
+		complete: !use(StreamingContext),
+	});
+	return <CodeBlock.Code value={value} />;
 }
 
 /** A list item. A task item labels its checkbox with the item's text. */
