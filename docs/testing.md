@@ -4,7 +4,8 @@ Read this file before you add or change a test anywhere in the monorepo. [COMPON
 
 - Runner: Vitest. Two modes: happy-dom (default, no per-file Playwright startup) and real-browser Chromium via Playwright. Mantle adds a third project, `consumer`, that runs in plain jsdom with no shims, as a consumer's suite does.
 - Chromium starts with its sandbox on, in the browser project and in the `apps/www/bench` scripts. On Ubuntu 23.10 and later, AppArmor blocks the user namespaces that the sandbox needs, and Chromium does not start. Run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`, or add an AppArmor profile for the Playwright Chromium. The `browser-test` CI job runs the `sysctl` command.
-- Browser tests measure text in the system fonts. On Linux, run `pnpm -F @ngrok/mantle exec playwright install-deps chromium firefox webkit` to get the fonts the CI runner has. Without fonts-liberation, Chromium draws `sans-serif` and `Arial` in the wider DejaVu Sans, and the breadcrumb, chart, and truncated-text tests fail. `.agents/setup` installs them in an orb.
+- Browser tests measure text in the system fonts. On Debian or Ubuntu, run `pnpm -F @ngrok/mantle exec playwright install-deps chromium firefox webkit` to get the fonts the CI runner has. Without Liberation Sans, Chromium draws `sans-serif` and `Arial` in the wider DejaVu Sans, and the breadcrumb, chart, and truncated-text tests fail. `.agents/setup` installs them and the three engines in an orb.
+- The browser project runs in Chromium alone unless `MANTLE_BROWSERS` lists more engines, such as `MANTLE_BROWSERS=chromium,firefox,webkit pnpm -w run test -F @ngrok/mantle`. CI runs one job for each engine.
 - Libraries: `@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom`
 - File naming, colocated with source:
   - happy-dom: `*.test.{ts,tsx}`
