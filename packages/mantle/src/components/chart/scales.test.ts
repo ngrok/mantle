@@ -389,6 +389,34 @@ describe("alignedDomain", () => {
 		]);
 	});
 
+	test("returns null rather than a step that flattens the data", () => {
+		// 16 over 4 steps needs 4 a step; only 800 lands 2,000 on a half step.
+		expect(
+			alignedDomain({
+				domain: [5, 45],
+				tick: 10,
+				step: 10,
+				extent: [2000, 2016],
+				fixed: [2000, null],
+				integer: true,
+			}),
+		).toBeNull();
+	});
+
+	test("keeps an exact step across decimal left ticks", () => {
+		// 0.4 - 0.3 is 0.10000000000000003, so 0.3 to 0.8 counts a hair under 5 steps.
+		expect(
+			alignedDomain({
+				domain: [0.3, 0.8],
+				tick: 0.3,
+				step: 0.4 - 0.3,
+				extent: [0, 150],
+				fixed: [0, 150],
+				integer: true,
+			}),
+		).toEqual([0, 150]);
+	});
+
 	test("floats a free minimum down to a whole multiple of its step", () => {
 		// 4 intervals over [10, 50]; 15 / 4 = 3.75, so a step of 5 from 0.
 		expect(

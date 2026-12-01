@@ -466,14 +466,21 @@ const alignedDomain = (options: {
 	}
 	const raw = (max - min) / (above - below) || Math.abs(max) || 1;
 	const power = 10 ** Math.floor(Math.log10(raw));
-	// Why a bound: past a few step sizes the second axis wastes most of its height.
+	// Why a bound: past ten times the step the data needs, the data fills less
+	// than a tenth of the axis, and ticks of its own read better.
+	const largest = 10 * (integer ? Math.max(1, raw) : raw);
 	for (let attempt = 0; attempt < 3 * ALIGNED_STEPS.length; attempt++) {
 		const mantissa = ALIGNED_STEPS[attempt % ALIGNED_STEPS.length] ?? 1;
 		// Why the precision: `3 * 0.1` is 0.30000000000000004.
 		const secondStep = Number(
 			(mantissa * power * 10 ** Math.floor(attempt / ALIGNED_STEPS.length)).toPrecision(12),
 		);
-		if (secondStep < raw || (integer && secondStep < 1)) {
+		if (secondStep > largest) {
+			break;
+		}
+		// Why the tolerance: decimal left ticks such as 0.3 to 0.8 count a hair
+		// under five steps, which puts `raw` a hair over an exact step.
+		if (secondStep < raw * (1 - 1e-9) || (integer && secondStep < 1)) {
 			continue;
 		}
 		// The second axis's value at `tick`, a whole multiple of its step.

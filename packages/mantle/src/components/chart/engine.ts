@@ -2302,11 +2302,14 @@ class ChartEngine {
 				? []
 				: source.map((tick) => tick.value * align.k + align.b);
 		const alignedStep = Math.abs((aligned[1] ?? 0) - (aligned[0] ?? 0));
-		const mantissa = alignedStep / 10 ** Math.floor(Math.log10(alignedStep));
-		// Why snap: the projection leaves float error, and `tickFormat` gets the value.
-		const snapped = aligned.map((value) =>
-			Number((Math.round(value / alignedStep) * alignedStep).toPrecision(12)),
-		);
+		const exponent = Math.floor(Math.log10(alignedStep));
+		const mantissa = alignedStep / 10 ** exponent;
+		// Why snap to the whole mantissa: the projection leaves float error that
+		// grows with the value, and `tickFormat` gets the value.
+		const snapped = aligned.map((value) => {
+			const steps = Math.round(value / alignedStep) * Math.round(mantissa);
+			return exponent < 0 ? steps / 10 ** -exponent : steps * 10 ** exponent;
+		});
 		// Why a fallback: a thinned or resized left grid can map to more labels
 		// than the right axis allows, to values off a round step, to fractions on a
 		// count axis, or to a step such as 0.25 that the default label rounds.
@@ -2315,7 +2318,9 @@ class ChartEngine {
 			aligned.length <= limit &&
 			Math.abs(mantissa - Math.round(mantissa)) < 1e-6 &&
 			aligned.every(
-				(value, index) => Math.abs(value - (snapped[index] ?? Number.NaN)) <= alignedStep * 1e-6,
+				(value, index) =>
+					Math.abs(value - (snapped[index] ?? Number.NaN)) <=
+					Math.max(alignedStep * 1e-6, Math.abs(value) * 1e-9),
 			) &&
 			(!integer || snapped.every((value) => Number.isInteger(value)))
 				? snapped
@@ -2709,7 +2714,11 @@ class ChartEngine {
 					}))
 				: this.#xLabelsToDraw(ctx, categoryPosition, colors.fontFamily());
 		}
-		ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
+		// Why only here: the clamp below measures text, and a chart with no value
+		// axis must not read the font.
+		if (horizontal && snapshot.yAxes.left != null && !frameless) {
+			ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
+		}
 		const valueLabels =
 			snapshot.yAxes.left == null || frameless
 				? []
@@ -2776,9 +2785,14 @@ class ChartEngine {
 	/**
 	 * Where an x label of half-width `half` centers so its text stays inside
 	 * the surface. Why: the plot keeps only a small padding past its last
-	 * tick, so a centered end label such as `1,000` would clip.
+	 * tick, so a centered end label such as `1,000` would clip. A tick that a
+	 * zoom moved off the plot keeps its place, so it never paints in view.
 	 */
 	#xLabelCenter(at: number, half: number): number {
+		const { left, width } = this.#plot;
+		if (at < left - 0.5 || at > left + width + 0.5) {
+			return at;
+		}
 		return Math.min(Math.max(at, half), this.#cssWidth - half);
 	}
 
