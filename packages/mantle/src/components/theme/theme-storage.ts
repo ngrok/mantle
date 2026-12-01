@@ -57,7 +57,12 @@ function preventThemeFlash({
 			theme = themeByCookieValue[value] ?? "system";
 		}
 	} catch {
-		// A blocked or malformed cookie falls back to "system".
+		// Why the server theme: where the environment blocks cookies, the server
+		// rendered the `ssrCookie` theme, and `ThemeProvider` restores that theme too.
+		const serverTheme = document.documentElement.dataset.theme ?? "";
+		if (Object.hasOwn(themeByCookieValue, serverTheme)) {
+			theme = themeByCookieValue[serverTheme] ?? "system";
+		}
 	}
 
 	let appliedTheme: ResolvedTheme = matchMedia("(prefers-color-scheme: dark)").matches
