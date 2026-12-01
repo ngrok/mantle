@@ -1,6 +1,6 @@
 ---
 title: Calendar
-description: A calendar component that allows users to select a date or a range of dates.
+description: A month grid that selects a date or a range of dates.
 category: Forms
 aliases: [date picker, datepicker, date range picker]
 ---
@@ -12,7 +12,7 @@ import { Example } from "~/components/example";
 	Calendar
 </PageHeader>
 
-A calendar component that allows users to select a date or a range of dates. Use `mode="single"` to let a user select a single date, or `mode="range"` to let a user select a [range](#range).
+A month grid that selects a date or a range of dates. Use `mode="single"` to select a date, or `mode="range"` to select a [range](#range).
 
 <Example name="components/preview/calendar/overview" title="Calendar example">
 
@@ -24,12 +24,19 @@ function Example() {
 	const [date, setDate] = useState<Date | undefined>(undefined);
 
 	return (
-		<Calendar
+		<Calendar.Root
 			mode="single"
-			selected={date}
-			onSelect={setDate}
+			value={date}
+			onValueChange={setDate}
 			className="border-card rounded-md border p-2 shadow-md"
-		/>
+		>
+			<Calendar.Header>
+				<Calendar.Prev />
+				<Calendar.Title />
+				<Calendar.Next />
+			</Calendar.Header>
+			<Calendar.Grid />
+		</Calendar.Root>
 	);
 }
 ```
@@ -40,10 +47,11 @@ function Example() {
 
 - Pick one date or a range of dates from a month grid with previous and next month buttons. The calendar has no text entry.
 - Reveal the calendar from a trigger: compose it inside a [`Popover`](#popover).
+- Draw a calendar in your own visual language with [`HeadlessCalendar`](#headless-calendar).
 
 ## Popover
 
-Compose the `Calendar` inside a `Popover` to reveal it from a trigger.
+Compose the calendar inside a `Popover` to reveal it from a trigger.
 
 <Example name="components/preview/calendar/popover" title="Calendar popover example">
 
@@ -69,7 +77,14 @@ function Example() {
 				/>
 			</Popover.Trigger>
 			<Popover.Content>
-				<Calendar mode="single" onSelect={(value) => setDate(value)} selected={date} />
+				<Calendar.Root mode="single" value={date} onValueChange={setDate}>
+					<Calendar.Header>
+						<Calendar.Prev />
+						<Calendar.Title />
+						<Calendar.Next />
+					</Calendar.Header>
+					<Calendar.Grid />
+				</Calendar.Root>
 			</Popover.Content>
 		</Popover.Root>
 	);
@@ -80,7 +95,7 @@ function Example() {
 
 ## Range
 
-Use `mode="range"` to let a user select a start and end date.
+Use `mode="range"` to select a start and an end day. The first press sets `from`, and the second press sets the other end. An earlier day becomes `from`. A press on a complete range starts a new one.
 
 <Example name="components/preview/calendar/range" title="Calendar range example">
 
@@ -89,82 +104,22 @@ import { Calendar, type DateRange } from "@ngrok/mantle/calendar";
 import { useState } from "react";
 
 function Example() {
-	const [date, setDate] = useState<DateRange | undefined>({
-		from: undefined,
-		to: undefined,
-	});
+	const [range, setRange] = useState<DateRange | undefined>(undefined);
 
 	return (
-		<Calendar
+		<Calendar.Root
 			mode="range"
-			defaultMonth={date?.from}
-			selected={date}
-			onSelect={setDate}
+			value={range}
+			onValueChange={setRange}
 			className="border-card rounded-md border p-2 shadow-md"
-		/>
-	);
-}
-```
-
-</Example>
-
-## Range with multiple months
-
-Use `numberOfMonths` to render more than one month at a time.
-
-<Example name="components/preview/calendar/range-with-multiple-months" title="Calendar range with multiple months example">
-
-```tsx
-import { Calendar, type DateRange } from "@ngrok/mantle/calendar";
-import { useState } from "react";
-
-function Example() {
-	const [date, setDate] = useState<DateRange | undefined>({
-		from: undefined,
-		to: undefined,
-	});
-
-	return (
-		<Calendar
-			mode="range"
-			defaultMonth={date?.from}
-			selected={date}
-			onSelect={setDate}
-			numberOfMonths={2}
-			className="border-card rounded-md border p-2 shadow-md"
-		/>
-	);
-}
-```
-
-</Example>
-
-## Hidden days
-
-Pass an array of dates to `hidden` to remove them from the calendar.
-
-<Example name="components/preview/calendar/hidden-days" title="Calendar hidden days example">
-
-```tsx
-import { Calendar, type DateRange } from "@ngrok/mantle/calendar";
-import { useState } from "react";
-
-function Example() {
-	const [date, setDate] = useState<DateRange | undefined>({
-		from: undefined,
-		to: undefined,
-	});
-	const hiddenDays = [new Date(2024, 4, 6), new Date(2024, 4, 20), new Date(2024, 4, 11)];
-
-	return (
-		<Calendar
-			mode="range"
-			defaultMonth={hiddenDays[0]}
-			selected={date}
-			onSelect={setDate}
-			hidden={hiddenDays}
-			className="border-card rounded-md border p-2 shadow-md"
-		/>
+		>
+			<Calendar.Header>
+				<Calendar.Prev />
+				<Calendar.Title />
+				<Calendar.Next />
+			</Calendar.Header>
+			<Calendar.Grid />
+		</Calendar.Root>
 	);
 }
 ```
@@ -173,7 +128,7 @@ function Example() {
 
 ## Disabled days
 
-Pass an array of dates to `disabled` to prevent them from being selected.
+Pass `isDateDisabled` to stop the user from selecting some days. A disabled day still takes focus, so the arrow keys never skip it.
 
 <Example name="components/preview/calendar/disabled-days" title="Calendar disabled days example">
 
@@ -181,33 +136,78 @@ Pass an array of dates to `disabled` to prevent them from being selected.
 import { Calendar, type DateRange } from "@ngrok/mantle/calendar";
 import { useState } from "react";
 
+const disabledDays = [new Date(2024, 4, 3), new Date(2024, 4, 13), new Date(2024, 4, 14)];
+
 function Example() {
-	const [date, setDate] = useState<DateRange | undefined>({
-		from: undefined,
-		to: undefined,
-	});
-	const disabledDays = [new Date(2024, 4, 3), new Date(2024, 4, 13), new Date(2024, 4, 14)];
+	const [range, setRange] = useState<DateRange | undefined>(undefined);
 
 	return (
-		<Calendar
+		<Calendar.Root
 			mode="range"
 			defaultMonth={disabledDays[0]}
-			selected={date}
-			onSelect={setDate}
-			disabled={disabledDays}
+			value={range}
+			onValueChange={setRange}
+			isDateDisabled={(date) =>
+				disabledDays.some((day) => day.toDateString() === date.toDateString())
+			}
 			className="border-card rounded-md border p-2 shadow-md"
-		/>
+		>
+			<Calendar.Header>
+				<Calendar.Prev />
+				<Calendar.Title />
+				<Calendar.Next />
+			</Calendar.Header>
+			<Calendar.Grid />
+		</Calendar.Root>
 	);
 }
 ```
 
 </Example>
 
+## Headless calendar
+
+Use `HeadlessCalendar` when a page needs a calendar in its own visual language. It has the same behavior as `Calendar` and no look of its own, except mantle's focus ring for keyboard focus. Style each part with your own classes. Style the day states with `data-selected:`, `data-range-middle:`, `aria-[current=date]:`, and `aria-disabled:`. Pass a render function to `Grid` to style each `Day` or to put your own content in it.
+
+<Example name="components/preview/calendar/headless" title="Headless calendar example">
+
+```tsx
+import { HeadlessCalendar } from "@ngrok/mantle/calendar";
+
+<HeadlessCalendar.Root
+	mode="single"
+	weekStartsOn={1}
+	className="bg-card border-card w-fit rounded-xl border p-4"
+>
+	<HeadlessCalendar.Header className="flex items-center justify-between pb-3">
+		<HeadlessCalendar.Title className="font-mono text-sm uppercase tracking-wider" />
+		<div className="flex gap-1">
+			<HeadlessCalendar.Prev className="hover:bg-card-hover rounded-full px-2 text-sm">
+				Prev
+			</HeadlessCalendar.Prev>
+			<HeadlessCalendar.Next className="hover:bg-card-hover rounded-full px-2 text-sm">
+				Next
+			</HeadlessCalendar.Next>
+		</div>
+	</HeadlessCalendar.Header>
+	<HeadlessCalendar.Grid className="text-muted text-xs">
+		{(date) => (
+			<HeadlessCalendar.Day
+				date={date}
+				className="text-strong hover:bg-card-hover data-selected:bg-filled-accent data-selected:text-on-filled aria-[current=date]:border-accent-600 m-0.5 size-9 rounded-full border border-transparent text-sm"
+			/>
+		)}
+	</HeadlessCalendar.Grid>
+</HeadlessCalendar.Root>;
+```
+
+</Example>
+
 ## Server rendering
 
-`Calendar` highlights today's date and prefixes that day's `aria-label` with `Today,`. If you omit `today`, `DayPicker` reads the clock during render, once on the server and again in the browser. If the two clocks or time zones disagree on the date, the highlight and the label land on different days. React then reports a hydration mismatch. If you also omit `month` and `defaultMonth`, the grid opens on different months.
+The server renders the whole month grid, with no browser API. `Calendar` marks today's date with `aria-current="date"` and prefixes its `aria-label` with `Today,`. If you omit `today`, the calendar reads the clock once on the server and again in the browser. If the two clocks or time zones disagree on the date, the mark lands on different days and React reports a hydration mismatch. The shown month defaults to the month of the selection, else of `today`, so it can differ too.
 
-Under SSR, pass `today` and `defaultMonth` (or `month`) from one date the request produced, such as a loader value. `timeZone` aligns the zone only, not the clock, so it doesn't replace `today`.
+Under SSR, pass `today` from one date the request produced, such as a loader value. The labels use `locale`, which defaults to `"en-US"`, so the server and the browser write the same text.
 
 <Example name="components/preview/calendar/server-rendering" title="Calendar server rendering example">
 
@@ -222,37 +222,189 @@ function Example() {
 	const [date, setDate] = useState<Date | undefined>(undefined);
 
 	return (
-		<Calendar
+		<Calendar.Root
 			mode="single"
 			today={today}
-			defaultMonth={today}
-			selected={date}
-			onSelect={setDate}
+			value={date}
+			onValueChange={setDate}
 			className="border-card rounded-md border p-2 shadow-md"
-		/>
+		>
+			<Calendar.Header>
+				<Calendar.Prev />
+				<Calendar.Title />
+				<Calendar.Next />
+			</Calendar.Header>
+			<Calendar.Grid />
+		</Calendar.Root>
 	);
 }
 ```
 
 </Example>
 
+## Composition
+
+```text showLineNumbers=false
+Calendar.Root
+├── Calendar.Header
+│   ├── Calendar.Prev
+│   ├── Calendar.Title
+│   └── Calendar.Next
+└── Calendar.Grid
+    └── Calendar.Day
+```
+
+`HeadlessCalendar` has the same parts. The two namespaces share one context, so a page can mix them, such as a `HeadlessCalendar.Day` inside a `Calendar.Grid`.
+
+## Polymorphism
+
+`Root`, `Header`, `Title`, `Prev`, `Next`, and `Day` take `asChild`. Use it to render a part as your own element, such as a link for `Next` that also changes a route. `Grid` has no `asChild`, because it renders its own rows and cells.
+
 ## Accessibility
 
-The month grid, the day buttons, and the previous/next month buttons come from [React DayPicker](https://react-day-picker.js.org/), which names them and handles arrow-key navigation between days. The navigation buttons carry mantle's `IconButton` ghost styling, including its focus ring.
+`Grid` follows the [WAI-ARIA date picker grid](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/). It is a `role="grid"` table named for the shown month, and each cell of the month carries `aria-selected`. Only one day is a Tab stop: the last focused day, else the selected day, else today, else the first day of the month.
+
+| Key                       | Action                               |
+| ------------------------- | ------------------------------------ |
+| **ArrowLeft/ArrowRight**  | Moves focus one day.                 |
+| **ArrowUp/ArrowDown**     | Moves focus one week.                |
+| **Home/End**              | Moves focus to the ends of the week. |
+| **PageUp/PageDown**       | Moves focus one month.               |
+| **Shift+PageUp/PageDown** | Moves focus one year.                |
+| **Enter/Space**           | Selects the focused day.             |
+
+A move past the shown month shows the next month. `Title` is a polite live region, so a screen reader reads the new month. The month buttons are named `Previous month` and `Next month`.
 
 ## API Reference
 
-The `Calendar` is built on top of [React DayPicker](https://react-day-picker.js.org/) and accepts every [`DayPicker` prop](https://daypicker.dev/api/type-aliases/DayPickerProps). Mantle changes these:
+`HeadlessCalendar` takes the same props as `Calendar`. Its parts have no classes except the focus ring.
 
-| Prop               | Type                                | Default | Description                                                                                                                           |
-| ------------------ | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`             | `"single" \| "multiple" \| "range"` |         | Selection mode. `"range"` also rounds the ends of a selected range.                                                                   |
-| `showOutsideDays?` | `boolean`                           | `false` | Whether days from the previous and next month fill the first and last week. DayPicker defaults to `true`; mantle defaults to `false`. |
-| `className?`       | `string`                            |         | Classes for the calendar root, merged with `classNames.root`.                                                                         |
-| `classNames?`      | `Partial<ClassNames>`               |         | Per-element class overrides. Mantle sets its own defaults for every key; yours merge over them, and `root` merges with `className`.   |
+### Calendar.Root
 
-`@ngrok/mantle/calendar` also exports the `DateRange` type for `mode="range"`.
+The outermost part. It owns the selection, the shown month, and the focused day. A `value` prop, even `undefined`, makes the parent own the selection.
 
-| Data Attribute | Value        | Description        |
-| -------------- | ------------ | ------------------ |
-| `data-slot`    | `"calendar"` | The calendar root. |
+| Prop              | Type                                                           | Default   | Description                                                                               |
+| ----------------- | -------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------- |
+| `mode`            | `"single"` \| `"range"`                                        |           | Whether the calendar selects one day or a span of days.                                   |
+| `value?`          | `Date \| undefined` (single), `DateRange \| undefined` (range) |           | The selected day or range. Pass it with `onValueChange` to control the selection.         |
+| `defaultValue?`   | `Date` (single), `DateRange` (range)                           |           | The selection on first render, for an uncontrolled calendar.                              |
+| `onValueChange?`  | `(value: Date) => void` (single), `(value: DateRange) => void` |           | Called with the new selection after a press on a day.                                     |
+| `month?`          | `Date`                                                         |           | The shown month. Pass it with `onMonthChange` to control the month.                       |
+| `defaultMonth?`   | `Date`                                                         |           | The shown month on first render. Defaults to the month of the selection, else of `today`. |
+| `onMonthChange?`  | `(month: Date) => void`                                        |           | Called with the first day of the month that the user goes to.                             |
+| `today?`          | `Date`                                                         | the clock | The day to mark as today. Pass a request-scoped date under SSR.                           |
+| `weekStartsOn?`   | `0` to `6`                                                     | `0`       | The first day of each week row. `0` is Sunday.                                            |
+| `isDateDisabled?` | `(date: Date) => boolean`                                      |           | Whether the user can select `date`.                                                       |
+| `locale?`         | `string`                                                       | `"en-US"` | The BCP 47 locale of the month, weekday, and day labels.                                  |
+| `asChild?`        | `boolean`                                                      | `false`   | When `true`, renders the single child instead of its own `<div>`.                         |
+| `className?`      | `string`                                                       |           | Additional CSS classes to apply to the root element.                                      |
+
+#### Data attributes
+
+| Data Attribute | Value                   | Description          |
+| -------------- | ----------------------- | -------------------- |
+| `data-slot`    | `"calendar"`            | On the root element. |
+| `data-mode`    | `"single"` \| `"range"` | The `mode` prop.     |
+
+### Calendar.Header
+
+The row above the grid that holds the title and the month buttons.
+
+| Prop         | Type      | Default | Description                                                       |
+| ------------ | --------- | ------- | ----------------------------------------------------------------- |
+| `asChild?`   | `boolean` | `false` | When `true`, renders the single child instead of its own `<div>`. |
+| `className?` | `string`  |         | Additional CSS classes to apply to the header element.            |
+
+#### Data attributes
+
+| Data Attribute | Value               | Description            |
+| -------------- | ------------------- | ---------------------- |
+| `data-slot`    | `"calendar-header"` | On the header element. |
+
+### Calendar.Title
+
+The shown month and year, such as `May 2024`, in a polite live region. Children replace the text.
+
+| Prop         | Type      | Default | Description                                                       |
+| ------------ | --------- | ------- | ----------------------------------------------------------------- |
+| `asChild?`   | `boolean` | `false` | When `true`, renders the single child instead of its own `<div>`. |
+| `className?` | `string`  |         | Additional CSS classes to apply to the title element.             |
+
+#### Data attributes
+
+| Data Attribute | Value              | Description           |
+| -------------- | ------------------ | --------------------- |
+| `data-slot`    | `"calendar-title"` | On the title element. |
+
+### Calendar.Prev
+
+The button that shows the previous month. `Calendar.Prev` renders a left caret when it has no children.
+
+| Prop          | Type      | Default            | Description                                                          |
+| ------------- | --------- | ------------------ | -------------------------------------------------------------------- |
+| `aria-label?` | `string`  | `"Previous month"` | The accessible name of the button.                                   |
+| `asChild?`    | `boolean` | `false`            | When `true`, renders the single child instead of its own `<button>`. |
+| `className?`  | `string`  |                    | Additional CSS classes to apply to the button.                       |
+
+#### Data attributes
+
+| Data Attribute | Value             | Description    |
+| -------------- | ----------------- | -------------- |
+| `data-slot`    | `"calendar-prev"` | On the button. |
+
+### Calendar.Next
+
+The button that shows the next month. `Calendar.Next` renders a right caret when it has no children.
+
+| Prop          | Type      | Default        | Description                                                          |
+| ------------- | --------- | -------------- | -------------------------------------------------------------------- |
+| `aria-label?` | `string`  | `"Next month"` | The accessible name of the button.                                   |
+| `asChild?`    | `boolean` | `false`        | When `true`, renders the single child instead of its own `<button>`. |
+| `className?`  | `string`  |                | Additional CSS classes to apply to the button.                       |
+
+#### Data attributes
+
+| Data Attribute | Value             | Description    |
+| -------------- | ----------------- | -------------- |
+| `data-slot`    | `"calendar-next"` | On the button. |
+
+### Calendar.Grid
+
+The month grid: a weekday header row and one row for each week. Days of the next and previous months render as empty cells.
+
+| Prop         | Type                        | Default                  | Description                                               |
+| ------------ | --------------------------- | ------------------------ | --------------------------------------------------------- |
+| `children?`  | `(date: Date) => ReactNode` | `(date) => <Day date />` | Renders the content of each cell of the shown month.      |
+| `className?` | `string`                    |                          | Additional CSS classes to apply to the `<table>` element. |
+
+#### Data attributes
+
+| Data Attribute | Value                | Description                    |
+| -------------- | -------------------- | ------------------------------ |
+| `data-slot`    | `"calendar-grid"`    | On the `<table>` element.      |
+| `data-slot`    | `"calendar-weekday"` | On each weekday column header. |
+| `data-slot`    | `"calendar-week"`    | On each week row.              |
+| `data-slot`    | `"calendar-cell"`    | On each cell.                  |
+
+### Calendar.Day
+
+The button of one day. A press selects the day. Its accessible name is the full date, with a `Today, ` prefix on today. Today carries `aria-current="date"`, and a disabled day carries `aria-disabled="true"`.
+
+| Prop         | Type      | Default | Description                                                          |
+| ------------ | --------- | ------- | -------------------------------------------------------------------- |
+| `date`       | `Date`    |         | The day the button selects. It must fall in the shown month.         |
+| `asChild?`   | `boolean` | `false` | When `true`, renders the single child instead of its own `<button>`. |
+| `className?` | `string`  |         | Additional CSS classes to apply to the button.                       |
+
+#### Data attributes
+
+| Data Attribute      | Value                    | Description                               |
+| ------------------- | ------------------------ | ----------------------------------------- |
+| `data-slot`         | `"calendar-day"`         | On the button.                            |
+| `data-date`         | `"YYYY-MM-DD"`           | The local date of the day.                |
+| `data-selected`     | present when selected    | The selected day, or an end of the range. |
+| `data-range-start`  | present on the first day | The first day of a complete range.        |
+| `data-range-end`    | present on the last day  | The last day of a complete range.         |
+| `data-range-middle` | present inside the range | A day strictly inside a complete range.   |
+
+`@ngrok/mantle/calendar` also exports the `DateRange` and `Weekday` types.

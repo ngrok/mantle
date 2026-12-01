@@ -1167,23 +1167,114 @@
     "category": "Forms",
     "status": "preview",
     "importPath": "@ngrok/mantle/calendar",
-    "summary": "A calendar component that allows users to select a date or a range of dates.",
-    "jsdoc": "A calendar component that allows users to select a date or a range of dates.",
+    "summary": "A month grid that selects a date or a range of dates.",
+    "jsdoc": "A month grid that selects a date or a range of dates, with previous and next month buttons and no text entry.",
     "examples": [
-      "```tsx\n<Calendar\n  mode=\"single\"\n  selected={selectedDate}\n  onSelect={setSelectedDate}\n/>\n\n<Calendar\n  mode=\"range\"\n  selected={dateRange}\n  onSelect={setDateRange}\n/>\n```"
+      "Composition:\n```\nCalendar.Root\n├── Calendar.Header\n│   ├── Calendar.Prev\n│   ├── Calendar.Title\n│   └── Calendar.Next\n└── Calendar.Grid\n    └── Calendar.Day\n```",
+      "```tsx\n<Calendar.Root mode=\"single\" value={date} onValueChange={setDate}>\n  <Calendar.Header>\n    <Calendar.Prev />\n    <Calendar.Title />\n    <Calendar.Next />\n  </Calendar.Header>\n  <Calendar.Grid />\n</Calendar.Root>\n```"
     ],
     "aliases": [
       "date picker",
       "datepicker",
       "date range picker"
     ],
-    "useWhen": "Pick one date or a range of dates from a month grid.",
+    "useWhen": "Pick one date or a range of dates from a month grid. Use `HeadlessCalendar` to keep the calendar behavior under your own markup and styling.",
     "dataAttributes": [
       {
-        "part": "Calendar",
+        "part": "Calendar.Root",
         "name": "data-slot",
         "value": "`\"calendar\"`",
-        "description": "The calendar root."
+        "description": "On the root element."
+      },
+      {
+        "part": "Calendar.Root",
+        "name": "data-mode",
+        "value": "`\"single\"` \\| `\"range\"`",
+        "description": "The `mode` prop."
+      },
+      {
+        "part": "Calendar.Header",
+        "name": "data-slot",
+        "value": "`\"calendar-header\"`",
+        "description": "On the header element."
+      },
+      {
+        "part": "Calendar.Title",
+        "name": "data-slot",
+        "value": "`\"calendar-title\"`",
+        "description": "On the title element."
+      },
+      {
+        "part": "Calendar.Prev",
+        "name": "data-slot",
+        "value": "`\"calendar-prev\"`",
+        "description": "On the button."
+      },
+      {
+        "part": "Calendar.Next",
+        "name": "data-slot",
+        "value": "`\"calendar-next\"`",
+        "description": "On the button."
+      },
+      {
+        "part": "Calendar.Grid",
+        "name": "data-slot",
+        "value": "`\"calendar-grid\"`",
+        "description": "On the `<table>` element."
+      },
+      {
+        "part": "Calendar.Grid",
+        "name": "data-slot",
+        "value": "`\"calendar-weekday\"`",
+        "description": "On each weekday column header."
+      },
+      {
+        "part": "Calendar.Grid",
+        "name": "data-slot",
+        "value": "`\"calendar-week\"`",
+        "description": "On each week row."
+      },
+      {
+        "part": "Calendar.Grid",
+        "name": "data-slot",
+        "value": "`\"calendar-cell\"`",
+        "description": "On each cell."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-slot",
+        "value": "`\"calendar-day\"`",
+        "description": "On the button."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-date",
+        "value": "`\"YYYY-MM-DD\"`",
+        "description": "The local date of the day."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-selected",
+        "value": "present when selected",
+        "description": "The selected day, or an end of the range."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-range-start",
+        "value": "present on the first day",
+        "description": "The first day of a complete range."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-range-end",
+        "value": "present on the last day",
+        "description": "The last day of a complete range."
+      },
+      {
+        "part": "Calendar.Day",
+        "name": "data-range-middle",
+        "value": "present inside the range",
+        "description": "A day strictly inside a complete range."
       }
     ]
   },

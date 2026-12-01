@@ -1,9 +1,8 @@
 import {
 	DisabledDaysCalendarExample,
-	HiddenDaysCalendarExample,
+	HeadlessCalendarExample,
 	PopoverCalendarExample,
 	RangeCalendarExample,
-	RangeMultipleCalendarExample,
 	ServerRenderedCalendarExample,
 	SingleCalendarExample,
 } from "~/features/calendar-demos";
@@ -36,24 +35,6 @@ export function RangeExample() {
 	);
 }
 
-/** The "Range with multiple months" example on the Calendar docs page. */
-export function RangeWithMultipleMonthsExample() {
-	return (
-		<PreviewCanvas className="min-h-160">
-			<RangeMultipleCalendarExample />
-		</PreviewCanvas>
-	);
-}
-
-/** The "Hidden days" example on the Calendar docs page. */
-export function HiddenDaysExample() {
-	return (
-		<PreviewCanvas className="min-h-160">
-			<HiddenDaysCalendarExample />
-		</PreviewCanvas>
-	);
-}
-
 /** The "Disabled days" example on the Calendar docs page. */
 export function DisabledDaysExample() {
 	return (
@@ -68,6 +49,15 @@ export function ServerRenderingExample() {
 	return (
 		<PreviewCanvas className="min-h-160">
 			<ServerRenderedCalendarExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Headless" example on the Calendar docs page. */
+export function HeadlessExample() {
+	return (
+		<PreviewCanvas className="min-h-120">
+			<HeadlessCalendarExample />
 		</PreviewCanvas>
 	);
 }
