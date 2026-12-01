@@ -209,12 +209,12 @@ test("the icon prop leads the row, at 20px, also under asChild and on a group", 
 		expect(row.contains(icon)).toBe(true);
 		expect(icon.getAttribute("aria-hidden")).toBe("true");
 		expect(icon.getBoundingClientRect().width).toBe(20);
-		// Why: the icon comes right before the content span, which leads with the name in its ellipsis span.
+		// Why: the icon box comes right before the content span, which leads with the name in its ellipsis span.
 		const text = row.querySelector(
 			"[data-slot=sidebar-item-button-label], [data-slot=sidebar-disclosure-trigger-text]",
 		);
 		expect(text?.textContent).not.toBe("");
-		expect(icon.nextElementSibling?.firstElementChild).toBe(text);
+		expect(icon.parentElement?.nextElementSibling?.firstElementChild).toBe(text);
 	}
 });
 

@@ -746,8 +746,8 @@ describe.each([{ asChild: false }, { asChild: true }])(
 			const icon = screen.getByTestId("icon");
 			expect(item.tagName).toBe(asChild ? "A" : "DIV");
 			expect(label).toHaveTextContent("Endpoints");
-			expect(icon.parentElement).toBe(item);
-			expect(icon.nextElementSibling).toBe(label);
+			expect(icon.parentElement?.parentElement).toBe(item);
+			expect(icon.parentElement?.nextElementSibling).toBe(label);
 		});
 
 		test("Item with an icon keeps rendering when a translated label swaps to an element", () => {

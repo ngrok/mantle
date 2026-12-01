@@ -449,9 +449,9 @@ describe("Command.Item icon", () => {
 			const item = screen.getByRole("option", { name: "Docs" });
 			const label = item.querySelector('[data-slot="command-item-label"]');
 			expect(label).toHaveTextContent("Docs");
-			// Why document order: the icon before the label span is the documented part order.
-			expect(screen.getByTestId("glyph").parentElement).toBe(item);
-			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+			// Why document order: the icon box before the label span is the documented part order.
+			expect(screen.getByTestId("glyph").parentElement?.parentElement).toBe(item);
+			expect(screen.getByTestId("glyph").parentElement?.nextElementSibling).toBe(label);
 		},
 	);
 

@@ -45,6 +45,7 @@ import { LayerContainerContext } from "../../utils/layer-container/layer-contain
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import { shownText } from "../../utils/shown-text.js";
 import { Icon } from "../icon/icon.js";
+import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, slotContent } from "../slot/slot.js";
 
@@ -1275,6 +1276,11 @@ type ItemProps = Omit<ComponentProps<"div">, "onSelect"> &
 		 *
 		 * A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
+		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall at the top of the row, so it
+		 * centers on the first line of a label that wraps. With an icon, the
+		 * row's start padding is 0.125rem less, as on `Button`.
 		 */
 		icon?: ReactNode;
 		/** Runs when the user selects the item, by pointer or key. Call `event.preventDefault()` to keep the menu open. */
@@ -1346,7 +1352,7 @@ function usePathListener() {
 function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
 	return (label: ReactNode) => (
 		<>
-			{Boolean(icon) && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot="dropdown-menu-sub-trigger-icon" alone={label == null} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot="dropdown-menu-sub-trigger-label" className="contents">
 				{label}
@@ -1384,6 +1390,7 @@ function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
  * | --- | --- | --- |
  * | `data-slot` | `"dropdown-menu-sub-trigger"` | On the item element. |
  * | `data-slot` | `"dropdown-menu-sub-trigger-label"` | On the `<span>` wrapping `children`. |
+ * | `data-slot` | `"dropdown-menu-sub-trigger-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
  * | `data-highlighted` | present while focused | Presence-only. The item has focus, from the keyboard or the pointer. |
  *
@@ -1460,6 +1467,8 @@ const SubTrigger = ({
 				// Why only with an icon: a gap would also space the children of a
 				// trigger that passes several and sets no gap of its own.
 				Boolean(icon) && "gap-2",
+				// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+				Boolean(icon) && !inset && "pl-1.5",
 				inset && "pl-8",
 				className,
 			)}
@@ -1764,7 +1773,7 @@ function itemContent({
 	}
 	const render = (label: ReactNode) => (
 		<>
-			{Boolean(icon) && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot="dropdown-menu-item-icon" alone={label == null} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot="dropdown-menu-item-label" className="contents">
 				{label}
@@ -1799,6 +1808,7 @@ function itemContent({
  * | --- | --- | --- |
  * | `data-slot` | `"dropdown-menu-item"` | On the item element. |
  * | `data-slot` | `"dropdown-menu-item-label"` | On the `<span>` wrapping `children`. Only with `icon`. |
+ * | `data-slot` | `"dropdown-menu-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
  * | `data-highlighted` | present while focused | Presence-only. The item has focus, from the keyboard or the pointer. |
  *
@@ -1859,6 +1869,8 @@ const Item = ({
 				// Why slot-scoped with an icon: a bare `[&>svg]` would beat a size class
 				// on `icon`, and the label span holds a consumer's own svg.
 				hasIcon && "[&>[data-slot=dropdown-menu-item-label]>svg]:size-5 gap-2",
+				// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+				Boolean(icon) && !inset && "ps-1.5",
 				inset && "pl-8",
 				className,
 			)}
@@ -1894,7 +1906,7 @@ function renderCheckContent({
 			<span className="absolute right-2 flex items-center">
 				{checked && <Icon svg={<CheckIcon weight="bold" />} className="size-4 text-accent-600" />}
 			</span>
-			{Boolean(icon) && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot={`${slot}-icon`} alone={label == null} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot={`${slot}-label`} className="contents">
 				{label}
@@ -1941,6 +1953,7 @@ type DropdownMenuCheckboxItemProps = ItemProps & {
  * | --- | --- | --- |
  * | `data-slot` | `"dropdown-menu-checkbox-item"` | On the item element. |
  * | `data-slot` | `"dropdown-menu-checkbox-item-label"` | On the `<span>` wrapping `children`. |
+ * | `data-slot` | `"dropdown-menu-checkbox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
  * | `data-highlighted` | present while focused | Presence-only. The item has focus, from the keyboard or the pointer. |
  *
@@ -2015,6 +2028,8 @@ const CheckboxItem = ({
 				// a bare `[&>svg]` matches nothing. A `[&_svg]` would also resize the
 				// indicator this part renders.
 				"[&>[data-slot=dropdown-menu-checkbox-item-label]>svg]:size-5 [&_svg]:shrink-0",
+				// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+				Boolean(icon) && "pl-1.5",
 				className,
 			)}
 			{...props}
@@ -2071,6 +2086,7 @@ type DropdownMenuRadioItemProps = ItemProps & {
  * | --- | --- | --- |
  * | `data-slot` | `"dropdown-menu-radio-item"` | On the item element. |
  * | `data-slot` | `"dropdown-menu-radio-item-label"` | On the `<span>` wrapping `children`. |
+ * | `data-slot` | `"dropdown-menu-radio-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
  * | `data-highlighted` | present while focused | Presence-only. The item has focus, from the keyboard or the pointer. |
  *
@@ -2138,6 +2154,8 @@ const RadioItem = ({
 				// a bare `[&>svg]` matches nothing. A `[&_svg]` would also resize the
 				// indicator this part renders.
 				"[&>[data-slot=dropdown-menu-radio-item-label]>svg]:size-5 [&_svg]:shrink-0",
+				// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+				Boolean(icon) && "ps-1.5",
 				className,
 			)}
 			{...props}

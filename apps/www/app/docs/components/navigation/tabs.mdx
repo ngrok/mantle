@@ -109,32 +109,53 @@ import { UserIcon } from "@phosphor-icons/react/User";
 
 ## Icons
 
-Put an `Icon` before the label in `Tabs.Trigger` to help the user scan the tabs.
+Pass an icon in the `icon` prop of `Tabs.Trigger` to help the user scan the tabs. The icon can be an svg or one image-like element, such as an `Avatar`. A trigger with an `icon` and no children shows the icon alone: give it an `aria-label`.
 
 <Example name="components/navigation/tabs/icons" title="Tabs icons example">
 
 ```tsx
-import { Icon } from "@ngrok/mantle/icon";
+import { Avatar } from "@ngrok/mantle/avatar";
 import { Tabs } from "@ngrok/mantle/tabs";
 import { GlobeIcon } from "@phosphor-icons/react/Globe";
 
-<Tabs.Root defaultValue="tab-1">
-	<Tabs.List>
-		<Tabs.Trigger value="tab-1">
-			<Icon svg={<GlobeIcon />} />
-			Tab title
-		</Tabs.Trigger>
-		<Tabs.Trigger value="tab-2">
-			<Icon svg={<GlobeIcon />} />
-			Tab title
-		</Tabs.Trigger>
-		<Tabs.Trigger value="tab-3">
-			<Icon svg={<GlobeIcon />} />
-			Tab title
-		</Tabs.Trigger>
-	</Tabs.List>
-	<Tabs.Separator />
-</Tabs.Root>;
+<div className="space-y-6">
+	<Tabs.Root defaultValue="tab-1">
+		<Tabs.List>
+			<Tabs.Trigger value="tab-1" icon={<GlobeIcon />}>
+				Tab title
+			</Tabs.Trigger>
+			<Tabs.Trigger value="tab-2" icon={<GlobeIcon />}>
+				Tab title
+			</Tabs.Trigger>
+			<Tabs.Trigger value="tab-3" icon={<GlobeIcon />}>
+				Tab title
+			</Tabs.Trigger>
+		</Tabs.List>
+		<Tabs.Separator />
+	</Tabs.Root>
+	<Tabs.Root defaultValue="acme" appearance="pill">
+		<Tabs.List>
+			<Tabs.Trigger
+				value="acme"
+				aria-label="Acme"
+				icon={
+					<Avatar.Root className="size-6" colorSeed="acme">
+						<Avatar.Fallback name="Acme" />
+					</Avatar.Root>
+				}
+			/>
+			<Tabs.Trigger
+				value="globex"
+				aria-label="Globex"
+				icon={
+					<Avatar.Root className="size-6" colorSeed="globex">
+						<Avatar.Fallback name="Globex" />
+					</Avatar.Root>
+				}
+			/>
+		</Tabs.List>
+	</Tabs.Root>
+</div>;
 ```
 
 </Example>
@@ -618,13 +639,13 @@ The button that activates its associated content.
 
 Pass the icon through `icon`, not as a child. A size class on the `icon` element wins. An icon you pass as a child is a grandchild of the trigger, so a `[&>svg]` class of your own does not reach it. Match the part's own variant instead: `[&>[data-slot=tabs-trigger-label]>svg]:size-4`. A `[&_svg]` class or a class on a child icon loses to the trigger's default, which carries one more attribute selector.
 
-| Prop         | Type        | Default | Description                                                                                                                          |
-| ------------ | ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `value`      | `string`    |         | A unique value that associates the trigger with a content.                                                                           |
-| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the trigger styling and functionality onto alternative element types or your own React components. |
-| `disabled?`  | `boolean`   | `false` | When `true`, prevents the user from interacting with the tab.                                                                        |
-| `icon?`      | `ReactNode` |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins.           |
-| `className?` | `string`    |         | Additional CSS classes to apply to the trigger element.                                                                              |
+| Prop         | Type        | Default | Description                                                                                                                                                                                                                        |
+| ------------ | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`      | `string`    |         | A unique value that associates the trigger with a content.                                                                                                                                                                         |
+| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the trigger styling and functionality onto alternative element types or your own React components.                                                                                               |
+| `disabled?`  | `boolean`   | `false` | When `true`, prevents the user from interacting with the tab.                                                                                                                                                                      |
+| `icon?`      | `ReactNode` |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
+| `className?` | `string`    |         | Additional CSS classes to apply to the trigger element.                                                                                                                                                                            |
 
 #### Data attributes
 

@@ -1,3 +1,4 @@
+import { Avatar } from "@ngrok/mantle/avatar";
 import { Card } from "@ngrok/mantle/card";
 import { Field } from "@ngrok/mantle/field";
 import { Icon } from "@ngrok/mantle/icon";
@@ -96,23 +97,44 @@ export function AppearanceExample() {
 export function IconsExample() {
 	return (
 		<PreviewCanvas>
-			<Tabs.Root defaultValue="tab-1">
-				<Tabs.List>
-					<Tabs.Trigger value="tab-1">
-						<Icon svg={<GlobeIcon />} />
-						Tab title
-					</Tabs.Trigger>
-					<Tabs.Trigger value="tab-2">
-						<Icon svg={<GlobeIcon />} />
-						Tab title
-					</Tabs.Trigger>
-					<Tabs.Trigger value="tab-3">
-						<Icon svg={<GlobeIcon />} />
-						Tab title
-					</Tabs.Trigger>
-				</Tabs.List>
-				<Tabs.Separator />
-			</Tabs.Root>
+			<div className="space-y-6">
+				<Tabs.Root defaultValue="tab-1">
+					<Tabs.List>
+						<Tabs.Trigger value="tab-1" icon={<GlobeIcon />}>
+							Tab title
+						</Tabs.Trigger>
+						<Tabs.Trigger value="tab-2" icon={<GlobeIcon />}>
+							Tab title
+						</Tabs.Trigger>
+						<Tabs.Trigger value="tab-3" icon={<GlobeIcon />}>
+							Tab title
+						</Tabs.Trigger>
+					</Tabs.List>
+					<Tabs.Separator />
+				</Tabs.Root>
+				<Tabs.Root defaultValue="acme" appearance="pill">
+					<Tabs.List>
+						<Tabs.Trigger
+							value="acme"
+							aria-label="Acme"
+							icon={
+								<Avatar.Root className="size-6" colorSeed="acme">
+									<Avatar.Fallback name="Acme" />
+								</Avatar.Root>
+							}
+						/>
+						<Tabs.Trigger
+							value="globex"
+							aria-label="Globex"
+							icon={
+								<Avatar.Root className="size-6" colorSeed="globex">
+									<Avatar.Fallback name="Globex" />
+								</Avatar.Root>
+							}
+						/>
+					</Tabs.List>
+				</Tabs.Root>
+			</div>
 		</PreviewCanvas>
 	);
 }

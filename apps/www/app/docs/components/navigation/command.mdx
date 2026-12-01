@@ -129,6 +129,44 @@ import { CalculatorIcon, CalendarIcon, SmileyIcon, UserIcon } from "@phosphor-ic
 
 </Example>
 
+## Items with a description
+
+An item can show a title and a description on two lines. Its `icon` stays on the first line, so the icons of one-line and two-line items line up.
+
+<Example name="components/navigation/command/item-description" title="Command items with a description example">
+
+```tsx
+import { Command } from "@ngrok/mantle/command";
+import { NewspaperClippingIcon } from "@phosphor-icons/react/NewspaperClipping";
+import { TagIcon } from "@phosphor-icons/react/Tag";
+
+<Command.Root className="rounded-lg border border-dialog shadow-lg bg-dialog md:min-w-112.5">
+	<Command.Input placeholder="Search the blog..." />
+	<Command.List>
+		<Command.Empty>No results found.</Command.Empty>
+		<Command.Group heading="Tags">
+			<Command.Item icon={<TagIcon />}>Engineering</Command.Item>
+		</Command.Group>
+		<Command.Group heading="Posts">
+			<Command.Item value="traffic-policy" icon={<NewspaperClippingIcon />}>
+				<span className="flex flex-col gap-1">
+					<span className="font-medium">Shape traffic with Traffic Policy</span>
+					<span className="text-muted text-xs">Jane Doe • Nov 12, 2026</span>
+				</span>
+			</Command.Item>
+			<Command.Item value="ai-gateway" icon={<NewspaperClippingIcon />}>
+				<span className="flex flex-col gap-1">
+					<span className="font-medium">Route model calls through the AI Gateway</span>
+					<span className="text-muted text-xs">John Roe • Nov 3, 2026</span>
+				</span>
+			</Command.Item>
+		</Command.Group>
+	</Command.List>
+</Command.Root>;
+```
+
+</Example>
+
 ## Button trigger
 
 When the trigger should not behave like a search field at all, use `Command.DialogTrigger` with your own element. It carries no typing behavior; wrap the element in `Command.SearchTrigger` instead when it should.
@@ -540,14 +578,14 @@ A labeled section of items; the `heading` prop names it. A query that matches no
 
 One selectable row in the palette's list. A query that does not match it writes `hidden` on it, and it stays mounted, so it keeps its state and leaves the accessibility tree.
 
-| Prop          | Type                      | Default | Description                                                                                                                                                                                                                                                                 |
-| :------------ | :------------------------ | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value?`      | `string`                  |         | The value the query matches and `onSelect` gets. When omitted, the trimmed text, without the `icon`. Set one when the text repeats.                                                                                                                                         |
-| `keywords?`   | `string[]`                |         | More words the query matches.                                                                                                                                                                                                                                               |
-| `onSelect?`   | `(value: string) => void` |         | Called on a click or `Enter`. `Enter` does not click the item, so an `asChild` link navigates in `onSelect`.                                                                                                                                                                |
-| `disabled?`   | `boolean`                 | `false` | Whether the item can be activated and selected.                                                                                                                                                                                                                             |
-| `forceMount?` | `boolean`                 | `false` | Whether the item shows for every query. It does not count as a match.                                                                                                                                                                                                       |
-| `icon?`       | `ReactNode`               |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. The query does not match it. Set, even to `false`, it wraps `children` in the label span; pass `false`, not `undefined`, to hide a toggled icon. |
+| Prop          | Type                      | Default | Description                                                                                                                                                                                                                                                                                                                                                                         |
+| :------------ | :------------------------ | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value?`      | `string`                  |         | The value the query matches and `onSelect` gets. When omitted, the trimmed text, without the `icon`. Set one when the text repeats.                                                                                                                                                                                                                                                 |
+| `keywords?`   | `string[]`                |         | More words the query matches.                                                                                                                                                                                                                                                                                                                                                       |
+| `onSelect?`   | `(value: string) => void` |         | Called on a click or `Enter`. `Enter` does not click the item, so an `asChild` link navigates in `onSelect`.                                                                                                                                                                                                                                                                        |
+| `disabled?`   | `boolean`                 | `false` | Whether the item can be activated and selected.                                                                                                                                                                                                                                                                                                                                     |
+| `forceMount?` | `boolean`                 | `false` | Whether the item shows for every query. It does not count as a match.                                                                                                                                                                                                                                                                                                               |
+| `icon?`       | `ReactNode`               |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. The query does not match it. Set, even to `false`, it wraps `children` in the label span; pass `false`, not `undefined`, to hide a toggled icon. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
 
 | Data Attribute     | Value                  | Description                                                                                                                     |
 | :----------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------------------------ |

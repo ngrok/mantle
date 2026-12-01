@@ -28,7 +28,7 @@ import { FieldControlContext } from "../field/field-context.js";
 import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
-import { Icon } from "../icon/icon.js";
+import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, slotContent } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
@@ -915,6 +915,11 @@ type SelectItemProps = Omit<ComponentProps<"div">, "children"> &
 		disabled?: boolean;
 		/**
 		 * An optional icon to display before the item text.
+		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall at the top of the row, so it
+		 * centers on the first line of a label that wraps. With an icon, the
+		 * row's start padding is 0.125rem less, as on `Button`.
 		 */
 		icon?: ReactNode;
 		/**
@@ -965,6 +970,7 @@ type SelectItemProps = Omit<ComponentProps<"div">, "children"> &
  * | ------------------ | ---------------------------- | -------------------------------------------------------------------- |
  * | `data-slot`        | `"select-item"`              | On the option element.                                               |
  * | `data-slot`        | `"select-item-label"`        | On the `<span>` wrapping `children`, in the list and in the trigger. |
+ * | `data-slot` | `"select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `aria-selected`    | `"true"` \| `"false"` | Whether this item is the selected value. Style it with `aria-selected:`. |
  * | `data-highlighted` | present when highlighted     | Presence-only. The item under the pointer or the keyboard focus.     |
  * | `aria-disabled`    | `"true"` when disabled       | The `disabled` prop. Style it with `aria-disabled:`.                 |
@@ -1032,7 +1038,7 @@ const Item = ({
 	});
 	const renderContent = (inner: ReactNode) => (
 		<>
-			{icon && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot="select-item-icon" alone={inner == null} />
 			<span data-slot="select-item-label" className="contents" translate={translate}>
 				{inner}
 			</span>
@@ -1067,7 +1073,9 @@ const Item = ({
 		"data-slot": joinDataSlot(dataSlot, "select-item"),
 		translate,
 		className: cx(
-			"relative flex gap-2 w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-2 pr-8 text-strong text-sm outline-hidden",
+			"relative flex gap-2 w-full cursor-pointer select-none items-center rounded-md py-1.5 pr-8 text-strong text-sm outline-hidden",
+			// Why 0.125rem less with an icon: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+			icon ? "pl-1.5" : "pl-2",
 			"data-highlighted:bg-active-menu-item",
 			"aria-disabled:pointer-events-none aria-disabled:opacity-50",
 			"aria-selected:bg-selected-menu-item",

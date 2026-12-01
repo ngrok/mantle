@@ -24,7 +24,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import { shownText } from "../../utils/shown-text.js";
 import * as Dialog from "../dialog/dialog-parts.js";
-import { Icon } from "../icon/icon.js";
+import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
 import { slotContent } from "../slot/slot.js";
@@ -1105,6 +1105,7 @@ const CommandSeparator = ({
  * | ------------------ | ------------------------ | ------------------------------------------------- |
  * | `data-slot`        | `"command-item"`         | The item.                                         |
  * | `data-slot`        | `"command-item-label"`   | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, after the icon. |
+ * | `data-slot` | `"command-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item the keyboard or pointer is on. |
  * | `aria-disabled`    | `"true"` when disabled   | Set by `disabled`. Style it with `aria-disabled:`. |
  *
@@ -1204,6 +1205,11 @@ const CommandItem = ({
 		 *
 		 * The icon gets `size-5`. A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
+		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall at the top of the row, so it
+		 * centers on the first line of a label that wraps. With an icon, the
+		 * row's start padding is 0.125rem less, as on `Button`.
 		 */
 		icon?: ReactNode;
 	}) => {
@@ -1231,7 +1237,7 @@ const CommandItem = ({
 	const composedRef = useComposedRefs(register, ref);
 	const renderContent = (inner: ReactNode) => (
 		<>
-			{Boolean(icon) && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot="command-item-icon" alone={inner == null} />
 			<span data-slot="command-item-label" className="contents">
 				{inner}
 			</span>
@@ -1253,6 +1259,8 @@ const CommandItem = ({
 			data-slot={joinDataSlot(dataSlot, "command-item")}
 			className={cx(
 				"data-highlighted:bg-active-menu-item [:where(&_svg)]:text-muted relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [:where(&_svg)]:size-5",
+				// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+				Boolean(icon) && "ps-1.5",
 				className,
 			)}
 			onPointerMove={(event) => {

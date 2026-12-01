@@ -2,6 +2,7 @@ import { Combobox } from "@ngrok/mantle/combobox";
 import { Command } from "@ngrok/mantle/command";
 import { DropdownMenu as Menu } from "@ngrok/mantle/dropdown-menu";
 import { Icon, Icon as Glyph } from "@ngrok/mantle/icon";
+import { MultiSelect } from "@ngrok/mantle/multi-select";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { Tabs } from "@ngrok/mantle/tabs";
 import { Badge } from "@ngrok/mantle/badge";
@@ -99,6 +100,13 @@ export const ComboboxItem = (
 		<Icon svg={<GearIcon />} />
 		Settings
 	</Combobox.Item>
+);
+
+export const MultiSelectItem = (
+	<MultiSelect.Item value="settings">
+		<GearIcon />
+		Settings
+	</MultiSelect.Item>
 );
 
 export const TabsTrigger = (

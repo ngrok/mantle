@@ -342,9 +342,9 @@ describe("Combobox", () => {
 			const item = screen.getByRole("option", { name: "Apple" });
 			const label = item.querySelector('[data-slot="combobox-item-label"]');
 			expect(label).toHaveTextContent("Apple");
-			// Why document order: the icon before the label span is the documented part order.
-			expect(screen.getByTestId("glyph").parentElement).toBe(item);
-			expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+			// Why document order: the icon box before the label span is the documented part order.
+			expect(screen.getByTestId("glyph").parentElement?.parentElement).toBe(item);
+			expect(screen.getByTestId("glyph").parentElement?.nextElementSibling).toBe(label);
 		});
 
 		test("icon={false} renders the label span and no icon", () => {
