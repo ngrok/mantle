@@ -22,13 +22,11 @@ A command palette that allows users to search and execute commands. It ranks ite
 
 ```tsx
 import { Command } from "@ngrok/mantle/command";
-import {
-	CalculatorIcon,
-	CalendarIcon,
-	MagnifyingGlassIcon,
-	SmileyIcon,
-	UserIcon,
-} from "@ngrok/mantle-icons";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 function SearchPalette() {
 	return (
@@ -96,7 +94,10 @@ function SearchPalette() {
 
 ```tsx
 import { Command } from "@ngrok/mantle/command";
-import { CalculatorIcon, CalendarIcon, SmileyIcon, UserIcon } from "@ngrok/mantle-icons";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 <Command.Root className="rounded-lg border border-dialog shadow-lg bg-dialog md:min-w-112.5">
 	<Command.Input placeholder="Type a command or search..." />
@@ -176,7 +177,10 @@ When the trigger should not behave like a search field at all, use `Command.Dial
 ```tsx
 import { Button } from "@ngrok/mantle/button";
 import { Command } from "@ngrok/mantle/command";
-import { CalculatorIcon, CalendarIcon, SmileyIcon, UserIcon } from "@ngrok/mantle-icons";
+import { CalculatorIcon } from "@ngrok/mantle-icons/Calculator";
+import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
+import { SmileyIcon } from "@ngrok/mantle-icons/Smiley";
+import { UserIcon } from "@ngrok/mantle-icons/User";
 
 function ButtonTriggerPalette() {
 	return (

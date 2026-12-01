@@ -15,7 +15,8 @@ Display a placeholder when there is no data or content to show.
 ```tsx
 import { Empty } from "@ngrok/mantle/empty";
 import { Button } from "@ngrok/mantle/button";
-import { GhostIcon, PlusIcon } from "@ngrok/mantle-icons";
+import { GhostIcon } from "@ngrok/mantle-icons/Ghost";
+import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 
 <Empty.Root>
 	<Empty.Icon svg={<GhostIcon />} />
@@ -50,7 +51,7 @@ A full-page error state with a retry action.
 ```tsx
 import { Empty } from "@ngrok/mantle/empty";
 import { Button } from "@ngrok/mantle/button";
-import { SmileyMeltingIcon } from "@ngrok/mantle-icons";
+import { SmileyMeltingIcon } from "@ngrok/mantle-icons/SmileyMelting";
 
 <Empty.Root>
 	<Empty.Icon svg={<SmileyMeltingIcon />} />
@@ -77,7 +78,7 @@ A common pattern for empty states when a filter or search yields no results.
 ```tsx
 import { Empty } from "@ngrok/mantle/empty";
 import { Button } from "@ngrok/mantle/button";
-import { MagnifyingGlassIcon } from "@ngrok/mantle-icons";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 
 <Empty.Root>
 	<Empty.Icon svg={<MagnifyingGlassIcon />} />
@@ -166,7 +167,7 @@ Use only the sub-components you need.
 
 ```tsx
 import { Empty } from "@ngrok/mantle/empty";
-import { GhostIcon } from "@ngrok/mantle-icons";
+import { GhostIcon } from "@ngrok/mantle-icons/Ghost";
 
 <Empty.Root>
 	<Empty.Icon svg={<GhostIcon />} />
