@@ -1,33 +1,44 @@
-import { render, screen } from "@testing-library/react";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { commands } from "vitest/browser";
 import * as Toast from "./toast-parts.js";
-
-/**
- * Mirrors the CSS Tailwind 4 emits for the utilities this test reads. Inlined so
- * the test stays hermetic and needs no Tailwind build step: a browser test loads
- * no stylesheet, so without this the wrapper would report its initial `display`
- * and the assertion would pass for the wrong reason.
- */
-const TOAST_LAYOUT_STYLE = `
-@layer utilities {
-	.contents { display: contents; }
-	.flex { display: flex; }
-	.gap-2 { gap: 0.5rem; }
-	.flex-1 { flex: 1 1 0%; }
-}
-`;
+import { makeToast, Toaster } from "./toast.js";
 
 let styleElement: HTMLStyleElement;
 
-beforeAll(() => {
+beforeAll(async () => {
 	styleElement = document.createElement("style");
-	styleElement.textContent = TOAST_LAYOUT_STYLE;
-	document.head.appendChild(styleElement);
+	// Why all of mantle.css: the stack's transitions read the `ease-out-strong` token.
+	styleElement.textContent = await commands.tailwindCss(["./toast.tsx", "./toast-stack.tsx"], {
+		mantleCss: true,
+	});
+	document.head.append(styleElement);
 });
 
 afterAll(() => {
 	styleElement.remove();
 });
+
+function showToast(message: string) {
+	act(() => {
+		makeToast(
+			<Toast.Root intent="info">
+				<Toast.Icon />
+				<Toast.Message>{message}</Toast.Message>
+			</Toast.Root>,
+		);
+	});
+}
+
+/** The list item that holds the toast with `message`. */
+async function findItem(message: string): Promise<HTMLElement> {
+	const item = (await screen.findByText(message)).closest("li");
+	if (item == null) {
+		throw new Error(`expected a list item around "${message}"`);
+	}
+	return item;
+}
 
 test("Toast.Root's label div generates no box, so the message stays a flex child of the root", () => {
 	const { container } = render(
@@ -47,7 +58,130 @@ test("Toast.Root's label div generates no box, so the message stays a flex child
 	expect(label.getClientRects()).toHaveLength(0);
 
 	// Why the right edge: `flex-grow` computes to `1` on any element, so only a
-	// message that fills the root to its far edge proves the root lays it out.
+	// message that fills the root's content box to its far edge proves the root lays it out.
+	const rootStyle = getComputedStyle(root);
+	const contentRight =
+		root.getBoundingClientRect().right -
+		Number.parseFloat(rootStyle.paddingRight) -
+		Number.parseFloat(rootStyle.borderRightWidth);
 	const message = screen.getByText("Changes saved");
-	expect(message.getBoundingClientRect().right).toBeCloseTo(root.getBoundingClientRect().right, 0);
+	expect(message.getBoundingClientRect().right).toBeCloseTo(contentRight, 0);
+});
+
+describe("Toaster", () => {
+	test("stacks the toasts behind the newest one, and a hover spreads them out with no overlap", async () => {
+		const user = userEvent.setup();
+		render(<Toaster position="top-center" duration_ms={0} />);
+		showToast("Oldest");
+		showToast("A longer message that wraps onto a second line inside the toast card");
+		showToast("Newest");
+		const items = await Promise.all(
+			[
+				"Newest",
+				"A longer message that wraps onto a second line inside the toast card",
+				"Oldest",
+			].map(findItem),
+		);
+
+		// Collapsed: each toast behind the front one starts inside the front toast's box, and the
+		// two-line toast peeks out no further than the 14px peek, not by its own height.
+		await waitFor(() => {
+			const [front, second] = items.map((item) => item.getBoundingClientRect());
+			expect(second?.top).toBeLessThan(front?.bottom ?? 0);
+			expect(second?.bottom).toBeLessThanOrEqual((front?.bottom ?? 0) + 14 + 1);
+		});
+
+		await user.hover(items[0] as HTMLElement);
+
+		// Expanded: each toast starts 12px below the bottom of the toast in front of it.
+		await waitFor(() => {
+			const rects = items.map((item) => item.getBoundingClientRect());
+			for (let index = 1; index < rects.length; index++) {
+				expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
+			}
+		});
+	});
+
+	test("equal toasts made at once spread out with no overlap, and the layout raises no ResizeObserver error", async () => {
+		const errors: string[] = [];
+		const onError = (event: ErrorEvent) => errors.push(event.message);
+		window.addEventListener("error", onError);
+		const user = userEvent.setup();
+		render(<Toaster position="top-center" duration_ms={0} />);
+		showToast("First");
+		showToast("Second");
+		showToast("Third");
+		const items = await Promise.all(["Third", "Second", "First"].map(findItem));
+		await new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		});
+
+		await user.hover(items[0] as HTMLElement);
+
+		await waitFor(() => {
+			const rects = items.map((item) => item.getBoundingClientRect());
+			for (let index = 1; index < rects.length; index++) {
+				expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
+			}
+		});
+		window.removeEventListener("error", onError);
+		expect(errors).toEqual([]);
+	});
+
+	test("a drag toward the right edge dismisses a toast in a right corner, and a drag the other way keeps it", async () => {
+		render(<Toaster position="bottom-right" duration_ms={0} />);
+		showToast("Copied");
+		const item = await findItem("Copied");
+
+		const drag = (distance: number) => {
+			const { left, top, height } = item.getBoundingClientRect();
+			const base = {
+				pointerId: 1,
+				isPrimary: true,
+				button: 0,
+				bubbles: true,
+				clientY: top + height / 2,
+			};
+			item.dispatchEvent(new PointerEvent("pointerdown", { ...base, clientX: left + 10 }));
+			for (let step = 1; step <= 10; step++) {
+				document.dispatchEvent(
+					new PointerEvent("pointermove", { ...base, clientX: left + 10 + (distance * step) / 10 }),
+				);
+			}
+			document.dispatchEvent(
+				new PointerEvent("pointerup", { ...base, clientX: left + 10 + distance }),
+			);
+		};
+
+		act(() => drag(-item.offsetWidth * 0.5));
+		expect(item).not.toHaveAttribute("data-closing");
+
+		act(() => drag(item.offsetWidth * 0.5));
+		await waitFor(() => expect(screen.queryByText("Copied")).toBeNull());
+	});
+
+	test("a drag down dismisses a toast in a bottom corner, as a drag toward the side edge does", async () => {
+		render(<Toaster position="bottom-right" duration_ms={0} />);
+		showToast("Exported");
+		const item = await findItem("Exported");
+
+		act(() => {
+			const { left, top } = item.getBoundingClientRect();
+			const base = { pointerId: 1, isPrimary: true, button: 0, bubbles: true, clientX: left + 10 };
+			item.dispatchEvent(new PointerEvent("pointerdown", { ...base, clientY: top + 4 }));
+			for (let step = 1; step <= 10; step++) {
+				document.dispatchEvent(
+					new PointerEvent("pointermove", {
+						...base,
+						clientY: top + 4 + item.offsetHeight * 0.06 * step,
+					}),
+				);
+			}
+			document.dispatchEvent(
+				new PointerEvent("pointerup", { ...base, clientY: top + 4 + item.offsetHeight * 0.6 }),
+			);
+		});
+
+		await waitFor(() => expect(screen.queryByText("Exported")).toBeNull());
+	});
 });

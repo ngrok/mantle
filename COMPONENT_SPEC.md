@@ -71,7 +71,7 @@ accessible, least surprising, fast, delightful, clean, and efficient.
    is genuinely hard, put it in a mantle behavior hook under `behaviors/` that follows the APG pattern. Then
    mantle owns the performance and accessibility contract. A component ships only the code it needs. New
    work adds no headless library. An engine that renders no UI, such as TanStack Table for `DataTable`, can
-   stay. sonner, mounted unstyled, still renders `Toast`'s list, and it stays until a hook replaces it. Every foundation sits behind the same house API: flat namespace, `asChild`, `data-slot`, consumer
+   stay. Every foundation sits behind the same house API: flat namespace, `asChild`, `data-slot`, consumer
    `className` merged last.
 3. **One component per user intent.** Name the intent in a sentence. A variant is a prop or a sibling part,
    never a second public component ([§1.1](#11-one-component-per-user-intent)).

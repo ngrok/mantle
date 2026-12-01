@@ -598,7 +598,7 @@ describe("layer containers", () => {
 			});
 		}
 
-		test("a toast fired while a dialog is open renders in sonner's viewport, in the top modal", async () => {
+		test("a toast fired while a dialog is open renders in the toast list, in the top modal", async () => {
 			render(
 				<div>
 					<Toaster />
@@ -609,7 +609,7 @@ describe("layer containers", () => {
 			makeToast(<p>toast content</p>);
 			const toastContent = await screen.findByText("toast content");
 
-			const viewport = document.querySelector("[data-sonner-toaster]");
+			const viewport = document.querySelector('[data-slot="toaster"]');
 			expect(viewport != null && viewport.contains(toastContent)).toBe(true);
 			// Why in the dialog: only the top modal and what it holds take input.
 			expect(getPositioner("dialog-positioner").contains(viewport)).toBe(true);

@@ -14,7 +14,6 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import type * as Sonner from "sonner";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import type { WithStyleProps } from "../../types/with-style-props.js";
@@ -26,94 +25,129 @@ import type { SvgOnlyProps } from "../icon/svg-only.js";
 import { Slot } from "../slot/index.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
+import type * as Stack from "./toast-stack.js";
+import {
+	ToastIdContext,
+	dismissToast,
+	getToasts,
+	nextGeneratedToastId,
+	subscribeToToasts,
+	upsertToast,
+} from "./toast-store.js";
 
-type ToasterPrimitiveProps = ComponentProps<typeof Sonner.Toaster>;
+/** Where the `Toaster` shows its toasts on the screen. */
+type ToastPosition =
+	| "top-left"
+	| "top-center"
+	| "top-right"
+	| "bottom-left"
+	| "bottom-center"
+	| "bottom-right";
 
-type ToasterProps = WithStyleProps &
-	Pick<ToasterPrimitiveProps, "containerAriaLabel" | "dir" | "position"> & {
-		/**
-		 * Time in milliseconds that should elapse before automatically dismissing toasts.
-		 * When set here, this will be the default duration for all toasts.
-		 * A value `<= 0` or `Number.POSITIVE_INFINITY` keeps toasts open until the user dismisses them.
-		 * @default 4000
-		 */
-		duration_ms?: number;
-	};
+type ToasterProps = WithStyleProps & {
+	/**
+	 * The accessible name of the notifications landmark. The name ends with the
+	 * `alt+T` hotkey that moves focus to the toasts.
+	 * @default "Notifications"
+	 */
+	containerAriaLabel?: string;
+	/**
+	 * The text direction of the toasts. `"auto"` and `undefined` follow the page.
+	 */
+	dir?: "ltr" | "rtl" | "auto";
+	/**
+	 * Where the toasts show on the screen.
+	 * @default "top-center"
+	 */
+	position?: ToastPosition;
+	/**
+	 * Time in milliseconds that should elapse before automatically dismissing toasts.
+	 * When set here, this will be the default duration for all toasts.
+	 * A value `<= 0` or `Number.POSITIVE_INFINITY` keeps toasts open until the user dismisses them.
+	 * @default 4000
+	 */
+	duration_ms?: number;
+};
 
 /**
- * Resolves a `duration_ms` option to the value sonner expects. A value `<= 0`
- * keeps a toast open until the user dismisses it, so it becomes
- * `Number.POSITIVE_INFINITY`; every other value passes through unchanged.
+ * Resolves a `duration_ms` option to the time a toast stays open. A value
+ * `<= 0` keeps a toast open until the user dismisses it, so it becomes
+ * `Number.POSITIVE_INFINITY`. `NaN`, such as from a failed number parse, is
+ * no value, so the `Toaster`'s duration applies. Every other value passes
+ * through unchanged.
  *
  * @example
  * ```ts
  * resolveToastDuration(0); // Number.POSITIVE_INFINITY
  * resolveToastDuration(5000); // 5000
  * resolveToastDuration(undefined); // undefined
+ * resolveToastDuration(Number.NaN); // undefined
  * ```
  */
 function resolveToastDuration(duration_ms: number | undefined) {
-	if (typeof duration_ms === "number" && duration_ms <= 0) {
-		return Number.POSITIVE_INFINITY;
+	if (duration_ms == null || Number.isNaN(duration_ms)) {
+		return undefined;
 	}
-	return duration_ms;
+	return duration_ms <= 0 ? Number.POSITIVE_INFINITY : duration_ms;
 }
 
 /**
- * The sonner module once its chunk loads. A toast renders only after it loads,
- * so the parts inside a toast read it without a wait.
+ * The stack module once its chunk loads. Until then, the toasts wait in the
+ * store, and the `Toaster` renders the empty landmark.
  */
-let sonner: typeof Sonner | undefined;
-let isLoadingSonner = false;
-/** The toasts that `makeToast` created before sonner loaded, in call order. */
-const pendingToasts: ((module: typeof Sonner) => void)[] = [];
-const sonnerListeners = new Set<() => void>();
+let stack: typeof Stack | undefined;
+let isLoadingStack = false;
+const stackListeners = new Set<() => void>();
 
 /**
- * Starts the sonner chunk load, once. When it loads, the pending toasts go to
- * sonner in call order, and each mounted `Toaster` renders.
+ * Starts the stack chunk load, once. When it loads, each mounted `Toaster`
+ * renders the toasts in the store.
  *
  * @example
  * ```ts
- * void loadSonner(); // the first call starts the load; later calls do nothing
+ * void loadStack(); // the first call starts the load; later calls do nothing
  * ```
  */
-async function loadSonner(): Promise<void> {
-	if (sonner != null || isLoadingSonner) {
+async function loadStack(): Promise<void> {
+	if (stack != null || isLoadingStack) {
 		return;
 	}
-	isLoadingSonner = true;
+	isLoadingStack = true;
 	try {
-		sonner = await import("sonner");
+		stack = await import("./toast-stack.js");
 	} catch (error) {
 		// Why no rethrow: a chunk that fails to load must not crash the page. The toasts
-		// stay pending, and the next `makeToast` call tries again; a browser that caches failed module fetches fails it again.
-		isLoadingSonner = false;
+		// stay in the store, and the next `makeToast` call tries again; a browser that caches failed module fetches fails it again.
+		isLoadingStack = false;
 		reportError(error);
 		return;
 	}
-	for (const show of pendingToasts.splice(0)) {
-		show(sonner);
-	}
-	for (const listener of sonnerListeners) {
+	for (const listener of stackListeners) {
 		listener();
 	}
 }
 
 /**
- * Subscribes a `Toaster` to the sonner load. Returns the function that
+ * Subscribes a `Toaster` to the stack load. Returns the function that
  * removes the subscription.
  */
-function subscribeToSonner(onLoad: () => void): () => void {
-	sonnerListeners.add(onLoad);
+function subscribeToStack(onLoad: () => void): () => void {
+	stackListeners.add(onLoad);
+	// Why the store: a `makeToast` from another copy of this module fills the shared store, and this copy must load its own stack to show it.
+	const unsubscribe = subscribeToToasts(() => void loadStack());
+	// Why now too: another copy can fill the store before this `Toaster` mounts.
+	if (getToasts().length > 0) {
+		void loadStack();
+	}
 	return () => {
-		sonnerListeners.delete(onLoad);
+		unsubscribe();
+		stackListeners.delete(onLoad);
 	};
 }
 
-/** The sonner module, or `undefined` until it loads. */
-function getSonner(): typeof Sonner | undefined {
-	return sonner;
+/** The stack module, or `undefined` until it loads. */
+function getStack(): typeof Stack | undefined {
+	return stack;
 }
 
 /**
@@ -122,11 +156,25 @@ function getSonner(): typeof Sonner | undefined {
  * Only one `<Toaster />` should be rendered in an app a time, preferably at the
  * root level of the app.
  *
- * The toasts render in a container on `<body>`. The toast code loads in its
- * own chunk when the browser is idle after hydration, or on the first
- * `makeToast` call if that comes first. While a modal `Dialog`,
+ * The toasts render in a container on `<body>`. The code that stacks, times,
+ * and swipes the toasts loads in its own chunk when the browser is idle after
+ * hydration, or on the first `makeToast` call if that comes first. While a modal `Dialog`,
  * `AlertDialog`, or `Sheet` is open, the container moves into it, so the toasts
  * paint above the dialog and stay usable.
+ *
+ * The stack shows the newest toast in front and up to two behind it. It
+ * expands while the mouse pointer or keyboard focus is in the stack. Each
+ * toast's timer pauses then too, and while a press holds or the page is hidden. A swipe toward the
+ * nearest screen edge dismisses a toast. `alt+T` moves focus to the toasts,
+ * and `Escape` collapses them.
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-react-aria-top-layer` | `""` | On the notifications landmark, so a React Aria modal leaves it in the accessibility tree. |
+ * | `data-slot` | `"toaster"` | On the `<ol>` that holds the toasts. |
+ * | `data-expanded` | `""` | On the list, while the stack spreads out. |
+ * | `data-closing` | `""` | On a toast's `<li>`, during its exit. |
+ * | `data-swiped` | `""` | On a toast's `<li>`, once a swipe dismissed it. |
  *
  * @see https://mantle.ngrok.com/components/feedback/toast#toaster
  *
@@ -141,23 +189,23 @@ function getSonner(): typeof Sonner | undefined {
 const Toaster = ({
 	//,
 	className,
-	containerAriaLabel,
+	containerAriaLabel = "Notifications",
 	dir,
 	duration_ms = 4000,
 	position = "top-center",
 	style,
 }: ToasterProps) => {
 	const isHydrated = useIsHydrated();
-	const loadedSonner = useSyncExternalStore(subscribeToSonner, getSonner, getSonner);
-	// Why idle: sonner stays off the critical path. A `makeToast` call that
-	// comes first starts the load sooner.
+	const loadedStack = useSyncExternalStore(subscribeToStack, getStack, getStack);
+	// Why idle: the stack chunk stays off the critical path. A `makeToast` call
+	// that comes first starts the load sooner.
 	useEffect(() => {
 		if (typeof requestIdleCallback === "function") {
-			const handle = requestIdleCallback(() => void loadSonner());
+			const handle = requestIdleCallback(() => void loadStack());
 			return () => cancelIdleCallback(handle);
 		}
 		// Why the fallback: Safari has no `requestIdleCallback`.
-		const handle = setTimeout(() => void loadSonner(), 0);
+		const handle = setTimeout(() => void loadStack(), 0);
 		return () => clearTimeout(handle);
 	}, []);
 
@@ -168,55 +216,33 @@ const Toaster = ({
 	// Why `<body>`: the toasts stay out of the stacking context of the place
 	// that renders the `Toaster`. Why `OverlayPrompt`: an open modal dialog makes
 	// the rest of the page inert, so the toasts move into it.
-	// Why the placeholder: assistive technology finds the notifications landmark
-	// from hydration on, as with sonner's own section, which replaces it on load.
+	// Why the landmark before the chunk: assistive technology finds it from
+	// hydration on, and a live region announces only what changes after it exists.
 	return createPortal(
 		<OverlayPrompt>
-			{loadedSonner == null ? (
-				<section
-					aria-label={`${containerAriaLabel ?? "Notifications"} alt+T`}
-					aria-live="polite"
-					aria-relevant="additions text"
-					aria-atomic="false"
-					tabIndex={-1}
-				/>
-			) : (
-				<loadedSonner.Toaster
-					data-slot="toaster"
-					className={cx("toaster pointer-events-auto [&>*]:duration-200", className)}
-					containerAriaLabel={containerAriaLabel}
-					dir={dir}
-					duration={resolveToastDuration(duration_ms)}
-					gap={12}
-					position={position ?? "top-center"}
-					style={style}
-					toastOptions={{
-						unstyled: true,
-					}}
-				/>
-			)}
+			<section
+				aria-label={`${containerAriaLabel} alt+T`}
+				aria-live="polite"
+				// Why: React Aria keeps an element with this marker out of the `aria-hidden` that its modals put on the page.
+				data-react-aria-top-layer=""
+				aria-relevant="additions text"
+				aria-atomic="false"
+				tabIndex={-1}
+			>
+				{loadedStack != null && (
+					<loadedStack.ToastStack
+						className={cx("toaster pointer-events-auto", className)}
+						dir={dir}
+						duration={resolveToastDuration(duration_ms)}
+						position={position}
+						style={style}
+					/>
+				)}
+			</section>
 		</OverlayPrompt>,
 		document.body,
 	);
 };
-
-const ToastIdContext = createContext<string | number>("");
-
-/**
- * The key of the generated toast ID counter on `globalThis`. Every copy of this
- * module (a second install, a hot reload) shares sonner's one toast store, so
- * the copies share one counter.
- */
-const TOAST_COUNT_KEY = Symbol.for("@ngrok/mantle/toast-count");
-// Why the assertion: `globalThis` has no type for a symbol key.
-const toastCountStore = globalThis as typeof globalThis & { [TOAST_COUNT_KEY]?: number };
-
-/** Returns the next generated toast ID: `-1`, then `-2`, and so on, page-wide. */
-function nextGeneratedToastId(): number {
-	const id = (toastCountStore[TOAST_COUNT_KEY] ?? 0) - 1;
-	toastCountStore[TOAST_COUNT_KEY] = id;
-	return id;
-}
 
 type MakeToastOptions = {
 	/**
@@ -228,13 +254,15 @@ type MakeToastOptions = {
 	duration_ms?: number;
 	/**
 	 * An optional custom ID for this toast. When omitted, the toast gets a unique generated ID.
+	 * A later call with the same ID changes the toast in place.
 	 */
 	id?: string;
 };
 
 /**
- * Create a toast. Pass a `<Toast.Root>` component as the `children` to render
- * inside the `<Toaster />` section. Returns the toast's ID.
+ * Create a toast. Pass a `<Toast.Root>` component, or any element of your own,
+ * as the `children` to render inside the `<Toaster />` section. Returns the
+ * toast's ID, which `dismissToast` takes.
  *
  * A toast made before the toast code loads waits for it, and the waiting
  * toasts show in call order. This includes a toast made before hydration.
@@ -264,24 +292,13 @@ type MakeToastOptions = {
  * ```
  */
 function makeToast(children: ReactNode, options?: MakeToastOptions) {
-	const duration = resolveToastDuration(options?.duration_ms);
-	// Why negative numbers: the caller needs the ID before sonner loads. A custom ID
-	// is a string and sonner counts up from 1, so neither can match one.
+	// Why negative numbers: a custom ID is a string, so a generated one can never match it.
 	const id = options?.id ? options.id : nextGeneratedToastId();
-	const show = (module: typeof Sonner) => {
-		module.toast.custom(
-			(toastId) => <ToastIdContext.Provider value={toastId}>{children}</ToastIdContext.Provider>,
-			{ duration, id, unstyled: true },
-		);
-	};
-
-	// Why no queue on the server: no toast renders there, and the queue would
-	// keep the toasts of each request.
-	if (sonner != null) {
-		show(sonner);
-	} else if (canUseDOM()) {
-		pendingToasts.push(show);
-		void loadSonner();
+	// Why no store on the server: no toast renders there, and the store
+	// would keep the toasts of each request.
+	if (canUseDOM()) {
+		upsertToast({ id, children, duration: resolveToastDuration(options?.duration_ms) });
+		void loadStack();
 	}
 	return id;
 }
@@ -442,7 +459,7 @@ const Action = ({
 	ref,
 	...props
 }: ToastActionProps) => {
-	const ctx = useContext(ToastIdContext);
+	const toastId = useContext(ToastIdContext);
 
 	const Component = asChild ? Slot : "button";
 
@@ -463,7 +480,7 @@ const Action = ({
 				if (event.defaultPrevented) {
 					return;
 				}
-				sonner?.toast.dismiss(ctx);
+				dismissToast(toastId);
 			}}
 			ref={ref}
 			{...props}
@@ -509,6 +526,7 @@ const Message = ({
 
 export {
 	//,
+	dismissToast,
 	makeToast,
 	resolveToastDuration,
 	Root,
@@ -520,7 +538,9 @@ export {
 
 export type {
 	//,
+	ToasterProps,
 	ToastIntent,
+	ToastPosition,
 };
 
 /** The default icon and its tone class for each intent. */

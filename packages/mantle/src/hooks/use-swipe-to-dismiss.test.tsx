@@ -262,6 +262,17 @@ describe("useSwipeToDismiss", () => {
 		expect(onDismiss).not.toHaveBeenCalled();
 	});
 
+	test("a gesture that travels as far across the direction as along it never starts a drag", () => {
+		const { onDismiss, panel, handle } = renderPanel();
+		swipe(handle, [
+			{ x: 10, y: 10, at: 0 },
+			{ x: 18, y: 18, at: 16 },
+			{ x: 200, y: 18, at: 32 },
+		]);
+		expect(panel.style.translate).toBe("");
+		expect(onDismiss).not.toHaveBeenCalled();
+	});
+
 	test("a move inside the slop starts no drag, so the click on a control inside the handle lands", () => {
 		const { onDismiss, panel, handle } = renderPanel();
 		swipe(handle, [

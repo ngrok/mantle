@@ -6662,6 +6662,36 @@
     "useWhen": "Show the result of an action in a brief message that goes away on its own, such as a saved change, a copied value, or an error when a delete failed.",
     "dataAttributes": [
       {
+        "part": "Toaster",
+        "name": "data-react-aria-top-layer",
+        "value": "`\"\"`",
+        "description": "On the notifications landmark, so a React Aria modal leaves it in the accessibility tree."
+      },
+      {
+        "part": "Toaster",
+        "name": "data-slot",
+        "value": "`\"toaster\"`",
+        "description": "On the `<ol>` that holds the toasts."
+      },
+      {
+        "part": "Toaster",
+        "name": "data-expanded",
+        "value": "`\"\"`",
+        "description": "On the list, while the stack spreads out."
+      },
+      {
+        "part": "Toaster",
+        "name": "data-closing",
+        "value": "`\"\"`",
+        "description": "On a toast's `<li>`, during its exit."
+      },
+      {
+        "part": "Toaster",
+        "name": "data-swiped",
+        "value": "`\"\"`",
+        "description": "On a toast's `<li>`, once a swipe dismissed it."
+      },
+      {
         "part": "Toast.Root",
         "name": "data-slot",
         "value": "`\"toast\"`",

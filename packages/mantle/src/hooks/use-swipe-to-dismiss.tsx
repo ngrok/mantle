@@ -242,8 +242,8 @@ function clearDisplacement(session: SwipeSession) {
  * style, and clears both on release. `translate` slides the target;
  * `flex-basis` shrinks a flex item from its size toward nothing, the way a
  * lane collapses. A tap on a control inside the handle stays a tap: the drag
- * starts after 8px of travel along the direction, a gesture that travels
- * further across it never starts, and a release after a drag swallows the
+ * starts after 8px of travel along the direction, a gesture that travels as
+ * far or further across it never starts, and a release after a drag swallows the
  * click that follows it. Give the handle `touch-action: pan-y`
  * (`touch-pan-y`) for a horizontal swipe, or `pan-x` for a vertical one, so
  * the other axis still scrolls.
@@ -317,7 +317,8 @@ function useSwipeToDismiss(
 				const crossTravel = Math.abs(readCrossPosition(event, direction) - session.crossStart);
 				// Why the lock: a mouse gesture that runs across the direction is a
 				// scroll or a selection, not a swipe, and must never move the target.
-				if (crossTravel >= swipeSlop && crossTravel > Math.abs(travel)) {
+				// A tie ends the drag too, so two hooks on one handle never both start.
+				if (crossTravel >= swipeSlop && crossTravel >= Math.abs(travel)) {
 					end();
 					return;
 				}
