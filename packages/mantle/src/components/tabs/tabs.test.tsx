@@ -880,9 +880,9 @@ describe("Tabs", () => {
 				const trigger = screen.getByRole("tab", { name: "Tab A" });
 				const label = trigger.querySelector('[data-slot="tabs-trigger-label"]');
 				expect(label).toHaveTextContent("Tab A");
-				// Why document order: the icon before the label span is the documented part order.
-				expect(screen.getByTestId("glyph").parentElement).toBe(trigger);
-				expect(screen.getByTestId("glyph").nextElementSibling).toBe(label);
+				// Why document order: the icon box before the label span is the documented part order.
+				expect(screen.getByTestId("glyph").parentElement?.parentElement).toBe(trigger);
+				expect(screen.getByTestId("glyph").parentElement?.nextElementSibling).toBe(label);
 			},
 		);
 

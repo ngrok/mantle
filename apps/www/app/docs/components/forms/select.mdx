@@ -506,20 +506,21 @@ All props of a `<div>`, plus `asChild`, `value`, `disabled`, `textValue`, and:
 | Prop         | Type                                                      | Default | Description                                                                                                                                                       |
 | ------------ | --------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?`  | `ReactNode` \| `(props, { highlighted }) => ReactElement` |         | The option's label. A function renders the option as the element it returns; set `textValue` with it.                                                             |
-| `icon?`      | `ReactNode`                                               |         | An optional icon rendered before the item text.                                                                                                                   |
+| `icon?`      | `ReactNode`                                               |         | An optional icon rendered before the item text. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps.           |
 | `translate?` | `"yes" \| "no"`                                           |         | The standard HTML attribute, also set on the label span so the copy the trigger shows keeps it. Set `"no"` when the label is an ID, a path, a filename, or a key. |
 
 #### Data attributes
 
-| Data Attribute     | Value                    | Description                                                              |
-| ------------------ | ------------------------ | ------------------------------------------------------------------------ |
-| `data-slot`        | `"select-item"`          | On the option element.                                                   |
-| `data-slot`        | `"select-item-label"`    | On the `<span>` wrapping `children`, in the list and in the trigger.     |
-| `aria-selected`    | `"true"` \| `"false"`    | Whether this item is the selected value. Style it with `aria-selected:`. |
-| `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus.         |
-| `aria-disabled`    | `"true"` when disabled   | The `disabled` prop. Style it with `aria-disabled:`.                     |
-| `data-value`       | the `value` prop         | The option's value.                                                      |
-| `data-text-value`  | the `textValue` prop     | The text type-ahead matches. Omitted when unset.                         |
+| Data Attribute     | Value                          | Description                                                                         |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------------------- |
+| `data-slot`        | `"select-item"`                | On the option element.                                                              |
+| `data-slot`        | `"select-item-label"`          | On the `<span>` wrapping `children`, in the list and in the trigger.                |
+| `data-slot`        | `"select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `aria-selected`    | `"true"` \| `"false"`          | Whether this item is the selected value. Style it with `aria-selected:`.            |
+| `data-highlighted` | present when highlighted       | Presence-only. The item under the pointer or the keyboard focus.                    |
+| `aria-disabled`    | `"true"` when disabled         | The `disabled` prop. Style it with `aria-disabled:`.                                |
+| `data-value`       | the `value` prop               | The option's value.                                                                 |
+| `data-text-value`  | the `textValue` prop           | The text type-ahead matches. Omitted when unset.                                    |
 
 ### Select.Label
 

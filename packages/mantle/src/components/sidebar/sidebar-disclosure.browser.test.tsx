@@ -33,6 +33,7 @@ beforeAll(async () => {
 		await commands.tailwindCss("../../utils/float/use-float.ts"),
 		// Why: the `icon` prop's svg takes its size from `Icon`.
 		await commands.tailwindCss("../icon/icon.tsx"),
+		await commands.tailwindCss("../icon/item-icon.tsx"),
 	].join("\n");
 	document.head.append(style);
 });
@@ -170,7 +171,14 @@ test("a long name ends in an ellipsis, beside an icon and before the caret", () 
 	expect(caret?.getBoundingClientRect().width).toBeGreaterThan(0);
 });
 
-test("the icon prop leads the row, at 20px, also under asChild and on a group", () => {
+test("the icon prop leads the row, at 20px, also under asChild and on a group", async () => {
+	// Why mantle's CSS here only: the icon's muted color is a mantle utility, and the file's
+	// other tests run without mantle's base styles. Why a set color: it differs from the row's.
+	const colors = document.createElement("style");
+	colors.textContent = `${await commands.tailwindCss("./sidebar.tsx", { mantleCss: true })}
+:root { --text-color-muted: rgb(1, 2, 3); }`;
+	document.head.append(colors);
+	onTestFinished(() => colors.remove());
 	render(
 		<TooltipProvider>
 			<Sidebar.Root defaultOpen mobileBreakpoint="sm">
@@ -209,12 +217,14 @@ test("the icon prop leads the row, at 20px, also under asChild and on a group", 
 		expect(row.contains(icon)).toBe(true);
 		expect(icon.getAttribute("aria-hidden")).toBe("true");
 		expect(icon.getBoundingClientRect().width).toBe(20);
-		// Why: the icon comes right before the content span, which leads with the name in its ellipsis span.
+		// Why: the icon box comes right before the content span, which leads with the name in its ellipsis span.
 		const text = row.querySelector(
 			"[data-slot=sidebar-item-button-label], [data-slot=sidebar-disclosure-trigger-text]",
 		);
 		expect(text?.textContent).not.toBe("");
-		expect(icon.nextElementSibling?.firstElementChild).toBe(text);
+		expect(icon.parentElement?.nextElementSibling?.firstElementChild).toBe(text);
+		// Why: a row's icon is `text-muted` against its name, as a child icon is.
+		expect(getComputedStyle(icon).color).toBe("rgb(1, 2, 3)");
 	}
 });
 

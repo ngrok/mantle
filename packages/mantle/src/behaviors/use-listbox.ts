@@ -9,6 +9,7 @@ import type {
 	RefCallback,
 	RefObject,
 } from "react";
+import { shownText } from "../utils/shown-text.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
 
@@ -237,8 +238,9 @@ const useListbox = ({
 		const query = (repeated ? key : text).toLowerCase();
 		const start = repeated || text.length === 1 ? activeIndex + 1 : Math.max(activeIndex, 0);
 		const ordered = [...options.slice(start), ...options.slice(0, start)];
+		// Why `shownText`: an `icon`, such as an `Avatar` with initials, adds no text to match.
 		const match = ordered.find((option) =>
-			(option.dataset.textValue ?? option.textContent ?? "").trim().toLowerCase().startsWith(query),
+			(option.dataset.textValue ?? shownText(option)).trim().toLowerCase().startsWith(query),
 		);
 		if (match != null) {
 			activate(match);

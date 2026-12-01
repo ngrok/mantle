@@ -1,7 +1,9 @@
 import { Command, MetaKey } from "@ngrok/mantle/command";
 import { CalculatorIcon } from "@phosphor-icons/react/Calculator";
 import { CalendarIcon } from "@phosphor-icons/react/Calendar";
+import { NewspaperClippingIcon } from "@phosphor-icons/react/NewspaperClipping";
 import { SmileyIcon } from "@phosphor-icons/react/Smiley";
+import { TagIcon } from "@phosphor-icons/react/Tag";
 import { UserIcon } from "@phosphor-icons/react/User";
 
 import { CommandDialogDemo, CommandSearchTriggerDemo } from "~/features/command-demos";
@@ -44,6 +46,37 @@ export function InlinePaletteExample() {
 						<Command.Item>
 							<UserIcon />
 							<span>Profile</span>
+						</Command.Item>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>
+		</PreviewCanvas>
+	);
+}
+
+/** The "Items with a description" example on the Command docs page. */
+export function ItemDescriptionExample() {
+	return (
+		<PreviewCanvas className="min-h-100 flex flex-col gap-6">
+			<Command.Root className="rounded-lg border border-dialog shadow-lg bg-dialog md:min-w-112.5">
+				<Command.Input placeholder="Search the blog..." />
+				<Command.List>
+					<Command.Empty>No results found.</Command.Empty>
+					<Command.Group heading="Tags">
+						<Command.Item icon={<TagIcon />}>Engineering</Command.Item>
+					</Command.Group>
+					<Command.Group heading="Posts">
+						<Command.Item icon={<NewspaperClippingIcon />}>
+							<span className="flex flex-col gap-1">
+								<span className="font-medium">Shape traffic with Traffic Policy</span>
+								<span className="text-muted text-xs">Jane Doe • Nov 12, 2026</span>
+							</span>
+						</Command.Item>
+						<Command.Item icon={<NewspaperClippingIcon />}>
+							<span className="flex flex-col gap-1">
+								<span className="font-medium">Route model calls through the AI Gateway</span>
+								<span className="text-muted text-xs">John Roe • Nov 3, 2026</span>
+							</span>
 						</Command.Item>
 					</Command.Group>
 				</Command.List>

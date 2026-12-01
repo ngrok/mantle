@@ -1,6 +1,6 @@
 ---
 title: Item Icon Prop Migration
-description: Menu, command, combobox, sidebar, and tab items take an icon prop. Move a leading icon child into icon so it gets the part's size, gap, and alignment.
+description: Menu, command, combobox, multi-select, sidebar, and tab items take an icon prop. Move a leading icon child into icon so it gets the part's size, gap, and alignment.
 number: 39
 introducedIn: "0.100.0"
 codemodIn: "0.100.0"
@@ -8,7 +8,7 @@ codemodIn: "0.100.0"
 
 # Mantle Item Icon Prop Migration Guide
 
-`@ngrok/mantle` adds an `icon` prop to `Sidebar.ItemButton`, `Sidebar.DisclosureTrigger`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioItem`, `DropdownMenu.SubTrigger`, `Command.Item`, `Combobox.Item`, and `Tabs.Trigger`. The prop has the same contract as `Button`'s `icon`: the part renders the icon before its label, with `size-5`, `shrink-0`, and a gap, and a size class on the icon element wins. An icon you pass as a child still renders, so nothing breaks. This guide moves a leading icon child into the prop.
+`@ngrok/mantle` adds an `icon` prop to `Sidebar.ItemButton`, `Sidebar.DisclosureTrigger`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioItem`, `DropdownMenu.SubTrigger`, `Command.Item`, `Combobox.Item`, `MultiSelect.Item`, and `Tabs.Trigger`. The prop has the same contract as `Button`'s `icon`: the part renders the icon before its label, with `size-5`, `shrink-0`, and a gap, and a size class on the icon element wins. An icon you pass as a child still renders, so nothing breaks. This guide moves a leading icon child into the prop.
 
 **TL;DR:** Where one of these parts has an icon as its first child, followed by a label, remove the icon child and pass it as `icon={<GearIcon />}`. For mantle's `<Icon svg={<GearIcon />} />` with no other prop, pass `icon={<GearIcon />}`. On an `asChild` part, the icon is the first child of your slotted element: move it to the part, not to the element.
 
@@ -50,7 +50,7 @@ The codemod is safe to run twice: a part that took the prop has an `icon`, so a 
 
 ## You are an agent migrating a codebase. Do this:
 
-1. Find every `Sidebar.ItemButton`, `Sidebar.DisclosureTrigger`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioItem`, `DropdownMenu.SubTrigger`, `Command.Item`, `Combobox.Item`, and `Tabs.Trigger`. Search for each name, and for a renamed import of its namespace (`import { DropdownMenu as Menu }`). Leave a part from another library alone.
+1. Find every `Sidebar.ItemButton`, `Sidebar.DisclosureTrigger`, `DropdownMenu.Item`, `DropdownMenu.CheckboxItem`, `DropdownMenu.RadioItem`, `DropdownMenu.SubTrigger`, `Command.Item`, `Combobox.Item`, `MultiSelect.Item`, and `Tabs.Trigger`. Search for each name, and for a renamed import of its namespace (`import { DropdownMenu as Menu }`). Leave a part from another library alone.
 2. Where the part's first child is an icon element and a label follows it, remove the icon child and add it as `icon={…}` on the part. Keep the icon's props: `<GearIcon className="size-4" />` becomes `icon={<GearIcon className="size-4" />}`. Remove a space or a `{" "}` between the icon and the label. When the label is only an expression, such as `{displayName}`, check that it is never `null` or empty first: with the icon gone, an empty `children` lets a part such as `Combobox.Item` show its `value` instead.
 3. Where the icon is mantle's `<Icon svg={<GearIcon />} />` with no other prop, pass the svg alone: `icon={<GearIcon />}`. Where the `Icon` has only a style prop, such as `className`, move the class onto the svg: `icon={<GearIcon className="text-danger-600" />}`. Where it carries a name (`aria-label`, `title`), keep the name on the svg: `icon={<GearIcon aria-label="Settings" />}`. After the move, remove the `Icon` import if nothing else uses it; your linter or `noUnusedLocals` names it.
 4. Where the part has `asChild`, look at the first child of the slotted element (`<Link>`, `<a>`). Move that icon to the part's `icon` prop. The part renders it inside the slotted element. When the slotted element is one of these parts too, such as a `Sidebar.ItemButton` under `DropdownMenu.Item asChild`, give the icon to the inner part only. Two `icon` props render two icons.

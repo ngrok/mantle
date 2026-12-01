@@ -18,6 +18,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { shakeElement } from "../../utils/shake.js";
 import { TagChip } from "../chip/chip.js";
+import { ItemIcon } from "../icon/item-icon.js";
 import { FieldControlContext } from "../field/field-context.js";
 import { LiveRegion } from "../live-region/live-region.js";
 import { parseValidation } from "../field/validation.js";
@@ -891,6 +892,19 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 */
 		disabled?: boolean;
 		/**
+		 * An icon to render before the item's label. Pass the icon here, not as
+		 * a child.
+		 *
+		 * The icon gets `size-5`. A size class on the icon element wins, as in
+		 * `icon={<GearIcon className="size-4" />}`.
+		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall at the top of the row, so it
+		 * centers on the first line of a label that wraps. With an icon, the
+		 * row's start padding is 0.125rem less, as on `Button`.
+		 */
+		icon?: ReactNode;
+		/**
 		 * The value that the item adds to or removes from the selection.
 		 */
 		value: string;
@@ -922,6 +936,7 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | --- | --- | --- |
  * | `data-slot` | `"multi-select-item"` | On the option element. |
  * | `data-slot` | `"multi-select-item-label"` | On the `<div>` wrapping `children`. |
+ * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  *
@@ -947,6 +962,7 @@ const Item = ({
 	children,
 	className,
 	disabled,
+	icon,
 	onClick,
 	onPointerMove,
 	value,
@@ -976,6 +992,7 @@ const Item = ({
 
 	const renderContent = (inner: ReactNode) => (
 		<>
+			<ItemIcon icon={icon} slot="multi-select-item-icon" label={inner} />
 			{renderItemLabel(inner)}
 			{check}
 		</>
@@ -987,7 +1004,9 @@ const Item = ({
 		onPointerMove: composeHandlers(onPointerMove, optionProps.onPointerMove),
 		"data-slot": joinDataSlot(dataSlot, "multi-select-item"),
 		className: cx(
-			"relative mx-1 cursor-pointer rounded-md pl-2 pr-8 py-1.5 text-strong text-sm font-normal flex min-w-0 items-center gap-2",
+			"relative mx-1 cursor-pointer rounded-md pr-8 py-1.5 text-strong text-sm font-normal flex min-w-0 items-center gap-2",
+			// Why 0.125rem less with an icon: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+			icon ? "pl-1.5" : "pl-2",
 			"[[role=option]+&]:mt-px",
 			"data-highlighted:bg-active-menu-item",
 			"aria-disabled:cursor-default aria-disabled:opacity-50",

@@ -62,7 +62,7 @@ import { Separator } from "../separator/separator.js";
 import { contentSurfaceClassName } from "../sheet/presentation.js";
 import { Slot } from "../slot/index.js";
 import { slotContent } from "../slot/slot.js";
-import { Icon } from "../icon/icon.js";
+import { ItemIcon } from "../icon/item-icon.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 import { SidebarWidthRequestContext } from "./width-request-context.js";
 
@@ -2217,7 +2217,7 @@ function withIcon(icon: ReactNode, content: ReactNode, slot: string): ReactNode 
 	}
 	return (
 		<>
-			{Boolean(icon) && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot={`${slot}-icon`} label={content} />
 			<span data-slot={slot} className="contents">
 				{content}
 			</span>
@@ -2288,6 +2288,9 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
 		 * in its span, and the icon never inserts before text that a browser
 		 * translation engine has moved.
 		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall, so it centers on the row's line.
+		 *
 		 * An icon passed as the first child still works.
 		 */
 		icon?: ReactNode;
@@ -2325,6 +2328,7 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  * | --- | --- | --- |
  * | `data-slot` | `"sidebar-item-button-label"` | On the `<span>` that wraps each run of text in `children`, also under `asChild`. Ends a long name in an ellipsis. |
  * | `data-slot` | `"sidebar-item-button-content"` | Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`. |
+ * | `data-slot` | `"sidebar-item-button-content-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the content span. |
  * | `aria-current` | `"page"` when `current` | Styles the current row with `aria-[current=page]:`, so a composed child that marks itself (react-router's `NavLink`) gets the treatment without the prop. |
  * | `aria-expanded` | `"true"` \| `"false"` | **Read, not stamped**: supplied by a composing `DropdownMenu.Trigger` / `Dialog.Trigger`. The row styles against it so it stays highlighted while its menu is open. |
  *
@@ -2440,6 +2444,7 @@ const ItemButton = ({
 				// caret, a count, a status dot) size themselves, so composing one
 				// does not need an `!` override to escape this rule.
 				"[&>svg]:text-muted hover:[&>svg]:text-strong aria-[current=page]:[&>svg]:text-strong [&>svg]:shrink-0",
+				"[&>[data-slot~=sidebar-item-button-content-icon]]:text-muted hover:[&>[data-slot~=sidebar-item-button-content-icon]]:text-strong aria-[current=page]:[&>[data-slot~=sidebar-item-button-content-icon]]:text-strong",
 				// Why two rules: without `icon`, a caller's `[&>svg:first-child]:size-4`
 				// replaces the default, as before. With `icon`, the `Icon` sets the
 				// size, and a size class on the icon replaces it.
@@ -2720,6 +2725,9 @@ type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
 		 * in its span, and the icon never inserts before text that a browser
 		 * translation engine has moved.
 		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall, so it centers on the row's line.
+		 *
 		 * An icon passed as the first child still works.
 		 */
 		icon?: ReactNode;
@@ -2747,6 +2755,7 @@ type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
  * | `data-slot` | `"sidebar-disclosure-trigger"` | On the button. |
  * | `data-slot` | `"sidebar-disclosure-trigger-label"` | On the `<span>` that wraps `children`. Absent under `asChild`. A flex row that keeps the caret beside a long name. |
  * | `data-slot` | `"sidebar-disclosure-trigger-content"` | Only with `icon`, also `icon={false}`. On the `display: contents` `<span>` after the icon that holds `children`. |
+ * | `data-slot` | `"sidebar-disclosure-trigger-content-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the content span. |
  * | `data-slot` | `"sidebar-disclosure-trigger-text"` | On the `<span>` that wraps each run of text in `children`, also under `asChild`. Ends a long name in an ellipsis. |
  * | `data-slot` | `"sidebar-disclosure-trigger-caret"` | On the caret icon. Absent under `asChild`. |
  * | `aria-expanded` | `"true"` \| `"false"` | Whether the list shows: in place in the expanded sidebar, as the flyout in the collapsed sidebar. Style with `aria-expanded:`. |
@@ -2877,6 +2886,7 @@ const DisclosureTrigger = ({
 				"[&>svg:first-child]:text-muted hover:[&>svg:first-child]:text-strong",
 				"[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-muted",
 				"hover:[&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:text-strong",
+				"[&_[data-slot~=sidebar-disclosure-trigger-content-icon]]:text-muted hover:[&_[data-slot~=sidebar-disclosure-trigger-content-icon]]:text-strong",
 				// Why two rules: see `ItemButton`.
 				icon === undefined
 					? "[&>svg:first-child]:size-5 [&>[data-slot=sidebar-disclosure-trigger-label]>svg:first-child]:size-5"

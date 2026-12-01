@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, useContext, useRef } from "react";
+import { createContext, isValidElement, useContext, useRef } from "react";
 import type { Orientation } from "../../behaviors/use-tabs.js";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -10,7 +10,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { cx } from "../../utils/cx/cx.js";
 import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
-import { Icon } from "../icon/icon.js";
+import { hasLabel, ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { slotContent } from "../slot/slot.js";
 import * as HeadlessTabs from "./headless-tabs.js";
@@ -400,6 +400,12 @@ type TabsTriggerProps = HeadlessTabs.TriggerProps & {
 	 *
 	 * The icon gets `size-5`. A size class on the icon element wins, as in
 	 * `icon={<GearIcon className="size-4" />}`.
+	 *
+	 * The icon is one element: an svg, or an image-like element such as an
+	 * `Avatar`. It sits in a box one line tall at the top of the row, so it
+	 * centers on the first line of a label that wraps. With an icon and a label,
+	 * the pill trigger's start padding is 0.125rem less, as on `Button`.
+	 * With no children, the icon centers in the trigger.
 	 */
 	icon?: ReactNode;
 };
@@ -432,6 +438,7 @@ type TabsTriggerProps = HeadlessTabs.TriggerProps & {
  * | -------------- | ------------------------ | ------------------------------------ |
  * | `data-slot`    | `"tabs-trigger"`         | On the trigger element.              |
  * | `data-slot`    | `"tabs-trigger-label"`   | On the `display: contents` `<span>` wrapping `children`, after the `icon`. |
+ * | `data-slot` | `"tabs-trigger-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `aria-selected` | `"true"` \| `"false"`   | Whether the trigger's panel is shown. Style it with `aria-selected:`. |
  * | `data-thumb-over` | present during a drag | The dragged indicator is over this trigger. Presence-only. |
  *
@@ -460,6 +467,14 @@ const Trigger = ({
 	...props
 }: TabsTriggerProps) => {
 	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
+	// Why the slotted child's children under `asChild`: the label is what the host holds, not the host.
+	const iconOnly =
+		Boolean(icon) &&
+		!hasLabel(
+			asChild && isValidElement<{ children?: ReactNode }>(children)
+				? children.props.children
+				: children,
+		);
 	// Why one span without `icon`: an `asChild` host, such as `Button asChild`, slots onto its
 	// one child, and a fragment would take the tab's props off the DOM.
 	const renderContent = (inner: ReactNode) => {
@@ -472,7 +487,7 @@ const Trigger = ({
 			label
 		) : (
 			<>
-				{Boolean(icon) && <Icon svg={icon} />}
+				<ItemIcon icon={icon} slot="tabs-trigger-icon" label={inner} />
 				{label}
 			</>
 		);
@@ -485,6 +500,10 @@ const Trigger = ({
 				triggerOrientationClasses[orientation],
 				triggerAppearanceClasses[appearance],
 				appearance === "classic" && classicBarClasses[orientation],
+				// Why 0.125rem less: as on `Button`, the glyph has its own inset. Only the pill pads its start.
+				appearance === "pill" && Boolean(icon) && !iconOnly && "ps-2.5",
+				// Why: an icon with no label centers in a trigger of fixed size.
+				iconOnly && "justify-center",
 				className,
 			)}
 			{...props}

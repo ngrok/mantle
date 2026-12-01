@@ -903,17 +903,19 @@ Renders a selectable item with a checkbox indicator inside a `MultiSelect.Conten
 
 All props of a `<div>`, plus `value`, `disabled`, and:
 
-| Prop        | Type                                                      | Default | Description                                                                                                                                                                                 |
-| :---------- | :-------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?`  | `boolean`                                                 | `false` | Compose onto an alternative element type or your own React component.                                                                                                                       |
-| `children?` | `ReactNode` \| `(props, { highlighted }) => ReactElement` |         | The item's label. A function renders the item as the element it returns, with the item's props and whether it is highlighted. Spread `props` on that element and write the label inside it. |
+| Prop        | Type                                                      | Default | Description                                                                                                                                                                                                                |
+| :---------- | :-------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `asChild?`  | `boolean`                                                 | `false` | Compose onto an alternative element type or your own React component.                                                                                                                                                      |
+| `children?` | `ReactNode` \| `(props, { highlighted }) => ReactElement` |         | The item's label. A function renders the item as the element it returns, with the item's props and whether it is highlighted. Spread `props` on that element and write the label inside it.                                |
+| `icon?`     | `ReactNode`                                               |         | An icon before the label. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
 
-| Data Attribute     | Value                       | Description                                                      |
-| :----------------- | :-------------------------- | :--------------------------------------------------------------- |
-| `data-slot`        | `"multi-select-item"`       | On the option element.                                           |
-| `data-slot`        | `"multi-select-item-label"` | On the `<div>` wrapping `children`.                              |
-| `data-value`       | the `value` prop            | The option's value.                                              |
-| `data-highlighted` | present when highlighted    | Presence-only. The item under the pointer or the keyboard focus. |
+| Data Attribute     | Value                                | Description                                                                         |
+| :----------------- | :----------------------------------- | :---------------------------------------------------------------------------------- |
+| `data-slot`        | `"multi-select-item"`                | On the option element.                                                              |
+| `data-slot`        | `"multi-select-item-label"`          | On the `<div>` wrapping `children`.                                                 |
+| `data-slot`        | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+| `data-value`       | the `value` prop                     | The option's value.                                                                 |
+| `data-highlighted` | present when highlighted             | Presence-only. The item under the pointer or the keyboard focus.                    |
 
 ### MultiSelect.Group
 

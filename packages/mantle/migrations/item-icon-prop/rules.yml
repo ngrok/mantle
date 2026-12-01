@@ -1,5 +1,5 @@
 # Every rule binds $PART to the local name of a part's namespace import
-# (`Sidebar`, `DropdownMenu`, `Command`, `Combobox`, or `Tabs`) from its
+# (`Sidebar`, `DropdownMenu`, `Command`, `Combobox`, `MultiSelect`, or `Tabs`) from its
 # `@ngrok/mantle/<subpath>`, so an aliased import matches and another
 # library's part does not. The rules agree on one icon: the first meaningful
 # child of the part, or of the one child of an `asChild` part. The part gets
@@ -169,6 +169,31 @@ utils:
               has:
                 field: name
                 pattern: $PART
+  multi-select-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/multi-select["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^MultiSelect$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
   tabs-import:
     kind: import_statement
     all:
@@ -264,6 +289,15 @@ utils:
                   kind: program
                   has:
                     matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: multi-select-import
           - all:
               - has:
                   field: property
@@ -377,14 +411,15 @@ utils:
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-  # An attribute that names the icon or gives it its own slot. The part sets its
-  # own `data-slot` on the icon, so an icon with one of these stays where it
-  # is, to stay conservative.
+  # An attribute that names the icon, gives it its own slot, or sizes it. The
+  # part sets its own `data-slot` on the icon, and its `size-5` class beats a
+  # `size`, `width`, or `height` attribute, so an icon with one of these stays
+  # where it is, to stay conservative.
   named-icon-attribute:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role|size|width|height)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -943,6 +978,31 @@ utils:
               has:
                 field: name
                 pattern: $PART
+  multi-select-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/multi-select["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^MultiSelect$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
   tabs-import:
     kind: import_statement
     all:
@@ -1038,6 +1098,15 @@ utils:
                   kind: program
                   has:
                     matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: multi-select-import
           - all:
               - has:
                   field: property
@@ -1151,14 +1220,15 @@ utils:
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-  # An attribute that names the icon or gives it its own slot. The part sets its
-  # own `data-slot` on the icon, so an icon with one of these stays where it
-  # is, to stay conservative.
+  # An attribute that names the icon, gives it its own slot, or sizes it. The
+  # part sets its own `data-slot` on the icon, and its `size-5` class beats a
+  # `size`, `width`, or `height` attribute, so an icon with one of these stays
+  # where it is, to stay conservative.
   named-icon-attribute:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role|size|width|height)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -1715,6 +1785,31 @@ utils:
               has:
                 field: name
                 pattern: $PART
+  multi-select-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/multi-select["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^MultiSelect$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
   tabs-import:
     kind: import_statement
     all:
@@ -1810,6 +1905,15 @@ utils:
                   kind: program
                   has:
                     matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: multi-select-import
           - all:
               - has:
                   field: property
@@ -1923,14 +2027,15 @@ utils:
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-  # An attribute that names the icon or gives it its own slot. The part sets its
-  # own `data-slot` on the icon, so an icon with one of these stays where it
-  # is, to stay conservative.
+  # An attribute that names the icon, gives it its own slot, or sizes it. The
+  # part sets its own `data-slot` on the icon, and its `size-5` class beats a
+  # `size`, `width`, or `height` attribute, so an icon with one of these stays
+  # where it is, to stay conservative.
   named-icon-attribute:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role|size|width|height)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -2467,6 +2572,31 @@ utils:
               has:
                 field: name
                 pattern: $PART
+  multi-select-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/multi-select["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^MultiSelect$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
   tabs-import:
     kind: import_statement
     all:
@@ -2562,6 +2692,15 @@ utils:
                   kind: program
                   has:
                     matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: multi-select-import
           - all:
               - has:
                   field: property
@@ -2675,14 +2814,15 @@ utils:
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-  # An attribute that names the icon or gives it its own slot. The part sets its
-  # own `data-slot` on the icon, so an icon with one of these stays where it
-  # is, to stay conservative.
+  # An attribute that names the icon, gives it its own slot, or sizes it. The
+  # part sets its own `data-slot` on the icon, and its `size-5` class beats a
+  # `size`, `width`, or `height` attribute, so an icon with one of these stays
+  # where it is, to stay conservative.
   named-icon-attribute:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role|size|width|height)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.
@@ -3229,6 +3369,31 @@ utils:
               has:
                 field: name
                 pattern: $PART
+  multi-select-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/multi-select["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^MultiSelect$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
   tabs-import:
     kind: import_statement
     all:
@@ -3324,6 +3489,15 @@ utils:
                   kind: program
                   has:
                     matches: combobox-import
+          - all:
+              - has:
+                  field: property
+                  regex: ^(Item)$
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    matches: multi-select-import
           - all:
               - has:
                   field: property
@@ -3437,14 +3611,15 @@ utils:
         regex: \S
       - kind: jsx_element
       - kind: jsx_self_closing_element
-  # An attribute that names the icon or gives it its own slot. The part sets its
-  # own `data-slot` on the icon, so an icon with one of these stays where it
-  # is, to stay conservative.
+  # An attribute that names the icon, gives it its own slot, or sizes it. The
+  # part sets its own `data-slot` on the icon, and its `size-5` class beats a
+  # `size`, `width`, or `height` attribute, so an icon with one of these stays
+  # where it is, to stay conservative.
   named-icon-attribute:
     kind: jsx_attribute
     has:
       kind: property_identifier
-      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role)$
+      regex: ^(data-slot|aria-label|aria-labelledby|aria-describedby|alt|title|role|size|width|height)$
   # A value import from `@phosphor-icons/react`: the barrel, `/ssr`, a
   # per-icon subpath, `dist/lib/context`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. Why
   # not `import type`: a type binds no component.

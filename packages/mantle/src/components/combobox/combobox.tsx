@@ -18,7 +18,7 @@ import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
-import { Icon } from "../icon/icon.js";
+import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
 import { OptionSlot } from "../slot/option-slot.js";
@@ -473,6 +473,11 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 *
 		 * The icon gets `size-5`. A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
+		 *
+		 * The icon is one element: an svg, or an image-like element such as an
+		 * `Avatar`. It sits in a box one line tall at the top of the row, so it
+		 * centers on the first line of a label that wraps. With an icon, the
+		 * row's start padding is 0.125rem less, as on `Button`.
 		 */
 		icon?: ReactNode;
 		/**
@@ -508,6 +513,7 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | --- | --- | --- |
  * | `data-slot` | `"combobox-item"` | On the item element. |
  * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
+ * | `data-slot` | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
@@ -569,6 +575,8 @@ const Item = ({
 			// Why two rules: with `icon` set, a child svg sits in the label span, and a bare `[&>svg]`
 			// would beat a size class on the icon. With no `icon`, `[&>svg]` merges with a caller's own.
 			hasIcon ? "[&>[data-slot=combobox-item-label]>svg]:size-5" : "[&>svg]:size-5",
+			// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text of a row with no icon.
+			Boolean(icon) && "ps-1.5",
 			"data-highlighted:bg-active-menu-item",
 			"aria-disabled:cursor-default aria-disabled:opacity-50",
 			className,
@@ -576,7 +584,7 @@ const Item = ({
 	};
 	const renderContent = (inner: ReactNode) => (
 		<>
-			{Boolean(icon) && <Icon svg={icon} />}
+			<ItemIcon icon={icon} slot="combobox-item-icon" label={inner} />
 			<span data-slot="combobox-item-label" className="contents">
 				{inner}
 			</span>
