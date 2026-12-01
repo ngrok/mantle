@@ -23,7 +23,7 @@ In a project that installs `@ngrok/mantle`:
 npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/initial-html-theme-props.yml --update-all <path>
 ```
 
-The rules apply steps 2 and 3. They rename the import specifier from `@ngrok/mantle/theme`, and each call that reads an import under its own name. An aliased import (`useInitialHtmlThemeProps as useHtmlThemeProps`) keeps its alias, so its calls need no change. A call under a local name that shadows the import stays. A re-export (`export { useInitialHtmlThemeProps } from "@ngrok/mantle/theme"`) and a type query (`typeof useInitialHtmlThemeProps`) stay manual: the type checker names them. The codemod is idempotent. Pass `--dry-run` first, and run your formatter after.
+The rules apply steps 2 and 3 for a named import. They rename the import specifier from `@ngrok/mantle/theme`, and each reference that reads it under its own name, such as a call or `renderHook(useInitialHtmlThemeProps)`. An aliased import (`useInitialHtmlThemeProps as useHtmlThemeProps`) keeps its alias, so its calls need no change. A call under a local name that shadows the import stays. These stay manual, and the type checker names each one: a re-export (`export { useInitialHtmlThemeProps } from "@ngrok/mantle/theme"`), a namespace import (`theme.useInitialHtmlThemeProps`), and a shorthand object key (`{ useInitialHtmlThemeProps }`). The codemod is idempotent. To preview the rewrites, pass `--dry-run` to the mantle command, or leave out `--update-all` in the `ast-grep` command. Run your formatter after.
 
 ---
 
@@ -31,8 +31,8 @@ The rules apply steps 2 and 3. They rename the import specifier from `@ngrok/man
 
 1. Search for `useInitialHtmlThemeProps` in imports from `@ngrok/mantle/theme`, with any alias, and in re-exports of it.
 2. In each import, rename `useInitialHtmlThemeProps` to `getInitialHtmlThemeProps`. Keep an alias as it is.
-3. At each call that reads the import under its own name, rename the call to `getInitialHtmlThemeProps`. Keep the arguments.
-4. Rename a re-export and a `typeof useInitialHtmlThemeProps` the same way.
+3. At each call or other reference that reads the import under its own name, rename it to `getInitialHtmlThemeProps`. Keep the arguments.
+4. Rename a re-export, a namespace member, and a shorthand object key the same way.
 5. Optional: the function is not a hook, so you can call it inline (`<html {...getInitialHtmlThemeProps({ ssrCookie })}>`) and remove the local variable.
 6. In tests: a test that read the hook through `renderHook` now calls the function.
    - Before: `const { result } = renderHook(() => useInitialHtmlThemeProps({ ssrCookie })); expect(result.current["data-theme"]).toBe("dark");`
@@ -94,18 +94,25 @@ export function Layout({ children }: PropsWithChildren) {
 ```tsx
 // BEFORE
 import { useInitialHtmlThemeProps as useHtmlThemeProps } from "@ngrok/mantle/theme";
-const props = useHtmlThemeProps({ forceTheme: "dark" });
+
+function useRootProps() {
+	return useHtmlThemeProps({ forceTheme: "dark" });
+}
 ```
 
 ```tsx
 // AFTER
 import { getInitialHtmlThemeProps as useHtmlThemeProps } from "@ngrok/mantle/theme";
-const props = useHtmlThemeProps({ forceTheme: "dark" });
+
+function useRootProps() {
+	return useHtmlThemeProps({ forceTheme: "dark" });
+}
 ```
 
 ## Edge cases & gotchas
 
 - The result does not change. On the server, the function reads only `ssrCookie`, and a `"system"` theme renders as light. In the browser, it reads `document.cookie` and the OS preference. `PreventWrongThemeFlashScript` still corrects a `"system"` page before first paint.
+- When the file already has a local named `getInitialHtmlThemeProps`, the renamed call reads that local. Import the function under an alias there instead.
 - An aliased import that starts with `use` still works, but a linter can read it as a hook. Rename the alias when you want the call to read as a function.
 
 ## How to verify

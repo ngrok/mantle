@@ -150,7 +150,7 @@ describe("findClientHelperExports", () => {
 					},
 					"client.js": clientChunk,
 				},
-				browserOnlyExports: [],
+				browserOnlyExports: ["PreventWrongThemeFlashScript"],
 				serverComponents: ["PreventWrongThemeFlashScript"],
 			}),
 		).toEqual(["theme.js: PreventWrongThemeFlashScript comes from client.js"]);

@@ -229,8 +229,11 @@ function findClientHelperExports({
 			continue;
 		}
 		for (const name of chunk.exports ?? []) {
-			const mayBeClient = COMPONENT_OR_HOOK_NAME_RE.test(name) && !serverComponents.includes(name);
-			if (mayBeClient || browserOnlyExports.includes(name)) {
+			// Why `serverComponents` first: a name in both lists must still fail the build.
+			const mayBeClient =
+				!serverComponents.includes(name) &&
+				(COMPONENT_OR_HOOK_NAME_RE.test(name) || browserOnlyExports.includes(name));
+			if (mayBeClient) {
 				continue;
 			}
 			const origin = clientOrigin(fileName, name);

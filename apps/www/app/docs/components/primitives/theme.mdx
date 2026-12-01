@@ -446,7 +446,13 @@ export function ServerLayout({ children }: PropsWithChildren) {
 	const ssrCookie = extractThemeCookie(getRequest().headers.get("Cookie"));
 
 	return (
-		<html lang="en-US" {...getInitialHtmlThemeProps({ className: "h-full", ssrCookie })}>
+		// Why suppressHydrationWarning: the layout never renders in the browser, so a "system"
+		// page that the flash script turns dark must not report a mismatch.
+		<html
+			lang="en-US"
+			{...getInitialHtmlThemeProps({ className: "h-full", ssrCookie })}
+			suppressHydrationWarning
+		>
 			<head>
 				<PreventWrongThemeFlashScript />
 			</head>

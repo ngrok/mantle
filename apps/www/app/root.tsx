@@ -163,7 +163,7 @@ export function Layout({ children }: PropsWithChildren) {
 
 	return (
 		<html
-			{...getInitialHtmlThemeProps({ className: "h-full" })}
+			{...getInitialHtmlThemeProps({ className: "h-full", forceTheme: prototypeTheme })}
 			lang="en-US"
 			dir="ltr"
 			suppressHydrationWarning

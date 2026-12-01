@@ -1,6 +1,6 @@
 # `useInitialHtmlThemeProps` is gone. `getInitialHtmlThemeProps` takes the
 # same options and returns the same props, as a plain function. The rules
-# rename the import from `@ngrok/mantle/theme` and each call that reads it.
+# rename the import from `@ngrok/mantle/theme` and each reference that reads it.
 # An aliased import keeps its alias, so its calls need no change. A rule with
 # no JSX in it ships a second copy for `.ts` files, because a rule reaches only
 # its own language.
@@ -23,7 +23,7 @@ fix: getInitialHtmlThemeProps
 ---
 id: initial-html-theme-props-call
 language: tsx
-message: useInitialHtmlThemeProps is gone; call getInitialHtmlThemeProps
+message: useInitialHtmlThemeProps is gone; read getInitialHtmlThemeProps
 utils:
   # A node that opens a lexical scope. The shadow search below stops at a
   # nested one, so a sibling function's local name does not count.
@@ -108,8 +108,15 @@ utils:
 rule:
   kind: identifier
   regex: ^useInitialHtmlThemeProps$
-  inside: { kind: call_expression, field: function }
   all:
+    # Why any reference, not only a call: `renderHook(useInitialHtmlThemeProps)`
+    # or an assignment reads the import too. The specifier rule owns the import.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: import_statement
+            - kind: export_specifier
     - inside:
         stopBy: end
         kind: program
@@ -162,7 +169,7 @@ fix: getInitialHtmlThemeProps
 ---
 id: initial-html-theme-props-call-ts
 language: typescript
-message: useInitialHtmlThemeProps is gone; call getInitialHtmlThemeProps
+message: useInitialHtmlThemeProps is gone; read getInitialHtmlThemeProps
 utils:
   # A node that opens a lexical scope. The shadow search below stops at a
   # nested one, so a sibling function's local name does not count.
@@ -247,8 +254,15 @@ utils:
 rule:
   kind: identifier
   regex: ^useInitialHtmlThemeProps$
-  inside: { kind: call_expression, field: function }
   all:
+    # Why any reference, not only a call: `renderHook(useInitialHtmlThemeProps)`
+    # or an assignment reads the import too. The specifier rule owns the import.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: import_statement
+            - kind: export_specifier
     - inside:
         stopBy: end
         kind: program
