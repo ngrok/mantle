@@ -41,7 +41,6 @@ type PaintContext = {
 		y: number,
 	): void;
 	rect(x: number, y: number, width: number, height: number): void;
-	roundRect(x: number, y: number, width: number, height: number, radii: number[]): void;
 	arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
 	fill(): void;
 	stroke(): void;

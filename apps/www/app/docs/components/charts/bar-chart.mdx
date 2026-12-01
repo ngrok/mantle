@@ -129,10 +129,10 @@ function StackedBarChartExample() {
 ## Sparse stacks
 
 A stack whose series are zero on most columns is the shape a "usage by region" or "usage by access key" chart
-produces. Every geometry decision on a stacked bar is per column, not per series. A stack rounds both of its
-ends at 2px, so the rounded corners go to the segments that actually start and end that column. The 1px surface
-gap is carved only where a neighbor adjoins. March carries one series, so its one segment wears both rounded
-ends. June carries all three, so its seams are separated. Both orientations follow the same rule.
+produces. Every geometry decision on a stacked bar is per column, not per series. Each segment is a plain
+rectangle with square ends. The 1px surface gap is carved only where a neighbor adjoins, so the segment that
+starts a column sits flat on the baseline. March carries one series, so its one segment runs from the baseline
+to its value. June carries all three, so its seams are separated. Both orientations follow the same rule.
 
 <Example name="components/charts/bar-chart/sparse-stacks" title="Bar Chart sparse stacks example">
 
@@ -191,9 +191,9 @@ function SparseStackBarChartExample() {
 
 A segment can be worth less than one pixel: a sub-cent line item against a dollar-scale axis. The gap carves at
 most half of a segment's painted extent, so a short segment paints shorter rather than inverting or vanishing,
-and a taller segment never paints shorter than the one beside it. A segment that rounds to no ink at all cannot
-take the rounded end from the segment a reader can see: March's `events` value is `$0.004`, so the column reads
-the same as May's exact `$0`.
+and a taller segment never paints shorter than the one beside it. A segment that rounds to no ink at all does
+not change the column a reader sees: March's `events` value is `$0.004`, so the column reads the same as May's
+exact `$0`.
 
 <Example name="components/charts/bar-chart/segments-smaller-than-the-surface-gap" title="Bar Chart segments smaller than the surface gap example">
 
@@ -229,11 +229,11 @@ function SubCentBarChartExample() {
 
 ## Diverging stacks
 
-Negative values pile downward from the zero baseline while positive values pile up, and each pile caps its own
-outer end. The axis grows below zero on its own: no `domain` override, because a bar chart's minimum is the
-baseline, not the data floor. April is the month worth looking at: 62 endpoints added against 112 lost, so the
-net is negative and the two piles are visibly unequal. Series that carry good or bad meaning wear the functional
-colors: `success` for the endpoints added, `danger` and `warning` for the two kinds of loss.
+Negative values pile downward from the zero baseline while positive values pile up. The axis grows below zero on
+its own: no `domain` override, because a bar chart's minimum is the baseline, not the data floor. April is the
+month worth looking at: 62 endpoints added against 112 lost, so the net is negative and the two piles are
+visibly unequal. Series that carry good or bad meaning wear the functional colors: `success` for the endpoints
+added, `danger` and `warning` for the two kinds of loss.
 
 <Example name="components/charts/bar-chart/diverging-stacks" title="Bar Chart diverging stacks example">
 
@@ -1608,7 +1608,7 @@ One bar series. Renders nothing itself: it registers the series with the chart, 
 
 **Bar thickness follows the category spacing; there is no `barSize` prop.** Bars fill their category step except for a fixed 2px gap between neighbors. As steps narrow, the gap drops to 1px, then to none. On a wide step, a cap holds: a bar fills its slot up to 60% of one category's step, floored at 24px and ceilinged at 64px. Few categories therefore grow the bars rather than the air between them: seven days across a 93px step paint ~56px bars, not 24px bars in 69px of air. Grouped series split the band and each bar fills its own slot, so a group tightens instead of outgrowing its category. The rule reads the step alone, so the same data at the same width always paints the same pixels, and thickness only ever rises as categories thin out.
 
-A bar, or a whole stack, rounds both of its ends at 2px. Stacked segments sit 1px apart. A chart with no axis and no grid runs its bars edge to edge, with 12% headroom over the tallest bar and no zero rule, so it reads as a sparkline.
+Every bar is a plain rectangle with square ends. Stacked segments sit 1px apart. A chart with no axis and no grid runs its bars edge to edge, with 12% headroom over the tallest bar and no zero rule, so it reads as a sparkline.
 
 | Prop       | Type                                                                                                         | Default   | Description                                                                                                                                                                                                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

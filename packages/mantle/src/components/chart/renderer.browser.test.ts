@@ -4,15 +4,15 @@ import type { BarRect, HorizontalBarRect } from "./renderer.js";
 import { drawBars, drawDecimatedArea, drawDecimatedLine, drawHorizontalBars } from "./renderer.js";
 
 /**
- * Geometry tests for the batched paint routines: bar corner/width clamping and
- * the decimated line/area pen bookkeeping. These take a real
+ * Geometry tests for the batched paint routines: square bar ends, width
+ * clamping, and the decimated line/area pen bookkeeping. These take a real
  * `CanvasRenderingContext2D` (happy-dom's `getContext("2d")` returns `null`),
  * so they run in browser mode and record the path ops the renderer emits
- * instead of sampling pixels: a bridged gap or a corner rounded at the wrong
- * end is invisible to ink counting.
+ * instead of sampling pixels: a bridged gap or a rounded corner is invisible to
+ * ink counting.
  */
 
-type PathOp = { op: string; args: number[]; radii?: number[] };
+type PathOp = { op: string; args: number[] };
 
 /**
  * A real 2D context whose path-building methods record instead of rasterize,
@@ -37,13 +37,6 @@ const makeRecorder = () => {
 	vi.spyOn(context, "rect").mockImplementation((x, y, width, height) => {
 		ops.push({ op: "rect", args: [x, y, width, height] });
 	});
-	vi.spyOn(context, "roundRect").mockImplementation((x, y, width, height, radii) => {
-		ops.push({
-			op: "roundRect",
-			args: [x, y, width, height],
-			radii: Array.isArray(radii) ? radii.filter((value) => typeof value === "number") : [],
-		});
-	});
 	vi.spyOn(context, "closePath").mockImplementation(() => {
 		ops.push({ op: "closePath", args: [] });
 	});
@@ -61,8 +54,6 @@ const barRect = (overrides: Partial<BarRect> = {}): BarRect => ({
 	width: 20,
 	baselineY: 100,
 	valueY: 40,
-	rounded: true,
-	roundedBase: false,
 	...overrides,
 });
 
@@ -71,32 +62,26 @@ const horizontalBarRect = (overrides: Partial<HorizontalBarRect> = {}): Horizont
 	height: 20,
 	baselineX: 40,
 	valueX: 100,
-	rounded: true,
-	roundedBase: false,
 	...overrides,
 });
 
 describe("drawBars", () => {
-	test("a positive bar rounds only the two corners at its data end", () => {
+	test("a positive bar is a square rect from its baseline to its data end", () => {
 		const recorder = makeRecorder();
 		drawBars(recorder.context, { fill: "#3e6ff4", rects: [barRect()] });
-		expect(recorder.ops).toEqual([
-			{ op: "roundRect", args: [10, 40, 20, 60], radii: [2, 2, 0, 0] },
-		]);
+		expect(recorder.ops).toEqual([{ op: "rect", args: [10, 40, 20, 60] }]);
 		// One path, one fill for the whole series.
 		expect(recorder.beginPath).toHaveBeenCalledTimes(1);
 		expect(recorder.fill).toHaveBeenCalledTimes(1);
 	});
 
-	test("a negative bar rounds its data end below the baseline, not the baseline end", () => {
+	test("a negative bar is a square rect below the baseline", () => {
 		const recorder = makeRecorder();
 		drawBars(recorder.context, {
 			fill: "#3e6ff4",
 			rects: [barRect({ baselineY: 100, valueY: 160 })],
 		});
-		expect(recorder.ops).toEqual([
-			{ op: "roundRect", args: [10, 100, 20, 60], radii: [0, 0, 2, 2] },
-		]);
+		expect(recorder.ops).toEqual([{ op: "rect", args: [10, 100, 20, 60] }]);
 	});
 
 	test("a bar sitting exactly on the baseline paints nothing", () => {
@@ -106,97 +91,50 @@ describe("drawBars", () => {
 			rects: [barRect({ baselineY: 100, valueY: 100 }), barRect({ x: 40 })],
 		});
 		// Only the second, non-zero bar contributes geometry.
-		expect(recorder.ops).toEqual([
-			{ op: "roundRect", args: [40, 40, 20, 60], radii: [2, 2, 0, 0] },
-		]);
+		expect(recorder.ops).toEqual([{ op: "rect", args: [40, 40, 20, 60] }]);
 	});
 
-	test("bars thinner than 4px go square, and never thinner than half a pixel", () => {
+	test("bars are never thinner than half a pixel", () => {
 		// Ten-thousand-category charts degrade to a silhouette instead of vanishing.
 		const recorder = makeRecorder();
 		drawBars(recorder.context, {
 			fill: "#3e6ff4",
-			rects: [
-				barRect({ x: 0, width: 0.2 }),
-				barRect({ x: 20, width: 3.9 }),
-				barRect({ x: 40, width: 4 }),
-			],
+			rects: [barRect({ x: 0, width: 0.2 }), barRect({ x: 20, width: 3.9 })],
 		});
 		expect(recorder.ops).toEqual([
 			{ op: "rect", args: [0, 40, 0.5, 60] },
 			{ op: "rect", args: [20, 40, 3.9, 60] },
-			{ op: "roundRect", args: [40, 40, 4, 60], radii: [2, 2, 0, 0] },
 		]);
-	});
-
-	test("the corner radius collapses to fit a short bar", () => {
-		const recorder = makeRecorder();
-		drawBars(recorder.context, {
-			fill: "#3e6ff4",
-			rects: [barRect({ baselineY: 100, valueY: 99 })],
-		});
-		expect(recorder.ops).toEqual([{ op: "roundRect", args: [10, 99, 20, 1], radii: [1, 1, 0, 0] }]);
-	});
-
-	test("the innermost segment rounds its baseline end, so a lone bar rounds all four corners", () => {
-		const recorder = makeRecorder();
-		drawBars(recorder.context, { fill: "#3e6ff4", rects: [barRect({ roundedBase: true })] });
-		expect(recorder.ops).toEqual([
-			{ op: "roundRect", args: [10, 40, 20, 60], radii: [2, 2, 2, 2] },
-		]);
-	});
-
-	test("a short bar rounded at both ends splits its length between the two radii", () => {
-		const recorder = makeRecorder();
-		drawBars(recorder.context, {
-			fill: "#3e6ff4",
-			rects: [barRect({ baselineY: 100, valueY: 98, roundedBase: true })],
-		});
-		expect(recorder.ops).toEqual([{ op: "roundRect", args: [10, 98, 20, 2], radii: [1, 1, 1, 1] }]);
-	});
-
-	test("inner stack segments opt out of rounding", () => {
-		const recorder = makeRecorder();
-		drawBars(recorder.context, { fill: "#3e6ff4", rects: [barRect({ rounded: false })] });
-		expect(recorder.ops).toEqual([{ op: "rect", args: [10, 40, 20, 60] }]);
 	});
 });
 
 describe("drawHorizontalBars", () => {
-	test("a rightward bar rounds only its right end", () => {
+	test("a rightward bar is a square rect from its baseline to its data end", () => {
 		const recorder = makeRecorder();
 		drawHorizontalBars(recorder.context, { fill: "#3e6ff4", rects: [horizontalBarRect()] });
-		expect(recorder.ops).toEqual([
-			{ op: "roundRect", args: [40, 10, 60, 20], radii: [0, 2, 2, 0] },
-		]);
+		expect(recorder.ops).toEqual([{ op: "rect", args: [40, 10, 60, 20] }]);
 		expect(recorder.fill).toHaveBeenCalledTimes(1);
 	});
 
-	test("a leftward (negative) bar rounds its left end", () => {
+	test("a leftward (negative) bar is a square rect left of the baseline", () => {
 		const recorder = makeRecorder();
 		drawHorizontalBars(recorder.context, {
 			fill: "#3e6ff4",
 			rects: [horizontalBarRect({ baselineX: 100, valueX: 40 })],
 		});
-		expect(recorder.ops).toEqual([
-			{ op: "roundRect", args: [40, 10, 60, 20], radii: [2, 0, 0, 2] },
-		]);
+		expect(recorder.ops).toEqual([{ op: "rect", args: [40, 10, 60, 20] }]);
 	});
 
-	test("a zero-value bar paints nothing, and thin bars go square at a half-pixel floor", () => {
+	test("a zero-value bar paints nothing, and bars are never thinner than half a pixel", () => {
 		const recorder = makeRecorder();
 		drawHorizontalBars(recorder.context, {
 			fill: "#3e6ff4",
 			rects: [
 				horizontalBarRect({ baselineX: 40, valueX: 40 }),
 				horizontalBarRect({ y: 30, height: 0.2 }),
-				horizontalBarRect({ y: 60, height: 4 }),
 			],
 		});
-		expect(recorder.ops).toEqual([
-			{ op: "rect", args: [40, 30, 60, 0.5] },
-			{ op: "roundRect", args: [40, 60, 60, 4], radii: [0, 2, 2, 0] },
-		]);
+		expect(recorder.ops).toEqual([{ op: "rect", args: [40, 30, 60, 0.5] }]);
 	});
 });
 

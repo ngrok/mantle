@@ -78,10 +78,10 @@ const barThickness = (options: { step: number; slot: number }): number => {
 
 /**
  * The shortest extent that covers a device pixel at a device-pixel ratio of
- * `1`. Anything below it paints nothing, so it can neither own a column's cap
- * nor push its neighbor off the zero baseline. Value equality cannot stand in
- * for this: a sub-cent contribution against a dollar-scale axis is a nonzero
- * value that rounds to no ink.
+ * `1`. Anything below it paints nothing, so it cannot push its neighbor off the
+ * zero baseline. Value equality cannot stand in for this: a sub-cent
+ * contribution against a dollar-scale axis is a nonzero value that rounds to
+ * no ink.
  */
 const MIN_VISIBLE_EXTENT = 0.5;
 
@@ -96,8 +96,8 @@ const dataEndOf = (lower: number, upper: number): number => (lower < 0 ? lower :
  * surface gap carved from its baseline side.
  *
  * `lower` and `upper` are the segment's cumulative boundaries. Pick the two
- * ends by pile, or the cap, the reveal, and the gap all land on the wrong edge
- * of a diverging stack. Pass `lower: 0` for an unstacked bar.
+ * ends by pile, or the reveal and the gap land on the wrong edge of a
+ * diverging stack. Pass `lower: 0` for an unstacked bar.
  *
  * Two rules keep the gap from damaging the segment it separates:
  *
@@ -136,57 +136,6 @@ const stackedSegmentEdges = (options: {
 	const carve = Math.min(gap, Math.abs(baseline - value) / 2);
 	return { baseline: baseline - Math.sign(baseline - value) * carve, value };
 };
-
-/**
- * Whether one stacked segment wears the renderer's rounded cap: its data edge
- * must land within a device pixel of the outer edge of the pile it belongs to.
- *
- * `computeStackBoundaries` records the outermost series that carries a value.
- * A segment thinner than a pixel paints nothing, so the cap has to follow what
- * the column shows instead. Pixel distance answers both at once: the invisible
- * segment keeps a cap nobody can see, and the segment under it gets the one
- * that reads.
- *
- * Pass boundaries from the settled stack, never from a tween. A tweened edge
- * measured against a settled pile end matches nothing until the tween lands,
- * which strips the cap for the whole transition.
- *
- * @example
- * ```ts
- * // A 100-unit segment under a 0.001-unit one still tops the column it paints.
- * isStackedDataEnd({ lower: 0, upper: 100, pileOuter: 100.001, toPixel: (v) => 300 - v * 2.5 });
- * // true
- * ```
- */
-const isStackedDataEnd = (options: {
-	lower: number;
-	upper: number;
-	/** The pile's outer boundary at this column, from the settled stack. */
-	pileOuter: number;
-	toPixel: (value: number) => number;
-}): boolean => {
-	const { lower, upper, pileOuter, toPixel } = options;
-	if (Number.isNaN(pileOuter)) {
-		return false;
-	}
-	const dataEnd = toPixel(dataEndOf(lower, upper));
-	return Math.abs(dataEnd - toPixel(pileOuter)) < MIN_VISIBLE_EXTENT;
-};
-
-/**
- * Whether a painted segment starts on the zero baseline, so it is the
- * innermost segment of its pile. A segment stacked on a pile below it starts
- * a carved gap away from zero.
- *
- * @example
- * ```ts
- * isStackedBaseEnd({ baseline: 200, toPixel: (v) => 200 - v * 200 }); // true
- * ```
- */
-const isStackedBaseEnd = (options: {
-	baseline: number;
-	toPixel: (value: number) => number;
-}): boolean => Math.abs(options.baseline - options.toPixel(0)) < MIN_VISIBLE_EXTENT;
 
 /**
  * The share of a series' enter reveal that one bar takes to grow. The rest is
@@ -293,8 +242,6 @@ export {
 	BAR_STEP_FILL,
 	barReveal,
 	barThickness,
-	isStackedBaseEnd,
-	isStackedDataEnd,
 	revealStack,
 	stackedSegmentEdges,
 };
