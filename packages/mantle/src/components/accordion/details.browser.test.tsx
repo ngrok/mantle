@@ -28,16 +28,30 @@ afterEach(async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 });
 
-/** The computed style of the native content box of the section that `label` heads. */
-const contentOf = (label: string): CSSStyleDeclaration => {
+// Why: Firefox has no `::details-content`, so there the content opens and closes at once.
+const slides = CSS.supports("selector(::details-content)");
+
+const sectionOf = (label: string) => {
 	const details = screen.getByText(label).closest("details");
-	if (details == null) {
+	const summary = details?.querySelector("summary");
+	if (details == null || summary == null) {
 		throw new Error(`No details holds ${label}.`);
 	}
-	return getComputedStyle(details, "::details-content");
+	return { details, summary };
 };
 
-const heightOf = (label: string) => Number.parseFloat(contentOf(label).height);
+/** The height of the content box: the section without its header, so every engine reports it. */
+const heightOf = (label: string) => {
+	const { details, summary } = sectionOf(label);
+	return details.getBoundingClientRect().height - summary.getBoundingClientRect().height;
+};
+
+/**
+ * The opacity of the native content box. Why "1" without `::details-content`: such an
+ * engine opens and closes the content at once, with no fade.
+ */
+const opacityOf = (label: string) =>
+	slides ? getComputedStyle(sectionOf(label).details, "::details-content").opacity : "1";
 
 const Section = ({ open = false }: { open?: boolean }) => (
 	<Details open={open}>
@@ -47,22 +61,35 @@ const Section = ({ open = false }: { open?: boolean }) => (
 );
 
 describe("Details (browser)", () => {
-	test("a click slides the content open, and a second click slides it closed", async () => {
+	test("a click opens the content, and a second click closes it", async () => {
 		const user = userEvent.setup();
 		render(<Section />);
 		expect(heightOf("Shipping")).toBe(0);
 
 		await user.click(screen.getByText("Shipping"));
-		// Why mid-way: the content starts the slide at zero and grows, not at its end size.
-		expect(heightOf("Shipping")).toBeLessThan(40);
-		await expect.poll(() => contentOf("Shipping").opacity).toBe("1");
 		await expect.poll(() => heightOf("Shipping")).toBeGreaterThan(40);
+		await expect.poll(() => opacityOf("Shipping")).toBe("1");
 
 		await user.click(screen.getByText("Shipping"));
-		// Why opacity first: layout rounds the height to zero a frame before the fade ends.
-		await expect.poll(() => contentOf("Shipping").opacity).toBe("0");
-		expect(heightOf("Shipping")).toBe(0);
+		await expect.poll(() => heightOf("Shipping")).toBe(0);
 	});
+
+	test.skipIf(!slides)(
+		"the content slides and fades from zero, and fades out on close",
+		async () => {
+			const user = userEvent.setup();
+			render(<Section />);
+
+			await user.click(screen.getByText("Shipping"));
+			// Why mid-way: the content starts the slide at zero and grows, not at its end size.
+			expect(heightOf("Shipping")).toBeLessThan(40);
+			await expect.poll(() => heightOf("Shipping")).toBeGreaterThan(40);
+
+			await user.click(screen.getByText("Shipping"));
+			// Why poll the fade: layout rounds the height to zero a frame before the fade ends.
+			await expect.poll(() => opacityOf("Shipping")).toBe("0");
+		},
+	);
 
 	test("a close in the middle of the open slide ends closed", async () => {
 		const user = userEvent.setup();
@@ -71,9 +98,7 @@ describe("Details (browser)", () => {
 		await user.click(screen.getByText("Shipping"));
 		await user.click(screen.getByText("Shipping"));
 
-		// Why opacity first: layout rounds the height to zero a frame before the fade ends.
-		await expect.poll(() => contentOf("Shipping").opacity).toBe("0");
-		expect(heightOf("Shipping")).toBe(0);
+		await expect.poll(() => heightOf("Shipping")).toBe(0);
 	});
 
 	test("under reduced motion, a click opens the content at its end size at once", async () => {
@@ -84,7 +109,7 @@ describe("Details (browser)", () => {
 		await user.click(screen.getByText("Shipping"));
 
 		expect(heightOf("Shipping")).toBeGreaterThan(40);
-		expect(contentOf("Shipping").opacity).toBe("1");
+		expect(opacityOf("Shipping")).toBe("1");
 	});
 
 	test("a closed section inside an open one keeps its caret closed", () => {
