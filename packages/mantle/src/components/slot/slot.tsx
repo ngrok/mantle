@@ -8,11 +8,49 @@ import {
 	type ReactNode,
 	type Ref,
 	type RefCallback,
+	use,
 } from "react";
 import type { WithStyleProps } from "../../types/with-style-props.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+
+/** The `$$typeof` of a lazy node, such as React Flight sends for a child that streams in its own row. */
+const REACT_LAZY_TYPE = Symbol.for("react.lazy");
+
+type LazyNode = { $$typeof: symbol; _payload: PromiseLike<ReactNode> };
+
+const isLazyNode = (node: unknown): node is LazyNode =>
+	typeof node === "object" &&
+	node != null &&
+	"$$typeof" in node &&
+	node.$$typeof === REACT_LAZY_TYPE &&
+	"_payload" in node &&
+	typeof node._payload === "object" &&
+	node._payload != null &&
+	"then" in node._payload &&
+	typeof node._payload.then === "function";
+
+const isOneItemArray = (node: ReactNode): node is [ReactNode] =>
+	Array.isArray(node) && node.length === 1;
+
+/**
+ * The one child that a client `Slot` gets from a server component. React Flight can
+ * send it as a lazy node, when the child streams in its own row, or in a one-item
+ * array, when the child has a key. Each stands in for the element.
+ */
+function useSlotChild(children: ReactNode): ReactNode {
+	let child = children;
+	for (;;) {
+		if (isOneItemArray(child)) {
+			child = child[0];
+		} else if (isLazyNode(child)) {
+			child = use(child._payload);
+		} else {
+			return child;
+		}
+	}
+}
 
 /**
  * A `className` or `style` the child resolves itself, from state only the child
@@ -204,7 +242,13 @@ function composeStyle(
  * </Slot>
  * ```
  */
-const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props }: Props) => {
+const Slot = ({ children, ...props }: Props) => mergeIntoChild(useSlotChild(children), props);
+
+/** Merges the slot's props onto its one child element. */
+function mergeIntoChild(
+	children: ReactNode,
+	{ className, "data-slot": dataSlot, ref, style, ...props }: Omit<Props, "children">,
+) {
 	const child = isValidElement<ComposedChildProps>(children) ? children : null;
 	if (child == null) {
 		return Children.only(children);
@@ -237,7 +281,7 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
 		}
 	}
 	return cloneElement(child, merged);
-};
+}
 
 /**
  * Under `asChild`, moves a part's own content inside the consumer's element:
