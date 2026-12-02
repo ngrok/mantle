@@ -1,10 +1,23 @@
 {
+  "accordion-parts.js": ["Body"],
   "accordion.js": ["Accordion", "Details", "Summary"],
   "alert-center.js": ["AlertCenter"],
   "alert-dialog-parts.js": ["Body", "Footer", "Header"],
   "alert-dialog.js": ["AlertDialog"],
   "alert.js": ["Alert"],
   "anchor.js": ["Anchor", "anchorClassNames", "resolveRel"],
+  "app-layout-parts.js": [
+    "Body",
+    "Header",
+    "HeaderActions",
+    "HeaderContent",
+    "HeaderStart",
+    "Notice",
+    "Root",
+    "SidePanelBody",
+    "SidePanelFooter",
+    "Workspace"
+  ],
   "app-layout.js": [
     "AppLayout",
     "SIDE_PANEL_STATE_COOKIE_NAME",
@@ -102,6 +115,7 @@
   "dropdown-menu.js": ["DropdownMenu"],
   "empty-parts.js": ["Actions", "Description", "Icon", "Root", "Title"],
   "empty.js": ["Empty"],
+  "field-parts.js": ["Group", "HelpContent", "LabelRow", "LabelText", "Legend", "Optional", "Set"],
   "field.js": ["Field", "isAriaInvalid", "parseValidation", "resolveValidation", "toErrorMessages"],
   "flag.js": ["Flag", "countryCodes", "isCountryCode"],
   "focus-shortcut.js": ["FocusShortcut"],
@@ -170,6 +184,7 @@
   "query.js": ["Query"],
   "radio-group.js": ["RadioGroup"],
   "reasoning.js": ["Reasoning"],
+  "sandbar-parts.js": ["Actions"],
   "sandbar.js": ["Sandbar"],
   "sandboxed-on-click.js": ["sandboxedOnClickProps"],
   "scatter-plot.js": ["ScatterPlot"],
@@ -185,6 +200,7 @@
   ],
   "sheet-parts.js": ["Actions", "Body", "Footer", "Header", "TitleGroup"],
   "sheet.js": ["Sheet"],
+  "sidebar-parts.js": ["Body", "Footer", "Header", "Item", "Separator"],
   "sidebar.js": [
     "SIDEBAR_STATE_COOKIE_NAME",
     "Sidebar",
@@ -199,7 +215,9 @@
   "status-strip.js": ["StatusStrip"],
   "strata-parts.js": ["Body", "Description", "Header", "Root", "Section", "Title"],
   "strata.js": ["Strata"],
+  "table-parts.js": ["Body", "Caption", "Cell", "Foot", "Head", "Header", "Root", "Row"],
   "table.js": ["Table"],
+  "tabs-parts.js": ["Badge"],
   "tabs.js": ["HeadlessTabs", "Tabs"],
   "theme.js": [
     "$resolvedTheme",

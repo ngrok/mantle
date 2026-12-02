@@ -537,7 +537,7 @@ const TriggerIcon = ({
 
 /**
  * The collapsible region of an {@link Item} (the zero-padding viewport that
- * slides open and closed). Wrap its children in {@link Body} for the standard
+ * slides open and closed). Wrap its children in `Accordion.Body` for the standard
  * padding (text inherits the ambient size); `Content` itself stays unpadded so
  * its `h-0` collapse can reach zero height. Always rendered into the DOM. When
  * collapsed, it leaves the accessibility tree and the tab order, like a closed
@@ -726,51 +726,6 @@ const Content = ({
 	);
 };
 
-/**
- * The padded inner region of an {@link Item}'s {@link Content}, where the
- * section's body content lives. Owns the body's padding so {@link Content} can
- * stay a zero-padding animation viewport: a padded `h-0` border-box can't
- * collapse below its padding, so keeping the padding here lets the closed slide
- * reach zero height. The `pt-1` is the focus ring's vertical clearance: the
- * trigger keeps its `py-4` when open, and its `ring-4` paints 4px below the
- * button, so the ring stays off the body's first line (see {@link Trigger}). Text inherits the ambient
- * size rather than being forced to a fixed size. Set a text class where you need one.
- * Override `className` to retune the padding (e.g. `pb-0`, `px-6`); `cx` resolves
- * last-wins.
- *
- * @see https://mantle.ngrok.com/components/data-display/accordion#accordionbody
- *
- * @example
- * ```tsx
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
- *     <Accordion.Trigger>
- *       Is it accessible?
- *       <Accordion.TriggerIcon />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body className="pb-6">
- *         Yes. It adheres to the WAI-ARIA disclosure pattern.
- *       </Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
- * </Accordion.Root>
- * ```
- */
-const Body = ({
-	"data-slot": dataSlot,
-	className,
-	ref,
-	...props
-}: ComponentProps<"div"> & WithDataSlot) => (
-	<div
-		ref={ref}
-		{...props}
-		data-slot={joinDataSlot(dataSlot, "accordion-body")}
-		className={cx("pt-1 pb-4", className)}
-	/>
-);
-
 export {
 	//,
 	Root,
@@ -778,5 +733,4 @@ export {
 	Trigger,
 	TriggerIcon,
 	Content,
-	Body,
 };
