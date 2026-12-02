@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { cx } from "../../utils/cx/cx.js";
+import { Popover } from "../popover/index.js";
 import * as DisclosureNav from "./disclosure-nav-parts.js";
 
 let styleElement: HTMLStyleElement;
@@ -1344,5 +1345,277 @@ describe("review round 3 fixes", () => {
 		render(<Site innerViewport />);
 		await userEvent.click(trigger("Main products"));
 		expect(screen.getByRole("navigation", { name: "Main" })).not.toHaveAttribute("data-viewport");
+	});
+});
+
+describe("review round 4 fixes", () => {
+	function Site({
+		children,
+		label = "Main",
+		after,
+	}: {
+		children?: ReactNode;
+		label?: string;
+		after?: ReactNode;
+	}) {
+		return (
+			<DisclosureNav.Root aria-label={label}>
+				<DisclosureNav.ListTrigger aria-label={`${label} navigation`} />
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>{`${label} products`}</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 320 }}>
+							<DisclosureNav.Link href="#gateway">{`${label} gateway`}</DisclosureNav.Link>
+							{children}
+							<DisclosureNav.Link href="#tunnels">{`${label} tunnels`}</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>{`${label} resources`}</DisclosureNav.Trigger>
+						<DisclosureNav.Content>
+							<DisclosureNav.Link href="#blog">{`${label} blog`}</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+				{after}
+			</DisclosureNav.Root>
+		);
+	}
+
+	/** Puts a popup that a button in the panel owns into a portal at the bottom of the page. */
+	function portal(id: string, html: string, box = false) {
+		const element = document.createElement("div");
+		element.style.cssText = "position: fixed; bottom: 0; left: 0;";
+		element.innerHTML = box
+			? `<div data-mantle-popup><div id="${id}" data-open></div>${html}</div>`
+			: `<div id="${id}" data-open>${html}</div>`;
+		document.body.append(element);
+		return element;
+	}
+
+	const owner = (id: string, haspopup: "dialog" | "listbox" = "dialog") => (
+		<button type="button" aria-haspopup={haspopup} aria-expanded="true" aria-controls={id}>
+			Pick
+		</button>
+	);
+	const expanded = (name: string) => trigger(name).getAttribute("aria-expanded");
+	const locked = () => document.documentElement.hasAttribute("data-mantle-scroll-lock");
+
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	test("Enter on a trigger works in a part that stops the click, such as Popover.Content", async () => {
+		render(
+			<Popover.Root defaultOpen>
+				<Popover.Trigger asChild>
+					<button type="button">Open</button>
+				</Popover.Trigger>
+				<Popover.Content>
+					<Site />
+				</Popover.Content>
+			</Popover.Root>,
+		);
+		trigger("Main products").focus();
+		await userEvent.keyboard("{Enter}");
+		await expect.poll(() => expanded("Main products")).toBe("true");
+	});
+
+	test("focus that leaves a popup the panel owns for the page closes the overlay and frees the page", async () => {
+		await page.viewport(400, 800);
+		render(
+			<>
+				<Site>{owner("round4-popup")}</Site>
+				<button type="button">Page</button>
+			</>,
+		);
+		const popup = portal("round4-popup", '<button type="button">In popup</button>');
+		try {
+			await userEvent.click(screen.getByLabelText("Main navigation"));
+			await userEvent.click(trigger("Main products"));
+			popup.querySelector("button")?.focus();
+			expect(expanded("Main products")).toBe("true");
+			screen.getByText("Page").focus();
+			// Why a text query: the closed overlay hides the list, out of the accessibility tree.
+			expect(screen.getByText("Main products").closest("button")).toHaveAttribute(
+				"aria-expanded",
+				"false",
+			);
+			expect(locked()).toBe(false);
+		} finally {
+			popup.remove();
+		}
+	});
+
+	test("focus on a footer in the popup box of a picker keeps the panel open", async () => {
+		render(<Site>{owner("round4-list", "listbox")}</Site>);
+		const popup = portal("round4-list", '<button type="button">Load more</button>', true);
+		try {
+			await userEvent.click(trigger("Main products"));
+			screen.getByText("Pick").focus();
+			popup.querySelector("button")?.focus();
+			expect(expanded("Main products")).toBe("true");
+		} finally {
+			popup.remove();
+		}
+	});
+
+	test("Escape in a nav in a Popover closes the panel first, then the popover", async () => {
+		render(
+			<Popover.Root defaultOpen>
+				<Popover.Trigger asChild>
+					<button type="button">Open</button>
+				</Popover.Trigger>
+				<Popover.Content>
+					<Site />
+				</Popover.Content>
+			</Popover.Root>,
+		);
+		await userEvent.click(trigger("Main products"));
+		link("Main gateway").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(expanded("Main products")).toBe("false");
+		expect(trigger("Main products")).toHaveFocus();
+		expect(screen.getByText("Main products")).toBeVisible();
+	});
+
+	test("a native popover in a panel takes its own Escape", async () => {
+		render(
+			<Site>
+				<button type="button" popoverTarget="round4-native">
+					Choose
+				</button>
+				<div popover="auto" id="round4-native">
+					<button type="button">One</button>
+				</div>
+			</Site>,
+		);
+		await userEvent.click(trigger("Main products"));
+		const popover = document.getElementById("round4-native");
+		popover?.showPopover();
+		screen.getByText("One").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(popover?.matches(":popover-open")).toBe(false);
+		expect(expanded("Main products")).toBe("true");
+	});
+
+	test("Escape on a panel whose trigger remounted focuses the new trigger and clears the nav state", async () => {
+		function Keyed({ triggerKey }: { triggerKey: string }) {
+			return (
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger key={triggerKey}>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content>
+								<DisclosureNav.Link href="#gateway">Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			);
+		}
+		const { rerender } = render(<Keyed triggerKey="a" />);
+		trigger("Products").click();
+		rerender(<Keyed triggerKey="b" />);
+		link("Gateway").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(trigger("Products")).toHaveFocus();
+		expect(screen.getByRole("navigation")).not.toHaveAttribute("data-open");
+	});
+
+	test("a window that widens past lg moves focus from the menu button to the first item", async () => {
+		await page.viewport(400, 800);
+		render(<Site />);
+		const menu = screen.getByLabelText("Main navigation");
+		menu.focus();
+		await userEvent.keyboard("{Enter}");
+		await page.viewport(1280, 800);
+		await expect.poll(() => document.activeElement).toBe(trigger("Main products"));
+	});
+
+	test("a link of a nav in a panel closes the outer overlay", async () => {
+		await page.viewport(400, 800);
+		render(
+			<Site>
+				<DisclosureNav.Root aria-label="Inner">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#inner">Inner link</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</Site>,
+		);
+		await userEvent.click(screen.getByLabelText("Main navigation"));
+		await userEvent.click(trigger("Main products"));
+		await userEvent.click(link("Inner link"));
+		expect(locked()).toBe(false);
+		expect(screen.getByLabelText("Main navigation")).toHaveAttribute("aria-expanded", "false");
+	});
+
+	test("a hover over the next trigger keeps a panel whose popup holds the focus", async () => {
+		render(<Site>{owner("round4-hover")}</Site>);
+		const popup = portal("round4-hover", '<button type="button">In popup</button>');
+		try {
+			await userEvent.click(trigger("Main products"));
+			popup.querySelector("button")?.focus();
+			// Why no wait: a hover with a panel open switches at once, with no timer.
+			await page.getByRole("button", { name: "Main resources" }).hover();
+			expect(expanded("Main products")).toBe("true");
+		} finally {
+			popup.remove();
+		}
+	});
+
+	test("the arrow keys in a panel skip the links of a nav in it", async () => {
+		render(
+			<Site>
+				<DisclosureNav.Root aria-label="Inner">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#inner">Inner link</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</Site>,
+		);
+		await userEvent.click(trigger("Main products"));
+		link("Main gateway").focus();
+		await userEvent.keyboard("{ArrowDown}");
+		expect(link("Main tunnels")).toHaveFocus();
+	});
+
+	test("an Escape that ends a composition keeps the panel open", async () => {
+		render(
+			<Site>
+				<input aria-label="Search" />
+			</Site>,
+		);
+		await userEvent.click(trigger("Main products"));
+		const input = screen.getByLabelText("Search");
+		input.focus();
+		input.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				isComposing: true,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		expect(expanded("Main products")).toBe("true");
+	});
+
+	test("Shift and Space on a link do not follow it", async () => {
+		render(<Site />);
+		await userEvent.click(trigger("Main products"));
+		const follow = vi.fn<(event: MouseEvent) => void>((event) => event.preventDefault());
+		link("Main gateway").addEventListener("click", follow);
+		link("Main gateway").focus();
+		await userEvent.keyboard("{Shift>} {/Shift}");
+		expect(follow).not.toHaveBeenCalled();
 	});
 });

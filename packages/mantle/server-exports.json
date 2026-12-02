@@ -114,7 +114,7 @@
   "description-list.js": ["DescriptionList"],
   "dialog-parts.js": ["Body", "Footer", "Header"],
   "dialog.js": ["Dialog", "isDialogOverlayTarget"],
-  "disclosure-nav-parts.js": ["Link", "List", "Viewport"],
+  "disclosure-nav-parts.js": ["Link", "List", "ListTrigger", "Viewport"],
   "disclosure-nav.js": ["DisclosureNav"],
   "drawer-parts.js": ["Body", "Footer", "Header"],
   "drawer.js": ["Drawer"],

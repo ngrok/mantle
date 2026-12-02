@@ -6,7 +6,6 @@
 export {
 	//,
 	Root,
-	ListTrigger,
 	Item,
 	Trigger,
 	Content,
@@ -15,6 +14,7 @@ export {
 export {
 	//,
 	List,
+	ListTrigger,
 	Link,
 	Viewport,
 } from "./disclosure-nav-static.js";
