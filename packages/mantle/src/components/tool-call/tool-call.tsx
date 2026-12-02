@@ -6,7 +6,7 @@ import { XCircleFillIcon } from "@ngrok/mantle-icons/XCircleFill";
 import { CircleDashedIcon } from "@ngrok/mantle-icons/CircleDashed";
 import { WrenchIcon } from "@ngrok/mantle-icons/Wrench";
 import type { ComponentProps, ReactElement } from "react";
-import { cloneElement, createContext, isValidElement, use } from "react";
+import { createContext, use } from "react";
 import invariant from "tiny-invariant";
 import type { WithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -14,7 +14,6 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
 import { Icon } from "../icon/icon.js";
-import { Slot } from "../slot/index.js";
 
 /**
  * The state of a tool call. `running` until the result arrives, then `done`,
@@ -168,54 +167,6 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 type ToolCallNameProps = Omit<ComponentProps<"code">, "translate"> & WithAsChild & WithDataSlot;
 
 /**
- * The tool's name, as the model called it, in code type. It truncates when
- * the row is narrow, and never translates.
- *
- * @see https://mantle.ngrok.com/components/ai/tool-call#toolcallname
- *
- * @example
- * ```tsx
- * <ToolCall.Root status="done">
- *   <ToolCall.Trigger>
- *     <ToolCall.Name>list_endpoints</ToolCall.Name>
- *   </ToolCall.Trigger>
- *   <ToolCall.Content>
- *     <CodeBlock.Root>
- *       <CodeBlock.Body>
- *         <CodeBlock.Code value={jsonCodeBlockValue({ limit: 5 })} />
- *       </CodeBlock.Body>
- *     </CodeBlock.Root>
- *   </ToolCall.Content>
- * </ToolCall.Root>
- * ```
- */
-function Name({
-	"data-slot": dataSlot,
-	asChild = false,
-	children,
-	className,
-	...props
-}: ToolCallNameProps) {
-	const Component = asChild ? Slot : "code";
-	// Why: Slot gives child props precedence, so the identifier's lock must also reach the child.
-	const content =
-		asChild && isValidElement<ComponentProps<"code">>(children)
-			? cloneElement(children, { translate: "no" })
-			: children;
-
-	return (
-		<Component
-			data-slot={joinDataSlot(dataSlot, "tool-call-name")}
-			className={cx("text-strong min-w-0 truncate font-mono", className)}
-			{...props}
-			translate="no"
-		>
-			{content}
-		</Component>
-	);
-}
-
-/**
  * The props for `ToolCall.Content`.
  */
 type ToolCallContentProps = ComponentProps<"div"> & WithDataSlot;
@@ -261,7 +212,6 @@ export {
 	//,
 	Root,
 	Trigger,
-	Name,
 	Content,
 };
 

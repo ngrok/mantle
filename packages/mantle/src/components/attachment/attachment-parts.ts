@@ -5,10 +5,13 @@
 
 export {
 	//,
-	List,
-	Root,
 	Preview,
 	Name,
-	Size,
 	Remove,
 } from "./attachment.js";
+export {
+	//,
+	List,
+	Root,
+	Size,
+} from "./presentation.js";

@@ -7,6 +7,9 @@ export {
 	//,
 	Root,
 	Content,
-	Actions,
 	Pending,
 } from "./message.js";
+export {
+	//,
+	Actions,
+} from "./presentation.js";

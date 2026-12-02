@@ -7,6 +7,9 @@ export {
 	//,
 	Root,
 	Trigger,
-	Name,
 	Content,
 } from "./tool-call.js";
+export {
+	//,
+	Name,
+} from "./presentation.js";

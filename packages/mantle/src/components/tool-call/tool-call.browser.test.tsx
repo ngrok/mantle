@@ -10,7 +10,7 @@ afterEach(async () => {
 test("the running pulse stops when reduced motion is requested", async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 	// Why compiled CSS: the browser project loads no Tailwind stylesheet.
-	const css = await commands.tailwindCss("./tool-call.tsx");
+	const css = await commands.tailwindCss(["./tool-call.tsx", "./presentation.tsx"]);
 	render(
 		<>
 			<style>{css}</style>
@@ -39,7 +39,7 @@ describe("the caret", () => {
 
 	async function renderCall() {
 		// Why compiled CSS: the browser project loads no Tailwind stylesheet.
-		const css = await commands.tailwindCss("./tool-call.tsx");
+		const css = await commands.tailwindCss(["./tool-call.tsx", "./presentation.tsx"]);
 		render(
 			<>
 				<style>{css}</style>

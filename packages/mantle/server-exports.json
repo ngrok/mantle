@@ -25,6 +25,7 @@
     "serializeSidePanelStateCookie"
   ],
   "area-chart.js": ["AreaChart", "logScale"],
+  "attachment-parts.js": ["List", "Root", "Size"],
   "attachment.js": ["Attachment"],
   "avatar.js": ["Avatar"],
   "badge.js": ["Badge"],
@@ -38,6 +39,7 @@
   "centered-layout.js": ["CenteredLayout"],
   "checkbox.js": ["CheckboxGroup", "selectAllChecked"],
   "choice.js": ["Choice"],
+  "code-block-parts.js": ["Body", "Header", "Title"],
   "code-block.js": [
     "CodeBlock",
     "computeFoldRanges",
@@ -134,6 +136,7 @@
   "markdown.js": ["markdownMath"],
   "media-object-parts.js": ["Content", "Media", "Root"],
   "media-object.js": ["MediaObject"],
+  "message-parts.js": ["Actions"],
   "message.js": ["Message"],
   "multi-select-parts.js": ["Empty", "GroupDescription", "Separator"],
   "multi-select.js": ["MultiSelect"],
@@ -149,9 +152,11 @@
   "popover-parts.js": ["Arrow"],
   "popover.js": ["Popover"],
   "progress.js": ["ProgressBar", "ProgressDonut"],
+  "prompt-input-parts.js": ["Footer"],
   "prompt-input.js": ["PromptInput"],
   "qr-code-encoder.browser.js": ["encodeQrCodeSync"],
   "qr-code-encoder.js": ["encodeQrCodeSync"],
+  "qr-code-parts.js": ["Overlay"],
   "qr-code.js": ["QrCode"],
   "query-filter.js": [
     "acceptsValueList",
@@ -238,6 +243,7 @@
   ],
   "time-zone.js": ["formatDateTime", "readTimeZoneCookie"],
   "toast.js": ["Toast", "dismissToast"],
+  "tool-call-parts.js": ["Name"],
   "tool-call.js": ["ToolCall"],
   "tooltip.js": ["Tooltip"],
   "types.js": ["$cssProperties", "parseBooleanish"],
