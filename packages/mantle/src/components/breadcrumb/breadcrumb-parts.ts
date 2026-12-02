@@ -6,14 +6,14 @@
 export {
 	//,
 	List,
+	Link,
+	Label,
+	Page,
 } from "./breadcrumb.js";
 export {
 	//,
 	Root,
 	Item,
-	Link,
-	Label,
-	Page,
 	Separator,
 	BreadcrumbSkeleton as Skeleton,
 } from "./presentation.js";

@@ -6,5 +6,5 @@ Render more primitive and form parts as server code. In a React Server Component
 
 - `Avatar`: `Root` and `Fallback`.
 - `Alert`: `Content`, `Title`, `Description`, and `ExpandButton`.
-- `Breadcrumb`: `Root`, `Item`, `Link`, `Label`, `Page`, `Separator`, and `Skeleton`.
+- `Breadcrumb`: `Root`, `Item`, `Separator`, and `Skeleton`.
 - `Choice.Content`, `CheckboxGroup.ItemContent`, `RadioGroup.ItemContent`, `OtpInput.Group`, `OtpInput.Separator`, and `TimeZoneScript`.

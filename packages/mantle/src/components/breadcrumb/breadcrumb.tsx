@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { cloneElement, isValidElement, useEffect, useRef } from "react";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -193,9 +193,171 @@ type BreadcrumbSkeletonProps = Omit<ComponentProps<"li">, "children"> & {
 	label?: string;
 };
 
+/**
+ * A link to an ancestor page in the hierarchy. Renders an `<a>` by default.
+ * The component is router-agnostic: use `asChild` to compose the styling
+ * onto your app router's link (e.g. react-router's `<Link>`) so client-side
+ * navigation kicks in.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/breadcrumb
+ *
+ * @example
+ * ```tsx
+ * <Breadcrumb.Root>
+ * 	<Breadcrumb.List>
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
+ * 		</Breadcrumb.Item>
+ * 		<Breadcrumb.Separator />
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
+ * 		</Breadcrumb.Item>
+ * 		<Breadcrumb.Separator />
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
+ * 		</Breadcrumb.Item>
+ * 	</Breadcrumb.List>
+ * </Breadcrumb.Root>
+ * ```
+ *
+ * @example
+ * ```tsx
+ * <Breadcrumb.Link asChild>
+ * 	<Link to={href("/endpoints")}>Endpoints</Link>
+ * </Breadcrumb.Link>
+ * ```
+ */
+const Link = ({
+	asChild,
+	children,
+	className,
+	"data-slot": dataSlot,
+	ref,
+	...props
+}: ComponentProps<"a"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "a";
+
+	return (
+		<Comp
+			ref={ref}
+			data-slot={joinDataSlot(dataSlot, "breadcrumb-link")}
+			className={cx("hover:text-strong transition-colors", className)}
+			{...props}
+		>
+			{children}
+		</Comp>
+	);
+};
+
+/**
+ * A crumb that is not a link: a level with no page of its own, such as a
+ * section whose index URL only redirects (`Settings` in `Settings > General`).
+ * Renders a `<span>` with no `aria-current` and no link semantics, so the
+ * trail shows the level without offering it as a destination. Use
+ * `Breadcrumb.Link` for an ancestor a user can visit and `Breadcrumb.Page`
+ * for the current page.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/breadcrumb#breadcrumblabel
+ *
+ * @example
+ * ```tsx
+ * <Breadcrumb.Root>
+ * 	<Breadcrumb.List>
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Label>Settings</Breadcrumb.Label>
+ * 		</Breadcrumb.Item>
+ * 		<Breadcrumb.Separator />
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Page>General</Breadcrumb.Page>
+ * 		</Breadcrumb.Item>
+ * 	</Breadcrumb.List>
+ * </Breadcrumb.Root>
+ * ```
+ */
+const Label = ({
+	asChild,
+	children,
+	className,
+	"data-slot": dataSlot,
+	ref,
+	...props
+}: ComponentProps<"span"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "span";
+
+	return (
+		<Comp
+			ref={ref}
+			data-slot={joinDataSlot(dataSlot, "breadcrumb-label")}
+			className={cx("text-muted", className)}
+			{...props}
+		>
+			{children}
+		</Comp>
+	);
+};
+
+/**
+ * The current page (the last crumb in the trail). Renders a `<span>` (not a
+ * link; the user is already here) with `aria-current="page"`. The ARIA is the
+ * part's whole contract, so `aria-current` is always emitted and is not
+ * overridable via props.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/breadcrumb
+ *
+ * @example
+ * ```tsx
+ * <Breadcrumb.Root>
+ * 	<Breadcrumb.List>
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
+ * 		</Breadcrumb.Item>
+ * 		<Breadcrumb.Separator />
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
+ * 		</Breadcrumb.Item>
+ * 		<Breadcrumb.Separator />
+ * 		<Breadcrumb.Item>
+ * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
+ * 		</Breadcrumb.Item>
+ * 	</Breadcrumb.List>
+ * </Breadcrumb.Root>
+ * ```
+ */
+const Page = ({
+	asChild,
+	children,
+	className,
+	"data-slot": dataSlot,
+	ref,
+	...props
+}: ComponentProps<"span"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "span";
+	// Slot merges child props over slot props, so with asChild the enforced
+	// ARIA must be cloned onto the child element itself to stay un-overridable.
+	const content =
+		asChild && isValidElement<ComponentProps<"span">>(children)
+			? cloneElement(children, { "aria-current": "page" })
+			: children;
+
+	return (
+		<Comp
+			ref={ref}
+			data-slot={joinDataSlot(dataSlot, "breadcrumb-page")}
+			className={cx("text-muted", className)}
+			{...props}
+			aria-current="page"
+		>
+			{content}
+		</Comp>
+	);
+};
+
 export {
 	//,
 	List,
+	Link,
+	Label,
+	Page,
 };
 
 export type {
