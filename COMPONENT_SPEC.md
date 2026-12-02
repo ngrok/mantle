@@ -800,9 +800,9 @@ cure. Read the roster there rather than restating it here, because an enumerated
   - a structural pseudo-class before a combinator (`[&>tr:last-child>*]`);
   - a sibling combinator before a universal subject (`[&+*]`, `[&>tr+tr>*]`);
   - a `*:` or `**:` variant. Write `[&>*]:` or `[&_*]:`;
-  - a `::view-transition-*` selector with nothing before it. Write `:where(:root)::view-transition-*`: only
-    the root has these pseudo-elements, and the bare form cost 22% of the style recalculations on a page with
-    a 665-line code block (#2081);
+  - a `::view-transition-*` selector with nothing before it. Write `:where(:root)::view-transition-*`: a
+    document transition has these pseudo-elements only on the root. On a page with a 665-line code block, the
+    bare form added 22% to the total style recalculation time (#2081);
   - a `:has()` that tests a sibling (`:not(:has(+ *))`, `has-[+tr]:`);
   - a `:has()` before a combinator whose argument reaches past the anchor's children
     (`[&:has(.x)_.line]`, `group-has-[.x]:`, `not-has-[.x]:[&_.y]:`).

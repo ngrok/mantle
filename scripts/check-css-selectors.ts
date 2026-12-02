@@ -23,18 +23,21 @@ type Problem = { line: number; selector: string; hint: string };
 
 /** The message for a view transition pseudo-element with no element before it. */
 export const rootPseudoHint =
-	"A `::view-transition-*` selector with no element before it has the universal subject, so Chromium tests it on each element in each style recalculation. Only the root has these pseudo-elements. Start the selector with `:where(:root)`, which adds no specificity.";
+	"A `::view-transition-*` selector with no element before it has the universal subject, so Chromium tests it on each element in each style recalculation. A document transition has these pseudo-elements only on the root: start the selector with `:where(:root)`, which adds no specificity. An element-scoped transition needs its host element in place of `:root`.";
 
 /**
- * Whether one alternative of a selector starts with a view transition pseudo-element.
+ * Whether one alternative of a selector starts with a view transition
+ * pseudo-element, after nothing or a universal selector. It reads the name
+ * in any case and with escapes, as the browser does.
  *
  * @example
  * hasBareRootPseudo("::view-transition-group(*.card)"); // => true
+ * hasBareRootPseudo(":is(*)::view-transition-new(root)"); // => true
  * hasBareRootPseudo(":where(:root)::view-transition-group(*.card)"); // => false
  */
 export function hasBareRootPseudo(selector: string): boolean {
 	return splitTopLevel(selector).some((alternative) =>
-		/^\*?::view-transition/.test(alternative.trim()),
+		/^(?:\*|:is\(\s*\*\s*\))?::view-transition/i.test(alternative.trim().replaceAll("\\", "")),
 	);
 }
 

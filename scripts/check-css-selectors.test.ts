@@ -40,6 +40,13 @@ describe("selectorProblems", () => {
 		]);
 	});
 
+	it("flags a view transition pseudo-element under a universal parent, in any spelling", () => {
+		const css =
+			"* {\n\t&::view-transition-new(root) { color: red; }\n}\n::VIEW-TRANSITION-OLD(root) { color: red; }\n::view\\-transition-old(root) { color: red; }\n:root {\n\t&::view-transition-new(root) { color: red; }\n}\n";
+
+		expect(selectorProblems(css).map((problem) => problem.line)).toEqual([2, 4, 5]);
+	});
+
 	it("flags a universal subject after a sibling combinator or only attribute anchors", () => {
 		const css =
 			".a + * { color: red; }\n.b > tr ~ tr > * { color: red; }\n[data-state] > * { color: red; }\n.c > * { color: red; }\n.d + [data-slot=x] { color: red; }\n[data-x] .e > * { color: red; }\n@utility u {\n\t:root[data-theme] &::after { color: red; }\n}\n";
