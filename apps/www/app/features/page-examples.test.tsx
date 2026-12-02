@@ -40,7 +40,7 @@ const parser = unified().use(remarkParse).use(remarkFrontmatter).use(remarkGfm).
  */
 const pageTrees = docsPages().map((page) => ({ page, tree: parser.parse(readDocs(page)) }));
 
-/** Each `<Example>` in the docs with no `name` or `title`. */
+/** Each `<Example>` in the docs with no `title`, or with neither a `name` nor a routed demo `path`. */
 function malformedFrames(): ReadonlyArray<string> {
 	const out: Array<string> = [];
 	for (const { page, tree } of pageTrees) {
@@ -53,7 +53,7 @@ function malformedFrames(): ReadonlyArray<string> {
 							attr.name === name &&
 							typeof attr.value === "string",
 					);
-				if (!has("name") || !has("title")) {
+				if ((!has("name") && !has("path")) || !has("title")) {
 					out.push(`${page}:${node.position?.start.line ?? 0}`);
 				}
 			}
