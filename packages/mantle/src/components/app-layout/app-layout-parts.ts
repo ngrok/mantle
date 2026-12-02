@@ -8,7 +8,6 @@ export {
 	Root,
 	Notice,
 	Workspace,
-	Content,
 	Header,
 	HeaderStart,
 	HeaderContent,
@@ -19,6 +18,7 @@ export {
 } from "./presentation.js";
 export {
 	//,
+	Content,
 	SidePanelRoot,
 	SidePanel,
 	SidePanelTrigger,

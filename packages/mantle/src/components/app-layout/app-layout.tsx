@@ -39,6 +39,7 @@ import type { IconButtonProps } from "../button/icon-button.js";
 import { escapeBelongsToNestedPopup } from "../dialog/targets.js";
 import { IconButton } from "../button/icon-button.js";
 import { SidebarWidthRequestContext } from "../sidebar/width-request-context.js";
+import { Slot } from "../slot/index.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 
 /**
@@ -1484,15 +1485,102 @@ const SharedPart = ({ name, children }: AppLayoutSharedPartProps) => {
 };
 
 /**
- * Wraps the `AppLayout.Content` card in the morph to and from
- * `AppLayout.SidePanel` while a side panel root sets `homeActive`. Else it
- * renders the card alone.
+ * The content card of the shell: a rounded, bordered `bg-card` surface beside
+ * the sidebar, holding `AppLayout.Header` and `AppLayout.Body`. A flex column
+ * that fills the remaining width of
+ * `AppLayout.Workspace` and insets itself from the window edge and the sidebar with
+ * its own margin (`--app-layout-card-gutter`, default `0.5rem`). The gutter
+ * belongs to the card so a sidebar stays flush against the window edge.
  *
- * @private
+ * The card does **not** scroll: `AppLayout.Body` does. `Content` is
+ * `overflow-clip`, which does two jobs: it keeps a full-bleed page background
+ * from painting square corners over the card's `rounded-xl`, and it is
+ * deliberately `clip` rather than `hidden` because `hidden` is a scroll
+ * container with no scrollbar: a long toolbar would let focus scroll the card
+ * sideways, dragging the header and the page with it, and nothing could scroll
+ * it back.
+ *
+ * It is also `relative`, so page content positioned with `absolute` resolves
+ * against the card instead of escaping to `AppLayout.Root` and painting across
+ * the sidebar.
+ *
+ * When `AppLayout.SidePanelRoot` has `homeActive`, the card is one side of the
+ * morph between the panel's home page and the panel: mantle names it while it
+ * is the home and styles the morph in `mantle.css`. The app passes only
+ * `homeActive`. See the Assistant recipe.
+ *
+ * **CSS variables (public API):**
+ *
+ * | CSS Variable | Default | Description |
+ * | --- | --- | --- |
+ * | `--app-layout-card-gutter` | `0.5rem` | The gap between the card and the window edge, the notice above it, and the sidebar beside it (8px). `AppLayout.Header` subtracts twice this value when deriving its height, so overriding it keeps the toolbar aligned with the sidebar header's band. Set it on `AppLayout.Root` or another common ancestor, not on this part: `AppLayout.SidePanel` and `AppLayout.SidePanelHeader` read it too, and custom properties inherit downward only. |
+ *
+ * @see https://mantle.ngrok.com/layouts/app-layout#applayoutcontent
+ *
+ * @example
+ * ```tsx
+ * <Sidebar.Root>
+ *   <AppLayout.Root className="fixed inset-0">
+ *     <SkipToMainLink />
+ *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
+ *     <AppLayout.Workspace>
+ *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
+ *       <AppLayout.Content>
+ *         <AppLayout.Header>
+ *           <AppLayout.HeaderStart>
+ *             <Sidebar.Trigger />
+ *           </AppLayout.HeaderStart>
+ *           <AppLayout.HeaderContent>
+ *             <Breadcrumbs />
+ *           </AppLayout.HeaderContent>
+ *           <AppLayout.HeaderActions>
+ *             <PageActions />
+ *           </AppLayout.HeaderActions>
+ *         </AppLayout.Header>
+ *         <AppLayout.Body>
+ *           <Outlet />
+ *         </AppLayout.Body>
+ *       </AppLayout.Content>
+ *     </AppLayout.Workspace>
+ *   </AppLayout.Root>
+ * </Sidebar.Root>
+ * ```
  */
-const ContentMorph = ({ children: card }: { children: ReactElement }) => {
+const Content = ({
+	asChild,
+	children,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: ComponentProps<"div"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "div";
 	const sidePanel = useContext(SidePanelContext);
 	const homeActive = sidePanel?.homeActive;
+
+	const card = (
+		<Comp
+			data-slot={joinDataSlot(dataSlot, "app-layout-content")}
+			className={cx(
+				"bg-card border-card-muted relative flex min-w-0 flex-1 flex-col rounded-xl border shadow-sm",
+				// The gutter is the card's own margin rather than a wrapper's padding:
+				// the only element that could hold padding is Workspace, which also
+				// contains the sidebar, so padding there would inset the sidebar off the
+				// window edge and break the flush collapsed sidebar.
+				"m-(--app-layout-card-gutter,0.5rem)",
+				// clip, not hidden: `hidden` is a scroll container that paints no
+				// scrollbar, so a long toolbar lets focus scroll the card sideways.
+				// That translates the header and the page off-screen with no way back.
+				"overflow-clip",
+				// The morph to and from `AppLayout.SidePanel` in `mantle.css`. A class
+				// does nothing until the app names the card.
+				"[view-transition-class:app-layout-card]",
+				className,
+			)}
+			{...props}
+		>
+			{children}
+		</Comp>
+	);
 	if (sidePanel == null || homeActive == null) {
 		return card;
 	}
@@ -1522,7 +1610,7 @@ const ContentMorph = ({ children: card }: { children: ReactElement }) => {
 
 export {
 	//,
-	ContentMorph,
+	Content,
 	SidePanelRoot,
 	SidePanel,
 	SidePanelTrigger,

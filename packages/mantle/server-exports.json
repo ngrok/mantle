@@ -8,7 +8,6 @@
   "anchor.js": ["Anchor", "anchorClassNames", "resolveRel"],
   "app-layout-parts.js": [
     "Body",
-    "Content",
     "Header",
     "HeaderActions",
     "HeaderContent",
