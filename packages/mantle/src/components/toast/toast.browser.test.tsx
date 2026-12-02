@@ -40,6 +40,27 @@ async function findItem(message: string): Promise<HTMLElement> {
 	return item;
 }
 
+/**
+ * Waits until the expanded stack is at rest: the `ResizeObserver` has measured each toast, and each move has ended.
+ *
+ * Why not `waitFor`: both steps wait for rendering frames, and Chromium starts a transition only after it draws a frame.
+ * Under load, frames come late, and the 1s poll of `waitFor` ends first.
+ */
+async function waitForStackToSettle(items: readonly HTMLElement[]) {
+	// Why a loop: a new measure, such as after a font swap, replaces a move with a new one, and the old one rejects.
+	for (;;) {
+		// Why two frames: the observer measures the toasts behind the front toast only after the expand. It reports after the frame callbacks of its frame.
+		await new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		});
+		const animations = items.flatMap((item) => item.getAnimations());
+		if (animations.length === 0) {
+			return;
+		}
+		await Promise.allSettled(animations.map((animation) => animation.finished));
+	}
+}
+
 test("Toast.Root's label div generates no box, so the message stays a flex child of the root", () => {
 	const { container } = render(
 		<Toast.Root intent="info">
@@ -92,14 +113,13 @@ describe("Toaster", () => {
 		});
 
 		await user.hover(items[0] as HTMLElement);
+		await waitForStackToSettle(items);
 
 		// Expanded: each toast starts 12px below the bottom of the toast in front of it.
-		await waitFor(() => {
-			const rects = items.map((item) => item.getBoundingClientRect());
-			for (let index = 1; index < rects.length; index++) {
-				expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
-			}
-		});
+		const rects = items.map((item) => item.getBoundingClientRect());
+		for (let index = 1; index < rects.length; index++) {
+			expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
+		}
 	});
 
 	test("equal toasts made at once spread out with no overlap, and the layout raises no ResizeObserver error", async () => {
@@ -117,13 +137,12 @@ describe("Toaster", () => {
 		});
 
 		await user.hover(items[0] as HTMLElement);
+		await waitForStackToSettle(items);
 
-		await waitFor(() => {
-			const rects = items.map((item) => item.getBoundingClientRect());
-			for (let index = 1; index < rects.length; index++) {
-				expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
-			}
-		});
+		const rects = items.map((item) => item.getBoundingClientRect());
+		for (let index = 1; index < rects.length; index++) {
+			expect(rects[index]?.top).toBeCloseTo((rects[index - 1]?.bottom ?? 0) + 12, 0);
+		}
 		window.removeEventListener("error", onError);
 		expect(errors).toEqual([]);
 	});
@@ -172,6 +191,7 @@ describe("Toaster", () => {
 			const { left, top } = item.getBoundingClientRect();
 			const base = { pointerId: 1, isPrimary: true, button: 0, bubbles: true, clientX: left + 10 };
 			item.dispatchEvent(new PointerEvent("pointerdown", { ...base, clientY: top + 4 }));
+			// Why 80% of the height: a slow drag must cross 75%, and the speed of a flick depends on the event times of a busy machine.
 			for (let step = 1; step <= 10; step++) {
 				document.dispatchEvent(
 					new PointerEvent("pointermove", {
