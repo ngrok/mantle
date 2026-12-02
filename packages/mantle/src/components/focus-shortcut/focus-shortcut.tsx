@@ -21,7 +21,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Kbd } from "../kbd/kbd.js";
-import { Slot } from "../slot/slot.js";
+import { Slot, useSlotChild } from "../slot/slot.js";
 
 type FocusShortcutContextValue = {
 	/** Whether a `FocusShortcut.Hint` is mounted, so the field tracks its state only for one. */
@@ -221,11 +221,12 @@ type FocusShortcutFieldProps = Omit<HTMLAttributes<HTMLElement>, "children"> &
 // Why no asChild: the part renders no element of its own, and it always merges onto its child.
 function Field({
 	"aria-keyshortcuts": ownKeyShortcuts,
-	children,
+	children: childrenProp,
 	"data-slot": dataSlot,
 	ref,
 	...props
 }: FocusShortcutFieldProps) {
+	const children = useSlotChild(childrenProp);
 	const { hasHint, setIsHintShown } = useFocusShortcutContext("FocusShortcut.Field");
 	const fieldRef = useRef<HTMLElement | null>(null);
 
@@ -315,6 +316,10 @@ function Field({
 	});
 
 	const child = Children.only(children);
+	invariant(
+		isValidElement<{ "aria-keyshortcuts"?: string }>(child),
+		"FocusShortcut.Field needs one JSX child.",
+	);
 	// Why the part's plain props win: `Field.Control` sets `id`, `name`, and ARIA on this
 	// part, and `Field.Item` owns them, so the child must not replace them. `Slot` still
 	// composes handlers, `className`, `style`, and `aria-describedby`.

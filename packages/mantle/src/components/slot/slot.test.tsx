@@ -1,11 +1,13 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import {
 	type ComponentProps,
 	type CSSProperties,
 	createRef,
+	Fragment,
 	type MouseEvent,
 	type ReactNode,
+	Suspense,
 } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Slot, slotContent } from "./slot.js";
@@ -199,16 +201,32 @@ describe("Slot with a child from a server component", () => {
 	// Why these shapes: React Flight sends a server-rendered child to a client `Slot` as a
 	// lazy node when the child streams in its own row, and in a one-item array when it has a
 	// key. `Children.only` rejects both.
-	it("merges onto the element inside a lazy node", () => {
-		const element = <button type="button">Save</button>;
-		const payload = Object.assign(Promise.resolve(element), {
-			status: "fulfilled",
-			value: element,
+	it("merges onto the element inside a lazy node once its row streams in", async () => {
+		let resolve: (node: ReactNode) => void = () => {};
+		const payload = new Promise<ReactNode>((done) => {
+			resolve = done;
 		});
-		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => element };
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => null };
+		const view = await act(async () =>
+			render(
+				<Suspense fallback="Loading">
+					{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+					<Slot className="slot-class">{lazy as unknown as ReactNode}</Slot>
+				</Suspense>,
+			),
+		);
+		expect(view.container).toHaveTextContent("Loading");
+		await act(async () => resolve(<button type="button">Save</button>));
+		expect(view.getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("merges onto the one child of a keyed fragment, as Flight sends a keyed component's array", () => {
 		const { getByRole } = render(
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
-			<Slot className="slot-class">{lazy as unknown as ReactNode}</Slot>,
+			<Slot className="slot-class">
+				<Fragment key="group">
+					<button type="button">Save</button>
+				</Fragment>
+			</Slot>,
 		);
 		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
 	});

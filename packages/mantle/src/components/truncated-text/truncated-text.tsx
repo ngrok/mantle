@@ -1,5 +1,6 @@
 "use client";
 
+import { useSlotChild } from "../slot/slot.js";
 import {
 	Children,
 	type ComponentProps,
@@ -971,7 +972,7 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) 
 const TruncatedText = ({
 	"aria-describedby": describedBy,
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	onBlur,
@@ -989,6 +990,7 @@ const TruncatedText = ({
 	value,
 	...props
 }: TruncatedTextProps) => {
+	const children = useSlotChild(childrenProp);
 	const { head: headText, lead, tail: tailText, tailGraphemes } = splitTail(value, { head, tail });
 	const headRef = useRef<HTMLSpanElement>(null);
 	const tailRef = useRef<HTMLSpanElement>(null);
