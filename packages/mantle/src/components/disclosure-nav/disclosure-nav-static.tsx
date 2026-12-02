@@ -131,8 +131,8 @@ const Link = ({
  * no surface of their own: the viewport moves and resizes to the open panel,
  * so a switch from one panel to the next morphs one box. Put it last in
  * `DisclosureNav.Root`. It reads the open panel through CSS anchor
- * positioning, with no script. A browser without anchor positioning shows
- * the box where it ends, with no morph.
+ * positioning, with no script. A browser without anchor positioning hides
+ * the viewport, and each panel draws its own surface, with no morph.
  *
  * | Data Attribute | Value                         | Description     |
  * | -------------- | ----------------------------- | --------------- |
@@ -177,7 +177,8 @@ const Viewport = ({
 			aria-hidden
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-viewport")}
 			className={cx(
-				"absolute z-10 hidden group-data-closing/disclosure-nav:block group-data-open/disclosure-nav:block",
+				// Why the support check: without anchor positioning the viewport has no box, and each panel draws its own surface.
+				"absolute z-10 hidden supports-[anchor-name:--a]:group-data-closing/disclosure-nav:block supports-[anchor-name:--a]:group-data-open/disclosure-nav:block",
 				"top-[anchor(top)] left-[anchor(left)] h-[anchor-size(height)] w-[anchor-size(width)] [position-anchor:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border shadow-md",
 				"ease-out-strong transition-[opacity,translate,top,left,width,height] duration-200 starting:opacity-0 motion-safe:starting:-translate-y-1",

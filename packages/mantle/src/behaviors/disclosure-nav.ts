@@ -139,11 +139,23 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 	const topLevelItems = () =>
 		Array.from(nav.querySelectorAll<HTMLElement>(`${TRIGGER}, ${LINK}`)).filter(
-			(item) => owns(item) && item.closest(CONTENT) == null && isShown(item),
+			(item) =>
+				owns(item) && item.closest(CONTENT) == null && !item.matches(":disabled") && isShown(item),
 		);
 
 	const untilFound = supportsBeforeMatch() ? "until-found" : "";
 	const hide = (content: HTMLElement) => content.setAttribute("hidden", untilFound);
+
+	// Why on each open and not once: a `DisclosureNav.Viewport` can mount or unmount after the nav.
+	const markViewport = () =>
+		nav.toggleAttribute("data-viewport", nav.querySelector(VIEWPORT) != null);
+	const listenOnDocument = () => {
+		// Why on the document: `Escape` dismisses a panel that a hover opened
+		// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
+		ownerDocument.addEventListener("keydown", onEscape);
+		ownerDocument.addEventListener("pointerdown", onDocumentPointerDown, true);
+		ownerDocument.addEventListener("pointerup", onDocumentPointerUp, true);
+	};
 
 	const clearTimers = () => {
 		clearTimeout(openTimer);
@@ -200,7 +212,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 				contentOf(trigger)?.removeAttribute("data-direction");
 			}
 			nav.removeAttribute("data-open");
-			ownerDocument.removeEventListener("keydown", onDocumentKeyDown);
+			ownerDocument.removeEventListener("keydown", onEscape);
 			ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
 			ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
 			return;
@@ -222,18 +234,15 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			panel?.setAttribute("data-direction", index > openIndex ? "forward" : "backward");
 		});
 		if (current == null) {
+			markViewport();
 			nav.setAttribute("data-open", "");
-			// Why on the document: `Escape` dismisses a panel that a hover opened
-			// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
-			ownerDocument.addEventListener("keydown", onDocumentKeyDown);
-			ownerDocument.addEventListener("pointerdown", onDocumentPointerDown, true);
-			ownerDocument.addEventListener("pointerup", onDocumentPointerUp, true);
+			listenOnDocument();
 		}
 	};
 
 	const close = () => show(null, { byHover: false });
 
-	function onDocumentKeyDown(event: KeyboardEvent) {
+	function onEscape(event: KeyboardEvent) {
 		if (event.key !== "Escape" || event.defaultPrevented) {
 			return;
 		}
@@ -271,17 +280,24 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		pressOutside = false;
 	}
 
+	// Why the click and the arrow keys listen on the document: the bubble phase
+	// reaches it after React, so the consumer's `onClick` and `onKeyDown` run
+	// first and can call `preventDefault()`.
 	const onClick = (event: MouseEvent) => {
-		if (!(event.target instanceof Element)) {
+		if (!(event.target instanceof Element) || !nav.contains(event.target)) {
 			return;
 		}
 		const trigger = event.target.closest<HTMLElement>(TRIGGER);
 		if (trigger != null && owns(trigger)) {
+			if (event.defaultPrevented) {
+				return;
+			}
 			const expanded = trigger.getAttribute("aria-expanded") === "true";
 			show(expanded && !openedByHover ? null : trigger, { byHover: false });
 			return;
 		}
 		const link = event.target.closest("a[href]");
+		// Why no `defaultPrevented` check: a router link prevents its click and still navigates.
 		// Why a modified press keeps the panel: it opens the link in a new tab or window.
 		const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 		if (link != null && owns(link) && !modified) {
@@ -297,7 +313,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
-			!(event.target instanceof HTMLElement)
+			!(event.target instanceof HTMLElement) ||
+			!nav.contains(event.target)
 		) {
 			return;
 		}
@@ -310,7 +327,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			event.preventDefault();
 			const content = target === current ? contentOf(current) : null;
 			if (event.key === "ArrowDown" && content != null) {
-				content.querySelector<HTMLElement>("a[href]")?.focus();
+				Array.from(content.querySelectorAll<HTMLElement>("a[href]")).find(isShown)?.focus();
 				return;
 			}
 			items[moveIndex({ index, length: items.length, move })]?.focus();
@@ -335,6 +352,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			contentOf(current)?.contains(event.target) === true
 		) {
 			openedByHover = false;
+			clearTimeout(closeTimer);
 		}
 	};
 
@@ -363,7 +381,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		clearTimeout(closeTimer);
 		const trigger = event.target.closest<HTMLElement>(TRIGGER);
 		// Why no style read here: a read forces a style and layout pass on each move of the mouse.
-		if (trigger == null || !owns(trigger)) {
+		if (trigger == null || !owns(trigger) || trigger.matches(":disabled")) {
 			return;
 		}
 		const current = openTrigger();
@@ -395,15 +413,23 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		}
 	};
 
-	nav.toggleAttribute("data-viewport", nav.querySelector(VIEWPORT) != null);
+	markViewport();
+	// Why: a new ref on the nav reconnects the behavior while a panel is open or fading out.
+	endExit();
+	if (openTrigger() != null) {
+		listenOnDocument();
+	}
 	for (const content of nav.querySelectorAll<HTMLElement>(`${CONTENT}[hidden]`)) {
 		if (owns(content)) {
 			hide(content);
 		}
 	}
 	nav.addEventListener("beforematch", onBeforeMatch, true);
-	nav.addEventListener("click", onClick);
-	nav.addEventListener("keydown", onKeyDown);
+	ownerDocument.addEventListener("click", onClick);
+	ownerDocument.addEventListener("keydown", onKeyDown);
+	// Why `Escape` also on the nav: there it runs before the document listener
+	// of a dialog around the nav, so the press closes only the panel.
+	nav.addEventListener("keydown", onEscape);
 	nav.addEventListener("focusin", onFocusIn);
 	nav.addEventListener("focusout", onFocusOut);
 	nav.addEventListener("pointerdown", onPointerDown);
@@ -415,15 +441,16 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		clearTimers();
 		clearTimeout(exitTimer);
 		nav.removeEventListener("beforematch", onBeforeMatch, true);
-		nav.removeEventListener("click", onClick);
-		nav.removeEventListener("keydown", onKeyDown);
+		ownerDocument.removeEventListener("click", onClick);
+		ownerDocument.removeEventListener("keydown", onKeyDown);
+		nav.removeEventListener("keydown", onEscape);
 		nav.removeEventListener("focusin", onFocusIn);
 		nav.removeEventListener("focusout", onFocusOut);
 		nav.removeEventListener("pointerdown", onPointerDown);
 		nav.removeEventListener("pointerup", onPointerUp);
 		nav.removeEventListener("pointerover", onPointerOver);
 		nav.removeEventListener("pointerout", onPointerOut);
-		ownerDocument.removeEventListener("keydown", onDocumentKeyDown);
+		ownerDocument.removeEventListener("keydown", onEscape);
 		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
 	};

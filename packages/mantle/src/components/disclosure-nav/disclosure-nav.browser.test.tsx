@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import axe from "axe-core";
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { cx } from "../../utils/cx/cx.js";
 import * as DisclosureNav from "./disclosure-nav-parts.js";
 
 let styleElement: HTMLStyleElement;
@@ -324,4 +325,142 @@ test("has no axe violations, closed and open", async () => {
 	expect((await run()).violations).toEqual([]);
 	await userEvent.click(trigger("Products"));
 	expect((await run()).violations).toEqual([]);
+});
+
+describe("edge cases", () => {
+	function Small({
+		onClick,
+		disabled = false,
+		hiddenFirst = false,
+		viewport = false,
+		navRef,
+	}: {
+		onClick?: (event: React.MouseEvent) => void;
+		disabled?: boolean;
+		hiddenFirst?: boolean;
+		viewport?: boolean;
+		navRef?: (node: HTMLElement | null) => void;
+	}) {
+		return (
+			<>
+				<DisclosureNav.Root aria-label="Main" ref={navRef}>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger onClick={onClick}>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content>
+								<DisclosureNav.List>
+									<DisclosureNav.Item className={cx(hiddenFirst && "hidden")}>
+										<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+									</DisclosureNav.Item>
+									<DisclosureNav.Item>
+										<DisclosureNav.Link href="#tunnels">Secure Tunnels</DisclosureNav.Link>
+									</DisclosureNav.Item>
+								</DisclosureNav.List>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger disabled={disabled}>Resources</DisclosureNav.Trigger>
+							<DisclosureNav.Content>
+								<DisclosureNav.List>
+									<DisclosureNav.Item>
+										<DisclosureNav.Link href="#blog">Blog</DisclosureNav.Link>
+									</DisclosureNav.Item>
+								</DisclosureNav.List>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#pricing">Pricing</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+					{viewport && <DisclosureNav.Viewport />}
+				</DisclosureNav.Root>
+				<button type="button" style={{ marginTop: 400 }}>
+					Outside
+				</button>
+			</>
+		);
+	}
+
+	test("the arrow keys skip a disabled trigger, and a hover does not switch to it", async () => {
+		render(<Small disabled />);
+		trigger("Products").focus();
+		await userEvent.keyboard("{ArrowRight}");
+		expect(link("Pricing")).toHaveFocus();
+
+		// Why from an open panel: a hover there switches at once, with no timer to wait on.
+		await userEvent.click(trigger("Products"));
+		await userEvent.hover(trigger("Resources"));
+		expect(trigger("Resources")).toHaveAttribute("aria-expanded", "false");
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
+	});
+
+	test("ArrowDown on an open trigger skips a link that a breakpoint hides", async () => {
+		render(<Small hiddenFirst />);
+		await userEvent.click(trigger("Products"));
+		await userEvent.keyboard("{ArrowDown}");
+		expect(link("Secure Tunnels")).toHaveFocus();
+	});
+
+	test("a consumer onClick that prevents the default keeps the panel closed", async () => {
+		render(<Small onClick={(event) => event.preventDefault()} />);
+		await userEvent.click(trigger("Products"));
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
+	});
+
+	test("Escape in the nav runs before a document listener, such as a dialog's, and prevents it", async () => {
+		const seen: boolean[] = [];
+		const listener = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+		document.addEventListener("keydown", listener);
+		try {
+			render(<Small />);
+			await userEvent.click(trigger("Products"));
+			await userEvent.keyboard("{Escape}");
+			expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
+			expect(seen).toEqual([true]);
+		} finally {
+			document.removeEventListener("keydown", listener);
+		}
+	});
+
+	test("keyboard focus that enters a panel cancels the close a mouse leaving started", async () => {
+		render(<Small />);
+		await userEvent.hover(trigger("Products"));
+		await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("true");
+		vi.useFakeTimers();
+		try {
+			await userEvent.hover(screen.getByText("Outside"));
+			link("API Gateway").focus();
+			vi.advanceTimersByTime(400);
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
+	});
+
+	test("a viewport that mounts or unmounts after the nav updates data-viewport on the next open", async () => {
+		const { rerender } = render(<Small viewport />);
+		const nav = screen.getByRole("navigation");
+		expect(nav).toHaveAttribute("data-viewport");
+
+		rerender(<Small />);
+		await userEvent.click(trigger("Products"));
+		expect(nav).not.toHaveAttribute("data-viewport");
+		await userEvent.click(trigger("Products"));
+
+		rerender(<Small viewport />);
+		await userEvent.click(trigger("Products"));
+		expect(nav).toHaveAttribute("data-viewport");
+	});
+
+	test("a new ref on the nav keeps an open panel dismissible", async () => {
+		const { rerender } = render(<Small navRef={() => {}} />);
+		screen.getByText("Outside").focus();
+		await userEvent.hover(trigger("Products"));
+		await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("true");
+		rerender(<Small navRef={() => {}} />);
+
+		// Why Escape with focus outside: only the document listener sees it, so the reconnect must restore it.
+		await userEvent.keyboard("{Escape}");
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
+	});
 });

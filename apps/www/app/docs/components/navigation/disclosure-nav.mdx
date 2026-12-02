@@ -239,9 +239,9 @@ Disclosure Nav follows the [WAI-ARIA disclosure navigation pattern](https://www.
 
 ## Performance
 
-The open state lives on the DOM. A press writes `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel, so a panel opens and closes with no React render. One set of listeners on the `<nav>` serves each trigger. The panel takes its place from its item with plain CSS, and only `DisclosureNav.Viewport` reads the open panel through CSS anchor positioning.
+The open state lives on the DOM. A press writes `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel, so a panel opens and closes with no React render. One set of delegated listeners serves each trigger. The click and arrow-key listeners run after React, so your `onClick` or `onKeyDown` on a part runs first and can call `preventDefault()`. The panel takes its place from its item with plain CSS, and only `DisclosureNav.Viewport` reads the open panel through CSS anchor positioning.
 
-A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all seven parts, Disclosure Nav adds 3.2KB gzip to a page that already uses `Slot`.
+A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all seven parts, Disclosure Nav adds 3.3KB gzip to a page that already uses `Slot`.
 
 ## API Reference
 
@@ -255,12 +255,12 @@ The navigation landmark. Renders a `<nav>` that owns the open panel. All props f
 | `aria-labelledby` | `string`  | -       | The id of the element that names the landmark. Set it or `aria-label`. |
 | `asChild`         | `boolean` | `false` | Render the child element instead of a `<nav>`.                         |
 
-| Data Attribute  | Value                         | Description                                                                       |
-| --------------- | ----------------------------- | --------------------------------------------------------------------------------- |
-| `data-slot`     | `"disclosure-nav"`            | Always present.                                                                   |
-| `data-open`     | present while a panel is open | Presence-only. Style with `group-data-open/disclosure-nav:`.                      |
-| `data-closing`  | present during the exit fade  | Presence-only. The last panel fades out for 150ms after it closes.                |
-| `data-viewport` | present with a viewport       | Presence-only. Set after hydration when a `DisclosureNav.Viewport` is in the nav. |
+| Data Attribute  | Value                         | Description                                                                                        |
+| --------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `data-slot`     | `"disclosure-nav"`            | Always present.                                                                                    |
+| `data-open`     | present while a panel is open | Presence-only. Style with `group-data-open/disclosure-nav:`.                                       |
+| `data-closing`  | present during the exit fade  | Presence-only. The last panel fades out for 150ms after it closes.                                 |
+| `data-viewport` | present with a viewport       | Presence-only. Set after hydration and on each open when a `DisclosureNav.Viewport` is in the nav. |
 
 ### DisclosureNav.List
 

@@ -2386,7 +2386,7 @@
         "part": "DisclosureNav.Root",
         "name": "data-viewport",
         "value": "present with a viewport",
-        "description": "Presence-only. Set after hydration when a `DisclosureNav.Viewport` is in the nav."
+        "description": "Presence-only. Set after hydration and on each open when a `DisclosureNav.Viewport` is in the nav."
       },
       {
         "part": "DisclosureNav.List",

@@ -58,7 +58,7 @@ type RootProps = Omit<ComponentProps<"nav">, "aria-label" | "aria-labelledby"> &
  * | `data-slot`     | `"disclosure-nav"`            | Always present.                                                                     |
  * | `data-open`     | present while a panel is open | Presence-only. Style with `group-data-open/disclosure-nav:`.                        |
  * | `data-closing`  | present during the exit fade  | Presence-only. The last panel fades out for 150ms after it closes.                  |
- * | `data-viewport` | present with a viewport       | Presence-only. Set after hydration when a `DisclosureNav.Viewport` is in the nav.   |
+ * | `data-viewport` | present with a viewport       | Presence-only. Set after hydration and on each open when a `DisclosureNav.Viewport` is in the nav.  |
  *
  * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavroot
  *
@@ -299,13 +299,12 @@ const Content = ({
 	className,
 	"data-slot": dataSlot,
 	...props
-}: ComponentProps<"div"> & WithAsChild & WithDataSlot) => {
+}: Omit<ComponentProps<"div">, "id"> & WithAsChild & WithDataSlot) => {
 	const Comp = asChild ? Slot : "div";
 	const contentId = useContentId("Content");
 
 	return (
 		<Comp
-			id={contentId}
 			// Why `hidden` and not CSS alone: a closed panel stays out of reach also with no stylesheet, and in jsdom.
 			hidden
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-content")}
@@ -315,7 +314,8 @@ const Content = ({
 				// Only a viewport reads the open panel's box, through this anchor.
 				"group-data-viewport/disclosure-nav:data-closing:[anchor-name:--disclosure-nav-content] group-data-viewport/disclosure-nav:data-open:[anchor-name:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border p-2 shadow-md",
-				"group-data-viewport/disclosure-nav:border-transparent group-data-viewport/disclosure-nav:bg-transparent group-data-viewport/disclosure-nav:shadow-none",
+				// Why the support check: without anchor positioning the viewport cannot take the panel's box, so the panel keeps its own surface.
+				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:border-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:bg-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:shadow-none",
 				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing.
 				"ease-out-strong transition-[opacity,translate] duration-200 not-data-open:pointer-events-none not-data-open:opacity-0 data-closing:duration-150",
 				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
@@ -325,6 +325,8 @@ const Content = ({
 				className,
 			)}
 			{...props}
+			// Why after the props: the trigger's `aria-controls` names this id.
+			id={contentId}
 		/>
 	);
 };
