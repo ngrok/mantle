@@ -1322,55 +1322,64 @@ describe("CodeBlock (browser)", () => {
 		});
 	});
 
-	test("code that scrolls under the CopyButton does not show to the right of it", async () => {
-		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss("./code-block.tsx", { mantleCss: true });
-		document.head.append(style);
-		onTestFinished(() => style.remove());
-		render(
-			<div style={{ width: 340 }}>
-				<CodeBlock.Root>
-					<CodeBlock.Body data-testid="body">
-						<CodeBlock.CopyButton />
-						<CodeBlock.Code value={makeValue("M".repeat(150))} />
-					</CodeBlock.Body>
-				</CodeBlock.Root>
-			</div>,
-		);
-		const body = screen.getByTestId("body");
-		const code = body.querySelector("code");
-		if (code == null) {
-			throw new Error("expected the <code>");
-		}
-
-		/** The pixels between the button and the right edge of `Body`, over the button's height. */
-		const gapPixels = async () => {
-			const image = await pixelsOf(await page.screenshot({ element: body, save: false }));
-			const bodyRect = body.getBoundingClientRect();
-			const buttonRect = screen.getByRole("button", { name: /copy code/i }).getBoundingClientRect();
-			const scale = image.width / bodyRect.width;
-			const pixels: number[] = [];
-			for (
-				let y = Math.ceil(buttonRect.top - bodyRect.top);
-				y < buttonRect.bottom - bodyRect.top;
-				y++
-			) {
-				for (let x = Math.ceil(buttonRect.right - bodyRect.left); x < bodyRect.width; x++) {
-					const offset = (Math.floor(y * scale) * image.width + Math.floor(x * scale)) * 4;
-					pixels.push(
-						image.data[offset] ?? 0,
-						image.data[offset + 1] ?? 0,
-						image.data[offset + 2] ?? 0,
-					);
-				}
+	test.each(["none", "active"] as const)(
+		"code that scrolls under the CopyButton does not show to the right of it (forced colors %s)",
+		async (forcedColors) => {
+			const style = document.createElement("style");
+			style.textContent = await commands.tailwindCss("./code-block.tsx", { mantleCss: true });
+			document.head.append(style);
+			await commands.emulateMedia({ forcedColors });
+			onTestFinished(async () => {
+				style.remove();
+				await commands.emulateMedia({ forcedColors: "none" });
+			});
+			render(
+				// Why a local font: the screenshot waits for fonts, and mantle.css loads its mono font from a CDN.
+				<div style={{ width: 340, "--font-mono": "monospace" } as CSSProperties}>
+					<CodeBlock.Root>
+						<CodeBlock.Body data-testid="body">
+							<CodeBlock.CopyButton />
+							<CodeBlock.Code value={makeValue("M".repeat(150))} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const body = screen.getByTestId("body");
+			const code = body.querySelector("code");
+			if (code == null) {
+				throw new Error("expected the <code>");
 			}
-			return pixels;
-		};
 
-		const withCode = await gapPixels();
-		code.style.visibility = "hidden";
-		expect(withCode).toEqual(await gapPixels());
-	});
+			/** Each device pixel between the button and the right edge of `Body`, over the button's height. */
+			const gapPixels = async () => {
+				const image = await pixelsOf(await page.screenshot({ element: body, save: false }));
+				const bodyRect = body.getBoundingClientRect();
+				const buttonRect = screen
+					.getByRole("button", { name: /copy code/i })
+					.getBoundingClientRect();
+				const scale = image.width / bodyRect.width;
+				const pixels: number[] = [];
+				const top = Math.ceil((buttonRect.top - bodyRect.top) * scale);
+				const bottom = Math.floor((buttonRect.bottom - bodyRect.top) * scale);
+				const left = Math.ceil((buttonRect.right - bodyRect.left) * scale);
+				for (let y = top; y < bottom; y++) {
+					for (let x = left; x < image.width; x++) {
+						const offset = (y * image.width + x) * 4;
+						pixels.push(
+							image.data[offset] ?? 0,
+							image.data[offset + 1] ?? 0,
+							image.data[offset + 2] ?? 0,
+						);
+					}
+				}
+				return pixels;
+			};
+
+			const withCode = await gapPixels();
+			code.style.visibility = "hidden";
+			expect(withCode).toEqual(await gapPixels());
+		},
+	);
 
 	// Why inset: the button meets three edges of the root's `overflow-hidden`,
 	// which clips a ring drawn outside it.

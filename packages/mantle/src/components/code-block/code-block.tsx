@@ -1175,6 +1175,8 @@ const CopyButton = ({
 				// and hides it from 4px before the button to the right edge. Why not a mask on the
 				// `<pre>`: a mask costs a layer on each paint while the code streams.
 				"before:pointer-events-none before:absolute before:inset-y-0 before:-right-3 before:-left-10 before:-z-1 before:bg-linear-to-r before:from-transparent before:to-(--background-color-base) before:to-[2.25rem]",
+				// Why `Canvas` in forced colors: the browser drops the gradient, and the strip must stay solid.
+				"forced-colors:before:bg-[Canvas]",
 			)}
 		>
 			<IconButton
