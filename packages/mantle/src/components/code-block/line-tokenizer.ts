@@ -5,14 +5,12 @@ import {
 	type HighlighterCore,
 	type LanguageRegistration,
 } from "@shikijs/core";
-import {
-	createJavaScriptRegexEngine,
-	defaultJavaScriptRegexConstructor,
-} from "@shikijs/engine-javascript";
+import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
 import { computeFoldRanges, foldStrategyFor, type FoldLine } from "./compute-fold-ranges.js";
 import { computeJsonFoldRanges } from "./compute-json-fold-ranges.js";
 import type { FoldableRange } from "./fold-range-utils.js";
 import { mantleShikiThemeName, mantleShikiTokenColors } from "./shiki-theme.js";
+import { readPrecompiledRegexes, translatePattern } from "./grammar-regexes.js";
 import type { GrammarId } from "./grammars.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
@@ -54,10 +52,10 @@ type LineTokenizerResult = {
 let highlighterPromise: Promise<HighlighterCore> | undefined;
 
 /**
- * An Oniguruma construct that the ES2018 regex target matches differently: a `print` or `graph` class, which it
- * matches as ASCII only, or a case flag, such as `(?i:script)\b`, which it applies to the whole regex.
+ * The source and flags of each pattern that a grammar's precompiled table holds.
+ * Why only text: a `RegExp` compiles when the tokenizer first meets its pattern, as before.
  */
-const CHANGES_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\]|\(\?[a-z-]*i/i;
+const precompiled = new Map<string, readonly [source: string, flags: string]>();
 
 function getHighlighter(): Promise<HighlighterCore> {
 	if (highlighterPromise == null) {
@@ -68,14 +66,16 @@ function getHighlighter(): Promise<HighlighterCore> {
 		highlighterPromise = createHighlighterCore({
 			themes: [theme],
 			engine: createJavaScriptRegexEngine({
-				// Why ES2018: its regexes use the `u` flag, not `v`. WebKit compiles the large `v` regexes of a grammar
-				// slowly: the first 64 lines of a TypeScript block took 1,287 ms in WebKit with `v` and 153 ms with `u`.
-				// Why not for each pattern: ES2018 matches some patterns differently. A YAML comment with `…` was not a
-				// comment, and `\b` after `(?i:script)` took the Kelvin sign `K` as a letter. These keep the default.
-				regexConstructor: (pattern) =>
-					defaultJavaScriptRegexConstructor(pattern, {
-						target: CHANGES_IN_ES2018.test(pattern) ? "auto" : "ES2018",
-					}),
+				// Why a table first: the build translated these patterns, so the worker skips that work.
+				// Why delete the entry: the engine keeps each regex it builds, so the text is no longer needed.
+				regexConstructor: (pattern) => {
+					const entry = precompiled.get(pattern);
+					if (entry == null) {
+						return translatePattern(pattern);
+					}
+					precompiled.delete(pattern);
+					return new RegExp(entry[0], entry[1]);
+				},
 			}),
 		});
 	}
@@ -216,8 +216,23 @@ function foldRangesOf(
 	return computeFoldRanges({ language, tokens });
 }
 
+/**
+ * Adds a grammar's table from `loadPrecompiledRegexes`. Why apart from `registerGrammar`: a grammar must
+ * not wait for its table, and a pattern that the tokenizer has not met yet still uses a table that comes later.
+ *
+ * @example
+ * addPrecompiledRegexes(registrations, await loadPrecompiledRegexes("yaml"));
+ */
+function addPrecompiledRegexes(
+	registrations: readonly LanguageRegistration[],
+	table: string,
+): void {
+	readPrecompiledRegexes(registrations, table, precompiled);
+}
+
 export {
 	//,
+	addPrecompiledRegexes,
 	registerGrammar,
 	tokenizeChangedLines,
 };

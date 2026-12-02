@@ -5,10 +5,12 @@ import type { SupportedLanguage } from "./supported-languages.js";
 
 /**
  * A message to the highlight worker. `id` names one block's stream for one grammar. A `grammar`
- * message comes before the first `highlight` message of its grammar.
+ * message comes before the first `highlight` message of its grammar. A `regexes` message comes after its
+ * `grammar` message, with no table when the build made none, and no highlight waits for it.
  */
 type HighlightRequest =
 	| { type: "grammar"; grammar: GrammarId; registrations: LanguageRegistration[] }
+	| { type: "regexes"; grammar: GrammarId; table: string | undefined }
 	| {
 			type: "highlight";
 			id: number;

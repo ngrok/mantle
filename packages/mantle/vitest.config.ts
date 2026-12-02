@@ -10,6 +10,7 @@ import type { BrowserCommand } from "vitest/node";
 
 import { compileReact } from "./react-compiler.config.ts";
 import { foldCxPlugin } from "./scripts/fold-cx.ts";
+import { precompileGrammarRegexesPlugin } from "./scripts/precompile-grammar-regexes.ts";
 
 type ContextOptions = Pick<PlaywrightProviderOptions, "contextOptions">["contextOptions"];
 
@@ -249,10 +250,11 @@ const reactCompiler = () => ({
 // `MANTLE_REACT_COMPILER=off` runs the suite on uncompiled source: the way to bisect a failure to
 // the compiler, and the baseline arm when you profile the compiled output.
 // The fold runs first in each mode, because the dist ships folded `cx` calls (see `tsdown.config.ts`).
+// The precompiled grammar regexes also run in each mode, so the tests color code the way the dist does.
 const compilerPlugins =
 	process.env.MANTLE_REACT_COMPILER === "off"
-		? [foldCxPlugin()]
-		: [foldCxPlugin(), reactCompiler()];
+		? [foldCxPlugin(), precompileGrammarRegexesPlugin()]
+		: [foldCxPlugin(), reactCompiler(), precompileGrammarRegexesPlugin()];
 
 // Both projects inherit every option here (Vitest 5 defaults projects to `extends: true`), so a
 // hygiene or locale pin is written once and cannot drift between them.

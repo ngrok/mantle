@@ -6,10 +6,12 @@
  * lines that changed.
  */
 
+import type { LanguageRegistration } from "@shikijs/core";
 import type { GrammarId } from "./grammars.js";
 import type { HighlightRequest, HighlightResponse } from "./highlight-protocol.js";
 import { withHtmlLines, type HtmlLineResult } from "./line-html.js";
 import {
+	addPrecompiledRegexes,
 	registerGrammar,
 	tokenizeChangedLines,
 	type LineTokenizerState,
@@ -19,12 +21,23 @@ const states = new Map<number, LineTokenizerState>();
 /** The code of each block's last request. */
 const codes = new Map<number, string>();
 const grammars = new Map<GrammarId, Promise<void>>();
+/** Each grammar's registrations until its table comes. Why: the table maps patterns in the order of a walk of them. */
+const waitingForTable = new Map<GrammarId, LanguageRegistration[]>();
 
 // Why no `self`: the global `addEventListener` and `postMessage` are the worker scope's.
 addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 	const request = event.data;
 	if (request.type === "grammar") {
+		waitingForTable.set(request.grammar, request.registrations);
 		grammars.set(request.grammar, registerGrammar(request.registrations));
+		return;
+	}
+	if (request.type === "regexes") {
+		const registrations = waitingForTable.get(request.grammar);
+		waitingForTable.delete(request.grammar);
+		if (registrations !== undefined && request.table !== undefined) {
+			addPrecompiledRegexes(registrations, request.table);
+		}
 		return;
 	}
 	if (request.type === "dispose") {

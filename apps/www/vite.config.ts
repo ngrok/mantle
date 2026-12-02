@@ -13,6 +13,7 @@ import devtoolsJson from "vite-plugin-devtools-json";
 
 import { remarkMdxNoParagraphWrap } from "@ngrok/remark-mdx-no-paragraph-wrap";
 import { compileReact } from "../../packages/mantle/react-compiler.config.ts";
+import { precompileGrammarRegexesPlugin } from "../../packages/mantle/scripts/precompile-grammar-regexes.ts";
 import { mantleChangelogMdx } from "./vite-plugins/mantle-changelog-mdx.ts";
 import { exampleHeights } from "./vite-plugins/example-heights.ts";
 import { mdxDocComponentImports } from "./vite-plugins/mdx-doc-component-imports.ts";
@@ -66,6 +67,8 @@ export default defineConfig({
 	plugins: [
 		//
 		...codeBlockPlugins.vitePlugins,
+		// Why: this app builds mantle from source, so it replaces the stub table loader the way the dist build does.
+		precompileGrammarRegexesPlugin(),
 		mdxGeneratedCode(path.resolve(import.meta.dirname, "app/docs")),
 		rawMdxDocs(path.resolve(import.meta.dirname, "app/docs")),
 		migrationGuides(path.resolve(import.meta.dirname, "app/docs/migrations")),
