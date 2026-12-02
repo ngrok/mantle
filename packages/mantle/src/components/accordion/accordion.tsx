@@ -537,7 +537,7 @@ const TriggerIcon = ({
 
 /**
  * The collapsible region of an {@link Item} (the zero-padding viewport that
- * slides open and closed). Wrap its children in {@link Body} for the standard
+ * slides open and closed). Wrap its children in `Accordion.Body` for the standard
  * padding (text inherits the ambient size); `Content` itself stays unpadded so
  * its `h-0` collapse can reach zero height. Always rendered into the DOM. When
  * collapsed, it leaves the accessibility tree and the tab order, like a closed

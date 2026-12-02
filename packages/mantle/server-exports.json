@@ -115,16 +115,7 @@
   "dropdown-menu.js": ["DropdownMenu"],
   "empty-parts.js": ["Actions", "Description", "Icon", "Root", "Title"],
   "empty.js": ["Empty"],
-  "field-parts.js": [
-    "Group",
-    "HelpContent",
-    "HelpTrigger",
-    "LabelRow",
-    "LabelText",
-    "Legend",
-    "Optional",
-    "Set"
-  ],
+  "field-parts.js": ["Group", "HelpContent", "LabelRow", "LabelText", "Legend", "Optional", "Set"],
   "field.js": ["Field", "isAriaInvalid", "parseValidation", "resolveValidation", "toErrorMessages"],
   "flag.js": ["Flag", "countryCodes", "isCountryCode"],
   "focus-shortcut.js": ["FocusShortcut"],
@@ -137,7 +128,6 @@
   "kbd.js": ["Kbd"],
   "label.js": ["Label"],
   "line-chart.js": ["LineChart", "logScale"],
-  "list-parts.js": ["ItemDescription", "ItemTitle"],
   "list.js": ["List"],
   "live-region.js": ["LiveRegion"],
   "main.js": ["Main"],
@@ -201,7 +191,6 @@
   "segmented-control.js": ["SegmentedControl"],
   "select-parts.js": ["Separator"],
   "select.js": ["Select"],
-  "selectable-list-parts.js": ["ItemDescription", "ItemTitle"],
   "selectable-list.js": [
     "SelectableList",
     "filterSelectableOptions",
@@ -211,15 +200,7 @@
   ],
   "sheet-parts.js": ["Actions", "Body", "Footer", "Header", "TitleGroup"],
   "sheet.js": ["Sheet"],
-  "sidebar-parts.js": [
-    "Body",
-    "Footer",
-    "Header",
-    "Item",
-    "SearchTrigger",
-    "Separator",
-    "SwitcherTrigger"
-  ],
+  "sidebar-parts.js": ["Body", "Footer", "Header", "Item", "Separator"],
   "sidebar.js": [
     "SIDEBAR_STATE_COOKIE_NAME",
     "Sidebar",

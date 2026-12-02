@@ -8,9 +8,6 @@ export {
 	Root,
 	VirtualRoot,
 	Item,
-} from "./list.js";
-export {
-	//,
 	ItemTitle,
 	ItemDescription,
-} from "./presentation.js";
+} from "./list.js";

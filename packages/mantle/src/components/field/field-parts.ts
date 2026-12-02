@@ -13,6 +13,7 @@ export {
 	FieldErrors as Errors,
 	FieldErrorList as ErrorList,
 	FieldErrorItem as ErrorItem,
+	HelpTrigger,
 } from "./field.js";
 export {
 	//,
@@ -21,7 +22,6 @@ export {
 	Legend,
 	LabelText,
 	LabelRow,
-	HelpTrigger,
 	HelpContent,
 	Optional,
 } from "./presentation.js";

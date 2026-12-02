@@ -16,6 +16,8 @@ export {
 	DisclosureTrigger,
 	DisclosureList,
 	SidebarTooltip as Tooltip,
+	SearchTrigger,
+	SwitcherTrigger,
 } from "./sidebar.js";
 export {
 	//,
@@ -23,7 +25,5 @@ export {
 	Body,
 	Footer,
 	Item,
-	SearchTrigger,
-	SwitcherTrigger,
 	SidebarSeparator as Separator,
 } from "./presentation.js";

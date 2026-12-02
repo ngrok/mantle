@@ -6,6 +6,6 @@ Render more layout and table parts as server code. In a React Server Components 
 
 - `Table`: `Root`, `Head`, `Body`, `Foot`, `Row`, `Header`, `Cell`, and `Caption`. The scroll container inside `Table.Root` keeps its overflow observer, and it still stamps `data-x-overflow`, `data-x-scroll-end`, and `data-sticky-active` on the root before the first paint.
 - `AppLayout`: `Root`, `Notice`, `Workspace`, `Header`, `HeaderStart`, `HeaderContent`, `HeaderActions`, `Body`, `SidePanelBody`, and `SidePanelFooter`.
-- `Sidebar`: `Header`, `Body`, `Footer`, `Item`, `SearchTrigger`, `SwitcherTrigger`, and `Separator`.
-- `Field`: `Set`, `Legend`, `Group`, `LabelText`, `LabelRow`, `Optional`, `HelpTrigger`, and `HelpContent`.
-- `Accordion.Body`, `Tabs.Badge`, `List.ItemTitle`, `List.ItemDescription`, `SelectableList.ItemTitle`, `SelectableList.ItemDescription`, and `Sandbar.Actions`.
+- `Sidebar`: `Header`, `Body`, `Footer`, `Item`, and `Separator`.
+- `Field`: `Set`, `Legend`, `Group`, `LabelText`, `LabelRow`, `Optional`, and `HelpContent`.
+- `Accordion.Body`, `Tabs.Badge`, and `Sandbar.Actions`.

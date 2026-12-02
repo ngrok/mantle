@@ -1,5 +1,6 @@
 "use client";
 
+import { QuestionIcon } from "@ngrok/mantle-icons/Question";
 import {
 	cloneElement,
 	type ComponentProps,
@@ -18,10 +19,11 @@ import type { SelfClosingWithAsChild, WithAsChild } from "../../types/as-child.j
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import type {
-	IconButtonAppearance,
-	IconButtonIntent,
-	IconButtonProps,
+import {
+	IconButton,
+	type IconButtonAppearance,
+	type IconButtonIntent,
+	type IconButtonProps,
 } from "../button/icon-button.js";
 import { Label } from "../label/label.js";
 import * as Popover from "../popover/popover-parts.js";
@@ -730,6 +732,76 @@ const FieldErrorList = ({
 	);
 };
 
+const defaultHelpTriggerIcon = <QuestionIcon />;
+
+/**
+ * The trigger for a `Field.Help` popover: a `Popover.Trigger` wired to a
+ * ghost-appearance `IconButton` with a default Phosphor `QuestionIcon`.
+ * Requires a contextual screen-reader label, and accepts `icon` or other
+ * `IconButton` props for visual customization.
+ *
+ * Pre-styled with `text-body` (matching the figma) so the icon reads as
+ * subtle metadata at rest; `IconButton`'s ghost `hover:text-strong` still
+ * brightens it on interaction. Carries a default `-my-0.5` so the 24px
+ * `xs` button keeps a full click target while contributing only 20px to
+ * the `Field.LabelRow` flex line. That matches the label's text line-height,
+ * so the label text is not pushed off-center.
+ *
+ * @see https://mantle.ngrok.com/components/forms/field
+ *
+ * @example
+ * ```tsx
+ * <Field.Group>
+ *   <Field.Item name="apiKey">
+ *     <Field.LabelRow>
+ *       <Field.Label>
+ *         API key <Field.Optional />
+ *       </Field.Label>
+ *       <Field.Help>
+ *         <Field.HelpTrigger label="What is an API key?" />
+ *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
+ *       </Field.Help>
+ *     </Field.LabelRow>
+ *     <Field.Control>
+ *       <Input />
+ *     </Field.Control>
+ *     <Field.Errors messages={["API key is required."]} />
+ *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
+ *   </Field.Item>
+ * </Field.Group>
+ * ```
+ */
+const HelpTrigger = ({
+	appearance = "ghost",
+	className,
+	"data-slot": dataSlot,
+	icon = defaultHelpTriggerIcon,
+	intent = "neutral",
+	label,
+	ref,
+	size = "xs",
+	type = "button",
+	...props
+}: FieldHelpTriggerProps) => (
+	<Popover.Trigger asChild data-slot={joinDataSlot(dataSlot, "field-help-trigger")}>
+		<IconButton
+			ref={ref}
+			appearance={appearance}
+			// `-my-0.5` keeps the 24px (`size-6`) `xs` IconButton click target while
+			// trimming 4px (2px each side) off its flex-line contribution so the row
+			// height matches the label's 20px line-height. Without this the trigger
+			// drives the LabelRow to 24px and pushes the label text down 2px.
+			className={cx("text-body -my-0.5", className)}
+			icon={icon}
+			intent={intent}
+			label={label}
+			size={size}
+			type={type}
+			{...props}
+		/>
+	</Popover.Trigger>
+);
+
 export {
 	//,
 	Item,
@@ -740,6 +812,7 @@ export {
 	FieldErrors,
 	FieldErrorList,
 	FieldErrorItem,
+	HelpTrigger,
 };
 
 export type { FieldHelpTriggerProps };
