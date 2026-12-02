@@ -7,6 +7,7 @@
  * the time to color the first lines of a TypeScript block.
  */
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -23,6 +24,12 @@ const TABLE_PREFIX = "virtual:mantle-grammar-regexes/";
 const GRAMMAR_LOADER_RE = /(\w+): \(\) => import\("(@shikijs\/langs\/[\w-]+)"\)/g;
 
 const codeBlockDir = path.join(import.meta.dirname, "../src/components/code-block");
+
+/**
+ * Resolves a grammar module from mantle's own dependencies. Why not a bare `import()`: an app's Vite config
+ * bundles this file into its own directory, which does not depend on `@shikijs/langs`.
+ */
+const resolveFromMantle = createRequire(path.join(import.meta.dirname, "../package.json")).resolve;
 
 /**
  * The Shiki module of each grammar that `grammars.ts` loads. Why read the source
@@ -83,7 +90,7 @@ export const precompileGrammarRegexesPlugin = () => {
 				}
 				precompile ??= loadPrecompileRegexes();
 				const { default: registrations }: { default: LanguageRegistration[] } = await import(
-					module
+					pathToFileURL(resolveFromMantle(module)).href
 				);
 				return `export default ${JSON.stringify((await precompile)(registrations))};`;
 			},
