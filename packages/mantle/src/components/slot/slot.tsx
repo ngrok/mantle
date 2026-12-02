@@ -64,17 +64,26 @@ function useSlotChild(children: ReactNode, enabled = true): ReactNode {
 		return children;
 	}
 	let child = children;
+	let key: string | null = null;
 	for (;;) {
 		if (isOneItemArray(child)) {
 			child = child[0];
 		} else if (isKeyedFragment(child)) {
+			key ??= child.key;
 			child = child.props.children;
 		} else if (isLazyNode(child)) {
 			child = use(child._payload);
 		} else {
-			return child;
+			break;
 		}
 	}
+	// Why the original children: a wrapper around text, `false`, or `null`, which a
+	// lazy node can resolve to, is an empty state that renders as it is.
+	if (!isValidElement(child)) {
+		return children;
+	}
+	// Why the fragment's key: a key change on the wrapper must still remount the element.
+	return key == null ? child : cloneElement(child, { key });
 }
 
 /**
@@ -330,6 +339,15 @@ const slotContent = (
 	// Why an element: a lazy or keyed child from React Flight resolves only during render.
 	if (isOneItemArray(children) || isLazyNode(children) || isKeyedFragment(children)) {
 		return <SlotContent node={children} render={render} followAsChild={followAsChild} />;
+	}
+	// Why compose: a part that slots onto another part's `SlotContent`, such as
+	// `Button asChild` inside `Tabs.Trigger asChild`, adds its content too.
+	if (
+		isValidElement<{ render: (inner: ReactNode) => ReactNode }>(children) &&
+		children.type === SlotContent
+	) {
+		const outer = children.props.render;
+		return cloneElement(children, { render: (inner: ReactNode) => render(outer(inner)) });
 	}
 	if (!isValidElement<{ asChild?: unknown; children?: unknown }>(children)) {
 		return children;

@@ -260,6 +260,70 @@ describe("Slot with a child from a server component", () => {
 		expect(view.container).toHaveTextContent(/^Loading$/);
 	});
 
+	it("renders a keyed fragment around a lazy empty state as it is", () => {
+		const payload = Object.assign(Promise.resolve("Loading"), {
+			status: "fulfilled",
+			value: "Loading",
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => "Loading" };
+		const view = render(
+			<Slot>
+				{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+				<Fragment key="group">{lazy as unknown as ReactNode}</Fragment>
+			</Slot>,
+		);
+		expect(view.container).toHaveTextContent(/^Loading$/);
+	});
+
+	it("remounts the element when the key of its fragment changes", async () => {
+		const user = userEvent.setup();
+		const field = (record: string) => (
+			<Slot>
+				<Fragment key={record}>
+					<input aria-label="Name" defaultValue={record} />
+				</Fragment>
+			</Slot>
+		);
+		const view = render(field("A"));
+		await user.type(view.getByRole("textbox"), " unsaved");
+		view.rerender(field("B"));
+		expect(view.getByRole("textbox")).toHaveValue("B");
+	});
+
+	it("adds the content of each part in a nested asChild chain onto a keyed child", () => {
+		const Inner = ({ children }: { asChild: true; children: ReactNode }) => (
+			<Slot>
+				{slotContent(children, (inner) => (
+					<>
+						<span data-testid="inner-icon" />
+						{inner}
+					</>
+				))}
+			</Slot>
+		);
+		const { getByRole } = render(
+			<Slot>
+				{slotContent(
+					<Inner asChild>
+						<Fragment key="plan">
+							<a href="#plan">Plan</a>
+						</Fragment>
+					</Inner>,
+					(inner) => (
+						<>
+							<span data-testid="outer-icon" />
+							{inner}
+						</>
+					),
+					true,
+				)}
+			</Slot>,
+		);
+		const link = getByRole("link", { name: "Plan" });
+		expect(link.querySelector("[data-testid=inner-icon]")).not.toBeNull();
+		expect(link.querySelector("[data-testid=outer-icon]")).not.toBeNull();
+	});
+
 	it("merges onto a keyed element in a one-item array", () => {
 		const { getByRole } = render(
 			<Slot className="slot-class">
