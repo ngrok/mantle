@@ -102,10 +102,6 @@ const AlertContextProvider = ({
 	return <AlertContext.Provider value={context}>{children}</AlertContext.Provider>;
 };
 
-/** The colors of each intent: the status the Alert's color communicates. */
-
-/** "banner" has no rounded corners, sticks to the top, and has no left or right border. */
-
 type AlertProps = ComponentProps<"div"> & {
 	/**
 	 * The intent of the Alert: the status its color communicates to the user,

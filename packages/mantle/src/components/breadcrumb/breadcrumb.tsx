@@ -193,30 +193,6 @@ type BreadcrumbSkeletonProps = Omit<ComponentProps<"li">, "children"> & {
 	label?: string;
 };
 
-/**
- * A placeholder crumb for a label that is still loading. Renders one `<li>`
- * as a crumb-sized pulsing bar carrying a screen-reader-only `role="status"`
- * announcement. The bar is `w-24` by default. Pass a `w-*` utility for your
- * best-guess width, so the row's shape holds when the real crumb replaces it.
- * One skeleton usually stands in for a whole pending segment; compose several
- * with `Breadcrumb.Separator` when the segment's shape matters.
- *
- * @see https://mantle.ngrok.com/components/navigation/breadcrumb#breadcrumbskeleton
- *
- * @example
- * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/apps">Apps</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Skeleton className="w-40" />
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
- * ```
- */
-
 export {
 	//,
 	List,

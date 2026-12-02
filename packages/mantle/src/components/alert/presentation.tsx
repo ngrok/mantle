@@ -23,6 +23,7 @@ const alertControlHoverColor = (intent: AlertIntent) => `var(--color-${intent}-8
 const alertControlHoverBgColor = (intent: AlertIntent) =>
 	`color-mix(in oklab, var(--color-${intent}-500) 10%, transparent)`;
 
+/** The colors of each intent: the status the Alert's color communicates. */
 const intentClasses = {
 	danger:
 		"border-danger-500/50 bg-danger-500/10 text-danger-700 [&_code]:bg-danger-500/10 [&_code]:border-danger-500/20 [&_code]:text-danger-900 [&_a:not([data-slot~=button])]:text-danger-700 [&_a:not([data-slot~=button])]:underline",
@@ -36,6 +37,7 @@ const intentClasses = {
 		"border-warning-500/50 bg-warning-500/10 text-warning-700 [&_code]:bg-warning-500/10 [&_code]:border-warning-500/20 [&_code]:text-warning-900 [&_a:not([data-slot~=button])]:text-warning-700 [&_a:not([data-slot~=button])]:underline",
 } as const satisfies Record<AlertIntent, string>;
 
+/** "banner" has no rounded corners, sticks to the top, and has no left or right border. */
 const appearanceClasses = {
 	// TODO: banner bg should color-mix with bg-popover per intent
 	banner: "border-x-0 border-t-0 rounded-none z-50 sticky",
