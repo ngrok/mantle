@@ -317,6 +317,58 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 		]);
 	});
 
+	// Why both ways: the page is the old home on one and the new home on the other.
+	// Why a floating panel: it rests on the large shadow, so each end differs.
+	test.each([
+		{ route: "home", to: "endpoints", floats: false, from: "small", lands: "small" },
+		{ route: "endpoints", to: "home", floats: false, from: "small", lands: "small" },
+		{ route: "home", to: "endpoints", floats: true, from: "small", lands: "large" },
+		{ route: "endpoints", to: "home", floats: true, from: "large", lands: "small" },
+	] as const)(
+		"the card lifts from its $from shadow and lands on its $lands one from $route to $to (floats: $floats)",
+		async ({ route, to, floats, from, lands }) => {
+			const style = document.createElement("style");
+			// Why the class rule: this file loads no Tailwind, and the page card takes the
+			// card's class from a utility, so the morph to the page needs it here.
+			// Why `absolute`: mantle reads a floating panel from its position.
+			style.textContent = `
+				:root { --shadow-sm: 0 1px 2px rgb(255 0 0); --shadow-lg: 0 10px 15px rgb(0 0 255); }
+				[data-slot~="app-layout-content"] { view-transition-class: app-layout-card; }
+				${floats ? '[data-slot~="app-layout-side-panel"] { position: absolute; inset-block: 0; right: 0; }' : ""}
+			`;
+			document.head.append(style);
+			cleanups.push(() => style.remove());
+			const navigateTo = renderApp({ route, open: true });
+			await navigateTo(to);
+
+			/** The card frame's shadow at `ms` into the morph. */
+			function cardShadowAt(ms: number): string {
+				const root = document.documentElement;
+				const animation = root
+					.getAnimations({ subtree: true })
+					.find((candidate) =>
+						/^::view-transition-group\(mantle-side-panel-\w+\)$/.test(
+							(candidate.effect as KeyframeEffect | null)?.pseudoElement ?? "",
+						),
+					);
+				if (animation == null) {
+					throw new Error("The morph runs no card animation.");
+				}
+				animation.currentTime = ms;
+				return getComputedStyle(root, (animation.effect as KeyframeEffect).pseudoElement).boxShadow;
+			}
+
+			const shadows = {
+				small: "rgb(255, 0, 0) 0px 1px 2px 0px",
+				large: "rgb(0, 0, 255) 0px 10px 15px 0px",
+			};
+			// Why a poll: React runs the boundary events in a task after `ready`.
+			await expect.poll(() => cardShadowAt(0)).toBe(shadows[from]);
+			expect(cardShadowAt(50)).toBe(shadows.large);
+			expect(cardShadowAt(200)).toBe(shadows[lands]);
+		},
+	);
+
 	test("a navigation between two product pages does not morph", async () => {
 		const navigateTo = renderApp({ route: "endpoints", open: true });
 		const { animated } = await navigateTo("domains");

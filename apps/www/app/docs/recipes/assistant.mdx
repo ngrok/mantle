@@ -93,7 +93,7 @@ Mantle runs the morph. The app wires three things:
 
 Mantle does the rest. `AppLayout.Content` and `AppLayout.SidePanel` render React's `<ViewTransition>` with a name that each `AppLayout.SidePanelRoot` generates, so two shells on one page never collide. `mantle.css` styles the morph:
 
-- **The panel is a layer over the page.** Going from the page to the panel, the card shrinks toward the end edge and lands flush where the panel sits. Going back, it grows from the end edge over the page. The page beneath holds still. The moving card is opaque at every frame and carries the floating panel's shadow. In a right-to-left document the end edge is on the left.
+- **The panel is a layer over the page.** Going from the page to the panel, the card shrinks toward the end edge and lands flush where the panel sits. Going back, it grows from the end edge over the page. The page beneath holds still. The moving card is opaque at every frame. It lifts from its own shadow to the floating panel's shadow, and settles back to the shadow of the home it lands in. In a right-to-left document the end edge is on the left.
 - **One clock.** The card, the shared parts, and the panel's close button move for 200ms on mantle's ease-out-strong curve, the curve the panel's own slide uses. The old content fades out in the first 60ms, so two layouts of the same text never show through each other. A new navigation mid-morph interrupts it.
 - **The sidebar glides.** When the open panel needs the sidebar's lane, the morph collapses or expands the sidebar on the same clock, above the page and flush with the card.
 - **The close button slides.** It has no twin on the page, so it slides out past the end edge, and back in.
