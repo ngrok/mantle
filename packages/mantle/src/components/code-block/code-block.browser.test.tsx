@@ -8,7 +8,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { ComponentProps, CSSProperties, ReactElement, ReactNode } from "react";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "vitest";
-import { commands, userEvent as browserUserEvent } from "vitest/browser";
+import { commands, page, userEvent as browserUserEvent } from "vitest/browser";
 import mantleCss from "../../mantle.css?raw";
 import * as CodeBlock from "./code-block-parts.js";
 import type { FoldableRange } from "./compute-json-fold-ranges.js";
@@ -24,6 +24,21 @@ function makeValue(code: string, preHtml?: string) {
 		preHtml: preHtml ?? `<span>${code}</span>`,
 	});
 }
+
+/** Decode a base64 PNG screenshot into its pixels. */
+const pixelsOf = async (base64: string): Promise<ImageData> => {
+	const response = await fetch(`data:image/png;base64,${base64}`);
+	const bitmap = await createImageBitmap(await response.blob());
+	const canvas = document.createElement("canvas");
+	canvas.width = bitmap.width;
+	canvas.height = bitmap.height;
+	const context = canvas.getContext("2d");
+	if (context == null) {
+		throw new Error("expected a 2D context to decode the screenshot");
+	}
+	context.drawImage(bitmap, 0, 0);
+	return context.getImageData(0, 0, bitmap.width, bitmap.height);
+};
 
 describe("CodeBlock (browser)", () => {
 	describe("CopyButton clipboard integration", () => {
@@ -121,7 +136,7 @@ describe("CodeBlock (browser)", () => {
 	 * constant, the rule stops matching and the clearance assertions fail.
 	 */
 	const CLEARANCE_CLASS =
-		"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-14";
+		"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-24";
 
 	/**
 	 * The end-of-line breathing-room utility on `CodeBlock.Body`: every line
@@ -184,7 +199,7 @@ describe("CodeBlock (browser)", () => {
 			:is([data-slot~="code-block-copy-button"], :has(> [data-slot~="code-block-copy-button"]))
 			~ *
 			.mantle-code-line:nth-child(-n + 2):not(.mantle-code-group + .mantle-code-group > *) {
-			padding-right: 3.5rem;
+			padding-right: 6rem;
 		}
 		.mantle-code-line-content {
 			display: block;
@@ -451,8 +466,8 @@ describe("CodeBlock (browser)", () => {
 				throw new Error("expected three code lines");
 			}
 			const remPx = rootFontSizePx();
-			expect(getComputedStyle(first).paddingRight).toBe(`${3.5 * remPx}px`);
-			expect(getComputedStyle(second).paddingRight).toBe(`${3.5 * remPx}px`);
+			expect(getComputedStyle(first).paddingRight).toBe(`${6 * remPx}px`);
+			expect(getComputedStyle(second).paddingRight).toBe(`${6 * remPx}px`);
 			expect(getComputedStyle(third).paddingRight).toBe(`${remPx}px`);
 
 			rerender(
@@ -496,8 +511,8 @@ describe("CodeBlock (browser)", () => {
 			);
 			const lines = Array.from(document.querySelectorAll(".mantle-code-line"));
 			expect(lines.map((line) => getComputedStyle(line).paddingRight)).toEqual([
-				`${3.5 * remPx}px`,
-				`${3.5 * remPx}px`,
+				`${6 * remPx}px`,
+				`${6 * remPx}px`,
 				`${remPx}px`,
 			]);
 
@@ -519,7 +534,7 @@ describe("CodeBlock (browser)", () => {
 					document.querySelectorAll(".mantle-code-line"),
 					(line) => getComputedStyle(line).paddingRight,
 				),
-			).toEqual([`${3.5 * remPx}px`, `${3.5 * remPx}px`, `${remPx}px`]);
+			).toEqual([`${6 * remPx}px`, `${6 * remPx}px`, `${remPx}px`]);
 
 			// Streamed lines render in groups of 64. Only the first two lines of the block reserve it.
 			const streamed = Array.from({ length: 66 }, (_, index) => `line ${index + 1}`);
@@ -544,8 +559,8 @@ describe("CodeBlock (browser)", () => {
 				(line) => getComputedStyle(line).paddingRight,
 			);
 			expect(streamedPadding.slice(0, 3)).toEqual([
-				`${3.5 * remPx}px`,
-				`${3.5 * remPx}px`,
+				`${6 * remPx}px`,
+				`${6 * remPx}px`,
 				`${remPx}px`,
 			]);
 			expect(streamedPadding.slice(64)).toEqual([`${remPx}px`, `${remPx}px`]);
@@ -574,7 +589,7 @@ describe("CodeBlock (browser)", () => {
 					document.querySelectorAll(".mantle-code-line"),
 					(line) => getComputedStyle(line).paddingRight,
 				),
-			).toEqual([`${3.5 * remPx}px`]);
+			).toEqual([`${6 * remPx}px`]);
 		});
 	});
 
@@ -1306,6 +1321,65 @@ describe("CodeBlock (browser)", () => {
 			expect(getComputedStyle(serverPre(block({ className: "max-h-20" }))).maxHeight).toBe("80px");
 		});
 	});
+
+	test.each(["none", "active"] as const)(
+		"code that scrolls under the CopyButton does not show to the right of it (forced colors %s)",
+		async (forcedColors) => {
+			const style = document.createElement("style");
+			style.textContent = await commands.tailwindCss("./code-block.tsx", { mantleCss: true });
+			document.head.append(style);
+			await commands.emulateMedia({ forcedColors });
+			onTestFinished(async () => {
+				style.remove();
+				await commands.emulateMedia({ forcedColors: "none" });
+			});
+			render(
+				// Why a local font: the screenshot waits for fonts, and mantle.css loads its mono font from a CDN.
+				<div style={{ width: 340, "--font-mono": "monospace" } as CSSProperties}>
+					<CodeBlock.Root>
+						<CodeBlock.Body data-testid="body">
+							<CodeBlock.CopyButton />
+							<CodeBlock.Code value={makeValue("M".repeat(150))} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const body = screen.getByTestId("body");
+			const code = body.querySelector("code");
+			if (code == null) {
+				throw new Error("expected the <code>");
+			}
+
+			/** Each device pixel between the button and the right edge of `Body`, over the button's height. */
+			const gapPixels = async () => {
+				const image = await pixelsOf(await page.screenshot({ element: body, save: false }));
+				const bodyRect = body.getBoundingClientRect();
+				const buttonRect = screen
+					.getByRole("button", { name: /copy code/i })
+					.getBoundingClientRect();
+				const scale = image.width / bodyRect.width;
+				const pixels: number[] = [];
+				const top = Math.ceil((buttonRect.top - bodyRect.top) * scale);
+				const bottom = Math.floor((buttonRect.bottom - bodyRect.top) * scale);
+				const left = Math.ceil((buttonRect.right - bodyRect.left) * scale);
+				for (let y = top; y < bottom; y++) {
+					for (let x = left; x < image.width; x++) {
+						const offset = (y * image.width + x) * 4;
+						pixels.push(
+							image.data[offset] ?? 0,
+							image.data[offset + 1] ?? 0,
+							image.data[offset + 2] ?? 0,
+						);
+					}
+				}
+				return pixels;
+			};
+
+			const withCode = await gapPixels();
+			code.style.visibility = "hidden";
+			expect(withCode).toEqual(await gapPixels());
+		},
+	);
 
 	// Why inset: the button meets three edges of the root's `overflow-hidden`,
 	// which clips a ring drawn outside it.
