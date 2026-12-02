@@ -14,11 +14,14 @@ export {
 	HeaderContent,
 	HeaderActions,
 	Body,
+	SidePanelBody,
+	SidePanelFooter,
+} from "./presentation.js";
+export {
+	//,
 	SidePanelRoot,
 	SidePanel,
 	SidePanelTrigger,
 	SidePanelHeader,
-	SidePanelBody,
-	SidePanelFooter,
 	SharedPart,
 } from "./app-layout.js";

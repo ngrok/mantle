@@ -11,7 +11,10 @@ export {
 	Viewport,
 	VirtualViewport,
 	Item,
-	ItemTitle,
-	ItemDescription,
 	Empty,
 } from "./selectable-list.js";
+export {
+	//,
+	ItemTitle,
+	ItemDescription,
+} from "./presentation.js";

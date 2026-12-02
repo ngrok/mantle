@@ -10,5 +10,8 @@ export {
 	Trigger,
 	TriggerIcon,
 	Content,
-	Body,
 } from "./accordion.js";
+export {
+	//,
+	Body,
+} from "./presentation.js";

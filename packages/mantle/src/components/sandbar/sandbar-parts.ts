@@ -7,7 +7,10 @@ export {
 	//,
 	Root,
 	Message,
-	Actions,
 	SaveButton,
-	DiscardButton,
 } from "./sandbar.js";
+export {
+	//,
+	Actions,
+	DiscardButton,
+} from "./presentation.js";

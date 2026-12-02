@@ -8,19 +8,22 @@ export {
 	Root,
 	Nav,
 	Trigger,
-	Header,
-	Body,
-	Footer,
 	Group,
 	GroupLabel,
 	List,
-	Item,
 	ItemButton,
 	Disclosure,
 	DisclosureTrigger,
 	DisclosureList,
+	SidebarTooltip as Tooltip,
+} from "./sidebar.js";
+export {
+	//,
+	Header,
+	Body,
+	Footer,
+	Item,
 	SearchTrigger,
 	SwitcherTrigger,
-	SidebarTooltip as Tooltip,
 	SidebarSeparator as Separator,
-} from "./sidebar.js";
+} from "./presentation.js";
