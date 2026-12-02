@@ -5,11 +5,14 @@
 
 export {
 	//,
-	Root,
-	Content,
-	ExpandButton,
-	Description,
 	DismissIconButton,
 	Icon,
-	Title,
 } from "./alert.js";
+export {
+	//,
+	Root,
+	Content,
+	Title,
+	Description,
+	ExpandButton,
+} from "./presentation.js";

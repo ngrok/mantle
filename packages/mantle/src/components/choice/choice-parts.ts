@@ -7,8 +7,11 @@ export {
 	//,
 	Root,
 	Indicator,
-	Content,
 	ChoiceLabel as Label,
 	Title,
 	Description,
 } from "./choice.js";
+export {
+	//,
+	Content,
+} from "./presentation.js";

@@ -7,6 +7,9 @@ export {
 	//,
 	Card,
 	Indicator,
-	ItemContent,
 	Root,
 } from "./checkbox-group.js";
+export {
+	//,
+	ItemContent,
+} from "./checkbox-group-presentation.js";

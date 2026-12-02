@@ -5,7 +5,10 @@
 
 export {
 	//,
-	Root,
 	Image,
-	Fallback,
 } from "./avatar.js";
+export {
+	//,
+	Root,
+	Fallback,
+} from "./presentation.js";
