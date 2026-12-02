@@ -280,6 +280,10 @@ function timeHomeCrossing(sidePanel: SidePanelContextValue): void {
 	}
 	sidePanel.crossingRef.current = null;
 	timeRootCrossfade();
+	// Why `open`: the card pairs only with an open panel, and a lone card fades.
+	if (!sidePanel.state.open || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		return;
+	}
 	const panelFloats =
 		landsOn === "page"
 			? sidePanel.floatedAtUnmountRef.current
@@ -302,39 +306,43 @@ function timeHomeCrossing(sidePanel: SidePanelContextValue): void {
  * small one. A constant large shadow appeared in the first frame and went in
  * the last, which a light theme shows as a flash and a jump. Why script, not
  * a rule: the group's only animation is the browser's own, under a name per
- * transition, so CSS cannot add a second one to it.
+ * transition, so CSS cannot add a second one to it. Why a second animation,
+ * not new keyframes on the browser's: the browser's keyframes keep the card's
+ * live landing size and an app's own keyframes.
  */
 function liftCard(morphName: string, fromShadow: string, toShadow: string): void {
 	const root = document.documentElement;
 	const pseudoElement = `::view-transition-group(${morphName})`;
-	// Why the computed shadow: `mantle.css` sets it only while the card has a
-	// pair and motion is on, so a lone card and a reduced-motion cut keep theirs.
-	if (getComputedStyle(root, pseudoElement).boxShadow === "none") {
-		return;
-	}
-	for (const animation of root.getAnimations({ subtree: true })) {
+	const group = root.getAnimations({ subtree: true }).find((animation) => {
 		const effect = animation.effect;
-		if (
+		return (
 			effect instanceof KeyframeEffect &&
 			effect.target === root &&
 			effect.pseudoElement === pseudoElement
-		) {
-			const keyframes = effect.getKeyframes();
-			const first = keyframes[0];
-			const last = keyframes.at(-1);
-			if (first == null || last == null) {
-				return;
-			}
-			// Why a keyframe with only the shadow: the frame's size and place keep
-			// their two keyframes, and the shadow peaks while the card still moves.
-			effect.setKeyframes([
-				{ ...first, boxShadow: fromShadow },
-				{ offset: 0.25, boxShadow: "var(--shadow-lg)", easing: "ease-in-out" },
-				{ ...last, boxShadow: toShadow },
-			]);
-			return;
-		}
+		);
+	});
+	if (group?.effect == null) {
+		return;
 	}
+	const { delay, duration } = group.effect.getTiming();
+	// Why the peak at 25%: the shadow is full while the card still moves.
+	// Why ease-out-strong to the peak, like the morph: the card lifts as it leaves.
+	// Why ease-in-out from it: it ends with no slope, so the card settles with no step.
+	const lift = root.animate(
+		[
+			{ boxShadow: fromShadow, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+			{ offset: 0.25, boxShadow: "var(--shadow-lg)", easing: "ease-in-out" },
+			{ boxShadow: toShadow },
+		],
+		{ pseudoElement, delay, duration, fill: "both" },
+	);
+	// Why the current time, not the start time: the group has no start time until
+	// its first frame, and a `null` start time pauses the lift.
+	lift.currentTime = group.currentTime;
+	// Why: a filled animation outlives the transition. Why a frame after the
+	// group's: the transition can paint one more frame, which keeps the landing shadow.
+	const end = () => requestAnimationFrame(() => lift.cancel());
+	group.finished.then(end, end);
 }
 
 /**
@@ -542,7 +550,10 @@ const SidePanelRoot = ({
 	open: openProp,
 }: AppLayoutSidePanelRootProps) => {
 	const panelId = useId();
-	const morphName = `mantle-side-panel-${morphIdent(panelId)}`;
+	// Why lowercase: Chromium lowercases the `pseudoElement` of `animate()`, so
+	// `liftCard` misses a name with a capital, such as a server id's `_R_`.
+	// Why a hyphen before each: `_R_1_` and `_r_1_` stay two names.
+	const morphName = `mantle-side-panel-${morphIdent(panelId).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 	const isControlled = openProp != null;
 	const [internalOpen, setInternalOpen] = useState(defaultOpen);
 	const open = isControlled ? openProp : internalOpen;
@@ -701,17 +712,15 @@ const SidePanelBox = ({
 		state: { open, panelId, setOpen },
 	} = useSidePanelContext("SidePanel");
 	const isHydrated = useIsHydratedAfterPaint();
-	// Why first: React detaches refs in order before it removes the `<aside>`,
-	// so `panelRef` still holds it and its style is still the old page's.
-	const recordFloat = useCallback(
-		(node: HTMLElement | null) => {
-			if (node == null) {
-				floatedAtUnmountRef.current = isSidePanelFloating(panelRef.current);
-			}
+	const composedRef = useComposedRefs(ref, panelRef);
+	// Why a cleanup, not a ref callback: it runs only on unmount, and before
+	// React detaches the `<aside>`, so `panelRef` still holds it.
+	useLayoutEffect(
+		() => () => {
+			floatedAtUnmountRef.current = isSidePanelFloating(panelRef.current);
 		},
 		[floatedAtUnmountRef, panelRef],
 	);
-	const composedRef = useComposedRefs(recordFloat, ref, panelRef);
 
 	// Why: only an open or a close may animate, and a closed panel also changes
 	// presentation at `mobileBreakpoint` or when the sidebar changes. The transition
