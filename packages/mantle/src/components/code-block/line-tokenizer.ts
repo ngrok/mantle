@@ -96,12 +96,19 @@ async function tokenizeChangedLines({
 	code,
 	grammar,
 	foldLanguage,
+	resendFinishedLine = false,
 }: {
 	state: LineTokenizerState;
 	code: string;
 	grammar: GrammarId;
 	/** When set, the code is final: also compute its fold ranges as this language. */
 	foldLanguage?: SupportedLanguage | undefined;
+	/**
+	 * Whether to send the last line of the previous code again when new lines
+	 * follow it. Set it when the previous result left that line growing, so the
+	 * caller gets it again as a finished line.
+	 */
+	resendFinishedLine?: boolean | undefined;
 }): Promise<LineTokenizerResult> {
 	const highlighter = await getHighlighter();
 	const lines = code.split("\n");
@@ -115,6 +122,10 @@ async function tokenizeChangedLines({
 	}
 	// Why one back at the end: a block that only shrank still reports its last line, so the caller sees the new count.
 	start = Math.min(start, Math.max(lines.length - 1, 0));
+	// Why: an update that starts with a line break leaves the old last line's text the same, but finishes it.
+	if (resendFinishedLine && start === state.lines.length && start > 0 && lines.length > start) {
+		start -= 1;
+	}
 	const changed: CodeLine[] = [];
 	for (let index = start; index < lines.length; index += 1) {
 		const tokens = highlighter.codeToTokensBase(lines[index] ?? "", {

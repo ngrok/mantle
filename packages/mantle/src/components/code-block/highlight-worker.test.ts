@@ -45,6 +45,18 @@ describe("highlight worker", () => {
 		);
 	});
 
+	test("a line that a line break finishes comes again as HTML, and the line that grows as tokens", async () => {
+		highlight({ id: 1, keep: 0, code: "[", grammar: "json" });
+		highlight({ id: 1, keep: 1, code: "\n1", grammar: "json" });
+		highlight({ id: 1, keep: 3, code: "\n]", grammar: "json" });
+		await vi.waitFor(() => expect(replies).toHaveLength(3));
+		const last = replies[2];
+		expect(last).toMatchObject({ type: "lines", start: 1, lineCount: 3 });
+		const [finished, grows] = last?.type === "lines" ? last.lines : [];
+		expect(finished != null && "html" in finished && finished.text).toBe("1");
+		expect(Array.isArray(grows)).toBe(true);
+	});
+
 	test("replies once for a block of up to two screens, and once for each later update", async () => {
 		const code = arrayOf(128);
 		highlight({ id: 1, keep: 0, code, grammar: "json" });
@@ -53,7 +65,8 @@ describe("highlight worker", () => {
 
 		highlight({ id: 1, keep: code.length, code: "\n[\n1\n]", grammar: "json" });
 		await vi.waitFor(() => expect(replies).toHaveLength(2));
-		expect(replies[1]).toMatchObject({ type: "lines", start: 128, lineCount: 131 });
+		// Why from line 127: the update finishes the old last line, which the first reply left growing.
+		expect(replies[1]).toMatchObject({ type: "lines", start: 127, lineCount: 131 });
 		expect(replies.some((reply) => reply.type === "lines" && reply.partial)).toBe(false);
 	});
 });

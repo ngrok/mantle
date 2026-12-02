@@ -68,6 +68,8 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 				code,
 				grammar: request.grammar,
 				foldLanguage: request.foldLanguage,
+				// Why not after a first screen: its last line is already finished.
+				resendFinishedLine: screenEnd === -1,
 			}),
 			{ lastLineGrows: true },
 		);

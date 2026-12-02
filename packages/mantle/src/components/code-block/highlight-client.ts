@@ -131,7 +131,13 @@ async function tokenizeOnMainThread(stream: Stream, code: string) {
 		mainStates.set(key, state);
 	}
 	return withHtmlLines(
-		await tokenizeChangedLines({ state, code, grammar, foldLanguage: stream.foldLanguage }),
+		await tokenizeChangedLines({
+			state,
+			code,
+			grammar,
+			foldLanguage: stream.foldLanguage,
+			resendFinishedLine: true,
+		}),
 		{ lastLineGrows: true },
 	);
 }
