@@ -50,9 +50,14 @@ describe("CommandPalette when the dialog fails to load", () => {
 		}
 		fireEvent.click(trigger);
 
-		await waitFor(() => {
-			expect(screen.queryByText(toastText)).not.toBeNull();
-		});
+		// Why 5 s: the `Toaster` renders the toast only after its stack chunk loads with `import()`. A cold transform
+		// of that chunk on a busy CI shard took more than the default 1 s, and the test has no signal for the load.
+		await waitFor(
+			() => {
+				expect(screen.queryByText(toastText)).not.toBeNull();
+			},
+			{ timeout: 5000 },
+		);
 		expect(screen.getAllByRole("button", { name: /search mantle/i })).toHaveLength(2);
 	});
 });
