@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
+import { usePrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { Anchor } from "../anchor/anchor.js";
@@ -55,7 +56,7 @@ import type {
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
-import { useFrameValue } from "./use-frame-value.js";
+import { useRevealedText } from "./use-revealed-text.js";
 
 /** The token that each built-in component renders, by component name. */
 type MarkdownTokens = {
@@ -786,8 +787,11 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		/**
 		 * Whether more Markdown can arrive. While `true`, unfinished syntax at the
 		 * end renders closed, updates render at most once per frame, and a caret
-		 * shows at the end. When it turns `false`, the whole answer parses once
-		 * more, so a reference link that comes before its definition resolves.
+		 * shows at the end. Text that arrives faster than a steady pace, such as a
+		 * whole answer at once, shows a word at a time, and the answer streams on
+		 * after `streaming` turns `false`, until all of its text shows. Then the
+		 * whole answer parses once more, so a reference link that comes before its
+		 * definition resolves.
 		 *
 		 * @default false
 		 */
@@ -797,7 +801,8 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		 * stopped it or the stream failed. Its unfinished syntax at the end stays
 		 * closed, as it rendered while streaming, so `**bol` stays bold. Set it
 		 * from the answer's stored status, so the answer renders the same after a
-		 * reload. It changes nothing while `streaming`.
+		 * reload. It changes nothing while `streaming`. A truncated answer shows
+		 * all of its text at once.
 		 *
 		 * @default false
 		 */
@@ -811,7 +816,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		extensions?: readonly MarkdownExtension[];
 		/** Called once for each block that finishes after mount, in order, after the render that shows it. */
 		onBlockComplete?: (block: MarkdownBlockEvent) => void;
-		/** Called once when `streaming` turns from `true` to `false`, after the final render. */
+		/** Called once when the answer stops streaming, after the render that shows all of its text. */
 		onStreamEnd?: () => void;
 	};
 
@@ -823,7 +828,11 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * Each update lexes only the unfinished block at the end, so a long answer
  * costs the same for each update as a short one. A finished block never
  * renders again. Unfinished syntax, such as `**bol` or an open fence, renders
- * closed. Updates render at most once per animation frame.
+ * closed. Updates render at most once per animation frame. Text that arrives
+ * in bursts shows a word at a time, at a minimum of 400 characters a second
+ * and faster for a larger backlog, so a 1,600-character answer that arrives
+ * at once shows in about 1.5 s. With `prefers-reduced-motion`, text shows as
+ * it arrives.
  *
  * The output is React elements, never `innerHTML`. Raw HTML shows as text,
  * except inline tags such as `<sub>`, `<kbd>`, and `<br>`. A link or an image
@@ -837,14 +846,14 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * links back to each of its references. Footnote ids take a prefix from
  * `useId`, so two answers in one React root never share one.
  *
- * While `streaming`, the root is `aria-busy`. The answer is not a live region:
+ * While the answer streams, the root is `aria-busy`. The answer is not a live region:
  * a screen reader does not read it as it streams. Announce the start and the
  * end of an answer from one status region that the chat owns.
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"markdown"` | The root. The prose styles in `mantle.css` match it. |
- * | `data-streaming` | `""` | Present while `streaming`. Shows the caret. |
+ * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. Shows the caret. |
  * | `data-streamed` | `""` | Present once the answer has streamed on this page. A new block fades in. |
  * | `data-task` | `""` | On a task-list item, which holds a checkbox. |
  * | `data-footnote-ref` | `""` | On the `<sup>` of a footnote reference, `[^1]`. |
@@ -870,7 +879,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  */
 function Markdown({
 	children,
-	streaming = false,
+	streaming: isStreaming = false,
 	truncated = false,
 	components,
 	extensions,
@@ -880,7 +889,12 @@ function Markdown({
 	"data-slot": dataSlot,
 	...props
 }: MarkdownProps) {
-	const source = useFrameValue(children, { throttle: streaming });
+	const prefersReducedMotion = usePrefersReducedMotion();
+	// Why `streaming` from the reveal: the answer streams until all of its text shows.
+	const { shown: source, revealing: streaming } = useRevealedText(children, {
+		streaming: isStreaming,
+		pace: !truncated && !prefersReducedMotion,
+	});
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.
 	const closedEnd = truncated && !streaming;

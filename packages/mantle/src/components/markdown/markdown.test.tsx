@@ -1,10 +1,29 @@
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Markdown, type MarkdownBlockEvent, type MarkdownComponents } from "./markdown.js";
 import { markdownMath } from "./markdown-math.js";
 
+/** Stubs `prefers-reduced-motion`, which turns the word-by-word reveal off. */
+function stubReducedMotion() {
+	vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+		matches: query === "(prefers-reduced-motion: reduce)",
+		media: query,
+		onchange: null,
+		addEventListener: () => {},
+		removeEventListener: () => {},
+		// oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
+		addListener: () => {},
+		// oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
+		removeListener: () => {},
+		dispatchEvent: () => false,
+	}));
+}
+
 describe("Markdown", () => {
+	// Why: these tests check what renders for each update. "Markdown reveal" checks the pace.
+	beforeEach(stubReducedMotion);
+
 	test("renders GitHub Markdown as mantle parts", () => {
 		render(
 			<Markdown>
@@ -404,4 +423,104 @@ describe("Markdown", () => {
 		});
 		expect(screen.getByRole("link", { name: "link" })).toHaveAttribute("href", "https://ngrok.com");
 	}, 20_000);
+});
+
+describe("Markdown reveal", () => {
+	// Why fake frames: the reveal advances once per frame, by the time since the last one.
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+		return () => {
+			vi.useRealTimers();
+		};
+	});
+
+	const answer = Array.from({ length: 200 }, (_, index) => `word${index}`).join(" ");
+
+	/** Advances one frame and returns the text that shows. */
+	function nextFrame(container: HTMLElement) {
+		act(() => {
+			vi.advanceTimersToNextFrame();
+		});
+		return container.textContent;
+	}
+
+	test("shows an answer that arrives at once a word at a time, and ends the stream after its last word", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{answer}
+			</Markdown>,
+		);
+		// Why `streaming` turns `false` at once: a model can send its whole answer just before the end.
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		const root = container.firstElementChild;
+		const shown: string[] = [];
+		while (container.textContent !== answer && shown.length < 600) {
+			expect(root).toHaveAttribute("aria-busy", "true");
+			expect(onStreamEnd).not.toHaveBeenCalled();
+			shown.push(nextFrame(container));
+		}
+		expect(container.textContent).toBe(answer);
+		expect(root).not.toHaveAttribute("aria-busy");
+		expect(root).not.toHaveAttribute("data-streaming");
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+		// Why these bounds: 1,589 characters at 60 frames a second take about 1.5 s.
+		expect(shown.length).toBeGreaterThan(60);
+		expect(shown.length).toBeLessThan(120);
+		for (const text of shown) {
+			expect(answer.startsWith(text)).toBe(true);
+			expect([" ", undefined]).toContain(answer[text.length]);
+		}
+	});
+
+	test("shows text that arrives word by word as it arrives", () => {
+		const { container, rerender } = render(<Markdown streaming>{"word0"}</Markdown>);
+		const words = answer.split(" ").slice(0, 20);
+		for (let count = 2; count <= words.length; count += 1) {
+			const text = words.slice(0, count).join(" ");
+			rerender(<Markdown streaming>{text}</Markdown>);
+			// Why five frames: a word that arrives each 80 ms is about 75 characters a second, below the pace.
+			for (let frame = 0; frame < 4; frame += 1) {
+				nextFrame(container);
+			}
+			expect(nextFrame(container)).toBe(text);
+		}
+	});
+
+	test("shows all of the text at once with reduced motion", () => {
+		stubReducedMotion();
+		const onStreamEnd = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{answer}
+			</Markdown>,
+		);
+		expect(container).toHaveTextContent(answer);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("shows all of the text of a truncated answer at once", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{answer}</Markdown>);
+		nextFrame(container);
+		rerender(<Markdown truncated>{answer}</Markdown>);
+		expect(container).toHaveTextContent(answer);
+		expect(container.firstElementChild).not.toHaveAttribute("aria-busy");
+	});
+
+	test("shows an answer at once on its first render", () => {
+		const { container } = render(<Markdown streaming>{answer}</Markdown>);
+		expect(container).toHaveTextContent(answer);
+	});
 });
