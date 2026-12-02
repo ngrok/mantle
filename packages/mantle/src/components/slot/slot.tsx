@@ -335,11 +335,20 @@ const slotContent = (
 	children: ReactNode,
 	render: (inner: ReactNode) => ReactNode,
 	followAsChild = false,
-): ReactNode => {
+): ReactNode =>
 	// Why an element: a lazy or keyed child from React Flight resolves only during render.
-	if (isOneItemArray(children) || isLazyNode(children) || isKeyedFragment(children)) {
-		return <SlotContent node={children} render={render} followAsChild={followAsChild} />;
-	}
+	isOneItemArray(children) || isLazyNode(children) || isKeyedFragment(children) ? (
+		<SlotContent node={children} render={render} followAsChild={followAsChild} />
+	) : (
+		elementContent(children, render, { followAsChild })
+	);
+
+/** `slotContent` for a child that is not a Flight wrapper, or one that holds no element. */
+const elementContent = (
+	children: ReactNode,
+	render: (inner: ReactNode) => ReactNode,
+	{ followAsChild }: { followAsChild: boolean },
+): ReactNode => {
 	// Why compose: a part that slots onto another part's `SlotContent`, such as
 	// `Button asChild` inside `Tabs.Trigger asChild`, adds its content too.
 	if (
@@ -387,7 +396,12 @@ const SlotContent = ({
 	followAsChild: boolean;
 	childProps?: object;
 }) => {
-	const content = slotContent(useSlotChild(node), render, followAsChild);
+	const child = useSlotChild(node);
+	// Why no second unwrap: a wrapper around an empty state stays as it is, as on main.
+	const content =
+		child === node
+			? elementContent(child, render, { followAsChild })
+			: slotContent(child, render, followAsChild);
 	return (
 		<Slot {...props}>
 			{childProps != null && isValidElement(content) ? cloneElement(content, childProps) : content}
