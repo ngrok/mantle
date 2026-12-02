@@ -794,7 +794,7 @@ function mantleSourcesPlugin(
 
 	let graph = createClientGraph();
 	let clientBundle: ClientBundle | null = null;
-	/** Server bundles that finished before the client one, keyed by environment name. */
+	/** The latest listed files of each server bundle, keyed by environment name. The next client build lists them and clears this. */
 	const pendingServerBundles = new Map<string, Set<string>>();
 
 	/** The file a module renders class names from, when a listed package owns it. */
@@ -940,12 +940,12 @@ function mantleSourcesPlugin(
 			};
 
 			if (environmentName !== "client") {
-				if (clientBundle == null) {
-					// Why buffer: a builder can run this environment first. The client build compares then.
-					pendingServerBundles.set(environmentName, inBundle);
-					return;
+				// Why always: the next client build lists these files. A `clientBundle` from an
+				// earlier build, as in watch mode, must not stop that.
+				pendingServerBundles.set(environmentName, inBundle);
+				if (clientBundle != null) {
+					warnServerOnly(environmentName, inBundle, clientBundle);
 				}
-				warnServerOnly(environmentName, inBundle, clientBundle);
 				return;
 			}
 

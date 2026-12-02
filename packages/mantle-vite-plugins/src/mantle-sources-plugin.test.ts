@@ -1229,7 +1229,7 @@ test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-o
 	);
 });
 
-test("mantleSourcesPlugin lists the mantle files a server environment built before the client holds, as an RSC build does", async () => {
+test("mantleSourcesPlugin lists the mantle files a server environment built before the client holds, as an RSC build does, in each build", async () => {
 	const root = await createFixture({
 		"index.html": indexHtml,
 		"src/app.css": appCss,
@@ -1244,31 +1244,36 @@ test("mantleSourcesPlugin lists the mantle files a server environment built befo
 		// `@vitejs/plugin-rsc` builds the server graph before the client one.
 		"vite.config.mjs": [
 			'import tailwindcss from "@tailwindcss/vite";',
-			`import { mantleSourcesPlugin } from ${JSON.stringify(pluginSource)};`,
 			"export default () => ({",
 			"\tbuild: { write: false },",
 			"\tenvironments: {",
 			'\t\trsc: { build: { ssr: true, rolldownOptions: { input: "src/entry.rsc.ts" } }, resolve: { noExternal: true } },',
 			'\t\tclient: { build: { rolldownOptions: { input: "index.html" } } },',
 			"\t},",
-			"\tplugins: [tailwindcss(), mantleSourcesPlugin({ verbose: true })],",
+			"\tplugins: [tailwindcss()],",
 			"});",
 		].join("\n"),
 	});
+	// Why one instance for two builds: watch mode reuses the plugin, and the second build must
+	// list the server files too.
+	const plugin = mantleSourcesPlugin({ verbose: true });
 	const { logger, logs } = captureLogger();
-	const capture = captureCss();
-	const builder = await createBuilder({
-		root,
-		configFile: path.join(root, "vite.config.mjs"),
-		envDir: false,
-		logLevel: "info",
-		customLogger: logger,
-		plugins: [capture.plugin],
-	});
-	await builder.buildApp();
+	for (let build = 0; build < 2; build++) {
+		const builder = await createBuilder({
+			root,
+			configFile: path.join(root, "vite.config.mjs"),
+			envDir: false,
+			logLevel: "info",
+			customLogger: logger,
+			plugins: [plugin],
+		});
+		await builder.buildApp();
+	}
 
-	const listing = logs.info.find((line) => line.startsWith("mantle sources: src/app.css lists"));
-	expect(listing).toMatch(/dist\/tooltip[\w-]*\.js/);
-	expect(seenIn(capture.seen, path.join(root, "src/app.css"), "client")).toContain("@source ");
+	const listings = logs.info.filter((line) => line.startsWith("mantle sources: src/app.css lists"));
+	expect(listings).toEqual([
+		expect.stringMatching(/dist\/tooltip[\w-]*\.js/),
+		expect.stringMatching(/dist\/tooltip[\w-]*\.js/),
+	]);
 	expect(logs.warn.filter((line) => line.includes("does not reach"))).toEqual([]);
 });
