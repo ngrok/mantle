@@ -4,15 +4,15 @@ import { Dialog } from "@ngrok/mantle/dialog";
 import { Sheet } from "@ngrok/mantle/sheet";
 import { Toast, makeToast } from "@ngrok/mantle/toast";
 import { XIcon } from "@ngrok/mantle-icons/X";
-import { useState } from "react";
+import { useRef } from "react";
 import invariant from "tiny-invariant";
 import { PreviewCanvas } from "~/components/preview-canvas";
 
+const intents = ["info", "success", "warning", "danger"] as const;
+
 export function ToastDemo() {
-	const intents = ["info", "success", "warning", "danger"] as const;
-	const [intentIndex, setIntentIndex] = useState(0);
-	const intent = intents[intentIndex % intents.length];
-	invariant(intent, `Invalid intent index: ${intentIndex}`);
+	// Why a ref: only the click reads the count, so a click must not render the demo.
+	const shownCount = useRef(0);
 	return (
 		<PreviewCanvas className="min-h-160 flex-col gap-4">
 			<Button
@@ -20,6 +20,9 @@ export function ToastDemo() {
 				appearance="filled"
 				intent="neutral"
 				onClick={() => {
+					const intent = intents[shownCount.current % intents.length];
+					invariant(intent, `Invalid intent index: ${shownCount.current}`);
+					shownCount.current += 1;
 					makeToast(
 						<Toast.Root intent={intent}>
 							<Toast.Icon />
@@ -38,7 +41,6 @@ export function ToastDemo() {
 							</Toast.Action>
 						</Toast.Root>,
 					);
-					setIntentIndex((prev) => prev + 1);
 				}}
 			>
 				Show toast
