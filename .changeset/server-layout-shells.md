@@ -8,4 +8,4 @@ Render more layout and table parts as server code. In a React Server Components 
 - `AppLayout`: `Root`, `Notice`, `Workspace`, `Content`, `Header`, `HeaderStart`, `HeaderContent`, `HeaderActions`, `Body`, `SidePanelBody`, and `SidePanelFooter`.
 - `Sidebar`: `Header`, `Body`, `Footer`, `Item`, `SearchTrigger`, `SwitcherTrigger`, and `Separator`.
 - `Field`: `Set`, `Legend`, `Group`, `LabelText`, `LabelRow`, `Optional`, `HelpTrigger`, and `HelpContent`.
-- `Accordion.Body`, `Tabs.Badge`, `List.ItemTitle`, `List.ItemDescription`, `SelectableList.ItemTitle`, `SelectableList.ItemDescription`, `Sandbar.Actions`, and `Sandbar.DiscardButton`.
+- `Accordion.Body`, `Tabs.Badge`, `List.ItemTitle`, `List.ItemDescription`, `SelectableList.ItemTitle`, `SelectableList.ItemDescription`, and `Sandbar.Actions`.

@@ -8,9 +8,9 @@ export {
 	Root,
 	Message,
 	SaveButton,
+	DiscardButton,
 } from "./sandbar.js";
 export {
 	//,
 	Actions,
-	DiscardButton,
 } from "./presentation.js";

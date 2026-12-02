@@ -263,6 +263,12 @@ function useHorizontalOverflowObserver<T extends HTMLElement>() {
 			observerRef.current = null;
 			resizeObserver.disconnect();
 			element.removeEventListener("scroll", scheduleCheck);
+			// Why: React can reuse the parent for other content after this unmounts, and
+			// it does not know about these attributes.
+			const root = element.parentElement;
+			root?.removeAttribute("data-x-overflow");
+			root?.removeAttribute("data-x-scroll-end");
+			root?.removeAttribute("data-sticky-active");
 		};
 	}, []);
 

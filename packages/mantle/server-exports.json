@@ -195,7 +195,7 @@
   "query.js": ["Query"],
   "radio-group.js": ["RadioGroup"],
   "reasoning.js": ["Reasoning"],
-  "sandbar-parts.js": ["Actions", "DiscardButton"],
+  "sandbar-parts.js": ["Actions"],
   "sandbar.js": ["Sandbar"],
   "sandboxed-on-click.js": ["sandboxedOnClickProps"],
   "scatter-plot.js": ["ScatterPlot"],
