@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { customDataVariants, selectorProblems } from "./check-css-selectors.ts";
+import { customDataVariants, rootPseudoHint, selectorProblems } from "./check-css-selectors.ts";
 import { fixHint, hasHint, universalHint } from "./oxlint-rules/no-structural-combinator.js";
 
 describe("selectorProblems", () => {
@@ -24,6 +24,20 @@ describe("selectorProblems", () => {
 			".a:first-child {\n\t& > b { color: red; }\n\t.c { color: red; }\n\t&:hover { color: red; }\n}\n.d > e:last-child {\n\t& f { color: red; }\n}\n";
 
 		expect(selectorProblems(css).map((problem) => problem.line)).toEqual([2, 3, 7]);
+	});
+
+	it("flags a view transition pseudo-element with no element before it", () => {
+		const css =
+			"::view-transition-group(*.a),\n:where(:root)::view-transition-old(*.a) { color: red; }\n@media (prefers-reduced-motion: no-preference) {\n\t*::view-transition-new(b) { color: red; }\n}\n:where(:root)::view-transition-new(*.a) { color: red; }\n:root[data-x]::view-transition-old(root) { color: red; }\n";
+
+		expect(selectorProblems(css)).toEqual([
+			{
+				line: 1,
+				selector: "::view-transition-group(*.a), :where(:root)::view-transition-old(*.a)",
+				hint: rootPseudoHint,
+			},
+			{ line: 4, selector: "*::view-transition-new(b)", hint: rootPseudoHint },
+		]);
 	});
 
 	it("flags a universal subject after a sibling combinator or only attribute anchors", () => {
