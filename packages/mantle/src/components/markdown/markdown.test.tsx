@@ -543,6 +543,91 @@ describe("Markdown reveal", () => {
 		expect(onEndA.mock.calls.length + onEndB.mock.calls.length).toBe(1);
 	});
 
+	test("spends no time it waited on a burst after a slow stream", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		let text = "";
+		for (let frame = 0; frame < 360; frame += 1) {
+			text += "a ";
+			rerender(<Markdown streaming>{text}</Markdown>);
+			nextFrame(container);
+		}
+		const shownBefore = container.textContent.length;
+		rerender(<Markdown>{`${text}${answer}`}</Markdown>);
+		expect(nextFrame(container).length - shownBefore).toBeLessThan(100);
+	});
+
+	test("ends each stream once when a new answer replaces one that has not ended", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		const first = "alpha ".repeat(300).trimEnd();
+		const second = "bravo ".repeat(300).trimEnd();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{first}
+			</Markdown>,
+		);
+		nextFrame(container);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{first}</Markdown>);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{second}
+			</Markdown>,
+		);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{second}</Markdown>);
+		expect(nextFrame(container).length).toBeLessThan(second.length);
+		for (let frame = 0; frame < 200 && container.textContent !== second; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent).toBe(second);
+		expect(onStreamEnd).toHaveBeenCalledTimes(2);
+	});
+
+	test("never cuts a character in two", () => {
+		const ids: string[] = [];
+		const components: MarkdownComponents = {
+			heading: ({ token }) => {
+				ids.push(encodeURIComponent(token.text));
+				return <h1>{token.text}</h1>;
+			},
+		};
+		const heading = `# ${"😀".repeat(200)}`;
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(
+			<Markdown streaming components={components}>
+				{heading}
+			</Markdown>,
+		);
+		for (let frame = 0; frame < 30; frame += 1) {
+			nextFrame(container);
+		}
+		expect(ids.length).toBeGreaterThan(1);
+	});
+
+	test("shows all of the text at once in a hidden page, where the browser pauses frames", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		expect(container.textContent).toBe(answer);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("requests no frames while it waits for more text", () => {
+		const { container } = render(<Markdown streaming>{"Hello"}</Markdown>);
+		for (let frame = 0; frame < 5; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent).toBe("Hello");
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
 	test("shows text that arrives word by word as it arrives", () => {
 		const { container, rerender } = render(<Markdown streaming>{"word0"}</Markdown>);
 		const words = answer.split(" ").slice(0, 20);
