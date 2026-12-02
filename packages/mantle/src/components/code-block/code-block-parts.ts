@@ -6,17 +6,14 @@
 export {
 	//,
 	Root,
+	Body,
 	Code,
 	CopyButton,
 	ExpanderButton,
+	Header,
 	CodeBlockIconComponent as Icon,
 	TabContent,
 	TabList,
 	TabTrigger,
-} from "./code-block.js";
-export {
-	//,
-	Body,
-	Header,
 	Title,
-} from "./presentation.js";
+} from "./code-block.js";

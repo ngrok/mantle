@@ -25,7 +25,7 @@
     "serializeSidePanelStateCookie"
   ],
   "area-chart.js": ["AreaChart", "logScale"],
-  "attachment-parts.js": ["List", "Root", "Size"],
+  "attachment-parts.js": ["List"],
   "attachment.js": ["Attachment"],
   "avatar.js": ["Avatar"],
   "badge.js": ["Badge"],
@@ -39,7 +39,6 @@
   "centered-layout.js": ["CenteredLayout"],
   "checkbox.js": ["CheckboxGroup", "selectAllChecked"],
   "choice.js": ["Choice"],
-  "code-block-parts.js": ["Body", "Header", "Title"],
   "code-block.js": [
     "CodeBlock",
     "computeFoldRanges",
@@ -136,7 +135,6 @@
   "markdown.js": ["markdownMath"],
   "media-object-parts.js": ["Content", "Media", "Root"],
   "media-object.js": ["MediaObject"],
-  "message-parts.js": ["Actions"],
   "message.js": ["Message"],
   "multi-select-parts.js": ["Empty", "GroupDescription", "Separator"],
   "multi-select.js": ["MultiSelect"],

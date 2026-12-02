@@ -80,7 +80,7 @@ describe("CodeBlock (browser)", () => {
 			"CopyButton shows exactly one icon before, during, and after a copy (%s motion)",
 			async (reducedMotion) => {
 				const style = document.createElement("style");
-				style.textContent = await commands.tailwindCss(["./code-block.tsx", "./presentation.tsx"]);
+				style.textContent = await commands.tailwindCss("./code-block.tsx");
 				document.head.append(style);
 				await commands.emulateMedia({ reducedMotion });
 				try {
@@ -1150,7 +1150,7 @@ describe("CodeBlock (browser)", () => {
 		beforeAll(async () => {
 			style = document.createElement("style");
 			style.textContent = await commands.tailwindCss(
-				["./code-block.tsx", "./presentation.tsx", "./code-block.browser.test.tsx"],
+				["./code-block.tsx", "./code-block.browser.test.tsx"],
 				{ mantleCss: true },
 			);
 			document.head.append(style);
@@ -1311,7 +1311,7 @@ describe("CodeBlock (browser)", () => {
 	// which clips a ring drawn outside it.
 	test("a keyboard focus draws the ExpanderButton focus ring inside the button", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./code-block.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./code-block.tsx");
 		document.head.append(style);
 		try {
 			render(
