@@ -74,4 +74,17 @@ describe("tokenizeChangedLines", () => {
 			[1, 4],
 		]);
 	});
+
+	test("skips the brackets of a comment that opens on a line with no bracket", async () => {
+		const state: LineTokenizerState = { lines: [], endStates: [] };
+		const result = await tokenizeChangedLines({
+			state,
+			code: "if (a) {\n/*\n}\n*/\n  b();\n}",
+			grammar: "typescript",
+			foldLanguage: "ts",
+		});
+		expect(result.foldableRanges?.map(({ startLine, endLine }) => [startLine, endLine])).toEqual([
+			[1, 6],
+		]);
+	});
 });
