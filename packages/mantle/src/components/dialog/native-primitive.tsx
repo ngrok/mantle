@@ -338,8 +338,14 @@ function closeAfterExit(dialog: HTMLDialogElement, done?: () => void): void {
 		closeNow();
 		return;
 	}
+	// Why the frame requests: an exit starts only in a rendering update, and
+	// WebKit can skip that update, which keeps the dialog open until the next input.
 	const closeWhenDone = async () => {
+		let frame = requestAnimationFrame(function keepRendering() {
+			frame = requestAnimationFrame(keepRendering);
+		});
 		await Promise.allSettled(exits.map((animation) => animation.finished));
+		cancelAnimationFrame(frame);
 		closeNow();
 	};
 	void closeWhenDone();
