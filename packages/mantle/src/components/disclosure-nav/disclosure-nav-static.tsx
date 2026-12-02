@@ -1,0 +1,198 @@
+import type { ComponentProps } from "react";
+import type { SelfClosingWithAsChild, WithAsChild } from "../../types/as-child.js";
+import { cx } from "../../utils/cx/cx.js";
+import type { WithDataSlot } from "../../utils/data-slot.js";
+import { joinDataSlot } from "../../utils/data-slot.js";
+import { Slot } from "../slot/index.js";
+
+/**
+ * A list of items. Renders a `<ul>`: a row at the top level of the nav, and a
+ * column inside a `DisclosureNav.Content`. Use one for each group of links in
+ * a panel.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavlist
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const List = ({
+	asChild,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: ComponentProps<"ul"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "ul";
+
+	return (
+		<Comp
+			data-slot={joinDataSlot(dataSlot, "disclosure-nav-list")}
+			className={cx(
+				"flex items-center gap-1 in-data-[slot~=disclosure-nav-content]:flex-col in-data-[slot~=disclosure-nav-content]:items-stretch",
+				className,
+			)}
+			{...props}
+		/>
+	);
+};
+
+type LinkProps = ComponentProps<"a"> &
+	WithAsChild &
+	WithDataSlot & {
+		/**
+		 * Whether the link goes to the page that shows now. Sets
+		 * `aria-current="page"`. A router link that sets `aria-current` itself
+		 * through `asChild` needs no `current`.
+		 * @default false
+		 */
+		current?: boolean;
+	};
+
+/**
+ * A link in the nav, at the top level or in a panel. Renders an `<a>`. A
+ * press on it closes the open panel, unless a modifier key opens it in a new
+ * tab. Compose your router's link with `asChild`.
+ *
+ * | Data Attribute | Value                     | Description                                       |
+ * | -------------- | ------------------------- | ------------------------------------------------- |
+ * | `data-slot`    | `"disclosure-nav-link"`   | Always present.                                   |
+ * | `aria-current` | `"page"`                  | Present with `current`. Style with `aria-current:`. |
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavlink
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const Link = ({
+	asChild,
+	className,
+	current = false,
+	"data-slot": dataSlot,
+	...props
+}: LinkProps) => {
+	const Comp = asChild ? Slot : "a";
+
+	return (
+		<Comp
+			aria-current={current ? "page" : undefined}
+			data-slot={joinDataSlot(dataSlot, "disclosure-nav-link")}
+			className={cx(
+				"text-body hover:text-strong aria-[current=page]:text-strong focus-visible:focus-ring block rounded-md px-3 py-2 text-sm font-medium outline-none",
+				className,
+			)}
+			{...props}
+		/>
+	);
+};
+
+/**
+ * The one surface that every panel shares. With a viewport, the panels draw
+ * no surface of their own: the viewport moves and resizes to the open panel,
+ * so a switch from one panel to the next morphs one box. Put it last in
+ * `DisclosureNav.Root`. It reads the open panel through CSS anchor
+ * positioning, with no script. A browser without anchor positioning shows
+ * the box where it ends, with no morph.
+ *
+ * | Data Attribute | Value                         | Description     |
+ * | -------------- | ----------------------------- | --------------- |
+ * | `data-slot`    | `"disclosure-nav-viewport"`   | Always present. |
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavviewport
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const Viewport = ({
+	asChild,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: Omit<ComponentProps<"div">, "children"> & SelfClosingWithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "div";
+
+	return (
+		<Comp
+			aria-hidden
+			data-slot={joinDataSlot(dataSlot, "disclosure-nav-viewport")}
+			className={cx(
+				"absolute z-10 hidden group-data-closing/disclosure-nav:block group-data-open/disclosure-nav:block",
+				"top-[anchor(top)] left-[anchor(left)] h-[anchor-size(height)] w-[anchor-size(width)] [position-anchor:--disclosure-nav-content]",
+				"border-popover bg-popover rounded-lg border shadow-md",
+				"ease-out-strong transition-[opacity,translate,top,left,width,height] duration-200 starting:opacity-0 motion-safe:starting:-translate-y-1",
+				"group-data-closing/disclosure-nav:opacity-0 group-data-closing/disclosure-nav:duration-150",
+				"motion-reduce:transition-opacity",
+				className,
+			)}
+			{...props}
+		/>
+	);
+};
+
+export {
+	//,
+	List,
+	Link,
+	Viewport,
+};

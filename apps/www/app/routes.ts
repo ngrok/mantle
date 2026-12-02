@@ -119,6 +119,7 @@ const docsPages = [
 	"components/navigation/anchor",
 	"components/navigation/breadcrumb",
 	"components/navigation/command",
+	"components/navigation/disclosure-nav",
 	"components/navigation/pagination",
 	"components/navigation/sidebar",
 	"components/navigation/tabs",

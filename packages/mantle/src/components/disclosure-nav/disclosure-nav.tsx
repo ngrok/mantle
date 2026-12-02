@@ -1,0 +1,338 @@
+"use client";
+
+import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
+import { type ComponentProps, createContext, useContext, useId } from "react";
+import invariant from "tiny-invariant";
+import { connectDisclosureNav } from "../../behaviors/disclosure-nav.js";
+import type { WithAsChild } from "../../types/as-child.js";
+import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
+import { cx } from "../../utils/cx/cx.js";
+import type { WithDataSlot } from "../../utils/data-slot.js";
+import { joinDataSlot } from "../../utils/data-slot.js";
+import { Slot } from "../slot/index.js";
+
+/** The id of the item's panel, which joins its trigger to it. */
+const ItemContext = createContext<string | null>(null);
+
+function useContentId(part: string): string {
+	const contentId = useContext(ItemContext);
+	invariant(
+		contentId != null,
+		`DisclosureNav.${part} must be rendered inside a DisclosureNav.Item.`,
+	);
+	return contentId;
+}
+
+/**
+ * Connects the behavior on mount and disconnects it on unmount. A module
+ * function, so React attaches it once for each mount of the nav.
+ */
+const connect = (nav: HTMLElement | null) => (nav == null ? undefined : connectDisclosureNav(nav));
+
+/** The name of the landmark: a label, or the id of an element that labels it. */
+type LandmarkName =
+	| {
+			/** The name of the landmark, such as `"Main"`. A page with two `<nav>` landmarks tells them apart by name. */
+			"aria-label": string;
+			"aria-labelledby"?: never;
+	  }
+	| {
+			"aria-label"?: never;
+			/** The id of the element that names the landmark. */
+			"aria-labelledby": string;
+	  };
+
+type RootProps = Omit<ComponentProps<"nav">, "aria-label" | "aria-labelledby"> &
+	LandmarkName &
+	WithAsChild &
+	WithDataSlot;
+
+/**
+ * The navigation landmark. Renders a `<nav>` that owns the open panel: only
+ * one panel is open at a time, and the open state lives on the DOM, so a
+ * panel opens with no React render. Name it with `aria-label` or
+ * `aria-labelledby`.
+ *
+ * | Data Attribute  | Value                         | Description                                                                         |
+ * | --------------- | ----------------------------- | ----------------------------------------------------------------------------------- |
+ * | `data-slot`     | `"disclosure-nav"`            | Always present.                                                                     |
+ * | `data-open`     | present while a panel is open | Presence-only. Style with `group-data-open/disclosure-nav:`.                        |
+ * | `data-closing`  | present during the exit fade  | Presence-only. The last panel fades out for 150ms after it closes.                  |
+ * | `data-viewport` | present with a viewport       | Presence-only. Set after hydration when a `DisclosureNav.Viewport` is in the nav.   |
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavroot
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const Root = ({ asChild, className, "data-slot": dataSlot, ref, ...props }: RootProps) => {
+	const Comp = asChild ? Slot : "nav";
+	const composedRef = useComposedRefs<HTMLElement>(connect, ref);
+
+	return (
+		<Comp
+			ref={composedRef}
+			data-slot={joinDataSlot(dataSlot, "disclosure-nav")}
+			className={cx(
+				"group/disclosure-nav relative [anchor-scope:--disclosure-nav-content]",
+				className,
+			)}
+			{...props}
+		/>
+	);
+};
+
+/**
+ * One entry of a `DisclosureNav.List`. Renders an `<li>`. An item holds a
+ * `DisclosureNav.Link`, a `DisclosureNav.Trigger` and its `DisclosureNav.Content`,
+ * or a link, then a trigger, then its content. Its panel opens under it.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavitem
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const Item = ({
+	asChild,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: ComponentProps<"li"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "li";
+	const contentId = useId();
+
+	return (
+		<ItemContext value={contentId}>
+			<Comp
+				data-slot={joinDataSlot(dataSlot, "disclosure-nav-item")}
+				className={cx("relative flex items-center", className)}
+				{...props}
+			/>
+		</ItemContext>
+	);
+};
+
+/** A trigger with a visible label, or one that shows only its caret and needs `aria-label`. */
+type TriggerLabel =
+	| {
+			/** The visible label, such as `"Products"`. */
+			children: ComponentProps<"button">["children"];
+	  }
+	| {
+			children?: never;
+			/** The name of a trigger that shows only its caret, such as `"More endpoint pages"`. */
+			"aria-label": string;
+	  };
+
+type TriggerProps = Omit<ComponentProps<"button">, "children" | "aria-label"> &
+	TriggerLabel &
+	WithAsChild &
+	WithDataSlot;
+
+/**
+ * The disclosure button of an item. Renders a `<button>` with
+ * `aria-expanded` and `aria-controls`, and a caret that turns over while its
+ * panel is open. A press, `Enter`, or `Space` toggles the panel, and a mouse
+ * that rests on it opens the panel. Without `children`, it shows only the
+ * caret beside a `DisclosureNav.Link`, and `aria-label` names it.
+ *
+ * | Data Attribute  | Value                              | Description                                                                 |
+ * | --------------- | ---------------------------------- | --------------------------------------------------------------------------- |
+ * | `data-slot`     | `"disclosure-nav-trigger"`         | On the button.                                                              |
+ * | `data-slot`     | `"disclosure-nav-trigger-label"`   | On the `display: contents` `<span>` that wraps `children`. Absent without `children` and under `asChild`. |
+ * | `data-slot`     | `"disclosure-nav-trigger-caret"`   | On the caret icon. Absent under `asChild`.                                  |
+ * | `aria-expanded` | `"true"` \| `"false"`              | Whether its panel shows. Style with `aria-expanded:`.                       |
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavtrigger
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const Trigger = ({
+	asChild,
+	children,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: TriggerProps) => {
+	const contentId = useContentId("Trigger");
+	const triggerProps = {
+		"aria-expanded": false,
+		"aria-controls": contentId,
+		"data-slot": joinDataSlot(dataSlot, "disclosure-nav-trigger"),
+		className: cx(
+			"text-body hover:text-strong aria-expanded:text-strong focus-visible:focus-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-2 text-sm font-medium outline-none",
+			children == null && "px-1.5",
+			className,
+		),
+		...props,
+	};
+
+	if (asChild) {
+		return <Slot {...triggerProps}>{children}</Slot>;
+	}
+
+	return (
+		<button type="button" {...triggerProps}>
+			{children != null && (
+				<span data-slot="disclosure-nav-trigger-label" className="contents">
+					{children}
+				</span>
+			)}
+			{/* Why a <span> turns and not the <svg>: Chromium runs a transform transition on an <svg> on the main thread, with a layout each frame. */}
+			<span
+				aria-hidden
+				data-slot="disclosure-nav-trigger-caret"
+				className="ease-out-strong inline-flex size-3 shrink-0 duration-200 motion-safe:transition-transform [[aria-expanded=true]>&]:rotate-180"
+			>
+				<CaretDownBoldIcon className="size-full" />
+			</span>
+		</button>
+	);
+};
+
+/**
+ * The panel of an item: the links its trigger shows and hides. Renders a
+ * `<div>` right after its `DisclosureNav.Trigger`, so the links follow the
+ * trigger in the Tab order and in the server HTML. Lay out a mega menu inside
+ * it with your own columns, headings, and `DisclosureNav.List`s.
+ *
+ * | Data Attribute   | Value                            | Description                                                                          |
+ * | ---------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
+ * | `data-slot`      | `"disclosure-nav-content"`       | Always present.                                                                      |
+ * | `hidden`         | `"until-found"` \| `""`          | Present while closed. `"until-found"` where the browser supports it, so a find in the page opens the panel that holds the match. |
+ * | `data-open`      | present while open               | Presence-only. Style with `data-open:`.                                              |
+ * | `data-closing`   | present during the exit fade     | Presence-only. The panel fades out for 150ms and is `inert`.                         |
+ * | `data-direction` | `"forward"` \| `"backward"`      | Present when the panel opened in place of another one. Says which way the panel slides in. |
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavcontent
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ * 			<DisclosureNav.Content>
+ * 				<DisclosureNav.List>
+ * 					<DisclosureNav.Item>
+ * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ * 					</DisclosureNav.Item>
+ * 				</DisclosureNav.List>
+ * 			</DisclosureNav.Content>
+ * 		</DisclosureNav.Item>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing" current>
+ * 				Pricing
+ * 			</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * 	<DisclosureNav.Viewport />
+ * </DisclosureNav.Root>
+ * ```
+ */
+const Content = ({
+	asChild,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: ComponentProps<"div"> & WithAsChild & WithDataSlot) => {
+	const Comp = asChild ? Slot : "div";
+	const contentId = useContentId("Content");
+
+	return (
+		<Comp
+			id={contentId}
+			// Why `hidden` and not CSS alone: a closed panel stays out of reach also with no stylesheet, and in jsdom.
+			hidden
+			data-slot={joinDataSlot(dataSlot, "disclosure-nav-content")}
+			className={cx(
+				// Why no anchor positioning: the item is the panel's containing block, and an anchor costs a layout pass.
+				"absolute top-full left-0 z-20 mt-2",
+				// Only a viewport reads the open panel's box, through this anchor.
+				"group-data-viewport/disclosure-nav:data-closing:[anchor-name:--disclosure-nav-content] group-data-viewport/disclosure-nav:data-open:[anchor-name:--disclosure-nav-content]",
+				"border-popover bg-popover rounded-lg border p-2 shadow-md",
+				"group-data-viewport/disclosure-nav:border-transparent group-data-viewport/disclosure-nav:bg-transparent group-data-viewport/disclosure-nav:shadow-none",
+				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing.
+				"ease-out-strong transition-[opacity,translate] duration-200 not-data-open:pointer-events-none not-data-open:opacity-0 data-closing:duration-150",
+				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
+				// The same start state, for a browser that shows a closed panel as `display: none`.
+				"starting:opacity-0 motion-safe:starting:-translate-y-1 motion-safe:data-direction:starting:translate-y-0 motion-safe:data-[direction=backward]:starting:-translate-x-1 motion-safe:data-[direction=forward]:starting:translate-x-1",
+				"motion-reduce:transition-opacity",
+				className,
+			)}
+			{...props}
+		/>
+	);
+};
+
+export {
+	//,
+	Root,
+	Item,
+	Trigger,
+	Content,
+};

@@ -1,0 +1,437 @@
+import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js";
+import { supportsBeforeMatch } from "../utils/supports-before-match.js";
+
+/** Selects the triggers, the panels, and the top-level links by their `data-slot`. */
+const ROOT = '[data-slot~="disclosure-nav"]';
+const TRIGGER = '[data-slot~="disclosure-nav-trigger"]';
+const CONTENT = '[data-slot~="disclosure-nav-content"]';
+const LINK = '[data-slot~="disclosure-nav-link"]';
+const VIEWPORT = '[data-slot~="disclosure-nav-viewport"]';
+
+/** How long a mouse rests on a closed trigger before its panel opens, in milliseconds. */
+const OPEN_DELAY = 100;
+/** How long a panel that a hover opened stays after the mouse leaves the nav, in milliseconds. */
+const CLOSE_DELAY = 300;
+/** The exit fade of a panel, in milliseconds. It matches `duration-150` on the panel. */
+const EXIT_DURATION = 150;
+
+/** One move of focus that an arrow key, `Home`, or `End` asks for. */
+type FocusMove = "previous" | "next" | "first" | "last";
+
+/**
+ * Maps a key to the focus move that the APG disclosure navigation example
+ * gives it, or `undefined` for a key it does not handle. Down and Right move
+ * forward, and Up and Left move back, in each orientation.
+ *
+ * @see https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/
+ *
+ * @example
+ * ```ts
+ * focusMoveForKey("ArrowRight"); // "next"
+ * focusMoveForKey("Tab"); // undefined
+ * ```
+ */
+function focusMoveForKey(key: string): FocusMove | undefined {
+	switch (key) {
+		case "ArrowUp":
+		case "ArrowLeft":
+			return "previous";
+		case "ArrowDown":
+		case "ArrowRight":
+			return "next";
+		case "Home":
+			return "first";
+		case "End":
+			return "last";
+		default:
+			return undefined;
+	}
+}
+
+/**
+ * Returns the index that a focus move reaches from `index` in a list of
+ * `length` items. The moves stop at each end and do not wrap, as in the APG
+ * example.
+ *
+ * @example
+ * ```ts
+ * moveIndex({ index: 2, length: 3, move: "next" }); // 2
+ * moveIndex({ index: 2, length: 3, move: "first" }); // 0
+ * ```
+ */
+function moveIndex({
+	index,
+	length,
+	move,
+}: {
+	index: number;
+	length: number;
+	move: FocusMove;
+}): number {
+	switch (move) {
+		case "previous":
+			return Math.max(0, index - 1);
+		case "next":
+			return Math.min(length - 1, index + 1);
+		case "first":
+			return 0;
+		case "last":
+			return length - 1;
+	}
+}
+
+/**
+ * Whether an element shows, so a focus move skips the items that a breakpoint
+ * hides. Without `checkVisibility` (jsdom), each element counts as shown.
+ */
+function isShown(element: Element): boolean {
+	return typeof element.checkVisibility !== "function" || element.checkVisibility();
+}
+
+/**
+ * Connects the WAI-ARIA disclosure navigation behavior to one `<nav>`, and
+ * returns the function that disconnects it. The open state lives in the DOM,
+ * so a panel opens with no React render: the controller writes
+ * `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel.
+ * One set of delegated listeners serves all the triggers.
+ *
+ * - Only one panel is open at a time.
+ * - A press on a trigger toggles its panel. A press on a trigger that a hover
+ *   opened keeps the panel open.
+ * - A mouse that rests on a trigger opens its panel. A mouse that leaves the
+ *   nav closes a panel that a hover opened. Touch and pen do not hover.
+ * - `Escape` closes the open panel. When focus is in the panel, focus moves to
+ *   its trigger.
+ * - Focus that leaves the nav, a press outside it, or a press on a link
+ *   closes the open panel.
+ * - The arrow keys, `Home`, and `End` move focus between the top-level items,
+ *   and between the links of the open panel. `ArrowDown` on the trigger of an
+ *   open panel moves focus to its first link.
+ * - A closed panel is `hidden="until-found"` where the browser supports it, so
+ *   a find in the page opens the panel that holds the match.
+ *
+ * @see https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation-hybrid/
+ *
+ * @example
+ * ```tsx
+ * <nav ref={(nav) => (nav == null ? undefined : connectDisclosureNav(nav))}>…</nav>
+ * ```
+ */
+function connectDisclosureNav(nav: HTMLElement): () => void {
+	const ownerDocument = nav.ownerDocument;
+	let openTimer: ReturnType<typeof setTimeout> | undefined;
+	let closeTimer: ReturnType<typeof setTimeout> | undefined;
+	let exitTimer: ReturnType<typeof setTimeout> | undefined;
+	// Whether a hover opened the open panel. Only such a panel closes when the mouse leaves.
+	let openedByHover = false;
+	// Whether a primary press started in the nav, so the focus move it causes does not close the panel.
+	let pressInside = false;
+	// Whether a primary press started outside the nav, so its end closes the open panel.
+	let pressOutside = false;
+
+	const owns = (element: Element) => element.closest(ROOT) === nav;
+	const triggers = () => Array.from(nav.querySelectorAll<HTMLElement>(TRIGGER)).filter(owns);
+	const openTrigger = () =>
+		triggers().find((trigger) => trigger.getAttribute("aria-expanded") === "true");
+	const contentOf = (trigger: Element) => {
+		const id = trigger.getAttribute("aria-controls");
+		return id == null ? null : ownerDocument.getElementById(id);
+	};
+	const topLevelItems = () =>
+		Array.from(nav.querySelectorAll<HTMLElement>(`${TRIGGER}, ${LINK}`)).filter(
+			(item) => owns(item) && item.closest(CONTENT) == null && isShown(item),
+		);
+
+	const untilFound = supportsBeforeMatch() ? "until-found" : "";
+	const hide = (content: HTMLElement) => content.setAttribute("hidden", untilFound);
+
+	const clearTimers = () => {
+		clearTimeout(openTimer);
+		clearTimeout(closeTimer);
+	};
+
+	const endExit = () => {
+		clearTimeout(exitTimer);
+		nav.removeAttribute("data-closing");
+		for (const content of nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-closing]`)) {
+			content.removeAttribute("data-closing");
+			content.inert = false;
+			hide(content);
+		}
+	};
+
+	/**
+	 * Opens the panel of `next`, or closes the open panel when `next` is `null`.
+	 * The state changes at once; only the exit fade waits on a timer.
+	 */
+	const show = (next: HTMLElement | null, { byHover }: { byHover: boolean }) => {
+		clearTimers();
+		const current = openTrigger() ?? null;
+		if (current === next) {
+			// A press or a key on a panel that a hover opened keeps it open.
+			openedByHover = openedByHover && byHover;
+			return;
+		}
+
+		endExit();
+		if (current != null) {
+			current.setAttribute("aria-expanded", "false");
+			const content = contentOf(current);
+			if (content != null) {
+				content.removeAttribute("data-open");
+				// Why the exit keeps only the last panel: a switch shows the next panel
+				// at once, and the viewport moves to it instead of fading out.
+				if (next == null && !getPrefersReducedMotion()) {
+					content.setAttribute("data-closing", "");
+					// Why inert at once: keyboard and screen-reader users never reach a panel that leaves.
+					content.inert = true;
+					nav.setAttribute("data-closing", "");
+					exitTimer = setTimeout(endExit, EXIT_DURATION);
+				} else {
+					hide(content);
+				}
+			}
+		}
+
+		openedByHover = next != null && byHover;
+		if (next == null) {
+			// Why: the next panel to open from a closed nav settles down from the bar, not from a side.
+			for (const trigger of triggers()) {
+				contentOf(trigger)?.removeAttribute("data-direction");
+			}
+			nav.removeAttribute("data-open");
+			ownerDocument.removeEventListener("keydown", onDocumentKeyDown);
+			ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
+			ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
+			return;
+		}
+
+		next.setAttribute("aria-expanded", "true");
+		const content = contentOf(next);
+		if (content != null) {
+			content.removeAttribute("hidden");
+			content.setAttribute("data-open", "");
+		}
+		// Why each closed panel gets its direction now: a panel slides in from the side
+		// that its direction sets, so the side must be in its style before it opens.
+		// Set at a switch, it would cost a forced style pass.
+		const order = triggers();
+		const openIndex = order.indexOf(next);
+		order.forEach((trigger, index) => {
+			const panel = index === openIndex ? null : contentOf(trigger);
+			panel?.setAttribute("data-direction", index > openIndex ? "forward" : "backward");
+		});
+		if (current == null) {
+			nav.setAttribute("data-open", "");
+			// Why on the document: `Escape` dismisses a panel that a hover opened
+			// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
+			ownerDocument.addEventListener("keydown", onDocumentKeyDown);
+			ownerDocument.addEventListener("pointerdown", onDocumentPointerDown, true);
+			ownerDocument.addEventListener("pointerup", onDocumentPointerUp, true);
+		}
+	};
+
+	const close = () => show(null, { byHover: false });
+
+	function onDocumentKeyDown(event: KeyboardEvent) {
+		if (event.key !== "Escape" || event.defaultPrevented) {
+			return;
+		}
+		const current = openTrigger();
+		if (current == null) {
+			return;
+		}
+		const active = ownerDocument.activeElement;
+		if (active != null && contentOf(current)?.contains(active) === true) {
+			current.focus();
+		}
+		close();
+		// Why: the press closed this panel, so a dialog around the nav stays open.
+		event.preventDefault();
+	}
+
+	const onBeforeMatch = (event: Event) => {
+		const panel = event.target instanceof Element ? event.target.closest(CONTENT) : null;
+		const trigger =
+			panel == null ? undefined : triggers().find((candidate) => contentOf(candidate) === panel);
+		if (trigger != null) {
+			show(trigger, { byHover: false });
+		}
+	};
+
+	function onDocumentPointerDown(event: PointerEvent) {
+		pressOutside =
+			event.button === 0 && event.target instanceof Node && !nav.contains(event.target);
+	}
+
+	function onDocumentPointerUp(event: PointerEvent) {
+		if (pressOutside && event.target instanceof Node && !nav.contains(event.target)) {
+			close();
+		}
+		pressOutside = false;
+	}
+
+	const onClick = (event: MouseEvent) => {
+		if (!(event.target instanceof Element)) {
+			return;
+		}
+		const trigger = event.target.closest<HTMLElement>(TRIGGER);
+		if (trigger != null && owns(trigger)) {
+			const expanded = trigger.getAttribute("aria-expanded") === "true";
+			show(expanded && !openedByHover ? null : trigger, { byHover: false });
+			return;
+		}
+		const link = event.target.closest("a[href]");
+		// Why a modified press keeps the panel: it opens the link in a new tab or window.
+		const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+		if (link != null && owns(link) && !modified) {
+			close();
+		}
+	};
+
+	const onKeyDown = (event: KeyboardEvent) => {
+		const move = focusMoveForKey(event.key);
+		if (
+			move == null ||
+			event.defaultPrevented ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			!(event.target instanceof HTMLElement)
+		) {
+			return;
+		}
+		const target = event.target;
+		const current = openTrigger();
+
+		const items = topLevelItems();
+		const index = items.indexOf(target);
+		if (index !== -1) {
+			event.preventDefault();
+			const content = target === current ? contentOf(current) : null;
+			if (event.key === "ArrowDown" && content != null) {
+				content.querySelector<HTMLElement>("a[href]")?.focus();
+				return;
+			}
+			items[moveIndex({ index, length: items.length, move })]?.focus();
+			return;
+		}
+
+		const content = current == null ? null : contentOf(current);
+		if (content == null || !content.contains(target) || !target.matches("a[href]")) {
+			return;
+		}
+		event.preventDefault();
+		const links = Array.from(content.querySelectorAll<HTMLElement>("a[href]")).filter(isShown);
+		links[moveIndex({ index: links.indexOf(target), length: links.length, move })]?.focus();
+	};
+
+	const onFocusIn = (event: FocusEvent) => {
+		const current = openTrigger();
+		// Why: focus in the panel means the keyboard uses it, so the mouse leaving must not close it.
+		if (
+			current != null &&
+			event.target instanceof Node &&
+			contentOf(current)?.contains(event.target) === true
+		) {
+			openedByHover = false;
+		}
+	};
+
+	const onFocusOut = (event: FocusEvent) => {
+		const next = event.relatedTarget;
+		// Why the press check: a press on a part of the nav that takes no focus,
+		// such as a trigger in Safari, moves focus to nothing.
+		if ((next instanceof Node && nav.contains(next)) || (next == null && pressInside)) {
+			return;
+		}
+		close();
+	};
+
+	const onPointerDown = (event: PointerEvent) => {
+		pressInside = event.button === 0;
+	};
+
+	const onPointerUp = () => {
+		pressInside = false;
+	};
+
+	const onPointerOver = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse" || !(event.target instanceof Element)) {
+			return;
+		}
+		clearTimeout(closeTimer);
+		const trigger = event.target.closest<HTMLElement>(TRIGGER);
+		// Why no style read here: a read forces a style and layout pass on each move of the mouse.
+		if (trigger == null || !owns(trigger)) {
+			return;
+		}
+		const current = openTrigger();
+		if (current === trigger) {
+			return;
+		}
+		clearTimeout(openTimer);
+		if (current != null) {
+			show(trigger, { byHover: true });
+			return;
+		}
+		openTimer = setTimeout(() => show(trigger, { byHover: true }), OPEN_DELAY);
+	};
+
+	const onPointerOut = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse") {
+			return;
+		}
+		const next = event.relatedTarget;
+		const leftTrigger = event.target instanceof Element ? event.target.closest(TRIGGER) : null;
+		if (leftTrigger != null && !(next instanceof Node && leftTrigger.contains(next))) {
+			clearTimeout(openTimer);
+		}
+		if (next instanceof Node && nav.contains(next)) {
+			return;
+		}
+		if (openedByHover) {
+			closeTimer = setTimeout(close, CLOSE_DELAY);
+		}
+	};
+
+	nav.toggleAttribute("data-viewport", nav.querySelector(VIEWPORT) != null);
+	for (const content of nav.querySelectorAll<HTMLElement>(`${CONTENT}[hidden]`)) {
+		if (owns(content)) {
+			hide(content);
+		}
+	}
+	nav.addEventListener("beforematch", onBeforeMatch, true);
+	nav.addEventListener("click", onClick);
+	nav.addEventListener("keydown", onKeyDown);
+	nav.addEventListener("focusin", onFocusIn);
+	nav.addEventListener("focusout", onFocusOut);
+	nav.addEventListener("pointerdown", onPointerDown);
+	nav.addEventListener("pointerup", onPointerUp);
+	nav.addEventListener("pointerover", onPointerOver);
+	nav.addEventListener("pointerout", onPointerOut);
+
+	return () => {
+		clearTimers();
+		clearTimeout(exitTimer);
+		nav.removeEventListener("beforematch", onBeforeMatch, true);
+		nav.removeEventListener("click", onClick);
+		nav.removeEventListener("keydown", onKeyDown);
+		nav.removeEventListener("focusin", onFocusIn);
+		nav.removeEventListener("focusout", onFocusOut);
+		nav.removeEventListener("pointerdown", onPointerDown);
+		nav.removeEventListener("pointerup", onPointerUp);
+		nav.removeEventListener("pointerover", onPointerOver);
+		nav.removeEventListener("pointerout", onPointerOut);
+		ownerDocument.removeEventListener("keydown", onDocumentKeyDown);
+		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
+		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
+	};
+}
+
+export {
+	//,
+	connectDisclosureNav,
+	focusMoveForKey,
+	moveIndex,
+};
