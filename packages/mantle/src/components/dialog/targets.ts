@@ -109,5 +109,7 @@ function isHTMLElement(value: EventTarget | null): value is HTMLElement {
 export {
 	//,
 	escapeBelongsToNestedPopup,
+	getControlledPopup,
+	getExpandedPopupOwner,
 	isDialogOverlayTarget,
 };

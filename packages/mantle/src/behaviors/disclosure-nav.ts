@@ -1,4 +1,4 @@
-import { escapeBelongsToNestedPopup } from "../components/dialog/targets.js";
+import { getControlledPopup, getExpandedPopupOwner } from "../components/dialog/targets.js";
 import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js";
 import { lockPageScroll } from "../utils/scroll-lock.js";
 import { supportsBeforeMatch } from "../utils/supports-before-match.js";
@@ -20,6 +20,9 @@ let listCount = 0;
 
 /** The navs whose open panel a hover opened, so a reconnect on a new ref keeps that fact. */
 const hoverOpened = new WeakSet<HTMLElement>();
+
+/** For each connected nav, the function that frees the page when its mobile list lost a part. */
+const listReleasers = new WeakMap<Element, () => void>();
 
 /**
  * Whether a value is a DOM node or an element. Why `nodeType` and not
@@ -162,6 +165,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	const narrow = typeof view?.matchMedia === "function" ? view.matchMedia(NARROW) : null;
 
 	const owns = (element: Element) => element.closest(ROOT) === nav;
+	// Why the nearest root or panel: a nav in a panel of this nav has top-level parts of its own.
+	const topLevel = (element: Element) => element.closest(`${ROOT}, ${CONTENT}`) === nav;
 	const triggers = () => Array.from(nav.querySelectorAll<HTMLElement>(TRIGGER)).filter(owns);
 	const openTrigger = () =>
 		triggers().find((trigger) => trigger.getAttribute("aria-expanded") === "true");
@@ -171,16 +176,17 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 	const topLevelItems = () =>
 		Array.from(nav.querySelectorAll<HTMLElement>(`${TRIGGER}, ${LINK}`)).filter(
+			// Why the focus check: a link with no `href`, a disabled button, or an inert item takes no focus, so an arrow would stop on it.
 			(item) =>
-				owns(item) && item.closest(CONTENT) == null && !item.matches(":disabled") && isShown(item),
+				topLevel(item) &&
+				item.matches(":is(a[href], button):not(:disabled)") &&
+				item.closest("[inert]") == null &&
+				isShown(item),
 		);
 
 	const listTrigger = () =>
 		Array.from(nav.querySelectorAll<HTMLElement>(LIST_TRIGGER)).find(owns) ?? null;
-	const topList = () =>
-		Array.from(nav.querySelectorAll<HTMLElement>(LIST)).find(
-			(list) => owns(list) && list.closest(CONTENT) == null,
-		) ?? null;
+	const topList = () => Array.from(nav.querySelectorAll<HTMLElement>(LIST)).find(topLevel) ?? null;
 	const listOpen = () => listTrigger()?.getAttribute("aria-expanded") === "true";
 	// Whether the panels open inline, in the mobile overlay of the list.
 	const inline = () => narrow?.matches === true && listTrigger() != null;
@@ -234,6 +240,13 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	const show = (next: HTMLElement | null, { byHover }: { byHover: boolean }) => {
 		clearTimers();
 		const current = openTrigger() ?? null;
+		// Why: a trigger that remounts renders collapsed, and its panel would stay open with no owner.
+		for (const panel of nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-open]`)) {
+			if (owns(panel) && (current == null || panel !== contentOf(current))) {
+				panel.removeAttribute("data-open");
+				hide(panel);
+			}
+		}
 		if (current === next) {
 			// A press or a key on a panel that a hover opened keeps it open.
 			openedByHover = openedByHover && byHover;
@@ -365,11 +378,16 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	}
 
 	function onEscape(event: KeyboardEvent) {
-		// Why the nested check: an open picker in a panel, such as a combobox, takes its own Escape.
+		if (event.key !== "Escape" || event.defaultPrevented) {
+			return;
+		}
+		// Why the popup may be anywhere: an open picker in a panel, such as a combobox, takes its own
+		// `Escape`, also when its list is in a portal.
+		const owner = getExpandedPopupOwner(event.target);
 		if (
-			event.key !== "Escape" ||
-			event.defaultPrevented ||
-			escapeBelongsToNestedPopup(nav, event.target)
+			owner != null &&
+			nav.contains(owner) &&
+			getControlledPopup(owner)?.hasAttribute("data-open") === true
 		) {
 			return;
 		}
@@ -399,7 +417,10 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 
 	/** Handles an `Escape` whose target is outside the nav, such as with focus elsewhere and a panel a hover opened. */
 	function onOutsideEscape(event: KeyboardEvent) {
-		if (!(isNode(event.target) && nav.contains(event.target))) {
+		const target = event.target;
+		// Why the dialog check: a dialog over the nav owns its own `Escape`.
+		const dialog = isElement(target) ? target.closest("dialog") : null;
+		if (!(isNode(target) && nav.contains(target)) && !(dialog != null && !dialog.contains(nav))) {
 			onEscape(event);
 		}
 	}
@@ -602,6 +623,15 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	if (openTrigger() != null) {
 		listenOnDocument();
 	}
+	listReleasers.set(nav, () => {
+		if (lockedList != null && (listTrigger() == null || topList() == null)) {
+			showList(false);
+		}
+	});
+	// Why: a hover panel whose mouse left before a new ref loses its close timer, so it gets a new one.
+	if (openedByHover && !nav.matches(":hover")) {
+		closeTimer = setTimeout(close, CLOSE_DELAY);
+	}
 	// Why the width check: an overlay that was open before a new ref locks the page again, but not past `lg`.
 	if (listOpen()) {
 		showList(narrow?.matches !== false);
@@ -638,6 +668,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		view?.removeEventListener("resize", placeList);
 		unlistenOnDocument();
 		unlock();
+		listReleasers.delete(nav);
 		if (openedByHover) {
 			hoverOpened.add(nav);
 		} else {
@@ -646,9 +677,29 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 }
 
+/**
+ * Connects a `DisclosureNav.ListTrigger` to its nav, and returns the function
+ * that runs when it unmounts. A header that drops the button while the
+ * overlay is open then frees the page scroll.
+ *
+ * @example
+ * ```tsx
+ * <button ref={connectListTrigger} />
+ * ```
+ */
+function connectListTrigger(button: HTMLElement | null): (() => void) | undefined {
+	const nav = button?.closest(ROOT);
+	if (nav == null) {
+		return undefined;
+	}
+	// Why a microtask: React runs the cleanup before it takes the button out of the page.
+	return () => queueMicrotask(() => listReleasers.get(nav)?.());
+}
+
 export {
 	//,
 	connectDisclosureNav,
+	connectListTrigger,
 	focusMoveForKey,
 	moveIndex,
 };

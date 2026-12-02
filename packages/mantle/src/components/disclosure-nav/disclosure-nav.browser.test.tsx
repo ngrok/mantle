@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { CSSProperties, ReactNode } from "react";
 import axe from "axe-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
@@ -720,8 +721,7 @@ describe("review fixes", () => {
 		link("Pricing").focus();
 
 		rerender(<Two />);
-		screen.getByText("Outside").focus();
-		expect(locked()).toBe(false);
+		await expect.poll(locked).toBe(false);
 	});
 
 	test("the overlay follows the nav when the window turns between two narrow widths", async () => {
@@ -950,4 +950,208 @@ describe("review fixes", () => {
 			await expect.poll(() => shows("Pricing")).toBe(false);
 		},
 	);
+});
+
+describe("review round 2 fixes", () => {
+	function Panel({
+		children,
+		triggerKey,
+		rootStyle,
+		navRef,
+	}: {
+		children?: ReactNode;
+		triggerKey?: string;
+		rootStyle?: CSSProperties;
+		navRef?: (node: HTMLElement | null) => void;
+	}) {
+		return (
+			<>
+				<header style={{ display: "flex", justifyContent: "flex-end" }}>
+					<DisclosureNav.Root aria-label="Main" style={rootStyle} ref={navRef}>
+						<DisclosureNav.List>
+							<DisclosureNav.Item>
+								<DisclosureNav.Trigger key={triggerKey}>Products</DisclosureNav.Trigger>
+								<DisclosureNav.Content style={{ width: 384 }}>
+									<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+									{children}
+								</DisclosureNav.Content>
+							</DisclosureNav.Item>
+							<DisclosureNav.Item>
+								<DisclosureNav.Trigger>Resources</DisclosureNav.Trigger>
+								<DisclosureNav.Content>
+									<DisclosureNav.Link href="#blog">Blog</DisclosureNav.Link>
+								</DisclosureNav.Content>
+							</DisclosureNav.Item>
+						</DisclosureNav.List>
+					</DisclosureNav.Root>
+				</header>
+				<button type="button">Outside</button>
+			</>
+		);
+	}
+
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	test("Escape leaves an open picker whose list is in a portal to close itself", async () => {
+		render(
+			<Panel>
+				<button
+					type="button"
+					aria-haspopup="listbox"
+					aria-expanded="true"
+					aria-controls="far-picker"
+				>
+					Pick
+				</button>
+			</Panel>,
+		);
+		const portal = document.createElement("div");
+		portal.id = "far-picker";
+		portal.setAttribute("data-open", "");
+		document.body.append(portal);
+		try {
+			await userEvent.click(trigger("Products"));
+			screen.getByText("Pick").focus();
+			await userEvent.keyboard("{Escape}");
+			expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
+		} finally {
+			portal.remove();
+		}
+	});
+
+	test("a dialog over the nav takes its own Escape while a hover panel is open", async () => {
+		const dialog = document.createElement("dialog");
+		dialog.innerHTML = '<button type="button">In dialog</button>';
+		document.body.append(dialog);
+		let cancels = 0;
+		dialog.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && !event.defaultPrevented) {
+				cancels += 1;
+			}
+		});
+		try {
+			render(<Panel />);
+			screen.getByText("Outside").focus();
+			await userEvent.hover(trigger("Products"));
+			await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("true");
+			dialog.showModal();
+			dialog.querySelector("button")?.focus();
+			await userEvent.keyboard("{Escape}");
+			expect(cancels).toBe(1);
+		} finally {
+			dialog.remove();
+		}
+	});
+
+	test("a trigger that remounts leaves no panel open without an owner", async () => {
+		const { rerender } = render(<Panel triggerKey="a" />);
+		// Why a click with no focus: a focused trigger that unmounts closes the panel through focusout, which hides this case.
+		trigger("Products").click();
+		rerender(<Panel triggerKey="b" />);
+		trigger("Resources").click();
+		expect(
+			document.querySelectorAll("[data-slot~=disclosure-nav-content][data-open]"),
+		).toHaveLength(1);
+	});
+
+	test("Content keeps the id that the trigger names through nested asChild slots", async () => {
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content asChild>
+							<DisclosureNav.List asChild>
+								<ol id="custom-panel">
+									<li>
+										<a href="#gateway">API Gateway</a>
+									</li>
+								</ol>
+							</DisclosureNav.List>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Products"));
+		expect(document.getElementById(trigger("Products").getAttribute("aria-controls") ?? "")).toBe(
+			link("API Gateway").closest("ol"),
+		);
+	});
+
+	test("closed panels add no scroll width when a transform holds the nav", async () => {
+		render(<Panel rootStyle={{ transform: "translateY(0)" }} />);
+		expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+	});
+
+	test("a nav in a panel runs its own top-level keys and mobile list", async () => {
+		render(
+			<Panel>
+				<DisclosureNav.Root aria-label="Inner">
+					<DisclosureNav.ListTrigger aria-label="Inner navigation" />
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#one">One</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#two">Two</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</Panel>,
+		);
+		await userEvent.click(trigger("Products"));
+		link("One").focus();
+		await userEvent.keyboard("{ArrowRight}");
+		expect(link("Two")).toHaveFocus();
+
+		await page.viewport(400, 800);
+		const inner = screen.getByLabelText("Inner navigation");
+		inner.click();
+		expect(inner).toHaveAttribute("aria-expanded", "true");
+		inner.click();
+	});
+
+	test("the arrow keys skip an item that takes no focus", async () => {
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="#a">A</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item inert>
+						<DisclosureNav.Link href="#b">B</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link>No href</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="#c">C</DisclosureNav.Link>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		link("A").focus();
+		await userEvent.keyboard("{ArrowRight}");
+		expect(link("C")).toHaveFocus();
+	});
+
+	test("with reduced motion, the caret turns at once", async () => {
+		await commands.emulateMedia({ reducedMotion: "reduce" });
+		render(<Panel />);
+		await userEvent.click(trigger("Products"));
+		const caret = trigger("Products").querySelector("[data-slot~=disclosure-nav-trigger-caret]");
+		expect(caret?.getAnimations()).toEqual([]);
+	});
+
+	test("a hover panel whose mouse left before a new ref still closes", async () => {
+		const { rerender } = render(<Panel navRef={() => {}} />);
+		await userEvent.hover(trigger("Products"));
+		await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("true");
+		await userEvent.hover(screen.getByText("Outside"));
+		rerender(<Panel navRef={() => {}} />);
+		await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("false");
+	});
 });

@@ -1,17 +1,12 @@
 "use client";
 
 import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
-import {
-	type ComponentProps,
-	cloneElement,
-	createContext,
-	isValidElement,
-	useContext,
-	useId,
-} from "react";
+import { ListIcon } from "@ngrok/mantle-icons/List";
+import { XIcon } from "@ngrok/mantle-icons/X";
+import { type ComponentProps, createContext, useContext, useId } from "react";
 import invariant from "tiny-invariant";
-import { connectDisclosureNav } from "../../behaviors/disclosure-nav.js";
-import type { WithAsChild } from "../../types/as-child.js";
+import { connectDisclosureNav, connectListTrigger } from "../../behaviors/disclosure-nav.js";
+import type { SelfClosingWithAsChild, WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
@@ -44,8 +39,8 @@ const connect = (nav: HTMLElement | null) => (nav == null ? undefined : connectD
  * React renders `hidden` as a boolean, and does not write it again while the
  * prop stays the same.
  */
-const upgradeHidden = (panel: HTMLElement | null) => {
-	if (panel?.hasAttribute("hidden") === true && supportsBeforeMatch()) {
+const upgradeHidden = (panel: HTMLElement) => {
+	if (panel.hasAttribute("hidden") && supportsBeforeMatch()) {
 		panel.setAttribute("hidden", "until-found");
 	}
 };
@@ -272,7 +267,7 @@ const Trigger = ({
 			<span
 				aria-hidden
 				data-slot="disclosure-nav-trigger-caret"
-				className="ease-out-strong inline-flex size-3 shrink-0 duration-200 motion-safe:transition-transform [[aria-expanded=true]>&]:rotate-180"
+				className="ease-out-strong inline-flex size-3 shrink-0 motion-safe:transition-transform motion-safe:duration-200 [[aria-expanded=true]>&]:rotate-180"
 			>
 				<CaretDownBoldIcon className="size-full" />
 			</span>
@@ -343,7 +338,15 @@ const Content = ({
 }: ContentProps) => {
 	const Comp = asChild ? Slot : "div";
 	const contentId = useContentId("Content");
-	const composedRef = useComposedRefs<HTMLDivElement>(upgradeHidden, ref);
+	// Why the id on the element too: under `asChild`, the child's own id wins, also through nested slots,
+	// and the trigger's `aria-controls` names this one.
+	const own = (panel: HTMLDivElement | null) => {
+		if (panel != null) {
+			panel.id = contentId;
+			upgradeHidden(panel);
+		}
+	};
+	const composedRef = useComposedRefs<HTMLDivElement>(own, ref);
 
 	return (
 		<Comp
@@ -364,8 +367,8 @@ const Content = ({
 				"border-popover bg-popover rounded-lg border p-2 shadow-md",
 				// Why the support check: without anchor positioning the viewport cannot take the panel's box, so the panel keeps its own surface.
 				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:border-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:bg-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:shadow-none",
-				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why fixed: a fixed box adds no scroll width to the page.
-				"not-data-open:not-data-closing:fixed",
+				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why no size: a closed box adds no scroll width to the page, also where a transform holds the nav.
+				"not-data-open:not-data-closing:size-0! not-data-open:not-data-closing:overflow-clip not-data-open:not-data-closing:border-0! not-data-open:not-data-closing:p-0!",
 				"ease-out-strong transition-[opacity,translate] duration-200 not-data-open:pointer-events-none not-data-open:opacity-0 data-closing:duration-150",
 				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
 				// The same start state, for a browser that shows a closed panel as `display: none`.
@@ -378,17 +381,99 @@ const Content = ({
 			// Why after the props: the trigger's `aria-controls` names this id.
 			id={contentId}
 		>
-			{/* Why the clone: under `asChild`, the child's own id would win, and `aria-controls` would name nothing. */}
-			{asChild && isValidElement<{ id?: string }>(children)
-				? cloneElement(children, { id: contentId })
-				: children}
+			{children}
 		</Comp>
+	);
+};
+
+type ListTriggerProps = Omit<ComponentProps<"button">, "children" | "aria-label"> &
+	SelfClosingWithAsChild &
+	WithDataSlot & {
+		/** The name of the button, such as `"Site navigation"`. It shows only an icon. */
+		"aria-label": string;
+	};
+
+/**
+ * The menu button that shows the whole list on a small screen. Renders a
+ * `<button>` with `aria-expanded` and `aria-controls`, which shows only
+ * below the `lg` breakpoint. Put it right before the top-level
+ * `DisclosureNav.List`. Below `lg`, that list is hidden until a press on this
+ * button opens it as a full-height overlay under the nav: the page stops
+ * scrolling, each panel opens inline, and focus stays free to leave. A second
+ * `Escape` after the one that closes a panel, a press on a link, focus that
+ * leaves the nav, or a window that widens past `lg` closes the overlay.
+ * Without a `ListTrigger`, the list stays in one row at each width.
+ *
+ * | Data Attribute  | Value                               | Description                                                                 |
+ * | --------------- | ----------------------------------- | --------------------------------------------------------------------------- |
+ * | `data-slot`     | `"disclosure-nav-list-trigger"`     | Always present.                                                             |
+ * | `aria-expanded` | `"true"` \| `"false"`               | Whether the overlay shows. Style with `aria-expanded:`.                     |
+ * | `data-mantle-scroll-lock` | present while the overlay shows | Presence-only. On `<html>`. The page stops scrolling.                   |
+ *
+ * The overlay list gets `--disclosure-nav-list-top` and
+ * `--disclosure-nav-list-left` in its `style` when it opens: the bottom and the
+ * left of the nav in the viewport, so it fills the screen under the nav.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavlisttrigger
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.ListTrigger aria-label="Site navigation" />
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing">Pricing</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * </DisclosureNav.Root>
+ * ```
+ */
+const ListTrigger = ({
+	asChild,
+	className,
+	"data-slot": dataSlot,
+	ref,
+	...props
+}: ListTriggerProps) => {
+	// Why a ref: a header that unmounts the button while the overlay is open must free the page scroll.
+	const composedRef = useComposedRefs<HTMLButtonElement>(connectListTrigger, ref);
+	const triggerProps = {
+		ref: composedRef,
+		"aria-expanded": false,
+		"data-slot": joinDataSlot(dataSlot, "disclosure-nav-list-trigger"),
+		className: cx(
+			"peer/disclosure-nav-list-trigger text-body hover:text-strong aria-expanded:text-strong focus-visible:focus-ring inline-flex size-9 cursor-pointer items-center justify-center rounded-md outline-none lg:hidden",
+			className,
+		),
+		...props,
+	};
+
+	if (asChild) {
+		// Why `type` also under `asChild`: a slotted `<button>` in a form would submit it.
+		return <Slot type="button" {...triggerProps} />;
+	}
+
+	// Why two icons in one grid cell: they cross-fade on `aria-expanded`, with no render.
+	const icon =
+		"col-start-1 row-start-1 ease-out-strong duration-150 motion-safe:transition-[opacity,scale] motion-reduce:transition-opacity";
+	return (
+		<button type="button" {...triggerProps}>
+			<span aria-hidden className="grid size-5">
+				<span className={cx(icon, "in-aria-expanded:scale-75 in-aria-expanded:opacity-0")}>
+					<ListIcon className="size-full" />
+				</span>
+				<span className={cx(icon, "not-in-aria-expanded:scale-75 not-in-aria-expanded:opacity-0")}>
+					<XIcon className="size-full" />
+				</span>
+			</span>
+		</button>
 	);
 };
 
 export {
 	//,
 	Root,
+	ListTrigger,
 	Item,
 	Trigger,
 	Content,
