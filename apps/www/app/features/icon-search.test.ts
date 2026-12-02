@@ -3,13 +3,13 @@ import { parseIconSearchIndex, searchIcons } from "./icon-search";
 
 const entries = parseIconSearchIndex(
 	[
-		"Archive\toffice\tsaved archived downloaded office",
-		"ArrowCircleLeft\tarrows\tdirectional pointer arrows",
-		"ArrowLeft\tarrows\tdirectional pointer back arrows",
-		"Barricade\tmaps & travel\tconstruction arrows maps travel",
-		"CloudArrowUp\tsystem\tupload sync",
-		"Trash\toffice\tgarbage remove delete",
-		"TrashSimple\toffice\tgarbage remove delete",
+		"Archive\tsaved archived downloaded office",
+		"ArrowCircleLeft\tdirectional pointer arrows",
+		"ArrowLeft\tdirectional pointer back arrows",
+		"Barricade\tconstruction arrows maps travel",
+		"CloudArrowUp\tupload sync",
+		"Trash\tgarbage remove delete",
+		"TrashSimple\tgarbage remove delete",
 	].join("\n"),
 );
 
@@ -38,14 +38,5 @@ describe("searchIcons", () => {
 	test("matches a keyword only from the start of one of its words", () => {
 		expect(searchIcons(entries, "load")).toEqual([]);
 		expect(searchIcons(entries, "down")).toEqual(["Archive"]);
-	});
-});
-
-describe("parseIconSearchIndex", () => {
-	test("reads the categories as a list, and an icon with none as an empty list", () => {
-		expect(parseIconSearchIndex("Acorn\tfinances,maps & travel\tnut\nBlank\t\t")).toEqual([
-			{ name: "Acorn", categories: ["finances", "maps & travel"], keywords: "nut" },
-			{ name: "Blank", categories: [], keywords: "" },
-		]);
 	});
 });

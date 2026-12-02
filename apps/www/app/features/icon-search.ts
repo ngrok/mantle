@@ -2,8 +2,6 @@
 export type IconSearchEntry = {
 	name: string;
 	keywords: string;
-	/** The icon's categories, such as `maps & travel`. */
-	categories: string[];
 };
 
 /**
@@ -72,19 +70,18 @@ export function searchIcons(entries: readonly IconSearchEntry[], query: string):
 
 /**
  * Reads the search index that `/icons/search-index.txt` serves: one line for
- * each icon, as `Name<tab>categories<tab>keywords`, with the categories
- * separated by commas.
+ * each icon, as `Name<tab>keywords`.
  *
  * @example
- * parseIconSearchIndex("Acorn\tfinances,nature\tsavings nut finances nature");
- * // [{ name: "Acorn", categories: ["finances", "nature"], keywords: "savings nut finances nature" }]
+ * parseIconSearchIndex("Acorn\tsavings nut finances nature");
+ * // [{ name: "Acorn", keywords: "savings nut finances nature" }]
  */
 export function parseIconSearchIndex(text: string): IconSearchEntry[] {
 	return text
 		.split("\n")
 		.filter(Boolean)
 		.map((line) => {
-			const [name = "", categories = "", keywords = ""] = line.split("\t");
-			return { name, keywords, categories: categories.split(",").filter(Boolean) };
+			const [name = "", keywords = ""] = line.split("\t");
+			return { name, keywords };
 		});
 }

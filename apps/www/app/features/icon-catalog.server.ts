@@ -49,19 +49,6 @@ const parsePaths = (svg: string): IconPath[] =>
 /** The version of `@phosphor-icons/core` that the paths come from. */
 export const upstreamVersion = upstream.version;
 
-/** The categories, sorted, with the number of icons in each. */
-export const iconCategories: Array<{ name: string; count: number }> = [
-	...Object.values(catalogEntries)
-		.flatMap((entry) => entry.categories)
-		.reduce(
-			(counts, category) => counts.set(category, (counts.get(category) ?? 0) + 1),
-			new Map<string, number>(),
-		)
-		.entries(),
-]
-	.map(([name, count]) => ({ name, count }))
-	.toSorted((a, b) => a.name.localeCompare(b.name, "en"));
-
 /** The search entry of each icon, in the order of the vendored files. */
 export const iconSearchEntries: IconSearchEntry[] = Object.entries(catalogEntries).map(
 	([name, entry]) => ({
@@ -82,7 +69,6 @@ export const iconSearchEntries: IconSearchEntry[] = Object.entries(catalogEntrie
 					.filter(Boolean),
 			),
 		].join(" "),
-		categories: entry.categories,
 	}),
 );
 
@@ -91,7 +77,7 @@ export const iconNames = iconSearchEntries.map((entry) => entry.name);
 
 /** The body of `/icons/search-index.txt`. `parseIconSearchIndex` reads it. */
 export const iconSearchIndex = iconSearchEntries
-	.map((entry) => `${entry.name}\t${entry.categories.join(",")}\t${entry.keywords}`)
+	.map((entry) => `${entry.name}\t${entry.keywords}`)
 	.join("\n");
 
 /**
