@@ -307,7 +307,7 @@ const Trigger = ({
 	value,
 	...props
 }: TriggerProps) => {
-	const children = useSlotChild(childrenProp);
+	const children = useSlotChild(childrenProp, asChild);
 	const tabs = useTabsBehavior(outsideRoot("Trigger"));
 	const disabled = parseBooleanish(_ariaDisabled ?? _disabled);
 	const tabProps = getTabProps(tabs, { value, disabled, loop: useContext(TabsLoopContext) });

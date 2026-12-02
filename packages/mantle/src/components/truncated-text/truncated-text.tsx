@@ -990,7 +990,7 @@ const TruncatedText = ({
 	value,
 	...props
 }: TruncatedTextProps) => {
-	const children = useSlotChild(childrenProp);
+	const children = useSlotChild(childrenProp, asChild);
 	const { head: headText, lead, tail: tailText, tailGraphemes } = splitTail(value, { head, tail });
 	const headRef = useRef<HTMLSpanElement>(null);
 	const tailRef = useRef<HTMLSpanElement>(null);
