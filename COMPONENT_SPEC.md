@@ -545,15 +545,18 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
 
 ### 3.1. Required
 
-- `"use client";` on the first line when the file uses hooks, DOM event handlers, browser APIs, or context.
-  When in doubt, add it: the cost is negligible.
+- Server code is the default. `"use client";` goes on the first line only when the file uses hooks, DOM event
+  handlers, browser APIs (`document`, `window`, storage), or context. Keep markup, part shells,
+  types, and class helpers in modules without it, and put only the interactive leaf in a client module. When a
+  part needs client code only for an optional feature, that feature is the client leaf.
 - Nothing ships compiled unless it opts in with `"use memo"`, and only a measured INP gain justifies that. See
   [CONVENTIONS.md § React Compiler](./CONVENTIONS.md#react-compiler).
-- Keep a part safe for React Server Components only when that costs nothing. ngrok's apps do not use RSC, so
-  never add a client wrapper, a build special case, or a behavior change to get there.
-- Plain helpers are the one exception. Put a helper with no hooks, context, or browser-only API in a module
-  without `"use client"`, so server code and loaders can call it. The build keeps such modules out of client
-  chunks, and it fails when a subpath exports a helper from one (`scripts/preserve-use-client.ts`).
+- Keep every public name and every rendered pixel the same when you split a part. A split that changes the API or
+  the DOM needs an [API sketch](#112-sketch-the-api-then-wait) first.
+- The build fails when an export changes between server and client code (`scripts/preserve-use-client.ts`).
+  `server-exports.json` lists the server exports of each entry, including each part of a compound component.
+  When a part becomes server code, run `MANTLE_WRITE_SERVER_EXPORTS=1 pnpm -F @ngrok/mantle run build` and commit the file. Why `-F`: the root build runs Turbo, which drops the variable.
+  It also fails when a subpath exports a plain helper from a client chunk.
 - Use only React APIs that React 19.0 ships, because the peer range is `^19`. Local tests run a newer React and
   stay green on a 19.2 API such as `useEffectEvent`. (lint: `no-restricted-imports`)
 - Named exports only, no default exports. Relative imports ending in `.js` (`../../utils/cx/cx.js`).
@@ -1346,7 +1349,7 @@ Run this against the diff before calling a component done. Each line is a defect
 
 **Code**
 
-- [ ] `"use client"` where required; named exports; `.js`-suffixed relative imports; `ComponentProps<…>`-based
+- [ ] `"use client"` only on interactive leaves, and `server-exports.json` updated; named exports; `.js`-suffixed relative imports; `ComponentProps<…>`-based
       props.
 - [ ] `data-slot` on every part, joined where wrapping.
 - [ ] `asChild` on every DOM-rendering part (`SelfClosingWithAsChild` where there are no children), or a

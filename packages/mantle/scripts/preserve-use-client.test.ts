@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	chunkNeedsUseClient,
+	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findServerExports,
 	hasUseClientDirective,
 	isClientModule,
 } from "./preserve-use-client.ts";
@@ -142,24 +144,6 @@ describe("findClientHelperExports", () => {
 		).toEqual(["otp.js: REGEXP_ONLY_DIGITS comes from otp.js"]);
 	});
 
-	it("checks a server component", () => {
-		expect(
-			findClientHelperExports({
-				bundle: {
-					"theme.js": {
-						type: "chunk",
-						isEntry: true,
-						code: 'import{t as e}from"./client.js";export{e as PreventWrongThemeFlashScript};',
-						exports: ["PreventWrongThemeFlashScript"],
-					},
-					"client.js": clientChunk,
-				},
-				browserOnlyExports: ["PreventWrongThemeFlashScript"],
-				serverComponents: ["PreventWrongThemeFlashScript"],
-			}),
-		).toEqual(["theme.js: PreventWrongThemeFlashScript comes from client.js"]);
-	});
-
 	it("passes a helper that a server chunk declares", () => {
 		expect(
 			findClientHelperExports({
@@ -176,5 +160,112 @@ describe("findClientHelperExports", () => {
 				browserOnlyExports: [],
 			}),
 		).toEqual([]);
+	});
+});
+
+describe("findServerExports", () => {
+	it("lists a part as client code when a server chunk re-exports it from a client chunk", () => {
+		expect(
+			findServerExports({
+				"table-parts.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import{t as e}from"./table-shell.js";export{e as Root,n as Cell};const n=()=>null;',
+					exports: ["Root", "Cell"],
+				},
+				"table-shell.js": { type: "chunk", code: 'export{t}from"./table-client.js";' },
+				"table-client.js": { type: "chunk", code: '"use client";\nconst t=()=>null;export{t};' },
+				"table-parts.d.ts": { type: "chunk", isEntry: true, code: "", exports: ["Root"] },
+			}),
+		).toEqual({ "table-parts.js": ["Cell"] });
+	});
+});
+
+describe("findServerExports aliases", () => {
+	const client = { type: "chunk", code: '"use client";\nconst C=()=>null;export{C,C as default};' };
+
+	it("lists a local alias of a client part as client code", () => {
+		expect(
+			findServerExports({
+				"p.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import{C}from"./c.js";const P=C;export{P as Part};',
+					exports: ["Part"],
+				},
+				"c.js": client,
+			}),
+		).toEqual({});
+	});
+
+	it("lists a member of a client namespace as client code", () => {
+		expect(
+			findServerExports({
+				"p.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import*as N from"./c.js";const Root=N.C;export{Root};',
+					exports: ["Root"],
+				},
+				"c.js": client,
+			}),
+		).toEqual({});
+	});
+
+	it("keeps a reassigned binding as server code", () => {
+		expect(
+			findServerExports({
+				"v.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import{C}from"./c.js";let Root=C;Root=()=>17;export{Root};',
+					exports: ["Root"],
+				},
+				"c.js": client,
+			}),
+		).toEqual({ "v.js": ["Root"] });
+	});
+
+	it("follows a default import through a server chunk", () => {
+		expect(
+			findServerExports({
+				"p.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import D from"./bridge.js";export{D as Root};',
+					exports: ["Root"],
+				},
+				"bridge.js": { type: "chunk", code: 'export{default}from"./c.js";' },
+				"c.js": client,
+			}),
+		).toEqual({});
+	});
+
+	it("lists a namespace as client code when its parts chunk is client code", () => {
+		expect(
+			findServerExports({
+				"card.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'export*as Card from"./card-parts.js";',
+					exports: ["Card"],
+				},
+				"card-parts.js": { type: "chunk", code: '"use client";\nexport{}' },
+			}),
+		).toEqual({});
+	});
+});
+
+describe("diffServerExports", () => {
+	it("reports a listed export that is now client code and a server export the list omits", () => {
+		expect(
+			diffServerExports({
+				actual: { "card-parts.js": ["Body"], "badge.js": ["Badge"] },
+				expected: { "card-parts.js": ["Body", "Root"] },
+			}),
+		).toEqual([
+			"card-parts.js: Root is no longer a server export",
+			"badge.js: Badge is server code but server-exports.json omits it",
+		]);
 	});
 });
