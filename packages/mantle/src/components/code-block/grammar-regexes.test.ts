@@ -1,3 +1,4 @@
+import type { LanguageRegistration } from "@shikijs/core";
 import { describe, expect, test } from "vitest";
 import { precompileRegexes, readPrecompiledRegexes, translatePattern } from "./grammar-regexes.js";
 import { loadGrammar } from "./grammars.js";
@@ -22,6 +23,8 @@ describe("precompileRegexes", () => {
 				return [pattern, [regex.source, regex.flags]];
 			});
 			expect([...read]).toEqual(translated);
+			// Why: the build's Node can have regex features that a browser lacks, and a `v` regex needs them.
+			expect([...read.values()].filter(([, flags]) => flags.includes("v"))).toEqual([]);
 		},
 	);
 
@@ -31,5 +34,29 @@ describe("precompileRegexes", () => {
 		const read = new Map<string, readonly [string, string]>();
 		readPrecompiledRegexes(json, precompileRegexes(yaml), read);
 		expect(read.size).toBe(0);
+	});
+
+	// Why two cases: a hash with no separator mixes up the first, and a line-break separator the second.
+	test.each([
+		[
+			["ab", "c"],
+			["a", "bc"],
+		],
+		[
+			["a\nb", "c"],
+			["a", "b\nc"],
+		],
+	])("reads nothing from a table of %j against %j", (built, read) => {
+		const grammar = (...[first, second]: string[]): LanguageRegistration[] => [
+			{
+				name: "x",
+				scopeName: "source.x",
+				repository: {},
+				patterns: [{ match: first }, { match: second }],
+			},
+		];
+		const into = new Map<string, readonly [string, string]>();
+		readPrecompiledRegexes(grammar(...read), precompileRegexes(grammar(...built)), into);
+		expect(into.size).toBe(0);
 	});
 });

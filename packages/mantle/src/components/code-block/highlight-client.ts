@@ -232,7 +232,8 @@ async function sendGrammar(target: Worker, grammar: GrammarId) {
 async function sendTable(target: Worker, grammar: GrammarId, table: Promise<string | undefined>) {
 	const loaded = await table;
 	// Why the check: a worker that failed meanwhile is gone, and a new one would not have the grammar.
-	if (loaded !== undefined && worker === target) {
+	// Why also with no table: the worker keeps the grammar's registrations until this message comes.
+	if (worker === target) {
 		post(target, { type: "regexes", grammar, table: loaded });
 	}
 }

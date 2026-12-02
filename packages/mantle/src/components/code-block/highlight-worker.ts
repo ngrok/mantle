@@ -35,7 +35,7 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 	if (request.type === "regexes") {
 		const registrations = waitingForTable.get(request.grammar);
 		waitingForTable.delete(request.grammar);
-		if (registrations !== undefined) {
+		if (registrations !== undefined && request.table !== undefined) {
 			addPrecompiledRegexes(registrations, request.table);
 		}
 		return;
