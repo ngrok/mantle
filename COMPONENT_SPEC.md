@@ -555,7 +555,7 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
   the DOM needs an [API sketch](#112-sketch-the-api-then-wait) first.
 - The build fails when an export changes between server and client code (`scripts/preserve-use-client.ts`).
   `server-exports.json` lists the server exports of each entry, including each part of a compound component.
-  When a part becomes server code, run `MANTLE_WRITE_SERVER_EXPORTS=1 pnpm run build` and commit the file.
+  When a part becomes server code, run `MANTLE_WRITE_SERVER_EXPORTS=1 pnpm -F @ngrok/mantle run build` and commit the file. Why `-F`: the root build runs Turbo, which drops the variable.
   It also fails when a subpath exports a plain helper from a client chunk.
 - Use only React APIs that React 19.0 ships, because the peer range is `^19`. Local tests run a newer React and
   stay green on a 19.2 API such as `useEffectEvent`. (lint: `no-restricted-imports`)

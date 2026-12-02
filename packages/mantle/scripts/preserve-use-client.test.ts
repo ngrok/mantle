@@ -181,6 +181,53 @@ describe("findServerExports", () => {
 	});
 });
 
+describe("findServerExports aliases", () => {
+	const client = { type: "chunk", code: '"use client";\nconst C=()=>null;export{C,C as default};' };
+
+	it("lists a local alias of a client part as client code", () => {
+		expect(
+			findServerExports({
+				"p.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import{C}from"./c.js";const P=C;export{P as Part};',
+					exports: ["Part"],
+				},
+				"c.js": client,
+			}),
+		).toEqual({});
+	});
+
+	it("follows a default import through a server chunk", () => {
+		expect(
+			findServerExports({
+				"p.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import D from"./bridge.js";export{D as Root};',
+					exports: ["Root"],
+				},
+				"bridge.js": { type: "chunk", code: 'export{default}from"./c.js";' },
+				"c.js": client,
+			}),
+		).toEqual({});
+	});
+
+	it("lists a namespace as client code when its parts chunk is client code", () => {
+		expect(
+			findServerExports({
+				"card.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'export*as Card from"./card-parts.js";',
+					exports: ["Card"],
+				},
+				"card-parts.js": { type: "chunk", code: '"use client";\nexport{}' },
+			}),
+		).toEqual({});
+	});
+});
+
 describe("diffServerExports", () => {
 	it("reports a listed export that is now client code and a server export the list omits", () => {
 		expect(
@@ -189,7 +236,7 @@ describe("diffServerExports", () => {
 				expected: { "card-parts.js": ["Body", "Root"] },
 			}),
 		).toEqual([
-			"card-parts.js: Root is no longer server code",
+			"card-parts.js: Root is no longer a server export",
 			"badge.js: Badge is server code but server-exports.json omits it",
 		]);
 	});

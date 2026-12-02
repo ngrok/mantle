@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import process from "node:process";
 
+import type { ImportDeclarationSpecifier } from "oxc-parser";
 import { parseSync } from "oxc-parser";
 
 /** Matches an import of the React Compiler runtime in an output chunk. */
@@ -133,6 +134,14 @@ function chunkGroupName(moduleId: string): string {
 const specifierName = (node: { type: string; name?: string; value?: unknown }) =>
 	node.type === "Identifier" ? (node.name ?? "") : String(node.value);
 
+/** The name an import specifier reads: `default`, a named export, or `*` for a namespace. */
+const importedName = (specifier: ImportDeclarationSpecifier): string => {
+	if (specifier.type === "ImportSpecifier") {
+		return specifierName(specifier.imported);
+	}
+	return specifier.type === "ImportDefaultSpecifier" ? "default" : "*";
+};
+
 /** Where an export of a chunk gets its value: an import from another file, or `undefined` for this chunk. */
 type ExportBinding = { source: string; imported: string } | undefined;
 
@@ -150,10 +159,23 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 	for (const node of program.body) {
 		if (node.type === "ImportDeclaration") {
 			for (const specifier of node.specifiers) {
-				const imported =
-					specifier.type === "ImportSpecifier" ? specifierName(specifier.imported) : "*";
-				imports.set(specifier.local.name, { source: node.source.value, imported });
+				imports.set(specifier.local.name, {
+					source: node.source.value,
+					imported: importedName(specifier),
+				});
 			}
+		} else if (node.type === "VariableDeclaration") {
+			// Why: rolldown keeps `const Part = ClientPart` as a local alias of the import.
+			for (const declarator of node.declarations) {
+				if (declarator.id.type === "Identifier" && declarator.init?.type === "Identifier") {
+					const aliased = imports.get(declarator.init.name);
+					if (aliased != null) {
+						imports.set(declarator.id.name, aliased);
+					}
+				}
+			}
+		} else if (node.type === "ExportAllDeclaration" && node.exported != null) {
+			bindings.set(specifierName(node.exported), { source: node.source.value, imported: "*" });
 		} else if (node.type === "ExportNamedDeclaration" && node.declaration == null) {
 			for (const specifier of node.specifiers) {
 				const local = specifierName(specifier.local);
@@ -265,8 +287,9 @@ type ServerExports = Record<string, string[]>;
 function findServerExports(bundle: Readonly<Record<string, OutputChunkLike>>): ServerExports {
 	const clientOrigin = clientOriginIn(bundle);
 	const found: ServerExports = {};
+	// Why not `localeCompare`: its order follows the locale, so the file would differ between machines.
 	for (const [fileName, chunk] of jsEntries(bundle).toSorted(([left], [right]) =>
-		left.localeCompare(right),
+		left < right ? -1 : 1,
 	)) {
 		const names = (chunk.exports ?? [])
 			.filter((name) => clientOrigin(fileName, name) == null)
@@ -289,7 +312,7 @@ function findServerExports(bundle: Readonly<Record<string, OutputChunkLike>>): S
  *
  * @example
  * diffServerExports({ actual: { "card-parts.js": ["Body"] }, expected: { "card-parts.js": ["Body", "Root"] } });
- * // => ["card-parts.js: Root is no longer server code"]
+ * // => ["card-parts.js: Root is no longer a server export"]
  */
 function diffServerExports({
 	actual,
@@ -302,7 +325,7 @@ function diffServerExports({
 	for (const [fileName, names] of Object.entries(expected)) {
 		for (const name of names) {
 			if (!actual[fileName]?.includes(name)) {
-				found.push(`${fileName}: ${name} is no longer server code`);
+				found.push(`${fileName}: ${name} is no longer a server export`);
 			}
 		}
 	}
@@ -390,6 +413,9 @@ function preserveUseClient({
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
+			} else if (clientModuleIds.delete(info.id)) {
+				// Why: a watch rebuild parses a module again after its directive goes away.
+				clientDependencyIds = undefined;
 			}
 		},
 		outputOptions: <T extends object>(options: T) => ({
@@ -458,7 +484,7 @@ function preserveUseClient({
 			});
 			if (changes.length > 0) {
 				throw new Error(
-					`The server exports differ from ${serverExportsFile}:\n${changes.join("\n")}\nAn export that is no longer server code comes from a "use client" chunk now: move the client code into a leaf module. When an export becomes server code on purpose, run the build with MANTLE_WRITE_SERVER_EXPORTS=1 and commit the file.`,
+					`The server exports differ from ${serverExportsFile}:\n${changes.join("\n")}\nAn export that is no longer a server export comes from a "use client" chunk now, or it was renamed or removed. Move client code into a leaf module. When the change is on purpose, run \`MANTLE_WRITE_SERVER_EXPORTS=1 pnpm -F @ngrok/mantle run build\` and commit the file.`,
 				);
 			}
 		},
