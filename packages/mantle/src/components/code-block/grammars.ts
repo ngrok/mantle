@@ -1,5 +1,4 @@
 import type { LanguageRegistration } from "@shikijs/core";
-import { loadPrecompiledRegexes } from "./precompiled-regexes.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
 /** The ID of a grammar that a browser can highlight. `line-tokenizer.ts` loads each one. */
@@ -100,28 +99,15 @@ const grammarLoaders = {
 	yaml: () => import("@shikijs/langs/yaml"),
 } satisfies Record<GrammarId, () => Promise<{ default: LanguageRegistration[] }>>;
 
-/** A grammar's registrations, and its table of precompiled regexes when the build made one. */
-type LoadedGrammar = {
-	registrations: LanguageRegistration[];
-	/** JSON text from `precompileRegexes`. Why text: the worker parses it, not the main thread. */
-	regexes: string | undefined;
-};
-
 /**
- * Loads the registrations of `grammar` and its table of precompiled regexes.
- * Why here and not in the worker: a worker bundle can inline each `import()`,
- * which puts the table of every grammar in the worker.
+ * Loads the registrations of `grammar`.
  *
  * @example
- * const { registrations } = await loadGrammar("yaml"); // [{ name: "yaml", scopeName: "source.yaml", … }]
+ * const registrations = await loadGrammar("yaml"); // [{ name: "yaml", scopeName: "source.yaml", … }]
  */
-async function loadGrammar(grammar: GrammarId): Promise<LoadedGrammar> {
-	const [module, regexes] = await Promise.all([
-		grammarLoaders[grammar](),
-		// Why no error: without its table, a grammar translates each pattern at runtime.
-		loadPrecompiledRegexes(grammar).catch(() => undefined),
-	]);
-	return { registrations: module.default, regexes };
+async function loadGrammar(grammar: GrammarId): Promise<LanguageRegistration[]> {
+	const module = await grammarLoaders[grammar]();
+	return module.default;
 }
 
 export {
@@ -133,5 +119,4 @@ export {
 export type {
 	//,
 	GrammarId,
-	LoadedGrammar,
 };

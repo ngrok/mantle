@@ -1,13 +1,16 @@
-import type { GrammarId, LoadedGrammar } from "./grammars.js";
+import type { LanguageRegistration } from "@shikijs/core";
+import type { GrammarId } from "./grammars.js";
 import type { HtmlLineResult } from "./line-html.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
 /**
  * A message to the highlight worker. `id` names one block's stream for one grammar. A `grammar`
- * message comes before the first `highlight` message of its grammar.
+ * message comes before the first `highlight` message of its grammar. A `regexes` message, when the build
+ * made a table, comes after its `grammar` message, and no highlight waits for it.
  */
 type HighlightRequest =
-	| { type: "grammar"; grammar: GrammarId; loaded: LoadedGrammar }
+	| { type: "grammar"; grammar: GrammarId; registrations: LanguageRegistration[] }
+	| { type: "regexes"; grammar: GrammarId; table: string }
 	| {
 			type: "highlight";
 			id: number;

@@ -3,6 +3,7 @@ import {
 	createHighlighterCore,
 	type GrammarState,
 	type HighlighterCore,
+	type LanguageRegistration,
 } from "@shikijs/core";
 import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
 import { computeFoldRanges, foldStrategyFor, type FoldLine } from "./compute-fold-ranges.js";
@@ -10,7 +11,7 @@ import { computeJsonFoldRanges } from "./compute-json-fold-ranges.js";
 import type { FoldableRange } from "./fold-range-utils.js";
 import { mantleShikiThemeName, mantleShikiTokenColors } from "./shiki-theme.js";
 import { readPrecompiledRegexes, translatePattern } from "./grammar-regexes.js";
-import type { GrammarId, LoadedGrammar } from "./grammars.js";
+import type { GrammarId } from "./grammars.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
 /**
@@ -82,17 +83,13 @@ function getHighlighter(): Promise<HighlighterCore> {
 }
 
 /**
- * Adds a grammar and each grammar it embeds, and the grammar's precompiled
- * regexes, from `loadGrammar`. Highlight a block of the grammar only after this
- * resolves.
+ * Adds a grammar and each grammar it embeds, from `loadGrammar`. Highlight a
+ * block of the grammar only after this resolves.
  *
  * @example
  * await registerGrammar(await loadGrammar("yaml"));
  */
-async function registerGrammar({ registrations, regexes }: LoadedGrammar): Promise<void> {
-	if (regexes !== undefined) {
-		readPrecompiledRegexes(registrations, regexes, precompiled);
-	}
+async function registerGrammar(registrations: LanguageRegistration[]): Promise<void> {
 	const highlighter = await getHighlighter();
 	await highlighter.loadLanguage(...registrations);
 }
@@ -219,8 +216,23 @@ function foldRangesOf(
 	return computeFoldRanges({ language, tokens });
 }
 
+/**
+ * Adds a grammar's table from `loadPrecompiledRegexes`. Why apart from `registerGrammar`: a grammar must
+ * not wait for its table, and a pattern that the tokenizer has not met yet still uses a table that comes later.
+ *
+ * @example
+ * addPrecompiledRegexes(registrations, await loadPrecompiledRegexes("yaml"));
+ */
+function addPrecompiledRegexes(
+	registrations: readonly LanguageRegistration[],
+	table: string,
+): void {
+	readPrecompiledRegexes(registrations, table, precompiled);
+}
+
 export {
 	//,
+	addPrecompiledRegexes,
 	registerGrammar,
 	tokenizeChangedLines,
 };

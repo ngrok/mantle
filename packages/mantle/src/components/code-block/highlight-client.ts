@@ -5,6 +5,7 @@
  */
 
 import { loadGrammar, type GrammarId } from "./grammars.js";
+import { loadPrecompiledRegexes } from "./precompiled-regexes.js";
 import type { HighlightRequest, HighlightResponse } from "./highlight-protocol.js";
 import { withHtmlLines, type HtmlLineResult, type ResultLine } from "./line-html.js";
 import type { CodeLine, LineTokenizerState } from "./line-tokenizer.js";
@@ -113,11 +114,17 @@ function deliver(stream: Stream, result: HtmlLineResult) {
  * Returns `undefined` when the stream closed while its grammar loaded.
  */
 async function tokenizeOnMainThread(stream: Stream, code: string) {
-	const { registerGrammar, tokenizeChangedLines } = await import("./line-tokenizer.js");
+	const { addPrecompiledRegexes, registerGrammar, tokenizeChangedLines } =
+		await import("./line-tokenizer.js");
 	const { key, grammar } = stream;
 	let registered = mainGrammars.get(grammar);
 	if (registered == null) {
-		registered = loadGrammar(grammar).then(registerGrammar);
+		const registrations = loadGrammar(grammar);
+		registered = registrations.then(registerGrammar);
+		// Why no wait: without its table, a grammar translates each pattern when it first meets it.
+		void Promise.all([registrations, loadPrecompiledRegexes(grammar)])
+			.then(([loaded, table]) => table !== undefined && addPrecompiledRegexes(loaded, table))
+			.catch(() => {});
 		mainGrammars.set(grammar, registered);
 	}
 	await registered;
@@ -216,7 +223,18 @@ async function highlightInWorker(target: Worker, stream: Stream, code: string) {
 }
 
 async function sendGrammar(target: Worker, grammar: GrammarId) {
-	post(target, { type: "grammar", grammar, loaded: await loadGrammar(grammar) });
+	// Why the table apart: a grammar must not wait for it. A small grammar then colors as soon as its own chunk loads.
+	const table = loadPrecompiledRegexes(grammar).catch(() => undefined);
+	post(target, { type: "grammar", grammar, registrations: await loadGrammar(grammar) });
+	void sendTable(target, grammar, table);
+}
+
+async function sendTable(target: Worker, grammar: GrammarId, table: Promise<string | undefined>) {
+	const loaded = await table;
+	// Why the check: a worker that failed meanwhile is gone, and a new one would not have the grammar.
+	if (loaded !== undefined && worker === target) {
+		post(target, { type: "regexes", grammar, table: loaded });
+	}
 }
 
 function post(target: Worker, request: HighlightRequest) {
