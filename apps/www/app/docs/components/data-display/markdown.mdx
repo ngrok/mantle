@@ -67,7 +67,7 @@ function StreamingAnswer() {
 
 ## Text that arrives in bursts
 
-Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at a minimum of 400 characters a second, and faster for a larger backlog. A 1,600-character answer that arrives at once shows in about 1.5 s. The answer stays `aria-busy` with its caret after `streaming` turns `false`, until all of its text shows, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
+Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at a minimum of 400 characters a second, and faster for a larger backlog. A 1,600-character answer that arrives at once shows in about 1.5 s. The answer stays `aria-busy` with its caret after `streaming` turns `false`, until all of its text shows, at most 2 s later, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
 
 An answer that mounts while `streaming` reveals its text from the start, so an app can mount it with its first text. Text that the server rendered, a `truncated` answer, text in a hidden tab, and all text when the reader prefers reduced motion show at once.
 

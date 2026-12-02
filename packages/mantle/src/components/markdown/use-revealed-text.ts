@@ -24,6 +24,14 @@ const catchUpSeconds = 0.5;
  */
 const maxWordChars = 24;
 
+/**
+ * The most time, in milliseconds, that the reveal runs after `streaming` turns
+ * `false`. Then all of the text shows. Why: a page with no frames, such as a
+ * hidden iframe, must still end the answer, and a large backlog must not keep
+ * the reader waiting.
+ */
+const maxDrainMs = 2000;
+
 /** One frame at 60 Hz, in milliseconds: the time of the first frame of a reveal. */
 const frameMs = 1000 / 60;
 
@@ -60,39 +68,63 @@ type Reveal = {
 	revealing: boolean;
 	/** Without `pace`: `false` until the next frame after the shown text changed. */
 	ready: boolean;
-	/** Counts the streams: a new one starts when a stream starts or a new answer replaces one. */
+	/** The `streaming` prop of the last render. */
+	streaming: boolean;
+	/** Counts the streams: a new one starts when `streaming` turns `true` or a new answer replaces one. */
 	stream: number;
 };
+
+/**
+ * How the text shows: a word at a time, at most once per frame, or at once.
+ * Why at once: a hidden page gets no frames, and its text must be current when the reader returns.
+ */
+type RevealMode = "paced" | "throttled" | "instant";
+
+/** `next`, or `reveal` when they hold the same values, so a render does not set the state again. */
+function keep(reveal: Reveal, next: Reveal): Reveal {
+	return next.shown === reveal.shown &&
+		next.source === reveal.source &&
+		next.revealing === reveal.revealing &&
+		next.ready === reveal.ready &&
+		next.streaming === reveal.streaming &&
+		next.stream === reveal.stream
+		? reveal
+		: next;
+}
 
 /** The reveal for this render's props, from the last one. */
 function nextReveal(
 	reveal: Reveal,
 	text: string,
-	{ streaming, pace }: { streaming: boolean; pace: boolean },
+	{ streaming, mode }: { streaming: boolean; mode: RevealMode },
 ): Reveal {
-	const { stream } = reveal;
-	const source = text;
 	const continued = startsWith(text, reveal.source);
-	if (!reveal.revealing || !continued) {
-		if (!streaming) {
-			return !reveal.revealing && reveal.source === source
-				? reveal
-				: { shown: text, source, revealing: false, ready: true, stream };
-		}
-		if (!pace) {
-			return { shown: text, source, revealing: true, ready: false, stream: stream + 1 };
-		}
+	const stream = streaming && (!reveal.streaming || !continued) ? reveal.stream + 1 : reveal.stream;
+	const props = { source: text, streaming, stream };
+	if (
+		mode === "instant" ||
+		(!streaming &&
+			(!reveal.revealing || !continued || mode === "throttled" || reveal.shown === text))
+	) {
+		return keep(reveal, { shown: text, revealing: streaming, ready: true, ...props });
+	}
+	if (mode === "paced") {
 		// Why from the last text: a stream that starts with a burst reveals the burst.
-		const shown = continued ? reveal.shown : "";
-		return { shown, source, revealing: true, ready: true, stream: stream + 1 };
+		return keep(reveal, {
+			shown: continued ? reveal.shown : "",
+			revealing: true,
+			ready: true,
+			...props,
+		});
 	}
-	if (!streaming && (!pace || reveal.shown === text)) {
-		return { shown: text, source, revealing: false, ready: true, stream };
-	}
-	if (!pace && reveal.ready && reveal.shown !== text) {
-		return { ...reveal, shown: text, source, ready: false };
-	}
-	return reveal.source === source ? reveal : { ...reveal, source };
+	// Why: the first change after a quiet frame shows at once, and the next one waits for a frame.
+	const show = !reveal.revealing || !continued || (reveal.ready && reveal.shown !== text);
+	return keep(reveal, {
+		shown: show ? text : reveal.shown,
+		revealing: true,
+		ready: show ? false : reveal.ready,
+		...props,
+	});
 }
 
 /**
@@ -123,18 +155,22 @@ function useRevealedText(
 	const isHydrated = useIsHydrated();
 	// Why no pace in a hidden page: the browser pauses its frames there, and the answer must still end.
 	const isHidden = useSyncExternalStore(subscribeToVisibility, isPageHidden, isPageHiddenOnServer);
-	const paced = pace && !isHidden;
+	let mode: RevealMode = pace ? "paced" : "throttled";
+	if (isHidden) {
+		mode = "instant";
+	}
 	// Why `revealing` from the first render: a static first parse would freeze blocks that the stream changes.
 	// Why from empty on a client mount: an app can mount the answer with its first text, which can be all of it.
 	// Why not in the hydration render: the server rendered the text, and the first render must match it.
 	const [reveal, setReveal] = useState<Reveal>(() => ({
-		shown: streaming && paced && isHydrated ? "" : text,
+		shown: streaming && mode === "paced" && isHydrated ? "" : text,
 		source: text,
 		revealing: streaming,
 		ready: true,
+		streaming,
 		stream: 0,
 	}));
-	const next = nextReveal(reveal, text, { streaming, pace: paced });
+	const next = nextReveal(reveal, text, { streaming, mode });
 	if (next !== reveal) {
 		setReveal(next);
 	}
@@ -148,7 +184,7 @@ function useRevealedText(
 
 	const { revealing, stream } = next;
 	// Why: the frame loop runs only while there is text to show, and a new chunk does not restart it.
-	const pending = revealing && (paced ? next.shown !== next.source : !next.ready);
+	const pending = revealing && (mode === "paced" ? next.shown !== next.source : !next.ready);
 	useEffect(() => {
 		if (!pending) {
 			return undefined;
@@ -160,7 +196,7 @@ function useRevealedText(
 		const step = (now: number) => {
 			id = requestAnimationFrame(step);
 			const current = revealRef.current;
-			if (!paced) {
+			if (mode !== "paced") {
 				setReveal((latest) => (latest.ready ? latest : { ...latest, ready: true }));
 				return;
 			}
@@ -188,7 +224,20 @@ function useRevealedText(
 		return () => {
 			cancelAnimationFrame(id);
 		};
-	}, [pending, paced]);
+	}, [pending, mode]);
+
+	const draining = revealing && !streaming;
+	useEffect(() => {
+		if (!draining) {
+			return undefined;
+		}
+		const id = setTimeout(() => {
+			setReveal((latest) => ({ ...latest, shown: latest.source }));
+		}, maxDrainMs);
+		return () => {
+			clearTimeout(id);
+		};
+	}, [draining]);
 
 	return { shown: next.shown, revealing, stream };
 }
