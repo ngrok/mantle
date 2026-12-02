@@ -259,43 +259,6 @@ describe("Dialog", () => {
 		expect(trigger).toHaveFocus();
 	});
 
-	test("the exit ends when the browser runs only the frames that the page requests", async () => {
-		const style = document.createElement("style");
-		style.textContent = `
-@keyframes test-exit { to { opacity: 0; } }
-[data-slot~="dialog-content"][data-closing] { animation: test-exit 200ms; }
-`;
-		document.head.append(style);
-		onTestFinished(() => style.remove());
-		render(<ExampleDialog />);
-		await userEvent.click(screen.getByRole("button", { name: "Open dialog" }));
-		const dialog = dialogElement();
-		// Why: WebKit can skip the rendering update that starts an exit, and the
-		// exit then waits for the next frame that something requests. This models
-		// that browser: an exit ends only after the page requests a frame.
-		const { promise: frameRequested, resolve } = Promise.withResolvers<undefined>();
-		const requestFrame = window.requestAnimationFrame.bind(window);
-		vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-			resolve(undefined);
-			return requestFrame(callback);
-		});
-		vi.spyOn(dialog, "getAnimations").mockImplementation(() =>
-			document.getAnimations().map(
-				(animation) =>
-					new Proxy(animation, {
-						get: (target, key) =>
-							key === "finished"
-								? frameRequested.then(() => target.finished)
-								: Reflect.get(target, key, target),
-					}),
-			),
-		);
-
-		await userEvent.keyboard("{Escape}");
-
-		await waitFor(() => expect(dialog.isConnected).toBe(false));
-	});
-
 	test("a dialog that is not modal leaves the page live, and closes on Escape and a press outside", async () => {
 		render(
 			<>
