@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Toaster } from "@ngrok/mantle/toast";
+import { Toast, Toaster, dismissToast, makeToast } from "@ngrok/mantle/toast";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -27,6 +27,17 @@ describe("CommandPalette when the dialog fails to load", () => {
 			},
 		]);
 		render(<Stub />);
+		// Why a probe toast: a toast shows only once the Toaster loads its stack
+		// chunk, and a cold CI worker can take over a second to import it. Without
+		// the wait, the silent check passes with no stack, and the last check times out.
+		makeToast(
+			<Toast.Root intent="info">
+				<Toast.Message>Probe</Toast.Message>
+			</Toast.Root>,
+			{ id: "probe" },
+		);
+		await screen.findByText("Probe", undefined, { timeout: 10_000 });
+		dismissToast("probe");
 		const toastText = "Search failed to load. Reload the page to try again.";
 		// Why: the dialog must load after hydration, before the first open. Else
 		// the first ⌘K suspends and feels slow.
@@ -54,5 +65,5 @@ describe("CommandPalette when the dialog fails to load", () => {
 			expect(screen.queryByText(toastText)).not.toBeNull();
 		});
 		expect(screen.getAllByRole("button", { name: /search mantle/i })).toHaveLength(2);
-	});
+	}, 15_000);
 });
