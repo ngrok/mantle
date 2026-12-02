@@ -111,6 +111,8 @@ test.runIf(server.browser === "chromium")(
 	"a streamed answer restyles a bounded number of elements for each update",
 	async () => {
 		const source = `Intro.\n\n\`\`\`ts\n${Array.from({ length: 200 }, (_, index) => line(index)).join("")}\`\`\`\n\n| a | b |\n| --- | --- |\n${rows(40)}\n${items(30)}\nDone.`;
+		// Why reduced motion: each update must render its chunk, so the trace covers the table and the list.
+		await commands.emulateMedia({ reducedMotion: "reduce" });
 		const view = render(<Markdown streaming>{""}</Markdown>);
 		const counts = await restyledPerUpdate(async (mark) => {
 			for (let end = 64; end < source.length + 64; end += 64) {
@@ -123,6 +125,8 @@ test.runIf(server.browser === "chromium")(
 				document.body.getBoundingClientRect();
 			}
 		});
+		await commands.emulateMedia({ reducedMotion: "no-preference" });
+		expect(view.container).toHaveTextContent("Done.");
 		const sorted = counts.toSorted((a, b) => a - b);
 		// Why a floor on the count: a stream that reached the page in a few updates proves nothing.
 		expect(counts.length).toBeGreaterThan(100);

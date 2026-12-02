@@ -1,28 +1,15 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Markdown, type MarkdownBlockEvent, type MarkdownComponents } from "./markdown.js";
 import { markdownMath } from "./markdown-math.js";
 
-/** Stubs `prefers-reduced-motion`, which turns the word-by-word reveal off. */
-function stubReducedMotion() {
-	vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
-		matches: query === "(prefers-reduced-motion: reduce)",
-		media: query,
-		onchange: null,
-		addEventListener: () => {},
-		removeEventListener: () => {},
-		// oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
-		addListener: () => {},
-		// oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
-		removeListener: () => {},
-		dispatchEvent: () => false,
-	}));
-}
-
 describe("Markdown", () => {
-	// Why: these tests check what renders for each update. "Markdown reveal" checks the pace.
-	beforeEach(stubReducedMotion);
+	// Why reduced motion: these tests check what renders for each update. "Markdown reveal" checks the pace.
+	beforeEach(() => {
+		mockMatchMedia({});
+	});
 
 	test("renders GitHub Markdown as mantle parts", () => {
 		render(
@@ -189,6 +176,22 @@ describe("Markdown", () => {
 		expect(onBlockComplete).toHaveBeenCalledTimes(2);
 		expect(onBlockComplete).toHaveBeenLastCalledWith(expect.objectContaining({ index: 1 }));
 		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("reports a block that finishes after an answer mounts while streaming", () => {
+		const onBlockComplete = vi.fn<(event: MarkdownBlockEvent) => void>();
+		const { rerender } = render(
+			<Markdown streaming onBlockComplete={onBlockComplete}>
+				{"First.\n\n#"}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming onBlockComplete={onBlockComplete}>
+				{"First.\n\n# Title"}
+			</Markdown>,
+		);
+		rerender(<Markdown onBlockComplete={onBlockComplete}>{"First.\n\n# Title"}</Markdown>);
+		expect(onBlockComplete.mock.calls.map(([event]) => event.index)).toEqual([0, 1]);
 	});
 
 	test("marks the answer busy while it streams, and never makes it a live region", () => {
@@ -428,6 +431,7 @@ describe("Markdown", () => {
 describe("Markdown reveal", () => {
 	// Why fake frames: the reveal advances once per frame, by the time since the last one.
 	beforeEach(() => {
+		mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
 		vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
 		return () => {
 			vi.useRealTimers();
@@ -478,6 +482,67 @@ describe("Markdown reveal", () => {
 		}
 	});
 
+	test("keeps the pace after a long token, such as a URL", () => {
+		const url = `https://ngrok.com/${"a".repeat(1400)}`;
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{`${url} ${answer}`}</Markdown>);
+		let frames = 0;
+		while (!container.textContent.includes(url) && frames < 100) {
+			nextFrame(container);
+			frames += 1;
+		}
+		const afterUrl = container.textContent.length;
+		for (let frame = 0; frame < 5; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent.length).toBeGreaterThan(afterUrl);
+	});
+
+	test("paces a resumed answer that keeps its stored truncated flag", () => {
+		const { container, rerender } = render(
+			<Markdown streaming truncated>
+				{""}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming truncated>
+				{answer}
+			</Markdown>,
+		);
+		expect(nextFrame(container).length).toBeLessThan(answer.length);
+	});
+
+	test("reveals a burst that starts a stream on an answer that mounted with no stream", () => {
+		const { container, rerender } = render(<Markdown>{""}</Markdown>);
+		rerender(<Markdown streaming>{answer}</Markdown>);
+		expect(container.textContent).toBe("");
+		expect(nextFrame(container).length).toBeLessThan(answer.length);
+	});
+
+	test("reveals text with no spaces at the pace", () => {
+		const japanese = "これは日本語の文章です。".repeat(140);
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{japanese}</Markdown>);
+		expect(nextFrame(container).length).toBeLessThan(100);
+	});
+
+	test("shows an unrelated answer at once, and ends the last stream once", () => {
+		const onEndA = vi.fn<() => void>();
+		const onEndB = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onEndA}>
+				{""}
+			</Markdown>,
+		);
+		rerender(<Markdown onStreamEnd={onEndA}>{"First answer."}</Markdown>);
+		rerender(<Markdown onStreamEnd={onEndB}>{"Unrelated history."}</Markdown>);
+		expect(container).toHaveTextContent("Unrelated history.");
+		expect(container.firstElementChild).not.toHaveAttribute("aria-busy");
+		nextFrame(container);
+		// Why one call: the stream ended once, when the new answer replaced it, and an app may wait for it.
+		expect(onEndA.mock.calls.length + onEndB.mock.calls.length).toBe(1);
+	});
+
 	test("shows text that arrives word by word as it arrives", () => {
 		const { container, rerender } = render(<Markdown streaming>{"word0"}</Markdown>);
 		const words = answer.split(" ").slice(0, 20);
@@ -493,7 +558,7 @@ describe("Markdown reveal", () => {
 	});
 
 	test("shows all of the text at once with reduced motion", () => {
-		stubReducedMotion();
+		mockMatchMedia({});
 		const onStreamEnd = vi.fn<() => void>();
 		const { container, rerender } = render(
 			<Markdown streaming onStreamEnd={onStreamEnd}>
@@ -519,8 +584,16 @@ describe("Markdown reveal", () => {
 		expect(container.firstElementChild).not.toHaveAttribute("aria-busy");
 	});
 
-	test("shows an answer at once on its first render", () => {
+	test("reveals an answer that mounts while streaming from the start", () => {
 		const { container } = render(<Markdown streaming>{answer}</Markdown>);
+		expect(container.textContent).toBe("");
+		const first = nextFrame(container);
+		expect(first.length).toBeGreaterThan(0);
+		expect(first.length).toBeLessThan(answer.length);
+	});
+
+	test("shows an answer that mounts when no stream runs at once", () => {
+		const { container } = render(<Markdown>{answer}</Markdown>);
 		expect(container).toHaveTextContent(answer);
 	});
 });

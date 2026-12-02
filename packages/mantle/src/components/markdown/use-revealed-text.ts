@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
+import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
+import { startsWith } from "./markdown-parser.js";
 
 /**
  * The slowest reveal, in characters per second: about 80 words, a fast reader's pace.
@@ -14,25 +17,68 @@ const minCharsPerSecond = 400;
  */
 const catchUpSeconds = 0.5;
 
+/**
+ * The most characters that a reveal adds past its budget to end on a whole word,
+ * and the most it pays back. Why: a long run with no space, such as a URL or
+ * Japanese text, must not show at once or stall the words after it.
+ */
+const maxWordChars = 24;
+
 /** One frame at 60 Hz, in milliseconds: the time of the first frame of a reveal. */
 const frameMs = 1000 / 60;
 
 const whitespace = /\s/g;
 
-/** The index of the end of the word at `index` in `text`. */
+/** The index where the reveal stops: the end of the word at `index`, at most `maxWordChars` on. */
 function wordEnd(text: string, index: number): number {
 	whitespace.lastIndex = index;
-	return whitespace.exec(text)?.index ?? text.length;
+	const end = whitespace.exec(text)?.index ?? text.length;
+	return Math.min(end, index + maxWordChars);
 }
 
 type Reveal = {
 	/** The text on screen. */
 	shown: string;
-	/** `true` from the first streamed render until all of the text shows. */
+	/** The text of the last render. */
+	source: string;
+	/** `true` while `streaming`, and until all of the text shows. */
 	revealing: boolean;
 	/** Without `pace`: `false` until the next frame after the shown text changed. */
 	ready: boolean;
 };
+
+/** The reveal for this render's props, from the last one. */
+function nextReveal(
+	reveal: Reveal,
+	text: string,
+	{ streaming, pace }: { streaming: boolean; pace: boolean },
+): Reveal {
+	const source = text;
+	if (!reveal.revealing) {
+		if (!streaming) {
+			return reveal.source === source
+				? reveal
+				: { shown: text, source, revealing: false, ready: true };
+		}
+		if (!pace) {
+			return { shown: text, source, revealing: true, ready: false };
+		}
+		// Why from the last text: a stream that starts with a burst reveals the burst.
+		const shown = startsWith(text, reveal.source) ? reveal.source : "";
+		return { shown, source, revealing: true, ready: true };
+	}
+	if (!startsWith(text, reveal.source)) {
+		// Why at once: a new answer or an edit replaced the text.
+		return { shown: text, source, revealing: streaming, ready: true };
+	}
+	if (!streaming && (!pace || reveal.shown === text)) {
+		return { shown: text, source, revealing: false, ready: true };
+	}
+	if (!pace && reveal.ready && reveal.shown !== text) {
+		return { shown: text, source, revealing: true, ready: false };
+	}
+	return reveal.source === source ? reveal : { ...reveal, source };
+}
 
 /**
  * Returns the part of a streamed `text` to show now, and whether the answer
@@ -40,13 +86,13 @@ type Reveal = {
  *
  * With `pace`, text that arrives faster than a steady pace shows a whole word at
  * a time, once per animation frame, and the reveal continues after `streaming`
- * turns `false`. Text that comes word by word shows as it comes. Without `pace`,
- * the first change after a quiet frame shows at once, a change in the same
- * frame waits for the next one, and all of the text shows when `streaming`
- * turns `false`.
+ * turns `false`. Text that comes word by word shows as it comes. A client mount
+ * while `streaming` reveals its text from the start. Without `pace`, the first
+ * change after a quiet frame shows at once, a change in the same frame waits
+ * for the next one, and all of the text shows when `streaming` turns `false`.
  *
- * Text on the first render, text that changes when no stream runs, and text that
- * does not continue the shown text (a new answer) show at once.
+ * Text that changes when no stream runs, text that does not continue the last
+ * text (a new answer), and text in the hydration render show at once.
  *
  * Why: a stream can deliver many chunks in one frame, and each one would
  * otherwise render the answer again. Some models also send a whole answer at
@@ -59,61 +105,74 @@ function useRevealedText(
 	text: string,
 	{ streaming, pace }: { streaming: boolean; pace: boolean },
 ): { shown: string; revealing: boolean } {
-	const [reveal, setReveal] = useState<Reveal>({ shown: text, revealing: false, ready: true });
-	if (streaming && !reveal.revealing) {
-		setReveal({ shown: text, revealing: true, ready: true });
-	} else if (
-		reveal.revealing &&
-		(!text.startsWith(reveal.shown) || (!streaming && (!pace || reveal.shown === text)))
-	) {
-		setReveal({ shown: text, revealing: streaming, ready: true });
-	} else if (reveal.revealing && !pace && reveal.ready && reveal.shown !== text) {
-		setReveal({ shown: text, revealing: true, ready: false });
+	const isHydrated = useIsHydrated();
+	// Why `revealing` from the first render: a static first parse would freeze blocks that the stream changes.
+	// Why from empty on a client mount: an app can mount the answer with its first text, which can be all of it.
+	// Why not in the hydration render: the server rendered the text, and the first render must match it.
+	const [reveal, setReveal] = useState<Reveal>(() => ({
+		shown: streaming && pace && isHydrated ? "" : text,
+		source: text,
+		revealing: streaming,
+		ready: true,
+	}));
+	const next = nextReveal(reveal, text, { streaming, pace });
+	if (next !== reveal) {
+		setReveal(next);
 	}
 
-	// Why refs: the reveal speed carries from frame to frame, and no render reads it.
-	const lastFrameRef = useRef<number | null>(null);
-	const creditRef = useRef(0);
+	// Why a ref: the frame loop reads the newest reveal without a restart for each chunk.
+	// A restart cancels the frame, and a source that updates once per frame would starve the reveal.
+	const revealRef = useRef(next);
+	useIsomorphicLayoutEffect(() => {
+		revealRef.current = next;
+	});
+
+	const { revealing } = next;
 	useEffect(() => {
-		if (!pace) {
-			if (reveal.ready) {
-				return undefined;
-			}
-			const id = requestAnimationFrame(() => {
-				setReveal((current) => ({ ...current, ready: true }));
-			});
-			return () => {
-				cancelAnimationFrame(id);
-			};
-		}
-		if (!reveal.revealing || reveal.shown === text) {
-			lastFrameRef.current = null;
-			creditRef.current = 0;
+		if (!revealing) {
 			return undefined;
 		}
+		// Why local: a pause in the reveal, such as for reduced motion, starts the speed over.
+		let lastFrame: number | null = null;
+		let credit = 0;
 		let id = 0;
 		const step = (now: number) => {
-			const elapsed = now - (lastFrameRef.current ?? now - frameMs);
-			lastFrameRef.current = now;
-			const backlog = text.length - reveal.shown.length;
-			const charsPerSecond = Math.max(minCharsPerSecond, backlog / catchUpSeconds);
-			creditRef.current += (charsPerSecond * elapsed) / 1000;
-			if (creditRef.current < 1) {
-				// Why wait: the last word went past its budget, and the next frames pay it back.
-				id = requestAnimationFrame(step);
+			id = requestAnimationFrame(step);
+			const current = revealRef.current;
+			if (!pace) {
+				if (!current.ready) {
+					setReveal((latest) => (latest.ready ? latest : { ...latest, ready: true }));
+				}
 				return;
 			}
-			const end = wordEnd(text, reveal.shown.length + Math.floor(creditRef.current));
-			creditRef.current -= end - reveal.shown.length;
-			setReveal({ shown: text.slice(0, end), revealing: true, ready: true });
+			const { shown, source } = current;
+			if (shown === source) {
+				lastFrame = null;
+				credit = 0;
+				return;
+			}
+			const elapsed = now - (lastFrame ?? now - frameMs);
+			lastFrame = now;
+			const backlog = source.length - shown.length;
+			credit += (Math.max(minCharsPerSecond, backlog / catchUpSeconds) * elapsed) / 1000;
+			if (credit < 1) {
+				return;
+			}
+			const end = wordEnd(source, shown.length + Math.floor(credit));
+			credit = Math.max(-maxWordChars, credit - (end - shown.length));
+			setReveal((latest) =>
+				latest.shown === shown && startsWith(latest.source, source)
+					? { ...latest, shown: source.slice(0, end) }
+					: latest,
+			);
 		};
 		id = requestAnimationFrame(step);
 		return () => {
 			cancelAnimationFrame(id);
 		};
-	}, [reveal, text, pace]);
+	}, [revealing, pace]);
 
-	return reveal.revealing ? reveal : { shown: text, revealing: false };
+	return { shown: next.shown, revealing };
 }
 
 export {

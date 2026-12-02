@@ -832,7 +832,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * in bursts shows a word at a time, at a minimum of 400 characters a second
  * and faster for a larger backlog, so a 1,600-character answer that arrives
  * at once shows in about 1.5 s. With `prefers-reduced-motion`, text shows as
- * it arrives.
+ * it arrives. An answer that mounts while `streaming` reveals from the start.
  *
  * The output is React elements, never `innerHTML`. Raw HTML shows as text,
  * except inline tags such as `<sub>`, `<kbd>`, and `<br>`. A link or an image
@@ -893,7 +893,8 @@ function Markdown({
 	// Why `streaming` from the reveal: the answer streams until all of its text shows.
 	const { shown: source, revealing: streaming } = useRevealedText(children, {
 		streaming: isStreaming,
-		pace: !truncated && !prefersReducedMotion,
+		// Why `&& !isStreaming`: `truncated` changes nothing while the answer streams, such as when it resumes.
+		pace: !(truncated && !isStreaming) && !prefersReducedMotion,
 	});
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.
