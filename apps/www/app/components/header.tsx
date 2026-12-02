@@ -60,6 +60,7 @@ export function Header({ className, ...props }: Omit<ComponentProps<"header">, "
 					<HeaderNavLink to={href("/")}>Docs</HeaderNavLink>
 					<HeaderNavLink to={href("/components/actions/button")}>Components</HeaderNavLink>
 					<HeaderNavLink to={href("/layouts")}>Layouts</HeaderNavLink>
+					<HeaderNavLink to={href("/icons")}>Icons</HeaderNavLink>
 					<HeaderNavLink to={href("/recipes")}>Recipes</HeaderNavLink>
 					<HeaderNavLink to={href("/migrations")}>Migrations</HeaderNavLink>
 				</nav>
