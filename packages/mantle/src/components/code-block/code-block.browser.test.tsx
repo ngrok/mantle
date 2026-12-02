@@ -8,7 +8,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { ComponentProps, CSSProperties, ReactElement, ReactNode } from "react";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test } from "vitest";
-import { commands, userEvent as browserUserEvent } from "vitest/browser";
+import { commands, page, userEvent as browserUserEvent } from "vitest/browser";
 import mantleCss from "../../mantle.css?raw";
 import * as CodeBlock from "./code-block-parts.js";
 import type { FoldableRange } from "./compute-json-fold-ranges.js";
@@ -24,6 +24,21 @@ function makeValue(code: string, preHtml?: string) {
 		preHtml: preHtml ?? `<span>${code}</span>`,
 	});
 }
+
+/** Decode a base64 PNG screenshot into its pixels. */
+const pixelsOf = async (base64: string): Promise<ImageData> => {
+	const response = await fetch(`data:image/png;base64,${base64}`);
+	const bitmap = await createImageBitmap(await response.blob());
+	const canvas = document.createElement("canvas");
+	canvas.width = bitmap.width;
+	canvas.height = bitmap.height;
+	const context = canvas.getContext("2d");
+	if (context == null) {
+		throw new Error("expected a 2D context to decode the screenshot");
+	}
+	context.drawImage(bitmap, 0, 0);
+	return context.getImageData(0, 0, bitmap.width, bitmap.height);
+};
 
 describe("CodeBlock (browser)", () => {
 	describe("CopyButton clipboard integration", () => {
@@ -1307,119 +1322,54 @@ describe("CodeBlock (browser)", () => {
 		});
 	});
 
-	// Why the skip: without scroll timelines, the documented fallback of `scroll-fade-x` is no mask.
-	describe.skipIf(!CSS.supports("animation-timeline: scroll()"))("edge fade", () => {
-		let style: HTMLStyleElement;
+	test("code that scrolls under the CopyButton does not show to the right of it", async () => {
+		const style = document.createElement("style");
+		style.textContent = await commands.tailwindCss("./code-block.tsx", { mantleCss: true });
+		document.head.append(style);
+		onTestFinished(() => style.remove());
+		render(
+			<div style={{ width: 340 }}>
+				<CodeBlock.Root>
+					<CodeBlock.Body data-testid="body">
+						<CodeBlock.CopyButton />
+						<CodeBlock.Code value={makeValue("M".repeat(150))} />
+					</CodeBlock.Body>
+				</CodeBlock.Root>
+			</div>,
+		);
+		const body = screen.getByTestId("body");
+		const code = body.querySelector("code");
+		if (code == null) {
+			throw new Error("expected the <code>");
+		}
 
-		beforeAll(async () => {
-			// Why all of mantle.css: the fade is the `scroll-fade-x` utility there.
-			style = document.createElement("style");
-			style.textContent = await commands.tailwindCss("./code-block.tsx", { mantleCss: true });
-			document.head.append(style);
-		});
-
-		afterAll(() => {
-			style.remove();
-		});
-
-		/** The mask stops of the `<pre>` after it scrolls to `scrollLeft`. */
-		const stopsAt = async (pre: HTMLPreElement, scrollLeft: number) => {
-			pre.scrollLeft = scrollLeft;
-			await new Promise(requestAnimationFrame);
-			await new Promise(requestAnimationFrame);
-			return getComputedStyle(pre).maskImage.match(/rgba?\([^)]*\)/g);
+		/** The pixels between the button and the right edge of `Body`, over the button's height. */
+		const gapPixels = async () => {
+			const image = await pixelsOf(await page.screenshot({ element: body, save: false }));
+			const bodyRect = body.getBoundingClientRect();
+			const buttonRect = screen.getByRole("button", { name: /copy code/i }).getBoundingClientRect();
+			const scale = image.width / bodyRect.width;
+			const pixels: number[] = [];
+			for (
+				let y = Math.ceil(buttonRect.top - bodyRect.top);
+				y < buttonRect.bottom - bodyRect.top;
+				y++
+			) {
+				for (let x = Math.ceil(buttonRect.right - bodyRect.left); x < bodyRect.width; x++) {
+					const offset = (Math.floor(y * scale) * image.width + Math.floor(x * scale)) * 4;
+					pixels.push(
+						image.data[offset] ?? 0,
+						image.data[offset + 1] ?? 0,
+						image.data[offset + 2] ?? 0,
+					);
+				}
+			}
+			return pixels;
 		};
-		const opaque = "rgb(0, 0, 0)";
-		const clear = "rgba(0, 0, 0, 0)";
 
-		test("a single line that scrolls fades the edge with more code beyond it", async () => {
-			render(
-				<div style={{ width: 340 }}>
-					<CodeBlock.Root>
-						<CodeBlock.Body>
-							<CodeBlock.CopyButton />
-							<CodeBlock.Code value={makeFixedWidthValue([600])} />
-						</CodeBlock.Body>
-					</CodeBlock.Root>
-				</div>,
-			);
-			const pre = getPre();
-
-			expect(await stopsAt(pre, 0)).toEqual([opaque, opaque, opaque, clear]);
-			expect(await stopsAt(pre, 100)).toEqual([clear, opaque, opaque, clear]);
-			expect(await stopsAt(pre, pre.scrollWidth)).toEqual([clear, opaque, opaque, opaque]);
-		});
-
-		test("the right fade is clear before it reaches the copy button", async () => {
-			render(
-				<div style={{ width: 340 }}>
-					<CodeBlock.Root>
-						<CodeBlock.Body>
-							<CodeBlock.CopyButton />
-							<CodeBlock.Code value={makeFixedWidthValue([600])} />
-						</CodeBlock.Body>
-					</CodeBlock.Root>
-				</div>,
-			);
-			const pre = getPre();
-			const button = screen.getByRole("button", { name: /copy code/i });
-			const buttonFromRight =
-				pre.getBoundingClientRect().right - button.getBoundingClientRect().left;
-			await stopsAt(pre, 0);
-
-			// The last stop is the clear one, as `calc(100% - <n>px)` from the left edge.
-			const clearFromRight = /rgba\(0, 0, 0, 0\) calc\(100% - ([\d.]+)px\)\)$/.exec(
-				getComputedStyle(pre).maskImage,
-			)?.[1];
-			expect(Number(clearFromRight)).toBeGreaterThan(buttonFromRight);
-		});
-
-		test("right to left, the fade follows the code beyond each edge", async () => {
-			render(
-				<div style={{ width: 340 }}>
-					<CodeBlock.Root>
-						<CodeBlock.Body>
-							<CodeBlock.Code dir="rtl" value={makeFixedWidthValue([600])} />
-						</CodeBlock.Body>
-					</CodeBlock.Root>
-				</div>,
-			);
-			const pre = getPre();
-
-			// Why negative: right to left, `scrollLeft` goes from 0 at the start to minus the range.
-			expect(await stopsAt(pre, 0)).toEqual([clear, opaque, opaque, opaque]);
-			expect(await stopsAt(pre, -pre.scrollWidth)).toEqual([opaque, opaque, opaque, clear]);
-		});
-
-		test("a right-to-left page keeps the left-to-right fade of the code", async () => {
-			render(
-				<div dir="rtl" style={{ width: 340 }}>
-					<CodeBlock.Root>
-						<CodeBlock.Body>
-							<CodeBlock.Code value={makeFixedWidthValue([600])} />
-						</CodeBlock.Body>
-					</CodeBlock.Root>
-				</div>,
-			);
-			const pre = getPre();
-
-			expect(await stopsAt(pre, 0)).toEqual([opaque, opaque, opaque, clear]);
-		});
-
-		test("line numbers keep the start edge opaque while the code scrolls", async () => {
-			render(
-				<div style={{ width: 340 }}>
-					<CodeBlock.Root>
-						<CodeBlock.Body>
-							<CodeBlock.Code value={makeFixedWidthValue([100, 600], { showLineNumbers: true })} />
-						</CodeBlock.Body>
-					</CodeBlock.Root>
-				</div>,
-			);
-			const pre = getPre();
-
-			expect(await stopsAt(pre, 100)).toEqual([opaque, opaque, opaque, clear]);
-		});
+		const withCode = await gapPixels();
+		code.style.visibility = "hidden";
+		expect(withCode).toEqual(await gapPixels());
 	});
 
 	// Why inset: the button meets three edges of the root's `overflow-hidden`,

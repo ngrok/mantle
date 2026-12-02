@@ -68,9 +68,7 @@ Many code blocks will be single line command line prompts and should be able to 
 
 This example is included to demonstrate that code blocks can scroll horizontally if the content is too wide. Mantle attempts to normalize scrollbar styling across browsers and platforms.
 
-Each edge with more code beyond it fades out. With a copy button, the right fade starts to the left of the button and is fully clear before it.
-
-When line numbers are shown, the gutter (numbers and fold toggles) stays pinned to the left edge while the code scrolls under it. The left edge does not fade.
+When line numbers are shown, the gutter (numbers and fold toggles) stays pinned to the left edge while the code scrolls under it.
 
 <Example name="components/data-display/code-block/horizontal-scrolling" title="Code Block horizontal scrolling example">
 
@@ -138,7 +136,7 @@ This is the most simple example of our code block component. While very useful, 
 
 ### Single line with horizontal scrolling
 
-This example is included to show the interaction between the copy button and horizontal scrolling on a single verbose terminal command.
+This example is included to show the interaction between the copy button and horizontal scrolling on a single verbose terminal command. The copy button sits on a backdrop, so the code fades out to its left and never shows to its right.
 
 <Example name="components/data-display/code-block/single-line-with-horizontal-scrolling" title="Code Block single line with horizontal scrolling example">
 

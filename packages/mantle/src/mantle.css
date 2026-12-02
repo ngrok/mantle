@@ -1747,33 +1747,6 @@ MARK: UTILITIES
 }
 
 /*
- * The edge colors that each `scroll-fade-*` mask reads, and that a consumer
- * sets to pin an edge. Why not inherited: the scroll timeline changes them on
- * the container, and an inherited value restyled each descendant. On the first
- * overflow of a streamed code block, Chromium restyled 265 elements in place of 1.
- */
-@property --_fade-left {
-	syntax: "<color>";
-	inherits: false;
-	initial-value: black;
-}
-@property --_fade-right {
-	syntax: "<color>";
-	inherits: false;
-	initial-value: black;
-}
-@property --_fade-top {
-	syntax: "<color>";
-	inherits: false;
-	initial-value: black;
-}
-@property --_fade-bottom {
-	syntax: "<color>";
-	inherits: false;
-	initial-value: black;
-}
-
-/*
  * Each edge gets its own keyframe + scroll range so both edges can fade
  * independently (e.g. both faded mid-scroll). Black <-> transparent only
  * changes the mask alpha.
@@ -2510,26 +2483,6 @@ pre[data-slot~="code-block-code"][data-foldable]
 	display: block;
 	min-width: 0;
 	flex: 1 1 auto;
-}
-
-/*
- * The edge fade of `CodeBlock.Code` when a `CodeBlock.CopyButton` comes before it.
- * Why a copy of the `scroll-fade-x` gradient: its right fade ends at the edge,
- * under the button, so code shows on both sides of it. This copy is clear 2.75rem
- * from the edge: the button covers 2.5rem (`right-3` and `size-7`), and 0.25rem
- * keeps a gap. The fade length stays 40px, as in the utility. Why a sibling
- * selector and not a `:has()` on `Body`: an insert in the code does not recheck it.
- */
-:is([data-slot~="code-block-copy-button"], :has(> [data-slot~="code-block-copy-button"]))
-	~ pre[data-slot~="code-block-code"] {
-	mask-image: var(--_fade-on)
-		linear-gradient(
-			to right,
-			var(--_fade-left),
-			black 40px,
-			black calc(100% - 2.75rem - 40px),
-			var(--_fade-right) calc(100% - 2.75rem)
-		);
 }
 
 /*

@@ -920,16 +920,7 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 			// button owns the ARIA state; this attribute mirrors it for styling.
 			data-expanded={isCodeExpanded ? "" : undefined}
 			className={cx(
-				"scrollbar scroll-fade-x overflow-x-auto overscroll-x-none overflow-y-hidden py-4",
-				// Why swap the edges right to left: the fade's scroll timeline follows the
-				// inline direction, but its gradient runs from left to right. Why `:dir()`:
-				// `rtl:` matches an ancestor's `dir`, and the `<pre>` sets its own.
-				"[&:dir(rtl)]:[--_fade-left:var(--_scroll-fade-right)] [&:dir(rtl)]:[--_fade-right:var(--_scroll-fade-left)]",
-				// Why pin the start edge with line numbers: the pinned gutter has an opaque
-				// backdrop that hides the code under it, and a fade would dim the numbers.
-				// Why not with `dir="rtl"`: there the numbers scroll with the code.
-				"[&:dir(ltr)]:data-[mantle-line-numbers=true]:[--_fade-left:black]",
-				"[&:dir(rtl):not([dir=rtl])]:data-[mantle-line-numbers=true]:[--_fade-right:black]",
+				"scrollbar overflow-x-auto overscroll-x-none overflow-y-hidden py-4",
 				!isPreRendered && "pr-14",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",
@@ -1176,7 +1167,14 @@ const CopyButton = ({
 	return (
 		<span
 			data-slot="code-block-copy-button"
-			className="absolute right-3 top-3 z-10 inline-flex size-7 items-center justify-center rounded-(--icon-button-border-radius,0.375rem) bg-base"
+			className={cx(
+				"absolute right-3 top-3 z-10 inline-flex size-7 items-center justify-center rounded-(--icon-button-border-radius,0.375rem) bg-base",
+				// Why a backdrop: code that scrolls under the button must not show on both sides of it.
+				// It fades the code out over 40px to the left of the button, as `scroll-fade-x` does,
+				// and hides it from 4px before the button to the right edge. Why not a mask on the
+				// `<pre>`: a mask costs a layer on each paint while the code streams.
+				"before:pointer-events-none before:absolute before:inset-y-0 before:-right-3 before:-left-10 before:-z-1 before:bg-linear-to-r before:from-transparent before:to-(--background-color-base) before:to-[2.25rem]",
+			)}
 		>
 			<IconButton
 				type="button"
