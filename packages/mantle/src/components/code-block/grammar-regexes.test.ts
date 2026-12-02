@@ -4,12 +4,14 @@ import { loadGrammar } from "./grammars.js";
 
 describe("precompileRegexes", () => {
 	test.each(["typescript", "yaml", "bash"] as const)(
-		"each %s entry is the regex that the pattern translates to at runtime",
+		"each %s entry of the built table is the regex that the pattern translates to at runtime",
 		async (grammar) => {
-			const { registrations } = await loadGrammar(grammar);
+			// Why `loadGrammar`: Vitest runs the build plugin, so this is the table that the dist ships.
+			const { registrations, regexes } = await loadGrammar(grammar);
+			expect(regexes).toBeTypeOf("string");
 			const read = new Map<string, readonly [string, string]>();
-			readPrecompiledRegexes(registrations, precompileRegexes(registrations), read);
-			// Why a floor: an empty table also passes the loop below.
+			readPrecompiledRegexes(registrations, regexes ?? "", read);
+			// Why a floor: an empty table also passes the comparison below.
 			expect(read.size).toBeGreaterThan(30);
 			const translated = [...read.keys()].map((pattern) => {
 				const regex = translatePattern(pattern);

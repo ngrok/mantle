@@ -24,6 +24,15 @@ function translatePattern(pattern: string): RegExp {
 	});
 }
 
+/**
+ * Whether the build can translate `pattern` for each browser. Why not an `"auto"` pattern: that target
+ * reads the regex features of the runtime that translates, and the build's Node can have features that
+ * a browser does not, such as scoped modifiers.
+ */
+function canPrecompile(pattern: string): boolean {
+	return !CHANGES_IN_ES2018.test(pattern);
+}
+
 /** The flags of most translated patterns. A table entry with these flags is the source alone. */
 const COMMON_FLAGS = "dgu";
 
@@ -43,10 +52,13 @@ const PATTERN_KEYS = new Set(["match", "begin", "end", "while"]);
  */
 function grammarPatterns(registrations: readonly LanguageRegistration[]): string[] {
 	const patterns = new Set<string>();
+	// Why: a registration list can hold one grammar object more than once, such as Ruby's embedded grammars.
+	const seen = new WeakSet<object>();
 	const visit = (value: unknown) => {
-		if (typeof value !== "object" || value == null) {
+		if (typeof value !== "object" || value == null || seen.has(value)) {
 			return;
 		}
+		seen.add(value);
 		for (const [key, child] of Object.entries(value)) {
 			if (typeof child === "string") {
 				if (PATTERN_KEYS.has(key)) {
@@ -68,11 +80,11 @@ function grammarPatterns(registrations: readonly LanguageRegistration[]): string
 function hashPatterns(patterns: readonly string[]): number {
 	let hash = 0x81_1c_9d_c5;
 	for (const pattern of patterns) {
+		// Why the length first: `["ab", "c"]` and `["a", "bc"]` must not hash the same, and any character can be in a pattern.
+		hash = Math.imul(hash ^ pattern.length, 0x01_00_01_93);
 		for (let index = 0; index < pattern.length; index += 1) {
 			hash = Math.imul(hash ^ pattern.charCodeAt(index), 0x01_00_01_93);
 		}
-		// Why a separator: `["ab", "c"]` and `["a", "bc"]` must not hash the same.
-		hash = Math.imul(hash ^ 0x0a, 0x01_00_01_93);
 	}
 	return hash >>> 0;
 }
@@ -88,6 +100,9 @@ function hashPatterns(patterns: readonly string[]): number {
 function precompileRegexes(registrations: readonly LanguageRegistration[]): string {
 	const patterns = grammarPatterns(registrations);
 	const entries = patterns.map((pattern): TableEntry => {
+		if (!canPrecompile(pattern)) {
+			return 0;
+		}
 		let regex: RegExp;
 		try {
 			regex = translatePattern(pattern);
