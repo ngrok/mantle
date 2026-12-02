@@ -922,11 +922,14 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 			className={cx(
 				"scrollbar scroll-fade-x overflow-x-auto overscroll-x-none overflow-y-hidden py-4",
 				// Why swap the edges right to left: the fade's scroll timeline follows the
-				// inline direction, but its gradient runs from left to right.
-				"rtl:[--_fade-left:var(--_scroll-fade-right)] rtl:[--_fade-right:var(--_scroll-fade-left)]",
-				// Why pin the left edge with line numbers: the sticky gutter has an
-				// opaque backdrop that hides the code under it, and a fade would dim the numbers.
-				"ltr:data-[mantle-line-numbers=true]:[--_fade-left:black]",
+				// inline direction, but its gradient runs from left to right. Why `:dir()`:
+				// `rtl:` matches an ancestor's `dir`, and the `<pre>` sets its own.
+				"[&:dir(rtl)]:[--_fade-left:var(--_scroll-fade-right)] [&:dir(rtl)]:[--_fade-right:var(--_scroll-fade-left)]",
+				// Why pin the start edge with line numbers: the pinned gutter has an opaque
+				// backdrop that hides the code under it, and a fade would dim the numbers.
+				// Why not with `dir="rtl"`: there the numbers scroll with the code.
+				"[&:dir(ltr)]:data-[mantle-line-numbers=true]:[--_fade-left:black]",
+				"[&:dir(rtl):not([dir=rtl])]:data-[mantle-line-numbers=true]:[--_fade-right:black]",
 				!isPreRendered && "pr-14",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",

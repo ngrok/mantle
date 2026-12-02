@@ -1350,6 +1350,30 @@ describe("CodeBlock (browser)", () => {
 			expect(await stopsAt(pre, pre.scrollWidth)).toEqual([clear, opaque, opaque, opaque]);
 		});
 
+		test("the right fade is clear before it reaches the copy button", async () => {
+			render(
+				<div style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.CopyButton />
+							<CodeBlock.Code value={makeFixedWidthValue([600])} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const pre = getPre();
+			const button = screen.getByRole("button", { name: /copy code/i });
+			const buttonFromRight =
+				pre.getBoundingClientRect().right - button.getBoundingClientRect().left;
+			await stopsAt(pre, 0);
+
+			// The last stop is the clear one, as `calc(100% - <n>px)` from the left edge.
+			const clearFromRight = /rgba\(0, 0, 0, 0\) calc\(100% - ([\d.]+)px\)\)$/.exec(
+				getComputedStyle(pre).maskImage,
+			)?.[1];
+			expect(Number(clearFromRight)).toBeGreaterThan(buttonFromRight);
+		});
+
 		test("right to left, the fade follows the code beyond each edge", async () => {
 			render(
 				<div style={{ width: 340 }}>
@@ -1365,6 +1389,21 @@ describe("CodeBlock (browser)", () => {
 			// Why negative: right to left, `scrollLeft` goes from 0 at the start to minus the range.
 			expect(await stopsAt(pre, 0)).toEqual([clear, opaque, opaque, opaque]);
 			expect(await stopsAt(pre, -pre.scrollWidth)).toEqual([opaque, opaque, opaque, clear]);
+		});
+
+		test("a right-to-left page keeps the left-to-right fade of the code", async () => {
+			render(
+				<div dir="rtl" style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.Code value={makeFixedWidthValue([600])} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const pre = getPre();
+
+			expect(await stopsAt(pre, 0)).toEqual([opaque, opaque, opaque, clear]);
 		});
 
 		test("line numbers keep the start edge opaque while the code scrolls", async () => {
