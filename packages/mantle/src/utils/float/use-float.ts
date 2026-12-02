@@ -89,11 +89,11 @@ const openFloats: OpenFloat[] = [];
 /**
  * A layer that a float holds and that handles its own Escape: an overlay, an
  * open popup such as a combobox list with a footer, an expanded popup owner
- * such as a combobox input, or a `DisclosureNav` with an open panel. An
+ * such as a combobox input, or a `DisclosureNav` with an open panel or mobile list. An
  * expanded accordion trigger also sets `aria-controls`, but it does not take Escape.
  */
 const nestedLayerSelector =
-	"[data-mantle-modal-content], [data-mantle-popup], [data-slot~='disclosure-nav'][data-open], [aria-expanded='true'][aria-controls]:is([role='combobox'], [aria-haspopup]:not([aria-haspopup='false']))";
+	"[data-mantle-modal-content], [data-mantle-popup], [data-slot~='disclosure-nav'][data-open], [data-slot~='disclosure-nav-list-trigger'][aria-expanded='true'], [data-slot~='disclosure-nav-list-trigger'][aria-expanded='true'] ~ *, [aria-expanded='true'][aria-controls]:is([role='combobox'], [aria-haspopup]:not([aria-haspopup='false']))";
 
 /** Whether an Escape at `target` belongs to a layer inside `floating`. */
 function belongsToNestedLayer(floating: HTMLElement, target: EventTarget | null): boolean {

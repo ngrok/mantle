@@ -290,6 +290,9 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (current === next) {
 			// A press or a key on a panel that a hover opened keeps it open.
 			openedByHover = openedByHover && byHover;
+			if (next == null) {
+				nav.removeAttribute("data-open");
+			}
 			return;
 		}
 
@@ -466,7 +469,14 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		const layer = isElement(event.target)
 			? event.target.closest("dialog, [popover], [data-mantle-popup], [data-mantle-modal-content]")
 			: null;
-		if (layer != null && nav.contains(layer)) {
+		// Why the invoker too: a native popover can open with focus still on its button.
+		const target = event.target;
+		const invoked =
+			isElement(target) && "popoverTargetElement" in target ? target.popoverTargetElement : null;
+		if (
+			(layer != null && nav.contains(layer)) ||
+			(isElement(invoked) && invoked.matches(":popover-open"))
+		) {
 			return;
 		}
 		// Why the popup may be anywhere: an open picker in a panel, such as a combobox, takes its own
@@ -595,14 +605,18 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		// Why the path of the event: a router link can swap the label that took the press before this runs.
 		const path = eventPath.filter(isElement);
 		const index = path.indexOf(nav);
-		const inner = path.slice(0, index);
-		if (index === -1) {
-			return;
-		}
+		const inner = index === -1 ? path : path.slice(0, index);
 		const link = inner.find((element) => element.matches("a[href]"));
 		// Why no `defaultPrevented` check: a router link prevents its click and still navigates.
 		// Why a modified press keeps the panel: it opens the link in a new tab or window.
 		const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+		if (index === -1) {
+			// Why: a link in a popup of a panel, such as a popover in a portal, also leaves the nav.
+			if (link != null && !modified && inside(link)) {
+				closeAll();
+			}
+			return;
+		}
 		// Why the nested check: a nav in a panel of this nav runs its own presses, but its links leave this nav too.
 		if (inner.some((element) => element.matches(ROOT))) {
 			if (link != null && !modified) {
@@ -725,7 +739,15 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		const trigger = event.target.closest<HTMLElement>(TRIGGER);
 		// Why no style read here: a read forces a style and layout pass on each move of the mouse.
 		// Why no hover inline: a panel that opens in the flow would move the links under the mouse.
-		if (trigger == null || !owns(trigger) || trigger.matches(":disabled") || inline()) {
+		// Why the move check: a move inside the trigger, such as onto its caret as it turns, is no new hover.
+		const from = event.relatedTarget;
+		if (
+			trigger == null ||
+			!owns(trigger) ||
+			trigger.matches(":disabled") ||
+			inline() ||
+			(isNode(from) && trigger.contains(from))
+		) {
 			return;
 		}
 		const current = openTrigger();

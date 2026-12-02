@@ -378,7 +378,7 @@ const Content = ({
 				// Why the support check: without anchor positioning the viewport cannot take the panel's box, so the panel keeps its own surface.
 				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:border-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:bg-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:shadow-none",
 				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why no size: a closed box adds no scroll width to the page, also where a transform holds the nav.
-				"not-data-open:not-data-closing:size-0! not-data-open:not-data-closing:overflow-clip not-data-open:not-data-closing:border-0! not-data-open:not-data-closing:p-0!",
+				"not-data-open:not-data-closing:size-0! not-data-open:not-data-closing:min-h-0! not-data-open:not-data-closing:min-w-0! not-data-open:not-data-closing:overflow-clip not-data-open:not-data-closing:border-0! not-data-open:not-data-closing:p-0!",
 				"ease-out-strong transition-[opacity,translate] duration-200 not-data-open:pointer-events-none not-data-open:opacity-0 data-closing:duration-150",
 				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
 				// The same start state, for a browser that shows a closed panel as `display: none`.

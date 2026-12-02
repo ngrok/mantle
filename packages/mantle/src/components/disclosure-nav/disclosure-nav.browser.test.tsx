@@ -87,10 +87,19 @@ const link = (name: string) => screen.getByRole("link", { name });
  */
 const shows = (name: string) => screen.getByText(name).checkVisibility();
 /**
- * Waits for each running transition. Why before axe: it measures contrast
+ * Waits until no transition runs. Why before axe: it measures contrast
  * through opacity, and a panel that still fades in reads as low contrast.
+ * Why `allSettled` and a loop: a style change that retargets a transition,
+ * such as the viewport that follows the size of its anchor, cancels it, and
+ * its `finished` rejects while the new one runs.
  */
-const settled = () => Promise.all(document.getAnimations().map((animation) => animation.finished));
+async function settled() {
+	let running = document.getAnimations();
+	while (running.length > 0) {
+		await Promise.allSettled(running.map((animation) => animation.finished));
+		running = document.getAnimations().filter((animation) => animation.playState === "running");
+	}
+}
 
 describe("press", () => {
 	test("toggles a panel and puts its links after the trigger in the Tab order", async () => {
@@ -1617,5 +1626,144 @@ describe("review round 4 fixes", () => {
 		link("Main gateway").focus();
 		await userEvent.keyboard("{Shift>} {/Shift}");
 		expect(follow).not.toHaveBeenCalled();
+	});
+});
+
+describe("review round 5 fixes", () => {
+	function Site({ children, triggerKey }: { children?: ReactNode; triggerKey?: string }) {
+		return (
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.ListTrigger aria-label="Site navigation" />
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger key={triggerKey}>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ minHeight: 192 }}>
+							<DisclosureNav.Link href="#gateway">Gateway</DisclosureNav.Link>
+							{children}
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="#pricing">Pricing</DisclosureNav.Link>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+	}
+
+	const expanded = () =>
+		screen.getByText("Products").closest("button")?.getAttribute("aria-expanded");
+	const locked = () => document.documentElement.hasAttribute("data-mantle-scroll-lock");
+
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	afterEach(async () => {
+		vi.useRealTimers();
+		await page.viewport(1280, 800);
+	});
+
+	test("a move of the pointer inside a trigger, such as onto its turning caret, does not open the panel again", async () => {
+		render(<Site />);
+		const products = trigger("Products");
+		await userEvent.click(products);
+		await userEvent.keyboard("{Escape}");
+		expect(expanded()).toBe("false");
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const caret = products.querySelector("[data-slot~=disclosure-nav-trigger-caret]");
+		caret?.dispatchEvent(
+			new PointerEvent("pointerover", {
+				bubbles: true,
+				pointerType: "mouse",
+				relatedTarget: products,
+			}),
+		);
+		vi.advanceTimersByTime(500);
+		expect(expanded()).toBe("false");
+	});
+
+	test("Escape on the button of an open native popover leaves the panel open", async () => {
+		render(
+			<Site>
+				<button type="button" popoverTarget="round5-native">
+					Pick
+				</button>
+				<div popover="auto" id="round5-native">
+					Choice
+				</div>
+			</Site>,
+		);
+		await userEvent.click(trigger("Products"));
+		await userEvent.click(screen.getByText("Pick"));
+		const popover = document.getElementById("round5-native");
+		expect(popover?.matches(":popover-open")).toBe(true);
+		screen.getByText("Pick").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(expanded()).toBe("true");
+	});
+
+	test("Escape in an open mobile list in a Popover closes the list first", async () => {
+		await page.viewport(400, 800);
+		render(
+			<Popover.Root defaultOpen>
+				<Popover.Trigger asChild>
+					<button type="button">Open</button>
+				</Popover.Trigger>
+				<Popover.Content>
+					<Site />
+				</Popover.Content>
+			</Popover.Root>,
+		);
+		await userEvent.click(screen.getByLabelText("Site navigation"));
+		link("Pricing").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(screen.getByLabelText("Site navigation")).toHaveAttribute("aria-expanded", "false");
+		expect(screen.getByLabelText("Site navigation")).toHaveFocus();
+	});
+
+	test("a link in a popup that the panel owns closes the overlay and frees the page", async () => {
+		await page.viewport(400, 800);
+		render(
+			<Site>
+				<button
+					type="button"
+					aria-haspopup="dialog"
+					aria-expanded="true"
+					aria-controls="round5-popup"
+				>
+					More
+				</button>
+			</Site>,
+		);
+		const popup = document.createElement("div");
+		popup.id = "round5-popup";
+		popup.style.cssText = "position: fixed; bottom: 0; left: 0;";
+		popup.innerHTML = '<a href="#popup-link">Popup link</a>';
+		document.body.append(popup);
+		try {
+			await userEvent.click(screen.getByLabelText("Site navigation"));
+			await userEvent.click(trigger("Products"));
+			// Why a dispatched click: the overlay covers the popup, which a real popup would sit above.
+			screen.getByText("Popup link").click();
+			expect(locked()).toBe(false);
+		} finally {
+			popup.remove();
+		}
+	});
+
+	test("a link press that hides a panel whose trigger remounted clears the nav state", async () => {
+		const { rerender } = render(<Site triggerKey="a" />);
+		trigger("Products").click();
+		rerender(<Site triggerKey="b" />);
+		await userEvent.click(link("Pricing"));
+		expect(screen.getByRole("navigation")).not.toHaveAttribute("data-open");
+	});
+
+	test("a closed panel with a minimum height takes no space in the mobile list", async () => {
+		await page.viewport(400, 800);
+		render(<Site />);
+		await userEvent.click(screen.getByLabelText("Site navigation"));
+		const panel = document.querySelector<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		expect(panel?.getBoundingClientRect().height).toBe(0);
 	});
 });
