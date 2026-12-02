@@ -7,8 +7,11 @@ export {
 	//,
 	Root,
 	Anchor,
-	Arrow,
 	Close,
 	Content,
 	Trigger,
 } from "./popover.js";
+export {
+	//,
+	Arrow,
+} from "./presentation.js";

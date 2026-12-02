@@ -6,12 +6,15 @@
 export {
 	//,
 	Root,
-	Body,
 	Close,
 	Content,
 	Description,
-	Footer,
-	Header,
 	Title,
 	Trigger,
 } from "./drawer.js";
+export {
+	//,
+	Header,
+	Body,
+	Footer,
+} from "./presentation.js";

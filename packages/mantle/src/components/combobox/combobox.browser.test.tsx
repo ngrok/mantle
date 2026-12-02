@@ -52,7 +52,7 @@ const popupOf = (listbox: HTMLElement): HTMLElement => {
 /** Loads the compiled classes of combobox.tsx, so the box caps the listbox and the listbox scrolls. */
 const injectComboboxCss = async (options?: { theme?: boolean }) => {
 	const style = document.createElement("style");
-	style.textContent = await commands.tailwindCss("./combobox.tsx", options);
+	style.textContent = await commands.tailwindCss(["./combobox.tsx", "./presentation.tsx"], options);
 	document.head.append(style);
 	onTestFinished(() => style.remove());
 };
@@ -434,7 +434,7 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 
 	test("the edge cue follows the options when a filter changes them", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss("./combobox.tsx");
+		style.textContent = await commands.tailwindCss(["./combobox.tsx", "./presentation.tsx"]);
 		document.head.append(style);
 		try {
 			const Filtered = ({ count }: { count: number }) => (
@@ -467,7 +467,7 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 	test("the open list hides its scrollbar and stops overscroll", async () => {
 		// Why the compiled CSS: this page loads no Tailwind, and the test checks the real utilities.
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss("./combobox.tsx");
+		style.textContent = await commands.tailwindCss(["./combobox.tsx", "./presentation.tsx"]);
 		document.head.append(style);
 		try {
 			render(
@@ -1065,6 +1065,7 @@ describe("Combobox.Item icon size", () => {
 		// Why the test file too: it holds the caller's own override classes.
 		style.textContent = await commands.tailwindCss([
 			"./combobox.tsx",
+			"./presentation.tsx",
 			"./combobox.browser.test.tsx",
 		]);
 		document.head.append(style);

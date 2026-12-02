@@ -8,15 +8,18 @@ export {
 	Root,
 	CheckboxItem,
 	Content,
-	Group,
 	Item,
-	Label,
 	RadioGroup,
 	RadioItem,
-	DropdownSeparator as Separator,
-	Shortcut,
 	Sub,
 	SubContent,
 	SubTrigger,
 	Trigger,
 } from "./dropdown-menu.js";
+export {
+	//,
+	Group,
+	Label,
+	DropdownSeparator as Separator,
+	Shortcut,
+} from "./presentation.js";

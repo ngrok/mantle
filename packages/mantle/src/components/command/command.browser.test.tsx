@@ -35,7 +35,7 @@ describe("Command.List edge cue (browser)", () => {
 		style = document.createElement("style");
 		// Why the [hidden] rule: the compiled CSS has no preflight, and `flex` on
 		// an item beats the browser's own `[hidden]` style.
-		style.textContent = `${await commands.tailwindCss("./command.tsx")}\n[hidden] { display: none !important; }`;
+		style.textContent = `${await commands.tailwindCss(["./command.tsx", "./presentation.tsx"])}\n[hidden] { display: none !important; }`;
 		document.head.append(style);
 	});
 
@@ -95,7 +95,12 @@ describe("Command.DialogContent motion (browser)", () => {
 	beforeAll(async () => {
 		style = document.createElement("style");
 		style.textContent = await commands.tailwindCss(
-			["./command.tsx", "../dialog/dialog.tsx", "../dialog/native-primitive.tsx"],
+			[
+				"./command.tsx",
+				"./presentation.tsx",
+				"../dialog/dialog.tsx",
+				"../dialog/native-primitive.tsx",
+			],
 			{ mantleCss: true },
 		);
 		document.head.append(style);
