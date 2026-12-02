@@ -69,7 +69,7 @@ function StreamingAnswer() {
 
 Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at a minimum of 400 characters a second, and faster for a larger backlog. A 1,600-character answer that arrives at once shows in about 1.5 s. The answer stays `aria-busy` with its caret after `streaming` turns `false`, until all of its text shows, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
 
-Text on the first render, a `truncated` answer, and all text when the reader prefers reduced motion show at once.
+An answer that mounts while `streaming` reveals its text from the start, so an app can mount it with its first text. Text that the server rendered, a `truncated` answer, and all text when the reader prefers reduced motion show at once.
 
 ## Complete answers
 
@@ -223,19 +223,19 @@ A task-list checkbox takes its item's text as its name. The footnote list is a `
 | `components`      | `MarkdownComponents`                  |         | The components that replace the built-in one for a token. Keep the object stable.                  |
 | `extensions`      | `readonly MarkdownExtension[]`        |         | Tokenizers for more kinds of tokens, such as `markdownMath()`. Keep the array stable.              |
 | `onBlockComplete` | `(block: MarkdownBlockEvent) => void` |         | Called once for each block that finishes after mount, in order.                                    |
-| `onStreamEnd`     | `() => void`                          |         | Called once when `streaming` turns from `true` to `false`.                                         |
+| `onStreamEnd`     | `() => void`                          |         | Called once when the answer stops streaming, after all of its text shows.                          |
 
 Other props go to the root `<div>`.
 
-| Data Attribute          | Value        | Description                                                              |
-| ----------------------- | ------------ | ------------------------------------------------------------------------ |
-| `data-slot`             | `"markdown"` | The root. The prose styles in `mantle.css` match it.                     |
-| `data-streaming`        | `""`         | Present while `streaming`. Shows the caret.                              |
-| `data-streamed`         | `""`         | Present once the answer has streamed on this page. A new block fades in. |
-| `data-task`             | `""`         | On a task-list item, which holds a checkbox.                             |
-| `data-footnote-ref`     | `""`         | On the `<sup>` of a footnote reference, `[^1]`.                          |
-| `data-footnotes`        | `""`         | On the `<section>` of the footnote list at the end.                      |
-| `data-footnote-backref` | `""`         | On a note's link back to its reference.                                  |
+| Data Attribute          | Value        | Description                                                                                            |
+| ----------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
+| `data-slot`             | `"markdown"` | The root. The prose styles in `mantle.css` match it.                                                   |
+| `data-streaming`        | `""`         | Present while the answer streams: while `streaming`, and until all of its text shows. Shows the caret. |
+| `data-streamed`         | `""`         | Present once the answer has streamed on this page. A new block fades in.                               |
+| `data-task`             | `""`         | On a task-list item, which holds a checkbox.                                                           |
+| `data-footnote-ref`     | `""`         | On the `<sup>` of a footnote reference, `[^1]`.                                                        |
+| `data-footnotes`        | `""`         | On the `<section>` of the footnote list at the end.                                                    |
+| `data-footnote-backref` | `""`         | On a note's link back to its reference.                                                                |
 
 ### useMarkdownStream
 

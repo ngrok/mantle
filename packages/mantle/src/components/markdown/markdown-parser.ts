@@ -494,6 +494,7 @@ export {
 	//,
 	closesMath,
 	createMarkdownParser,
+	startsWith,
 };
 
 export type {
