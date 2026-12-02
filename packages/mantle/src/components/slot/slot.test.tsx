@@ -231,6 +231,35 @@ describe("Slot with a child from a server component", () => {
 		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
 	});
 
+	it("merges onto the one element of a keyed fragment that keeps Flight's array", () => {
+		const { getByRole } = render(
+			<Slot className="slot-class">
+				<Fragment key="group">
+					{[
+						<button key="save" type="button">
+							Save
+						</button>,
+					]}
+				</Fragment>
+			</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("renders a keyed fragment around text or false as it is", () => {
+		const view = render(
+			<>
+				<Slot>
+					<Fragment key="empty">{false}</Fragment>
+				</Slot>
+				<Slot>
+					<Fragment key="text">Loading</Fragment>
+				</Slot>
+			</>,
+		);
+		expect(view.container).toHaveTextContent(/^Loading$/);
+	});
+
 	it("merges onto a keyed element in a one-item array", () => {
 		const { getByRole } = render(
 			<Slot className="slot-class">
@@ -265,6 +294,9 @@ describe("Slot with a child from a server component", () => {
 					Plan
 				</button>,
 			],
+			<Fragment key="plan">
+				<button type="button">Plan</button>
+			</Fragment>,
 		]) {
 			const { getByRole, unmount } = render(
 				<Slot className="slot-class">{slotContent(child, addCaret)}</Slot>,

@@ -199,7 +199,7 @@ function SelectableChip({
 	ref,
 	...props
 }: SelectableChipProps) {
-	const children = useSlotChild(childrenProp);
+	const children = useSlotChild(childrenProp, asChild);
 	const [uncontrolledPressed, setUncontrolledPressed] = useState(defaultPressed);
 	const isPressed = pressed ?? uncontrolledPressed;
 	const StateIcon = isPressed ? CheckBoldIcon : PlusBoldIcon;
@@ -306,7 +306,7 @@ function LabelChip({
 	size = "xs",
 	...props
 }: (PlainChipProps | RemovableChipProps) & { rootSlot?: "chip" | "multi-select-tag" }) {
-	const children = useSlotChild(childrenProp);
+	const children = useSlotChild(childrenProp, asChild);
 	const internalRef = useRef<HTMLSpanElement | null>(null);
 	const composedRef = useComposedRefs(internalRef, ref);
 	const hasRemoveButton = onRemove != null;
