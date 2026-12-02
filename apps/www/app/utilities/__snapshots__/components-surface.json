@@ -2327,6 +2327,148 @@
     ]
   },
   {
+    "name": "Disclosure Nav",
+    "slug": "components/navigation/disclosure-nav",
+    "kind": "component",
+    "category": "Navigation",
+    "status": "stable",
+    "importPath": "@ngrok/mantle/disclosure-nav",
+    "summary": "Site and app navigation that follows the WAI-ARIA disclosure navigation pattern, with panels of links and an optional mega menu surface.",
+    "jsdoc": "Site and app navigation that follows the WAI-ARIA disclosure navigation pattern: a labeled `<nav>` with a list of links and disclosure buttons, and a panel of links under each button.",
+    "examples": [
+      "Composition:\n```\nDisclosureNav.Root\n├── DisclosureNav.ListTrigger\n├── DisclosureNav.List\n│   └── DisclosureNav.Item\n│       ├── DisclosureNav.Link\n│       ├── DisclosureNav.Trigger\n│       └── DisclosureNav.Content\n│           └── DisclosureNav.List\n│               └── DisclosureNav.Item\n│                   └── DisclosureNav.Link\n└── DisclosureNav.Viewport\n```",
+      "```tsx\n<DisclosureNav.Root aria-label=\"Main\">\n\t<DisclosureNav.List>\n\t\t<DisclosureNav.Item>\n\t\t\t<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>\n\t\t\t<DisclosureNav.Content>\n\t\t\t\t<DisclosureNav.List>\n\t\t\t\t\t<DisclosureNav.Item>\n\t\t\t\t\t\t<DisclosureNav.Link href=\"/gateway\">API Gateway</DisclosureNav.Link>\n\t\t\t\t\t</DisclosureNav.Item>\n\t\t\t\t</DisclosureNav.List>\n\t\t\t</DisclosureNav.Content>\n\t\t</DisclosureNav.Item>\n\t\t<DisclosureNav.Item>\n\t\t\t<DisclosureNav.Link href=\"/pricing\" current>\n\t\t\t\tPricing\n\t\t\t</DisclosureNav.Link>\n\t\t</DisclosureNav.Item>\n\t</DisclosureNav.List>\n\t<DisclosureNav.Viewport />\n</DisclosureNav.Root>\n```"
+    ],
+    "aliases": [
+      "navigation menu",
+      "navbar",
+      "nav bar",
+      "mega menu",
+      "site header",
+      "top nav",
+      "header navigation"
+    ],
+    "siblings": [
+      {
+        "name": "Sidebar",
+        "boundary": "the app needs persistent vertical navigation to its top-level pages."
+      },
+      {
+        "name": "DropdownMenu",
+        "boundary": "the user picks an action from a menu, not a page to go to."
+      },
+      {
+        "name": "Tabs",
+        "boundary": "the user switches between peer views of one page."
+      }
+    ],
+    "useWhen": "Show a site or app header with links and panels of more links, such as a marketing mega menu.",
+    "dataAttributes": [
+      {
+        "part": "DisclosureNav.Root",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.Root",
+        "name": "data-open",
+        "value": "present while a panel is open",
+        "description": "Presence-only. Style with `group-data-open/disclosure-nav:`."
+      },
+      {
+        "part": "DisclosureNav.Root",
+        "name": "data-closing",
+        "value": "present during the exit fade",
+        "description": "Presence-only. The last panel fades out for 150ms after it closes."
+      },
+      {
+        "part": "DisclosureNav.Root",
+        "name": "data-viewport",
+        "value": "present with a viewport",
+        "description": "Presence-only. Set after hydration and on each open when a `DisclosureNav.Viewport` is in the nav."
+      },
+      {
+        "part": "DisclosureNav.List",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-list\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.ListTrigger",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-list-trigger\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.ListTrigger",
+        "name": "data-mantle-scroll-lock",
+        "value": "present while the overlay shows",
+        "description": "Presence-only. On `<html>`. The page stops scrolling."
+      },
+      {
+        "part": "DisclosureNav.Item",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-item\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.Link",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-link\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.Trigger",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-trigger\"`",
+        "description": "On the button."
+      },
+      {
+        "part": "DisclosureNav.Trigger",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-trigger-label\"`",
+        "description": "On the `display: contents` `<span>` that wraps `children`. Absent without `children` and under `asChild`."
+      },
+      {
+        "part": "DisclosureNav.Trigger",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-trigger-caret\"`",
+        "description": "On the caret icon. Absent under `asChild`."
+      },
+      {
+        "part": "DisclosureNav.Content",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-content\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.Content",
+        "name": "data-open",
+        "value": "present while open",
+        "description": "Presence-only. Style with `data-open:`."
+      },
+      {
+        "part": "DisclosureNav.Content",
+        "name": "data-closing",
+        "value": "present during the exit fade",
+        "description": "Presence-only. The panel fades out for 150ms and is `inert`."
+      },
+      {
+        "part": "DisclosureNav.Content",
+        "name": "data-direction",
+        "value": "`\"forward\"` \\| `\"backward\"`",
+        "description": "Set on each closed panel while another panel is open: the side it slides in from if it opens next."
+      },
+      {
+        "part": "DisclosureNav.Viewport",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-viewport\"`",
+        "description": "Always present."
+      }
+    ]
+  },
+  {
     "name": "Drawer",
     "slug": "components/overlays/drawer",
     "kind": "component",

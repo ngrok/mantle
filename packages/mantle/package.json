@@ -218,6 +218,11 @@
 			"types": "./dist/dialog.d.ts",
 			"import": "./dist/dialog.js"
 		},
+		"./disclosure-nav": {
+			"@ngrok/src-live-types": "./src/components/disclosure-nav/index.ts",
+			"types": "./dist/disclosure-nav.d.ts",
+			"import": "./dist/disclosure-nav.js"
+		},
 		"./drawer": {
 			"@ngrok/src-live-types": "./src/components/drawer/index.ts",
 			"types": "./dist/drawer.d.ts",

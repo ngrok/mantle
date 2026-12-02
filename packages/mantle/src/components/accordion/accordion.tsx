@@ -22,10 +22,10 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
 import { Icon, type IconProps } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
 import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
 
 /**
  * Invokes the consumer's `onValueChange` with the correctly-typed value for the
@@ -45,20 +45,6 @@ function emitValueChange(props: AccordionRootProps, next: readonly string[]): vo
 	} else {
 		props.onValueChange?.([...next]);
 	}
-}
-
-/**
- * Feature-detects support for `hidden="until-found"` + the `beforematch` event,
- * which is what lets the browser's find-in-page reveal collapsed content. Safe
- * to call only on the client (after mount).
- *
- * @example
- * ```ts
- * if (supportsBeforeMatch()) { node.setAttribute("hidden", "until-found"); }
- * ```
- */
-function supportsBeforeMatch(): boolean {
-	return canUseDOM() && document.body != null && "onbeforematch" in document.body;
 }
 
 /**

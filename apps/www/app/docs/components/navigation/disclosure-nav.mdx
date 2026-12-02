@@ -1,0 +1,424 @@
+---
+title: Disclosure Nav
+description: Site and app navigation that follows the WAI-ARIA disclosure navigation pattern, with panels of links and an optional mega menu surface.
+aliases: [navigation menu, navbar, nav bar, mega menu, site header, top nav, header navigation]
+---
+
+import { PageHeader } from "~/components/page-header";
+import { Example } from "~/components/example";
+
+<PageHeader id="disclosure-nav">Disclosure Nav</PageHeader>
+
+Site and app navigation that follows the WAI-ARIA disclosure navigation pattern, with panels of links and an optional mega menu surface. It is not a `role="menu"`: each link stays in the Tab order, and each link is in the server HTML, also in a closed panel.
+
+<Example name="components/navigation/disclosure-nav/overview" title="Disclosure Nav example">
+
+```tsx
+import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+
+<DisclosureNav.Root aria-label="Main">
+	<DisclosureNav.List>
+		<DisclosureNav.Item>
+			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+			<DisclosureNav.Content className="w-56">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/ai-gateway">AI Gateway</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/secure-tunnels">Secure Tunnels</DisclosureNav.Link>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Content>
+		</DisclosureNav.Item>
+		<DisclosureNav.Item>
+			<DisclosureNav.Link href="/docs">Docs</DisclosureNav.Link>
+		</DisclosureNav.Item>
+		<DisclosureNav.Item>
+			<DisclosureNav.Link href="/pricing" current>
+				Pricing
+			</DisclosureNav.Link>
+		</DisclosureNav.Item>
+	</DisclosureNav.List>
+</DisclosureNav.Root>;
+```
+
+</Example>
+
+## When to use
+
+- Show a site or app header with links and panels of more links, such as a marketing mega menu.
+- Prefer [`Sidebar`](/components/navigation/sidebar) for persistent vertical navigation to the top-level pages of an app.
+- Prefer [`DropdownMenu`](/components/overlays/dropdown-menu) when the user picks an action, not a page to go to.
+- Prefer [`Tabs`](/components/navigation/tabs) when the user switches between peer views of one page.
+
+## Mega menu
+
+Add `DisclosureNav.Viewport` as the last child of `DisclosureNav.Root` for a mega menu. The panels then draw no surface of their own, and one surface moves and resizes from the open panel to the next. Lay out each panel with your own columns and headings, and use one `DisclosureNav.List` for each group of links. Name each group with a heading and `aria-labelledby`.
+
+<Example name="components/navigation/disclosure-nav/mega-menu" title="Disclosure Nav mega menu example">
+
+```tsx
+import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+import { Typography } from "@ngrok/mantle/typography";
+
+<DisclosureNav.Root aria-label="Main">
+	<DisclosureNav.List>
+		<DisclosureNav.Item>
+			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+			<DisclosureNav.Content className="grid w-120 grid-cols-2 gap-4 p-4">
+				<section aria-labelledby="mega-platform">
+					<Typography.H6 id="mega-platform" className="px-3">
+						Platform
+					</Typography.H6>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/ai-gateway">AI Gateway</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</section>
+				<section aria-labelledby="mega-connect">
+					<Typography.H6 id="mega-connect" className="px-3">
+						Connect
+					</Typography.H6>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/secure-tunnels">Secure Tunnels</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/device-gateway">Device Gateway</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</section>
+			</DisclosureNav.Content>
+		</DisclosureNav.Item>
+		<DisclosureNav.Item>
+			<DisclosureNav.Trigger>Resources</DisclosureNav.Trigger>
+			<DisclosureNav.Content className="w-64">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/blog">Blog</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/changelog">Changelog</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/customers">Customers</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/community">Community</DisclosureNav.Link>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Content>
+		</DisclosureNav.Item>
+		<DisclosureNav.Item>
+			<DisclosureNav.Link href="/pricing">Pricing</DisclosureNav.Link>
+		</DisclosureNav.Item>
+	</DisclosureNav.List>
+	<DisclosureNav.Viewport />
+</DisclosureNav.Root>;
+```
+
+</Example>
+
+## Top-level links with panels
+
+An item can hold a link and a panel of more links, as in the APG example with top-level links. Put a `DisclosureNav.Trigger` with no children after the link. It shows only its caret, and `aria-label` names it.
+
+<Example name="components/navigation/disclosure-nav/top-level-links" title="Disclosure Nav top-level links example">
+
+```tsx
+import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+
+<DisclosureNav.Root aria-label="Workspace">
+	<DisclosureNav.List>
+		<DisclosureNav.Item>
+			<DisclosureNav.Link href="/endpoints" current>
+				Endpoints
+			</DisclosureNav.Link>
+			<DisclosureNav.Trigger aria-label="More endpoint pages" />
+			<DisclosureNav.Content className="w-56">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/endpoints/cloud">Cloud endpoints</DisclosureNav.Link>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="/endpoints/agent">Agent endpoints</DisclosureNav.Link>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Content>
+		</DisclosureNav.Item>
+		<DisclosureNav.Item>
+			<DisclosureNav.Link href="/domains">Domains</DisclosureNav.Link>
+		</DisclosureNav.Item>
+	</DisclosureNav.List>
+</DisclosureNav.Root>;
+```
+
+</Example>
+
+## Mobile
+
+Put `DisclosureNav.ListTrigger` right before the top-level `DisclosureNav.List`. Below the `lg` breakpoint, the list hides behind that menu button. A press opens the list as a full-height overlay under the nav, and the page stops scrolling. Each panel then opens inline under its trigger, and a hover opens nothing. The overlay is not modal: focus can leave it, and that closes it. Put a call-to-action button in the list as the last `DisclosureNav.Item`, so it shows in the overlay too. Lay out a mega menu panel for one column first, and add its columns at `lg:`.
+
+Without a `ListTrigger`, the list stays in one row at each width, as in an app header.
+
+<Example name="components/navigation/disclosure-nav/mobile" title="Disclosure Nav mobile example">
+
+```tsx
+import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+
+<header className="flex items-center justify-between gap-4">
+	<span className="text-strong font-medium">ngrok</span>
+	<DisclosureNav.Root aria-label="Main">
+		<DisclosureNav.ListTrigger aria-label="Site navigation" />
+		<DisclosureNav.List>
+			<DisclosureNav.Item>
+				<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+				<DisclosureNav.Content className="w-56">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/secure-tunnels">Secure Tunnels</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Content>
+			</DisclosureNav.Item>
+			<DisclosureNav.Item>
+				<DisclosureNav.Trigger>Resources</DisclosureNav.Trigger>
+				<DisclosureNav.Content align="center" className="w-72">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/blog">Blog</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/changelog">Changelog</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Content>
+			</DisclosureNav.Item>
+			<DisclosureNav.Item>
+				<DisclosureNav.Link href="/pricing">Pricing</DisclosureNav.Link>
+			</DisclosureNav.Item>
+		</DisclosureNav.List>
+		<DisclosureNav.Viewport />
+	</DisclosureNav.Root>
+</header>;
+```
+
+</Example>
+
+## Alignment
+
+A panel lines up with the left edge of its item. Set `align="center"` on `DisclosureNav.Content` to center it under its item, or `align="end"` to line it up with the right edge, such as for the last item of a bar. A centered panel that is wider than its item reaches out on both sides.
+
+## Composition
+
+```text showLineNumbers=false
+DisclosureNav.Root
+├── DisclosureNav.ListTrigger
+├── DisclosureNav.List
+│   └── DisclosureNav.Item
+│       ├── DisclosureNav.Link
+│       ├── DisclosureNav.Trigger
+│       └── DisclosureNav.Content
+│           └── DisclosureNav.List
+│               └── DisclosureNav.Item
+│                   └── DisclosureNav.Link
+└── DisclosureNav.Viewport
+```
+
+Each `DisclosureNav.Content` comes right after its `DisclosureNav.Trigger`, in the same `DisclosureNav.Item`. That order puts the links of a panel after its trigger in the Tab order, as the APG pattern requires.
+
+## Polymorphism
+
+Each part takes `asChild`.
+
+- `DisclosureNav.Link`: compose your router's link, so a press navigates on the client. Pass `current` for the active link, or compose React Router's `NavLink`, which sets `aria-current="page"` itself.
+- `DisclosureNav.Root`, `DisclosureNav.List`, `DisclosureNav.Item`, `DisclosureNav.Content`, and `DisclosureNav.Viewport`: swap the element, such as a `<div>` for a `DisclosureNav.Content` that holds no list.
+- `DisclosureNav.Trigger`: swap the `<button>` for your own button component. It keeps `aria-expanded` and `aria-controls`.
+
+<Example name="components/navigation/disclosure-nav/router-links" title="Disclosure Nav router links example">
+
+```tsx
+import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+import { Link, useLocation } from "react-router";
+
+function DocsNav() {
+	const { hash } = useLocation();
+	return (
+		<DisclosureNav.Root aria-label="Docs">
+			<DisclosureNav.List>
+				<DisclosureNav.Item>
+					<DisclosureNav.Link asChild current={hash !== "#sidebar"}>
+						<Link to="#disclosure-nav">Disclosure Nav</Link>
+					</DisclosureNav.Link>
+				</DisclosureNav.Item>
+				<DisclosureNav.Item>
+					<DisclosureNav.Link asChild current={hash === "#sidebar"}>
+						<Link to="#sidebar">Sidebar</Link>
+					</DisclosureNav.Link>
+				</DisclosureNav.Item>
+			</DisclosureNav.List>
+		</DisclosureNav.Root>
+	);
+}
+```
+
+</Example>
+
+## Accessibility
+
+Disclosure Nav follows the [WAI-ARIA disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), with the optional keys turned on.
+
+| Key                    | Action                                                                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab`, `Shift` + `Tab` | Moves focus between the top-level links and triggers, and through the links of the open panel.                                                                                |
+| `Enter`, `Space`       | Toggles the panel of the focused trigger. Follows the focused link.                                                                                                           |
+| `Escape`               | Closes the open panel. When focus is in the nav, focus moves to the trigger of that panel. With no panel open, closes the mobile overlay, and focus moves to the menu button. |
+| `ArrowDown`            | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next item or link.                                                                    |
+| `ArrowRight`           | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next top-level item, or to the next link in the open panel.                           |
+| `ArrowUp`, `ArrowLeft` | Moves focus to the previous top-level item, or to the previous link in the open panel.                                                                                        |
+| `Home`, `End`          | Moves focus to the first or the last top-level item, or to the first or the last link in the open panel.                                                                      |
+
+- Only one panel is open at a time.
+- Focus that leaves the nav, a press outside it, or a press on a link closes the open panel. A press with a modifier key, which opens the link in a new tab, keeps it open.
+- A mouse that rests on a trigger for 100ms opens its panel, and a mouse that moves to the next trigger switches the panel at once. A panel that a hover opened closes 300ms after the mouse leaves the nav. A press on its trigger keeps it open. `Escape` closes it when focus is anywhere on the page, so a panel that covers content never traps a mouse user ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).
+- A find in the page opens the closed panel that holds the match, in a browser that supports `hidden="until-found"`.
+- The menu button of the mobile overlay is a disclosure button too, with `aria-expanded` and `aria-controls` on the list. A press on a link, a press outside the nav, focus that leaves the nav, or a window that widens past `lg` closes the overlay.
+- The keys follow the keyboard table of the APG example. `Space` follows a focused link, as `Enter` does.
+- An open picker in a panel, such as a combobox, takes its own `Escape` first.
+
+## Performance
+
+The open state lives on the DOM. A press writes `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel, so a panel opens and closes with no React render. One set of delegated listeners serves each trigger. The click and arrow-key listeners run after React, so your `onClick` or `onKeyDown` on a part runs first and can call `preventDefault()`. The panel takes its place from its item with plain CSS, and only `DisclosureNav.Viewport` reads the open panel through CSS anchor positioning.
+
+A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 5.5KB gzip to a page that already uses `Slot`.
+
+## API Reference
+
+### DisclosureNav.Root
+
+The navigation landmark. Renders a `<nav>` that owns the open panel. All props from [nav](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav).
+
+| Prop              | Type      | Default | Description                                                            |
+| ----------------- | --------- | ------- | ---------------------------------------------------------------------- |
+| `aria-label`      | `string`  | -       | The name of the landmark. Set it or `aria-labelledby`.                 |
+| `aria-labelledby` | `string`  | -       | The id of the element that names the landmark. Set it or `aria-label`. |
+| `asChild`         | `boolean` | `false` | Render the child element instead of a `<nav>`.                         |
+
+| Data Attribute  | Value                         | Description                                                                                        |
+| --------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `data-slot`     | `"disclosure-nav"`            | Always present.                                                                                    |
+| `data-open`     | present while a panel is open | Presence-only. Style with `group-data-open/disclosure-nav:`.                                       |
+| `data-closing`  | present during the exit fade  | Presence-only. The last panel fades out for 150ms after it closes.                                 |
+| `data-viewport` | present with a viewport       | Presence-only. Set after hydration and on each open when a `DisclosureNav.Viewport` is in the nav. |
+
+### DisclosureNav.List
+
+A list of items. Renders a `<ul>`: a row at the top level, and a column inside a `DisclosureNav.Content`. All props from [ul](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul).
+
+| Prop      | Type      | Default | Description                                   |
+| --------- | --------- | ------- | --------------------------------------------- |
+| `asChild` | `boolean` | `false` | Render the child element instead of a `<ul>`. |
+
+| Data Attribute | Value                   | Description     |
+| -------------- | ----------------------- | --------------- |
+| `data-slot`    | `"disclosure-nav-list"` | Always present. |
+
+### DisclosureNav.ListTrigger
+
+The menu button that shows the whole list below the `lg` breakpoint. Renders a `<button>` with a menu icon that turns into a close icon. It shows only below `lg`. Put it right before the top-level `DisclosureNav.List`. All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button), except `children`.
+
+| Prop         | Type      | Default | Description                                                    |
+| ------------ | --------- | ------- | -------------------------------------------------------------- |
+| `aria-label` | `string`  | -       | Required. The name of the button, such as `"Site navigation"`. |
+| `asChild`    | `boolean` | `false` | Render the child element instead of a `<button>`.              |
+
+| Data Attribute            | Value                           | Description                                             |
+| ------------------------- | ------------------------------- | ------------------------------------------------------- |
+| `data-slot`               | `"disclosure-nav-list-trigger"` | Always present.                                         |
+| `aria-expanded`           | `"true"` \| `"false"`           | Whether the overlay shows. Style with `aria-expanded:`. |
+| `data-mantle-scroll-lock` | present while the overlay shows | Presence-only. On `<html>`. The page stops scrolling.   |
+
+When the overlay opens, the list gets `--disclosure-nav-list-top` and `--disclosure-nav-list-left` in its `style`: the bottom and the left of the nav in the viewport, so the overlay fills the screen under the nav.
+
+### DisclosureNav.Item
+
+One entry of a list. Renders an `<li>`. It holds a link, a trigger and its panel, or a link, a trigger, and its panel. All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li).
+
+| Prop      | Type      | Default | Description                                    |
+| --------- | --------- | ------- | ---------------------------------------------- |
+| `asChild` | `boolean` | `false` | Render the child element instead of an `<li>`. |
+
+| Data Attribute | Value                   | Description     |
+| -------------- | ----------------------- | --------------- |
+| `data-slot`    | `"disclosure-nav-item"` | Always present. |
+
+### DisclosureNav.Link
+
+A link at the top level or in a panel. Renders an `<a>`. All props from [a](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a).
+
+| Prop      | Type      | Default | Description                                                                   |
+| --------- | --------- | ------- | ----------------------------------------------------------------------------- |
+| `current` | `boolean` | `false` | Whether the link goes to the page that shows now. Sets `aria-current="page"`. |
+| `asChild` | `boolean` | `false` | Render the child element, such as your router's link, instead of an `<a>`.    |
+
+| Data Attribute | Value                   | Description                                         |
+| -------------- | ----------------------- | --------------------------------------------------- |
+| `data-slot`    | `"disclosure-nav-link"` | Always present.                                     |
+| `aria-current` | `"page"`                | Present with `current`. Style with `aria-current:`. |
+
+### DisclosureNav.Trigger
+
+The disclosure button of an item. Renders a `<button>` with `aria-expanded`, `aria-controls`, and a caret. All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button).
+
+| Prop         | Type        | Default | Description                                                                       |
+| ------------ | ----------- | ------- | --------------------------------------------------------------------------------- |
+| `children`   | `ReactNode` | -       | The visible label. Omit it for a trigger that shows only its caret beside a link. |
+| `aria-label` | `string`    | -       | Required without `children`. The name of a trigger that shows only its caret.     |
+| `asChild`    | `boolean`   | `false` | Render the child element instead of a `<button>`.                                 |
+
+| Data Attribute  | Value                            | Description                                                                                               |
+| --------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `data-slot`     | `"disclosure-nav-trigger"`       | On the button.                                                                                            |
+| `data-slot`     | `"disclosure-nav-trigger-label"` | On the `display: contents` `<span>` that wraps `children`. Absent without `children` and under `asChild`. |
+| `data-slot`     | `"disclosure-nav-trigger-caret"` | On the caret icon. Absent under `asChild`.                                                                |
+| `aria-expanded` | `"true"` \| `"false"`            | Whether its panel shows. Style with `aria-expanded:`.                                                     |
+
+### DisclosureNav.Content
+
+The panel of an item. Renders a `<div>` right after its trigger. All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div).
+
+| Prop      | Type                               | Default   | Description                                                                                         |
+| --------- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `align`   | `"start"` \| `"center"` \| `"end"` | `"start"` | Which edge of its item the panel lines up with. A panel in the mobile overlay opens inline instead. |
+| `asChild` | `boolean`                          | `false`   | Render the child element instead of a `<div>`.                                                      |
+
+| Data Attribute   | Value                        | Description                                                                                                                      |
+| ---------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `data-slot`      | `"disclosure-nav-content"`   | Always present.                                                                                                                  |
+| `hidden`         | `"until-found"` \| `""`      | Present while closed. `"until-found"` where the browser supports it, so a find in the page opens the panel that holds the match. |
+| `data-open`      | present while open           | Presence-only. Style with `data-open:`.                                                                                          |
+| `data-closing`   | present during the exit fade | Presence-only. The panel fades out for 150ms and is `inert`.                                                                     |
+| `data-direction` | `"forward"` \| `"backward"`  | Set on each closed panel while another panel is open: the side it slides in from if it opens next.                               |
+
+### DisclosureNav.Viewport
+
+The one surface that every panel shares. Renders an `aria-hidden` `<div>`. Put it last in `DisclosureNav.Root`. All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div), except `children`.
+
+| Prop      | Type      | Default | Description                                    |
+| --------- | --------- | ------- | ---------------------------------------------- |
+| `asChild` | `boolean` | `false` | Render the child element instead of a `<div>`. |
+
+| Data Attribute | Value                       | Description     |
+| -------------- | --------------------------- | --------------- |
+| `data-slot`    | `"disclosure-nav-viewport"` | Always present. |

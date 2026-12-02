@@ -28,6 +28,7 @@ import { Slot } from "../slot/index.js";
 import { preventCloseOnPromptInteraction } from "../toast/prevent-close-on-prompt-interaction.js";
 import { setTopModal } from "../overlay-prompt/host.js";
 import { escapeBelongsToNestedPopup } from "./targets.js";
+import { lockPageScroll } from "../../utils/scroll-lock.js";
 
 /**
  * The behavior that `Dialog`, `AlertDialog`, and `Sheet` share: a `<dialog>`
@@ -199,32 +200,6 @@ function writeOpenState({ dialog, open }: { dialog: HTMLDialogElement; open: boo
 	inertPanels = covered;
 }
 
-/** The open modal dialogs that hold the page scroll lock. */
-const scrollLockers = new Set<HTMLDialogElement>();
-
-/**
- * Adds `dialog` to the page scroll lock, or takes it out. The first modal
- * writes the width of the page scrollbar to `--mantle-scrollbar-width` and
- * marks the root with `data-mantle-scroll-lock`; the last one to close removes
- * the mark. `mantle.css` then hides the scrollbar and pads the page by that
- * width, so the page does not shift and the backdrop covers the viewport.
- */
-function lockPageScroll({ dialog, lock }: { dialog: HTMLDialogElement; lock: boolean }): void {
-	const root = dialog.ownerDocument.documentElement;
-	if (lock) {
-		if (scrollLockers.size === 0) {
-			const width = (dialog.ownerDocument.defaultView?.innerWidth ?? 0) - root.clientWidth;
-			root.style.setProperty("--mantle-scrollbar-width", `${Math.max(width, 0)}px`);
-			root.setAttribute("data-mantle-scroll-lock", "");
-		}
-		scrollLockers.add(dialog);
-		return;
-	}
-	if (scrollLockers.delete(dialog) && scrollLockers.size === 0) {
-		root.removeAttribute("data-mantle-scroll-lock");
-	}
-}
-
 /**
  * Opens or closes `dialog` at once. The state is written first, so the
  * browser lays out the open dialog and its new attributes in one style pass.
@@ -267,7 +242,7 @@ function moveDialog({
 	writeOpenState({ dialog, open });
 	if (open) {
 		if (modal) {
-			lockPageScroll({ dialog, lock: true });
+			lockPageScroll({ owner: dialog, lock: true });
 			dialog.showModal();
 		} else {
 			dialog.show();
@@ -981,7 +956,7 @@ const Content = ({
 		writeOpenState({ dialog, open });
 		// Why here too: it sees a dialog that opens through its command before
 		// hydration, and each close, after the exit.
-		lockPageScroll({ dialog, lock: open && !nonModal.has(dialog) });
+		lockPageScroll({ owner: dialog, lock: open && !nonModal.has(dialog) });
 		if (open) {
 			registerOnce(dialog);
 		}
@@ -1075,7 +1050,7 @@ const Content = ({
 			observer.disconnect();
 			dialog.removeEventListener("command", routeCommand);
 			writeOpenState({ dialog, open: false });
-			lockPageScroll({ dialog, lock: false });
+			lockPageScroll({ owner: dialog, lock: false });
 			// Why: a dialog that leaves the page sends no `close`.
 			releaseOverlay.current?.();
 			if (!dialog.open) {
