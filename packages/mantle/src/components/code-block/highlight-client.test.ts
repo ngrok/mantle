@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { HighlightRequest, HighlightResponse } from "./highlight-protocol.js";
-import type { LineTokenizerResult } from "./line-tokenizer.js";
+import type { HtmlLineResult, ResultLine } from "./line-html.js";
 
 /** A worker that records each request and replies only when a test tells it to. */
 class FakeWorker extends EventTarget {
@@ -30,13 +30,18 @@ class FakeWorker extends EventTarget {
 	}
 }
 
-function linesOf(code: string): LineTokenizerResult {
+function linesOf(code: string): HtmlLineResult {
 	const lines = code.split("\n").map((content) => [{ content }]);
 	return { start: 0, lines, lineCount: lines.length };
 }
 
-function textOf(result: LineTokenizerResult | undefined): string[] | undefined {
-	return result?.lines.map((line) => line.map((token) => token.content).join(""));
+/** The text of a result line, as tokens or as HTML. */
+function textOfLine(line: ResultLine): string {
+	return "html" in line ? line.text : line.map((token) => token.content).join("");
+}
+
+function textOf(result: HtmlLineResult | undefined): string[] | undefined {
+	return result?.lines.map(textOfLine);
 }
 
 describe("highlight client", () => {
@@ -48,7 +53,7 @@ describe("highlight client", () => {
 
 	test("sends only the newest code while a request is in flight, and drops a reply after dispose", async () => {
 		const { createStreamId, dispose, openStream, send } = await import("./highlight-client.js");
-		const results: LineTokenizerResult[] = [];
+		const results: HtmlLineResult[] = [];
 		const id = createStreamId();
 		openStream(id, "json", (result) => results.push(result));
 		send(id, "{");
@@ -115,7 +120,7 @@ describe("highlight client", () => {
 
 	test("shows a partial reply, and sends the queued code only after the full reply", async () => {
 		const { createStreamId, openStream, send } = await import("./highlight-client.js");
-		const results: LineTokenizerResult[] = [];
+		const results: HtmlLineResult[] = [];
 		const codes: string[] = [];
 		const id = createStreamId();
 		openStream(id, "json", (result, code) => {
@@ -140,7 +145,7 @@ describe("highlight client", () => {
 
 	test("drops a reply for the old grammar after a block changes its grammar", async () => {
 		const { createStreamId, openStream, send } = await import("./highlight-client.js");
-		const results: LineTokenizerResult[] = [];
+		const results: HtmlLineResult[] = [];
 		const id = createStreamId();
 		openStream(id, "json", (result) => results.push(result));
 		send(id, "{}");
@@ -155,7 +160,7 @@ describe("highlight client", () => {
 
 	test("highlights on the main thread after the worker fails, with the newest code", async () => {
 		const { createStreamId, openStream, send } = await import("./highlight-client.js");
-		const results: LineTokenizerResult[] = [];
+		const results: HtmlLineResult[] = [];
 		const id = createStreamId();
 		openStream(id, "json", (result) => results.push(result));
 		send(id, "{");
@@ -166,8 +171,9 @@ describe("highlight client", () => {
 		worker?.dispatchEvent(new Event("error"));
 		expect(worker?.terminated).toBe(true);
 		await vi.waitFor(() => expect(results.map(textOf)).toEqual([['{"a": 1}']]), { timeout: 5000 });
-		// The main thread tokenizes: each line has more than one colored token.
-		expect(results[0]?.lines[0]?.length).toBeGreaterThan(1);
+		// The main thread tokenizes: the line that can grow has more than one colored token.
+		const line = results[0]?.lines[0];
+		expect(Array.isArray(line) ? line.length : 0).toBeGreaterThan(1);
 
 		send(id, '{"a": 2}');
 		await vi.waitFor(() => expect(results).toHaveLength(2), { timeout: 5000 });
@@ -178,11 +184,10 @@ describe("highlight client", () => {
 	// edit before the tail, a shorter code, or a new grammar must still resolve every line again.
 	test("resolves the same lines as a full pass while code and tokens change", async () => {
 		const { resolveLines } = await import("./highlight-client.js");
-		type Line = LineTokenizerResult["lines"][number];
-		const full = (code: string, highlighted: readonly Line[]) =>
+		const full = (code: string, highlighted: readonly ResultLine[]) =>
 			code.split("\n").map((text, index) => {
 				const line = highlighted[index];
-				return line != null && line.map((token) => token.content).join("") === text ? line : text;
+				return line != null && textOfLine(line) === text ? line : text;
 			});
 		let seed = 7;
 		const random = (count: number) => {
@@ -195,7 +200,7 @@ describe("highlight client", () => {
 		for (let run = 0; run < 300; run++) {
 			const owner = {};
 			let code = "";
-			let highlighted: Line[] = [];
+			let highlighted: ResultLine[] = [];
 			for (let step = 0; step < 60; step++) {
 				const edit = random(10);
 				if (edit < 5) {
@@ -212,9 +217,13 @@ describe("highlight client", () => {
 					// A new color each step, so a kept line with old tokens fails the compare.
 					highlighted = [
 						...highlighted.slice(0, start),
-						...lines
-							.slice(start)
-							.map((text) => [{ content: random(4) > 0 ? text : `${text}?`, color: `#${step}` }]),
+						...lines.slice(start).map((text): ResultLine => {
+							const content = random(4) > 0 ? text : `${text}?`;
+							// Why both kinds: a finished line arrives as HTML, and the line that grows as tokens.
+							return random(2) > 0
+								? { html: `<i>${step}</i>`, text: content }
+								: [{ content, color: `#${step}` }];
+						}),
 					];
 					// Why: a worker result and an append can reach the same render.
 					if (random(2) > 0) {

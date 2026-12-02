@@ -13,6 +13,7 @@ import mantleCss from "../../mantle.css?raw";
 import * as CodeBlock from "./code-block-parts.js";
 import type { FoldableRange } from "./compute-json-fold-ranges.js";
 import { decorateHighlightedHtml } from "./decorate-highlighted-html.js";
+import type { ResultLine } from "./line-html.js";
 import { pendingFoldRanges } from "./fold-range-utils.js";
 import { createMantleCodeBlockValue } from "./mantle-code.js";
 
@@ -638,16 +639,19 @@ describe("CodeBlock (browser)", () => {
 	});
 
 	test("a selection in the line that streams keeps its text as the line grows and finishes", async () => {
-		type Token = { content: string; color?: string };
 		const keyword = { content: "const", color: "var(--shiki-token-keyword)" };
-		function LineCode({ lines }: { lines: readonly (readonly Token[])[] }) {
+		function LineCode({ lines }: { lines: readonly ResultLine[] }) {
 			return (
 				<CodeBlock.Root>
 					<CodeBlock.Body>
 						<CodeBlock.Code
 							value={createMantleCodeBlockValue({
 								language: "ts",
-								code: lines.map((line) => line.map((token) => token.content).join("")).join("\n"),
+								code: lines
+									.map((line) =>
+										"html" in line ? line.text : line.map((token) => token.content).join(""),
+									)
+									.join("\n"),
 								lines,
 							})}
 						/>
@@ -665,17 +669,19 @@ describe("CodeBlock (browser)", () => {
 		}
 		window.getSelection()?.setBaseAndExtent(text, 1, text, 4);
 
-		rerender(<LineCode lines={[first, [keyword, { content: " b" }, { content: " = 1;" }]]} />);
-		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;");
+		rerender(<LineCode lines={[first, [keyword, { content: " b" }, { content: " = 1" }]]} />);
+		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1");
 		expect(window.getSelection()?.toString()).toBe("ons");
 
-		// A new line finishes line 2, and the selection holds its text nodes until it moves away.
-		const finished = [keyword, { content: " b" }, { content: " = 1;" }];
+		// A new line finishes line 2, which arrives as HTML, and the selection holds its text nodes until it moves away.
+		// Why a longer line: the update that finishes a line often adds its last text too.
+		const finished = { html: '<span class="tk">const</span> b = 1;', text: "const b = 1;" };
 		await act(async () => {
 			rerender(<LineCode lines={[first, finished, [{ content: "x" }]]} />);
 		});
 		expect(window.getSelection()?.toString()).toBe("ons");
 		expect(text.isConnected).toBe(true);
+		expect(container.querySelector("code")?.textContent).toBe("let a;\nconst b = 1;\nx");
 
 		await act(async () => {
 			window.getSelection()?.removeAllRanges();

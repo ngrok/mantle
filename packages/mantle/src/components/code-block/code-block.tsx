@@ -41,11 +41,12 @@ import type { SvgAttributes } from "../icon/types.js";
 import { TrafficPolicyFileIcon } from "../icons/traffic-policy-file.js";
 import { IconButton } from "../button/icon-button.js";
 import { Slot } from "../slot/index.js";
-import { escapeHtml, escapeHtmlAsReact } from "./escape-html.js";
+import { escapeHtml } from "./escape-html.js";
 import { tokenClassForColor } from "./token-classes.js";
 import { indexFoldRanges, type LineFold as FoldMarkup } from "./decorate-highlighted-html.js";
 import { attachFoldHandler, resetFoldState } from "./fold-runtime.js";
 import type { Mode } from "./resolve-pre-rendered-props.js";
+import { lineHtml, type ResultLine } from "./line-html.js";
 import type { CodeLine, CodeToken } from "./line-tokenizer.js";
 import { pendingFoldRanges } from "./fold-range-utils.js";
 import type { MantleCodeBlockValue } from "./mantle-code.js";
@@ -438,56 +439,6 @@ type CodeBlockCodeProps = Omit<ComponentProps<"pre">, "children" | "translate"> 
 };
 
 /**
- * The HTML of one finished highlighted line, or `undefined` when React must
- * render it. Why a string: React keeps a fiber for each element, and a
- * 665-line block has more than 7,000 token spans. Why only text and token
- * classes: an inline style is an attribute that a strict `style-src-attr`
- * blocks, and React sets it through the CSSOM. Why not NUL or CR: the HTML
- * parser drops NUL and reads CR as LF, and a text node keeps both.
- */
-function lineHtml(line: CodeLine): string | undefined {
-	// Why parts and `join`: a string built with `+=` stays a chain of pieces, and the line keeps it.
-	const parts: string[] = [];
-	let afterText = false;
-	for (let index = 0; index < line.length; index += 1) {
-		const token = line[index];
-		// Why: `map` skips a hole, and the elements path renders nothing for it.
-		if (token === undefined) {
-			continue;
-		}
-		const { content } = token;
-		if (
-			typeof content !== "string" ||
-			(token.fontStyle ?? 0) !== 0 ||
-			content.includes("\0") ||
-			content.includes("\r")
-		) {
-			return undefined;
-		}
-		const tokenClass = token.color == null ? "" : tokenClassForColor(token.color);
-		if (tokenClass == null) {
-			return undefined;
-		}
-		if (tokenClass === "") {
-			if (content === "") {
-				// Why: React renders no node and no comment for empty text.
-				continue;
-			}
-			// Why the comment: React's server HTML splits two text children with it, and hydration expects it.
-			if (afterText) {
-				parts.push("<!-- -->");
-			}
-			parts.push(escapeHtmlAsReact(content));
-			afterText = true;
-		} else {
-			parts.push('<span class="', tokenClass, '">', escapeHtmlAsReact(content), "</span>");
-			afterText = false;
-		}
-	}
-	return parts.join("");
-}
-
-/**
  * One token as an element: plain text in the inherited foreground color, a
  * `<span>` with a short token class from `mantle.css`, or a `<span>` with an
  * inline style for a color with no class or a font style. Why a function and
@@ -526,23 +477,30 @@ function renderToken(token: CodeToken, index: number): ReactNode {
 }
 
 /**
- * The text of one line. A finished highlighted line is one HTML string when
- * `lineHtml` can write it; the line that streams renders each token as an
- * element, so React patches only its new tokens and a selection in it keeps
- * its text. Why `memo` on the line alone: a new gutter or fold must not set
- * the HTML again, as React 19.2 does for each new `__html` object.
+ * The text of one line. A finished highlighted line is one HTML string, from
+ * the highlighter or from `lineHtml`; the line that streams renders each token
+ * as an element, so React patches only its new tokens and a selection in it
+ * keeps its text. Why `memo` on the line alone: a new gutter or fold must not
+ * set the HTML again, as React 19.2 does for each new `__html` object.
  */
 const CodeLineContent = memo(function CodeLineContent({
 	line,
 	streams,
 }: {
-	line: CodeLine | string;
+	line: ResultLine | string;
 	streams: boolean;
 }) {
 	const ref = useRef<HTMLSpanElement>(null);
 	// Whether the line shows its HTML. Why state: a line that stops streaming keeps its elements while a selection
 	// touches them, because the HTML replaces each text node and the selection would collapse.
 	const [settled, setSettled] = useState(!streams);
+	// The tokens that the line rendered as elements. Why state: a finished line arrives as HTML, and while it is not
+	// settled it still renders the elements of its last tokens. Settling drops them.
+	const [elementTokens, setElementTokens] = useState<CodeLine | undefined>(undefined);
+	const lineTokens = typeof line === "string" || "html" in line ? undefined : line;
+	if (!settled && lineTokens != null && lineTokens !== elementTokens) {
+		setElementTokens(lineTokens);
+	}
 	useEffect(() => {
 		if (streams || settled) {
 			return;
@@ -553,20 +511,18 @@ const CodeLineContent = memo(function CodeLineContent({
 			selection != null &&
 			!selection.isCollapsed &&
 			selection.containsNode(ref.current, true);
-		if (!touches()) {
-			setSettled(true);
-			return;
-		}
 		const settle = () => {
 			if (!touches()) {
 				setSettled(true);
+				setElementTokens(undefined);
 			}
 		};
+		settle();
 		document.addEventListener("selectionchange", settle);
 		return () => document.removeEventListener("selectionchange", settle);
 	}, [streams, settled]);
 
-	if (typeof line === "string" || line.length === 0) {
+	if (typeof line === "string" || lineTokens?.length === 0) {
 		// Why a space: an empty line keeps its height, and each browser copies it as a blank line (see `decorateHighlightedHtml`).
 		return (
 			<span className="mantle-code-line-content">
@@ -574,11 +530,27 @@ const CodeLineContent = memo(function CodeLineContent({
 			</span>
 		);
 	}
-	const html = streams || !settled ? undefined : lineHtml(line);
-	if (html == null) {
+	let tokens = lineTokens;
+	// The text of a finished line after its last tokens. Why plain text: it keeps the selection, and the line takes
+	// its colors once it settles.
+	let rest = "";
+	let html: string | undefined;
+	if (lineTokens == null) {
+		const heldText = settled ? undefined : elementTokens?.map((token) => token.content).join("");
+		if (heldText != null && "html" in line && line.text.startsWith(heldText)) {
+			tokens = elementTokens;
+			rest = line.text.slice(heldText.length);
+		} else if ("html" in line) {
+			html = line.html;
+		}
+	} else if (!streams && settled) {
+		html = lineHtml(lineTokens);
+	}
+	if (html == null && tokens != null) {
 		return (
 			<span key="tokens" ref={ref} className="mantle-code-line-content">
-				{line.map(renderToken)}
+				{tokens.map(renderToken)}
+				{rest}
 			</span>
 		);
 	}
@@ -589,7 +561,7 @@ const CodeLineContent = memo(function CodeLineContent({
 			key="html"
 			className="mantle-code-line-content"
 			// Why safe: `lineHtml` writes only escaped text and the fixed token class names.
-			dangerouslySetInnerHTML={{ __html: html }}
+			dangerouslySetInnerHTML={{ __html: html ?? "" }}
 		/>
 	);
 });
@@ -610,7 +582,7 @@ const CodeLineView = memo(function CodeLineView({
 	gutter,
 	streams,
 }: {
-	line: CodeLine | string;
+	line: ResultLine | string;
 	lineNumber: number;
 	fold: LineFold | undefined;
 	/** The numbers of this line's group, one on each row, on the first line of a group with line numbers. */
@@ -663,7 +635,7 @@ const LINE_GROUP_SIZE = 64;
 
 /** Props of a group of lines. `start` is the index of its first line in the block. */
 type CodeLineGroupProps = {
-	lines: readonly (CodeLine | string)[];
+	lines: readonly (ResultLine | string)[];
 	/** The fold markup of each line, by its index in the block. */
 	folds: ReadonlyMap<number, LineFold> | undefined;
 	start: number;

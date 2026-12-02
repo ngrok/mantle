@@ -1,7 +1,7 @@
 import type { SupportedLanguage } from "../code-block/supported-languages.js";
 import type { LineRange } from "../code-block/line-numbers.js";
 import type { Indentation } from "../code-block/indentation.js";
-import type { CodeLine } from "../code-block/line-tokenizer.js";
+import type { ResultLine } from "../code-block/line-html.js";
 import type { FoldableRange } from "../code-block/fold-range-utils.js";
 
 /** Languages that represent shell/terminal commands. */
@@ -48,11 +48,12 @@ type MantleCodeBlockValue = {
 	"~preHtml"?: string | undefined;
 	/**
 	 * The code as React-rendered lines, for code that the browser highlights,
-	 * such as code that streams in. A string is a line of plain text, and a
-	 * `CodeLine` is a highlighted line. When set, `CodeBlock.Code` renders these
+	 * such as code that streams in. A string is a line of plain text, a
+	 * `CodeLine` is a highlighted line as tokens, and an `HtmlLine` is a
+	 * finished highlighted line as HTML. When set, `CodeBlock.Code` renders these
 	 * lines and ignores `~preHtml`. `useCodeBlockStream` sets it.
 	 */
-	"~lines"?: readonly (CodeLine | string)[] | undefined;
+	"~lines"?: readonly (ResultLine | string)[] | undefined;
 	/**
 	 * The fold ranges of `~lines`. When set, even empty, each line makes room
 	 * for the fold gutter, and each range's first line shows a fold toggle.
