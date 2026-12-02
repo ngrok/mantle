@@ -302,6 +302,10 @@ const slotContent = (
 	render: (inner: ReactNode) => ReactNode,
 	followAsChild = false,
 ): ReactNode => {
+	// Why an element: a lazy or keyed child from React Flight resolves only during render.
+	if (isOneItemArray(children) || isLazyNode(children)) {
+		return <SlotContent node={children} render={render} followAsChild={followAsChild} />;
+	}
 	if (!isValidElement<{ asChild?: unknown; children?: unknown }>(children)) {
 		return children;
 	}
@@ -323,6 +327,21 @@ const slotContent = (
 		? children
 		: cloneElement(children, undefined, content);
 };
+
+/**
+ * Resolves a lazy or keyed child that `slotContent` got, applies the content
+ * transform, and merges the props of the outer `Slot` onto the result.
+ */
+const SlotContent = ({
+	node,
+	render,
+	followAsChild,
+	...props
+}: Omit<Props, "children"> & {
+	node: ReactNode;
+	render: (inner: ReactNode) => ReactNode;
+	followAsChild: boolean;
+}) => <Slot {...props}>{slotContent(useSlotChild(node), render, followAsChild)}</Slot>;
 
 export {
 	//,

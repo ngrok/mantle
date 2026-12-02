@@ -8,7 +8,7 @@ import {
 	type ReactNode,
 } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Slot } from "./slot.js";
+import { Slot, slotContent } from "./slot.js";
 
 // Why class assertions: the className merge is the value `Slot` returns, so each test
 // asserts the tailwind-merge outcome (the class that wins and the classes that stay).
@@ -224,6 +224,38 @@ describe("Slot with a child from a server component", () => {
 			</Slot>,
 		);
 		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("adds a part's content inside a lazy or keyed child, as Select.Trigger asChild does", () => {
+		const element = <button type="button">Plan</button>;
+		const payload = Object.assign(Promise.resolve(element), {
+			status: "fulfilled",
+			value: element,
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => element };
+		const addCaret = (inner: ReactNode) => (
+			<>
+				{inner}
+				<span data-testid="caret" />
+			</>
+		);
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+		for (const child of [
+			lazy as unknown as ReactNode,
+			[
+				<button key="plan" type="button">
+					Plan
+				</button>,
+			],
+		]) {
+			const { getByRole, unmount } = render(
+				<Slot className="slot-class">{slotContent(child, addCaret)}</Slot>,
+			);
+			const button = getByRole("button", { name: "Plan" });
+			expect(button).toHaveClass("slot-class");
+			expect(button.querySelector("[data-testid=caret]")).not.toBeNull();
+			unmount();
+		}
 	});
 
 	it("still rejects two children", () => {
