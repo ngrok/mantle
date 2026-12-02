@@ -156,12 +156,15 @@ async function tokenizeChangedLines({
 	};
 }
 
+/** A line with a character that the bracket fold strategy reads. */
+const BRACKET = /[{}[\]]/;
+
 /**
  * The fold ranges of a block whose lines `state` holds. Why once and apart
  * from the streamed lines: the fold strategies need each token's scopes,
  * which cost more than its color, so only the final code pays for them.
- * Each line starts from the grammar state of the line before, so this is one
- * pass over the block.
+ * Each line starts from the end state that the color pass kept for the line
+ * before, so the pass can skip a line.
  */
 function foldRangesOf(
 	highlighter: HighlighterCore,
@@ -175,17 +178,22 @@ function foldRangesOf(
 	if (language === "json") {
 		return computeJsonFoldRanges(state.lines.join("\n"));
 	}
-	if (foldStrategyFor(language) === "indentation") {
+	const strategy = foldStrategyFor(language);
+	if (strategy === "indentation") {
 		return computeFoldRanges({ language, tokens: state.lines.map((content) => [{ content }]) });
 	}
-	const tokens: FoldLine[] = state.lines.map(
-		(line, index) =>
-			highlighter.codeToTokensBase(line, {
-				lang: grammar,
-				theme: mantleShikiThemeName,
-				grammarState: index > 0 ? state.endStates[index - 1] : undefined,
-				includeExplanation: "scopeName",
-			})[0] ?? [],
+	const tokens: FoldLine[] = state.lines.map((line, index) =>
+		// Why only the lines with a bracket: the bracket strategy reads nothing else, and each line starts from the
+		// end state of the line before, which the color pass kept. Shiki tokenizes a line twice for its scopes, so a
+		// 665-line TypeScript block took 196 ms for all its lines and 13 ms for its 190 bracket lines in Node.
+		strategy === "bracket" && !BRACKET.test(line)
+			? []
+			: (highlighter.codeToTokensBase(line, {
+					lang: grammar,
+					theme: mantleShikiThemeName,
+					grammarState: index > 0 ? state.endStates[index - 1] : undefined,
+					includeExplanation: "scopeName",
+				})[0] ?? []),
 	);
 	return computeFoldRanges({ language, tokens });
 }
