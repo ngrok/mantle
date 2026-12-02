@@ -14,6 +14,7 @@ export {
 export {
 	//,
 	List,
+	ListTrigger,
 	Link,
 	Viewport,
 } from "./disclosure-nav-static.js";

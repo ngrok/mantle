@@ -163,10 +163,68 @@ import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
 
 </Example>
 
+## Mobile
+
+Put `DisclosureNav.ListTrigger` right before the top-level `DisclosureNav.List`. Below the `lg` breakpoint, the list hides behind that menu button. A press opens the list as a full-height overlay under the nav, and the page stops scrolling. Each panel then opens inline under its trigger, and a hover opens nothing. The overlay is not modal: focus can leave it, and that closes it. Put a call-to-action button in the list as the last `DisclosureNav.Item`, so it shows in the overlay too. Lay out a mega menu panel for one column first, and add its columns at `lg:`.
+
+Without a `ListTrigger`, the list stays in one row at each width, as in an app header.
+
+<Example name="components/navigation/disclosure-nav/mobile" title="Disclosure Nav mobile example">
+
+```tsx
+import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+
+<header className="flex items-center justify-between gap-4">
+	<span className="text-strong font-medium">ngrok</span>
+	<DisclosureNav.Root aria-label="Main">
+		<DisclosureNav.ListTrigger aria-label="Site navigation" />
+		<DisclosureNav.List>
+			<DisclosureNav.Item>
+				<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+				<DisclosureNav.Content className="w-56">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/secure-tunnels">Secure Tunnels</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Content>
+			</DisclosureNav.Item>
+			<DisclosureNav.Item>
+				<DisclosureNav.Trigger>Resources</DisclosureNav.Trigger>
+				<DisclosureNav.Content align="center" className="w-72">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/blog">Blog</DisclosureNav.Link>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="/changelog">Changelog</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Content>
+			</DisclosureNav.Item>
+			<DisclosureNav.Item>
+				<DisclosureNav.Link href="/pricing">Pricing</DisclosureNav.Link>
+			</DisclosureNav.Item>
+		</DisclosureNav.List>
+		<DisclosureNav.Viewport />
+	</DisclosureNav.Root>
+</header>;
+```
+
+</Example>
+
+## Alignment
+
+A panel lines up with the left edge of its item. Set `align="center"` on `DisclosureNav.Content` to center it under its item, or `align="end"` to line it up with the right edge, such as for the last item of a bar. A centered panel that is wider than its item reaches out on both sides.
+
 ## Composition
 
 ```text showLineNumbers=false
 DisclosureNav.Root
+├── DisclosureNav.ListTrigger
 ├── DisclosureNav.List
 │   └── DisclosureNav.Item
 │       ├── DisclosureNav.Link
@@ -221,27 +279,28 @@ function DocsNav() {
 
 Disclosure Nav follows the [WAI-ARIA disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), with the optional keys turned on.
 
-| Key                    | Action                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `Tab`, `Shift` + `Tab` | Moves focus between the top-level links and triggers, and through the links of the open panel.             |
-| `Enter`, `Space`       | Toggles the panel of the focused trigger. Follows the focused link.                                        |
-| `Escape`               | Closes the open panel. When focus is in the panel, focus moves to its trigger.                             |
-| `ArrowDown`            | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next item or link. |
-| `ArrowRight`           | Moves focus to the next top-level item, or to the next link in the open panel.                             |
-| `ArrowUp`, `ArrowLeft` | Moves focus to the previous top-level item, or to the previous link in the open panel.                     |
-| `Home`, `End`          | Moves focus to the first or the last top-level item, or to the first or the last link in the open panel.   |
+| Key                    | Action                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab`, `Shift` + `Tab` | Moves focus between the top-level links and triggers, and through the links of the open panel.                                                                    |
+| `Enter`, `Space`       | Toggles the panel of the focused trigger. Follows the focused link.                                                                                               |
+| `Escape`               | Closes the open panel. When focus is in the panel, focus moves to its trigger. With no panel open, closes the mobile overlay, and focus moves to the menu button. |
+| `ArrowDown`            | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next item or link.                                                        |
+| `ArrowRight`           | Moves focus to the next top-level item, or to the next link in the open panel.                                                                                    |
+| `ArrowUp`, `ArrowLeft` | Moves focus to the previous top-level item, or to the previous link in the open panel.                                                                            |
+| `Home`, `End`          | Moves focus to the first or the last top-level item, or to the first or the last link in the open panel.                                                          |
 
 - Only one panel is open at a time.
 - Focus that leaves the nav, a press outside it, or a press on a link closes the open panel. A press with a modifier key, which opens the link in a new tab, keeps it open.
 - A mouse that rests on a trigger for 100ms opens its panel, and a mouse that moves to the next trigger switches the panel at once. A panel that a hover opened closes 300ms after the mouse leaves the nav. A press on its trigger keeps it open. `Escape` closes it when focus is anywhere on the page, so a panel that covers content never traps a mouse user ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).
 - A find in the page opens the closed panel that holds the match, in a browser that supports `hidden="until-found"`.
+- The menu button of the mobile overlay is a disclosure button too, with `aria-expanded` and `aria-controls` on the list. A press on a link, a press outside the nav, focus that leaves the nav, or a window that widens past `lg` closes the overlay.
 - `ArrowRight` moves to the next top-level item, as the APG example's script does, so the keys read in the direction of a horizontal bar.
 
 ## Performance
 
 The open state lives on the DOM. A press writes `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel, so a panel opens and closes with no React render. One set of delegated listeners serves each trigger. The click and arrow-key listeners run after React, so your `onClick` or `onKeyDown` on a part runs first and can call `preventDefault()`. The panel takes its place from its item with plain CSS, and only `DisclosureNav.Viewport` reads the open panel through CSS anchor positioning.
 
-A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all seven parts, Disclosure Nav adds 3.3KB gzip to a page that already uses `Slot`.
+A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 4.4KB gzip to a page that already uses `Slot`.
 
 ## API Reference
 
@@ -273,6 +332,23 @@ A list of items. Renders a `<ul>`: a row at the top level, and a column inside a
 | Data Attribute | Value                   | Description     |
 | -------------- | ----------------------- | --------------- |
 | `data-slot`    | `"disclosure-nav-list"` | Always present. |
+
+### DisclosureNav.ListTrigger
+
+The menu button that shows the whole list below the `lg` breakpoint. Renders a `<button>` with a menu icon that turns into a close icon. It shows only below `lg`. Put it right before the top-level `DisclosureNav.List`. All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button), except `children`.
+
+| Prop         | Type      | Default | Description                                                    |
+| ------------ | --------- | ------- | -------------------------------------------------------------- |
+| `aria-label` | `string`  | -       | Required. The name of the button, such as `"Site navigation"`. |
+| `asChild`    | `boolean` | `false` | Render the child element instead of a `<button>`.              |
+
+| Data Attribute            | Value                           | Description                                             |
+| ------------------------- | ------------------------------- | ------------------------------------------------------- |
+| `data-slot`               | `"disclosure-nav-list-trigger"` | Always present.                                         |
+| `aria-expanded`           | `"true"` \| `"false"`           | Whether the overlay shows. Style with `aria-expanded:`. |
+| `data-mantle-scroll-lock` | present while the overlay shows | Presence-only. On `<html>`. The page stops scrolling.   |
+
+When the overlay opens, the list gets `--disclosure-nav-list-top` and `--disclosure-nav-list-left` in its `style`: the bottom and the left of the nav in the viewport, so the overlay fills the screen under the nav.
 
 ### DisclosureNav.Item
 
@@ -321,9 +397,10 @@ The disclosure button of an item. Renders a `<button>` with `aria-expanded`, `ar
 
 The panel of an item. Renders a `<div>` right after its trigger. All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div).
 
-| Prop      | Type      | Default | Description                                    |
-| --------- | --------- | ------- | ---------------------------------------------- |
-| `asChild` | `boolean` | `false` | Render the child element instead of a `<div>`. |
+| Prop      | Type                               | Default   | Description                                                                                         |
+| --------- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `align`   | `"start"` \| `"center"` \| `"end"` | `"start"` | Which edge of its item the panel lines up with. A panel in the mobile overlay opens inline instead. |
+| `asChild` | `boolean`                          | `false`   | Render the child element instead of a `<div>`.                                                      |
 
 | Data Attribute   | Value                        | Description                                                                                                                      |
 | ---------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

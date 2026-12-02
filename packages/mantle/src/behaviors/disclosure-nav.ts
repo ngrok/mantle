@@ -1,4 +1,5 @@
 import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js";
+import { lockPageScroll } from "../utils/scroll-lock.js";
 import { supportsBeforeMatch } from "../utils/supports-before-match.js";
 
 /** Selects the triggers, the panels, and the top-level links by their `data-slot`. */
@@ -7,6 +8,14 @@ const TRIGGER = '[data-slot~="disclosure-nav-trigger"]';
 const CONTENT = '[data-slot~="disclosure-nav-content"]';
 const LINK = '[data-slot~="disclosure-nav-link"]';
 const VIEWPORT = '[data-slot~="disclosure-nav-viewport"]';
+const LIST = '[data-slot~="disclosure-nav-list"]';
+const LIST_TRIGGER = '[data-slot~="disclosure-nav-list-trigger"]';
+
+/** The widths where a `DisclosureNav.ListTrigger` shows. It matches the `max-lg:` variant. */
+const NARROW = "(width < 64rem)";
+
+/** Counts the mobile lists that got an id, so each id is unique in the page. */
+let listCount = 0;
 
 /** How long a mouse rests on a closed trigger before its panel opens, in milliseconds. */
 const OPEN_DELAY = 100;
@@ -128,6 +137,12 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	let pressInside = false;
 	// Whether a primary press started outside the nav, so its end closes the open panel.
 	let pressOutside = false;
+	// The mobile list that holds the page scroll lock, if any.
+	let lockedList: HTMLElement | null = null;
+	const narrow =
+		typeof ownerDocument.defaultView?.matchMedia === "function"
+			? ownerDocument.defaultView.matchMedia(NARROW)
+			: null;
 
 	const owns = (element: Element) => element.closest(ROOT) === nav;
 	const triggers = () => Array.from(nav.querySelectorAll<HTMLElement>(TRIGGER)).filter(owns);
@@ -143,6 +158,16 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 				owns(item) && item.closest(CONTENT) == null && !item.matches(":disabled") && isShown(item),
 		);
 
+	const listTrigger = () =>
+		Array.from(nav.querySelectorAll<HTMLElement>(LIST_TRIGGER)).find(owns) ?? null;
+	const topList = () =>
+		Array.from(nav.querySelectorAll<HTMLElement>(LIST)).find(
+			(list) => owns(list) && list.closest(CONTENT) == null,
+		) ?? null;
+	const listOpen = () => listTrigger()?.getAttribute("aria-expanded") === "true";
+	// Whether the panels open inline, in the mobile overlay of the list.
+	const inline = () => narrow?.matches === true && listTrigger() != null;
+
 	const untilFound = supportsBeforeMatch() ? "until-found" : "";
 	const hide = (content: HTMLElement) => content.setAttribute("hidden", untilFound);
 
@@ -155,6 +180,17 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		ownerDocument.addEventListener("keydown", onEscape);
 		ownerDocument.addEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.addEventListener("pointerup", onDocumentPointerUp, true);
+	};
+	const unlistenOnDocument = () => {
+		ownerDocument.removeEventListener("keydown", onEscape);
+		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
+		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
+	};
+	const unlock = () => {
+		if (lockedList != null) {
+			lockPageScroll({ owner: lockedList, lock: false });
+			lockedList = null;
+		}
 	};
 
 	const clearTimers = () => {
@@ -193,7 +229,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 				content.removeAttribute("data-open");
 				// Why the exit keeps only the last panel: a switch shows the next panel
 				// at once, and the viewport moves to it instead of fading out.
-				if (next == null && !getPrefersReducedMotion()) {
+				// Why not inline: an inline panel that fades out would hold its space, then drop it.
+				if (next == null && !getPrefersReducedMotion() && !inline()) {
 					content.setAttribute("data-closing", "");
 					// Why inert at once: keyboard and screen-reader users never reach a panel that leaves.
 					content.inert = true;
@@ -212,9 +249,9 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 				contentOf(trigger)?.removeAttribute("data-direction");
 			}
 			nav.removeAttribute("data-open");
-			ownerDocument.removeEventListener("keydown", onEscape);
-			ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
-			ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
+			if (!listOpen()) {
+				unlistenOnDocument();
+			}
 			return;
 		}
 
@@ -227,7 +264,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		// Why each closed panel gets its direction now: a panel slides in from the side
 		// that its direction sets, so the side must be in its style before it opens.
 		// Set at a switch, it would cost a forced style pass.
-		const order = triggers();
+		// Why not inline: an inline panel opens down from its trigger, not from a side.
+		const order = inline() ? [] : triggers();
 		const openIndex = order.indexOf(next);
 		order.forEach((trigger, index) => {
 			const panel = index === openIndex ? null : contentOf(trigger);
@@ -242,15 +280,81 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 
 	const close = () => show(null, { byHover: false });
 
+	/** Gives the top-level list an id, and points the list trigger's `aria-controls` at it. */
+	const wireList = (button: HTMLElement | null) => {
+		const list = topList();
+		if (button == null || list == null) {
+			return null;
+		}
+		if (list.id === "") {
+			listCount += 1;
+			list.id = `disclosure-nav-list-${listCount}`;
+		}
+		button.setAttribute("aria-controls", list.id);
+		return list;
+	};
+
+	/**
+	 * Opens or closes the mobile overlay of the list. It holds the page scroll
+	 * lock while open, and fills the screen under the nav.
+	 */
+	const showList = (open: boolean) => {
+		const button = listTrigger();
+		const list = wireList(button);
+		if (button == null || list == null) {
+			return;
+		}
+		if (!open) {
+			// Why first: the open panel is in the list, and closes with it.
+			close();
+			button.setAttribute("aria-expanded", "false");
+			unlock();
+			narrow?.removeEventListener("change", onNarrowChange);
+			unlistenOnDocument();
+			return;
+		}
+		button.setAttribute("aria-expanded", "true");
+		if (lockedList == null) {
+			lockedList = list;
+			lockPageScroll({ owner: list, lock: true });
+		}
+		// Why one read here: the overlay starts at the bottom of the nav, which only layout knows.
+		const box = nav.getBoundingClientRect();
+		list.style.setProperty("--disclosure-nav-list-top", `${box.bottom}px`);
+		list.style.setProperty("--disclosure-nav-list-left", `${-box.left}px`);
+		narrow?.addEventListener("change", onNarrowChange);
+		listenOnDocument();
+	};
+
+	/** Closes the open panel, and the mobile overlay too. */
+	const closeAll = () => (listOpen() ? showList(false) : close());
+
+	// Why: the list leaves the overlay at `lg`, so the page must scroll again.
+	function onNarrowChange() {
+		if (narrow?.matches === false) {
+			showList(false);
+		}
+	}
+
 	function onEscape(event: KeyboardEvent) {
 		if (event.key !== "Escape" || event.defaultPrevented) {
 			return;
 		}
 		const current = openTrigger();
+		const active = ownerDocument.activeElement;
 		if (current == null) {
+			// Why a second press: the first one closes the panel, then this one closes the overlay.
+			const button = listTrigger();
+			if (button == null || !listOpen()) {
+				return;
+			}
+			if (active != null && nav.contains(active)) {
+				button.focus();
+			}
+			showList(false);
+			event.preventDefault();
 			return;
 		}
-		const active = ownerDocument.activeElement;
 		if (active != null && contentOf(current)?.contains(active) === true) {
 			current.focus();
 		}
@@ -275,7 +379,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 
 	function onDocumentPointerUp(event: PointerEvent) {
 		if (pressOutside && event.target instanceof Node && !nav.contains(event.target)) {
-			close();
+			closeAll();
 		}
 		pressOutside = false;
 	}
@@ -285,6 +389,13 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	// first and can call `preventDefault()`.
 	const onClick = (event: MouseEvent) => {
 		if (!(event.target instanceof Element) || !nav.contains(event.target)) {
+			return;
+		}
+		const button = event.target.closest<HTMLElement>(LIST_TRIGGER);
+		if (button != null && owns(button)) {
+			if (!event.defaultPrevented) {
+				showList(!listOpen());
+			}
 			return;
 		}
 		const trigger = event.target.closest<HTMLElement>(TRIGGER);
@@ -301,7 +412,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		// Why a modified press keeps the panel: it opens the link in a new tab or window.
 		const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 		if (link != null && owns(link) && !modified) {
-			close();
+			closeAll();
 		}
 	};
 
@@ -363,7 +474,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if ((next instanceof Node && nav.contains(next)) || (next == null && pressInside)) {
 			return;
 		}
-		close();
+		closeAll();
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -381,7 +492,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		clearTimeout(closeTimer);
 		const trigger = event.target.closest<HTMLElement>(TRIGGER);
 		// Why no style read here: a read forces a style and layout pass on each move of the mouse.
-		if (trigger == null || !owns(trigger) || trigger.matches(":disabled")) {
+		// Why no hover inline: a panel that opens in the flow would move the links under the mouse.
+		if (trigger == null || !owns(trigger) || trigger.matches(":disabled") || inline()) {
 			return;
 		}
 		const current = openTrigger();
@@ -419,6 +531,12 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	if (openTrigger() != null) {
 		listenOnDocument();
 	}
+	// Why: an overlay that was open before a new ref locks the page again.
+	if (listOpen()) {
+		showList(true);
+	} else {
+		wireList(listTrigger());
+	}
 	for (const content of nav.querySelectorAll<HTMLElement>(`${CONTENT}[hidden]`)) {
 		if (owns(content)) {
 			hide(content);
@@ -450,9 +568,9 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		nav.removeEventListener("pointerup", onPointerUp);
 		nav.removeEventListener("pointerover", onPointerOver);
 		nav.removeEventListener("pointerout", onPointerOut);
-		ownerDocument.removeEventListener("keydown", onEscape);
-		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
-		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
+		narrow?.removeEventListener("change", onNarrowChange);
+		unlistenOnDocument();
+		unlock();
 	};
 }
 

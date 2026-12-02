@@ -77,6 +77,43 @@ describe("server render", () => {
 	});
 });
 
+test("a list trigger renders collapsed on the server, then hydrates with no mismatch and controls the list", () => {
+	const MobileNav = () => (
+		<DisclosureNav.Root aria-label="Main">
+			<DisclosureNav.ListTrigger aria-label="Site navigation" />
+			<DisclosureNav.List>
+				<DisclosureNav.Item>
+					<DisclosureNav.Link href="/pricing">Pricing</DisclosureNav.Link>
+				</DisclosureNav.Item>
+			</DisclosureNav.List>
+		</DisclosureNav.Root>
+	);
+	const container = document.createElement("div");
+	container.innerHTML = renderToString(<MobileNav />);
+	document.body.append(container);
+	const button = container.querySelector('[data-slot="disclosure-nav-list-trigger"]');
+	expect(button).toHaveAttribute("aria-expanded", "false");
+	expect(button).toHaveAccessibleName("Site navigation");
+	const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+	const onRecoverableError = vi.fn<(error: unknown) => void>();
+
+	let root: ReactRoot | undefined;
+	act(() => {
+		root = hydrateRoot(container, <MobileNav />, { onRecoverableError });
+	});
+	expect(onRecoverableError).toHaveBeenCalledTimes(0);
+	expect(consoleError).toHaveBeenCalledTimes(0);
+	const list = container.querySelector('[data-slot="disclosure-nav-list"]');
+	expect(list?.id).not.toBe("");
+	expect(button).toHaveAttribute("aria-controls", list?.id);
+
+	act(() => {
+		root?.unmount();
+	});
+	container.remove();
+	consoleError.mockRestore();
+});
+
 test("stamps data-slot on each part", () => {
 	render(<Nav />);
 

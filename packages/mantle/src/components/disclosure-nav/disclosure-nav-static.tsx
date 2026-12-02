@@ -1,3 +1,5 @@
+import { ListIcon } from "@ngrok/mantle-icons/List";
+import { XIcon } from "@ngrok/mantle-icons/X";
 import type { ComponentProps } from "react";
 import type { SelfClosingWithAsChild, WithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -49,6 +51,10 @@ const List = ({
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-list")}
 			className={cx(
 				"flex items-center gap-1 in-data-[slot~=disclosure-nav-content]:flex-col in-data-[slot~=disclosure-nav-content]:items-stretch",
+				// Why a peer: below `lg`, the list after a `DisclosureNav.ListTrigger` is an overlay that the trigger's `aria-expanded` shows, with no script, also in the server HTML.
+				"max-lg:peer-aria-collapsed/disclosure-nav-list-trigger:hidden",
+				"max-lg:peer-aria-expanded/disclosure-nav-list-trigger:bg-base max-lg:peer-aria-expanded/disclosure-nav-list-trigger:absolute max-lg:peer-aria-expanded/disclosure-nav-list-trigger:top-full max-lg:peer-aria-expanded/disclosure-nav-list-trigger:left-(--disclosure-nav-list-left) max-lg:peer-aria-expanded/disclosure-nav-list-trigger:z-30 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:h-[calc(100dvh-var(--disclosure-nav-list-top,0px))] max-lg:peer-aria-expanded/disclosure-nav-list-trigger:w-dvw max-lg:peer-aria-expanded/disclosure-nav-list-trigger:flex-col max-lg:peer-aria-expanded/disclosure-nav-list-trigger:items-stretch max-lg:peer-aria-expanded/disclosure-nav-list-trigger:overflow-y-auto max-lg:peer-aria-expanded/disclosure-nav-list-trigger:overscroll-contain max-lg:peer-aria-expanded/disclosure-nav-list-trigger:px-4 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:py-3",
+				"ease-out-strong transition-[opacity,translate] duration-200 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:starting:opacity-0 motion-safe:max-lg:peer-aria-expanded/disclosure-nav-list-trigger:starting:-translate-y-1 motion-reduce:transition-opacity",
 				className,
 			)}
 			{...props}
@@ -118,7 +124,7 @@ const Link = ({
 			aria-current={current ? "page" : undefined}
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-link")}
 			className={cx(
-				"text-body hover:text-strong aria-[current=page]:text-strong focus-visible:focus-ring block rounded-md px-3 py-2 text-sm font-medium outline-none",
+				"text-body hover:text-strong aria-[current=page]:text-strong focus-visible:focus-ring block grow rounded-md px-3 py-2 text-sm font-medium outline-none",
 				className,
 			)}
 			{...props}
@@ -179,6 +185,8 @@ const Viewport = ({
 			className={cx(
 				// Why the support check: without anchor positioning the viewport has no box, and each panel draws its own surface.
 				"absolute z-10 hidden supports-[anchor-name:--a]:group-data-closing/disclosure-nav:block supports-[anchor-name:--a]:group-data-open/disclosure-nav:block",
+				// Why: in the mobile overlay, each panel opens inline with no surface to share.
+				"max-lg:peer-aria-expanded/disclosure-nav-list-trigger:hidden!",
 				"top-[anchor(top)] left-[anchor(left)] h-[anchor-size(height)] w-[anchor-size(width)] [position-anchor:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border shadow-md",
 				"ease-out-strong transition-[opacity,translate,top,left,width,height] duration-200 starting:opacity-0 motion-safe:starting:-translate-y-1",
@@ -191,9 +199,84 @@ const Viewport = ({
 	);
 };
 
+type ListTriggerProps = Omit<ComponentProps<"button">, "children" | "aria-label"> &
+	SelfClosingWithAsChild &
+	WithDataSlot & {
+		/** The name of the button, such as `"Site navigation"`. It shows only an icon. */
+		"aria-label": string;
+	};
+
+/**
+ * The menu button that shows the whole list on a small screen. Renders a
+ * `<button>` with `aria-expanded` and `aria-controls`, which shows only
+ * below the `lg` breakpoint. Put it right before the top-level
+ * `DisclosureNav.List`. Below `lg`, that list is hidden until a press on this
+ * button opens it as a full-height overlay under the nav: the page stops
+ * scrolling, each panel opens inline, and focus stays free to leave. A second
+ * `Escape` after the one that closes a panel, a press on a link, focus that
+ * leaves the nav, or a window that widens past `lg` closes the overlay.
+ * Without a `ListTrigger`, the list stays in one row at each width.
+ *
+ * | Data Attribute  | Value                               | Description                                                                 |
+ * | --------------- | ----------------------------------- | --------------------------------------------------------------------------- |
+ * | `data-slot`     | `"disclosure-nav-list-trigger"`     | Always present.                                                             |
+ * | `aria-expanded` | `"true"` \| `"false"`               | Whether the overlay shows. Style with `aria-expanded:`.                     |
+ * | `data-mantle-scroll-lock` | present while the overlay shows | Presence-only. On `<html>`. The page stops scrolling.                   |
+ *
+ * The overlay list gets `--disclosure-nav-list-top` and
+ * `--disclosure-nav-list-left` in its `style` when it opens: the bottom and the
+ * left of the nav in the viewport, so it fills the screen under the nav.
+ *
+ * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavlisttrigger
+ *
+ * @example
+ * ```tsx
+ * <DisclosureNav.Root aria-label="Main">
+ * 	<DisclosureNav.ListTrigger aria-label="Site navigation" />
+ * 	<DisclosureNav.List>
+ * 		<DisclosureNav.Item>
+ * 			<DisclosureNav.Link href="/pricing">Pricing</DisclosureNav.Link>
+ * 		</DisclosureNav.Item>
+ * 	</DisclosureNav.List>
+ * </DisclosureNav.Root>
+ * ```
+ */
+const ListTrigger = ({ asChild, className, "data-slot": dataSlot, ...props }: ListTriggerProps) => {
+	const triggerProps = {
+		"aria-expanded": false,
+		"data-slot": joinDataSlot(dataSlot, "disclosure-nav-list-trigger"),
+		className: cx(
+			"peer/disclosure-nav-list-trigger text-body hover:text-strong aria-expanded:text-strong focus-visible:focus-ring inline-flex size-9 cursor-pointer items-center justify-center rounded-md outline-none lg:hidden",
+			className,
+		),
+		...props,
+	};
+
+	if (asChild) {
+		return <Slot {...triggerProps} />;
+	}
+
+	// Why two icons in one grid cell: they cross-fade on `aria-expanded`, with no render.
+	const icon =
+		"col-start-1 row-start-1 ease-out-strong duration-150 motion-safe:transition-[opacity,scale] motion-reduce:transition-opacity";
+	return (
+		<button type="button" {...triggerProps}>
+			<span aria-hidden className="grid size-5">
+				<span className={cx(icon, "in-aria-expanded:scale-75 in-aria-expanded:opacity-0")}>
+					<ListIcon className="size-full" />
+				</span>
+				<span className={cx(icon, "not-in-aria-expanded:scale-75 not-in-aria-expanded:opacity-0")}>
+					<XIcon className="size-full" />
+				</span>
+			</span>
+		</button>
+	);
+};
+
 export {
 	//,
 	List,
+	ListTrigger,
 	Link,
 	Viewport,
 };

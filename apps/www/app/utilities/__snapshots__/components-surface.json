@@ -2336,7 +2336,7 @@
     "summary": "Site and app navigation that follows the WAI-ARIA disclosure navigation pattern, with panels of links and an optional mega menu surface.",
     "jsdoc": "Site and app navigation that follows the WAI-ARIA disclosure navigation pattern: a labeled `<nav>` with a list of links and disclosure buttons, and a panel of links under each button.",
     "examples": [
-      "Composition:\n```\nDisclosureNav.Root\n├── DisclosureNav.List\n│   └── DisclosureNav.Item\n│       ├── DisclosureNav.Link\n│       ├── DisclosureNav.Trigger\n│       └── DisclosureNav.Content\n│           └── DisclosureNav.List\n│               └── DisclosureNav.Item\n│                   └── DisclosureNav.Link\n└── DisclosureNav.Viewport\n```",
+      "Composition:\n```\nDisclosureNav.Root\n├── DisclosureNav.ListTrigger\n├── DisclosureNav.List\n│   └── DisclosureNav.Item\n│       ├── DisclosureNav.Link\n│       ├── DisclosureNav.Trigger\n│       └── DisclosureNav.Content\n│           └── DisclosureNav.List\n│               └── DisclosureNav.Item\n│                   └── DisclosureNav.Link\n└── DisclosureNav.Viewport\n```",
       "```tsx\n<DisclosureNav.Root aria-label=\"Main\">\n\t<DisclosureNav.List>\n\t\t<DisclosureNav.Item>\n\t\t\t<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>\n\t\t\t<DisclosureNav.Content>\n\t\t\t\t<DisclosureNav.List>\n\t\t\t\t\t<DisclosureNav.Item>\n\t\t\t\t\t\t<DisclosureNav.Link href=\"/gateway\">API Gateway</DisclosureNav.Link>\n\t\t\t\t\t</DisclosureNav.Item>\n\t\t\t\t</DisclosureNav.List>\n\t\t\t</DisclosureNav.Content>\n\t\t</DisclosureNav.Item>\n\t\t<DisclosureNav.Item>\n\t\t\t<DisclosureNav.Link href=\"/pricing\" current>\n\t\t\t\tPricing\n\t\t\t</DisclosureNav.Link>\n\t\t</DisclosureNav.Item>\n\t</DisclosureNav.List>\n\t<DisclosureNav.Viewport />\n</DisclosureNav.Root>\n```"
     ],
     "aliases": [
@@ -2393,6 +2393,18 @@
         "name": "data-slot",
         "value": "`\"disclosure-nav-list\"`",
         "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.ListTrigger",
+        "name": "data-slot",
+        "value": "`\"disclosure-nav-list-trigger\"`",
+        "description": "Always present."
+      },
+      {
+        "part": "DisclosureNav.ListTrigger",
+        "name": "data-mantle-scroll-lock",
+        "value": "present while the overlay shows",
+        "description": "Presence-only. On `<html>`. The page stops scrolling."
       },
       {
         "part": "DisclosureNav.Item",

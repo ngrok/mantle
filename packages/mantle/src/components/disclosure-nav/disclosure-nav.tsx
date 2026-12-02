@@ -147,7 +147,7 @@ const Item = ({
 		<ItemContext value={contentId}>
 			<Comp
 				data-slot={joinDataSlot(dataSlot, "disclosure-nav-item")}
-				className={cx("relative flex items-center", className)}
+				className={cx("relative flex flex-wrap items-center", className)}
 				{...props}
 			/>
 		</ItemContext>
@@ -225,7 +225,7 @@ const Trigger = ({
 		"data-slot": joinDataSlot(dataSlot, "disclosure-nav-trigger"),
 		className: cx(
 			"text-body hover:text-strong aria-expanded:text-strong focus-visible:focus-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-2 text-sm font-medium outline-none",
-			children == null && "px-1.5",
+			children == null ? "px-1.5" : "grow justify-between",
 			className,
 		),
 		...props,
@@ -294,12 +294,25 @@ const Trigger = ({
  * </DisclosureNav.Root>
  * ```
  */
+type ContentProps = Omit<ComponentProps<"div">, "id"> &
+	WithAsChild &
+	WithDataSlot & {
+		/**
+		 * Which edge of its item the panel lines up with: its left edge
+		 * (`"start"`), its center (`"center"`), or its right edge (`"end"`). The
+		 * same names as `Popover.Content`. A panel in the mobile overlay ignores it.
+		 * @default "start"
+		 */
+		align?: "start" | "center" | "end";
+	};
+
 const Content = ({
+	align = "start",
 	asChild,
 	className,
 	"data-slot": dataSlot,
 	...props
-}: Omit<ComponentProps<"div">, "id"> & WithAsChild & WithDataSlot) => {
+}: ContentProps) => {
 	const Comp = asChild ? Slot : "div";
 	const contentId = useContentId("Content");
 
@@ -310,7 +323,13 @@ const Content = ({
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-content")}
 			className={cx(
 				// Why no anchor positioning: the item is the panel's containing block, and an anchor costs a layout pass.
-				"absolute top-full left-0 z-20 mt-2",
+				"absolute top-full z-20 mt-2",
+				align === "start" && "left-0",
+				// Why alignment and not a translate: an anchored viewport reads the box without its transforms. Why unsafe: a panel wider than its item overflows both sides.
+				align === "center" && "inset-x-0 w-max [justify-self:unsafe_center]",
+				align === "end" && "right-0",
+				// In the mobile overlay, the panel opens inline under its trigger.
+				"basis-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:static max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mx-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mt-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:w-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:border-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:bg-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:shadow-none max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:py-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:ps-3 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:pe-0",
 				// Only a viewport reads the open panel's box, through this anchor.
 				"group-data-viewport/disclosure-nav:data-closing:[anchor-name:--disclosure-nav-content] group-data-viewport/disclosure-nav:data-open:[anchor-name:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border p-2 shadow-md",

@@ -156,3 +156,49 @@ export function RouterLinksExample() {
 		</PreviewCanvas>
 	);
 }
+
+export function MobileExample() {
+	return (
+		// Why overflow-x-visible: a scroll box around the nav would clip its overlay.
+		<PreviewCanvas className="min-h-96 items-start overflow-x-visible">
+			<header className="flex w-full items-center justify-between gap-4">
+				<span className="text-strong font-medium">ngrok</span>
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.ListTrigger aria-label="Site navigation" />
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content className="w-56">
+								<DisclosureNav.List>
+									<DisclosureNav.Item>
+										<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+									</DisclosureNav.Item>
+									<DisclosureNav.Item>
+										<DisclosureNav.Link href="#secure-tunnels">Secure Tunnels</DisclosureNav.Link>
+									</DisclosureNav.Item>
+								</DisclosureNav.List>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Resources</DisclosureNav.Trigger>
+							<DisclosureNav.Content align="center" className="w-72">
+								<DisclosureNav.List>
+									<DisclosureNav.Item>
+										<DisclosureNav.Link href="#blog">Blog</DisclosureNav.Link>
+									</DisclosureNav.Item>
+									<DisclosureNav.Item>
+										<DisclosureNav.Link href="#changelog">Changelog</DisclosureNav.Link>
+									</DisclosureNav.Item>
+								</DisclosureNav.List>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#pricing">Pricing</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+					<DisclosureNav.Viewport />
+				</DisclosureNav.Root>
+			</header>
+		</PreviewCanvas>
+	);
+}

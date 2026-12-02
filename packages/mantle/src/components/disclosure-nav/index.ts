@@ -29,6 +29,7 @@ import * as DisclosureNavParts from "./disclosure-nav-parts.js";
  * Composition:
  * ```
  * DisclosureNav.Root
+ * ├── DisclosureNav.ListTrigger
  * ├── DisclosureNav.List
  * │   └── DisclosureNav.Item
  * │       ├── DisclosureNav.Link
