@@ -11,7 +11,10 @@ beforeAll(async () => {
 	styleElement.textContent = [
 		"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
 		await commands.tailwindCss("./use-float.ts"),
-		await commands.tailwindCss("../../components/popover/popover.tsx"),
+		await commands.tailwindCss([
+			"../../components/popover/popover.tsx",
+			"../../components/popover/presentation.tsx",
+		]),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });

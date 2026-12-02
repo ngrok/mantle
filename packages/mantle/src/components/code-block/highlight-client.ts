@@ -6,11 +6,12 @@
 
 import { loadGrammar, type GrammarId } from "./grammars.js";
 import type { HighlightRequest, HighlightResponse } from "./highlight-protocol.js";
-import type { CodeLine, LineTokenizerResult, LineTokenizerState } from "./line-tokenizer.js";
+import { withHtmlLines, type HtmlLineResult, type ResultLine } from "./line-html.js";
+import type { CodeLine, LineTokenizerState } from "./line-tokenizer.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
 /** Gets each result with the code it is for, so fold ranges never reach other code. */
-type Listener = (result: LineTokenizerResult, code: string) => void;
+type Listener = (result: HtmlLineResult, code: string) => void;
 
 /**
  * One block's highlight requests for one grammar: the listener, the code of
@@ -94,7 +95,7 @@ function failWorker() {
 }
 
 /** Gives a result to its stream, unless the block closed or opened a new stream since the request. */
-function deliver(stream: Stream, result: LineTokenizerResult) {
+function deliver(stream: Stream, result: HtmlLineResult) {
 	if (streams.get(stream.id) !== stream) {
 		return;
 	}
@@ -129,7 +130,16 @@ async function tokenizeOnMainThread(stream: Stream, code: string) {
 		state = { lines: [], endStates: [] };
 		mainStates.set(key, state);
 	}
-	return tokenizeChangedLines({ state, code, grammar, foldLanguage: stream.foldLanguage });
+	return withHtmlLines(
+		await tokenizeChangedLines({
+			state,
+			code,
+			grammar,
+			foldLanguage: stream.foldLanguage,
+			resendFinishedLine: true,
+		}),
+		{ lastLineGrows: true },
+	);
 }
 
 /**
@@ -162,7 +172,7 @@ function send(id: number, code: string, foldLanguage?: SupportedLanguage) {
 }
 
 async function highlightOnMainThread(stream: Stream, code: string) {
-	let result: LineTokenizerResult | undefined;
+	let result: HtmlLineResult | undefined;
 	try {
 		result = await tokenizeOnMainThread(stream, code);
 	} catch {
@@ -237,7 +247,10 @@ function dispose(id: number) {
 /** The text of each highlighted line, so a render compares a line to the code without a join for each frame. */
 const lineTexts = new WeakMap<CodeLine, string>();
 
-function lineText(line: CodeLine): string {
+function lineText(line: ResultLine): string {
+	if ("html" in line) {
+		return line.text;
+	}
 	let text = lineTexts.get(line);
 	if (text == null) {
 		text = line.map((token) => token.content).join("");
@@ -247,15 +260,15 @@ function lineText(line: CodeLine): string {
 }
 
 /** Resolves one line: the highlighted line when its tokens match `text`, else `text`. */
-function resolveLine(line: CodeLine | undefined, text: string): CodeLine | string {
+function resolveLine(line: ResultLine | undefined, text: string): ResultLine | string {
 	return line != null && lineText(line) === text ? line : text;
 }
 
 /** The last lines that `resolveLines` returned for one block, with the code and tokens they are for. */
 type Resolved = {
 	code: string;
-	highlighted: readonly CodeLine[];
-	lines: (CodeLine | string)[];
+	highlighted: readonly ResultLine[];
+	lines: (ResultLine | string)[];
 };
 
 /**
@@ -278,8 +291,8 @@ const resolvedByOwner = new WeakMap<object, Resolved>();
 function resolveLines(
 	owner: object,
 	code: string,
-	highlighted: readonly CodeLine[],
-): (CodeLine | string)[] {
+	highlighted: readonly ResultLine[],
+): (ResultLine | string)[] {
 	const previous = resolvedByOwner.get(owner);
 	// Why all lines but the last: the last line of the previous code can change. Why compare only
 	// the lines before it: a long last line costs a compare and keeps no line.
@@ -305,7 +318,7 @@ function resolveLines(
 	}
 	// Why slice a kept text line again: a slice keeps the whole string it came from alive, so each
 	// older code would stay in memory, about 10 MB for a 665-line plain-text block.
-	const lines: (CodeLine | string)[] = [];
+	const lines: (ResultLine | string)[] = [];
 	let start = 0;
 	for (let index = 0; index < same; index++) {
 		const line = previous?.lines[index] ?? "";

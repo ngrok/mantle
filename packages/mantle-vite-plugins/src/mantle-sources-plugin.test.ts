@@ -1228,3 +1228,52 @@ test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-o
 		),
 	);
 });
+
+test("mantleSourcesPlugin lists the mantle files a server environment built before the client holds, as an RSC build does, in each build", async () => {
+	const root = await createFixture({
+		"index.html": indexHtml,
+		"src/app.css": appCss,
+		"src/main.ts":
+			'import { Badge } from "@ngrok/mantle/badge";\nimport "./app.css";\nconsole.log(Badge);',
+		"src/entry.rsc.ts": [
+			'import { Badge } from "@ngrok/mantle/badge";',
+			'import { Tooltip } from "@ngrok/mantle/tooltip";',
+			"export const render = () => [Badge, Tooltip];",
+		].join("\n"),
+		// Why `rsc` first: `vite build --app` builds the environments in this order, and
+		// `@vitejs/plugin-rsc` builds the server graph before the client one.
+		"vite.config.mjs": [
+			'import tailwindcss from "@tailwindcss/vite";',
+			"export default () => ({",
+			"\tbuild: { write: false },",
+			"\tenvironments: {",
+			'\t\trsc: { build: { ssr: true, rolldownOptions: { input: "src/entry.rsc.ts" } }, resolve: { noExternal: true } },',
+			'\t\tclient: { build: { rolldownOptions: { input: "index.html" } } },',
+			"\t},",
+			"\tplugins: [tailwindcss()],",
+			"});",
+		].join("\n"),
+	});
+	// Why one instance for two builds: watch mode reuses the plugin, and the second build must
+	// list the server files too.
+	const plugin = mantleSourcesPlugin({ verbose: true });
+	const { logger, logs } = captureLogger();
+	for (let build = 0; build < 2; build++) {
+		const builder = await createBuilder({
+			root,
+			configFile: path.join(root, "vite.config.mjs"),
+			envDir: false,
+			logLevel: "info",
+			customLogger: logger,
+			plugins: [plugin],
+		});
+		await builder.buildApp();
+	}
+
+	const listings = logs.info.filter((line) => line.startsWith("mantle sources: src/app.css lists"));
+	expect(listings).toEqual([
+		expect.stringMatching(/dist\/tooltip[\w-]*\.js/),
+		expect.stringMatching(/dist\/tooltip[\w-]*\.js/),
+	]);
+	expect(logs.warn.filter((line) => line.includes("does not reach"))).toEqual([]);
+});

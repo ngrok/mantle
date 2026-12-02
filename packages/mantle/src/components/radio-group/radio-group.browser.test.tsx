@@ -28,7 +28,9 @@ beforeAll(async () => {
 	styleElement.textContent = [
 		await commands.tailwindCss("./primitive.tsx"),
 		await commands.tailwindCss("./radio-group.tsx"),
+		await commands.tailwindCss("./presentation.tsx"),
 		await commands.tailwindCss("../choice/choice.tsx"),
+		await commands.tailwindCss("../choice/presentation.tsx"),
 		await commands.tailwindCss("../segmented-control/segmented-control.tsx"),
 		radioItemContentRule(),
 	].join("\n");

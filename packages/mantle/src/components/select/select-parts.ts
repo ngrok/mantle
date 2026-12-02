@@ -10,7 +10,10 @@ export {
 	Group,
 	Item,
 	Label,
-	SelectSeparatorComponent as Separator,
 	Trigger,
 	Value,
 } from "./select.js";
+export {
+	//,
+	SelectSeparatorComponent as Separator,
+} from "./presentation.js";

@@ -22,6 +22,7 @@ function getDocPaths(): string[] {
 	paths.add("/layouts");
 	paths.add("/recipes");
 	paths.add("/migrations");
+	paths.add("/icons");
 
 	return Array.from(paths).toSorted((a, b) => a.localeCompare(b));
 }

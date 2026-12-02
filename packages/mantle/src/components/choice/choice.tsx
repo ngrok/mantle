@@ -287,45 +287,6 @@ const Indicator = ({
 type ChoiceContentProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
 
 /**
- * The right column of a `Choice`: stacks a `Choice.Label` / `Choice.Title` over
- * an optional `Choice.Description`. `min-w-0` so long titles truncate instead of
- * pushing the row wide.
- *
- * @see https://mantle.ngrok.com/components/forms/choice
- *
- * @example
- * ```tsx
- * <Choice.Root name="notify">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
- *   </Choice.Content>
- * </Choice.Root>
- * ```
- */
-const Content = ({
-	"data-slot": dataSlot,
-	asChild,
-	className,
-	ref,
-	...props
-}: ChoiceContentProps) => {
-	const Comp = asChild ? Slot : "div";
-
-	return (
-		<Comp
-			ref={ref}
-			data-slot={joinDataSlot(dataSlot, "choice-content")}
-			className={cx("flex min-w-0 flex-1 flex-col gap-0.5", className)}
-			{...props}
-		/>
-	);
-};
-
-/**
  * Props for `Choice.Label`. The mantle `Label` props, minus `htmlFor` and
  * `disabled`. `Choice.Root` owns those (the control id and the choice's
  * disabled state). They are not part of the public surface, so consumer props
@@ -560,7 +521,6 @@ export {
 	//,
 	Root,
 	Indicator,
-	Content,
 	ChoiceLabel,
 	Title,
 	Description,
@@ -568,5 +528,6 @@ export {
 
 export type {
 	//,
+	ChoiceContentProps,
 	ChoiceRootProps,
 };

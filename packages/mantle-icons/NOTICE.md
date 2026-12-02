@@ -6,10 +6,10 @@ copyright notices.
 
 ## What this fork takes from upstream
 
-| Upstream                                                                                         | Version  | What we took                                                                                      |
-| ------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------- |
-| [`@phosphor-icons/core`](https://github.com/phosphor-icons/core)                                 | `2.1.1`  | The SVG path data of all 1,512 icons in 6 weights, copied to `vendor/` by `scripts/vendor.ts`.    |
-| [`@phosphor-icons/react`](https://github.com/phosphor-icons/react) (`v2.1.10`, commit `57424d5`) | `2.1.10` | The component props (`alt`, `color`, `size`, `mirrored`) and the `<svg>` that `IconBase` renders. |
+| Upstream                                                                                         | Version  | What we took                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@phosphor-icons/core`](https://github.com/phosphor-icons/core)                                 | `2.1.1`  | The SVG path data of all 1,512 icons in 6 weights, and the tags, categories, and aliases of each icon, copied to `vendor/` by `scripts/vendor.ts`. |
+| [`@phosphor-icons/react`](https://github.com/phosphor-icons/react) (`v2.1.10`, commit `57424d5`) | `2.1.10` | The component props (`alt`, `color`, `size`, `mirrored`) and the `<svg>` that `IconBase` renders.                                                  |
 
 `vendor/upstream.json` records the npm tarball integrity of the `@phosphor-icons/core` release, because
 upstream tags no commit for it. `vendor/LICENSE` is the license file from that tarball.

@@ -277,6 +277,16 @@ export default [
 		),
 	]),
 
+	// The searchable icon catalog of @ngrok/mantle-icons. Each icon has its own
+	// URL, so a link opens the grid with that icon's detail panel.
+	route("icons", "./routes/icons.tsx", { id: "icons" }, [
+		route(":slug", "./routes/icons.$slug.tsx", { id: "icons-detail" }),
+	]),
+	route("icons/sprite.svg", "./routes/icons.sprite[.]svg.tsx", { id: "icons-sprite-svg" }),
+	route("icons/search-index.txt", "./routes/icons.search-index[.]txt.tsx", {
+		id: "icons-search-index-txt",
+	}),
+
 	// chrome-less framed example previews: the document the docs pages' iframe
 	// preview frames point at. Why the explicit id: root.tsx matches
 	// on it to skip the site chrome, and entry.server.tsx path-matches /preview/

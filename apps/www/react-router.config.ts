@@ -14,12 +14,15 @@ export default {
 		// `robots.txt` depends on the `x-ngrok-edge` request header, so it must answer each request.
 		// `api/shiki-highlight` has only an action, so the prerender writes no file for it.
 		// The `/mcp` routes read the MANTLE_MCP flag at request time, so a snapshot would freeze it.
+		// The icon sprite and search index compare `?v=` with their own hash, and a snapshot has no `?v=`.
 		return getStaticPaths().filter(
 			(path) =>
 				!path.endsWith(".mdx") &&
 				!path.startsWith("/bench/") &&
 				path !== "/robots.txt" &&
 				path !== "/api/shiki-highlight" &&
+				path !== "/icons/sprite.svg" &&
+				path !== "/icons/search-index.txt" &&
 				path !== "/mcp" &&
 				!path.startsWith("/mcp/"),
 		);

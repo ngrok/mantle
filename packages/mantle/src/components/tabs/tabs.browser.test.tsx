@@ -1330,7 +1330,7 @@ describe("Tabs indicator", () => {
 		indicatorStyle.textContent = [
 			// Why: preflight, which the browser project does not load, takes the UA border off a button.
 			"button { border: 0; }",
-			await commands.tailwindCss("./tabs.tsx"),
+			await commands.tailwindCss(["./tabs.tsx", "./presentation.tsx"]),
 			await commands.tailwindCss("./headless-tabs.tsx"),
 		].join("\n");
 		document.head.appendChild(indicatorStyle);

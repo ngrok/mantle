@@ -41,7 +41,16 @@ execFileSync("tar", ["xzf", path.join(workDir, tarball), "-C", workDir]);
 const upstream = path.join(workDir, "package");
 
 /** An entry of the upstream icon catalog, as far as this script reads it. */
-type CatalogIcon = { name: string; pascal_name: string };
+type CatalogIcon = {
+	name: string;
+	pascal_name: string;
+	categories: string[];
+	tags: string[];
+	alias?: { pascal_name: string };
+};
+
+const isStringArray = (value: unknown): value is string[] =>
+	Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
 
 const isCatalog = (value: unknown): value is readonly CatalogIcon[] =>
 	Array.isArray(value) &&
@@ -52,7 +61,16 @@ const isCatalog = (value: unknown): value is readonly CatalogIcon[] =>
 			"name" in icon &&
 			typeof icon.name === "string" &&
 			"pascal_name" in icon &&
-			typeof icon.pascal_name === "string",
+			typeof icon.pascal_name === "string" &&
+			"categories" in icon &&
+			isStringArray(icon.categories) &&
+			"tags" in icon &&
+			isStringArray(icon.tags) &&
+			(!("alias" in icon) ||
+				(typeof icon.alias === "object" &&
+					icon.alias != null &&
+					"pascal_name" in icon.alias &&
+					typeof icon.alias.pascal_name === "string")),
 	);
 
 const catalog: { icons?: unknown } = await import(
@@ -76,16 +94,31 @@ const readChildren = (name: string, weight: Weight) => {
 	return children;
 };
 
+const sorted = icons.toSorted((a, b) => a.pascal_name.localeCompare(b.pascal_name, "en"));
 fs.mkdirSync(path.join(packageDir, "vendor"), { recursive: true });
 for (const weight of WEIGHTS) {
-	const entries = icons
-		.toSorted((a, b) => a.pascal_name.localeCompare(b.pascal_name, "en"))
-		.map((icon) => [icon.pascal_name, readChildren(icon.name, weight)] as const);
+	const entries = sorted.map(
+		(icon) => [icon.pascal_name, readChildren(icon.name, weight)] as const,
+	);
 	fs.writeFileSync(
 		path.join(packageDir, "vendor", `${weight}.json`),
 		`${JSON.stringify(Object.fromEntries(entries), null, "\t")}\n`,
 	);
 }
+// Why a catalog: the docs site searches the icons by tag, category, and the
+// upstream alias. Why no `*new*` tags: they mark an upstream release, not the icon.
+const metadata = sorted.map((icon) => [
+	icon.pascal_name,
+	{
+		categories: icon.categories,
+		tags: icon.tags.filter((tag) => !tag.startsWith("*")),
+		...(icon.alias == null ? {} : { alias: icon.alias.pascal_name }),
+	},
+]);
+fs.writeFileSync(
+	path.join(packageDir, "vendor", "catalog.json"),
+	`${JSON.stringify(Object.fromEntries(metadata), null, "\t")}\n`,
+);
 fs.copyFileSync(path.join(upstream, "LICENSE"), path.join(packageDir, "vendor", "LICENSE"));
 // Why the integrity: upstream tags no commit for each npm release, so the tarball hash names the source.
 const integrity = `sha512-${createHash("sha512")

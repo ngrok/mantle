@@ -5,7 +5,10 @@ import {
 	type HighlighterCore,
 	type LanguageRegistration,
 } from "@shikijs/core";
-import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
+import {
+	createJavaScriptRegexEngine,
+	defaultJavaScriptRegexConstructor,
+} from "@shikijs/engine-javascript";
 import { computeFoldRanges, foldStrategyFor, type FoldLine } from "./compute-fold-ranges.js";
 import { computeJsonFoldRanges } from "./compute-json-fold-ranges.js";
 import type { FoldableRange } from "./fold-range-utils.js";
@@ -50,6 +53,12 @@ type LineTokenizerResult = {
 
 let highlighterPromise: Promise<HighlighterCore> | undefined;
 
+/**
+ * An Oniguruma construct that the ES2018 regex target matches differently: a `print` or `graph` class, which it
+ * matches as ASCII only, or a case flag, such as `(?i:script)\b`, which it applies to the whole regex.
+ */
+const CHANGES_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\]|\(\?[a-z-]*i/i;
+
 function getHighlighter(): Promise<HighlighterCore> {
 	if (highlighterPromise == null) {
 		const theme = createCssVariablesTheme({ name: mantleShikiThemeName });
@@ -58,7 +67,16 @@ function getHighlighter(): Promise<HighlighterCore> {
 		// Why the regex engine: it runs a grammar's Oniguruma patterns as JavaScript, with no WebAssembly and no CSP change.
 		highlighterPromise = createHighlighterCore({
 			themes: [theme],
-			engine: createJavaScriptRegexEngine(),
+			engine: createJavaScriptRegexEngine({
+				// Why ES2018: its regexes use the `u` flag, not `v`. WebKit compiles the large `v` regexes of a grammar
+				// slowly: the first 64 lines of a TypeScript block took 1,287 ms in WebKit with `v` and 153 ms with `u`.
+				// Why not for each pattern: ES2018 matches some patterns differently. A YAML comment with `…` was not a
+				// comment, and `\b` after `(?i:script)` took the Kelvin sign `K` as a letter. These keep the default.
+				regexConstructor: (pattern) =>
+					defaultJavaScriptRegexConstructor(pattern, {
+						target: CHANGES_IN_ES2018.test(pattern) ? "auto" : "ES2018",
+					}),
+			}),
 		});
 	}
 	return highlighterPromise;
@@ -96,12 +114,19 @@ async function tokenizeChangedLines({
 	code,
 	grammar,
 	foldLanguage,
+	resendFinishedLine = false,
 }: {
 	state: LineTokenizerState;
 	code: string;
 	grammar: GrammarId;
 	/** When set, the code is final: also compute its fold ranges as this language. */
 	foldLanguage?: SupportedLanguage | undefined;
+	/**
+	 * Whether to send the last line of the previous code again when new lines
+	 * follow it. Set it when the previous result left that line growing, so the
+	 * caller gets it again as a finished line.
+	 */
+	resendFinishedLine?: boolean | undefined;
 }): Promise<LineTokenizerResult> {
 	const highlighter = await getHighlighter();
 	const lines = code.split("\n");
@@ -115,6 +140,10 @@ async function tokenizeChangedLines({
 	}
 	// Why one back at the end: a block that only shrank still reports its last line, so the caller sees the new count.
 	start = Math.min(start, Math.max(lines.length - 1, 0));
+	// Why: an update that starts with a line break leaves the old last line's text the same, but finishes it.
+	if (resendFinishedLine && start === state.lines.length && start > 0 && lines.length > start) {
+		start -= 1;
+	}
 	const changed: CodeLine[] = [];
 	for (let index = start; index < lines.length; index += 1) {
 		const tokens = highlighter.codeToTokensBase(lines[index] ?? "", {
@@ -145,12 +174,15 @@ async function tokenizeChangedLines({
 	};
 }
 
+/** A line with a character that the bracket fold strategy reads. */
+const BRACKET = /[{}[\]]/;
+
 /**
  * The fold ranges of a block whose lines `state` holds. Why once and apart
  * from the streamed lines: the fold strategies need each token's scopes,
  * which cost more than its color, so only the final code pays for them.
- * Each line starts from the grammar state of the line before, so this is one
- * pass over the block.
+ * Each line starts from the end state that the color pass kept for the line
+ * before, so the pass can skip a line.
  */
 function foldRangesOf(
 	highlighter: HighlighterCore,
@@ -164,17 +196,22 @@ function foldRangesOf(
 	if (language === "json") {
 		return computeJsonFoldRanges(state.lines.join("\n"));
 	}
-	if (foldStrategyFor(language) === "indentation") {
+	const strategy = foldStrategyFor(language);
+	if (strategy === "indentation") {
 		return computeFoldRanges({ language, tokens: state.lines.map((content) => [{ content }]) });
 	}
-	const tokens: FoldLine[] = state.lines.map(
-		(line, index) =>
-			highlighter.codeToTokensBase(line, {
-				lang: grammar,
-				theme: mantleShikiThemeName,
-				grammarState: index > 0 ? state.endStates[index - 1] : undefined,
-				includeExplanation: "scopeName",
-			})[0] ?? [],
+	const tokens: FoldLine[] = state.lines.map((line, index) =>
+		// Why only the lines with a bracket: the bracket strategy reads nothing else, and each line starts from the
+		// end state of the line before, which the color pass kept. Shiki tokenizes a line twice for its scopes, so a
+		// 665-line TypeScript block took 196 ms for all its lines and 13 ms for its 190 bracket lines in Node.
+		strategy === "bracket" && !BRACKET.test(line)
+			? []
+			: (highlighter.codeToTokensBase(line, {
+					lang: grammar,
+					theme: mantleShikiThemeName,
+					grammarState: index > 0 ? state.endStates[index - 1] : undefined,
+					includeExplanation: "scopeName",
+				})[0] ?? []),
 	);
 	return computeFoldRanges({ language, tokens });
 }
