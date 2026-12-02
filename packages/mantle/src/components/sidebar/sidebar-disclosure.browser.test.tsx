@@ -1160,14 +1160,16 @@ describe("Sidebar.Disclosure with a row that opens a popup", () => {
 		const account = await screen.findByRole("button", { name: "Account" });
 		expect(account.getAttribute("aria-expanded")).toBe("true");
 		act(() => account.focus());
+		// Why wait on `close`: the sheet closes when its exit animations end. A
+		// `waitFor` gives up after 1 s, and WebKit in CI can skip frames that long.
+		const closed = new Promise((resolve) => {
+			account.closest("dialog")?.addEventListener("close", resolve, { once: true });
+		});
 
 		await userEvent.keyboard("{Escape}");
 
-		await waitFor(() =>
-			expect(document.querySelector("[data-slot~=sidebar-nav]")?.closest("dialog")?.open).toBe(
-				false,
-			),
-		);
+		await closed;
+		expect(document.querySelector("[data-slot~=sidebar-nav]")?.closest("dialog")?.open).toBe(false);
 	});
 
 	test("the sidebar chord leaves the mobile sheet open under a row's dialog", async () => {
