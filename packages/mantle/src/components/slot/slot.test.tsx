@@ -275,6 +275,26 @@ describe("Slot with a child from a server component", () => {
 		expect(view.container).toHaveTextContent(/^Loading$/);
 	});
 
+	it("adds a part's content to a keyed fragment around a lazy empty state, as on main", () => {
+		const payload = Object.assign(Promise.resolve("Loading"), {
+			status: "fulfilled",
+			value: "Loading",
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => "Loading" };
+		const view = render(
+			<Slot>
+				{slotContent(
+					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+					<Fragment key="group">{lazy as unknown as ReactNode}</Fragment>,
+					(inner) => (
+						<span data-testid="label">{inner}</span>
+					),
+				)}
+			</Slot>,
+		);
+		expect(view.getByTestId("label")).toHaveTextContent("Loading");
+	});
+
 	it("remounts the element when the key of its fragment changes", async () => {
 		const user = userEvent.setup();
 		const field = (record: string) => (
