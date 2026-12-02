@@ -60,7 +60,12 @@ export function showIcons(
 	const isInOrder =
 		children.length === shown.length && shown.every((tile, index) => children[index] === tile);
 	if (!isInOrder) {
+		// Why: moving a node blurs it, so a focused tile that stays shown gets its focus back.
+		const focused = list.contains(document.activeElement) ? document.activeElement : null;
 		list.replaceChildren(...shown);
+		if (focused instanceof HTMLElement && list.contains(focused)) {
+			focused.focus({ preventScroll: true });
+		}
 	}
 	// Why each tile: a tile that a search removed can still hold the marker.
 	for (const tile of tiles.values()) {

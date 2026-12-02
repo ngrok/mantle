@@ -24,11 +24,18 @@ function GitHub(props: SvgAttributes) {
 }
 
 /** A ghost-button-styled navigation link for the top header. */
-function HeaderNavLink({ to, children }: PropsWithChildren<{ to: string }>) {
+function HeaderNavLink({
+	to,
+	className,
+	children,
+}: PropsWithChildren<{ to: string; className?: string }>) {
 	return (
 		<Link
 			to={to}
-			className="inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-strong hover:bg-neutral-500/10 focus-visible:focus-ring"
+			className={cx(
+				"inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-strong hover:bg-neutral-500/10 focus-visible:focus-ring",
+				className,
+			)}
 		>
 			{children}
 		</Link>
@@ -60,7 +67,10 @@ export function Header({ className, ...props }: Omit<ComponentProps<"header">, "
 					<HeaderNavLink to={href("/")}>Docs</HeaderNavLink>
 					<HeaderNavLink to={href("/components/actions/button")}>Components</HeaderNavLink>
 					<HeaderNavLink to={href("/layouts")}>Layouts</HeaderNavLink>
-					<HeaderNavLink to={href("/icons")}>Icons</HeaderNavLink>
+					{/* Why from lg: below it, the extra link pushes Search past the edge. The menu drawer links Icons too. */}
+					<HeaderNavLink to={href("/icons")} className="hidden lg:inline-flex">
+						Icons
+					</HeaderNavLink>
 					<HeaderNavLink to={href("/recipes")}>Recipes</HeaderNavLink>
 					<HeaderNavLink to={href("/migrations")}>Migrations</HeaderNavLink>
 				</nav>

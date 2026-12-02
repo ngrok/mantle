@@ -125,9 +125,16 @@ function IconPaths({ paths, className }: { paths: IconPath[]; className?: string
 	);
 }
 
-/** Why a module function: React calls a stable ref once on mount, and the `key` remounts the heading for each icon. */
+/**
+ * Focuses the heading when a tile opens it. Why a module function: React calls
+ * a stable ref once on mount, and the `key` remounts the heading for each icon.
+ * Why the check: on hydration, a control the user focused keeps its focus.
+ */
 function focusElement(element: HTMLElement | null) {
-	element?.focus();
+	const active = document.activeElement;
+	if (element != null && (active === document.body || active?.closest("#icon-grid") != null)) {
+		element.focus();
+	}
 }
 
 /**
@@ -192,6 +199,8 @@ export default function IconDetailPanel({ loaderData }: Route.ComponentProps) {
 									to={`/icons/${iconSlug(detail.name)}${query === "" ? "" : `?${query}`}`}
 									replace
 									preventScrollReset
+									// Why nofollow: each weight shows the same page under the same canonical URL.
+									rel="nofollow"
 									aria-current={item === weight ? "true" : undefined}
 									className="border-card-muted text-body hover:bg-neutral-500/10 aria-current:border-accent-600 aria-current:bg-accent-500/10 aria-current:text-strong focus-visible:focus-ring flex flex-col items-center gap-1 rounded-md border py-2 text-xs capitalize"
 								>
