@@ -5,7 +5,10 @@ import {
 	type HighlighterCore,
 	type LanguageRegistration,
 } from "@shikijs/core";
-import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
+import {
+	createJavaScriptRegexEngine,
+	defaultJavaScriptRegexConstructor,
+} from "@shikijs/engine-javascript";
 import { computeFoldRanges, foldStrategyFor, type FoldLine } from "./compute-fold-ranges.js";
 import { computeJsonFoldRanges } from "./compute-json-fold-ranges.js";
 import type { FoldableRange } from "./fold-range-utils.js";
@@ -50,6 +53,9 @@ type LineTokenizerResult = {
 
 let highlighterPromise: Promise<HighlighterCore> | undefined;
 
+/** An Oniguruma `print` or `graph` class, which the ES2018 regex target matches as ASCII only. */
+const ASCII_ONLY_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\]/i;
+
 function getHighlighter(): Promise<HighlighterCore> {
 	if (highlighterPromise == null) {
 		const theme = createCssVariablesTheme({ name: mantleShikiThemeName });
@@ -58,7 +64,16 @@ function getHighlighter(): Promise<HighlighterCore> {
 		// Why the regex engine: it runs a grammar's Oniguruma patterns as JavaScript, with no WebAssembly and no CSP change.
 		highlighterPromise = createHighlighterCore({
 			themes: [theme],
-			engine: createJavaScriptRegexEngine(),
+			engine: createJavaScriptRegexEngine({
+				// Why ES2018: its regexes use the `u` flag, not `v`. WebKit compiles the large `v` regexes of a grammar
+				// slowly: the first 64 lines of a TypeScript block took 1,287 ms in WebKit with `v` and 153 ms with `u`.
+				// Why not for `print` and `graph`: ES2018 matches them as ASCII only, so a YAML comment with `…` was not
+				// a comment. Each other pattern of each grammar matched the same with both targets.
+				regexConstructor: (pattern) =>
+					defaultJavaScriptRegexConstructor(pattern, {
+						target: ASCII_ONLY_IN_ES2018.test(pattern) ? "auto" : "ES2018",
+					}),
+			}),
 		});
 	}
 	return highlighterPromise;

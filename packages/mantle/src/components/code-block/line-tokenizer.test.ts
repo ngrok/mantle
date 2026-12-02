@@ -61,6 +61,17 @@ describe("tokenizeChangedLines", () => {
 		expect(result.lineCount).toBe(2);
 	});
 
+	test("colors a YAML comment with a non-ASCII character as a comment", async () => {
+		const result = await tokenizeChangedLines({
+			state: { lines: [], endStates: [] },
+			code: "# a b\n# a … b",
+			grammar: "yaml",
+		});
+		const [ascii, unicode] = result.lines;
+		expect(unicode?.map((token) => token.content).join("")).toBe("# a … b");
+		expect(colorOf(unicode, "…")).toBe(colorOf(ascii, "a"));
+	});
+
 	test("folds a JSON object around a bracket in a key", async () => {
 		const state: LineTokenizerState = { lines: [], endStates: [] };
 		const code = JSON.stringify({ "[": 1, two: 2 }, null, 2);
