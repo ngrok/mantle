@@ -164,13 +164,30 @@ function exportBindings(code: string): Map<string, ExportBinding> {
 					imported: importedName(specifier),
 				});
 			}
-		} else if (node.type === "VariableDeclaration") {
-			// Why: rolldown keeps `const Part = ClientPart` as a local alias of the import.
+		} else if (node.type === "VariableDeclaration" && node.kind === "const") {
+			// Why: rolldown keeps `const Part = ClientPart` and `const Part = Parts.Root` as local aliases of an import.
 			for (const declarator of node.declarations) {
-				if (declarator.id.type === "Identifier" && declarator.init?.type === "Identifier") {
-					const aliased = imports.get(declarator.init.name);
+				if (declarator.id.type !== "Identifier") {
+					continue;
+				}
+				const init = declarator.init;
+				if (init?.type === "Identifier") {
+					const aliased = imports.get(init.name);
 					if (aliased != null) {
 						imports.set(declarator.id.name, aliased);
+					}
+				} else if (
+					init?.type === "MemberExpression" &&
+					!init.computed &&
+					init.object.type === "Identifier" &&
+					init.property.type === "Identifier"
+				) {
+					const namespace = imports.get(init.object.name);
+					if (namespace?.imported === "*") {
+						imports.set(declarator.id.name, {
+							source: namespace.source,
+							imported: init.property.name,
+						});
 					}
 				}
 			}
@@ -413,10 +430,11 @@ function preserveUseClient({
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
-			} else if (clientModuleIds.delete(info.id)) {
-				// Why: a watch rebuild parses a module again after its directive goes away.
-				clientDependencyIds = undefined;
+			} else {
+				clientModuleIds.delete(info.id);
 			}
+			// Why: a watch rebuild parses a module again when its directive or its imports change.
+			clientDependencyIds = undefined;
 		},
 		outputOptions: <T extends object>(options: T) => ({
 			...options,

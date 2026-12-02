@@ -198,6 +198,34 @@ describe("findServerExports aliases", () => {
 		).toEqual({});
 	});
 
+	it("lists a member of a client namespace as client code", () => {
+		expect(
+			findServerExports({
+				"p.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import*as N from"./c.js";const Root=N.C;export{Root};',
+					exports: ["Root"],
+				},
+				"c.js": client,
+			}),
+		).toEqual({});
+	});
+
+	it("keeps a reassigned binding as server code", () => {
+		expect(
+			findServerExports({
+				"v.js": {
+					type: "chunk",
+					isEntry: true,
+					code: 'import{C}from"./c.js";let Root=C;Root=()=>17;export{Root};',
+					exports: ["Root"],
+				},
+				"c.js": client,
+			}),
+		).toEqual({ "v.js": ["Root"] });
+	});
+
 	it("follows a default import through a server chunk", () => {
 		expect(
 			findServerExports({
