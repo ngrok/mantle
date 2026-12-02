@@ -65,6 +65,12 @@ function StreamingAnswer() {
 - Prefer [`CodeBlock`](/components/data-display/code-block) when the content is one block of code.
 - Prefer [`Typography`](/components/data-display/typography) for prose that you write in the source, not prose that arrives at runtime.
 
+## Text that arrives in bursts
+
+Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at a minimum of 400 characters a second, and faster for a larger backlog. A 1,600-character answer that arrives at once shows in about 1.5 s. The answer stays `aria-busy` with its caret after `streaming` turns `false`, until all of its text shows, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
+
+Text on the first render, a `truncated` answer, and all text when the reader prefers reduced motion show at once.
+
 ## Complete answers
 
 Leave `streaming` off for an answer that is already complete, such as an answer in a chat history. Each fence still highlights in the browser after the page loads. Until then, it shows as plain text with the same layout, so nothing moves.
