@@ -216,7 +216,7 @@ async function highlightInWorker(target: Worker, stream: Stream, code: string) {
 }
 
 async function sendGrammar(target: Worker, grammar: GrammarId) {
-	post(target, { type: "grammar", grammar, registrations: await loadGrammar(grammar) });
+	post(target, { type: "grammar", grammar, loaded: await loadGrammar(grammar) });
 }
 
 function post(target: Worker, request: HighlightRequest) {

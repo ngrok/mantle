@@ -4,6 +4,7 @@ import { defineConfig } from "tsdown";
 import { compileReact } from "./react-compiler.config.ts";
 import { compoundNamespaces } from "./scripts/compound-namespaces.ts";
 import { foldCxPlugin } from "./scripts/fold-cx.ts";
+import { precompileGrammarRegexesPlugin } from "./scripts/precompile-grammar-regexes.ts";
 import { preserveUseClient } from "./scripts/preserve-use-client.ts";
 
 const MANTLE_CSS_SRC = new URL("./src/mantle.css", import.meta.url);
@@ -171,6 +172,7 @@ export default defineConfig((options) => [
 			// Before the React Compiler: it must see the folded `cx` calls (see `scripts/fold-cx.ts`).
 			foldCxPlugin(),
 			reactCompiler(),
+			precompileGrammarRegexesPlugin(),
 		],
 		outputOptions: {
 			// Name shared chunks after their owning component directory so

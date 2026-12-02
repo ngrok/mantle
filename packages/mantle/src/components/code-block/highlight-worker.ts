@@ -24,7 +24,7 @@ const grammars = new Map<GrammarId, Promise<void>>();
 addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 	const request = event.data;
 	if (request.type === "grammar") {
-		grammars.set(request.grammar, registerGrammar(request.registrations));
+		grammars.set(request.grammar, registerGrammar(request.loaded));
 		return;
 	}
 	if (request.type === "dispose") {

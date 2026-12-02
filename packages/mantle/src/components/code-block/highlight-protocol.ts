@@ -1,5 +1,4 @@
-import type { LanguageRegistration } from "@shikijs/core";
-import type { GrammarId } from "./grammars.js";
+import type { GrammarId, LoadedGrammar } from "./grammars.js";
 import type { HtmlLineResult } from "./line-html.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
@@ -8,7 +7,7 @@ import type { SupportedLanguage } from "./supported-languages.js";
  * message comes before the first `highlight` message of its grammar.
  */
 type HighlightRequest =
-	| { type: "grammar"; grammar: GrammarId; registrations: LanguageRegistration[] }
+	| { type: "grammar"; grammar: GrammarId; loaded: LoadedGrammar }
 	| {
 			type: "highlight";
 			id: number;

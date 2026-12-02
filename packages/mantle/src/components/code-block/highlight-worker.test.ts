@@ -16,7 +16,7 @@ describe("highlight worker", () => {
 		await import("./highlight-worker.js");
 		onMessage?.(
 			new MessageEvent("message", {
-				data: { type: "grammar", grammar: "json", registrations: await loadGrammar("json") },
+				data: { type: "grammar", grammar: "json", loaded: await loadGrammar("json") },
 			}),
 		);
 	});
