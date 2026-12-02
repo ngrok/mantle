@@ -27,6 +27,7 @@ const collapseTransitionClassName =
 const rowShapeClassName =
 	"focus-visible:focus-ring flex w-full min-w-0 items-center gap-2 truncate rounded-md px-2 py-1 text-left font-normal text-body hover:text-strong hover:bg-neutral-500/10";
 
+/** In the collapsed sidebar a row's name clips with no ellipsis, so a collapse shows no shimmer of dots. */
 const railClipClassName = "group-not-data-expanded/sidebar-nav:text-clip";
 
 /**

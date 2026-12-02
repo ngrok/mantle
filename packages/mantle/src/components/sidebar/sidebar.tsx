@@ -1723,8 +1723,6 @@ const List = ({
 
 type SidebarItemProps = ComponentProps<"li"> & WithAsChild & WithDataSlot;
 
-/** In the collapsed sidebar a row's name clips with no ellipsis, so a collapse shows no shimmer of dots. */
-
 /** Whether a child is text that shows: a string or a number that is not only whitespace. */
 const isText = (item: ReactNode) =>
 	(typeof item === "string" || typeof item === "number") && String(item).trim() !== "";
