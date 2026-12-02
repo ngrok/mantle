@@ -214,10 +214,11 @@ type SidePanelContextValue = {
 	 */
 	morphName: string;
 	/**
-	 * `true` from the commit that flips `homeActive` between `true` and `false`
-	 * until the first view transition event of that crossing reads it.
+	 * The home the card lands in, from the commit that flips `homeActive`
+	 * between `true` and `false` until the first view transition event of that
+	 * crossing reads it. `null` when no crossing waits.
 	 */
-	crossedRef: RefObject<boolean>;
+	crossingRef: RefObject<"page" | "panel" | null>;
 	/**
 	 * The last element focused inside the panel, or `null` once focus landed
 	 * outside it. The panel writes it; the root reads it on close.
@@ -228,6 +229,12 @@ type SidePanelContextValue = {
 	 * element a swipe moves.
 	 */
 	panelRef: RefObject<HTMLElement | null>;
+	/**
+	 * Whether the panel floated over the card when its `<aside>` last left the
+	 * page. A home crossing from the panel reads it, because the panel is gone
+	 * by then.
+	 */
+	floatedAtUnmountRef: RefObject<boolean>;
 	/**
 	 * Whether the panel has been open since the root mounted, with no reader
 	 * action on it. A covering panel takes no focus while it is `true`.
@@ -263,12 +270,79 @@ function Morph(props: ViewTransitionProps) {
 	return <ViewTransition {...props} />;
 }
 
-/** Retimes the root crossfade once for each home crossing. */
-function timeHomeCrossing(crossedRef: RefObject<boolean>): void {
-	if (crossedRef.current) {
-		crossedRef.current = false;
-		timeRootCrossfade();
+/** Retimes the root crossfade and lifts the moving card once for each home crossing. */
+function timeHomeCrossing(sidePanel: SidePanelContextValue): void {
+	// Why the ref, not `homeActive`: React fires a pair's event from the
+	// boundary that leaves, whose props still hold the old `homeActive`.
+	const landsOn = sidePanel.crossingRef.current;
+	if (landsOn == null) {
+		return;
 	}
+	sidePanel.crossingRef.current = null;
+	timeRootCrossfade();
+	// Why `open`: the card pairs only with an open panel, and a lone card fades.
+	if (!sidePanel.state.open || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		return;
+	}
+	const panelFloats =
+		landsOn === "page"
+			? sidePanel.floatedAtUnmountRef.current
+			: isSidePanelFloating(sidePanel.panelRef.current);
+	// Why these shadows: the page and a docked panel rest on `shadow-sm`, and a
+	// floating panel on `shadow-lg`.
+	const panelShadow = panelFloats ? "var(--shadow-lg)" : "var(--shadow-sm)";
+	const pageShadow = "var(--shadow-sm)";
+	liftCard(
+		sidePanel.morphName,
+		landsOn === "page" ? panelShadow : pageShadow,
+		landsOn === "page" ? pageShadow : panelShadow,
+	);
+}
+
+/**
+ * Fades the moving card's shadow in from the shadow of the home it leaves and
+ * out to the shadow of the home it lands in. Why: `mantle.css` gives the card
+ * the floating panel's large shadow, but the page and a docked panel have a
+ * small one. A constant large shadow appeared in the first frame and went in
+ * the last, which a light theme shows as a flash and a jump. Why script, not
+ * a rule: the group's only animation is the browser's own, under a name per
+ * transition, so CSS cannot add a second one to it. Why a second animation,
+ * not new keyframes on the browser's: the browser's keyframes keep the card's
+ * live landing size and an app's own keyframes.
+ */
+function liftCard(morphName: string, fromShadow: string, toShadow: string): void {
+	const root = document.documentElement;
+	const pseudoElement = `::view-transition-group(${morphName})`;
+	const group = root.getAnimations({ subtree: true }).find((animation) => {
+		const effect = animation.effect;
+		return (
+			effect instanceof KeyframeEffect &&
+			effect.target === root &&
+			effect.pseudoElement === pseudoElement
+		);
+	});
+	if (group?.effect == null) {
+		return;
+	}
+	const { delay, duration } = group.effect.getTiming();
+	// Why the peak at 25%: the shadow is full while the card still moves.
+	// Why ease-out-strong to the peak, like the morph: the card lifts as it leaves.
+	// Why ease-in-out from it: it ends with no slope, so the card settles with no step.
+	const lift = root.animate(
+		[
+			{ boxShadow: fromShadow, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+			{ offset: 0.25, boxShadow: "var(--shadow-lg)", easing: "ease-in-out" },
+			{ boxShadow: toShadow },
+		],
+		{ pseudoElement, delay, duration, fill: "both" },
+	);
+	// Why the current time, not the start time: the group has no start time until
+	// its first frame, and a `null` start time pauses the lift.
+	lift.currentTime = group.currentTime;
+	// Why: a filled animation outlives the transition. Why a frame after the
+	// group's: the transition can paint one more frame, which keeps the landing shadow.
+	const end = () => requestAnimationFrame(() => lift.cancel());
+	group.finished.then(end, end);
 }
 
 /**
@@ -476,7 +550,10 @@ const SidePanelRoot = ({
 	open: openProp,
 }: AppLayoutSidePanelRootProps) => {
 	const panelId = useId();
-	const morphName = `mantle-side-panel-${morphIdent(panelId)}`;
+	// Why lowercase: Chromium lowercases the `pseudoElement` of `animate()`, so
+	// `liftCard` misses a name with a capital, such as a server id's `_R_`.
+	// Why a hyphen before each: `_R_1_` and `_r_1_` stay two names.
+	const morphName = `mantle-side-panel-${morphIdent(panelId).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 	const isControlled = openProp != null;
 	const [internalOpen, setInternalOpen] = useState(defaultOpen);
 	const open = isControlled ? openProp : internalOpen;
@@ -495,6 +572,7 @@ const SidePanelRoot = ({
 	// whether focus was inside. The panel writes the ref from its own focus events.
 	const lastFocusedInsideRef = useRef<Element | null>(null);
 	const panelRef = useRef<HTMLElement | null>(null);
+	const floatedAtUnmountRef = useRef(false);
 
 	// Why: a panel open since mount (`defaultOpen`, a saved cookie, or a
 	// controlled `open`) is a page state, not an open the reader asked for, so a
@@ -560,23 +638,26 @@ const SidePanelRoot = ({
 
 	// Why the root, not the card: a route can remount the card or the panel, and
 	// only a flip of `homeActive` is a home crossing.
-	const crossedRef = useRef(false);
+	const crossingRef = useRef<"page" | "panel" | null>(null);
 	const lastHomeActiveRef = useRef(homeActive);
 	useLayoutEffect(() => {
 		const last = lastHomeActiveRef.current;
 		lastHomeActiveRef.current = homeActive;
-		crossedRef.current = last != null && homeActive != null && last !== homeActive;
+		const crossed = last != null && homeActive != null && last !== homeActive;
+		const landsOn = homeActive ? "page" : "panel";
+		crossingRef.current = crossed ? landsOn : null;
 	}, [homeActive]);
 
 	const contextValue = useMemo<SidePanelContextValue>(
 		() => ({
 			armFocusTrap,
-			crossedRef,
+			crossingRef,
 			homeActive,
 			lastFocusedInsideRef,
 			morphName,
 			openSinceMount,
 			panelRef,
+			floatedAtUnmountRef,
 			state: { open, panelId, setOpen, toggle },
 		}),
 		[armFocusTrap, homeActive, morphName, open, openSinceMount, panelId, setOpen, toggle],
@@ -627,10 +708,19 @@ const SidePanelBox = ({
 		lastFocusedInsideRef,
 		openSinceMount,
 		panelRef,
+		floatedAtUnmountRef,
 		state: { open, panelId, setOpen },
 	} = useSidePanelContext("SidePanel");
 	const isHydrated = useIsHydratedAfterPaint();
 	const composedRef = useComposedRefs(ref, panelRef);
+	// Why a cleanup, not a ref callback: it runs only on unmount, and before
+	// React detaches the `<aside>`, so `panelRef` still holds it.
+	useLayoutEffect(
+		() => () => {
+			floatedAtUnmountRef.current = isSidePanelFloating(panelRef.current);
+		},
+		[floatedAtUnmountRef, panelRef],
+	);
 
 	// Why: only an open or a close may animate, and a closed panel also changes
 	// presentation at `mobileBreakpoint` or when the sidebar changes. The transition
@@ -1079,12 +1169,12 @@ const SidePanelBox = ({
  * ```
  */
 const SidePanel = (props: AppLayoutSidePanelProps) => {
+	const sidePanel = useSidePanelContext("SidePanel");
 	const {
-		crossedRef,
 		homeActive,
 		morphName,
 		state: { open },
-	} = useSidePanelContext("SidePanel");
+	} = sidePanel;
 	if (homeActive) {
 		return null;
 	}
@@ -1104,7 +1194,7 @@ const SidePanel = (props: AppLayoutSidePanelProps) => {
 		<Morph
 			name={open ? morphName : undefined}
 			share="app-layout-card"
-			onShare={() => timeHomeCrossing(crossedRef)}
+			onShare={() => timeHomeCrossing(sidePanel)}
 			enter="none"
 			exit="none"
 			update="none"
@@ -1591,7 +1681,7 @@ const Content = ({
 	// home fades alone when the panel is closed and nothing pairs with it.
 	// Why `update="none"`: a navigation between two product pages does not fade.
 	const role = homeActive ? "app-layout-card-alone" : "app-layout-card-under";
-	const timeCrossing = () => timeHomeCrossing(sidePanel.crossedRef);
+	const timeCrossing = () => timeHomeCrossing(sidePanel);
 	return (
 		<Morph
 			key={homeActive ? "home" : "page"}

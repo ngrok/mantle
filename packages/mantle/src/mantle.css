@@ -2831,7 +2831,8 @@ pre[data-slot~="code-block-code"] .te {
 /*
  * The morph between `AppLayout.Content` and `AppLayout.SidePanel`, which
  * `AppLayout.SidePanelRoot`'s `homeActive` turns on. The moving card is a layer
- * over the page: it paints above it with the floating panel's shadow, its
+ * over the page: it paints above it and lifts to the floating panel's shadow
+ * (`liftCard` in `app-layout.tsx` fades the shadow in and out), its
  * frame grows or shrinks from the start edge while its content keeps the end
  * edge, and it is opaque the whole way. The new snapshot fills the frame with
  * the card's surface; the old one fades out on top of it. The page under it

@@ -3,6 +3,7 @@
 import { render } from "@testing-library/react";
 // oxlint-disable-next-line no-restricted-imports -- Why: the browser tests run on a React that ships `ViewTransition`.
 import { type ReactNode, startTransition, useState, ViewTransition } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import mantleCss from "../../mantle.css?raw";
@@ -63,12 +64,14 @@ function renderApp({
 	panelHeader,
 	signInTransition = false,
 	keyByRoute = false,
+	serverRendered = false,
 }: {
 	route: Route;
 	open: boolean;
 	panelHeader?: ReactNode;
 	signInTransition?: boolean;
 	keyByRoute?: boolean;
+	serverRendered?: boolean;
 }) {
 	const style = document.createElement("style");
 	style.textContent = morphCss();
@@ -102,7 +105,14 @@ function renderApp({
 			</AppLayout.SidePanelRoot>
 		);
 	}
-	render(<App />);
+	if (serverRendered) {
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(<App />);
+		document.body.append(container);
+		render(<App />, { container, hydrate: true });
+	} else {
+		render(<App />);
+	}
 
 	const original = document.startViewTransition.bind(document);
 	let resolveCrossing: (crossing: Crossing) => void = () => {};
@@ -316,6 +326,89 @@ describe.runIf(navigator.userAgent.includes("Chrome"))("AppLayout home morph", (
 			"old 0+250ms ease",
 		]);
 	});
+
+	// Why both ways: the page is the old home on one and the new home on the other.
+	// Why a floating panel: it rests on the large shadow, so each end differs.
+	test.each([
+		{ route: "home", to: "endpoints", floats: false, from: "small", lands: "small" },
+		{ route: "endpoints", to: "home", floats: false, from: "small", lands: "small" },
+		{ route: "home", to: "endpoints", floats: true, from: "small", lands: "large" },
+		{ route: "endpoints", to: "home", floats: true, from: "large", lands: "small" },
+	] as const)(
+		"the card lifts from its $from shadow and lands on its $lands one from $route to $to (floats: $floats)",
+		async ({ route, to, floats, from, lands }) => {
+			const style = document.createElement("style");
+			// Why the class rule: this file loads no Tailwind, and the page card takes the
+			// card's class from a utility, so the morph to the page needs it here.
+			// Why `absolute`: mantle reads a floating panel from its position.
+			style.textContent = `
+				:root { --shadow-sm: 0 1px 2px rgb(255 0 0); --shadow-lg: 0 10px 15px rgb(0 0 255); }
+				[data-slot~="app-layout-content"] { view-transition-class: app-layout-card; }
+				${floats ? '[data-slot~="app-layout-side-panel"] { position: absolute; inset-block: 0; right: 0; }' : ""}
+			`;
+			document.head.append(style);
+			cleanups.push(() => style.remove());
+			// Why server-rendered: a server id has a capital (`_R_`), and Chromium
+			// lowercases the name that `liftCard` animates.
+			const navigateTo = renderApp({ route, open: true, serverRendered: true });
+			await navigateTo(to);
+
+			/** The card frame's animations. */
+			function cardAnimations(): Animation[] {
+				return document.documentElement
+					.getAnimations({ subtree: true })
+					.filter((candidate) =>
+						/^::view-transition-group\(mantle-side-panel-_-?r_\w+\)$/i.test(
+							(candidate.effect as KeyframeEffect | null)?.pseudoElement ?? "",
+						),
+					);
+			}
+
+			/** The card frame's shadow at `ms` into the morph. */
+			function cardShadowAt(ms: number): string {
+				const root = document.documentElement;
+				const animations = cardAnimations();
+				const pseudoElement = (animations[0]?.effect as KeyframeEffect | undefined)?.pseudoElement;
+				if (pseudoElement == null) {
+					throw new Error("The morph runs no card animation.");
+				}
+				for (const animation of animations) {
+					animation.currentTime = ms;
+				}
+				return getComputedStyle(root, pseudoElement).boxShadow;
+			}
+
+			const shadows = {
+				small: "rgb(255, 0, 0) 0px 1px 2px 0px",
+				large: "rgb(0, 0, 255) 0px 10px 15px 0px",
+			};
+			// Why a poll: React runs the boundary events in a task after `ready`.
+			// Why the play state: a paused lift matches each sample below but never
+			// plays. Why the second animation: a script animation follows the CSS one.
+			await expect.poll(() => cardAnimations().length).toBe(2);
+			expect(cardAnimations()[1]?.playState).not.toBe("paused");
+			// Why all the samples: the browser's own shadow is large at each point, so
+			// one sample can match before mantle lifts the card.
+			// Why a sample inside each half: a cut at an end matches all three ends.
+			// Why one poll for all: the morph ends once a sample seeks it to 200ms.
+			let rising = "";
+			let falling = "";
+			await expect
+				.poll(() => {
+					[rising, falling] = [cardShadowAt(25), cardShadowAt(125)];
+					return [cardShadowAt(0), cardShadowAt(50), cardShadowAt(200)];
+				})
+				.toEqual([shadows[from], shadows.large, shadows[lands]]);
+			// Why only a small end: the half to a large end holds the large shadow.
+			const fades = [
+				[rising, from],
+				[falling, lands],
+			].filter(([, end]) => end === "small");
+			for (const [sample] of fades) {
+				expect([shadows.small, shadows.large]).not.toContain(sample);
+			}
+		},
+	);
 
 	test("a navigation between two product pages does not morph", async () => {
 		const navigateTo = renderApp({ route: "endpoints", open: true });
