@@ -752,9 +752,12 @@ function findMissing(input: {
  * and not in the CSS, the build fails and names the file; `onMiss: "warn"` downgrades that to a
  * warning.
  *
- * The server environment gets no rewrite. When one `vite build --app` run also builds the
- * server and bundles mantle into it (`ssr.noExternal`), the plugin warns about a mantle file
- * that only the server graph reaches. Such a component has no classes in the client CSS.
+ * The server environment gets no rewrite. When one `vite build --app` run builds a server
+ * environment that bundles mantle before the client, as an RSC build with `@vitejs/plugin-rsc`
+ * does, the client CSS also lists the mantle files that server bundle holds, so a server
+ * component keeps its classes. When the server builds after the client, the plugin warns about
+ * a mantle file that only the server graph reaches. Such a component has no classes in the
+ * client CSS.
  *
  * The plugin must run in the same `vite build` as `@tailwindcss/vite`. Its position in the
  * `plugins` array does not matter.
@@ -791,7 +794,7 @@ function mantleSourcesPlugin(
 
 	let graph = createClientGraph();
 	let clientBundle: ClientBundle | null = null;
-	/** Server bundles that finished before the client one, keyed by environment name. */
+	/** The latest listed files of each server bundle, keyed by environment name. The next client build lists them and clears this. */
 	const pendingServerBundles = new Map<string, Set<string>>();
 
 	/** The file a module renders class names from, when a listed package owns it. */
@@ -884,6 +887,14 @@ function mantleSourcesPlugin(
 				}
 
 				const listed = listedFilesOf(graph.seen);
+				// Why: an RSC build builds the server environment first, and a server component
+				// renders mantle markup that no client module imports. Its classes must be in the
+				// client CSS too.
+				for (const serverBundle of pendingServerBundles.values()) {
+					for (const file of serverBundle) {
+						listed.add(file);
+					}
+				}
 				graph.listedBy.set(id, listed);
 
 				const moduleFiles = [...listed].toSorted();
@@ -929,12 +940,12 @@ function mantleSourcesPlugin(
 			};
 
 			if (environmentName !== "client") {
-				if (clientBundle == null) {
-					// Why buffer: a builder can run this environment first. The client build compares then.
-					pendingServerBundles.set(environmentName, inBundle);
-					return;
+				// Why always: the next client build lists these files. A `clientBundle` from an
+				// earlier build, as in watch mode, must not stop that.
+				pendingServerBundles.set(environmentName, inBundle);
+				if (clientBundle != null) {
+					warnServerOnly(environmentName, inBundle, clientBundle);
 				}
-				warnServerOnly(environmentName, inBundle, clientBundle);
 				return;
 			}
 
