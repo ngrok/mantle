@@ -891,7 +891,11 @@ function Markdown({
 }: MarkdownProps) {
 	const prefersReducedMotion = usePrefersReducedMotion();
 	// Why `streaming` from the reveal: the answer streams until all of its text shows.
-	const { shown: source, revealing: streaming } = useRevealedText(children, {
+	const {
+		shown: source,
+		revealing: streaming,
+		stream,
+	} = useRevealedText(children, {
 		streaming: isStreaming,
 		// Why `&& !isStreaming`: `truncated` changes nothing while the answer streams, such as when it resumes.
 		pace: !(truncated && !isStreaming) && !prefersReducedMotion,
@@ -924,16 +928,19 @@ function Markdown({
 	});
 	const reportedRef = useRef(snapshot.completeCount);
 	const wasStreamingRef = useRef(streaming);
+	const streamRef = useRef(stream);
 	useEffect(() => {
 		if (snapshot.completeCount > reportedRef.current) {
 			completeEvent(snapshot.completeCount, reportedRef.current);
 		}
 		reportedRef.current = snapshot.completeCount;
-		if (wasStreamingRef.current && !streaming) {
+		// Why the stream too: a new answer can replace one that has not ended, and each must end once.
+		if (wasStreamingRef.current && (!streaming || stream !== streamRef.current)) {
 			endEvent();
 		}
 		wasStreamingRef.current = streaming;
-	}, [snapshot, streaming, completeEvent, endEvent]);
+		streamRef.current = stream;
+	}, [snapshot, streaming, stream, completeEvent, endEvent]);
 
 	return (
 		<div

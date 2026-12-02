@@ -49,12 +49,12 @@ test.each(["no-preference", "reduce"] as const)(
 					return;
 				}
 				frames += 1;
-				store.append("word ");
+				store.append("a ");
 				requestAnimationFrame(produce);
 			};
 			requestAnimationFrame(produce);
 		});
-		// Why 500 of 600: about 5 characters a frame is below the pace, so the reveal keeps up to within a few frames.
-		expect(container.textContent.length).toBeGreaterThan(500);
+		// Why 200 of 240: 2 characters a frame stays below the pace up to 200 Hz, so the reveal keeps up to within a few frames.
+		expect(container.textContent.length).toBeGreaterThan(200);
 	},
 );
