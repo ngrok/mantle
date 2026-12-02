@@ -195,6 +195,57 @@ function NavLinkish({ children, className, isActive = true, style, ...props }: N
 
 // Why class assertions: the resolved className merge is the value under test, so each
 // test asserts the tailwind-merge outcome (the class that wins and the classes that stay).
+describe("Slot with a child from a server component", () => {
+	// Why these shapes: React Flight sends a server-rendered child to a client `Slot` as a
+	// lazy node when the child streams in its own row, and in a one-item array when it has a
+	// key. `Children.only` rejects both.
+	it("merges onto the element inside a lazy node", () => {
+		const element = <button type="button">Save</button>;
+		const payload = Object.assign(Promise.resolve(element), {
+			status: "fulfilled",
+			value: element,
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => element };
+		const { getByRole } = render(
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+			<Slot className="slot-class">{lazy as unknown as ReactNode}</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("merges onto a keyed element in a one-item array", () => {
+		const { getByRole } = render(
+			<Slot className="slot-class">
+				{[
+					<button key="save" type="button">
+						Save
+					</button>,
+				]}
+			</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("still rejects two children", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<Slot>
+					{[
+						<button key="a" type="button">
+							A
+						</button>,
+						<button key="b" type="button">
+							B
+						</button>,
+					]}
+				</Slot>,
+			),
+		).toThrow("React.Children.only expected to receive a single React element child.");
+		vi.restoreAllMocks();
+	});
+});
+
 describe("Slot render-prop className and style", () => {
 	it("composes a function className, resolved by the child with its own state", () => {
 		const { getByRole } = render(
