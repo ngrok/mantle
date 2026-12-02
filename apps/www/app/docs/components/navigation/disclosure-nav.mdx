@@ -279,28 +279,29 @@ function DocsNav() {
 
 Disclosure Nav follows the [WAI-ARIA disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), with the optional keys turned on.
 
-| Key                    | Action                                                                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Tab`, `Shift` + `Tab` | Moves focus between the top-level links and triggers, and through the links of the open panel.                                                                    |
-| `Enter`, `Space`       | Toggles the panel of the focused trigger. Follows the focused link.                                                                                               |
-| `Escape`               | Closes the open panel. When focus is in the panel, focus moves to its trigger. With no panel open, closes the mobile overlay, and focus moves to the menu button. |
-| `ArrowDown`            | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next item or link.                                                        |
-| `ArrowRight`           | Moves focus to the next top-level item, or to the next link in the open panel.                                                                                    |
-| `ArrowUp`, `ArrowLeft` | Moves focus to the previous top-level item, or to the previous link in the open panel.                                                                            |
-| `Home`, `End`          | Moves focus to the first or the last top-level item, or to the first or the last link in the open panel.                                                          |
+| Key                    | Action                                                                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab`, `Shift` + `Tab` | Moves focus between the top-level links and triggers, and through the links of the open panel.                                                                                |
+| `Enter`, `Space`       | Toggles the panel of the focused trigger. Follows the focused link.                                                                                                           |
+| `Escape`               | Closes the open panel. When focus is in the nav, focus moves to the trigger of that panel. With no panel open, closes the mobile overlay, and focus moves to the menu button. |
+| `ArrowDown`            | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next item or link.                                                                    |
+| `ArrowRight`           | On the trigger of an open panel, moves focus to its first link. Else moves focus to the next top-level item, or to the next link in the open panel.                           |
+| `ArrowUp`, `ArrowLeft` | Moves focus to the previous top-level item, or to the previous link in the open panel.                                                                                        |
+| `Home`, `End`          | Moves focus to the first or the last top-level item, or to the first or the last link in the open panel.                                                                      |
 
 - Only one panel is open at a time.
 - Focus that leaves the nav, a press outside it, or a press on a link closes the open panel. A press with a modifier key, which opens the link in a new tab, keeps it open.
 - A mouse that rests on a trigger for 100ms opens its panel, and a mouse that moves to the next trigger switches the panel at once. A panel that a hover opened closes 300ms after the mouse leaves the nav. A press on its trigger keeps it open. `Escape` closes it when focus is anywhere on the page, so a panel that covers content never traps a mouse user ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).
 - A find in the page opens the closed panel that holds the match, in a browser that supports `hidden="until-found"`.
 - The menu button of the mobile overlay is a disclosure button too, with `aria-expanded` and `aria-controls` on the list. A press on a link, a press outside the nav, focus that leaves the nav, or a window that widens past `lg` closes the overlay.
-- `ArrowRight` moves to the next top-level item, as the APG example's script does, so the keys read in the direction of a horizontal bar.
+- The keys follow the keyboard table of the APG example. `Space` follows a focused link, as `Enter` does.
+- An open picker in a panel, such as a combobox, takes its own `Escape` first.
 
 ## Performance
 
 The open state lives on the DOM. A press writes `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel, so a panel opens and closes with no React render. One set of delegated listeners serves each trigger. The click and arrow-key listeners run after React, so your `onClick` or `onKeyDown` on a part runs first and can call `preventDefault()`. The panel takes its place from its item with plain CSS, and only `DisclosureNav.Viewport` reads the open panel through CSS anchor positioning.
 
-A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 4.4KB gzip to a page that already uses `Slot`.
+A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 5.0KB gzip to a page that already uses `Slot`.
 
 ## API Reference
 
@@ -408,7 +409,7 @@ The panel of an item. Renders a `<div>` right after its trigger. All props from 
 | `hidden`         | `"until-found"` \| `""`      | Present while closed. `"until-found"` where the browser supports it, so a find in the page opens the panel that holds the match. |
 | `data-open`      | present while open           | Presence-only. Style with `data-open:`.                                                                                          |
 | `data-closing`   | present during the exit fade | Presence-only. The panel fades out for 150ms and is `inert`.                                                                     |
-| `data-direction` | `"forward"` \| `"backward"`  | Present when the panel opened in place of another one. Says which way the panel slides in.                                       |
+| `data-direction` | `"forward"` \| `"backward"`  | Set on each closed panel while another panel is open: the side it slides in from if it opens next.                               |
 
 ### DisclosureNav.Viewport
 

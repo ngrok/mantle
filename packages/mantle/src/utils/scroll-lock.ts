@@ -1,14 +1,16 @@
-/** The open surfaces that hold the page scroll lock. */
-const scrollLockers = new Set<Element>();
+/** The open surfaces that hold the scroll lock of each document. */
+const scrollLockers = new WeakMap<Document, Set<Element>>();
 
 /**
- * Adds `owner` to the page scroll lock, or takes it out. The first owner
- * writes the width of the page scrollbar to `--mantle-scrollbar-width` and
- * marks the root with `data-mantle-scroll-lock`; the last one to leave removes
- * the mark. `mantle.css` then hides the scrollbar and pads the page by that
- * width, so the page does not shift. A modal dialog and the mobile list of a
+ * Adds `owner` to the page scroll lock of its document, or takes it out. The
+ * first owner writes the width of the page scrollbar to
+ * `--mantle-scrollbar-width` and marks the root with
+ * `data-mantle-scroll-lock`; the last one to leave removes the mark.
+ * `mantle.css` then hides the scrollbar and pads the page by that width, so
+ * the page does not shift. A modal dialog and the mobile list of a
  * `DisclosureNav` share the lock, so one that closes does not free the page
- * while the other is open.
+ * while the other is open. Why one count for each document: a dialog in a
+ * frame locks the frame, not the page around it.
  *
  * @example
  * ```ts
@@ -17,17 +19,23 @@ const scrollLockers = new Set<Element>();
  * ```
  */
 function lockPageScroll({ owner, lock }: { owner: Element; lock: boolean }): void {
-	const root = owner.ownerDocument.documentElement;
+	const document = owner.ownerDocument;
+	const root = document.documentElement;
+	let owners = scrollLockers.get(document);
 	if (lock) {
-		if (scrollLockers.size === 0) {
-			const width = (owner.ownerDocument.defaultView?.innerWidth ?? 0) - root.clientWidth;
+		if (owners == null) {
+			owners = new Set();
+			scrollLockers.set(document, owners);
+		}
+		if (owners.size === 0) {
+			const width = (document.defaultView?.innerWidth ?? 0) - root.clientWidth;
 			root.style.setProperty("--mantle-scrollbar-width", `${Math.max(width, 0)}px`);
 			root.setAttribute("data-mantle-scroll-lock", "");
 		}
-		scrollLockers.add(owner);
+		owners.add(owner);
 		return;
 	}
-	if (scrollLockers.delete(owner) && scrollLockers.size === 0) {
+	if (owners?.delete(owner) === true && owners.size === 0) {
 		root.removeAttribute("data-mantle-scroll-lock");
 	}
 }

@@ -52,9 +52,10 @@ const List = ({
 			className={cx(
 				"flex items-center gap-1 in-data-[slot~=disclosure-nav-content]:flex-col in-data-[slot~=disclosure-nav-content]:items-stretch",
 				// Why a peer: below `lg`, the list after a `DisclosureNav.ListTrigger` is an overlay that the trigger's `aria-expanded` shows, with no script, also in the server HTML.
-				"max-lg:peer-aria-collapsed/disclosure-nav-list-trigger:hidden",
-				"max-lg:peer-aria-expanded/disclosure-nav-list-trigger:bg-base max-lg:peer-aria-expanded/disclosure-nav-list-trigger:absolute max-lg:peer-aria-expanded/disclosure-nav-list-trigger:top-full max-lg:peer-aria-expanded/disclosure-nav-list-trigger:left-(--disclosure-nav-list-left) max-lg:peer-aria-expanded/disclosure-nav-list-trigger:z-30 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:h-[calc(100dvh-var(--disclosure-nav-list-top,0px))] max-lg:peer-aria-expanded/disclosure-nav-list-trigger:w-dvw max-lg:peer-aria-expanded/disclosure-nav-list-trigger:flex-col max-lg:peer-aria-expanded/disclosure-nav-list-trigger:items-stretch max-lg:peer-aria-expanded/disclosure-nav-list-trigger:overflow-y-auto max-lg:peer-aria-expanded/disclosure-nav-list-trigger:overscroll-contain max-lg:peer-aria-expanded/disclosure-nav-list-trigger:px-4 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:py-3",
-				"ease-out-strong transition-[opacity,translate] duration-200 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:starting:opacity-0 motion-safe:max-lg:peer-aria-expanded/disclosure-nav-list-trigger:starting:-translate-y-1 motion-reduce:transition-opacity",
+				// Why the layout in both states: the overlay fades out in place before it hides.
+				"max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:bg-base max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:absolute max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:top-full max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:left-(--disclosure-nav-list-left) max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:z-30 max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:h-[calc(100dvh-var(--disclosure-nav-list-top,0px))] max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:w-dvw max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:flex-col max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:items-stretch max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:overflow-y-auto max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:overscroll-contain max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:px-4 max-lg:[[data-slot~=disclosure-nav-list-trigger]~&]:py-3",
+				"max-lg:peer-aria-collapsed/disclosure-nav-list-trigger:hidden max-lg:peer-aria-collapsed/disclosure-nav-list-trigger:opacity-0 motion-safe:max-lg:peer-aria-collapsed/disclosure-nav-list-trigger:-translate-y-1 max-lg:peer-aria-collapsed/disclosure-nav-list-trigger:duration-150",
+				"ease-out-strong transition-[opacity,translate,display] transition-discrete duration-200 max-lg:peer-aria-expanded/disclosure-nav-list-trigger:starting:opacity-0 motion-safe:max-lg:peer-aria-expanded/disclosure-nav-list-trigger:starting:-translate-y-1 motion-reduce:transition-[opacity,display]",
 				className,
 			)}
 			{...props}
@@ -253,7 +254,8 @@ const ListTrigger = ({ asChild, className, "data-slot": dataSlot, ...props }: Li
 	};
 
 	if (asChild) {
-		return <Slot {...triggerProps} />;
+		// Why `type` also under `asChild`: a slotted `<button>` in a form would submit it.
+		return <Slot type="button" {...triggerProps} />;
 	}
 
 	// Why two icons in one grid cell: they cross-fade on `aria-expanded`, with no render.

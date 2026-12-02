@@ -84,6 +84,11 @@ const link = (name: string) => screen.getByRole("link", { name });
  * `hidden === true`, and a closed `hidden="until-found"` panel keeps its box.
  */
 const shows = (name: string) => screen.getByText(name).checkVisibility();
+/**
+ * Waits for each running transition. Why before axe: it measures contrast
+ * through opacity, and a panel that still fades in reads as low contrast.
+ */
+const settled = () => Promise.all(document.getAnimations().map((animation) => animation.finished));
 
 describe("press", () => {
 	test("toggles a panel and puts its links after the trigger in the Tab order", async () => {
@@ -324,6 +329,7 @@ test("has no axe violations, closed and open", async () => {
 
 	expect((await run()).violations).toEqual([]);
 	await userEvent.click(trigger("Products"));
+	await settled();
 	expect((await run()).violations).toEqual([]);
 });
 
@@ -525,8 +531,9 @@ describe("mobile overlay", () => {
 			.toEqual([nav.bottom, 0, window.innerWidth, window.innerHeight]);
 
 		await userEvent.click(menu());
-		expect(shows("Pricing")).toBe(false);
 		expect(locked()).toBe(false);
+		// Why a poll: the overlay fades out for 150ms before it hides.
+		await expect.poll(() => shows("Pricing")).toBe(false);
 	});
 
 	test("a panel opens inline under its trigger, and a hover does not open it", async () => {
@@ -595,6 +602,7 @@ describe("mobile overlay", () => {
 		render(<MobileNav />);
 		await userEvent.click(menu());
 		await userEvent.click(trigger("Products"));
+		await settled();
 		const results = await axe.run(document.body, {
 			runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
 		});
@@ -646,4 +654,300 @@ describe("align", () => {
 		const { item, panel } = await boxes();
 		expect(panel?.right).toBe(item?.right);
 	});
+});
+
+describe("review fixes", () => {
+	function Two({
+		viewport = true,
+		listTrigger = false,
+		resourcesAlign,
+		navRef,
+	}: {
+		viewport?: boolean;
+		listTrigger?: boolean;
+		resourcesAlign?: "end";
+		navRef?: (node: HTMLElement | null) => void;
+	}) {
+		return (
+			<>
+				<header style={{ display: "flex", justifyContent: "flex-end" }}>
+					<DisclosureNav.Root aria-label="Main" ref={navRef}>
+						{listTrigger && <DisclosureNav.ListTrigger aria-label="Site navigation" />}
+						<DisclosureNav.List>
+							<DisclosureNav.Item>
+								<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+								<DisclosureNav.Content style={{ width: 320 }}>
+									<DisclosureNav.List>
+										<DisclosureNav.Item>
+											<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+										</DisclosureNav.Item>
+										<DisclosureNav.Item>
+											<DisclosureNav.Link href="#tunnels">Secure Tunnels</DisclosureNav.Link>
+										</DisclosureNav.Item>
+									</DisclosureNav.List>
+								</DisclosureNav.Content>
+							</DisclosureNav.Item>
+							<DisclosureNav.Item>
+								<DisclosureNav.Trigger>Resources</DisclosureNav.Trigger>
+								<DisclosureNav.Content align={resourcesAlign} style={{ width: 320 }}>
+									<DisclosureNav.Link href="#blog">Blog</DisclosureNav.Link>
+								</DisclosureNav.Content>
+							</DisclosureNav.Item>
+							<DisclosureNav.Item>
+								<DisclosureNav.Link href="#pricing">Pricing</DisclosureNav.Link>
+							</DisclosureNav.Item>
+						</DisclosureNav.List>
+						{viewport && <DisclosureNav.Viewport />}
+					</DisclosureNav.Root>
+				</header>
+				<button type="button">Outside</button>
+			</>
+		);
+	}
+
+	const locked = () => document.documentElement.hasAttribute("data-mantle-scroll-lock");
+	const menu = () => screen.getByLabelText("Site navigation");
+
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	test("a header that drops the menu button while the overlay is open frees the page", async () => {
+		await page.viewport(400, 800);
+		const { rerender } = render(<Two listTrigger />);
+		await userEvent.click(menu());
+		expect(locked()).toBe(true);
+		link("Pricing").focus();
+
+		rerender(<Two />);
+		screen.getByText("Outside").focus();
+		expect(locked()).toBe(false);
+	});
+
+	test("the overlay follows the nav when the window turns between two narrow widths", async () => {
+		await page.viewport(700, 400);
+		render(<Two listTrigger />);
+		await userEvent.click(menu());
+		await page.viewport(400, 800);
+
+		const list = link("Pricing").closest("ul");
+		await expect
+			.poll(() => {
+				const box = list?.getBoundingClientRect();
+				return [box?.left, box?.right];
+			})
+			.toEqual([0, 400]);
+	});
+
+	test("a new ref past lg does not lock the page again for an overlay that was open", async () => {
+		await page.viewport(400, 800);
+		const { rerender } = render(<Two listTrigger navRef={() => {}} />);
+		await page.viewport(1280, 800);
+		// Why the attribute by hand: a resize can drop the old media listener before its change, so the reconnect must read the width itself.
+		menu().setAttribute("aria-expanded", "true");
+		rerender(<Two listTrigger navRef={() => {}} />);
+		expect(locked()).toBe(false);
+		expect(menu()).toHaveAttribute("aria-expanded", "false");
+	});
+
+	test("closed panels add no scroll width to a page with the nav at its right edge", async () => {
+		render(<Two />);
+		expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+	});
+
+	test("Content with asChild keeps the id that the trigger names", async () => {
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content asChild>
+							<section id="products">
+								<a href="#gateway">API Gateway</a>
+							</section>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Products"));
+		expect(document.getElementById(trigger("Products").getAttribute("aria-controls") ?? "")).toBe(
+			link("API Gateway").closest("section"),
+		);
+		expect(shows("API Gateway")).toBe(true);
+	});
+
+	test("a switch to the next panel marks the nav again after the viewport unmounts", async () => {
+		const { rerender } = render(<Two />);
+		await userEvent.click(trigger("Products"));
+		rerender(<Two viewport={false} />);
+		await userEvent.click(trigger("Resources"));
+		expect(screen.getByRole("navigation")).not.toHaveAttribute("data-viewport");
+	});
+
+	test("a hover over the next trigger keeps the panel that holds the keyboard focus", async () => {
+		render(<Two />);
+		await userEvent.click(trigger("Products"));
+		link("API Gateway").focus();
+		await userEvent.hover(trigger("Resources"));
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
+		expect(link("API Gateway")).toHaveFocus();
+	});
+
+	test("Escape with focus outside the nav closes a hover panel before a document listener, such as a dialog's", async () => {
+		const seen: boolean[] = [];
+		const listener = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+		document.addEventListener("keydown", listener);
+		try {
+			render(<Two />);
+			screen.getByText("Outside").focus();
+			await userEvent.hover(trigger("Products"));
+			await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("true");
+			await userEvent.keyboard("{Escape}");
+			expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
+			expect(seen).toEqual([true]);
+		} finally {
+			document.removeEventListener("keydown", listener);
+		}
+	});
+
+	test("Escape in a panel leaves an open popup in it to close itself", async () => {
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content>
+							<button
+								type="button"
+								aria-haspopup="listbox"
+								aria-expanded="true"
+								aria-controls="picker"
+							>
+								Pick
+							</button>
+							<div id="picker" data-open="" />
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Products"));
+		screen.getByText("Pick").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
+	});
+
+	test("Enter on a trigger that a hover opened closes its panel", async () => {
+		render(<Two />);
+		await userEvent.hover(trigger("Products"));
+		await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("true");
+		trigger("Products").focus();
+		await userEvent.keyboard("{Enter}");
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
+	});
+
+	test("per the APG table, ArrowRight on an open trigger enters its panel, and Escape from another item focuses the trigger", async () => {
+		render(<Two />);
+		trigger("Products").focus();
+		await userEvent.keyboard("{Enter}");
+		await userEvent.keyboard("{ArrowRight}");
+		expect(link("API Gateway")).toHaveFocus();
+
+		trigger("Resources").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
+		expect(trigger("Products")).toHaveFocus();
+	});
+
+	test("Space follows a focused link, as the APG table says", async () => {
+		render(<Two />);
+		await userEvent.click(trigger("Products"));
+		link("API Gateway").focus();
+		await userEvent.keyboard(" ");
+		expect(window.location.hash).toBe("#gateway");
+		window.history.replaceState(null, "", window.location.pathname + window.location.search);
+	});
+
+	test("ArrowDown skips a link with visibility: hidden", async () => {
+		render(<Two />);
+		await userEvent.click(trigger("Products"));
+		link("API Gateway").style.visibility = "hidden";
+		trigger("Products").focus();
+		await userEvent.keyboard("{ArrowDown}");
+		expect(link("Secure Tunnels")).toHaveFocus();
+	});
+
+	test("a slotted button trigger does not submit a form around the nav", async () => {
+		let submits = 0;
+		render(
+			<form
+				onSubmit={(event) => {
+					event.preventDefault();
+					submits += 1;
+				}}
+			>
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger asChild>
+								{/* oxlint-disable-next-line react/button-has-type -- Why: the test checks that the trigger gives a slotted button its type. */}
+								<button>Products</button>
+							</DisclosureNav.Trigger>
+							<DisclosureNav.Content>
+								<a href="#gateway">API Gateway</a>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</form>,
+		);
+		await userEvent.click(trigger("Products"));
+		expect(submits).toBe(0);
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
+	});
+
+	test("a panel that mounts after the nav connects is searchable", async () => {
+		const { rerender } = render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List />
+			</DisclosureNav.Root>,
+		);
+		rerender(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content>
+							<a href="#gateway">API Gateway</a>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		const panel = link("API Gateway").closest("[data-slot~=disclosure-nav-content]");
+		expect(panel).toHaveAttribute("hidden", "until-found");
+	});
+
+	test("a match in a panel of the collapsed mobile list opens the list too", async () => {
+		await page.viewport(400, 800);
+		render(<Two listTrigger />);
+		// Why by text: the collapsed list is out of the accessibility tree.
+		screen.getByText("API Gateway").dispatchEvent(new Event("beforematch", { bubbles: true }));
+		expect(menu()).toHaveAttribute("aria-expanded", "true");
+		expect(shows("API Gateway")).toBe(true);
+	});
+
+	// Why not Firefox: it does not transition `display`, so the overlay hides at once there, the fallback in docs/motion.md.
+	test.skipIf(navigator.userAgent.includes("Firefox"))(
+		"the mobile overlay fades out when it closes",
+		async () => {
+			await page.viewport(400, 800);
+			render(<Two listTrigger />);
+			await userEvent.click(menu());
+			await userEvent.click(menu());
+			expect(shows("Pricing")).toBe(true);
+			await expect.poll(() => shows("Pricing")).toBe(false);
+		},
+	);
 });

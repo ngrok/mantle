@@ -1,7 +1,14 @@
 "use client";
 
 import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
-import { type ComponentProps, createContext, useContext, useId } from "react";
+import {
+	type ComponentProps,
+	cloneElement,
+	createContext,
+	isValidElement,
+	useContext,
+	useId,
+} from "react";
 import invariant from "tiny-invariant";
 import { connectDisclosureNav } from "../../behaviors/disclosure-nav.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -9,6 +16,7 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
 import { Slot } from "../slot/index.js";
 
 /** The id of the item's panel, which joins its trigger to it. */
@@ -28,6 +36,19 @@ function useContentId(part: string): string {
  * function, so React attaches it once for each mount of the nav.
  */
 const connect = (nav: HTMLElement | null) => (nav == null ? undefined : connectDisclosureNav(nav));
+
+/**
+ * Makes a closed panel `hidden="until-found"` when it mounts, where the
+ * browser supports it, so a find in the page reaches it. Why at mount and not
+ * when the nav connects: a panel that a route adds later is searchable too.
+ * React renders `hidden` as a boolean, and does not write it again while the
+ * prop stays the same.
+ */
+const upgradeHidden = (panel: HTMLElement | null) => {
+	if (panel?.hasAttribute("hidden") === true && supportsBeforeMatch()) {
+		panel.setAttribute("hidden", "until-found");
+	}
+};
 
 /** The name of the landmark: a label, or the id of an element that labels it. */
 type LandmarkName =
@@ -232,7 +253,12 @@ const Trigger = ({
 	};
 
 	if (asChild) {
-		return <Slot {...triggerProps}>{children}</Slot>;
+		// Why `type` also under `asChild`: a slotted `<button>` in a form would submit it.
+		return (
+			<Slot type="button" {...triggerProps}>
+				{children}
+			</Slot>
+		);
 	}
 
 	return (
@@ -266,7 +292,7 @@ const Trigger = ({
  * | `hidden`         | `"until-found"` \| `""`          | Present while closed. `"until-found"` where the browser supports it, so a find in the page opens the panel that holds the match. |
  * | `data-open`      | present while open               | Presence-only. Style with `data-open:`.                                              |
  * | `data-closing`   | present during the exit fade     | Presence-only. The panel fades out for 150ms and is `inert`.                         |
- * | `data-direction` | `"forward"` \| `"backward"`      | Present when the panel opened in place of another one. Says which way the panel slides in. |
+ * | `data-direction` | `"forward"` \| `"backward"`      | Set on each closed panel while another panel is open: the side it slides in from if it opens next. |
  *
  * @see https://mantle.ngrok.com/components/navigation/disclosure-nav#disclosurenavcontent
  *
@@ -309,12 +335,15 @@ type ContentProps = Omit<ComponentProps<"div">, "id"> &
 const Content = ({
 	align = "start",
 	asChild,
+	children,
 	className,
 	"data-slot": dataSlot,
+	ref,
 	...props
 }: ContentProps) => {
 	const Comp = asChild ? Slot : "div";
 	const contentId = useContentId("Content");
+	const composedRef = useComposedRefs<HTMLDivElement>(upgradeHidden, ref);
 
 	return (
 		<Comp
@@ -325,8 +354,8 @@ const Content = ({
 				// Why no anchor positioning: the item is the panel's containing block, and an anchor costs a layout pass.
 				"absolute top-full z-20 mt-2",
 				align === "start" && "left-0",
-				// Why alignment and not a translate: an anchored viewport reads the box without its transforms. Why unsafe: a panel wider than its item overflows both sides.
-				align === "center" && "inset-x-0 w-max [justify-self:unsafe_center]",
+				// Why auto margins in a wide box and not a translate: an anchored viewport reads the box without its transforms, and each supported browser centers this way.
+				align === "center" && "inset-x-[-100vw] mx-auto w-max",
 				align === "end" && "right-0",
 				// In the mobile overlay, the panel opens inline under its trigger.
 				"basis-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:static max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mx-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mt-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:w-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:border-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:bg-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:shadow-none max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:py-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:ps-3 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:pe-0",
@@ -335,7 +364,8 @@ const Content = ({
 				"border-popover bg-popover rounded-lg border p-2 shadow-md",
 				// Why the support check: without anchor positioning the viewport cannot take the panel's box, so the panel keeps its own surface.
 				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:border-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:bg-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:shadow-none",
-				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing.
+				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why fixed: a fixed box adds no scroll width to the page.
+				"not-data-open:not-data-closing:fixed",
 				"ease-out-strong transition-[opacity,translate] duration-200 not-data-open:pointer-events-none not-data-open:opacity-0 data-closing:duration-150",
 				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
 				// The same start state, for a browser that shows a closed panel as `display: none`.
@@ -344,9 +374,15 @@ const Content = ({
 				className,
 			)}
 			{...props}
+			ref={composedRef}
 			// Why after the props: the trigger's `aria-controls` names this id.
 			id={contentId}
-		/>
+		>
+			{/* Why the clone: under `asChild`, the child's own id would win, and `aria-controls` would name nothing. */}
+			{asChild && isValidElement<{ id?: string }>(children)
+				? cloneElement(children, { id: contentId })
+				: children}
+		</Comp>
 	);
 };
 

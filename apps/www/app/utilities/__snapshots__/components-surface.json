@@ -2458,7 +2458,7 @@
         "part": "DisclosureNav.Content",
         "name": "data-direction",
         "value": "`\"forward\"` \\| `\"backward\"`",
-        "description": "Present when the panel opened in place of another one. Says which way the panel slides in."
+        "description": "Set on each closed panel while another panel is open: the side it slides in from if it opens next."
       },
       {
         "part": "DisclosureNav.Viewport",

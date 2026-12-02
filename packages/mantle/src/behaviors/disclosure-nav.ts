@@ -1,3 +1,4 @@
+import { escapeBelongsToNestedPopup } from "../components/dialog/targets.js";
 import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js";
 import { lockPageScroll } from "../utils/scroll-lock.js";
 import { supportsBeforeMatch } from "../utils/supports-before-match.js";
@@ -16,6 +17,21 @@ const NARROW = "(width < 64rem)";
 
 /** Counts the mobile lists that got an id, so each id is unique in the page. */
 let listCount = 0;
+
+/** The navs whose open panel a hover opened, so a reconnect on a new ref keeps that fact. */
+const hoverOpened = new WeakSet<HTMLElement>();
+
+/**
+ * Whether a value is a DOM node or an element. Why `nodeType` and not
+ * `instanceof`: a nav that React portals into a frame holds nodes of the
+ * frame's window, which fail an `instanceof` check against this window.
+ */
+const isNode = (value: unknown): value is Node =>
+	typeof value === "object" &&
+	value != null &&
+	"nodeType" in value &&
+	typeof value.nodeType === "number";
+const isElement = (value: unknown): value is HTMLElement => isNode(value) && value.nodeType === 1;
 
 /** How long a mouse rests on a closed trigger before its panel opens, in milliseconds. */
 const OPEN_DELAY = 100;
@@ -94,7 +110,10 @@ function moveIndex({
  * hides. Without `checkVisibility` (jsdom), each element counts as shown.
  */
 function isShown(element: Element): boolean {
-	return typeof element.checkVisibility !== "function" || element.checkVisibility();
+	return (
+		typeof element.checkVisibility !== "function" ||
+		element.checkVisibility({ visibilityProperty: true })
+	);
 }
 
 /**
@@ -114,7 +133,7 @@ function isShown(element: Element): boolean {
  * - Focus that leaves the nav, a press outside it, or a press on a link
  *   closes the open panel.
  * - The arrow keys, `Home`, and `End` move focus between the top-level items,
- *   and between the links of the open panel. `ArrowDown` on the trigger of an
+ *   and between the links of the open panel. `ArrowDown` or `ArrowRight` on the trigger of an
  *   open panel moves focus to its first link.
  * - A closed panel is `hidden="until-found"` where the browser supports it, so
  *   a find in the page opens the panel that holds the match.
@@ -132,17 +151,15 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 	let exitTimer: ReturnType<typeof setTimeout> | undefined;
 	// Whether a hover opened the open panel. Only such a panel closes when the mouse leaves.
-	let openedByHover = false;
+	let openedByHover = hoverOpened.has(nav);
 	// Whether a primary press started in the nav, so the focus move it causes does not close the panel.
 	let pressInside = false;
 	// Whether a primary press started outside the nav, so its end closes the open panel.
 	let pressOutside = false;
 	// The mobile list that holds the page scroll lock, if any.
 	let lockedList: HTMLElement | null = null;
-	const narrow =
-		typeof ownerDocument.defaultView?.matchMedia === "function"
-			? ownerDocument.defaultView.matchMedia(NARROW)
-			: null;
+	const view = ownerDocument.defaultView;
+	const narrow = typeof view?.matchMedia === "function" ? view.matchMedia(NARROW) : null;
 
 	const owns = (element: Element) => element.closest(ROOT) === nav;
 	const triggers = () => Array.from(nav.querySelectorAll<HTMLElement>(TRIGGER)).filter(owns);
@@ -177,12 +194,14 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	const listenOnDocument = () => {
 		// Why on the document: `Escape` dismisses a panel that a hover opened
 		// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
-		ownerDocument.addEventListener("keydown", onEscape);
+		// Why the capture phase: it runs before the document listener of a
+		// dialog around the nav, so the press closes only the panel.
+		ownerDocument.addEventListener("keydown", onOutsideEscape, true);
 		ownerDocument.addEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.addEventListener("pointerup", onDocumentPointerUp, true);
 	};
 	const unlistenOnDocument = () => {
-		ownerDocument.removeEventListener("keydown", onEscape);
+		ownerDocument.removeEventListener("keydown", onOutsideEscape, true);
 		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
 	};
@@ -271,8 +290,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			const panel = index === openIndex ? null : contentOf(trigger);
 			panel?.setAttribute("data-direction", index > openIndex ? "forward" : "backward");
 		});
+		markViewport();
 		if (current == null) {
-			markViewport();
 			nav.setAttribute("data-open", "");
 			listenOnDocument();
 		}
@@ -301,15 +320,14 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	const showList = (open: boolean) => {
 		const button = listTrigger();
 		const list = wireList(button);
-		if (button == null || list == null) {
-			return;
-		}
-		if (!open) {
+		// Why a close also without the button or the list: a header that drops one of them must free the page.
+		if (!open || button == null || list == null) {
 			// Why first: the open panel is in the list, and closes with it.
 			close();
-			button.setAttribute("aria-expanded", "false");
+			button?.setAttribute("aria-expanded", "false");
 			unlock();
 			narrow?.removeEventListener("change", onNarrowChange);
+			view?.removeEventListener("resize", placeList);
 			unlistenOnDocument();
 			return;
 		}
@@ -318,16 +336,26 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			lockedList = list;
 			lockPageScroll({ owner: list, lock: true });
 		}
-		// Why one read here: the overlay starts at the bottom of the nav, which only layout knows.
-		const box = nav.getBoundingClientRect();
-		list.style.setProperty("--disclosure-nav-list-top", `${box.bottom}px`);
-		list.style.setProperty("--disclosure-nav-list-left", `${-box.left}px`);
+		placeList();
 		narrow?.addEventListener("change", onNarrowChange);
+		// Why on a resize: a turn of the phone moves the nav, and the overlay must follow it.
+		view?.addEventListener("resize", placeList);
 		listenOnDocument();
 	};
 
 	/** Closes the open panel, and the mobile overlay too. */
-	const closeAll = () => (listOpen() ? showList(false) : close());
+	const closeAll = () => (lockedList != null || listOpen() ? showList(false) : close());
+
+	// Why one read: the overlay starts at the bottom and the left edge of the page, which only layout knows.
+	function placeList() {
+		const list = topList();
+		if (list == null) {
+			return;
+		}
+		const box = nav.getBoundingClientRect();
+		list.style.setProperty("--disclosure-nav-list-top", `${box.bottom}px`);
+		list.style.setProperty("--disclosure-nav-list-left", `${-box.left}px`);
+	}
 
 	// Why: the list leaves the overlay at `lg`, so the page must scroll again.
 	function onNarrowChange() {
@@ -337,7 +365,12 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	}
 
 	function onEscape(event: KeyboardEvent) {
-		if (event.key !== "Escape" || event.defaultPrevented) {
+		// Why the nested check: an open picker in a panel, such as a combobox, takes its own Escape.
+		if (
+			event.key !== "Escape" ||
+			event.defaultPrevented ||
+			escapeBelongsToNestedPopup(nav, event.target)
+		) {
 			return;
 		}
 		const current = openTrigger();
@@ -355,7 +388,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			event.preventDefault();
 			return;
 		}
-		if (active != null && contentOf(current)?.contains(active) === true) {
+		// Why focus moves from each part of the nav: the APG table sends it to the button of the closed panel.
+		if (active != null && nav.contains(active)) {
 			current.focus();
 		}
 		close();
@@ -363,22 +397,33 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		event.preventDefault();
 	}
 
+	/** Handles an `Escape` whose target is outside the nav, such as with focus elsewhere and a panel a hover opened. */
+	function onOutsideEscape(event: KeyboardEvent) {
+		if (!(isNode(event.target) && nav.contains(event.target))) {
+			onEscape(event);
+		}
+	}
+
 	const onBeforeMatch = (event: Event) => {
-		const panel = event.target instanceof Element ? event.target.closest(CONTENT) : null;
+		const panel = isElement(event.target) ? event.target.closest(CONTENT) : null;
 		const trigger =
 			panel == null ? undefined : triggers().find((candidate) => contentOf(candidate) === panel);
-		if (trigger != null) {
-			show(trigger, { byHover: false });
+		if (trigger == null) {
+			return;
 		}
+		// Why: on a small screen the panel sits in the collapsed list, which must open to show the match.
+		if (narrow?.matches === true && listTrigger() != null && !listOpen()) {
+			showList(true);
+		}
+		show(trigger, { byHover: false });
 	};
 
 	function onDocumentPointerDown(event: PointerEvent) {
-		pressOutside =
-			event.button === 0 && event.target instanceof Node && !nav.contains(event.target);
+		pressOutside = event.button === 0 && isNode(event.target) && !nav.contains(event.target);
 	}
 
 	function onDocumentPointerUp(event: PointerEvent) {
-		if (pressOutside && event.target instanceof Node && !nav.contains(event.target)) {
+		if (pressOutside && isNode(event.target) && !nav.contains(event.target)) {
 			closeAll();
 		}
 		pressOutside = false;
@@ -388,48 +433,64 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	// reaches it after React, so the consumer's `onClick` and `onKeyDown` run
 	// first and can call `preventDefault()`.
 	const onClick = (event: MouseEvent) => {
-		if (!(event.target instanceof Element) || !nav.contains(event.target)) {
+		// Why the path of the event: a router link can swap the label that took the press before this runs.
+		const path = event.composedPath().filter(isElement);
+		const index = path.indexOf(nav);
+		const inner = path.slice(0, index);
+		// Why the nested check: a nav in a panel of this nav runs its own presses.
+		if (index === -1 || inner.some((element) => element.matches(ROOT))) {
 			return;
 		}
-		const button = event.target.closest<HTMLElement>(LIST_TRIGGER);
-		if (button != null && owns(button)) {
+		const button = inner.find((element) => element.matches(LIST_TRIGGER));
+		if (button != null) {
 			if (!event.defaultPrevented) {
 				showList(!listOpen());
 			}
 			return;
 		}
-		const trigger = event.target.closest<HTMLElement>(TRIGGER);
-		if (trigger != null && owns(trigger)) {
+		const trigger = inner.find((element) => element.matches(TRIGGER));
+		if (trigger != null) {
 			if (event.defaultPrevented) {
 				return;
 			}
 			const expanded = trigger.getAttribute("aria-expanded") === "true";
-			show(expanded && !openedByHover ? null : trigger, { byHover: false });
+			// Why a pointer press pins a panel that a hover opened: the mouse already shows it.
+			// Enter and Space, a click with no `detail`, toggle it.
+			const pinned = openedByHover && event.detail > 0;
+			show(expanded && !pinned ? null : trigger, { byHover: false });
 			return;
 		}
-		const link = event.target.closest("a[href]");
+		const link = inner.find((element) => element.matches("a[href]"));
 		// Why no `defaultPrevented` check: a router link prevents its click and still navigates.
 		// Why a modified press keeps the panel: it opens the link in a new tab or window.
 		const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-		if (link != null && owns(link) && !modified) {
+		if (link != null && !modified) {
 			closeAll();
 		}
 	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
-		const move = focusMoveForKey(event.key);
+		const target = event.target;
 		if (
-			move == null ||
 			event.defaultPrevented ||
 			event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
-			!(event.target instanceof HTMLElement) ||
-			!nav.contains(event.target)
+			!isElement(target) ||
+			!owns(target)
 		) {
 			return;
 		}
-		const target = event.target;
+		// Why: the APG table has `Space` follow a link, as `Enter` does.
+		if (event.key === " " && target.matches("a[href]")) {
+			event.preventDefault();
+			target.click();
+			return;
+		}
+		const move = focusMoveForKey(event.key);
+		if (move == null) {
+			return;
+		}
 		const current = openTrigger();
 
 		const items = topLevelItems();
@@ -437,7 +498,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (index !== -1) {
 			event.preventDefault();
 			const content = target === current ? contentOf(current) : null;
-			if (event.key === "ArrowDown" && content != null) {
+			// Why Right too: the APG table moves Down and Right from an open button to its first link.
+			if ((event.key === "ArrowDown" || event.key === "ArrowRight") && content != null) {
 				Array.from(content.querySelectorAll<HTMLElement>("a[href]")).find(isShown)?.focus();
 				return;
 			}
@@ -459,7 +521,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		// Why: focus in the panel means the keyboard uses it, so the mouse leaving must not close it.
 		if (
 			current != null &&
-			event.target instanceof Node &&
+			isNode(event.target) &&
 			contentOf(current)?.contains(event.target) === true
 		) {
 			openedByHover = false;
@@ -471,7 +533,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		const next = event.relatedTarget;
 		// Why the press check: a press on a part of the nav that takes no focus,
 		// such as a trigger in Safari, moves focus to nothing.
-		if ((next instanceof Node && nav.contains(next)) || (next == null && pressInside)) {
+		if ((isNode(next) && nav.contains(next)) || (next == null && pressInside)) {
 			return;
 		}
 		closeAll();
@@ -486,7 +548,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 
 	const onPointerOver = (event: PointerEvent) => {
-		if (event.pointerType !== "mouse" || !(event.target instanceof Element)) {
+		if (event.pointerType !== "mouse" || !isElement(event.target)) {
 			return;
 		}
 		clearTimeout(closeTimer);
@@ -500,12 +562,21 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (current === trigger) {
 			return;
 		}
+		// Why: a hover must not hide the panel that holds the keyboard focus.
+		const active = ownerDocument.activeElement;
+		if (current != null && active != null && contentOf(current)?.contains(active) === true) {
+			return;
+		}
 		clearTimeout(openTimer);
 		if (current != null) {
 			show(trigger, { byHover: true });
 			return;
 		}
-		openTimer = setTimeout(() => show(trigger, { byHover: true }), OPEN_DELAY);
+		openTimer = setTimeout(() => {
+			if (!trigger.matches(":disabled")) {
+				show(trigger, { byHover: true });
+			}
+		}, OPEN_DELAY);
 	};
 
 	const onPointerOut = (event: PointerEvent) => {
@@ -513,11 +584,11 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			return;
 		}
 		const next = event.relatedTarget;
-		const leftTrigger = event.target instanceof Element ? event.target.closest(TRIGGER) : null;
-		if (leftTrigger != null && !(next instanceof Node && leftTrigger.contains(next))) {
+		const leftTrigger = isElement(event.target) ? event.target.closest(TRIGGER) : null;
+		if (leftTrigger != null && !(isNode(next) && leftTrigger.contains(next))) {
 			clearTimeout(openTimer);
 		}
-		if (next instanceof Node && nav.contains(next)) {
+		if (isNode(next) && nav.contains(next)) {
 			return;
 		}
 		if (openedByHover) {
@@ -531,16 +602,11 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	if (openTrigger() != null) {
 		listenOnDocument();
 	}
-	// Why: an overlay that was open before a new ref locks the page again.
+	// Why the width check: an overlay that was open before a new ref locks the page again, but not past `lg`.
 	if (listOpen()) {
-		showList(true);
+		showList(narrow?.matches !== false);
 	} else {
 		wireList(listTrigger());
-	}
-	for (const content of nav.querySelectorAll<HTMLElement>(`${CONTENT}[hidden]`)) {
-		if (owns(content)) {
-			hide(content);
-		}
 	}
 	nav.addEventListener("beforematch", onBeforeMatch, true);
 	ownerDocument.addEventListener("click", onClick);
@@ -569,8 +635,14 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		nav.removeEventListener("pointerover", onPointerOver);
 		nav.removeEventListener("pointerout", onPointerOut);
 		narrow?.removeEventListener("change", onNarrowChange);
+		view?.removeEventListener("resize", placeList);
 		unlistenOnDocument();
 		unlock();
+		if (openedByHover) {
+			hoverOpened.add(nav);
+		} else {
+			hoverOpened.delete(nav);
+		}
 	};
 }
 
