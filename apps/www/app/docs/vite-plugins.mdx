@@ -124,10 +124,11 @@ The error names the files and one of two causes:
 - The `source-all.css` import must sit in a CSS file Vite processes, as in the recipe above. An
   import chain that Tailwind resolves on its own is invisible to the plugin. The build then warns
   `no CSS module that Vite processes holds the @import` and ships the full scan.
-- The server build gets no rewrite. When one `vite build --app` run also builds the server and
-  bundles mantle into it (`ssr.noExternal`), the plugin warns about a mantle file that only the
-  server graph reaches. Such a component has no classes in the client CSS. Render it from a module
-  the client also imports.
+- The server build gets no rewrite. In an RSC build with `@vitejs/plugin-rsc`, the server
+  environment builds first, and the client CSS also lists the mantle files it bundles, so a server
+  component keeps its classes. When the server builds after the client, the plugin warns about a
+  mantle file that only the server graph reaches. Such a component has no classes in the client
+  CSS. Render it from a module the client also imports.
 - The `@source not` lines apply to every `@source` that walks the same directory. A directory
   `@source` of your own that overlaps mantle's files loses the same neighbors.
 - A module that fails to parse holds the plugin's wait for the full `idleTimeoutMs`, so a syntax

@@ -1228,3 +1228,47 @@ test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-o
 		),
 	);
 });
+
+test("mantleSourcesPlugin lists the mantle files a server environment built before the client holds, as an RSC build does", async () => {
+	const root = await createFixture({
+		"index.html": indexHtml,
+		"src/app.css": appCss,
+		"src/main.ts":
+			'import { Badge } from "@ngrok/mantle/badge";\nimport "./app.css";\nconsole.log(Badge);',
+		"src/entry.rsc.ts": [
+			'import { Badge } from "@ngrok/mantle/badge";',
+			'import { Tooltip } from "@ngrok/mantle/tooltip";',
+			"export const render = () => [Badge, Tooltip];",
+		].join("\n"),
+		// Why `rsc` first: `vite build --app` builds the environments in this order, and
+		// `@vitejs/plugin-rsc` builds the server graph before the client one.
+		"vite.config.mjs": [
+			'import tailwindcss from "@tailwindcss/vite";',
+			`import { mantleSourcesPlugin } from ${JSON.stringify(pluginSource)};`,
+			"export default () => ({",
+			"\tbuild: { write: false },",
+			"\tenvironments: {",
+			'\t\trsc: { build: { ssr: true, rolldownOptions: { input: "src/entry.rsc.ts" } }, resolve: { noExternal: true } },',
+			'\t\tclient: { build: { rolldownOptions: { input: "index.html" } } },',
+			"\t},",
+			"\tplugins: [tailwindcss(), mantleSourcesPlugin({ verbose: true })],",
+			"});",
+		].join("\n"),
+	});
+	const { logger, logs } = captureLogger();
+	const capture = captureCss();
+	const builder = await createBuilder({
+		root,
+		configFile: path.join(root, "vite.config.mjs"),
+		envDir: false,
+		logLevel: "info",
+		customLogger: logger,
+		plugins: [capture.plugin],
+	});
+	await builder.buildApp();
+
+	const listing = logs.info.find((line) => line.startsWith("mantle sources: src/app.css lists"));
+	expect(listing).toMatch(/dist\/tooltip[\w-]*\.js/);
+	expect(seenIn(capture.seen, path.join(root, "src/app.css"), "client")).toContain("@source ");
+	expect(logs.warn.filter((line) => line.includes("does not reach"))).toEqual([]);
+});
