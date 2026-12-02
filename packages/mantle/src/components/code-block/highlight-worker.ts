@@ -8,10 +8,10 @@
 
 import type { GrammarId } from "./grammars.js";
 import type { HighlightRequest, HighlightResponse } from "./highlight-protocol.js";
+import { withHtmlLines, type HtmlLineResult } from "./line-html.js";
 import {
 	registerGrammar,
 	tokenizeChangedLines,
-	type LineTokenizerResult,
 	type LineTokenizerState,
 } from "./line-tokenizer.js";
 
@@ -51,19 +51,26 @@ addEventListener("message", (event: MessageEvent<HighlightRequest>) => {
 				type: "lines",
 				id: request.id,
 				partial: true,
-				...(await tokenizeChangedLines({
-					state: blockState,
-					code: code.slice(0, screenEnd),
-					grammar: request.grammar,
-				})),
+				// Why no line that grows: the first screen ends at a line break of a longer code.
+				...withHtmlLines(
+					await tokenizeChangedLines({
+						state: blockState,
+						code: code.slice(0, screenEnd),
+						grammar: request.grammar,
+					}),
+					{ lastLineGrows: false },
+				),
 			} satisfies HighlightResponse);
 		}
-		return tokenizeChangedLines({
-			state: blockState,
-			code,
-			grammar: request.grammar,
-			foldLanguage: request.foldLanguage,
-		});
+		return withHtmlLines(
+			await tokenizeChangedLines({
+				state: blockState,
+				code,
+				grammar: request.grammar,
+				foldLanguage: request.foldLanguage,
+			}),
+			{ lastLineGrows: true },
+		);
 	});
 });
 
@@ -93,7 +100,7 @@ function nthLineEnd(code: string, count: number): number {
 }
 
 /** Posts the changed lines of one block, or the error that stopped them. */
-async function highlight(id: number, tokenize: () => Promise<LineTokenizerResult>) {
+async function highlight(id: number, tokenize: () => Promise<HtmlLineResult>) {
 	try {
 		postMessage({ type: "lines", id, ...(await tokenize()) } satisfies HighlightResponse);
 	} catch (error) {

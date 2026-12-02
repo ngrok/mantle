@@ -35,9 +35,9 @@ describe("highlight worker", () => {
 		const [first, last] = replies;
 		expect(first).toMatchObject({ type: "lines", partial: true, start: 0, lineCount: 64 });
 		expect(first?.type === "lines" && first.foldableRanges).toBeUndefined();
-		expect(first?.type === "lines" && first.lines[63]?.map((token) => token.content).join("")).toBe(
-			"62,",
-		);
+		// Why HTML for the last line too: the first screen ends at a line break, so its last line is finished.
+		const lastOfScreen = first?.type === "lines" ? first.lines[63] : undefined;
+		expect(lastOfScreen != null && "html" in lastOfScreen && lastOfScreen.text).toBe("62,");
 		expect(last).toMatchObject({ type: "lines", start: 64, lineCount: 129 });
 		expect(last).not.toHaveProperty("partial");
 		expect(last?.type === "lines" && last.foldableRanges).toContainEqual(

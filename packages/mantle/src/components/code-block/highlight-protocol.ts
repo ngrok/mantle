@@ -1,6 +1,6 @@
 import type { LanguageRegistration } from "@shikijs/core";
 import type { GrammarId } from "./grammars.js";
-import type { LineTokenizerResult } from "./line-tokenizer.js";
+import type { HtmlLineResult } from "./line-html.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
 /**
@@ -30,7 +30,7 @@ type HighlightRequest =
  * first lines of a long block, and the reply for the whole request follows.
  */
 type HighlightResponse =
-	| ({ type: "lines"; id: number; partial?: true | undefined } & LineTokenizerResult)
+	| ({ type: "lines"; id: number; partial?: true | undefined } & HtmlLineResult)
 	| { type: "error"; id: number; message: string };
 
 export type {

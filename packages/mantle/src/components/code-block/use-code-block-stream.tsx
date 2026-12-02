@@ -6,12 +6,12 @@ import { grammarForLanguage, type GrammarId } from "./grammars.js";
 import { foldStrategyFor } from "./compute-fold-ranges.js";
 import { pendingFoldRanges, type FoldableRange } from "./fold-range-utils.js";
 import { createStreamId, dispose, openStream, resolveLines, send } from "./highlight-client.js";
-import type { CodeLine } from "./line-tokenizer.js";
+import type { ResultLine } from "./line-html.js";
 import { createMantleCodeBlockValue, type MantleCodeBlockValue } from "./mantle-code.js";
 import type { SupportedLanguage } from "./supported-languages.js";
 
 /** Why one empty array: a render with no tokens then keeps the lines that stay, with no compare. */
-const noLines: readonly CodeLine[] = [];
+const noLines: readonly ResultLine[] = [];
 
 /** Options for {@link useCodeBlockStream}. */
 type UseCodeBlockStreamOptions = {
@@ -85,7 +85,7 @@ function useCodeBlockStream({
 	// Why the grammar with the lines: lines of another language never show, with no reset in an effect.
 	const [highlighted, setHighlighted] = useState<{
 		grammar: GrammarId | undefined;
-		lines: readonly CodeLine[];
+		lines: readonly ResultLine[];
 		foldableRanges: FoldableRange[] | undefined;
 		/** The code that `foldableRanges` is for. */
 		foldCode: string | undefined;
