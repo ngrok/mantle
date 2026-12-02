@@ -19,7 +19,7 @@ concurrency:
 # publish job, not the default GITHUB_TOKEN. Keep this least-privilege.
 permissions:
   contents: read
-  id-token: write # Required for OIDC (npm provenance)
+  id-token: write # Required for npm trusted publishing (OIDC) and provenance
 
 env:
   DO_NOT_TRACK: 1
@@ -74,9 +74,6 @@ jobs:
           # rejects a release body past 125,000 characters after npm publish already ran.
           # The next step cuts a large entry to fit and links the full notes.
           create-github-releases: false
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
 
       - name: Create GitHub releases
         # Why on each push, not only on `published`: after a partial publish the action fails,
