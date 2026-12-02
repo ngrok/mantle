@@ -16,9 +16,11 @@ beforeAll(async () => {
 	styleElement.textContent = await commands.tailwindCss(
 		[
 			"./drawer.tsx",
+			"./presentation.tsx",
 			"./drawer.browser.test.tsx",
 			"../dialog/native-primitive.tsx",
 			"../dropdown-menu/dropdown-menu.tsx",
+			"../dropdown-menu/presentation.tsx",
 		],
 		{ mantleCss: true },
 	);

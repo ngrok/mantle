@@ -77,6 +77,7 @@ describe("DropdownMenu icon size (browser)", () => {
 			// the default size, and this file carries the caller's `size-4`.
 			const css = await commands.tailwindCss([
 				"./dropdown-menu.tsx",
+				"./presentation.tsx",
 				"../icon/icon.tsx",
 				"./dropdown-menu.browser.test.tsx",
 			]);
@@ -138,6 +139,7 @@ test("an Item with no icon lets a caller's [&>svg]:size-4 resize a child icon", 
 	// carries the caller's class.
 	const css = await commands.tailwindCss([
 		"./dropdown-menu.tsx",
+		"./presentation.tsx",
 		"../icon/icon.tsx",
 		"./dropdown-menu.browser.test.tsx",
 	]);
@@ -1547,7 +1549,7 @@ describe("DropdownMenu with its CSS (browser)", () => {
 		styleElement = document.createElement("style");
 		styleElement.textContent =
 			(await commands.tailwindCss("../../utils/float/use-float.ts")) +
-			(await commands.tailwindCss("./dropdown-menu.tsx"));
+			(await commands.tailwindCss(["./dropdown-menu.tsx", "./presentation.tsx"]));
 		document.head.appendChild(styleElement);
 	});
 
