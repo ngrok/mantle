@@ -165,6 +165,9 @@ describe("Toaster", () => {
 		showToast("Exported");
 		const item = await findItem("Exported");
 
+		// Why 0.8 of the height: the bottom edge dismisses past 0.75 of it. A shorter drag
+		// passes only as a flick, and a synthetic burst often lands in one timer tick, where
+		// the hook reads no velocity.
 		act(() => {
 			const { left, top } = item.getBoundingClientRect();
 			const base = { pointerId: 1, isPrimary: true, button: 0, bubbles: true, clientX: left + 10 };
@@ -173,12 +176,12 @@ describe("Toaster", () => {
 				document.dispatchEvent(
 					new PointerEvent("pointermove", {
 						...base,
-						clientY: top + 4 + item.offsetHeight * 0.06 * step,
+						clientY: top + 4 + item.offsetHeight * 0.08 * step,
 					}),
 				);
 			}
 			document.dispatchEvent(
-				new PointerEvent("pointerup", { ...base, clientY: top + 4 + item.offsetHeight * 0.6 }),
+				new PointerEvent("pointerup", { ...base, clientY: top + 4 + item.offsetHeight * 0.8 }),
 			);
 		});
 
