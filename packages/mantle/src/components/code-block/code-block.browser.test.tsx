@@ -1350,6 +1350,23 @@ describe("CodeBlock (browser)", () => {
 			expect(await stopsAt(pre, pre.scrollWidth)).toEqual([clear, opaque, opaque, opaque]);
 		});
 
+		test("right to left, the fade follows the code beyond each edge", async () => {
+			render(
+				<div style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.Code dir="rtl" value={makeFixedWidthValue([600])} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const pre = getPre();
+
+			// Why negative: right to left, `scrollLeft` goes from 0 at the start to minus the range.
+			expect(await stopsAt(pre, 0)).toEqual([clear, opaque, opaque, opaque]);
+			expect(await stopsAt(pre, -pre.scrollWidth)).toEqual([opaque, opaque, opaque, clear]);
+		});
+
 		test("line numbers keep the start edge opaque while the code scrolls", async () => {
 			render(
 				<div style={{ width: 340 }}>
