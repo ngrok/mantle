@@ -69,7 +69,12 @@ export const iconSearchEntries: IconSearchEntry[] = Object.entries(catalogEntrie
 		// Why a set: a tag often repeats a category or a word of the name.
 		keywords: [
 			...new Set(
-				[...entry.tags, ...entry.categories, entry.alias == null ? [] : iconSlug(entry.alias)]
+				// Why the alias twice: `archive-box` finds its words, and `ArchiveBox` finds the whole name.
+				[
+					...entry.tags,
+					...entry.categories,
+					entry.alias == null ? [] : [iconSlug(entry.alias), entry.alias],
+				]
 					.flat()
 					.join(" ")
 					.toLowerCase()
@@ -77,9 +82,7 @@ export const iconSearchEntries: IconSearchEntry[] = Object.entries(catalogEntrie
 					.filter(Boolean),
 			),
 		].join(" "),
-		categories: entry.categories.map((category) =>
-			iconCategories.findIndex((item) => item.name === category),
-		),
+		categories: entry.categories,
 	}),
 );
 

@@ -5,7 +5,7 @@ import { Main } from "@ngrok/mantle/main";
 import { cx } from "@ngrok/mantle/cx";
 import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import { useQuery } from "@tanstack/react-query";
-import { type KeyboardEvent, useDeferredValue, useEffect, useRef } from "react";
+import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { href, Link, Outlet, useNavigate, useParams, useSearchParams } from "react-router";
 import { PageContainer } from "~/components/page-container";
 import {
@@ -87,6 +87,29 @@ function moveTileFocus(event: KeyboardEvent<HTMLUListElement>) {
 }
 
 /**
+ * Whether the grid can filter by the category in the URL. Only the search
+ * index knows each icon's categories, so the grid shows every icon until
+ * the index loads, and after it fails to load.
+ */
+function readCategoryState({
+	isCategory,
+	isError,
+	hasIndex,
+}: {
+	isCategory: boolean;
+	isError: boolean;
+	hasIndex: boolean;
+}): "none" | "loading" | "failed" | "ready" {
+	if (!isCategory) {
+		return "none";
+	}
+	if (isError) {
+		return "failed";
+	}
+	return hasIndex ? "ready" : "loading";
+}
+
+/**
  * The searchable grid of `@ngrok/mantle-icons`. The server renders every
  * tile, so the page is complete and indexable before it hydrates. The search
  * reads `?q=` and `?category=` after hydration, because the prerendered HTML
@@ -108,29 +131,62 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 	});
 	// Why names only until the index loads, or when it fails: a search by name still works.
 	const entries =
-		searchIndex.data ?? names.map((name) => ({ name, keywords: "", categories: [] as number[] }));
+		searchIndex.data ?? names.map((name) => ({ name, keywords: "", categories: [] as string[] }));
 	const navigate = useNavigate();
 	const { slug } = useParams();
-	const [searchParams] = useSearchParams();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const { query, setQuery } = useQueryParamInput();
 	// Why gate on hydration: the prerendered HTML has no query, so the first client render must match it.
 	const shownQuery = isHydrated ? query : "";
 	const category = isHydrated ? searchParams.get("category") : null;
 	const deferredQuery = useDeferredValue(shownQuery);
-	const categoryIndex = categories.findIndex((item) => item.name === category);
+	const isCategory = categories.some((item) => item.name === category);
+	const categoryState = readCategoryState({
+		isCategory,
+		isError: searchIndex.isError,
+		hasIndex: searchIndex.data != null,
+	});
 	const listRef = useRef<HTMLUListElement>(null);
-	const gridHtml = iconGridHtml({ names, spriteHref });
+	const previousSlugRef = useRef(slug);
+	// Why memo: React compares this prop by identity, and a new object replaces every tile.
+	const gridHtml = useMemo(
+		() => ({ __html: iconGridHtml({ names, spriteHref }) }),
+		[names, spriteHref],
+	);
 	const visible = searchIcons(
-		categoryIndex === -1
-			? entries
-			: entries.filter((entry) => entry.categories.includes(categoryIndex)),
+		categoryState === "ready"
+			? entries.filter((entry) => category != null && entry.categories.includes(category))
+			: entries,
 		deferredQuery,
 	);
+	const countText =
+		visible.length === names.length
+			? `${names.length} icons`
+			: `${visible.length} of ${names.length} icons`;
+	const resultsText = {
+		none: countText,
+		ready: countText,
+		loading: "Loading the categories…",
+		failed: "The category filter is not available. Search by name still works.",
+	}[categoryState];
+	// Why the hydration guard: the prerendered links have no query, so the first client render must match.
+	const linkParams = isHydrated ? searchParams : new URLSearchParams();
 
 	// Why an effect: the tiles live outside React (see `iconGridHtml`), so the search moves them after each render.
 	useEffect(() => {
-		if (listRef.current != null) {
-			showIcons(listRef.current, { names: visible, currentSlug: slug });
+		const list = listRef.current;
+		if (list == null) {
+			return;
+		}
+		showIcons(list, { names: visible, currentSlug: slug });
+		// Why: closing the panel removes the focused element, so focus goes back to the icon or the search.
+		const closedSlug = previousSlugRef.current;
+		previousSlugRef.current = slug;
+		if (closedSlug != null && slug == null && document.activeElement === document.body) {
+			const tile = list.querySelector<HTMLAnchorElement>(
+				`:scope > li > a[href="/icons/${closedSlug}"]`,
+			);
+			(tile ?? document.querySelector<HTMLInputElement>("#icon-search"))?.focus();
 		}
 	}, [visible, slug]);
 
@@ -152,6 +208,7 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 							<MagnifyingGlassIcon />
 							<FocusShortcut.Field>
 								<InputCapture
+									id="icon-search"
 									type="search"
 									aria-label="Search icons"
 									aria-controls="icon-grid"
@@ -174,7 +231,7 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 						<ul className="flex gap-1.5 text-sm">
 							{[{ name: "all", count: names.length }, ...categories].map((item) => {
 								const isCurrent = item.name === "all" ? category == null : item.name === category;
-								const params = new URLSearchParams(searchParams);
+								const params = new URLSearchParams(linkParams);
 								if (item.name === "all") {
 									params.delete("category");
 								} else {
@@ -210,16 +267,30 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 					<Outlet />
 					<section aria-labelledby="icon-results" className="min-w-0 flex-1">
 						<h2 id="icon-results" className="text-muted mb-3 text-sm" aria-live="polite">
-							{visible.length === names.length
-								? `${names.length} icons`
-								: `${visible.length} of ${names.length} icons`}
+							{resultsText}
 						</h2>
 						{visible.length === 0 && (
 							<p className="text-body py-16 text-center">
 								No icon matches <code translate="no">{deferredQuery}</code>. Try a shorter word, or{" "}
-								<Link className="text-accent-600 underline" to="/icons" replace>
+								<button
+									type="button"
+									className="text-accent-600 focus-visible:focus-ring cursor-pointer rounded underline"
+									onClick={() => {
+										setQuery("");
+										// Why one navigation: it removes the query and the category, and keeps the open icon.
+										setSearchParams(
+											(current) => {
+												const next = new URLSearchParams(current);
+												next.delete("q");
+												next.delete("category");
+												return next;
+											},
+											{ replace: true, preventScrollReset: true },
+										);
+									}}
+								>
 									clear the search
-								</Link>
+								</button>
 								.
 							</p>
 						)}
@@ -257,13 +328,20 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 									return;
 								}
 								event.preventDefault();
-								// Why here: a tile links to the canonical URL, and the search follows the click.
-								void navigate(`${tile.pathname}${window.location.search}`, {
+								// Why the typed query: a tile links to the canonical URL, and the search follows the click before its debounced write.
+								const params = new URLSearchParams(window.location.search);
+								if (query === "") {
+									params.delete("q");
+								} else {
+									params.set("q", query);
+								}
+								const search = params.toString();
+								void navigate(`${tile.pathname}${search === "" ? "" : `?${search}`}`, {
 									preventScrollReset: true,
 								});
 							}}
 							// Why constant: the HTML never changes, so React never replaces the tiles that `showIcons` moves.
-							dangerouslySetInnerHTML={{ __html: gridHtml }}
+							dangerouslySetInnerHTML={gridHtml}
 						/>
 					</section>
 				</div>

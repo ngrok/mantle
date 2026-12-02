@@ -3,13 +3,13 @@ import { parseIconSearchIndex, searchIcons } from "./icon-search";
 
 const entries = parseIconSearchIndex(
 	[
-		"Archive\t0\tsaved archived downloaded office",
-		"ArrowCircleLeft\t1\tdirectional pointer arrows",
-		"ArrowLeft\t1\tdirectional pointer back arrows",
-		"Barricade\t2\tconstruction arrows",
-		"CloudArrowUp\t3\tupload sync",
-		"Trash\t0\tgarbage remove delete",
-		"TrashSimple\t0\tgarbage remove delete",
+		"Archive\toffice\tsaved archived downloaded office",
+		"ArrowCircleLeft\tarrows\tdirectional pointer arrows",
+		"ArrowLeft\tarrows\tdirectional pointer back arrows",
+		"Barricade\tmaps & travel\tconstruction arrows maps travel",
+		"CloudArrowUp\tsystem\tupload sync",
+		"Trash\toffice\tgarbage remove delete",
+		"TrashSimple\toffice\tgarbage remove delete",
 	].join("\n"),
 );
 
@@ -32,6 +32,7 @@ describe("searchIcons", () => {
 		expect(searchIcons(entries, "arrow-left")).toEqual(["ArrowLeft", "ArrowCircleLeft"]);
 		expect(searchIcons(entries, "cloud upload")).toEqual(["CloudArrowUp"]);
 		expect(searchIcons(entries, "trash upload")).toEqual([]);
+		expect(searchIcons(entries, "maps & travel")).toEqual(["Barricade"]);
 	});
 
 	test("matches a keyword only from the start of one of its words", () => {
@@ -41,9 +42,9 @@ describe("searchIcons", () => {
 });
 
 describe("parseIconSearchIndex", () => {
-	test("reads the categories as numbers, and an icon with none as an empty list", () => {
-		expect(parseIconSearchIndex("Acorn\t5,11\tnut\nBlank\t\t")).toEqual([
-			{ name: "Acorn", categories: [5, 11], keywords: "nut" },
+	test("reads the categories as a list, and an icon with none as an empty list", () => {
+		expect(parseIconSearchIndex("Acorn\tfinances,maps & travel\tnut\nBlank\t\t")).toEqual([
+			{ name: "Acorn", categories: ["finances", "maps & travel"], keywords: "nut" },
 			{ name: "Blank", categories: [], keywords: "" },
 		]);
 	});

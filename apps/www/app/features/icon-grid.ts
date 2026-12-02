@@ -44,8 +44,8 @@ function tilesOf(list: HTMLUListElement): Map<string, HTMLLIElement> {
 
 /**
  * Shows the tiles of `names` in `list`, in that order, and marks the tile of
- * `currentSlug`. It moves the tiles that `iconGridHtml` rendered and creates
- * none. When the order is already right, it changes no node.
+ * `currentSlug` when it is shown. It moves the tiles that `iconGridHtml`
+ * rendered and creates none. When the order is already right, it changes no node.
  *
  * @example
  * showIcons(list, { names: ["Trash", "TrashSimple"], currentSlug: "trash" });
@@ -62,8 +62,12 @@ export function showIcons(
 	if (!isInOrder) {
 		list.replaceChildren(...shown);
 	}
-	list.querySelector("a[aria-current]")?.removeAttribute("aria-current");
-	if (currentSlug != null) {
-		tiles.get(currentSlug)?.querySelector("a")?.setAttribute("aria-current", "page");
+	// Why each tile: a tile that a search removed can still hold the marker.
+	for (const tile of tiles.values()) {
+		tile.firstElementChild?.removeAttribute("aria-current");
+	}
+	const current = currentSlug == null ? undefined : tiles.get(currentSlug);
+	if (current?.parentElement === list) {
+		current.firstElementChild?.setAttribute("aria-current", "page");
 	}
 }

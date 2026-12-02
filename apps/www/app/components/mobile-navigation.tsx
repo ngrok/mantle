@@ -6,6 +6,7 @@ const sectionLinks = [
 	{ to: href("/"), label: "Docs" },
 	{ to: href("/components/actions/button"), label: "Components" },
 	{ to: href("/layouts"), label: "Layouts" },
+	{ to: href("/icons"), label: "Icons" },
 	{ to: href("/recipes"), label: "Recipes" },
 	{ to: href("/migrations"), label: "Migrations" },
 ];

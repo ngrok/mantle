@@ -17,16 +17,34 @@ function usageCode(module: string) {
 	return {
 		importLine: `import { ${component} } from "@ngrok/mantle-icons/${module}";`,
 		jsx: `<${component} />`,
+		// Why one component: the copied code parses as is, with each prop that the parts need.
 		mantle: [
 			`import { Button, IconButton } from "@ngrok/mantle/button";`,
 			`import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";`,
 			`import { Icon } from "@ngrok/mantle/icon";`,
 			`import { ${component} } from "@ngrok/mantle-icons/${module}";`,
 			``,
-			`<Icon svg={<${component} />} />`,
-			`<Button type="button" icon={<${component} />}>Label</Button>`,
-			`<IconButton type="button" label="Label" icon={<${component} />} />`,
-			`<DropdownMenu.Item icon={<${component} />}>Label</DropdownMenu.Item>`,
+			`function Example() {`,
+			`\treturn (`,
+			`\t\t<>`,
+			`\t\t\t<Icon svg={<${component} />} />`,
+			`\t\t\t<Button type="button" appearance="outlined" intent="neutral" icon={<${component} />}>`,
+			`\t\t\t\tLabel`,
+			`\t\t\t</Button>`,
+			`\t\t\t<IconButton type="button" appearance="ghost" intent="neutral" label="Label" icon={<${component} />} />`,
+			`\t\t\t<DropdownMenu.Root>`,
+			`\t\t\t\t<DropdownMenu.Trigger asChild>`,
+			`\t\t\t\t\t<Button type="button" appearance="outlined" intent="neutral">`,
+			`\t\t\t\t\t\tOpen`,
+			`\t\t\t\t\t</Button>`,
+			`\t\t\t\t</DropdownMenu.Trigger>`,
+			`\t\t\t\t<DropdownMenu.Content>`,
+			`\t\t\t\t\t<DropdownMenu.Item icon={<${component} />}>Label</DropdownMenu.Item>`,
+			`\t\t\t\t</DropdownMenu.Content>`,
+			`\t\t\t</DropdownMenu.Root>`,
+			`\t\t</>`,
+			`\t);`,
+			`}`,
 		].join("\n"),
 	};
 }
@@ -126,7 +144,7 @@ export default function IconDetailPanel({ loaderData }: Route.ComponentProps) {
 	return (
 		<aside
 			aria-labelledby="icon-detail-title"
-			className="border-card-muted bg-card lg:sticky lg:top-20 lg:w-120 lg:shrink-0 rounded-lg border p-4"
+			className="border-card-muted bg-card lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto scrollbar lg:w-120 lg:shrink-0 rounded-lg border p-4"
 		>
 			<div className="flex items-start justify-between gap-2">
 				{/* Why focus on each new icon: on a narrow screen the panel sits above the grid, and focus brings it into view. */}
