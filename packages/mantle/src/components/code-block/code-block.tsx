@@ -316,7 +316,8 @@ const Body = ({
 				"[&_.mantle-code-line]:pr-4",
 				// Why only the first two lines reserve copy-button space: the size-7
 				// button sits at `right-3 top-3`, over the first two text-mono lines
-				// only. Per-line padding adds to the max-content width of the `w-max`
+				// only. Why 6rem: the backdrop of the button fades the code from 5rem
+				// to the right edge, and the end of a line must stop 1rem clear of it. Per-line padding adds to the max-content width of the `w-max`
 				// <code>, so a blanket reserve forced a horizontal scrollbar even when
 				// every line fit the container. Why a sibling selector: a `:has()` on
 				// Body made each line that a stream inserted restyle the lines of the
@@ -325,7 +326,7 @@ const Body = ({
 				// outranks the breathing room above on specificity. Why the `:not()`:
 				// streamed lines render in groups of 64, and each group after the
 				// first starts with lines that are not the block's first two.
-				"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-14",
+				"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-24",
 				className,
 			)}
 			ref={ref}
@@ -921,7 +922,7 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 			data-expanded={isCodeExpanded ? "" : undefined}
 			className={cx(
 				"scrollbar overflow-x-auto overscroll-x-none overflow-y-hidden py-4",
-				!isPreRendered && "pr-14",
+				!isPreRendered && "pr-24",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",
 				// Why a class and not only the `:has()` rule in `mantle.css`: that rule

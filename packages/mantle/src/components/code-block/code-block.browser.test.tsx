@@ -136,7 +136,7 @@ describe("CodeBlock (browser)", () => {
 	 * constant, the rule stops matching and the clearance assertions fail.
 	 */
 	const CLEARANCE_CLASS =
-		"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-14";
+		"[&_:is([data-slot~=code-block-copy-button],:has(>[data-slot~=code-block-copy-button]))~*_.mantle-code-line:nth-child(-n+2):not(.mantle-code-group+.mantle-code-group>*)]:pr-24";
 
 	/**
 	 * The end-of-line breathing-room utility on `CodeBlock.Body`: every line
@@ -199,7 +199,7 @@ describe("CodeBlock (browser)", () => {
 			:is([data-slot~="code-block-copy-button"], :has(> [data-slot~="code-block-copy-button"]))
 			~ *
 			.mantle-code-line:nth-child(-n + 2):not(.mantle-code-group + .mantle-code-group > *) {
-			padding-right: 3.5rem;
+			padding-right: 6rem;
 		}
 		.mantle-code-line-content {
 			display: block;
@@ -466,8 +466,8 @@ describe("CodeBlock (browser)", () => {
 				throw new Error("expected three code lines");
 			}
 			const remPx = rootFontSizePx();
-			expect(getComputedStyle(first).paddingRight).toBe(`${3.5 * remPx}px`);
-			expect(getComputedStyle(second).paddingRight).toBe(`${3.5 * remPx}px`);
+			expect(getComputedStyle(first).paddingRight).toBe(`${6 * remPx}px`);
+			expect(getComputedStyle(second).paddingRight).toBe(`${6 * remPx}px`);
 			expect(getComputedStyle(third).paddingRight).toBe(`${remPx}px`);
 
 			rerender(
@@ -511,8 +511,8 @@ describe("CodeBlock (browser)", () => {
 			);
 			const lines = Array.from(document.querySelectorAll(".mantle-code-line"));
 			expect(lines.map((line) => getComputedStyle(line).paddingRight)).toEqual([
-				`${3.5 * remPx}px`,
-				`${3.5 * remPx}px`,
+				`${6 * remPx}px`,
+				`${6 * remPx}px`,
 				`${remPx}px`,
 			]);
 
@@ -534,7 +534,7 @@ describe("CodeBlock (browser)", () => {
 					document.querySelectorAll(".mantle-code-line"),
 					(line) => getComputedStyle(line).paddingRight,
 				),
-			).toEqual([`${3.5 * remPx}px`, `${3.5 * remPx}px`, `${remPx}px`]);
+			).toEqual([`${6 * remPx}px`, `${6 * remPx}px`, `${remPx}px`]);
 
 			// Streamed lines render in groups of 64. Only the first two lines of the block reserve it.
 			const streamed = Array.from({ length: 66 }, (_, index) => `line ${index + 1}`);
@@ -559,8 +559,8 @@ describe("CodeBlock (browser)", () => {
 				(line) => getComputedStyle(line).paddingRight,
 			);
 			expect(streamedPadding.slice(0, 3)).toEqual([
-				`${3.5 * remPx}px`,
-				`${3.5 * remPx}px`,
+				`${6 * remPx}px`,
+				`${6 * remPx}px`,
 				`${remPx}px`,
 			]);
 			expect(streamedPadding.slice(64)).toEqual([`${remPx}px`, `${remPx}px`]);
@@ -589,7 +589,7 @@ describe("CodeBlock (browser)", () => {
 					document.querySelectorAll(".mantle-code-line"),
 					(line) => getComputedStyle(line).paddingRight,
 				),
-			).toEqual([`${3.5 * remPx}px`]);
+			).toEqual([`${6 * remPx}px`]);
 		});
 	});
 
