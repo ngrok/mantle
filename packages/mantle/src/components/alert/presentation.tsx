@@ -81,6 +81,7 @@ const appearanceClasses = {
 const Root = ({
 	"data-slot": dataSlot,
 	appearance = "default",
+	children,
 	className,
 	intent,
 	ref,
@@ -88,42 +89,46 @@ const Root = ({
 	...props
 }: AlertProps) => {
 	return (
-		<AlertContextProvider intent={intent}>
-			<div
-				ref={ref}
-				data-slot={joinDataSlot(dataSlot, "alert")}
-				className={cx(
-					"relative flex w-full gap-1.5 rounded-xl border p-2.5 text-sm font-sans",
-					intentClasses[intent],
-					appearanceClasses[appearance],
-					// Each trailing control reserves its own space: the root's right
-					// padding makes room for dismiss, and the content's padding makes
-					// room for expand. Dismiss stays rightmost, so expand moves left of
-					// it. The rule reads the presence attributes, not the slots, because
-					// `AlertCenter.DismissIconButton` replaces the dismiss slot value.
-					// `--alert-dismiss-room` is the dismiss width plus its inset and the
-					// gap. The `xs` and `2xs` sizes fit in the default `sm` room.
-					"[--alert-dismiss-room:--spacing(10)]",
-					"has-[[data-alert-dismiss][data-size=md]]:[--alert-dismiss-room:--spacing(12)]",
-					"has-[[data-alert-dismiss][data-size=lg]]:[--alert-dismiss-room:--spacing(13)]",
-					"has-[[data-alert-dismiss][data-size=xl]]:[--alert-dismiss-room:--spacing(15)]",
-					"has-data-alert-dismiss:pr-(--alert-dismiss-room)",
-					/* oxlint-disable mantle/no-structural-combinator -- Why: each rule styles one part of this alert, and nothing streams into an alert. */
-					"has-data-alert-dismiss:[&_[data-alert-expand]]:right-(--alert-dismiss-room)",
-					"has-data-alert-expand:[&_[data-slot~=alert-content]]:pr-16",
-					"md:has-data-alert-expand:[&_[data-slot~=alert-content]]:pr-24",
-					/* oxlint-enable mantle/no-structural-combinator */
-					className,
-				)}
-				style={$cssProperties({
-					"--alert-control-color": alertControlTextColor(intent),
-					"--alert-control-hover-color": alertControlHoverColor(intent),
-					"--alert-control-hover-bg": alertControlHoverBgColor(intent),
-					...style,
-				})}
-				{...props}
-			/>
-		</AlertContextProvider>
+		<div
+			ref={ref}
+			data-slot={joinDataSlot(dataSlot, "alert")}
+			className={cx(
+				"relative flex w-full gap-1.5 rounded-xl border p-2.5 text-sm font-sans",
+				intentClasses[intent],
+				appearanceClasses[appearance],
+				// Each trailing control reserves its own space: the root's right
+				// padding makes room for dismiss, and the content's padding makes
+				// room for expand. Dismiss stays rightmost, so expand moves left of
+				// it. The rule reads the presence attributes, not the slots, because
+				// `AlertCenter.DismissIconButton` replaces the dismiss slot value.
+				// `--alert-dismiss-room` is the dismiss width plus its inset and the
+				// gap. The `xs` and `2xs` sizes fit in the default `sm` room.
+				"[--alert-dismiss-room:--spacing(10)]",
+				"has-[[data-alert-dismiss][data-size=md]]:[--alert-dismiss-room:--spacing(12)]",
+				"has-[[data-alert-dismiss][data-size=lg]]:[--alert-dismiss-room:--spacing(13)]",
+				"has-[[data-alert-dismiss][data-size=xl]]:[--alert-dismiss-room:--spacing(15)]",
+				"has-data-alert-dismiss:pr-(--alert-dismiss-room)",
+				/* oxlint-disable mantle/no-structural-combinator -- Why: each rule styles one part of this alert, and nothing streams into an alert. */
+				"has-data-alert-dismiss:[&_[data-alert-expand]]:right-(--alert-dismiss-room)",
+				"has-data-alert-expand:[&_[data-slot~=alert-content]]:pr-16",
+				"md:has-data-alert-expand:[&_[data-slot~=alert-content]]:pr-24",
+				/* oxlint-enable mantle/no-structural-combinator */
+				className,
+			)}
+			style={$cssProperties({
+				"--alert-control-color": alertControlTextColor(intent),
+				"--alert-control-hover-color": alertControlHoverColor(intent),
+				"--alert-control-hover-bg": alertControlHoverBgColor(intent),
+				...style,
+			})}
+			{...props}
+		>
+			{/*
+			 * Why inside the div: a client `asChild` parent clones its props onto the
+			 * element this part returns, so that element must be the div.
+			 */}
+			<AlertContextProvider intent={intent}>{children}</AlertContextProvider>
+		</div>
 	);
 };
 
