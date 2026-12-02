@@ -303,6 +303,17 @@ The open state lives on the DOM. A press writes `aria-expanded` on the trigger, 
 
 A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 5.5KB gzip to a page that already uses `Slot`.
 
+## Not supported yet
+
+Disclosure Nav does not support these compositions yet. This is a deliberate call, not an oversight: no ngrok site needs them today.
+
+- A popover that opens on hover, inside a panel that a hover opened. When the pointer moves into the popover, the panel closes.
+- A `DisclosureNav.Content` with `asChild` whose child changes its own `id` after it mounts. The trigger then names a panel that does not exist, and the panel does not open.
+- A nav without its own `DisclosureNav.Viewport`, inside a panel of a nav that has one. The panels of the inner nav lose their background, border, and shadow.
+- A `Suspense` boundary between `DisclosureNav.Root` and the top-level `DisclosureNav.List`. When the list hydrates after the nav, React logs a hydration warning in development.
+
+If you need one of them, have your agent file a gap report with the `report_gap` tool of the [mantle MCP server](/for-ai-agents). Say which case you need and why.
+
 ## API Reference
 
 ### DisclosureNav.Root
