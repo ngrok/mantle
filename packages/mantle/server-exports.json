@@ -4,7 +4,7 @@
   "alert-center.js": ["AlertCenter"],
   "alert-dialog-parts.js": ["Body", "Footer", "Header"],
   "alert-dialog.js": ["AlertDialog"],
-  "alert-parts.js": ["Content", "Description", "ExpandButton", "Root", "Title"],
+  "alert-parts.js": ["Content", "Description", "ExpandButton", "Title"],
   "alert.js": ["Alert"],
   "anchor.js": ["Anchor", "anchorClassNames", "resolveRel"],
   "app-layout-parts.js": [
@@ -188,7 +188,7 @@
     "toggleFacet"
   ],
   "query.js": ["Query"],
-  "radio-group-parts.js": ["Card", "Item", "ItemContent", "List", "ListItem", "Root"],
+  "radio-group-parts.js": ["ItemContent"],
   "radio-group.js": ["RadioGroup"],
   "reasoning.js": ["Reasoning"],
   "sandbar-parts.js": ["Actions"],

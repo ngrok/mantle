@@ -5,12 +5,12 @@
 
 export {
 	//,
+	Root,
 	DismissIconButton,
 	Icon,
 } from "./alert.js";
 export {
 	//,
-	Root,
 	Content,
 	Title,
 	Description,
