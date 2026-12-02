@@ -1150,3 +1150,20 @@ describe("HeadlessTabs", () => {
 <Tabs.Separator>rule</Tabs.Separator>;
 // @ts-expect-error -- asChild needs a child to clone
 <Tabs.Separator asChild />;
+
+test("HeadlessTabs.Trigger asChild takes a keyed child in a one-item array, as React Flight sends it", () => {
+	render(
+		<HeadlessTabs.Root defaultValue="a">
+			<HeadlessTabs.List>
+				<HeadlessTabs.Trigger value="a" asChild>
+					{[
+						<a key="a" href="#a">
+							Tab A
+						</a>,
+					]}
+				</HeadlessTabs.Trigger>
+			</HeadlessTabs.List>
+		</HeadlessTabs.Root>,
+	);
+	expect(screen.getByRole("tab", { name: "Tab A" })).toHaveAttribute("aria-selected", "true");
+});

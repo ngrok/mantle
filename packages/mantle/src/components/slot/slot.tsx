@@ -5,6 +5,7 @@ import {
 	Fragment,
 	type HTMLAttributes,
 	isValidElement,
+	type ReactElement,
 	type ReactNode,
 	type Ref,
 	type RefCallback,
@@ -34,6 +35,14 @@ const isLazyNode = (node: unknown): node is LazyNode =>
 const isOneItemArray = (node: ReactNode): node is [ReactNode] =>
 	Array.isArray(node) && node.length === 1;
 
+/** A keyed fragment with one child, which Flight makes when a keyed server component returns an array. */
+const isKeyedFragment = (node: ReactNode): node is ReactElement<{ children: ReactNode }> =>
+	isValidElement<{ children?: unknown }>(node) &&
+	node.type === Fragment &&
+	node.key != null &&
+	!Array.isArray(node.props.children) &&
+	node.props.children != null;
+
 /**
  * The one child that a client `Slot` gets from a server component. React Flight can
  * send it as a lazy node, when the child streams in its own row, or in a one-item
@@ -44,6 +53,8 @@ function useSlotChild(children: ReactNode): ReactNode {
 	for (;;) {
 		if (isOneItemArray(child)) {
 			child = child[0];
+		} else if (isKeyedFragment(child)) {
+			child = child.props.children;
 		} else if (isLazyNode(child)) {
 			child = use(child._payload);
 		} else {
@@ -347,4 +358,5 @@ export {
 	//,
 	Slot,
 	slotContent,
+	useSlotChild,
 };
