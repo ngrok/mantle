@@ -72,7 +72,8 @@ export function shouldRevalidate() {
 function moveTileFocus(event: KeyboardEvent<HTMLUListElement>) {
 	const tiles = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>(":scope > li > a")];
 	const index = tiles.findIndex((tile) => tile === document.activeElement);
-	if (index === -1) {
+	// Why the modifiers: Alt+ArrowLeft and others are browser shortcuts, such as Back.
+	if (index === -1 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
 		return;
 	}
 	const top = tiles[0]?.getBoundingClientRect().top;
@@ -91,9 +92,8 @@ function moveTileFocus(event: KeyboardEvent<HTMLUListElement>) {
 		return;
 	}
 	event.preventDefault();
-	if (Number.isFinite(next)) {
-		tiles[Math.min(Math.max(next, 0), tiles.length - 1)]?.focus();
-	}
+	// Why no clamp: a key with no tile in its direction leaves focus where it is.
+	tiles[next]?.focus();
 }
 
 /**
@@ -144,9 +144,9 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 		if (searchIndex.data == null) {
 			return names.map((name) => ({ name, keywords: "", categories: [] as string[] }));
 		}
-		// Why: an index from a newer deploy can name an icon that this page has no tile for.
-		const known = new Set(names);
-		return searchIndex.data.filter((entry) => known.has(entry.name));
+		// Why: an index from another deploy can add an icon that this page has no tile for, or omit one that it has.
+		const byName = new Map(searchIndex.data.map((entry) => [entry.name, entry]));
+		return names.map((name) => byName.get(name) ?? { name, keywords: "", categories: [] });
 	}, [names, searchIndex.data]);
 	const navigate = useNavigate();
 	const { slug } = useParams();
@@ -208,18 +208,25 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 		() => ({ __html: iconGridHtml({ names, spriteHref }) }),
 		[names, spriteHref],
 	);
-	const visible = searchIcons(
-		categoryState === "ready"
-			? entries.filter((entry) => category != null && entry.categories.includes(category))
-			: entries,
-		deferredQuery,
+	// Why memo: a new array on each keystroke would make the effect move every tile for the old query.
+	const visible = useMemo(
+		() =>
+			searchIcons(
+				categoryState === "ready"
+					? entries.filter((entry) => category != null && entry.categories.includes(category))
+					: entries,
+				deferredQuery,
+			),
+		[entries, categoryState, category, deferredQuery],
 	);
+	const isIndexLoading = searchIndex.data == null && !searchIndex.isError;
 	const countText =
 		visible.length === names.length
 			? `${names.length} icons`
 			: `${visible.length} of ${names.length} icons`;
 	const resultsText = {
-		none: countText,
+		// Why: until the index loads, a word that is only a tag matches no name.
+		none: visible.length === 0 && isIndexLoading ? "Loading the tags…" : countText,
 		ready: countText,
 		loading: "Loading the categories…",
 		failed: "The category filter is not available. Search by name still works.",
@@ -333,7 +340,7 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 						<h2 id="icon-results" className="text-muted mb-3 text-sm" aria-live="polite">
 							{resultsText}
 						</h2>
-						{visible.length === 0 && (
+						{visible.length === 0 && !isIndexLoading && (
 							<p className="text-body py-16 text-center">
 								<span>
 									{searchIndex.isError
@@ -361,7 +368,8 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 								"*:[contain-intrinsic-size:auto_6.5rem] *:[content-visibility:auto]",
 								// Why child selectors: a search re-styles each tile it moves, and a descendant selector checks each ancestor.
 								"[&>li>a]:text-body [&>li>a]:border-card-muted [&>li>a]:flex [&>li>a]:h-26 [&>li>a]:flex-col [&>li>a]:items-center [&>li>a]:justify-center [&>li>a]:gap-2 [&>li>a]:rounded-md [&>li>a]:border [&>li>a]:px-1",
-								"[&>li>a:focus-visible]:focus-ring [&>li>a:focus-visible]:ring-inset [&>li>a:hover]:text-strong [&>li>a:hover]:bg-neutral-500/10",
+								// Why the inset outline: forced colors drop the ring, and the contained tile clips an outline outside it.
+								"[&>li>a:focus-visible]:focus-ring [&>li>a:focus-visible]:ring-inset [&>li>a:focus-visible]:-outline-offset-2 [&>li>a:hover]:text-strong [&>li>a:hover]:bg-neutral-500/10",
 								"[&>li>a[aria-current]]:border-accent-600 [&>li>a[aria-current]]:bg-accent-500/10 [&>li>a[aria-current]]:text-strong",
 								"[&>li>a>svg]:size-8 [&>li>a>span]:w-full [&>li>a>span]:truncate [&>li>a>span]:text-center [&>li>a>span]:text-xs",
 							)}
