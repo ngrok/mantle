@@ -1,4 +1,8 @@
-import { getControlledPopup, getExpandedPopupOwner } from "../components/dialog/targets.js";
+import {
+	EXPANDED_POPUP_OWNER,
+	getControlledPopup,
+	getExpandedPopupOwner,
+} from "../components/dialog/targets.js";
 import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js";
 import { lockPageScroll } from "../utils/scroll-lock.js";
 import { supportsBeforeMatch } from "../utils/supports-before-match.js";
@@ -12,7 +16,10 @@ const VIEWPORT = '[data-slot~="disclosure-nav-viewport"]';
 const LIST = '[data-slot~="disclosure-nav-list"]';
 const LIST_TRIGGER = '[data-slot~="disclosure-nav-list-trigger"]';
 
-/** The widths where a `DisclosureNav.ListTrigger` shows. It matches the `max-lg:` variant. */
+/**
+ * The widths where a `DisclosureNav.ListTrigger` shows. It matches the
+ * `max-lg:` variant, and `lg` in `use-breakpoint`.
+ */
 const NARROW = "(width < 64rem)";
 
 /** Counts the mobile lists that got an id, so each id is unique in the page. */
@@ -20,9 +27,6 @@ let listCount = 0;
 
 /** The navs whose open panel a hover opened, so a reconnect on a new ref keeps that fact. */
 const hoverOpened = new WeakSet<HTMLElement>();
-
-/** For each connected nav, the function that frees the page when its mobile list lost a part. */
-const listReleasers = new WeakMap<Element, () => void>();
 
 /**
  * Whether a value is a DOM node or an element. Why `nodeType` and not
@@ -109,14 +113,22 @@ function moveIndex({
 }
 
 /**
- * Whether an element shows, so a focus move skips the items that a breakpoint
- * hides. Without `checkVisibility` (jsdom), each element counts as shown.
+ * Whether an item takes focus, so a focus move skips it when it does not: a
+ * link with no `href`, a disabled button, an inert item, or an item that a
+ * breakpoint hides. Without `checkVisibility` (jsdom), each element counts as shown.
  */
-function isShown(element: Element): boolean {
+function isFocusable(element: Element): boolean {
 	return (
-		typeof element.checkVisibility !== "function" ||
-		element.checkVisibility({ visibilityProperty: true })
+		element.matches(":is(a[href], button):not(:disabled)") &&
+		element.closest("[inert]") == null &&
+		(typeof element.checkVisibility !== "function" ||
+			element.checkVisibility({ visibilityProperty: true }))
 	);
+}
+
+/** The links of a panel that take focus, in the order of the page. */
+function panelLinks(content: Element): HTMLElement[] {
+	return Array.from(content.querySelectorAll<HTMLElement>("a[href]")).filter(isFocusable);
 }
 
 /**
@@ -176,13 +188,19 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 	const topLevelItems = () =>
 		Array.from(nav.querySelectorAll<HTMLElement>(`${TRIGGER}, ${LINK}`)).filter(
-			// Why the focus check: a link with no `href`, a disabled button, or an inert item takes no focus, so an arrow would stop on it.
-			(item) =>
-				topLevel(item) &&
-				item.matches(":is(a[href], button):not(:disabled)") &&
-				item.closest("[inert]") == null &&
-				isShown(item),
+			(item) => topLevel(item) && isFocusable(item),
 		);
+	/**
+	 * Whether a node is in the nav, or in a popup that an open control in the
+	 * nav owns, such as a popover or a combobox list in a portal. Focus that
+	 * moves there, or a press there, keeps the panel open.
+	 */
+	const inside = (node: unknown): node is Node =>
+		isNode(node) &&
+		(nav.contains(node) ||
+			Array.from(nav.querySelectorAll<HTMLElement>(EXPANDED_POPUP_OWNER)).some(
+				(owner) => getControlledPopup(owner)?.contains(node) === true,
+			));
 
 	const listTrigger = () =>
 		Array.from(nav.querySelectorAll<HTMLElement>(LIST_TRIGGER)).find(owns) ?? null;
@@ -196,7 +214,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 
 	// Why on each open and not once: a `DisclosureNav.Viewport` can mount or unmount after the nav.
 	const markViewport = () =>
-		nav.toggleAttribute("data-viewport", nav.querySelector(VIEWPORT) != null);
+		nav.toggleAttribute("data-viewport", Array.from(nav.querySelectorAll(VIEWPORT)).some(topLevel));
 	const listenOnDocument = () => {
 		// Why on the document: `Escape` dismisses a panel that a hover opened
 		// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
@@ -211,7 +229,21 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
 	};
+	// Why an observer while the overlay is open: a header that drops the list or the
+	// button, or renders a new collapsed button, must free the page scroll.
+	const listObserver =
+		typeof MutationObserver === "function"
+			? new MutationObserver(() => {
+					if (
+						lockedList != null &&
+						(!lockedList.isConnected || topList() !== lockedList || !listOpen())
+					) {
+						showList(false);
+					}
+				})
+			: null;
 	const unlock = () => {
+		listObserver?.disconnect();
 		if (lockedList != null) {
 			lockPageScroll({ owner: lockedList, lock: false });
 			lockedList = null;
@@ -339,7 +371,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			close();
 			button?.setAttribute("aria-expanded", "false");
 			unlock();
-			narrow?.removeEventListener("change", onNarrowChange);
 			view?.removeEventListener("resize", placeList);
 			unlistenOnDocument();
 			return;
@@ -348,9 +379,9 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (lockedList == null) {
 			lockedList = list;
 			lockPageScroll({ owner: list, lock: true });
+			listObserver?.observe(nav, { childList: true, subtree: true });
 		}
 		placeList();
-		narrow?.addEventListener("change", onNarrowChange);
 		// Why on a resize: a turn of the phone moves the nav, and the overlay must follow it.
 		view?.addEventListener("resize", placeList);
 		listenOnDocument();
@@ -370,15 +401,42 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		list.style.setProperty("--disclosure-nav-list-left", `${-box.left}px`);
 	}
 
-	// Why: the list leaves the overlay at `lg`, so the page must scroll again.
+	/**
+	 * Keeps the state and the focus right when the window crosses `lg`. Wider,
+	 * the list leaves the overlay, so the page must scroll again. Narrower, the
+	 * list collapses under the menu button.
+	 */
 	function onNarrowChange() {
+		const button = listTrigger();
+		if (button == null) {
+			return;
+		}
+		const active = ownerDocument.activeElement;
+		const current = openTrigger();
 		if (narrow?.matches === false) {
-			showList(false);
+			// Why: the panel closes with the overlay, and focus in it would drop to the page.
+			if (active != null && current != null && contentOf(current)?.contains(active) === true) {
+				current.focus();
+			}
+			closeAll();
+		} else if (!listOpen()) {
+			// Why: the list collapses, and focus in it would drop to the page.
+			if (active != null && topList()?.contains(active) === true) {
+				button.focus();
+			}
+			close();
 		}
 	}
 
 	function onEscape(event: KeyboardEvent) {
 		if (event.key !== "Escape" || event.defaultPrevented) {
+			return;
+		}
+		// Why: a dialog or a popup box in a panel takes its own `Escape`, and a closed panel would hide it.
+		const layer = isElement(event.target)
+			? event.target.closest("dialog, [data-mantle-popup], [data-mantle-modal-content]")
+			: null;
+		if (layer != null && nav.contains(layer)) {
 			return;
 		}
 		// Why the popup may be anywhere: an open picker in a panel, such as a combobox, takes its own
@@ -394,6 +452,12 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		const current = openTrigger();
 		const active = ownerDocument.activeElement;
 		if (current == null) {
+			// Why: a trigger that remounts renders collapsed, and leaves its panel open with no owner.
+			if (Array.from(nav.querySelectorAll(`${CONTENT}[data-open]`)).some(owns)) {
+				close();
+				event.preventDefault();
+				return;
+			}
 			// Why a second press: the first one closes the panel, then this one closes the overlay.
 			const button = listTrigger();
 			if (button == null || !listOpen()) {
@@ -420,7 +484,13 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		const target = event.target;
 		// Why the dialog check: a dialog over the nav owns its own `Escape`.
 		const dialog = isElement(target) ? target.closest("dialog") : null;
-		if (!(isNode(target) && nav.contains(target)) && !(dialog != null && !dialog.contains(nav))) {
+		// Why the other nav check: a nav with its own open panel or overlay takes the `Escape` pressed in it.
+		const other = isElement(target) ? target.closest<HTMLElement>(ROOT) : null;
+		const otherOpen =
+			other != null &&
+			(other.hasAttribute("data-open") ||
+				other.querySelector(`${LIST_TRIGGER}[aria-expanded="true"]`) != null);
+		if (!inside(target) && !(dialog != null && !dialog.contains(nav)) && !otherOpen) {
 			onEscape(event);
 		}
 	}
@@ -440,11 +510,11 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 
 	function onDocumentPointerDown(event: PointerEvent) {
-		pressOutside = event.button === 0 && isNode(event.target) && !nav.contains(event.target);
+		pressOutside = event.button === 0 && isNode(event.target) && !inside(event.target);
 	}
 
 	function onDocumentPointerUp(event: PointerEvent) {
-		if (pressOutside && isNode(event.target) && !nav.contains(event.target)) {
+		if (pressOutside && isNode(event.target) && !inside(event.target)) {
 			closeAll();
 		}
 		pressOutside = false;
@@ -521,7 +591,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			const content = target === current ? contentOf(current) : null;
 			// Why Right too: the APG table moves Down and Right from an open button to its first link.
 			if ((event.key === "ArrowDown" || event.key === "ArrowRight") && content != null) {
-				Array.from(content.querySelectorAll<HTMLElement>("a[href]")).find(isShown)?.focus();
+				panelLinks(content)[0]?.focus();
 				return;
 			}
 			items[moveIndex({ index, length: items.length, move })]?.focus();
@@ -533,7 +603,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			return;
 		}
 		event.preventDefault();
-		const links = Array.from(content.querySelectorAll<HTMLElement>("a[href]")).filter(isShown);
+		const links = panelLinks(content);
 		links[moveIndex({ index: links.indexOf(target), length: links.length, move })]?.focus();
 	};
 
@@ -554,7 +624,21 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		const next = event.relatedTarget;
 		// Why the press check: a press on a part of the nav that takes no focus,
 		// such as a trigger in Safari, moves focus to nothing.
-		if ((isNode(next) && nav.contains(next)) || (next == null && pressInside)) {
+		if (inside(next) || (next == null && pressInside)) {
+			return;
+		}
+		// Why: a window that narrows past `lg` collapses the list, and the browser can drop
+		// the focus of a link in it before `onNarrowChange` runs. Focus goes to the menu button.
+		const button = listTrigger();
+		if (
+			next == null &&
+			narrow?.matches === true &&
+			button != null &&
+			!listOpen() &&
+			isNode(event.target) &&
+			topList()?.contains(event.target) === true
+		) {
+			button.focus();
 			return;
 		}
 		closeAll();
@@ -623,11 +707,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	if (openTrigger() != null) {
 		listenOnDocument();
 	}
-	listReleasers.set(nav, () => {
-		if (lockedList != null && (listTrigger() == null || topList() == null)) {
-			showList(false);
-		}
-	});
 	// Why: a hover panel whose mouse left before a new ref loses its close timer, so it gets a new one.
 	if (openedByHover && !nav.matches(":hover")) {
 		closeTimer = setTimeout(close, CLOSE_DELAY);
@@ -638,6 +717,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	} else {
 		wireList(listTrigger());
 	}
+	narrow?.addEventListener("change", onNarrowChange);
 	nav.addEventListener("beforematch", onBeforeMatch, true);
 	ownerDocument.addEventListener("click", onClick);
 	ownerDocument.addEventListener("keydown", onKeyDown);
@@ -668,7 +748,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		view?.removeEventListener("resize", placeList);
 		unlistenOnDocument();
 		unlock();
-		listReleasers.delete(nav);
 		if (openedByHover) {
 			hoverOpened.add(nav);
 		} else {
@@ -677,29 +756,9 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	};
 }
 
-/**
- * Connects a `DisclosureNav.ListTrigger` to its nav, and returns the function
- * that runs when it unmounts. A header that drops the button while the
- * overlay is open then frees the page scroll.
- *
- * @example
- * ```tsx
- * <button ref={connectListTrigger} />
- * ```
- */
-function connectListTrigger(button: HTMLElement | null): (() => void) | undefined {
-	const nav = button?.closest(ROOT);
-	if (nav == null) {
-		return undefined;
-	}
-	// Why a microtask: React runs the cleanup before it takes the button out of the page.
-	return () => queueMicrotask(() => listReleasers.get(nav)?.());
-}
-
 export {
 	//,
 	connectDisclosureNav,
-	connectListTrigger,
 	focusMoveForKey,
 	moveIndex,
 };

@@ -301,7 +301,7 @@ Disclosure Nav follows the [WAI-ARIA disclosure navigation pattern](https://www.
 
 The open state lives on the DOM. A press writes `aria-expanded` on the trigger, and `hidden` and `data-open` on its panel, so a panel opens and closes with no React render. One set of delegated listeners serves each trigger. The click and arrow-key listeners run after React, so your `onClick` or `onKeyDown` on a part runs first and can call `preventDefault()`. The panel takes its place from its item with plain CSS, and only `DisclosureNav.Viewport` reads the open panel through CSS anchor positioning.
 
-A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 5.0KB gzip to a page that already uses `Slot`.
+A press to open or close a panel of 12 links runs about 2ms of script in Chromium at 4× CPU slowdown. The same nav built on `Popover` runs about 24ms. The page shows the change in about 19ms, against about 13ms for a hand-written nav with the same motion and no framework, and about 32ms for the `Popover` nav. Each number is the median of three rounds that rotate the order of the builds, from the `keydown` to the next frame. With all eight parts, Disclosure Nav adds 5.2KB gzip to a page that already uses `Slot`.
 
 ## API Reference
 

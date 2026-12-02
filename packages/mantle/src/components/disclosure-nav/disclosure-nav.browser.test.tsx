@@ -1155,3 +1155,194 @@ describe("review round 2 fixes", () => {
 		await expect.poll(() => trigger("Products").getAttribute("aria-expanded")).toBe("false");
 	});
 });
+
+describe("review round 3 fixes", () => {
+	function Site({
+		children,
+		list = true,
+		listTriggerKey,
+		triggerKey,
+		contentKey,
+		label = "Main",
+		innerViewport = false,
+	}: {
+		children?: ReactNode;
+		list?: boolean;
+		listTriggerKey?: string;
+		triggerKey?: string;
+		contentKey?: string;
+		label?: string;
+		innerViewport?: boolean;
+	}) {
+		return (
+			<DisclosureNav.Root aria-label={label}>
+				<DisclosureNav.ListTrigger key={listTriggerKey} aria-label={`${label} navigation`} />
+				{list && (
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger key={triggerKey}>{`${label} products`}</DisclosureNav.Trigger>
+							<DisclosureNav.Content key={contentKey} style={{ width: 320 }}>
+								<DisclosureNav.Link href="#gateway">{`${label} gateway`}</DisclosureNav.Link>
+								{children}
+								<DisclosureNav.Link href="#tunnels">{`${label} tunnels`}</DisclosureNav.Link>
+								{innerViewport && (
+									<DisclosureNav.Root aria-label="Inner">
+										<DisclosureNav.Viewport />
+									</DisclosureNav.Root>
+								)}
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+						<DisclosureNav.Item>
+							<DisclosureNav.Link href="#pricing">{`${label} pricing`}</DisclosureNav.Link>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				)}
+			</DisclosureNav.Root>
+		);
+	}
+
+	const locked = () => document.documentElement.hasAttribute("data-mantle-scroll-lock");
+	const expanded = (name: string) => trigger(name).getAttribute("aria-expanded");
+
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	test("Escape in a dialog in a panel leaves the panel open for the dialog to close", async () => {
+		render(
+			<Site>
+				<dialog>
+					<button type="button">In dialog</button>
+				</dialog>
+			</Site>,
+		);
+		await userEvent.click(trigger("Main products"));
+		const dialog = document.querySelector("dialog");
+		try {
+			dialog?.showModal();
+			screen.getByText("In dialog").focus();
+			await userEvent.keyboard("{Escape}");
+			expect(dialog?.open).toBe(false);
+			// Why a text query: the modal dialog makes the rest of the page inert, out of the accessibility tree.
+			expect(screen.getByText("Main products").closest("button")).toHaveAttribute(
+				"aria-expanded",
+				"true",
+			);
+		} finally {
+			dialog?.close();
+		}
+	});
+
+	test("a header that drops the list, or renders a new menu button, frees the page", async () => {
+		await page.viewport(400, 800);
+		const { rerender } = render(<Site />);
+		await userEvent.click(screen.getByLabelText("Main navigation"));
+		expect(locked()).toBe(true);
+		rerender(<Site list={false} />);
+		await expect.poll(locked).toBe(false);
+
+		rerender(<Site />);
+		await userEvent.click(screen.getByLabelText("Main navigation"));
+		expect(locked()).toBe(true);
+		rerender(<Site listTriggerKey="b" />);
+		await expect.poll(locked).toBe(false);
+	});
+
+	test("focus and a press in a popup that a control in the panel owns keep the panel open", async () => {
+		render(
+			<Site>
+				<button
+					type="button"
+					aria-haspopup="dialog"
+					aria-expanded="true"
+					aria-controls="owned-popup"
+				>
+					Pick
+				</button>
+			</Site>,
+		);
+		const popup = document.createElement("div");
+		popup.id = "owned-popup";
+		popup.style.cssText = "position: fixed; bottom: 0;";
+		popup.innerHTML = '<button type="button">In popup</button>';
+		document.body.append(popup);
+		try {
+			await userEvent.click(trigger("Main products"));
+			screen.getByText("Pick").focus();
+			await page.getByRole("button", { name: "In popup" }).click();
+			expect(screen.getByText("In popup")).toHaveFocus();
+			expect(expanded("Main products")).toBe("true");
+		} finally {
+			popup.remove();
+		}
+	});
+
+	test("a window that crosses lg keeps focus on a part that shows", async () => {
+		render(<Site />);
+		link("Main pricing").focus();
+		await page.viewport(400, 800);
+		await expect.poll(() => document.activeElement).toBe(screen.getByLabelText("Main navigation"));
+
+		await userEvent.click(screen.getByLabelText("Main navigation"));
+		await userEvent.click(trigger("Main products"));
+		link("Main gateway").focus();
+		await page.viewport(1280, 800);
+		await expect.poll(() => document.activeElement).toBe(trigger("Main products"));
+		expect(locked()).toBe(false);
+	});
+
+	test("Escape closes the panel of a trigger that remounted, and a remounted panel of an open trigger shows", async () => {
+		const { rerender } = render(<Site triggerKey="a" />);
+		trigger("Main products").click();
+		rerender(<Site triggerKey="b" />);
+		link("Main pricing").focus();
+		await userEvent.keyboard("{Escape}");
+		expect(
+			document.querySelectorAll("[data-slot~=disclosure-nav-content][data-open]"),
+		).toHaveLength(0);
+
+		trigger("Main products").click();
+		rerender(<Site triggerKey="b" contentKey="b" />);
+		expect(shows("Main gateway")).toBe(true);
+	});
+
+	test("Escape in a nav closes its own panel and not the hover panel of another nav", async () => {
+		render(
+			<div style={{ display: "flex", gap: 480 }}>
+				<Site label="One" />
+				<Site label="Two" />
+			</div>,
+		);
+		await userEvent.click(trigger("One products"));
+		link("One gateway").focus();
+		await page.getByRole("button", { name: "Two products" }).hover();
+		await expect.poll(() => expanded("Two products")).toBe("true");
+		await userEvent.keyboard("{Escape}");
+		expect(expanded("One products")).toBe("false");
+		expect(expanded("Two products")).toBe("true");
+	});
+
+	test("the arrow keys in a panel skip an inert link", async () => {
+		render(
+			<Site>
+				<div inert>
+					<DisclosureNav.Link href="#inert">Inert</DisclosureNav.Link>
+				</div>
+			</Site>,
+		);
+		await userEvent.click(trigger("Main products"));
+		link("Main gateway").focus();
+		await userEvent.keyboard("{ArrowDown}");
+		expect(link("Main tunnels")).toHaveFocus();
+	});
+
+	test("a viewport of a nav in a panel does not mark the outer nav", async () => {
+		render(<Site innerViewport />);
+		await userEvent.click(trigger("Main products"));
+		expect(screen.getByRole("navigation", { name: "Main" })).not.toHaveAttribute("data-viewport");
+	});
+});

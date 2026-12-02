@@ -39,7 +39,7 @@ import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
 
 Only one panel is open at a time. A press, `Enter`, or `Space` toggles a panel, and a mouse that rests on a trigger opens it. `Escape`, a press outside, focus that leaves the nav, and a press on a link close it. The arrow keys, `Home`, and `End` move between the top-level items and between the links of the open panel, as in the APG example. A closed panel is `hidden="until-found"` where the browser supports it, so a find in the page opens the panel that holds the match.
 
-The open state lives on the DOM, so a press runs no React render: about 2 ms of script at 4× CPU slowdown in Chromium, against about 24 ms for the same nav built on `Popover`. All eight parts add 5.0 KB gzip to a page that already uses `Slot`.
+The open state lives on the DOM, so a press runs no React render: about 2 ms of script at 4× CPU slowdown in Chromium, against about 24 ms for the same nav built on `Popover`. All eight parts add 5.2 KB gzip to a page that already uses `Slot`.
 
 Data attributes: `data-open`, `data-closing`, and `data-viewport` on `Root`; `data-open`, `data-closing`, `data-direction`, and `hidden` on `Content`; `aria-expanded` on `Trigger`; `aria-current` on `Link`; and a `data-slot` on each part.
 

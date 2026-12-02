@@ -68,6 +68,15 @@ function escapeBelongsToNestedPopup(
 }
 
 /**
+ * Selects an expanded popup owner: an element with `aria-expanded="true"` and
+ * `aria-controls` that is a combobox or has `aria-haspopup`. Why only those: a
+ * disclosure, such as an expanded accordion trigger, also sets
+ * `aria-controls`, but it does not take Escape.
+ */
+const EXPANDED_POPUP_OWNER =
+	"[aria-expanded='true'][aria-controls]:is([role='combobox'], [aria-haspopup]:not([aria-haspopup='false']))";
+
+/**
  * Finds the nearest expanded popup owner for a node using ARIA relationships.
  *
  * A matching owner must expose `aria-expanded="true"` and `aria-controls`, which
@@ -79,11 +88,7 @@ function getExpandedPopupOwner(node: EventTarget | null): HTMLElement | null {
 		return null;
 	}
 
-	// Why only a combobox or a popup trigger: a disclosure, such as an expanded
-	// accordion trigger, also sets `aria-controls`, but it does not take Escape.
-	return node.closest<HTMLElement>(
-		"[aria-expanded='true'][aria-controls]:is([role='combobox'], [aria-haspopup]:not([aria-haspopup='false']))",
-	);
+	return node.closest<HTMLElement>(EXPANDED_POPUP_OWNER);
 }
 
 /**
@@ -108,6 +113,7 @@ function isHTMLElement(value: EventTarget | null): value is HTMLElement {
 
 export {
 	//,
+	EXPANDED_POPUP_OWNER,
 	escapeBelongsToNestedPopup,
 	getControlledPopup,
 	getExpandedPopupOwner,

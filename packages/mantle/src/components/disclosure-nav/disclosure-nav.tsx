@@ -5,7 +5,7 @@ import { ListIcon } from "@ngrok/mantle-icons/List";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import { type ComponentProps, createContext, useContext, useId } from "react";
 import invariant from "tiny-invariant";
-import { connectDisclosureNav, connectListTrigger } from "../../behaviors/disclosure-nav.js";
+import { connectDisclosureNav } from "../../behaviors/disclosure-nav.js";
 import type { SelfClosingWithAsChild, WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -341,8 +341,16 @@ const Content = ({
 	// Why the id on the element too: under `asChild`, the child's own id wins, also through nested slots,
 	// and the trigger's `aria-controls` names this one.
 	const own = (panel: HTMLDivElement | null) => {
-		if (panel != null) {
-			panel.id = contentId;
+		if (panel == null) {
+			return;
+		}
+		panel.id = contentId;
+		// Why: a panel that remounts while its trigger is expanded shows, so the trigger names an open panel.
+		const trigger = panel.ownerDocument.querySelector(`[aria-controls="${contentId}"]`);
+		if (trigger?.getAttribute("aria-expanded") === "true") {
+			panel.removeAttribute("hidden");
+			panel.setAttribute("data-open", "");
+		} else {
 			upgradeHidden(panel);
 		}
 	};
@@ -435,10 +443,8 @@ const ListTrigger = ({
 	ref,
 	...props
 }: ListTriggerProps) => {
-	// Why a ref: a header that unmounts the button while the overlay is open must free the page scroll.
-	const composedRef = useComposedRefs<HTMLButtonElement>(connectListTrigger, ref);
 	const triggerProps = {
-		ref: composedRef,
+		ref,
 		"aria-expanded": false,
 		"data-slot": joinDataSlot(dataSlot, "disclosure-nav-list-trigger"),
 		className: cx(
