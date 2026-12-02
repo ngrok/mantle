@@ -5,7 +5,10 @@ import {
 	type HighlighterCore,
 	type LanguageRegistration,
 } from "@shikijs/core";
-import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
+import {
+	createJavaScriptRegexEngine,
+	defaultJavaScriptRegexConstructor,
+} from "@shikijs/engine-javascript";
 import { computeFoldRanges, foldStrategyFor, type FoldLine } from "./compute-fold-ranges.js";
 import { computeJsonFoldRanges } from "./compute-json-fold-ranges.js";
 import type { FoldableRange } from "./fold-range-utils.js";
@@ -50,6 +53,12 @@ type LineTokenizerResult = {
 
 let highlighterPromise: Promise<HighlighterCore> | undefined;
 
+/**
+ * An Oniguruma construct that the ES2018 regex target matches differently: a `print` or `graph` class, which it
+ * matches as ASCII only, or a case flag, such as `(?i:script)\b`, which it applies to the whole regex.
+ */
+const CHANGES_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\]|\(\?[a-z-]*i/i;
+
 function getHighlighter(): Promise<HighlighterCore> {
 	if (highlighterPromise == null) {
 		const theme = createCssVariablesTheme({ name: mantleShikiThemeName });
@@ -58,7 +67,16 @@ function getHighlighter(): Promise<HighlighterCore> {
 		// Why the regex engine: it runs a grammar's Oniguruma patterns as JavaScript, with no WebAssembly and no CSP change.
 		highlighterPromise = createHighlighterCore({
 			themes: [theme],
-			engine: createJavaScriptRegexEngine(),
+			engine: createJavaScriptRegexEngine({
+				// Why ES2018: its regexes use the `u` flag, not `v`. WebKit compiles the large `v` regexes of a grammar
+				// slowly: the first 64 lines of a TypeScript block took 1,287 ms in WebKit with `v` and 153 ms with `u`.
+				// Why not for each pattern: ES2018 matches some patterns differently. A YAML comment with `…` was not a
+				// comment, and `\b` after `(?i:script)` took the Kelvin sign `K` as a letter. These keep the default.
+				regexConstructor: (pattern) =>
+					defaultJavaScriptRegexConstructor(pattern, {
+						target: CHANGES_IN_ES2018.test(pattern) ? "auto" : "ES2018",
+					}),
+			}),
 		});
 	}
 	return highlighterPromise;
