@@ -56,6 +56,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { isApplePlatform } from "../../utils/platform.js";
 import { shownText } from "../../utils/shown-text.js";
+import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
 import type { IconButtonProps } from "../button/icon-button.js";
 import { IconButton } from "../button/icon-button.js";
 import { Separator } from "../separator/separator.js";
@@ -2922,14 +2923,6 @@ const DisclosureTrigger = ({
 		</Comp>
 	);
 };
-
-/**
- * Whether the browser has `hidden="until-found"` and the `beforematch` event,
- * so find in page can open a closed list. Client only.
- */
-function supportsBeforeMatch(): boolean {
-	return document.body != null && "onbeforematch" in document.body;
-}
 
 /** The open popups of the list's rows, such as a row's menu, which renders outside the list. */
 function popupsOf(list: Element): (HTMLElement | null)[] {
