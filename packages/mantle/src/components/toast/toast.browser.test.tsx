@@ -47,13 +47,18 @@ async function findItem(message: string): Promise<HTMLElement> {
  * Under load, frames come late, and the 1s poll of `waitFor` ends first.
  */
 async function waitForStackToSettle(items: readonly HTMLElement[]) {
-	// Why two frames: the observer measures the toasts behind the front toast only after the expand. It reports after the frame callbacks of its frame.
-	await new Promise((resolve) => {
-		requestAnimationFrame(() => requestAnimationFrame(resolve));
-	});
-	await Promise.all(
-		items.flatMap((item) => item.getAnimations()).map((animation) => animation.finished),
-	);
+	// Why a loop: a new measure, such as after a font swap, replaces a move with a new one, and the old one rejects.
+	for (;;) {
+		// Why two frames: the observer measures the toasts behind the front toast only after the expand. It reports after the frame callbacks of its frame.
+		await new Promise((resolve) => {
+			requestAnimationFrame(() => requestAnimationFrame(resolve));
+		});
+		const animations = items.flatMap((item) => item.getAnimations());
+		if (animations.length === 0) {
+			return;
+		}
+		await Promise.allSettled(animations.map((animation) => animation.finished));
+	}
 }
 
 test("Toast.Root's label div generates no box, so the message stays a flex child of the root", () => {
