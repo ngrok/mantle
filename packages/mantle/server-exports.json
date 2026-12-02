@@ -4,6 +4,7 @@
   "alert-center.js": ["AlertCenter"],
   "alert-dialog-parts.js": ["Body", "Footer", "Header"],
   "alert-dialog.js": ["AlertDialog"],
+  "alert-parts.js": ["Content", "Description", "ExpandButton", "Title"],
   "alert.js": ["Alert"],
   "anchor.js": ["Anchor", "anchorClassNames", "resolveRel"],
   "app-layout-parts.js": [
@@ -26,9 +27,11 @@
   ],
   "area-chart.js": ["AreaChart", "logScale"],
   "attachment.js": ["Attachment"],
+  "avatar-parts.js": ["Fallback", "Root"],
   "avatar.js": ["Avatar"],
   "badge.js": ["Badge"],
   "bar-chart.js": ["BarChart", "logScale"],
+  "breadcrumb-parts.js": ["Item", "Root", "Separator", "Skeleton"],
   "breadcrumb.js": ["Breadcrumb", "buildCrumbs", "hasBreadcrumb", "routeBreadcrumb"],
   "browser-only.js": ["canUseDOM"],
   "button.js": ["Button", "ButtonGroup", "IconButton"],
@@ -36,7 +39,9 @@
   "card.js": ["Card"],
   "centered-layout-parts.js": ["Body", "Footer", "Header", "Notice", "Root"],
   "centered-layout.js": ["CenteredLayout"],
+  "checkbox-group-parts.js": ["ItemContent"],
   "checkbox.js": ["CheckboxGroup", "selectAllChecked"],
+  "choice-parts.js": ["Content"],
   "choice.js": ["Choice"],
   "code-block.js": [
     "CodeBlock",
@@ -137,6 +142,7 @@
   "message.js": ["Message"],
   "multi-select-parts.js": ["Empty", "GroupDescription", "Separator"],
   "multi-select.js": ["MultiSelect"],
+  "otp-input-parts.js": ["Group", "Separator"],
   "otp-input.js": [
     "OtpInput",
     "REGEXP_ONLY_CHARS",
@@ -182,6 +188,7 @@
     "toggleFacet"
   ],
   "query.js": ["Query"],
+  "radio-group-parts.js": ["ItemContent"],
   "radio-group.js": ["RadioGroup"],
   "reasoning.js": ["Reasoning"],
   "sandbar-parts.js": ["Actions"],
@@ -236,7 +243,7 @@
     "resolvedThemes",
     "themes"
   ],
-  "time-zone.js": ["formatDateTime", "readTimeZoneCookie"],
+  "time-zone.js": ["TimeZoneScript", "formatDateTime", "readTimeZoneCookie"],
   "toast.js": ["Toast", "dismissToast"],
   "tool-call.js": ["ToolCall"],
   "tooltip.js": ["Tooltip"],

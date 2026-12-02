@@ -5,12 +5,15 @@
 
 export {
 	//,
-	Root,
 	List,
-	Item,
 	Link,
 	Label,
 	Page,
+} from "./breadcrumb.js";
+export {
+	//,
+	Root,
+	Item,
 	Separator,
 	BreadcrumbSkeleton as Skeleton,
-} from "./breadcrumb.js";
+} from "./presentation.js";

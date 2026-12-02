@@ -26,7 +26,9 @@ beforeAll(async () => {
 	styleElement.textContent = [
 		await commands.tailwindCss("./checkbox.tsx"),
 		await commands.tailwindCss("./checkbox-group.tsx"),
+		await commands.tailwindCss("./checkbox-group-presentation.tsx"),
 		await commands.tailwindCss("../choice/choice.tsx"),
+		await commands.tailwindCss("../choice/presentation.tsx"),
 		coveredItemContentRule(),
 	].join("\n");
 	document.head.appendChild(styleElement);

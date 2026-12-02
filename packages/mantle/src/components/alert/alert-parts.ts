@@ -6,10 +6,13 @@
 export {
 	//,
 	Root,
-	Content,
-	ExpandButton,
-	Description,
 	DismissIconButton,
 	Icon,
-	Title,
 } from "./alert.js";
+export {
+	//,
+	Content,
+	Title,
+	Description,
+	ExpandButton,
+} from "./presentation.js";
