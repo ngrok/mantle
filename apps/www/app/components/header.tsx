@@ -24,11 +24,18 @@ function GitHub(props: SvgAttributes) {
 }
 
 /** A ghost-button-styled navigation link for the top header. */
-function HeaderNavLink({ to, children }: PropsWithChildren<{ to: string }>) {
+function HeaderNavLink({
+	to,
+	className,
+	children,
+}: PropsWithChildren<{ to: string; className?: string }>) {
 	return (
 		<Link
 			to={to}
-			className="inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-strong hover:bg-neutral-500/10 focus-visible:focus-ring"
+			className={cx(
+				"inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-strong hover:bg-neutral-500/10 focus-visible:focus-ring",
+				className,
+			)}
 		>
 			{children}
 		</Link>
@@ -60,20 +67,22 @@ export function Header({ className, ...props }: Omit<ComponentProps<"header">, "
 					<HeaderNavLink to={href("/")}>Docs</HeaderNavLink>
 					<HeaderNavLink to={href("/components/actions/button")}>Components</HeaderNavLink>
 					<HeaderNavLink to={href("/layouts")}>Layouts</HeaderNavLink>
+					<HeaderNavLink to={href("/icons")}>Icons</HeaderNavLink>
 					<HeaderNavLink to={href("/recipes")}>Recipes</HeaderNavLink>
 					<HeaderNavLink to={href("/migrations")}>Migrations</HeaderNavLink>
 				</nav>
 
 				<div className="flex items-center ml-auto">
 					<div className="flex items-center">
-						<Button asChild appearance="ghost" intent="neutral" className="hidden md:inline-flex">
+						{/* Why from lg: below it, one menu holds the version and GitHub, so the section links fit. */}
+						<Button asChild appearance="ghost" intent="neutral" className="hidden lg:inline-flex">
 							<a translate="no" href={releaseHref(mantleVersion)} target="_blank" rel="noopener">
 								{mantleVersion}
 							</a>
 						</Button>
 						<IconButton
 							asChild
-							className="hidden md:inline-flex"
+							className="hidden lg:inline-flex"
 							appearance="ghost"
 							intent="neutral"
 							label="ngrok Mantle GitHub repository"
@@ -90,7 +99,7 @@ export function Header({ className, ...props }: Omit<ComponentProps<"header">, "
 									icon={<GitHub />}
 									label="link to ngrok Mantle GitHub"
 									type="button"
-									className="inline-flex md:hidden"
+									className="inline-flex lg:hidden"
 								/>
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content>
