@@ -53,8 +53,11 @@ type LineTokenizerResult = {
 
 let highlighterPromise: Promise<HighlighterCore> | undefined;
 
-/** An Oniguruma `print` or `graph` class, which the ES2018 regex target matches as ASCII only. */
-const ASCII_ONLY_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\]/i;
+/**
+ * An Oniguruma construct that the ES2018 regex target matches differently: a `print` or `graph` class, which it
+ * matches as ASCII only, or a case flag, such as `(?i:script)\b`, which it applies to the whole regex.
+ */
+const CHANGES_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\]|\(\?[a-z-]*i/i;
 
 function getHighlighter(): Promise<HighlighterCore> {
 	if (highlighterPromise == null) {
@@ -67,11 +70,11 @@ function getHighlighter(): Promise<HighlighterCore> {
 			engine: createJavaScriptRegexEngine({
 				// Why ES2018: its regexes use the `u` flag, not `v`. WebKit compiles the large `v` regexes of a grammar
 				// slowly: the first 64 lines of a TypeScript block took 1,287 ms in WebKit with `v` and 153 ms with `u`.
-				// Why not for `print` and `graph`: ES2018 matches them as ASCII only, so a YAML comment with `…` was not
-				// a comment. Each other pattern of each grammar matched the same with both targets.
+				// Why not for each pattern: ES2018 matches some patterns differently. A YAML comment with `…` was not a
+				// comment, and `\b` after `(?i:script)` took the Kelvin sign `K` as a letter. These keep the default.
 				regexConstructor: (pattern) =>
 					defaultJavaScriptRegexConstructor(pattern, {
-						target: ASCII_ONLY_IN_ES2018.test(pattern) ? "auto" : "ES2018",
+						target: CHANGES_IN_ES2018.test(pattern) ? "auto" : "ES2018",
 					}),
 			}),
 		});
