@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { userEvent } from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { commands } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import * as Toast from "./toast-parts.js";
 import { makeToast, Toaster } from "./toast.js";
 
@@ -70,7 +69,6 @@ test("Toast.Root's label div generates no box, so the message stays a flex child
 
 describe("Toaster", () => {
 	test("stacks the toasts behind the newest one, and a hover spreads them out with no overlap", async () => {
-		const user = userEvent.setup();
 		render(<Toaster position="top-center" duration_ms={0} />);
 		showToast("Oldest");
 		showToast("A longer message that wraps onto a second line inside the toast card");
@@ -91,7 +89,9 @@ describe("Toaster", () => {
 			expect(second?.bottom).toBeLessThanOrEqual((front?.bottom ?? 0) + 14 + 1);
 		});
 
-		await user.hover(items[0] as HTMLElement);
+		// Why the real mouse: browser test files share one, and Chromium sends it real pointer events
+		// when the stack moves under it, which undo a synthetic hover from wherever the last file left it.
+		await userEvent.hover(items[0] as HTMLElement);
 
 		// Expanded: each toast starts 12px below the bottom of the toast in front of it.
 		await waitFor(() => {
@@ -106,7 +106,6 @@ describe("Toaster", () => {
 		const errors: string[] = [];
 		const onError = (event: ErrorEvent) => errors.push(event.message);
 		window.addEventListener("error", onError);
-		const user = userEvent.setup();
 		render(<Toaster position="top-center" duration_ms={0} />);
 		showToast("First");
 		showToast("Second");
@@ -116,7 +115,9 @@ describe("Toaster", () => {
 			requestAnimationFrame(() => requestAnimationFrame(resolve));
 		});
 
-		await user.hover(items[0] as HTMLElement);
+		// Why the real mouse: browser test files share one, and Chromium sends it real pointer events
+		// when the stack moves under it, which undo a synthetic hover from wherever the last file left it.
+		await userEvent.hover(items[0] as HTMLElement);
 
 		await waitFor(() => {
 			const rects = items.map((item) => item.getBoundingClientRect());
