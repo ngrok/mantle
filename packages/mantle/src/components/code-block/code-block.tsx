@@ -920,7 +920,10 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
 			// button owns the ARIA state; this attribute mirrors it for styling.
 			data-expanded={isCodeExpanded ? "" : undefined}
 			className={cx(
-				"scrollbar overflow-x-auto overscroll-x-none overflow-y-hidden py-4",
+				"scrollbar scroll-fade-x overflow-x-auto overscroll-x-none overflow-y-hidden py-4",
+				// Why pin the start edge with line numbers: the sticky gutter has an
+				// opaque backdrop that hides the code under it, and a fade would dim the numbers.
+				"data-[mantle-line-numbers=true]:[--_fade-left:black]",
 				!isPreRendered && "pr-14",
 				"data-[mantle-line-numbers~='false']:pl-4",
 				"text-mono m-0 font-mono outline-hidden",

@@ -1307,6 +1307,65 @@ describe("CodeBlock (browser)", () => {
 		});
 	});
 
+	// Why the skip: without scroll timelines, the documented fallback of `scroll-fade-x` is no mask.
+	describe.skipIf(!CSS.supports("animation-timeline: scroll()"))("edge fade", () => {
+		let style: HTMLStyleElement;
+
+		beforeAll(async () => {
+			// Why all of mantle.css: the fade is the `scroll-fade-x` utility there.
+			style = document.createElement("style");
+			style.textContent = await commands.tailwindCss("./code-block.tsx", { mantleCss: true });
+			document.head.append(style);
+		});
+
+		afterAll(() => {
+			style.remove();
+		});
+
+		/** The mask stops of the `<pre>` after it scrolls to `scrollLeft`. */
+		const stopsAt = async (pre: HTMLPreElement, scrollLeft: number) => {
+			pre.scrollLeft = scrollLeft;
+			await new Promise(requestAnimationFrame);
+			await new Promise(requestAnimationFrame);
+			return getComputedStyle(pre).maskImage.match(/rgba?\([^)]*\)/g);
+		};
+		const opaque = "rgb(0, 0, 0)";
+		const clear = "rgba(0, 0, 0, 0)";
+
+		test("a single line that scrolls fades the edge with more code beyond it", async () => {
+			render(
+				<div style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.CopyButton />
+							<CodeBlock.Code value={makeFixedWidthValue([600])} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const pre = getPre();
+
+			expect(await stopsAt(pre, 0)).toEqual([opaque, opaque, opaque, clear]);
+			expect(await stopsAt(pre, 100)).toEqual([clear, opaque, opaque, clear]);
+			expect(await stopsAt(pre, pre.scrollWidth)).toEqual([clear, opaque, opaque, opaque]);
+		});
+
+		test("line numbers keep the start edge opaque while the code scrolls", async () => {
+			render(
+				<div style={{ width: 340 }}>
+					<CodeBlock.Root>
+						<CodeBlock.Body>
+							<CodeBlock.Code value={makeFixedWidthValue([100, 600], { showLineNumbers: true })} />
+						</CodeBlock.Body>
+					</CodeBlock.Root>
+				</div>,
+			);
+			const pre = getPre();
+
+			expect(await stopsAt(pre, 100)).toEqual([opaque, opaque, opaque, clear]);
+		});
+	});
+
 	// Why inset: the button meets three edges of the root's `overflow-hidden`,
 	// which clips a ring drawn outside it.
 	test("a keyboard focus draws the ExpanderButton focus ring inside the button", async () => {
