@@ -619,6 +619,67 @@ describe("Markdown reveal", () => {
 		expect(onStreamEnd).toHaveBeenCalledTimes(1);
 	});
 
+	test("ends each stream once when a second stream continues the first before it shows", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		const first = "First answer. ".repeat(120).trimEnd();
+		const second = `${first} More.`;
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{first}
+			</Markdown>,
+		);
+		nextFrame(container);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{first}</Markdown>);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{second}
+			</Markdown>,
+		);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{second}</Markdown>);
+		for (let frame = 0; frame < 200 && container.textContent !== second; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent).toBe(second);
+		expect(onStreamEnd).toHaveBeenCalledTimes(2);
+	});
+
+	test("shows all of the text 2 s after the stream ends, with no frames", () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		// Why no frames: a hidden iframe gets none, and its answer must still end.
+		vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+		const onStreamEnd = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		act(() => {
+			vi.advanceTimersByTime(1999);
+		});
+		expect(onStreamEnd).not.toHaveBeenCalled();
+		act(() => {
+			vi.advanceTimersByTime(1);
+		});
+		expect(container.textContent).toBe(answer);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("shows the text that arrived in a hidden page when the reader returns", () => {
+		const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		rerender(<Markdown streaming>{"Start."}</Markdown>);
+		rerender(<Markdown streaming>{`Start.${" received while hidden".repeat(100)}`}</Markdown>);
+		hidden.mockReturnValue(false);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		expect(container.textContent).toBe(`Start.${" received while hidden".repeat(100)}`);
+	});
+
 	test("requests no frames while it waits for more text", () => {
 		const { container } = render(<Markdown streaming>{"Hello"}</Markdown>);
 		for (let frame = 0; frame < 5; frame += 1) {

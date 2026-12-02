@@ -789,9 +789,9 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		 * end renders closed, updates render at most once per frame, and a caret
 		 * shows at the end. Text that arrives faster than a steady pace, such as a
 		 * whole answer at once, shows a word at a time, and the answer streams on
-		 * after `streaming` turns `false`, until all of its text shows. Then the
-		 * whole answer parses once more, so a reference link that comes before its
-		 * definition resolves.
+		 * after `streaming` turns `false`, until all of its text shows, at most 2 s
+		 * later. Then the whole answer parses once more, so a reference link that
+		 * comes before its definition resolves.
 		 *
 		 * @default false
 		 */
