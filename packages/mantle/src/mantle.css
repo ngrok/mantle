@@ -2843,8 +2843,10 @@ pre[data-slot~="code-block-code"] .te {
  *
  * Why `:where(:root)` on each rule: a bare `::view-transition-*` selector has
  * the universal subject, so each style recalculation tests it on each element
- * of the page. Only the root has these pseudo-elements, and `:where()` adds no
- * specificity. A 665-line code block recalculated its styles 20% faster.
+ * of the page. Mantle starts only document transitions, whose pseudo-elements
+ * are on the root, and `:where()` adds no specificity. An element-scoped
+ * transition (`element.startViewTransition()`) keeps the browser's defaults.
+ * On a page with a 665-line code block, style recalculation took 20% less time in total.
  */
 :where(:root)::view-transition-group(*.app-layout-card),
 :where(:root)::view-transition-old(*.app-layout-card),
