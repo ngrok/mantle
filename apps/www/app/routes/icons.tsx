@@ -233,10 +233,10 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 				}}
 			>
 				<AppLayout.Workspace>
-					{/* Why first with `order-last`: the browser paints the long grid before the rest of the HTML arrives, so a panel after it would shift the grid. Why wider than the default: a long import line fits. */}
+					{/* Why first with `order-last`: the browser paints the long grid before the rest of the HTML arrives, so a panel after it would shift the grid. Why wider than the default: most import lines fit on one line. */}
 					<AppLayout.SidePanel
 						aria-labelledby="icon-detail-title"
-						className="order-last [--app-layout-side-panel-width:clamp(21rem,34cqw,32rem)]"
+						className="order-last [--app-layout-side-panel-width:clamp(24rem,45cqw,48rem)]"
 					>
 						{shownDetail != null && <IconDetail {...shownDetail} closeHref={closeHref} />}
 					</AppLayout.SidePanel>

@@ -10,6 +10,13 @@ import type { IconPath } from "./icon-catalog.server";
 /** The sizes the detail panel shows, as mantle's Tailwind size classes. */
 const sizes = ["size-4", "size-5", "size-6", "size-8"] as const;
 
+/**
+ * Wraps a long line, such as the import of a long icon name, instead of
+ * scrolling it. The copy button copies the code as one line. Why the right
+ * padding: the copy button sits over the end of the first line.
+ */
+const wrapClassName = "pr-12 whitespace-pre-wrap wrap-anywhere [&>code]:w-auto";
+
 /** One icon weight drawn from its paths, so the panel ships no icon module. */
 function IconPaths({ paths, className }: { paths: IconPath[]; className?: string }) {
 	return (
@@ -116,7 +123,7 @@ export function IconDetail({
 					<CodeBlock.Root className="mt-2">
 						<CodeBlock.Body>
 							<CodeBlock.CopyButton label="Copy import" />
-							<CodeBlock.Code value={importLine} />
+							<CodeBlock.Code value={importLine} className={wrapClassName} />
 						</CodeBlock.Body>
 					</CodeBlock.Root>
 
@@ -124,7 +131,7 @@ export function IconDetail({
 					<CodeBlock.Root className="mt-2">
 						<CodeBlock.Body>
 							<CodeBlock.CopyButton label="Copy JSX" />
-							<CodeBlock.Code value={jsx} />
+							<CodeBlock.Code value={jsx} className={wrapClassName} />
 						</CodeBlock.Body>
 					</CodeBlock.Root>
 
@@ -136,7 +143,7 @@ export function IconDetail({
 					<CodeBlock.Root className="mt-2">
 						<CodeBlock.Body>
 							<CodeBlock.CopyButton label="Copy mantle usage" />
-							<CodeBlock.Code value={mantle} />
+							<CodeBlock.Code value={mantle} className={wrapClassName} />
 						</CodeBlock.Body>
 					</CodeBlock.Root>
 
