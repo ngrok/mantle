@@ -11,7 +11,19 @@ import { dismissToast, makeToast, resolveToastDuration, Toaster } from "./toast.
 
 // Why: the effect count is the one observable trace of a `Toaster` that lets a
 // server-first framework, such as ebi, skip the React start on a page with no handlers.
-vi.mock("react", { spy: true });
+vi.mock("react", async (importOriginal) => {
+	const react = await importOriginal<{
+		useEffect: typeof useEffect;
+		useLayoutEffect: typeof useLayoutEffect;
+	}>();
+	// Why new wrappers and not `{ spy: true }`: an autospy patches React's shared
+	// export, and the next unit file in the worker inherits the spies.
+	return {
+		...react,
+		useEffect: vi.fn<typeof react.useEffect>(react.useEffect),
+		useLayoutEffect: vi.fn<typeof react.useLayoutEffect>(react.useLayoutEffect),
+	};
+});
 
 function getToastRoot(container: HTMLElement) {
 	return container.querySelector('[data-slot="toast"]');
