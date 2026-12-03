@@ -1180,7 +1180,7 @@ describe("mantleSourcesPlugin bundle check", () => {
 	});
 });
 
-test("mantleSourcesPlugin rewrites the server CSS too and warns about a server-only mantle import, across environments a config function re-creates", async () => {
+test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-only mantle import, across environments a config function re-creates", async () => {
 	const root = await createFixture({
 		"index.html": indexHtml,
 		"src/app.css": appCss,
@@ -1222,7 +1222,7 @@ test("mantleSourcesPlugin rewrites the server CSS too and warns about a server-o
 
 	const cssFile = path.join(root, "src/app.css");
 	expect(seenIn(capture.seen, cssFile, "client")).toContain("@source ");
-	expect(seenIn(capture.seen, cssFile, "ssr")).toContain("@source ");
+	expect(seenIn(capture.seen, cssFile, "ssr")).toContain('@import "@ngrok/mantle/source-all.css";');
 	expect(logs.info).toContainEqual(
 		expect.stringMatching(/^mantle sources: \d+ @ngrok\/mantle files listed for src\/app\.css \(/),
 	);
@@ -1288,6 +1288,7 @@ test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes 
 	const cssFile = path.join(root, "src/app.css");
 	for (let build = 0; build < 2; build++) {
 		const capture = captureCss();
+		const emitted: string[] = [];
 		const builder = await createBuilder({
 			root,
 			configFile: false,
@@ -1305,10 +1306,24 @@ test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes 
 				}),
 				plugin,
 				capture.plugin,
+				{
+					name: "capture-emitted-css",
+					sharedDuringBuild: true,
+					generateBundle(_options, bundle) {
+						for (const output of Object.values(bundle)) {
+							if (output.type === "asset" && output.fileName.endsWith(".css")) {
+								emitted.push(String(output.source));
+							}
+						}
+					},
+				},
 			],
 		});
 		await builder.buildApp();
 
+		// Why the emitted CSS: `@tailwindcss/vite` keeps one compile per CSS module, so a
+		// scan pass that compiled first would ship without the client island's classes.
+		expect(emitted.join("\n")).toMatch(/\.bg-tooltip\s*\{/);
 		// Why rsc: plugin-rsc processes a CSS import of a server module in the rsc environment,
 		// and the page loads that CSS. It lists the server component and the client island.
 		const names = listedFilesIn(capture.seen, cssFile, "rsc").map((file) => path.basename(file));
@@ -1321,4 +1336,99 @@ test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes 
 		),
 	).toHaveLength(2);
 	expect(logs.warn.filter((line) => line.includes("mantle sources"))).toEqual([]);
+});
+
+test("mantleSourcesPlugin does not read a server CSS from an earlier build as the CSS of a later client build", async () => {
+	const rscRoot = await createFixture({
+		"index.html": indexHtml,
+		"src/app.css": appCss,
+		"src/main.ts": 'import { Badge } from "@ngrok/mantle/badge";\nconsole.log(Badge);',
+		"src/entry.rsc.ts":
+			'import { Badge } from "@ngrok/mantle/badge";\nimport "./app.css";\nexport const render = () => Badge;',
+		"vite.config.mjs": [
+			'import tailwindcss from "@tailwindcss/vite";',
+			"export default () => ({",
+			"\tbuild: { write: false },",
+			"\tenvironments: {",
+			'\t\trsc: { build: { ssr: true, rolldownOptions: { input: "src/entry.rsc.ts" } }, resolve: { noExternal: true } },',
+			'\t\tclient: { build: { rolldownOptions: { input: "index.html" } } },',
+			"\t},",
+			"\tplugins: [tailwindcss()],",
+			"});",
+		].join("\n"),
+	});
+	// Why one instance: watch mode reuses the plugin across builds.
+	const plugin = mantleSourcesPlugin();
+	const builder = await createBuilder({
+		root: rscRoot,
+		configFile: path.join(rscRoot, "vite.config.mjs"),
+		envDir: false,
+		logLevel: "warn",
+		customLogger: captureLogger().logger,
+		plugins: [plugin],
+	});
+	await builder.buildApp();
+
+	const clientRoot = await createFixture({
+		"index.html": indexHtml,
+		"src/app.css": appCss.replace('@import "@ngrok/mantle/source-all.css";\n', ""),
+		"src/main.ts":
+			'import { Badge } from "@ngrok/mantle/badge";\nimport "./app.css";\nconsole.log(Badge);',
+	});
+	const result = await buildFixture(clientRoot, [plugin]);
+	expect(result.logs.warn).toContainEqual(
+		expect.stringContaining("no CSS module that Vite processes holds the"),
+	);
+});
+
+test("mantleSourcesPlugin skips a file an earlier server build reached and that was deleted since", async () => {
+	const ui = await realpath(await mkdtemp(path.join(tmpdir(), "mantle-sources-ui-")));
+	fixtureRoots.push(ui);
+	await writeFile(
+		path.join(ui, "package.json"),
+		JSON.stringify({ name: "@pkg/ui", type: "module" }),
+	);
+	await mkdir(path.join(ui, "dist"));
+	await writeFile(path.join(ui, "dist/extra.js"), 'export const extra = "mt-8";');
+	const root = await createFixture(
+		{
+			"index.html": indexHtml,
+			"src/app.css": appCss,
+			"src/main.ts":
+				'import { Badge } from "@ngrok/mantle/badge";\nimport "./app.css";\nconsole.log(Badge);',
+			"src/entry.server.ts":
+				'import { extra } from "@pkg/ui/dist/extra.js";\nexport const render = () => extra;',
+			"vite.config.mjs": [
+				'import tailwindcss from "@tailwindcss/vite";',
+				"export default () => ({",
+				"\tbuild: { write: false },",
+				"\tenvironments: {",
+				'\t\tclient: { build: { rolldownOptions: { input: "index.html" } } },',
+				'\t\tssr: { build: { ssr: true, rolldownOptions: { input: "src/entry.server.ts" } } },',
+				"\t},",
+				"\tssr: { noExternal: true },",
+				"\tplugins: [tailwindcss()],",
+				"});",
+			].join("\n"),
+		},
+		{ "@pkg/ui": ui },
+	);
+	// Why one instance: watch mode reuses the plugin across builds.
+	const plugin = mantleSourcesPlugin({ include: ["@pkg/ui"] });
+	const buildApp = async () => {
+		const builder = await createBuilder({
+			root,
+			configFile: path.join(root, "vite.config.mjs"),
+			envDir: false,
+			logLevel: "warn",
+			customLogger: captureLogger().logger,
+			plugins: [plugin],
+		});
+		await builder.buildApp();
+	};
+	await buildApp();
+	await writeFile(path.join(root, "src/entry.server.ts"), "export const render = () => null;");
+	await rm(path.join(ui, "dist"), { recursive: true });
+
+	await expect(buildApp()).resolves.toBeUndefined();
 });
