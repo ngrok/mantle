@@ -66,12 +66,12 @@ function notifyOtherTabs(
 
 /**
  * Closes the cross-tab channel. Swallows the error a channel in a torn-down
- * iframe throws, so the rest of the effect cleanup still runs.
+ * iframe throws, so the rest of the unsubscribe still runs.
  *
  * Why a module function: when a `try` inside a component holds a value block
  * (optional chaining, a ternary, or `&&`/`??`), React Compiler skips the whole
  * component. An `if` statement inside a `try` compiles, so the `BroadcastChannel`
- * feature test stays in the effect. This `try` therefore lives outside
+ * feature test stays in the subscription. This `try` therefore lives outside
  * `ThemeProvider`.
  */
 function closeBroadcastChannel(channel: BroadcastChannel | null) {

@@ -3,8 +3,8 @@
 import type { ContextType, PropsWithChildren } from "react";
 import {
 	createContext,
+	useCallback,
 	useContext,
-	useEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -86,6 +86,14 @@ function createThemeStore(initialTheme: Theme): ThemeStore {
 			};
 		},
 	};
+}
+
+/**
+ * The snapshot of the provider's own subscription to the theme sources. It
+ * never changes, so the provider never renders again for a theme change.
+ */
+function getNoSnapshot(): undefined {
+	return undefined;
 }
 
 /**
@@ -201,14 +209,17 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 
 	const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
 
-	useEffect(() => {
+	// Why a subscription and not an effect: an effect makes a server-first framework,
+	// such as ebi, start React on each page. React subscribes after the commit, as it
+	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
+	const subscribeToThemeSources = useCallback(() => {
 		function syncThemeFromCookie() {
 			const newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
 			store.setTheme(newTheme);
 			applyThemeToHtml(newTheme, { forceTheme });
 		}
 
-		// Re-sync on mount: the cookie can change between the first render and this effect.
+		// Re-sync on mount: the cookie can change between the first render and this subscription.
 		syncThemeFromCookie();
 
 		// Why rewrite: a retired high-contrast cookie reads as its base theme, and the
@@ -235,8 +246,8 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		}
 
 		// The receive side of the `localStorage` ping. It stays registered even when
-		// `BroadcastChannel` is available, because `notifyOtherTabs` writes the ping on
-		// every call.
+		// `BroadcastChannel` is available, because a tab with no `BroadcastChannel`
+		// sends only the ping.
 		function onStorage(event: StorageEvent) {
 			if (event.key === `${THEME_STORAGE_KEY}__ping`) {
 				syncThemeFromCookie();
@@ -274,6 +285,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 			broadcastChannelRef.current = null;
 		};
 	}, [forceTheme, ssrCookie, store]);
+	useSyncExternalStore(subscribeToThemeSources, getNoSnapshot, getNoSnapshot);
 
 	const value = useMemo(
 		() => ({

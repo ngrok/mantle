@@ -25,6 +25,19 @@ const themeByCookieValue: Readonly<Record<string, Theme>> = {
 };
 
 /**
+ * The `<html>` property that holds the `forceTheme` that `applyThemeToHtml`
+ * last applied, or `null`. The flash script reads it on each later sync,
+ * because a client navigation can change `forceTheme` after the script ran.
+ */
+const FORCED_THEME_PROPERTY = "mantleForcedTheme";
+
+/**
+ * The `<html>` property that marks the theme listeners of the flash script as
+ * installed, so a second copy of the script installs none.
+ */
+const THEME_LISTENERS_PROPERTY = "mantleThemeListeners";
+
+/**
  * The FOUC-prevention bootstrap. `preventWrongThemeFlashScriptContent` inlines
  * this function into a blocking `<script>` in `<head>`. It puts the resolved
  * theme class on `<html>` before first paint, so the page never flashes the
@@ -34,6 +47,11 @@ const themeByCookieValue: Readonly<Record<string, Theme>> = {
  * and writes the class, `data-theme`, and `data-applied-theme`. It writes no
  * cookie: `ThemeProvider` owns the cookie.
  *
+ * It then syncs `<html>` again on the events that `ThemeProvider` syncs on: an
+ * OS color-scheme change, `pageshow`, a return to the tab, and a theme change
+ * in another tab. Why: a page can show with no `ThemeProvider` running, such as
+ * a page that a server-first framework never starts React on.
+ *
  * Why the arguments carry the constants: the inlined source is this function's
  * own text, so an imported helper or module constant is `undefined` at runtime.
  */
@@ -41,42 +59,78 @@ function preventThemeFlash({
 	storageKey,
 	themeByCookieValue,
 	forceTheme,
+	forcedThemeProperty,
+	listenersProperty,
 }: {
 	storageKey: string;
 	themeByCookieValue: Readonly<Record<string, Theme>>;
 	forceTheme: ResolvedTheme | undefined;
+	forcedThemeProperty: string;
+	listenersProperty: string;
 }) {
-	// Why the server theme first: where the environment blocks cookies, the read
-	// throws, and the server rendered the `ssrCookie` theme that `ThemeProvider` restores.
-	let value = document.documentElement.dataset.theme ?? "";
-	try {
-		const pair = document.cookie
-			.split(";")
-			.map((cookie) => cookie.trim())
-			.find((cookie) => cookie.startsWith(`${storageKey}=`));
-		value = pair?.slice(storageKey.length + 1) ?? "";
-		value = decodeURIComponent(value);
-	} catch {
-		// A malformed cookie keeps its raw value, which falls back to "system".
-	}
-	const theme: Theme = Object.hasOwn(themeByCookieValue, value)
-		? (themeByCookieValue[value] ?? "system")
-		: "system";
-
-	let appliedTheme: ResolvedTheme = matchMedia("(prefers-color-scheme: dark)").matches
-		? "dark"
-		: "light";
-	if (forceTheme != null) {
-		appliedTheme = forceTheme;
-	} else if (theme !== "system") {
-		appliedTheme = theme;
-	}
-
 	const html = document.documentElement;
-	html.classList.remove("light", "dark");
-	html.classList.add(appliedTheme);
-	html.dataset.theme = theme;
-	html.dataset.appliedTheme = appliedTheme;
+	Reflect.set(html, forcedThemeProperty, forceTheme ?? null);
+
+	function sync() {
+		// Why the server theme first: where the environment blocks cookies, the read
+		// throws, and the server rendered the `ssrCookie` theme that `ThemeProvider` restores.
+		let value = html.dataset.theme ?? "";
+		try {
+			const pair = document.cookie
+				.split(";")
+				.map((cookie) => cookie.trim())
+				.find((cookie) => cookie.startsWith(`${storageKey}=`));
+			value = pair?.slice(storageKey.length + 1) ?? "";
+			value = decodeURIComponent(value);
+		} catch {
+			// A malformed cookie keeps its raw value, which falls back to "system".
+		}
+		const theme: Theme = Object.hasOwn(themeByCookieValue, value)
+			? (themeByCookieValue[value] ?? "system")
+			: "system";
+
+		const forcedTheme: unknown = Reflect.get(html, forcedThemeProperty);
+		let appliedTheme: ResolvedTheme = matchMedia("(prefers-color-scheme: dark)").matches
+			? "dark"
+			: "light";
+		if (forcedTheme === "light" || forcedTheme === "dark") {
+			appliedTheme = forcedTheme;
+		} else if (theme !== "system") {
+			appliedTheme = theme;
+		}
+
+		html.classList.remove("light", "dark");
+		html.classList.add(appliedTheme);
+		html.dataset.theme = theme;
+		html.dataset.appliedTheme = appliedTheme;
+	}
+
+	sync();
+
+	if (Reflect.get(html, listenersProperty) === true) {
+		return;
+	}
+	Reflect.set(html, listenersProperty, true);
+	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sync);
+	// Why `pageshow`: it fires when the page comes back from the back/forward cache.
+	window.addEventListener("pageshow", sync);
+	document.addEventListener("visibilitychange", () => {
+		if (document.visibilityState === "visible") {
+			sync();
+		}
+	});
+	window.addEventListener("storage", (event) => {
+		if (event.key === `${storageKey}__ping`) {
+			sync();
+		}
+	});
+	// Why the catch: Safari before 15.4 ships no `BroadcastChannel`, and the
+	// constructor throws in a sandboxed iframe. The `storage` ping still arrives.
+	try {
+		new BroadcastChannel(storageKey).addEventListener("message", sync);
+	} catch {
+		// The `storage` listener covers this tab.
+	}
 }
 
 /**
@@ -100,6 +154,8 @@ function preventWrongThemeFlashScriptContent(forceTheme?: ResolvedTheme) {
 		storageKey: THEME_STORAGE_KEY,
 		themeByCookieValue,
 		forceTheme,
+		forcedThemeProperty: FORCED_THEME_PROPERTY,
+		listenersProperty: THEME_LISTENERS_PROPERTY,
 	} satisfies Parameters<typeof preventThemeFlash>[0];
 
 	return `(${preventThemeFlash.toString()})(${JSON.stringify(args)})`;
@@ -184,6 +240,7 @@ function readDocumentCookie(): string | undefined {
 export {
 	//,
 	DEFAULT_THEME,
+	FORCED_THEME_PROPERTY,
 	THEME_STORAGE_KEY,
 	extractThemeCookie,
 	getStoredTheme,

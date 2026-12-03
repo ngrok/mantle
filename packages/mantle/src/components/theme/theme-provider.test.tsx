@@ -1,7 +1,7 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { Suspense, use } from "react";
+import { Suspense, use, useEffect, useLayoutEffect } from "react";
 import type { Root } from "react-dom/client";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -19,6 +19,10 @@ import {
 } from "./theme-storage.js";
 import { resolvedThemes, themes, type Theme } from "./themes.js";
 
+// Why: the effect count is the one observable trace of a provider that lets a
+// server-first framework, such as ebi, skip the React start on a page with no handlers.
+vi.mock("react", { spy: true });
+
 const THEME_COOKIE = "mantle-ui-theme";
 const PREFERS_DARK = "(prefers-color-scheme: dark)";
 
@@ -33,11 +37,14 @@ function resetRootTheme() {
 	html.classList.remove(...resolvedThemes);
 	html.removeAttribute("data-theme");
 	html.removeAttribute("data-applied-theme");
+	Reflect.deleteProperty(html, "mantleForcedTheme");
+	Reflect.deleteProperty(html, "mantleThemeListeners");
 	document.cookie = `${THEME_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
 }
 
 afterEach(() => {
 	resetRootTheme();
+	openTestChannels.clear();
 });
 
 /**
@@ -105,6 +112,40 @@ function readThemeCookie(): string | undefined {
 		.split(";")
 		.map((part) => part.trim())
 		.find((part) => part.startsWith(`${THEME_COOKIE}=`));
+}
+
+/** The stand-ins that receive the flash script's `window` and `document` listeners. */
+type FlashScriptTargets = { windowEvents: EventTarget; documentEvents: EventTarget };
+
+/**
+ * Runs the inline flash script the way the browser runs it: the real
+ * stringified source. Why the stand-ins: the script installs its listeners on
+ * `window` and `document` once per page, and the unit files share one window.
+ * The test fires its events on the returned targets instead, and the
+ * script's channel is a {@link TestBroadcastChannel}.
+ */
+function runFlashScript(forceTheme?: "light" | "dark"): FlashScriptTargets {
+	const windowEvents = new EventTarget();
+	const documentEvents = new EventTarget();
+	const documentStandIn = {
+		get cookie() {
+			return document.cookie;
+		},
+		get documentElement() {
+			return document.documentElement;
+		},
+		get visibilityState() {
+			return document.visibilityState;
+		},
+		addEventListener: documentEvents.addEventListener.bind(documentEvents),
+	};
+	new Function(
+		"window",
+		"document",
+		"BroadcastChannel",
+		preventWrongThemeFlashScriptContent(forceTheme),
+	)(windowEvents, documentStandIn, TestBroadcastChannel);
+	return { windowEvents, documentEvents };
 }
 
 const openTestChannels = new Set<TestBroadcastChannel>();
@@ -378,6 +419,16 @@ describe("ssrCookie seeds the server render", () => {
 		});
 		container.remove();
 	});
+});
+
+test("ThemeProvider registers no effect on the server, so it does not make the page start React", () => {
+	renderOnServer(
+		<ThemeProvider ssrCookie={`${THEME_COOKIE}=dark`}>
+			<ThemeProbe />
+		</ThemeProvider>,
+	);
+	expect(useEffect).toHaveBeenCalledTimes(0);
+	expect(useLayoutEffect).toHaveBeenCalledTimes(0);
 });
 
 describe("ThemeProvider applies and persists a selection", () => {
@@ -673,10 +724,6 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 	// Why evaluate the stringified script: nothing else can see a scoping or
 	// serialization regression in it. Lint, typecheck, and build all pass on a
 	// script that throws at runtime.
-	function runPreventThemeFlashScript() {
-		new Function(preventWrongThemeFlashScriptContent())();
-	}
-
 	test("applies the cookie's theme and clears the stale class", () => {
 		mockMatchMedia({});
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
@@ -684,7 +731,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 		document.documentElement.dataset.theme = "light";
 		document.documentElement.dataset.appliedTheme = "light";
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 		expect(document.documentElement.dataset.theme).toBe("dark");
@@ -700,7 +747,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 		mockMatchMedia({ [PREFERS_DARK]: expected === "light" });
 		document.cookie = `${THEME_COOKIE}=${stored}; path=/`;
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual([expected]);
 		expect(document.documentElement.dataset.theme).toBe(expected);
@@ -712,7 +759,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=system; path=/`;
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 		expect(document.documentElement.dataset.theme).toBe("system");
@@ -725,7 +772,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 			mockMatchMedia({ [PREFERS_DARK]: true });
 			document.cookie = `${THEME_COOKIE}=${value}; path=/`;
 
-			runPreventThemeFlashScript();
+			runFlashScript();
 
 			expect(appliedThemeClasses()).toEqual(["dark"]);
 			expect(document.documentElement.dataset.theme).toBe("system");
@@ -736,11 +783,92 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 	test("resolves system when nothing is stored", () => {
 		mockMatchMedia({});
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["light"]);
 		expect(document.documentElement.dataset.theme).toBe("system");
 		expect(readThemeCookie()).toBeUndefined();
+	});
+});
+
+// Why: a page that a server-first framework never starts React on has no
+// `ThemeProvider` running, so the script alone keeps `<html>` in sync.
+describe("the inline FOUC script keeps <html> in sync after load", () => {
+	test.each([
+		[
+			"a bfcache restore",
+			({ windowEvents }: FlashScriptTargets) => windowEvents.dispatchEvent(new Event("pageshow")),
+		],
+		[
+			"a return to the tab",
+			({ documentEvents }: FlashScriptTargets) =>
+				documentEvents.dispatchEvent(new Event("visibilitychange")),
+		],
+		[
+			"a storage ping from another tab",
+			({ windowEvents }: FlashScriptTargets) =>
+				windowEvents.dispatchEvent(
+					Object.assign(new Event("storage"), { key: `${THEME_COOKIE}__ping` }),
+				),
+		],
+		[
+			"a broadcast from another tab",
+			() =>
+				// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+				new TestBroadcastChannel(THEME_COOKIE).postMessage({ theme: "light" }),
+		],
+	])("re-reads the cookie on %s", (_event, fire) => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const targets = runFlashScript();
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		fire(targets);
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		expect(document.documentElement.dataset.theme).toBe("light");
+	});
+
+	test("ignores a storage event for another key", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		windowEvents.dispatchEvent(Object.assign(new Event("storage"), { key: "other" }));
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("follows an OS color-scheme change for a system theme", () => {
+		const media = mockMatchMedia({ [PREFERS_DARK]: false });
+		runFlashScript();
+		expect(appliedThemeClasses()).toEqual(["light"]);
+
+		media.setMatches(PREFERS_DARK, true);
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
+	});
+
+	// Why: a client navigation can render `ThemeProvider` with another
+	// `forceTheme` than the one the script got at load.
+	test("applies the forced theme that ThemeProvider applied last, not its own", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript("light");
+		expect(appliedThemeClasses()).toEqual(["light"]);
+
+		render(
+			<ThemeProvider>
+				<span>content</span>
+			</ThemeProvider>,
+		);
+		cleanup();
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
 	});
 });
 
@@ -765,7 +893,7 @@ describe("forceTheme pins what lands on <html>", () => {
 		// evaluate the real stringified script: nothing else can see a scoping or
 		// serialization regression in it, and lint/typecheck/build all pass on a
 		// script that throws at runtime
-		new Function(preventWrongThemeFlashScriptContent("light"))();
+		runFlashScript("light");
 
 		const html = document.documentElement;
 		expect(html.classList.contains("light")).toBe(true);
@@ -779,7 +907,7 @@ describe("forceTheme pins what lands on <html>", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement.classList.contains("dark")).toBe(true);
 		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
@@ -888,7 +1016,7 @@ describe("a sandboxed frame that blocks cookies", () => {
 		document.documentElement.dataset.theme = "dark";
 		blockCookies();
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement).toHaveClass("dark");
 		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
@@ -899,7 +1027,7 @@ describe("a sandboxed frame that blocks cookies", () => {
 		document.documentElement.dataset.theme = "dark";
 		document.cookie = `${THEME_COOKIE}=%E0%A4%A; path=/`;
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement.dataset.theme).toBe("system");
 		expect(document.documentElement).toHaveClass("light");
@@ -910,7 +1038,7 @@ describe("a sandboxed frame that blocks cookies", () => {
 		document.documentElement.dataset.theme = "toString";
 		blockCookies();
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement.dataset.theme).toBe("system");
 		expect(document.documentElement).toHaveClass("light");
