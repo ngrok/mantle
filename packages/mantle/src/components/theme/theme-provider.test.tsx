@@ -951,6 +951,24 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 		observer.disconnect();
 	});
 
+	// Why: a navigation with no React runs the incoming page's script again.
+	test("a second run with no forceTheme clears the force of the first", () => {
+		mockMatchMedia({ [PREFERS_DARK]: true });
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		runFlashScript("dark");
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		expect(document.documentElement.dataset.appliedTheme).toBe("light");
+
+		document.cookie = `${THEME_COOKIE}=system; path=/`;
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
 	test("a second run leaves the forceTheme of a mounted ThemeProvider alone", () => {
 		mockMatchMedia({});
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;

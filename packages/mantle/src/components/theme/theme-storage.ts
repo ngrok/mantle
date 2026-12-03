@@ -79,11 +79,10 @@ function preventThemeFlash({
 	listenersProperty: string;
 	providersProperty: string;
 }) {
-	// Why: a mounted `ThemeProvider` owns the sync, so a script that runs again
-	// must not undo its `forceTheme`.
-	if (!(Number(Reflect.get(document.documentElement, providersProperty)) > 0)) {
-		Reflect.set(document.documentElement, forcedThemeProperty, forceTheme ?? null);
-	}
+	// Why on each run, and a clear too: a navigation with no React, such as ebi's,
+	// runs the incoming page's script again, and that page's `forceTheme` wins. A
+	// mounted `ThemeProvider` still owns the paint, and writes its own on its next sync.
+	Reflect.set(document.documentElement, forcedThemeProperty, forceTheme ?? null);
 
 	let channel: BroadcastChannel | undefined;
 	// Why one object with `handleEvent` and no named inner function: a bundler that
