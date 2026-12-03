@@ -16,7 +16,7 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import {
 	blankComments,
-	createClientGraph,
+	createModuleGraph,
 	findMissing,
 	formatIdList,
 	formatSummary,
@@ -195,8 +195,12 @@ async function buildFixture(
  * Reads the kept files out of a rewritten CSS module: every file in an `@source` directory
  * that no `@source not` line excludes.
  */
-function listedFilesIn(seen: Map<string, string>, cssFile: string): string[] {
-	const code = seenIn(seen, cssFile);
+function listedFilesIn(
+	seen: Map<string, string>,
+	cssFile: string,
+	environment = "client",
+): string[] {
+	const code = seenIn(seen, cssFile, environment);
 	const cssDirectory = path.dirname(cssFile);
 	const excluded = new Set(
 		[...code.matchAll(/@source not "([^"]+)";/g)].map((match) =>
@@ -547,7 +551,7 @@ describe("graph tracking", () => {
 	});
 
 	test("holds for a dependency the parsed module names, static or dynamic, until it parses", () => {
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		recordLoad(graph, main);
 		expect(pendingIds(graph)).toEqual([main]);
 		recordParsed(graph, parsedMain);
@@ -561,7 +565,7 @@ describe("graph tracking", () => {
 	});
 
 	test("counts a module another plugin loaded as seen once it parses", () => {
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		recordLoad(graph, main);
 		recordParsed(graph, parsedMain);
 		recordParsed(graph, { id: route, ...noImports });
@@ -570,7 +574,7 @@ describe("graph tracking", () => {
 	});
 
 	test("does not wait for a CSS module held in the plugin's own transform", () => {
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		recordLoad(graph, css);
 		graph.waiting.add(css);
 		expect(pendingIds(graph)).toEqual([]);
@@ -578,7 +582,7 @@ describe("graph tracking", () => {
 
 	test("resolves once the last pending module parses and leaves no timer or listener behind", async () => {
 		vi.useFakeTimers();
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		recordLoad(graph, main);
 		let settled = false;
 		const wait = waitForGraph({ graph, context: internal, idleTimeoutMs }).then(() => {
@@ -597,7 +601,7 @@ describe("graph tracking", () => {
 	});
 
 	test("asks the resolver about an expected dependency once and skips it when external", async () => {
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		const resolve = vi.fn<(source: string) => Promise<{ id: string; external: boolean }>>(
 			async (source) => ({ id: source, external: source === "react-dom" }),
 		);
@@ -615,7 +619,7 @@ describe("graph tracking", () => {
 	});
 
 	test("skips a bare specifier another plugin renamed while marking it external", async () => {
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		const resolve = vi.fn<(source: string) => Promise<{ id: string; external: boolean }>>(
 			async () => ({ id: "react", external: false }),
 		);
@@ -629,7 +633,7 @@ describe("graph tracking", () => {
 
 	test("gives up after the idle limit, records the pending modules, and drops its listener", async () => {
 		vi.useFakeTimers();
-		const graph = createClientGraph();
+		const graph = createModuleGraph();
 		const ids = Array.from(
 			{ length: 23 },
 			(_, index) => `/app/src/module-${String(index).padStart(2, "0")}.ts`,
@@ -1176,7 +1180,7 @@ describe("mantleSourcesPlugin bundle check", () => {
 	});
 });
 
-test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-only mantle import, across environments a config function re-creates", async () => {
+test("mantleSourcesPlugin rewrites the server CSS too and warns about a server-only mantle import, across environments a config function re-creates", async () => {
 	const root = await createFixture({
 		"index.html": indexHtml,
 		"src/app.css": appCss,
@@ -1218,7 +1222,7 @@ test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-o
 
 	const cssFile = path.join(root, "src/app.css");
 	expect(seenIn(capture.seen, cssFile, "client")).toContain("@source ");
-	expect(seenIn(capture.seen, cssFile, "ssr")).toContain('@import "@ngrok/mantle/source-all.css";');
+	expect(seenIn(capture.seen, cssFile, "ssr")).toContain("@source ");
 	expect(logs.info).toContainEqual(
 		expect.stringMatching(/^mantle sources: \d+ @ngrok\/mantle files listed for src\/app\.css \(/),
 	);
@@ -1229,51 +1233,92 @@ test("mantleSourcesPlugin leaves the server CSS alone and warns about a server-o
 	);
 });
 
-test("mantleSourcesPlugin lists the mantle files a server environment built before the client holds, as an RSC build does, in each build", async () => {
-	const root = await createFixture({
-		"index.html": indexHtml,
-		"src/app.css": appCss,
-		"src/main.ts":
-			'import { Badge } from "@ngrok/mantle/badge";\nimport "./app.css";\nconsole.log(Badge);',
-		"src/entry.rsc.ts": [
-			'import { Badge } from "@ngrok/mantle/badge";',
-			'import { Tooltip } from "@ngrok/mantle/tooltip";',
-			"export const render = () => [Badge, Tooltip];",
-		].join("\n"),
-		// Why `rsc` first: `vite build --app` builds the environments in this order, and
-		// `@vitejs/plugin-rsc` builds the server graph before the client one.
-		"vite.config.mjs": [
-			'import tailwindcss from "@tailwindcss/vite";',
-			"export default () => ({",
-			"\tbuild: { write: false },",
-			"\tenvironments: {",
-			'\t\trsc: { build: { ssr: true, rolldownOptions: { input: "src/entry.rsc.ts" } }, resolve: { noExternal: true } },',
-			'\t\tclient: { build: { rolldownOptions: { input: "index.html" } } },',
-			"\t},",
-			"\tplugins: [tailwindcss()],",
-			"});",
-		].join("\n"),
-	});
+test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes in the rsc environment, with server and client components, in each build", async () => {
+	const root = await createFixture(
+		{
+			// Why a manifest: plugin-rsc bundles the React packages an app depends on into the
+			// server environments, and mantle is one of them.
+			"package.json": JSON.stringify({
+				name: "rsc-app",
+				type: "module",
+				dependencies: { "@ngrok/mantle": "*" },
+			}),
+			"src/app.css": appCss,
+			// Why `createElement`: the fixture needs no JSX transform.
+			"src/entry.rsc.ts": [
+				'import { renderToReadableStream } from "@vitejs/plugin-rsc/rsc";',
+				'import { Badge } from "@ngrok/mantle/badge";',
+				'import { createElement } from "react";',
+				'import { Island } from "./island.ts";',
+				'import "./app.css";',
+				"export default function handler() {",
+				'\treturn new Response(renderToReadableStream(createElement("main", null, createElement(Badge, { color: "green" }, "Live"), createElement(Island))));',
+				"}",
+			].join("\n"),
+			"src/island.ts": [
+				'"use client";',
+				'import { Tooltip } from "@ngrok/mantle/tooltip";',
+				'import { createElement } from "react";',
+				"export function Island() {",
+				"\treturn createElement(Tooltip.Root, null);",
+				"}",
+			].join("\n"),
+			"src/entry.ssr.ts": [
+				'import { createFromReadableStream } from "@vitejs/plugin-rsc/ssr";',
+				"export const render = (stream) => createFromReadableStream(stream);",
+			].join("\n"),
+			"src/entry.browser.ts": [
+				'import { createFromFetch } from "@vitejs/plugin-rsc/browser";',
+				'createFromFetch(fetch("/"));',
+			].join("\n"),
+		},
+		{
+			"@vitejs/plugin-rsc": await realpath(
+				path.join(packageRoot, "node_modules/@vitejs/plugin-rsc"),
+			),
+			react: await realpath(path.join(packageRoot, "node_modules/react")),
+			"react-dom": await realpath(path.join(packageRoot, "node_modules/react-dom")),
+		},
+	);
+	const { default: rsc } = await import("@vitejs/plugin-rsc");
 	// Why one instance for two builds: watch mode reuses the plugin, and the second build must
-	// list the server files too.
-	const plugin = mantleSourcesPlugin({ verbose: true });
+	// list the same files.
+	const plugin = mantleSourcesPlugin();
 	const { logger, logs } = captureLogger();
+	const cssFile = path.join(root, "src/app.css");
 	for (let build = 0; build < 2; build++) {
+		const capture = captureCss();
 		const builder = await createBuilder({
 			root,
-			configFile: path.join(root, "vite.config.mjs"),
+			configFile: false,
 			envDir: false,
-			logLevel: "info",
+			logLevel: "warn",
 			customLogger: logger,
-			plugins: [plugin],
+			plugins: [
+				tailwindcss(),
+				rsc({
+					entries: {
+						rsc: "src/entry.rsc.ts",
+						ssr: "src/entry.ssr.ts",
+						client: "src/entry.browser.ts",
+					},
+				}),
+				plugin,
+				capture.plugin,
+			],
 		});
 		await builder.buildApp();
-	}
 
-	const listings = logs.info.filter((line) => line.startsWith("mantle sources: src/app.css lists"));
-	expect(listings).toEqual([
-		expect.stringMatching(/dist\/tooltip[\w-]*\.js/),
-		expect.stringMatching(/dist\/tooltip[\w-]*\.js/),
-	]);
-	expect(logs.warn.filter((line) => line.includes("does not reach"))).toEqual([]);
+		// Why rsc: plugin-rsc processes a CSS import of a server module in the rsc environment,
+		// and the page loads that CSS. It lists the server component and the client island.
+		const names = listedFilesIn(capture.seen, cssFile, "rsc").map((file) => path.basename(file));
+		expect(names).toContainEqual(expect.stringMatching(/^badge[\w-]*\.js$/));
+		expect(names).toContainEqual(expect.stringMatching(/^tooltip[\w-]*\.js$/));
+	}
+	expect(
+		logs.info.filter((line) =>
+			/^mantle sources: \d+ @ngrok\/mantle files listed for src\/app\.css/.test(line),
+		),
+	).toHaveLength(2);
+	expect(logs.warn.filter((line) => line.includes("mantle sources"))).toEqual([]);
 });
