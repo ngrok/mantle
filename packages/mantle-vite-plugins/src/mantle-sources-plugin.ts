@@ -833,6 +833,8 @@ function mantleSourcesPlugin(
 	let clientBundle: ClientBundle | null = null;
 	/** The listed files each environment's latest finished build reached, keyed by environment name. */
 	const reached = new Map<string, Set<string>>();
+	/** The server graphs whose CSS a client build already checked. A later client build skips them. */
+	const checkedGraphs = new WeakSet<ModuleGraph>();
 	/** The listed files of each server bundle that finished after the client CSS, keyed by environment name. */
 	const serverBundles = new Map<string, Set<string>>();
 
@@ -930,8 +932,12 @@ function mantleSourcesPlugin(
 			async handler(code, id) {
 				const rsc = rscBuildOf(this.environment.config.plugins);
 				// Why: outside an RSC build, the page loads the client CSS, and a server build can
-				// leave mantle external, so its graph does not hold the files it renders.
-				if (this.environment.name !== "client" && rsc == null) {
+				// leave mantle external, so its graph does not hold the files it renders. In an RSC
+				// build, only a server environment that emits its assets, as `rsc` does, ships its CSS.
+				if (
+					this.environment.name !== "client" &&
+					(rsc == null || !this.environment.config.build.emitAssets)
+				) {
 					return null;
 				}
 				const cssFile = fileOf(id);
@@ -999,9 +1005,15 @@ function mantleSourcesPlugin(
 					output.type === "chunk" ? output.moduleIds : [],
 				),
 			);
-			// Why the graph and not the bundle: a scan build, as `@vitejs/plugin-rsc` runs first,
-			// strips each module to its imports, so its bundle holds no mantle module.
-			reached.set(environmentName, listedFilesOf(graph.seen));
+			// Why the graph in a scan: `@vitejs/plugin-rsc` strips each module of a scan build to its
+			// imports, so its bundle holds no mantle module. Any other build reports its bundle, so a
+			// file that tree shaking dropped stays out.
+			reached.set(
+				environmentName,
+				rscBuildOf(this.environment.config.plugins)?.isScanBuild === true
+					? listedFilesOf(graph.seen)
+					: inBundle,
+			);
 
 			const warnServerOnly = (serverName: string, serverBundle: ReadonlySet<string>) => {
 				if (clientBundle == null) {
@@ -1057,14 +1069,9 @@ function mantleSourcesPlugin(
 
 			// Why every graph: in an RSC build, a server module imports the CSS, so
 			// `@vitejs/plugin-rsc` transforms it in the server environment, and the page loads it.
-			const cssGraphs = [...graphs.values()].filter((other) => other.listedBy.size > 0);
-			// Why: a server graph belongs to this build only. A later build of the same plugin, as in
-			// watch mode, must not read its CSS as its own.
-			for (const name of graphs.keys()) {
-				if (name !== "client") {
-					graphs.delete(name);
-				}
-			}
+			const cssGraphs = [...graphs.values()].filter(
+				(other) => other.listedBy.size > 0 && !checkedGraphs.has(other),
+			);
 			clientBundle = {
 				files: inBundle,
 				listed: new Set(
@@ -1110,6 +1117,20 @@ function mantleSourcesPlugin(
 						}
 					}
 					this.environment.logger.info(formatSummary({ cssPath, counts, sourceAllCount }));
+				}
+			}
+		},
+
+		closeBundle() {
+			if (this.environment.name !== "client") {
+				return;
+			}
+			// Why after the last output: Vite calls `generateBundle` once per output. A server graph
+			// belongs to this build only, so a later build of the same plugin, as in watch mode, must
+			// not read its CSS as its own.
+			for (const [name, other] of graphs) {
+				if (name !== "client") {
+					checkedGraphs.add(other);
 				}
 			}
 		},

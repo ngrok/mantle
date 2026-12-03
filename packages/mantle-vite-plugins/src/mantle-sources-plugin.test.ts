@@ -1263,8 +1263,10 @@ test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes 
 				"\treturn createElement(Tooltip.Root, null);",
 				"}",
 			].join("\n"),
+			// Why the CSS import: the final ssr pass emits no assets, so its CSS must stay as is.
 			"src/entry.ssr.ts": [
 				'import { createFromReadableStream } from "@vitejs/plugin-rsc/ssr";',
+				'import "./app.css";',
 				"export const render = (stream) => createFromReadableStream(stream);",
 			].join("\n"),
 			"src/entry.browser.ts": [
@@ -1329,6 +1331,9 @@ test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes 
 		const names = listedFilesIn(capture.seen, cssFile, "rsc").map((file) => path.basename(file));
 		expect(names).toContainEqual(expect.stringMatching(/^badge[\w-]*\.js$/));
 		expect(names).toContainEqual(expect.stringMatching(/^tooltip[\w-]*\.js$/));
+		expect(seenIn(capture.seen, cssFile, "ssr")).toContain(
+			'@import "@ngrok/mantle/source-all.css";',
+		);
 	}
 	expect(
 		logs.info.filter((line) =>
