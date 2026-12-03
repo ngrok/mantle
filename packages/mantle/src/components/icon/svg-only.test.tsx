@@ -1,5 +1,6 @@
 import { WarningIcon } from "@ngrok/mantle-icons/Warning";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { type ReactNode, Suspense } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { SvgOnly } from "./svg-only.js";
 
@@ -113,5 +114,24 @@ describe("SvgOnly", () => {
 			);
 			expect(container.querySelector("svg")).not.toHaveAttribute("aria-hidden");
 		});
+	});
+
+	test("sizes an icon that React Flight sends as a lazy node once its row streams in", async () => {
+		let resolve: (node: ReactNode) => void = () => {};
+		const payload = new Promise<ReactNode>((done) => {
+			resolve = done;
+		});
+		// Why this shape: Flight sends an async server icon, or a dev row that arrives late, as a lazy node.
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => null };
+		const view = await act(async () =>
+			render(
+				<Suspense fallback="Loading">
+					{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+					<SvgOnly className="size-5" svg={lazy as unknown as ReactNode} />
+				</Suspense>,
+			),
+		);
+		await act(async () => resolve(<svg data-testid="icon" />));
+		expect(view.getByTestId("icon")).toHaveClass("shrink-0 size-5");
 	});
 });
