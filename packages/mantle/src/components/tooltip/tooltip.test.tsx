@@ -1,11 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { useState } from "react";
-import { describe, expect, test } from "vitest";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Tooltip from "./tooltip-parts.js";
 import { TooltipProvider } from "./tooltip.js";
+
+// Why: the effect count is the one observable trace of a provider that lets a
+// server-first framework, such as ebi, skip the React start on a page with no handlers.
+vi.mock("react", { spy: true });
 
 function CopyTooltip({ body }: { body: ReactNode }) {
 	return (
@@ -23,6 +28,18 @@ async function hoverTooltip(user: ReturnType<typeof userEvent.setup>) {
 	await user.hover(screen.getByRole("button", { name: "Copy" }));
 	return await screen.findByRole("tooltip");
 }
+
+describe("TooltipProvider", () => {
+	test("registers no effect on the server, so it does not make the page start React", () => {
+		renderToString(
+			<TooltipProvider>
+				<p>Page</p>
+			</TooltipProvider>,
+		);
+		expect(useEffect).toHaveBeenCalledTimes(0);
+		expect(useLayoutEffect).toHaveBeenCalledTimes(0);
+	});
+});
 
 describe("Tooltip.Content", () => {
 	test("joins a composing part's data-slot ahead of its own", async () => {

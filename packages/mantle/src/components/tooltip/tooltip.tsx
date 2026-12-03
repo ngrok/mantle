@@ -122,8 +122,8 @@ function TooltipProvider({
 	skipDelayDuration = 300,
 }: TooltipProviderProps) {
 	const isOpenDelayed = useRef(true);
+	// Why no cleanup on unmount: a skip timer that fires late only sets `isOpenDelayed`, which nothing reads then.
 	const skipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	useEffect(() => () => clearTimeout(skipTimer.current), []);
 	const timing = useMemo<TooltipTiming>(
 		() => ({ delayDuration, skipDelayDuration, disableHoverableContent, isOpenDelayed, skipTimer }),
 		[delayDuration, disableHoverableContent, skipDelayDuration],
