@@ -1485,6 +1485,8 @@ describe("review round 4 fixes", () => {
 			</Popover.Root>,
 		);
 		await userEvent.click(trigger("Main products"));
+		// Why a poll: `Popover.Content` stops the click, so the nav opens the panel in a later task.
+		await expect.poll(() => expanded("Main products")).toBe("true");
 		link("Main gateway").focus();
 		await userEvent.keyboard("{Escape}");
 		expect(expanded("Main products")).toBe("false");
@@ -1715,6 +1717,10 @@ describe("review round 5 fixes", () => {
 			</Popover.Root>,
 		);
 		await userEvent.click(screen.getByLabelText("Site navigation"));
+		// Why a poll: `Popover.Content` stops the click, so the nav opens the list in a later task.
+		await expect
+			.poll(() => screen.getByLabelText("Site navigation").getAttribute("aria-expanded"))
+			.toBe("true");
 		link("Pricing").focus();
 		await userEvent.keyboard("{Escape}");
 		expect(screen.getByLabelText("Site navigation")).toHaveAttribute("aria-expanded", "false");
