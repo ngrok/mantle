@@ -52,7 +52,6 @@ function resetRootTheme() {
 	html.removeAttribute("data-applied-theme");
 	Reflect.deleteProperty(html, "mantleForcedTheme");
 	Reflect.deleteProperty(html, "mantleThemeListeners");
-	Reflect.deleteProperty(html, "mantleThemeProviders");
 	document.cookie = `${THEME_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
 }
 
@@ -914,12 +913,14 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 	test("works where `Object.hasOwn` is missing, as in Safari before 15.4", () => {
 		mockMatchMedia({});
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
-		const hasOwn = Object.hasOwn;
+		const hasOwn = Object.getOwnPropertyDescriptor(Object, "hasOwn");
 		Reflect.deleteProperty(Object, "hasOwn");
 		try {
 			runFlashScript();
 		} finally {
-			Object.hasOwn = hasOwn;
+			if (hasOwn != null) {
+				Object.defineProperty(Object, "hasOwn", hasOwn);
+			}
 		}
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 	});
@@ -964,6 +965,56 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["light"]);
+	});
+
+	test("removes a stale opposite class even when the data attributes match", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		document.documentElement.classList.add("light", "dark");
+		document.documentElement.dataset.theme = "dark";
+		document.documentElement.dataset.appliedTheme = "dark";
+
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("installs its listeners on a first run while a ThemeProvider is mounted", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		const { unmount } = render(
+			<ThemeProvider>
+				<span>content</span>
+			</ThemeProvider>,
+		);
+		const { windowEvents } = runFlashScript();
+		unmount();
+
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	// Why: Chromium evicts a page in the back/forward cache when its open channel gets a message.
+	test("closes its channel on pagehide and opens it again on pageshow", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+		const otherTab = new TestBroadcastChannel(THEME_COOKIE);
+
+		windowEvents.dispatchEvent(new Event("pagehide"));
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+		otherTab.postMessage({ theme: "light" });
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+
+		windowEvents.dispatchEvent(new Event("pageshow"));
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+		otherTab.postMessage({ theme: "dark" });
+		expect(appliedThemeClasses()).toEqual(["dark"]);
 	});
 
 	// Why: a client navigation can render `ThemeProvider` with another

@@ -79,19 +79,37 @@ function preventThemeFlash({
 	listenersProperty: string;
 	providersProperty: string;
 }) {
-	const html = document.documentElement;
 	// Why: a mounted `ThemeProvider` owns the sync, so a script that runs again
 	// must not undo its `forceTheme`.
-	if (Number(Reflect.get(html, providersProperty)) > 0) {
-		return;
+	if (!(Number(Reflect.get(document.documentElement, providersProperty)) > 0)) {
+		Reflect.set(document.documentElement, forcedThemeProperty, forceTheme ?? null);
 	}
-	Reflect.set(html, forcedThemeProperty, forceTheme ?? null);
 
+	let channel: BroadcastChannel | undefined;
 	// Why one object with `handleEvent` and no named inner function: a bundler that
 	// keeps names, such as esbuild with `keepNames`, adds a call to a module helper
 	// beside each named function. The inlined text does not hold the helper, so it throws.
 	const listener = {
 		handleEvent(event: Event) {
+			// Why each event reads the root: a navigation can replace `<html>`.
+			const html = document.documentElement;
+			// Why close on `pagehide`: Chromium evicts a page in the back/forward cache
+			// when its open channel gets a message. `pageshow` opens it again.
+			if (event.type === "pagehide") {
+				channel?.close();
+				channel = undefined;
+				return;
+			}
+			// Why the catch: Safari before 15.4 ships no `BroadcastChannel`, and the
+			// constructor throws in a sandboxed iframe. The `storage` ping still arrives.
+			if (event.type === "pageshow" && channel == null) {
+				try {
+					channel = new BroadcastChannel(storageKey);
+					channel.addEventListener("message", listener);
+				} catch {
+					// The `storage` listener covers this tab.
+				}
+			}
 			if (
 				Number(Reflect.get(html, providersProperty)) > 0 ||
 				(event.type === "visibilitychange" && document.visibilityState !== "visible") ||
@@ -132,7 +150,8 @@ function preventThemeFlash({
 			if (
 				html.dataset.theme === theme &&
 				html.dataset.appliedTheme === appliedTheme &&
-				html.classList.contains(appliedTheme)
+				html.classList.contains(appliedTheme) &&
+				!html.classList.contains(appliedTheme === "dark" ? "light" : "dark")
 			) {
 				return;
 			}
@@ -142,30 +161,26 @@ function preventThemeFlash({
 			html.dataset.appliedTheme = appliedTheme;
 		},
 	};
-	listener.handleEvent(new Event("load"));
 
-	if (Reflect.get(html, listenersProperty) === true) {
+	if (Reflect.get(document.documentElement, listenersProperty) === true) {
+		listener.handleEvent(new Event("load"));
 		return;
 	}
-	Reflect.set(html, listenersProperty, true);
-	// Why `pageshow`: it fires when the page comes back from the back/forward cache.
+	Reflect.set(document.documentElement, listenersProperty, true);
+	window.addEventListener("pagehide", listener);
 	window.addEventListener("pageshow", listener);
 	document.addEventListener("visibilitychange", listener);
 	window.addEventListener("storage", listener);
-	// Why the catch: Safari before 15.4 ships no `BroadcastChannel`, and the
-	// constructor throws in a sandboxed iframe. The `storage` ping still arrives.
-	try {
-		new BroadcastChannel(storageKey).addEventListener("message", listener);
-	} catch {
-		// The `storage` listener covers this tab.
-	}
-	// Why last, with a catch: a legacy `MediaQueryList` has no `addEventListener`,
-	// and its throw must not cost the other listeners.
+	// Why the catch: a legacy `MediaQueryList` has no `addEventListener`, and its
+	// throw must not cost the first paint.
 	try {
 		matchMedia("(prefers-color-scheme: dark)").addEventListener("change", listener);
 	} catch {
 		// The other events still sync `<html>`.
 	}
+	// Why `pageshow`: it opens the channel, as each return from the back/forward
+	// cache does, and paints the theme.
+	listener.handleEvent(new Event("pageshow"));
 }
 
 /**

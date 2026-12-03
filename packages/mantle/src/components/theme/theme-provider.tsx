@@ -224,8 +224,6 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 	// such as ebi, start React on each page. React subscribes after the commit, as it
 	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
 	const subscribeToThemeSources = useCallback(() => {
-		countMountedProvider(1);
-
 		function syncThemeFromCookie() {
 			const newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
 			store.setTheme(newTheme);
@@ -287,6 +285,9 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		window.addEventListener("pageshow", onChange);
 
 		document.addEventListener("visibilitychange", onVisibilityChange);
+
+		// Why last: a setup that throws must not keep the flash script silent.
+		countMountedProvider(1);
 
 		return () => {
 			window.removeEventListener("storage", onStorage);
