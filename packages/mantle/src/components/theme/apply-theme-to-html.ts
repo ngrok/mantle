@@ -1,6 +1,7 @@
 "use client";
 
 import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { FORCED_THEME_PROPERTY } from "./theme-storage.js";
 import {
 	type ResolvedTheme,
 	type Theme,
@@ -24,6 +25,8 @@ function applyThemeToHtml(theme: Theme, { forceTheme }: { forceTheme?: ResolvedT
 	}
 
 	const html = window.document.documentElement;
+	// Why: the flash script reads it when it syncs `<html>` on a later event.
+	Reflect.set(html, FORCED_THEME_PROPERTY, forceTheme ?? null);
 
 	const prefersDarkMode = window.matchMedia?.(prefersDarkModeMediaQuery).matches ?? false;
 	const resolvedTheme = forceTheme ?? resolveTheme(theme, { prefersDarkMode });

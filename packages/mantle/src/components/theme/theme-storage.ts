@@ -25,6 +25,27 @@ const themeByCookieValue: Readonly<Record<string, Theme>> = {
 };
 
 /**
+ * The `<html>` property that holds the `forceTheme` that `applyThemeToHtml`
+ * last applied, or `null`. The flash script reads it on each later sync,
+ * because a client navigation can change `forceTheme` after the script ran.
+ */
+const FORCED_THEME_PROPERTY = "mantleForcedTheme";
+
+/**
+ * The `<html>` property that marks the theme listeners of the flash script as
+ * installed, so a second copy of the script installs none.
+ */
+const THEME_LISTENERS_PROPERTY = "mantleThemeListeners";
+
+/**
+ * The `<html>` property that counts the mounted `ThemeProvider`s. While one
+ * is mounted, it owns the sync, and the flash script's listeners do nothing.
+ * Why: the script's `BroadcastChannel` also hears this tab's own `setTheme`,
+ * and a sync from a cookie that the browser dropped would undo the change.
+ */
+const THEME_PROVIDERS_PROPERTY = "mantleThemeProviders";
+
+/**
  * The FOUC-prevention bootstrap. `preventWrongThemeFlashScriptContent` inlines
  * this function into a blocking `<script>` in `<head>`. It puts the resolved
  * theme class on `<html>` before first paint, so the page never flashes the
@@ -34,6 +55,12 @@ const themeByCookieValue: Readonly<Record<string, Theme>> = {
  * and writes the class, `data-theme`, and `data-applied-theme`. It writes no
  * cookie: `ThemeProvider` owns the cookie.
  *
+ * While no `ThemeProvider` is mounted, it then syncs `<html>` again on the
+ * events that `ThemeProvider` syncs on: an OS color-scheme change, `pageshow`,
+ * a return to the tab, and a theme change in another tab. Why: a page can show
+ * with no `ThemeProvider` running, such as a page that a server-first
+ * framework never starts React on.
+ *
  * Why the arguments carry the constants: the inlined source is this function's
  * own text, so an imported helper or module constant is `undefined` at runtime.
  */
@@ -41,42 +68,118 @@ function preventThemeFlash({
 	storageKey,
 	themeByCookieValue,
 	forceTheme,
+	forcedThemeProperty,
+	listenersProperty,
+	providersProperty,
 }: {
 	storageKey: string;
 	themeByCookieValue: Readonly<Record<string, Theme>>;
 	forceTheme: ResolvedTheme | undefined;
+	forcedThemeProperty: string;
+	listenersProperty: string;
+	providersProperty: string;
 }) {
-	// Why the server theme first: where the environment blocks cookies, the read
-	// throws, and the server rendered the `ssrCookie` theme that `ThemeProvider` restores.
-	let value = document.documentElement.dataset.theme ?? "";
+	// Why on each run, and a clear too: a navigation with no React, such as ebi's,
+	// runs the incoming page's script again, and that page's `forceTheme` wins. A
+	// mounted `ThemeProvider` still owns the paint, and writes its own on its next sync.
+	Reflect.set(document.documentElement, forcedThemeProperty, forceTheme ?? null);
+
+	let channel: BroadcastChannel | undefined;
+	// Why one object with `handleEvent` and no named inner function: a bundler that
+	// keeps names, such as esbuild with `keepNames`, adds a call to a module helper
+	// beside each named function. The inlined text does not hold the helper, so it throws.
+	const listener = {
+		handleEvent(event: Event) {
+			// Why each event reads the root: a navigation can replace `<html>`.
+			const html = document.documentElement;
+			// Why close on `pagehide`: Chromium evicts a page in the back/forward cache
+			// when its open channel gets a message. `pageshow` opens it again.
+			if (event.type === "pagehide") {
+				channel?.close();
+				channel = undefined;
+				return;
+			}
+			// Why the catch: Safari before 15.4 ships no `BroadcastChannel`, and the
+			// constructor throws in a sandboxed iframe. The `storage` ping still arrives.
+			if (event.type === "pageshow" && channel == null) {
+				try {
+					channel = new BroadcastChannel(storageKey);
+					channel.addEventListener("message", listener);
+				} catch {
+					// The `storage` listener covers this tab.
+				}
+			}
+			if (
+				Number(Reflect.get(html, providersProperty)) > 0 ||
+				(event.type === "visibilitychange" && document.visibilityState !== "visible") ||
+				(event.type === "storage" && "key" in event && event.key !== `${storageKey}__ping`)
+			) {
+				return;
+			}
+
+			// Why the server theme first: where the environment blocks cookies, the read
+			// throws, and the server rendered the `ssrCookie` theme that `ThemeProvider` restores.
+			let value = html.dataset.theme ?? "";
+			try {
+				const pair = document.cookie
+					.split(";")
+					.map((cookie) => cookie.trim())
+					.find((cookie) => cookie.startsWith(`${storageKey}=`));
+				value = pair?.slice(storageKey.length + 1) ?? "";
+				value = decodeURIComponent(value);
+			} catch {
+				// A malformed cookie keeps its raw value, which falls back to "system".
+			}
+			// Why not `Object.hasOwn`: Safari before 15.4 lacks it, and this script runs before any polyfill.
+			const theme: Theme = Object.prototype.hasOwnProperty.call(themeByCookieValue, value)
+				? (themeByCookieValue[value] ?? "system")
+				: "system";
+
+			const forcedTheme: unknown = Reflect.get(html, forcedThemeProperty);
+			let appliedTheme: ResolvedTheme = matchMedia("(prefers-color-scheme: dark)").matches
+				? "dark"
+				: "light";
+			if (forcedTheme === "light" || forcedTheme === "dark") {
+				appliedTheme = forcedTheme;
+			} else if (theme !== "system") {
+				appliedTheme = theme;
+			}
+
+			// Why: an unchanged theme writes nothing, so no observer of `<html>` wakes.
+			if (
+				html.dataset.theme === theme &&
+				html.dataset.appliedTheme === appliedTheme &&
+				html.classList.contains(appliedTheme) &&
+				!html.classList.contains(appliedTheme === "dark" ? "light" : "dark")
+			) {
+				return;
+			}
+			html.classList.remove("light", "dark");
+			html.classList.add(appliedTheme);
+			html.dataset.theme = theme;
+			html.dataset.appliedTheme = appliedTheme;
+		},
+	};
+
+	if (Reflect.get(document.documentElement, listenersProperty) === true) {
+		listener.handleEvent(new Event("load"));
+		return;
+	}
+	Reflect.set(document.documentElement, listenersProperty, true);
+	window.addEventListener("pagehide", listener);
+	window.addEventListener("pageshow", listener);
+	document.addEventListener("visibilitychange", listener);
+	window.addEventListener("storage", listener);
+	// Why the catch: a legacy `MediaQueryList` has no `addEventListener`, and its
+	// throw must not cost the first paint.
 	try {
-		const pair = document.cookie
-			.split(";")
-			.map((cookie) => cookie.trim())
-			.find((cookie) => cookie.startsWith(`${storageKey}=`));
-		value = pair?.slice(storageKey.length + 1) ?? "";
-		value = decodeURIComponent(value);
+		matchMedia("(prefers-color-scheme: dark)").addEventListener("change", listener);
 	} catch {
-		// A malformed cookie keeps its raw value, which falls back to "system".
+		// The other events still sync `<html>`.
 	}
-	const theme: Theme = Object.hasOwn(themeByCookieValue, value)
-		? (themeByCookieValue[value] ?? "system")
-		: "system";
-
-	let appliedTheme: ResolvedTheme = matchMedia("(prefers-color-scheme: dark)").matches
-		? "dark"
-		: "light";
-	if (forceTheme != null) {
-		appliedTheme = forceTheme;
-	} else if (theme !== "system") {
-		appliedTheme = theme;
-	}
-
-	const html = document.documentElement;
-	html.classList.remove("light", "dark");
-	html.classList.add(appliedTheme);
-	html.dataset.theme = theme;
-	html.dataset.appliedTheme = appliedTheme;
+	// Why `pageshow`: it opens the channel, as each return from the back/forward
+	// cache does, and paints the theme.
+	listener.handleEvent(new Event("pageshow"));
 }
 
 /**
@@ -100,6 +203,9 @@ function preventWrongThemeFlashScriptContent(forceTheme?: ResolvedTheme) {
 		storageKey: THEME_STORAGE_KEY,
 		themeByCookieValue,
 		forceTheme,
+		forcedThemeProperty: FORCED_THEME_PROPERTY,
+		listenersProperty: THEME_LISTENERS_PROPERTY,
+		providersProperty: THEME_PROVIDERS_PROPERTY,
 	} satisfies Parameters<typeof preventThemeFlash>[0];
 
 	return `(${preventThemeFlash.toString()})(${JSON.stringify(args)})`;
@@ -184,6 +290,8 @@ function readDocumentCookie(): string | undefined {
 export {
 	//,
 	DEFAULT_THEME,
+	FORCED_THEME_PROPERTY,
+	THEME_PROVIDERS_PROPERTY,
 	THEME_STORAGE_KEY,
 	extractThemeCookie,
 	getStoredTheme,

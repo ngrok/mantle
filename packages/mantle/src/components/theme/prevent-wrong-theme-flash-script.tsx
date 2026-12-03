@@ -23,7 +23,9 @@ type PreventWrongThemeFlashScriptProps = {
 
 /**
  * Renders an inline script that prevents Flash of Unstyled Content (FOUC) or the
- * wrong theme flashing on first paint.
+ * wrong theme flashing on first paint. After load, the script keeps the
+ * `<html>` class in sync with the OS color scheme and with the theme in the
+ * other tabs, so a page with no `ThemeProvider` running still follows them.
  *
  * This is the preferred building block for SSR apps. Pair it with
  * {@link preloadFontLink} HTTP `Link` headers in your server entry so font fetches

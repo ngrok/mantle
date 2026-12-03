@@ -1,10 +1,11 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { Suspense, use } from "react";
+import { Suspense, use, useEffect, useLayoutEffect } from "react";
 import type { Root } from "react-dom/client";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
+import { parseSync, Visitor } from "oxc-parser";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
@@ -18,6 +19,22 @@ import {
 	preventWrongThemeFlashScriptContent,
 } from "./theme-storage.js";
 import { resolvedThemes, themes, type Theme } from "./themes.js";
+
+// Why: the effect count is the one observable trace of a provider that lets a
+// server-first framework, such as ebi, skip the React start on a page with no handlers.
+vi.mock("react", async (importOriginal) => {
+	const react = await importOriginal<{
+		useEffect: typeof useEffect;
+		useLayoutEffect: typeof useLayoutEffect;
+	}>();
+	// Why new wrappers and not `{ spy: true }`: an autospy patches React's shared
+	// export, and the next unit file in the worker inherits the spies.
+	return {
+		...react,
+		useEffect: vi.fn<typeof react.useEffect>(react.useEffect),
+		useLayoutEffect: vi.fn<typeof react.useLayoutEffect>(react.useLayoutEffect),
+	};
+});
 
 const THEME_COOKIE = "mantle-ui-theme";
 const PREFERS_DARK = "(prefers-color-scheme: dark)";
@@ -33,11 +50,14 @@ function resetRootTheme() {
 	html.classList.remove(...resolvedThemes);
 	html.removeAttribute("data-theme");
 	html.removeAttribute("data-applied-theme");
+	Reflect.deleteProperty(html, "mantleForcedTheme");
+	Reflect.deleteProperty(html, "mantleThemeListeners");
 	document.cookie = `${THEME_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
 }
 
 afterEach(() => {
 	resetRootTheme();
+	openTestChannels.clear();
 });
 
 /**
@@ -105,6 +125,40 @@ function readThemeCookie(): string | undefined {
 		.split(";")
 		.map((part) => part.trim())
 		.find((part) => part.startsWith(`${THEME_COOKIE}=`));
+}
+
+/** The stand-ins that receive the flash script's `window` and `document` listeners. */
+type FlashScriptTargets = { windowEvents: EventTarget; documentEvents: EventTarget };
+
+/**
+ * Runs the inline flash script the way the browser runs it: the real
+ * stringified source. Why the stand-ins: the script installs its listeners on
+ * `window` and `document` once per page, and the unit files share one window.
+ * The test fires its events on the returned targets instead, and the
+ * script's channel is a {@link TestBroadcastChannel}.
+ */
+function runFlashScript(forceTheme?: "light" | "dark"): FlashScriptTargets {
+	const windowEvents = new EventTarget();
+	const documentEvents = new EventTarget();
+	const documentStandIn = {
+		get cookie() {
+			return document.cookie;
+		},
+		get documentElement() {
+			return document.documentElement;
+		},
+		get visibilityState() {
+			return document.visibilityState;
+		},
+		addEventListener: documentEvents.addEventListener.bind(documentEvents),
+	};
+	new Function(
+		"window",
+		"document",
+		"BroadcastChannel",
+		preventWrongThemeFlashScriptContent(forceTheme),
+	)(windowEvents, documentStandIn, TestBroadcastChannel);
+	return { windowEvents, documentEvents };
 }
 
 const openTestChannels = new Set<TestBroadcastChannel>();
@@ -378,6 +432,16 @@ describe("ssrCookie seeds the server render", () => {
 		});
 		container.remove();
 	});
+});
+
+test("ThemeProvider registers no effect on the server, so it does not make the page start React", () => {
+	renderOnServer(
+		<ThemeProvider ssrCookie={`${THEME_COOKIE}=dark`}>
+			<ThemeProbe />
+		</ThemeProvider>,
+	);
+	expect(useEffect).toHaveBeenCalledTimes(0);
+	expect(useLayoutEffect).toHaveBeenCalledTimes(0);
 });
 
 describe("ThemeProvider applies and persists a selection", () => {
@@ -673,10 +737,6 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 	// Why evaluate the stringified script: nothing else can see a scoping or
 	// serialization regression in it. Lint, typecheck, and build all pass on a
 	// script that throws at runtime.
-	function runPreventThemeFlashScript() {
-		new Function(preventWrongThemeFlashScriptContent())();
-	}
-
 	test("applies the cookie's theme and clears the stale class", () => {
 		mockMatchMedia({});
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
@@ -684,7 +744,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 		document.documentElement.dataset.theme = "light";
 		document.documentElement.dataset.appliedTheme = "light";
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 		expect(document.documentElement.dataset.theme).toBe("dark");
@@ -700,7 +760,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 		mockMatchMedia({ [PREFERS_DARK]: expected === "light" });
 		document.cookie = `${THEME_COOKIE}=${stored}; path=/`;
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual([expected]);
 		expect(document.documentElement.dataset.theme).toBe(expected);
@@ -712,7 +772,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=system; path=/`;
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 		expect(document.documentElement.dataset.theme).toBe("system");
@@ -725,7 +785,7 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 			mockMatchMedia({ [PREFERS_DARK]: true });
 			document.cookie = `${THEME_COOKIE}=${value}; path=/`;
 
-			runPreventThemeFlashScript();
+			runFlashScript();
 
 			expect(appliedThemeClasses()).toEqual(["dark"]);
 			expect(document.documentElement.dataset.theme).toBe("system");
@@ -736,11 +796,262 @@ describe("the inline FOUC script resolves and persists the preference", () => {
 	test("resolves system when nothing is stored", () => {
 		mockMatchMedia({});
 
-		runPreventThemeFlashScript();
+		runFlashScript();
 
 		expect(appliedThemeClasses()).toEqual(["light"]);
 		expect(document.documentElement.dataset.theme).toBe("system");
 		expect(readThemeCookie()).toBeUndefined();
+	});
+});
+
+// Why: a page that a server-first framework never starts React on has no
+// `ThemeProvider` running, so the script alone keeps `<html>` in sync.
+describe("the inline FOUC script keeps <html> in sync after load", () => {
+	test.each([
+		[
+			"a bfcache restore",
+			({ windowEvents }: FlashScriptTargets) => windowEvents.dispatchEvent(new Event("pageshow")),
+		],
+		[
+			"a return to the tab",
+			({ documentEvents }: FlashScriptTargets) =>
+				documentEvents.dispatchEvent(new Event("visibilitychange")),
+		],
+		[
+			"a storage ping from another tab",
+			({ windowEvents }: FlashScriptTargets) =>
+				windowEvents.dispatchEvent(
+					Object.assign(new Event("storage"), { key: `${THEME_COOKIE}__ping` }),
+				),
+		],
+		[
+			"a broadcast from another tab",
+			() =>
+				// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+				new TestBroadcastChannel(THEME_COOKIE).postMessage({ theme: "light" }),
+		],
+	])("re-reads the cookie on %s", (_event, fire) => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const targets = runFlashScript();
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		fire(targets);
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		expect(document.documentElement.dataset.theme).toBe("light");
+	});
+
+	test("ignores a storage event for another key", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		windowEvents.dispatchEvent(Object.assign(new Event("storage"), { key: "other" }));
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("follows an OS color-scheme change for a system theme", () => {
+		const media = mockMatchMedia({ [PREFERS_DARK]: false });
+		runFlashScript();
+		expect(appliedThemeClasses()).toEqual(["light"]);
+
+		media.setMatches(PREFERS_DARK, true);
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
+	});
+
+	// Why: the script's channel hears this tab's own `setTheme`. Where the browser
+	// drops the cookie write, a sync from the cookie would undo the change.
+	test("leaves the sync to a mounted ThemeProvider", async () => {
+		const user = userEvent.setup();
+		mockMatchMedia({});
+		vi.stubGlobal("BroadcastChannel", TestBroadcastChannel);
+		vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+		runFlashScript();
+		render(
+			<ThemeProvider>
+				<ThemeControls />
+			</ThemeProvider>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "dark" }));
+
+		expect(screen.getByTestId("current-theme")).toHaveTextContent("dark");
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	// Why: a bundler that keeps names, such as esbuild with `keepNames`, adds a
+	// call to a module helper beside each named function or function-valued
+	// `const`. The inlined script does not hold the helper, so it throws.
+	test("declares no named function inside the script, so a bundler that keeps names cannot break it", () => {
+		const { program } = parseSync("script.js", preventWrongThemeFlashScriptContent());
+		const namedFunctions: string[] = [];
+		const pushName = (node: { id?: { name: string } | null }) => {
+			if (node.id != null) {
+				namedFunctions.push(node.id.name);
+			}
+		};
+		new Visitor({
+			FunctionDeclaration: pushName,
+			FunctionExpression: pushName,
+			VariableDeclarator(node) {
+				const kind = node.init?.type;
+				if (kind === "ArrowFunctionExpression" || kind === "FunctionExpression") {
+					namedFunctions.push(node.id.type === "Identifier" ? node.id.name : "?");
+				}
+			},
+		}).visit(program);
+		// The one name is the outer function, which the script calls at once.
+		expect(namedFunctions).toHaveLength(1);
+	});
+
+	test("works where `Object.hasOwn` is missing, as in Safari before 15.4", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const hasOwn = Object.getOwnPropertyDescriptor(Object, "hasOwn");
+		Reflect.deleteProperty(Object, "hasOwn");
+		try {
+			runFlashScript();
+		} finally {
+			if (hasOwn != null) {
+				Object.defineProperty(Object, "hasOwn", hasOwn);
+			}
+		}
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("keeps its other listeners when the media query list has no addEventListener", () => {
+		vi.spyOn(window, "matchMedia").mockImplementation(() =>
+			Object.assign(new EventTarget(), { matches: false, addEventListener: undefined }),
+		);
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+	});
+
+	test("writes nothing to <html> when the theme did not change", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+		const observer = new MutationObserver(() => {});
+		observer.observe(document.documentElement, { attributes: true });
+
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(observer.takeRecords()).toEqual([]);
+		observer.disconnect();
+	});
+
+	// Why: a navigation with no React runs the incoming page's script again.
+	test("a second run with no forceTheme clears the force of the first", () => {
+		mockMatchMedia({ [PREFERS_DARK]: true });
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		runFlashScript("dark");
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		expect(document.documentElement.dataset.appliedTheme).toBe("light");
+
+		document.cookie = `${THEME_COOKIE}=system; path=/`;
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("a second run leaves the forceTheme of a mounted ThemeProvider alone", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		runFlashScript();
+		render(
+			<ThemeProvider forceTheme="light">
+				<span>content</span>
+			</ThemeProvider>,
+		);
+		expect(appliedThemeClasses()).toEqual(["light"]);
+
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+	});
+
+	test("removes a stale opposite class even when the data attributes match", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		document.documentElement.classList.add("light", "dark");
+		document.documentElement.dataset.theme = "dark";
+		document.documentElement.dataset.appliedTheme = "dark";
+
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("installs its listeners on a first run while a ThemeProvider is mounted", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		const { unmount } = render(
+			<ThemeProvider>
+				<span>content</span>
+			</ThemeProvider>,
+		);
+		const { windowEvents } = runFlashScript();
+		unmount();
+
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	// Why: Chromium evicts a page in the back/forward cache when its open channel gets a message.
+	test("closes its channel on pagehide and opens it again on pageshow", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+		const otherTab = new TestBroadcastChannel(THEME_COOKIE);
+
+		windowEvents.dispatchEvent(new Event("pagehide"));
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+		otherTab.postMessage({ theme: "light" });
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+
+		windowEvents.dispatchEvent(new Event("pageshow"));
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+		otherTab.postMessage({ theme: "dark" });
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	// Why: a client navigation can render `ThemeProvider` with another
+	// `forceTheme` than the one the script got at load.
+	test("applies the forced theme that ThemeProvider applied last, not its own", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript("light");
+		expect(appliedThemeClasses()).toEqual(["light"]);
+
+		render(
+			<ThemeProvider>
+				<span>content</span>
+			</ThemeProvider>,
+		);
+		cleanup();
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(appliedThemeClasses()).toEqual(["dark"]);
 	});
 });
 
@@ -765,7 +1076,7 @@ describe("forceTheme pins what lands on <html>", () => {
 		// evaluate the real stringified script: nothing else can see a scoping or
 		// serialization regression in it, and lint/typecheck/build all pass on a
 		// script that throws at runtime
-		new Function(preventWrongThemeFlashScriptContent("light"))();
+		runFlashScript("light");
 
 		const html = document.documentElement;
 		expect(html.classList.contains("light")).toBe(true);
@@ -779,7 +1090,7 @@ describe("forceTheme pins what lands on <html>", () => {
 		mockMatchMedia({ [PREFERS_DARK]: true });
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement.classList.contains("dark")).toBe(true);
 		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
@@ -888,7 +1199,7 @@ describe("a sandboxed frame that blocks cookies", () => {
 		document.documentElement.dataset.theme = "dark";
 		blockCookies();
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement).toHaveClass("dark");
 		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
@@ -899,7 +1210,7 @@ describe("a sandboxed frame that blocks cookies", () => {
 		document.documentElement.dataset.theme = "dark";
 		document.cookie = `${THEME_COOKIE}=%E0%A4%A; path=/`;
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement.dataset.theme).toBe("system");
 		expect(document.documentElement).toHaveClass("light");
@@ -910,7 +1221,7 @@ describe("a sandboxed frame that blocks cookies", () => {
 		document.documentElement.dataset.theme = "toString";
 		blockCookies();
 
-		new Function(preventWrongThemeFlashScriptContent())();
+		runFlashScript();
 
 		expect(document.documentElement.dataset.theme).toBe("system");
 		expect(document.documentElement).toHaveClass("light");
