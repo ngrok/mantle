@@ -10,7 +10,6 @@ import {
 	type ReactNode,
 	createContext,
 	useContext,
-	useEffect,
 	useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
@@ -139,10 +138,28 @@ function subscribeToStack(onLoad: () => void): () => void {
 	if (getToasts().length > 0) {
 		void loadStack();
 	}
+	// Why idle: the stack chunk stays off the critical path. A `makeToast` call
+	// that comes first starts the load sooner. Why here and not in an effect:
+	// the `Toaster` then has no effect, so it does not make the page start React.
+	const cancelIdleLoad = onIdle(() => void loadStack());
 	return () => {
 		unsubscribe();
 		stackListeners.delete(onLoad);
+		// Why last: a `requestIdleCallback` shim with no `cancelIdleCallback` throws
+		// here, and the subscriptions above must still go.
+		cancelIdleLoad();
 	};
+}
+
+/** Runs `callback` when the browser is idle. Returns the function that cancels it. */
+function onIdle(callback: () => void): () => void {
+	if (typeof requestIdleCallback === "function") {
+		const handle = requestIdleCallback(callback);
+		return () => cancelIdleCallback(handle);
+	}
+	// Why the fallback: Safari has no `requestIdleCallback`.
+	const handle = setTimeout(callback, 0);
+	return () => clearTimeout(handle);
 }
 
 /** The stack module, or `undefined` until it loads. */
@@ -197,17 +214,6 @@ const Toaster = ({
 }: ToasterProps) => {
 	const isHydrated = useIsHydrated();
 	const loadedStack = useSyncExternalStore(subscribeToStack, getStack, getStack);
-	// Why idle: the stack chunk stays off the critical path. A `makeToast` call
-	// that comes first starts the load sooner.
-	useEffect(() => {
-		if (typeof requestIdleCallback === "function") {
-			const handle = requestIdleCallback(() => void loadStack());
-			return () => cancelIdleCallback(handle);
-		}
-		// Why the fallback: Safari has no `requestIdleCallback`.
-		const handle = setTimeout(() => void loadStack(), 0);
-		return () => clearTimeout(handle);
-	}, []);
 
 	if (!isHydrated) {
 		return null;

@@ -1,11 +1,29 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { preventCloseOnPromptInteraction } from "./prevent-close-on-prompt-interaction.js";
 import * as Toast from "./toast-parts.js";
 import { dismissToast, makeToast, resolveToastDuration, Toaster } from "./toast.js";
+
+// Why: the effect count is the one observable trace of a `Toaster` that lets a
+// server-first framework, such as ebi, skip the React start on a page with no handlers.
+vi.mock("react", async (importOriginal) => {
+	const react = await importOriginal<{
+		useEffect: typeof useEffect;
+		useLayoutEffect: typeof useLayoutEffect;
+	}>();
+	// Why new wrappers and not `{ spy: true }`: an autospy patches React's shared
+	// export, and the next unit file in the worker inherits the spies.
+	return {
+		...react,
+		useEffect: vi.fn<typeof react.useEffect>(react.useEffect),
+		useLayoutEffect: vi.fn<typeof react.useLayoutEffect>(react.useLayoutEffect),
+	};
+});
 
 function getToastRoot(container: HTMLElement) {
 	return container.querySelector('[data-slot="toast"]');
@@ -319,6 +337,12 @@ describe("Toaster", () => {
 		});
 		return made.id;
 	}
+
+	test("registers no effect on the server, so it does not make the page start React", () => {
+		renderToString(<Toaster />);
+		expect(useEffect).toHaveBeenCalledTimes(0);
+		expect(useLayoutEffect).toHaveBeenCalledTimes(0);
+	});
 
 	test("marks its list as an overlay prompt, so a toast interaction cannot close a modal", async () => {
 		render(<Toaster />);
