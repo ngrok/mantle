@@ -143,9 +143,11 @@ function subscribeToStack(onLoad: () => void): () => void {
 	// the `Toaster` then has no effect, so it does not make the page start React.
 	const cancelIdleLoad = onIdle(() => void loadStack());
 	return () => {
-		cancelIdleLoad();
 		unsubscribe();
 		stackListeners.delete(onLoad);
+		// Why last: a `requestIdleCallback` shim with no `cancelIdleCallback` throws
+		// here, and the subscriptions above must still go.
+		cancelIdleLoad();
 	};
 }
 
