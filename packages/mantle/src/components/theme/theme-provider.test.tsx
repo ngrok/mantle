@@ -5,6 +5,7 @@ import { Suspense, use, useEffect, useLayoutEffect } from "react";
 import type { Root } from "react-dom/client";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
+import { parseSync, Visitor } from "oxc-parser";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
@@ -21,7 +22,19 @@ import { resolvedThemes, themes, type Theme } from "./themes.js";
 
 // Why: the effect count is the one observable trace of a provider that lets a
 // server-first framework, such as ebi, skip the React start on a page with no handlers.
-vi.mock("react", { spy: true });
+vi.mock("react", async (importOriginal) => {
+	const react = await importOriginal<{
+		useEffect: typeof useEffect;
+		useLayoutEffect: typeof useLayoutEffect;
+	}>();
+	// Why new wrappers and not `{ spy: true }`: an autospy patches React's shared
+	// export, and the next unit file in the worker inherits the spies.
+	return {
+		...react,
+		useEffect: vi.fn<typeof react.useEffect>(react.useEffect),
+		useLayoutEffect: vi.fn<typeof react.useLayoutEffect>(react.useLayoutEffect),
+	};
+});
 
 const THEME_COOKIE = "mantle-ui-theme";
 const PREFERS_DARK = "(prefers-color-scheme: dark)";
@@ -39,6 +52,7 @@ function resetRootTheme() {
 	html.removeAttribute("data-applied-theme");
 	Reflect.deleteProperty(html, "mantleForcedTheme");
 	Reflect.deleteProperty(html, "mantleThemeListeners");
+	Reflect.deleteProperty(html, "mantleThemeProviders");
 	document.cookie = `${THEME_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
 }
 
@@ -850,6 +864,106 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 		expect(document.documentElement.dataset.appliedTheme).toBe("dark");
+	});
+
+	// Why: the script's channel hears this tab's own `setTheme`. Where the browser
+	// drops the cookie write, a sync from the cookie would undo the change.
+	test("leaves the sync to a mounted ThemeProvider", async () => {
+		const user = userEvent.setup();
+		mockMatchMedia({});
+		vi.stubGlobal("BroadcastChannel", TestBroadcastChannel);
+		vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+		runFlashScript();
+		render(
+			<ThemeProvider>
+				<ThemeControls />
+			</ThemeProvider>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "dark" }));
+
+		expect(screen.getByTestId("current-theme")).toHaveTextContent("dark");
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	// Why: a bundler that keeps names, such as esbuild with `keepNames`, adds a
+	// call to a module helper beside each named function or function-valued
+	// `const`. The inlined script does not hold the helper, so it throws.
+	test("declares no named function inside the script, so a bundler that keeps names cannot break it", () => {
+		const { program } = parseSync("script.js", preventWrongThemeFlashScriptContent());
+		const namedFunctions: string[] = [];
+		const pushName = (node: { id?: { name: string } | null }) => {
+			if (node.id != null) {
+				namedFunctions.push(node.id.name);
+			}
+		};
+		new Visitor({
+			FunctionDeclaration: pushName,
+			FunctionExpression: pushName,
+			VariableDeclarator(node) {
+				const kind = node.init?.type;
+				if (kind === "ArrowFunctionExpression" || kind === "FunctionExpression") {
+					namedFunctions.push(node.id.type === "Identifier" ? node.id.name : "?");
+				}
+			},
+		}).visit(program);
+		// The one name is the outer function, which the script calls at once.
+		expect(namedFunctions).toHaveLength(1);
+	});
+
+	test("works where `Object.hasOwn` is missing, as in Safari before 15.4", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const hasOwn = Object.hasOwn;
+		Reflect.deleteProperty(Object, "hasOwn");
+		try {
+			runFlashScript();
+		} finally {
+			Object.hasOwn = hasOwn;
+		}
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("keeps its other listeners when the media query list has no addEventListener", () => {
+		vi.spyOn(window, "matchMedia").mockImplementation(() =>
+			Object.assign(new EventTarget(), { matches: false, addEventListener: undefined }),
+		);
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+
+		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+	});
+
+	test("writes nothing to <html> when the theme did not change", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const { windowEvents } = runFlashScript();
+		const observer = new MutationObserver(() => {});
+		observer.observe(document.documentElement, { attributes: true });
+
+		windowEvents.dispatchEvent(new Event("pageshow"));
+
+		expect(observer.takeRecords()).toEqual([]);
+		observer.disconnect();
+	});
+
+	test("a second run leaves the forceTheme of a mounted ThemeProvider alone", () => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		runFlashScript();
+		render(
+			<ThemeProvider forceTheme="light">
+				<span>content</span>
+			</ThemeProvider>,
+		);
+		expect(appliedThemeClasses()).toEqual(["light"]);
+
+		runFlashScript();
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
 	});
 
 	// Why: a client navigation can render `ThemeProvider` with another

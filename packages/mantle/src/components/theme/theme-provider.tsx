@@ -19,6 +19,7 @@ import { closeBroadcastChannel, notifyOtherTabs } from "./notify-other-tabs.js";
 import { swapTheme } from "./swap-theme.js";
 import {
 	DEFAULT_THEME,
+	THEME_PROVIDERS_PROPERTY,
 	THEME_STORAGE_KEY,
 	getStoredTheme,
 	readDocumentCookie,
@@ -86,6 +87,16 @@ function createThemeStore(initialTheme: Theme): ThemeStore {
 			};
 		},
 	};
+}
+
+/**
+ * Counts a `ThemeProvider` subscription on `<html>`, so the flash script
+ * leaves the sync to it.
+ */
+function countMountedProvider(change: 1 | -1) {
+	const html = document.documentElement;
+	const count = Number(Reflect.get(html, THEME_PROVIDERS_PROPERTY)) || 0;
+	Reflect.set(html, THEME_PROVIDERS_PROPERTY, count + change);
 }
 
 /**
@@ -213,6 +224,8 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 	// such as ebi, start React on each page. React subscribes after the commit, as it
 	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
 	const subscribeToThemeSources = useCallback(() => {
+		countMountedProvider(1);
+
 		function syncThemeFromCookie() {
 			const newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
 			store.setTheme(newTheme);
@@ -283,6 +296,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 
 			closeBroadcastChannel(broadcastChannelRef.current);
 			broadcastChannelRef.current = null;
+			countMountedProvider(-1);
 		};
 	}, [forceTheme, ssrCookie, store]);
 	useSyncExternalStore(subscribeToThemeSources, getNoSnapshot, getNoSnapshot);
