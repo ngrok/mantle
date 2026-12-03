@@ -1484,14 +1484,18 @@ describe("review round 4 fixes", () => {
 				</Popover.Content>
 			</Popover.Root>,
 		);
-		await userEvent.click(trigger("Main products"));
+		// Why `Enter` and not a press: a mouse that rests on the trigger also opens the panel, so the poll could pass before the click runs.
+		trigger("Main products").focus();
+		await userEvent.keyboard("{Enter}");
 		// Why a poll: `Popover.Content` stops the click, so the nav opens the panel in a later task.
 		await expect.poll(() => expanded("Main products")).toBe("true");
 		link("Main gateway").focus();
+		expect(link("Main gateway")).toHaveFocus();
 		await userEvent.keyboard("{Escape}");
 		expect(expanded("Main products")).toBe("false");
 		expect(trigger("Main products")).toHaveFocus();
-		expect(screen.getByText("Main products")).toBeVisible();
+		// Why the open state and not `toBeVisible`: the popover can still be at the start of its fade-in.
+		expect(screen.getByRole("button", { name: "Open" })).toHaveAttribute("aria-expanded", "true");
 	});
 
 	test("a native popover in a panel takes its own Escape", async () => {
