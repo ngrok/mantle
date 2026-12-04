@@ -15,8 +15,9 @@ import type { Theme } from "./themes.js";
  * - Same-origin only: BroadcastChannel and the `storage` event do not cross subdomains
  *   or different schemes/ports. For cross-subdomain sync, use a postMessage hub or server push.
  * - Fire-and-forget: it swallows every error on purpose.
- * - Receivers should re-read the cookie/source of truth and then apply the theme;
- *   don’t trust the payload blindly.
+ * - Receivers should apply the sent theme when it is a known theme value, and
+ *   else read the cookie. Why not the cookie first: Firefox and WebKit can deliver the
+ *   message before the receiving tab sees the sender's cookie write.
  *
  * @example
  * // Sender (inside your setter)
@@ -28,9 +29,9 @@ import type { Theme } from "./themes.js";
  * @example
  * // Receiver (setup once per tab)
  * const bc = new BroadcastChannel(storageKey);
- * bc.onmessage = () => syncThemeFromCookie();
+ * bc.onmessage = (e) => syncTheme(e.data?.theme);
  * window.addEventListener('storage', (e) => {
- *   if (e.key === `${storageKey}__ping`) syncThemeFromCookie();
+ *   if (e.key === `${storageKey}__ping`) syncTheme(JSON.parse(e.newValue ?? "{}").theme);
  * });
  */
 function notifyOtherTabs(

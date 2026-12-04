@@ -556,6 +556,25 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 	});
 
+	test("a storage ping applies the sent theme before this tab sees the cookie", () => {
+		render(
+			<ThemeProvider>
+				<ThemeControls />
+			</ThemeProvider>,
+		);
+
+		fireEvent(
+			window,
+			new StorageEvent("storage", {
+				key: `${THEME_COOKIE}__ping`,
+				newValue: JSON.stringify({ theme: "dark", timestamp: 1 }),
+			}),
+		);
+
+		expect(screen.getByTestId("current-theme")).toHaveTextContent("dark");
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
 	test("ignores storage events for unrelated keys", () => {
 		render(
 			<ThemeProvider>
@@ -570,7 +589,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		expect(appliedThemeClasses()).toEqual(["light"]);
 	});
 
-	test("a broadcast message re-reads the theme from the cookie, not the payload", () => {
+	test("a broadcast message applies the sent theme before this tab sees the cookie", () => {
 		render(
 			<ThemeProvider>
 				<ThemeControls />
@@ -578,8 +597,8 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		);
 		const otherTab = new BroadcastChannel(THEME_COOKIE);
 
-		// An older mantle in another tab stored and posted a retired theme.
-		document.cookie = `${THEME_COOKIE}=dark-high-contrast; path=/`;
+		// An older mantle in another tab posted a retired theme. Why no cookie write:
+		// Firefox can deliver the message before this tab sees the sender's cookie.
 		act(() => {
 			// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
 			otherTab.postMessage({ theme: "dark-high-contrast", timestamp: 1 });
@@ -590,7 +609,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 	});
 
-	test("a broadcast message with no stored theme keeps the default", () => {
+	test("a broadcast message with an unknown theme keeps the cookie theme", () => {
 		render(
 			<ThemeProvider>
 				<ThemeControls />
@@ -837,6 +856,35 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 		expect(appliedThemeClasses()).toEqual(["dark"]);
 
 		document.cookie = `${THEME_COOKIE}=light; path=/`;
+		fire(targets);
+
+		expect(appliedThemeClasses()).toEqual(["light"]);
+		expect(document.documentElement.dataset.theme).toBe("light");
+	});
+
+	test.each([
+		[
+			"a storage ping",
+			({ windowEvents }: FlashScriptTargets) =>
+				windowEvents.dispatchEvent(
+					Object.assign(new Event("storage"), {
+						key: `${THEME_COOKIE}__ping`,
+						newValue: JSON.stringify({ theme: "light-high-contrast", timestamp: 1 }),
+					}),
+				),
+		],
+		[
+			"a broadcast",
+			() =>
+				// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+				new TestBroadcastChannel(THEME_COOKIE).postMessage({ theme: "light-high-contrast" }),
+		],
+	])("applies the theme in %s before this tab sees the cookie", (_event, fire) => {
+		mockMatchMedia({});
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+		const targets = runFlashScript();
+
+		// Why no cookie write: Firefox can deliver the event before this tab sees the sender's cookie.
 		fire(targets);
 
 		expect(appliedThemeClasses()).toEqual(["light"]);

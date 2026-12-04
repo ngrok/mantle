@@ -224,14 +224,19 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 	// such as ebi, start React on each page. React subscribes after the commit, as it
 	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
 	const subscribeToThemeSources = useCallback(() => {
-		function syncThemeFromCookie() {
-			const newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
+		function syncTheme(sentTheme?: unknown) {
+			// Why the sent theme first: Firefox and WebKit can deliver another tab's message
+			// before this tab sees its cookie write. A retired value maps to its base theme.
+			const newTheme =
+				typeof sentTheme === "string" && Object.hasOwn(themeByCookieValue, sentTheme)
+					? (themeByCookieValue[sentTheme] ?? DEFAULT_THEME)
+					: getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
 			store.setTheme(newTheme);
 			applyThemeToHtml(newTheme, { forceTheme });
 		}
 
 		// Re-sync on mount: the cookie can change between the first render and this subscription.
-		syncThemeFromCookie();
+		syncTheme();
 
 		// Why rewrite: a retired high-contrast cookie reads as its base theme, and the
 		// rewrite stores that theme so every app on the cookie domain agrees.
@@ -249,8 +254,10 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		try {
 			if ("BroadcastChannel" in window) {
 				broadcastChannelRef.current = new BroadcastChannel(THEME_STORAGE_KEY);
-				// Why re-read the cookie: a tab on an older mantle can post a retired theme.
-				broadcastChannelRef.current.addEventListener("message", syncThemeFromCookie);
+				broadcastChannelRef.current.addEventListener(
+					"message",
+					(event: MessageEvent<{ theme?: unknown } | null>) => syncTheme(event.data?.theme),
+				);
 			}
 		} catch {
 			// silently swallow errors
@@ -261,7 +268,13 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		// sends only the ping.
 		function onStorage(event: StorageEvent) {
 			if (event.key === `${THEME_STORAGE_KEY}__ping`) {
-				syncThemeFromCookie();
+				let sentTheme: unknown;
+				try {
+					sentTheme = Object(JSON.parse(event.newValue ?? "")).theme;
+				} catch {
+					// A malformed ping falls back to the cookie.
+				}
+				syncTheme(sentTheme);
 			}
 		}
 		window.addEventListener("storage", onStorage);
@@ -270,12 +283,12 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		const prefersDarkMql = window.matchMedia?.(prefersDarkModeMediaQuery);
 
 		function onChange() {
-			syncThemeFromCookie();
+			syncTheme();
 		}
 
 		function onVisibilityChange() {
 			if (document.visibilityState === "visible") {
-				syncThemeFromCookie();
+				syncTheme();
 			}
 		}
 

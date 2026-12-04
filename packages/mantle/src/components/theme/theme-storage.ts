@@ -130,6 +130,19 @@ function preventThemeFlash({
 			} catch {
 				// A malformed cookie keeps its raw value, which falls back to "system".
 			}
+			// Why the sent theme wins: Firefox and WebKit can deliver another tab's message
+			// before this tab sees its cookie write.
+			try {
+				// Why no type test: `hasOwnProperty` turns the value into a key, and only a known key passes.
+				const sent: string = Object(
+					event.type === "storage" ? JSON.parse(Object(event).newValue) : Object(event).data,
+				).theme;
+				if (Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)) {
+					value = sent;
+				}
+			} catch {
+				// A malformed message keeps the cookie theme.
+			}
 			// Why not `Object.hasOwn`: Safari before 15.4 lacks it, and this script runs before any polyfill.
 			const theme: Theme = Object.prototype.hasOwnProperty.call(themeByCookieValue, value)
 				? (themeByCookieValue[value] ?? "system")
