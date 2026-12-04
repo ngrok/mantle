@@ -1460,6 +1460,43 @@ MARK: CUSTOM VARIANTS
 		position: relative;
 		z-index: 2;
 	}
+
+	/*
+	 * A framework that starts React on the first input, such as ebi, sets
+	 * `data-pending` on the control a user taps before React runs, and removes it
+	 * when React replays the tap. The control looks pressed and shows a progress
+	 * cursor after 100 ms, so a fast start shows nothing.
+	 *
+	 * Why the base layer and `:where()`: a part's own style or a `data-pending:`
+	 * class wins. Why an animation, not a transition: a part's `transition-*`
+	 * utility replaces the transition list, so a transition delay here would not
+	 * hold on `Button`. The curve is `ease-out-strong`.
+	 */
+	:where([data-pending]) {
+		animation: mantle-pending 150ms cubic-bezier(0.23, 1, 0.32, 1) 100ms forwards;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:where([data-pending]) {
+			animation-name: mantle-pending-reduced;
+		}
+	}
+}
+
+@keyframes mantle-pending {
+	to {
+		cursor: progress;
+		opacity: 0.8;
+		scale: 0.97;
+	}
+}
+
+/* Why no scale: reduced motion keeps the fade and drops the movement. */
+@keyframes mantle-pending-reduced {
+	to {
+		cursor: progress;
+		opacity: 0.8;
+	}
 }
 
 /**
