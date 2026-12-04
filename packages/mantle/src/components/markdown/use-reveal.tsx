@@ -67,7 +67,7 @@ const wordPattern = /\S+\s*|\s+/g;
 /**
  * Renders `text` as one `data-reveal-word` span for each word. The CSS in
  * `mantle.css` fades each span in when it mounts. Why the offset as the key: a
- * word that shows keeps its span, so it fades in once.
+ * word that shows keeps its span, so it sweeps in once.
  */
 function renderFadingWords(text: string): ReactNode[] {
 	return Array.from(text.matchAll(wordPattern), (match) => (

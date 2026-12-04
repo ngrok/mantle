@@ -1,6 +1,7 @@
 import { Button } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
 import { Conversation } from "@ngrok/mantle/conversation";
+import { Markdown } from "@ngrok/mantle/markdown";
 import { Message } from "@ngrok/mantle/message";
 import { useEffect, useState } from "react";
 
@@ -60,9 +61,13 @@ export function OverviewExample() {
 							{turns.map((turn) => (
 								<Message.Root key={turn.id} from={turn.from}>
 									<Message.Content className="flex flex-col gap-3">
-										{turn.text.split("\n\n").map((paragraph) => (
-											<p key={paragraph}>{paragraph}</p>
-										))}
+										{turn.from === "assistant" ? (
+											<Markdown streaming={streaming && turn.id === turns.at(-1)?.id}>
+												{turn.text}
+											</Markdown>
+										) : (
+											turn.text
+										)}
 									</Message.Content>
 								</Message.Root>
 							))}
