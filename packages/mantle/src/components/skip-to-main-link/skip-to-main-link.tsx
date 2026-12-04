@@ -28,10 +28,11 @@ type SkipToMainLinkProps = Omit<ComponentProps<"a">, "href"> &
  * focus went. After hydration, the hash update replaces the current history
  * entry. Before hydration, or on a page where React never starts, the browser
  * follows the link itself: it focuses and scrolls to the target and adds one
- * history entry. It still renders a plain anchor with `href="#${targetId}"`
- * to preserve link semantics, support copy-link / no-JavaScript fallback
- * behavior, and avoid any router dependency in React Router, Next.js, or plain
- * HTML.
+ * history entry. A consumer `onClick` keeps the built-in handler from the
+ * first render, and the consumer handler runs after it. It still renders a
+ * plain anchor with `href="#${targetId}"` to preserve link semantics, support
+ * copy-link / no-JavaScript fallback behavior, and avoid any router dependency
+ * in React Router, Next.js, or plain HTML.
  *
  * Pair with the `<Main>` component (or any element with a matching `id`
  * and `tabIndex={-1}`) so it can receive focus.
@@ -61,9 +62,11 @@ const SkipToMainLink = ({
 	targetId = "main",
 	...props
 }: SkipToMainLinkProps) => {
-	// Why only once hydrated: a server-first framework, such as ebi, starts React
-	// on a page whose server render holds an event handler. Before hydration the
-	// native link already reaches the target.
+	// Why only once hydrated, or with a consumer `onClick`: a server-first
+	// framework, such as ebi, starts React on a page whose server render holds an
+	// event handler. Before hydration the native link already reaches the target.
+	// A consumer `onClick` adds a handler anyway, so the skip then runs before it,
+	// and its `preventDefault` cannot block the skip.
 	const isHydrated = useIsHydrated();
 	return (
 		<Anchor
@@ -71,14 +74,14 @@ const SkipToMainLink = ({
 			data-slot={joinDataSlot(dataSlot, "skip-to-main-link")}
 			href={`#${targetId}`}
 			onClick={
-				isHydrated
+				isHydrated || onClick != null
 					? (event) => {
 							event.preventDefault();
 							window.history.replaceState(null, "", `#${targetId}`);
 							document.getElementById(targetId)?.focus();
 							onClick?.(event);
 						}
-					: onClick
+					: undefined
 			}
 			className={cx(
 				"not-focus:sr-only bg-card fixed top-2 left-2 z-max px-4 py-2 shadow-lg",

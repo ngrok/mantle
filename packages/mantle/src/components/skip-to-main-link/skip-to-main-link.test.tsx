@@ -1,6 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Anchor } from "../anchor/anchor.js";
@@ -21,13 +20,33 @@ describe("SkipToMainLink", () => {
 		expect(vi.mocked(Anchor).mock.lastCall?.[0].onClick).toBeUndefined();
 	});
 
-	test("passes a consumer `onClick` through unchanged in the server render", () => {
-		const handleClick = vi.fn<() => void>();
-		renderToString(<SkipToMainLink onClick={handleClick} />);
-		expect(vi.mocked(Anchor).mock.lastCall?.[0].onClick).toBe(handleClick);
+	test("still reaches the target when a consumer `onClick` cancels the click before hydration", () => {
+		const handleClick = vi.fn<(event: { preventDefault: () => void }) => void>((event) => {
+			event.preventDefault();
+		});
+		const page = (
+			<>
+				<SkipToMainLink onClick={handleClick} />
+				<main id="main" tabIndex={-1}>
+					main content
+				</main>
+			</>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(page);
+		// Why the server render: hydration first renders the same props, so this is the handler
+		// a click meets before `useIsHydrated` flips.
+		expect(vi.mocked(Anchor).mock.lastCall?.[0].onClick).not.toBe(handleClick);
+		render(page, { container: document.body.appendChild(container), hydrate: true });
+
+		fireEvent.click(screen.getByRole("link", { name: "Skip to main content" }));
+
+		expect(handleClick).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole("main")).toHaveFocus();
+		expect(window.location.hash).toBe("#main");
 	});
 
-	test("takes over the click once hydrated, so the hash update adds no history entry", async () => {
+	test("takes over the click once hydrated, so the hash update adds no history entry", () => {
 		const page = (
 			<>
 				<SkipToMainLink />
@@ -38,16 +57,13 @@ describe("SkipToMainLink", () => {
 		);
 		const container = document.createElement("div");
 		container.innerHTML = renderToString(page);
-		document.body.append(container);
-		const root = await act(async () => hydrateRoot(container, page));
+		render(page, { container: document.body.appendChild(container), hydrate: true });
 		const click = new MouseEvent("click", { bubbles: true, cancelable: true });
 
 		fireEvent(screen.getByRole("link", { name: "Skip to main content" }), click);
 
 		expect(click.defaultPrevented).toBe(true);
 		expect(screen.getByRole("main")).toHaveFocus();
-		act(() => root.unmount());
-		container.remove();
 	});
 
 	test("renders an anchor with `href` derived from the default `targetId`", () => {

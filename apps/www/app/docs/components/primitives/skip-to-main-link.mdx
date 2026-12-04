@@ -39,7 +39,7 @@ export function App() {
 
 Place the link at the top of the document, before the navigation it skips.
 
-When activated, the link focuses the element identified by `targetId` (defaulting to `"main"`). It updates the URL hash with the browser History API, so it works in any framework, including React Router, Next.js, or plain HTML. Before React hydrates the page, or on a page where React never starts, the browser follows the link itself: it focuses the target and adds one history entry.
+When activated, the link focuses the element identified by `targetId` (defaulting to `"main"`). It updates the URL hash with the browser History API, so it works in any framework, including React Router, Next.js, or plain HTML. Before React hydrates the page, or on a page where React never starts, the browser follows the link itself: it focuses the target and adds one history entry. A link with an `onClick` prop handles the click from the first render, and your handler runs after the skip.
 
 The focus call scrolls a target that sits off screen into view, so a sighted keyboard user sees where focus went. A target already in view does not move.
 
