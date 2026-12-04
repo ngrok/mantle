@@ -19,6 +19,7 @@ import { closeBroadcastChannel, notifyOtherTabs } from "./notify-other-tabs.js";
 import { swapTheme } from "./swap-theme.js";
 import {
 	DEFAULT_THEME,
+	THEME_CHANGED_AT_PROPERTY,
 	THEME_PROVIDERS_PROPERTY,
 	THEME_STORAGE_KEY,
 	getStoredTheme,
@@ -224,13 +225,29 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 	// such as ebi, start React on each page. React subscribes after the commit, as it
 	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
 	const subscribeToThemeSources = useCallback(() => {
-		function syncTheme(sentTheme?: unknown) {
+		function syncTheme(message?: unknown) {
+			const { theme: sent, timestamp }: { theme?: unknown; timestamp?: unknown } = Object(message);
+			// Why the order check: a message can arrive after a newer change in this tab or
+			// in a third tab, and it must not undo that change.
+			if (typeof timestamp === "number") {
+				const html = document.documentElement;
+				if (timestamp <= Number(Reflect.get(html, THEME_CHANGED_AT_PROPERTY))) {
+					return;
+				}
+				Reflect.set(html, THEME_CHANGED_AT_PROPERTY, timestamp);
+			}
 			// Why the sent theme first: Firefox and WebKit can deliver another tab's message
 			// before this tab sees its cookie write. A retired value maps to its base theme.
-			const newTheme =
-				typeof sentTheme === "string" && Object.hasOwn(themeByCookieValue, sentTheme)
-					? (themeByCookieValue[sentTheme] ?? DEFAULT_THEME)
-					: getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
+			// Why not `Object.hasOwn`: a tab with no theme cookie can run this with no polyfill.
+			let newTheme: Theme;
+			if (
+				typeof sent === "string" &&
+				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
+			) {
+				newTheme = themeByCookieValue[sent] ?? DEFAULT_THEME;
+			} else {
+				newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
+			}
 			store.setTheme(newTheme);
 			applyThemeToHtml(newTheme, { forceTheme });
 		}
@@ -254,9 +271,8 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		try {
 			if ("BroadcastChannel" in window) {
 				broadcastChannelRef.current = new BroadcastChannel(THEME_STORAGE_KEY);
-				broadcastChannelRef.current.addEventListener(
-					"message",
-					(event: MessageEvent<{ theme?: unknown } | null>) => syncTheme(event.data?.theme),
+				broadcastChannelRef.current.addEventListener("message", (event: MessageEvent<unknown>) =>
+					syncTheme(event.data),
 				);
 			}
 		} catch {
@@ -268,13 +284,13 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		// sends only the ping.
 		function onStorage(event: StorageEvent) {
 			if (event.key === `${THEME_STORAGE_KEY}__ping`) {
-				let sentTheme: unknown;
+				let message: unknown;
 				try {
-					sentTheme = Object(JSON.parse(event.newValue ?? "")).theme;
+					message = JSON.parse(event.newValue ?? "");
 				} catch {
 					// A malformed ping falls back to the cookie.
 				}
-				syncTheme(sentTheme);
+				syncTheme(message);
 			}
 		}
 		window.addEventListener("storage", onStorage);
@@ -330,13 +346,19 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 				};
 				const update = () => {
 					const resolved = resolveNext();
-					writeThemeCookie(resolved);
+					const timestamp = Date.now();
+					Reflect.set(document.documentElement, THEME_CHANGED_AT_PROPERTY, timestamp);
+					const isStored = writeThemeCookie(resolved);
 					store.setTheme(resolved);
 					applyThemeToHtml(resolved, { forceTheme });
-					notifyOtherTabs(resolved, {
-						broadcastChannel: broadcastChannelRef.current,
-						pingKey: `${THEME_STORAGE_KEY}__ping`,
-					});
+					// Why only when stored: another tab must not adopt a theme that a reload drops.
+					if (isStored) {
+						notifyOtherTabs(resolved, {
+							broadcastChannel: broadcastChannelRef.current,
+							pingKey: `${THEME_STORAGE_KEY}__ping`,
+							timestamp,
+						});
+					}
 				};
 				const prefersDarkMode = window.matchMedia?.(prefersDarkModeMediaQuery).matches ?? false;
 				const nextAppliedTheme = forceTheme ?? resolveTheme(resolveNext(), { prefersDarkMode });

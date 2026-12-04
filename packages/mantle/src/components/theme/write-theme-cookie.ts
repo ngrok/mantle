@@ -1,5 +1,6 @@
 "use client";
 
+import { readCookie } from "../../utils/cookie.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { themeCookieDomain } from "./theme-cookie-domain.js";
 import { THEME_STORAGE_KEY } from "./theme-storage.js";
@@ -17,17 +18,19 @@ function buildThemeCookie(value: string) {
 }
 
 /**
- * Writes the theme cookie. Swallows the error when the environment blocks cookie writes.
+ * Writes the theme cookie, and returns whether the cookie now holds the value.
+ * Swallows the error when the environment blocks cookie writes.
  */
-function writeThemeCookie(value: string) {
+function writeThemeCookie(value: string): boolean {
 	if (!canUseDOM()) {
-		return;
+		return false;
 	}
 
 	try {
 		document.cookie = buildThemeCookie(value);
+		return readCookie(document.cookie, THEME_STORAGE_KEY) === value;
 	} catch {
-		// silently swallow errors
+		return false;
 	}
 }
 
