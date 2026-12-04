@@ -298,7 +298,7 @@ type UseRevealOptions = {
  *
  * Returns the text to show and whether it still streams: `streaming` stays
  * `true` after the option turns `false`, until all of the text shows, at most
- * 3 s later. Show a caret or a busy state from it, not from the option.
+ * 3 s later. Show a busy state from it, not from the option.
  *
  * The text shows at once in the hydration render, in a hidden tab, and when the
  * reader prefers reduced motion.
