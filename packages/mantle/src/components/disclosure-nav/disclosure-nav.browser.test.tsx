@@ -291,8 +291,14 @@ describe("motion and layout", () => {
 		const box = viewport?.getBoundingClientRect();
 		const target = panel?.getBoundingClientRect();
 		expect(
-			box != null && target != null && [box.left - target.left, box.width - target.width],
-		).toEqual([0, 0]);
+			box != null &&
+				target != null && [
+					box.left - target.left,
+					box.top - target.top,
+					box.width - target.width,
+					box.height - target.height,
+				],
+		).toEqual([0, 0, 0, 0]);
 	});
 
 	test("a panel opens under its trigger and fades out for 150ms after it closes", async () => {
@@ -303,11 +309,19 @@ describe("motion and layout", () => {
 			trigger("Products").getBoundingClientRect().bottom,
 		);
 
-		// Why a dispatched key: the exit lasts 150ms, and a busy runner can return from `userEvent` after it ends.
-		fireEvent.keyDown(trigger("Products"), { key: "Escape" });
-		expect(panel).toHaveAttribute("data-closing");
-		expect(panel?.inert).toBe(true);
-		await expect.poll(() => panel?.hasAttribute("data-closing")).toBe(false);
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		try {
+			// Why a dispatched key: a busy runner can return from `userEvent` after the exit ends.
+			fireEvent.keyDown(trigger("Products"), { key: "Escape" });
+			expect(panel).toHaveAttribute("data-closing");
+			expect(panel?.inert).toBe(true);
+			vi.advanceTimersByTime(149);
+			expect(panel).toHaveAttribute("data-closing");
+			vi.advanceTimersByTime(1);
+			expect(panel).not.toHaveAttribute("data-closing");
+		} finally {
+			vi.useRealTimers();
+		}
 		expect(panel).not.toBeVisible();
 	});
 
@@ -317,7 +331,8 @@ describe("motion and layout", () => {
 		await userEvent.click(trigger("Products"));
 		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
 
-		await userEvent.keyboard("{Escape}");
+		// Why a dispatched key: after a slow `userEvent`, a 150ms exit would also be over.
+		fireEvent.keyDown(trigger("Products"), { key: "Escape" });
 		expect(panel).not.toHaveAttribute("data-closing");
 		expect(panel).not.toBeVisible();
 	});
@@ -744,15 +759,15 @@ describe("review fixes", () => {
 		await page.viewport(700, 400);
 		render(<Two listTrigger />);
 		await userEvent.click(menu());
+		// Why the event and not a poll: the nav places the list in its own `resize` listener, which runs first, and a busy runner can deliver the event late.
+		const resized = new Promise((resolve) => {
+			window.addEventListener("resize", resolve, { once: true });
+		});
 		await page.viewport(400, 800);
+		await resized;
 
-		const list = link("Pricing").closest("ul");
-		await expect
-			.poll(() => {
-				const box = list?.getBoundingClientRect();
-				return [box?.left, box?.right];
-			})
-			.toEqual([0, 400]);
+		const box = link("Pricing").closest("ul")?.getBoundingClientRect();
+		expect([box?.left, box?.right]).toEqual([0, 400]);
 	});
 
 	test("a new ref past lg does not lock the page again for an overlay that was open", async () => {
@@ -961,8 +976,16 @@ describe("review fixes", () => {
 			await page.viewport(400, 800);
 			render(<Two listTrigger />);
 			await userEvent.click(menu());
-			// Why a DOM click: the fade lasts 200ms, and a busy runner can return from `userEvent` after it ends.
+			// Why: a close at the start of the fade-in has no opacity to fade out.
+			await settled();
+			// Why a DOM click: the fade lasts 150ms, and a busy runner can return from `userEvent` after it ends.
 			menu().click();
+			expect(menu()).toHaveAttribute("aria-expanded", "false");
+			const list = link("Pricing").closest("ul");
+			const fading = list
+				?.getAnimations()
+				.map((animation) => (animation as CSSTransition).transitionProperty);
+			expect(fading).toContain("opacity");
 			expect(shows("Pricing")).toBe(true);
 			await settled();
 			expect(shows("Pricing")).toBe(false);
@@ -1159,7 +1182,9 @@ describe("review round 2 fixes", () => {
 	test("with reduced motion, the caret turns at once", async () => {
 		await commands.emulateMedia({ reducedMotion: "reduce" });
 		render(<Panel />);
-		await userEvent.click(trigger("Products"));
+		// Why a DOM click: after a slow `userEvent`, a 200ms turn would also be over.
+		trigger("Products").click();
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
 		const caret = trigger("Products").querySelector("[data-slot~=disclosure-nav-trigger-caret]");
 		expect(caret?.getAnimations()).toEqual([]);
 	});
