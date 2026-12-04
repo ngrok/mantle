@@ -1,4 +1,5 @@
 import type { HTMLAttributes, MouseEventHandler } from "react";
+import { stopClick, stopClickKeepDefault } from "./sandboxed-click.js";
 
 type BaseProps = {
 	/**
@@ -29,8 +30,9 @@ type EventProps = BaseProps & {
  *
  * @see https://mantle.ngrok.com/components/primitives/sandboxed-on-click
  */
-const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: EventProps = {}) =>
-	({
+const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: EventProps = {}) => {
+	const stop = allowClickEventDefault ? stopClickKeepDefault : stopClick;
+	return {
 		/**
 		 * Marking an element with the role presentation indicates to assistive
 		 * technology that this element should be ignored; it exists to support the
@@ -40,23 +42,19 @@ const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: Even
 		 * @see https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/presentation_role
 		 */
 		role: "presentation",
-		onClick: (event) => {
-			/**
-			 * _Always_ stop propagation, so the click cannot bubble out of the
-			 * sandboxed container.
-			 */
-			event.stopPropagation();
-
-			/**
-			 * `allowClickEventDefault` lets a link or button inside the sandbox keep
-			 * its own navigation or action on click.
-			 */
-			if (!allowClickEventDefault) {
-				event.preventDefault();
-			}
-			onClick?.(event);
-		},
-	}) as const satisfies HTMLAttributes<HTMLElement>;
+		/**
+		 * Without `onClick`, a server component can pass the stop handler by reference.
+		 * With `onClick`, spread the composed handler in a client component.
+		 */
+		onClick:
+			onClick == null
+				? stop
+				: (event) => {
+						stop(event);
+						onClick(event);
+					},
+	} as const satisfies HTMLAttributes<HTMLElement>;
+};
 
 export { sandboxedOnClickProps };
 

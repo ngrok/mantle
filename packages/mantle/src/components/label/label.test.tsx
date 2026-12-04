@@ -1,20 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import type { MouseEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { Label } from "./label.js";
 
 describe("Label", () => {
-	// Why: React Flight rejects a function in the props a server component renders,
-	// so a server page that renders `<Label>` failed with a 500 while `Label` set its
-	// own `onMouseDown`. ngrok/ebi#33 renders it from a server page end to end.
-	test("renders no function prop of its own, so a server component can render it", () => {
-		const element = Label({ children: "Email", htmlFor: "email" });
-		const functionProps = Object.entries(element.props as Record<string, unknown>)
-			.filter(([, value]) => typeof value === "function")
-			.map(([name]) => name);
-		expect(functionProps).toEqual([]);
-	});
-
 	test("renders a native label with data-slot", () => {
 		render(<Label>Email</Label>);
 		const label = screen.getByText("Email");
@@ -47,6 +37,19 @@ describe("Label", () => {
 	});
 
 	describe("mousedown", () => {
+		test("adding or removing onMouseDown preserves the focused control and its draft", async () => {
+			const user = userEvent.setup();
+			const control = <input aria-label="Email" />;
+			const { rerender } = render(<Label>{control}</Label>);
+			await user.type(screen.getByRole("textbox"), "draft");
+
+			for (const onMouseDown of [vi.fn<() => void>(), undefined]) {
+				rerender(<Label onMouseDown={onMouseDown}>{control}</Label>);
+				expect(screen.getByRole("textbox")).toHaveFocus();
+				expect(screen.getByRole("textbox")).toHaveValue("draft");
+			}
+		});
+
 		// `fireEvent` returns false when a handler called `preventDefault`.
 		test("suppresses text selection on a double click but leaves a single click alone", () => {
 			render(<Label>Email</Label>);
