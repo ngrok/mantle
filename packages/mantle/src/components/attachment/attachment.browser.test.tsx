@@ -10,7 +10,7 @@ beforeAll(async () => {
 	// Why preflight: the browser project loads no stylesheet or border-box reset.
 	styleElement.textContent = [
 		"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
-		await commands.tailwindCss("./attachment.tsx"),
+		await commands.tailwindCss(["./attachment.tsx", "./presentation.tsx"]),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });

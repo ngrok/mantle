@@ -7,8 +7,11 @@ export {
 	//,
 	Root,
 	PromptInputTextArea as TextArea,
-	Footer,
 	AttachButton,
 	Dictate,
 	Submit,
 } from "./prompt-input.js";
+export {
+	//,
+	Footer,
+} from "./presentation.js";

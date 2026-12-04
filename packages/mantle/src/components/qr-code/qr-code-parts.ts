@@ -8,5 +8,8 @@ export {
 	Root,
 	Frame,
 	Pattern,
-	Overlay,
 } from "./qr-code.js";
+export {
+	//,
+	Overlay,
+} from "./presentation.js";

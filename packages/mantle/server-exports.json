@@ -26,6 +26,7 @@
     "serializeSidePanelStateCookie"
   ],
   "area-chart.js": ["AreaChart", "logScale"],
+  "attachment-parts.js": ["List"],
   "attachment.js": ["Attachment"],
   "avatar-parts.js": ["Fallback", "Root"],
   "avatar.js": ["Avatar"],
@@ -157,9 +158,11 @@
   "popover-parts.js": ["Arrow"],
   "popover.js": ["Popover"],
   "progress.js": ["ProgressBar", "ProgressDonut"],
+  "prompt-input-parts.js": ["Footer"],
   "prompt-input.js": ["PromptInput"],
   "qr-code-encoder.browser.js": ["encodeQrCodeSync"],
   "qr-code-encoder.js": ["encodeQrCodeSync"],
+  "qr-code-parts.js": ["Overlay"],
   "qr-code.js": ["QrCode"],
   "query-filter.js": [
     "acceptsValueList",
@@ -247,6 +250,7 @@
   ],
   "time-zone.js": ["TimeZoneScript", "formatDateTime", "readTimeZoneCookie"],
   "toast.js": ["Toast", "dismissToast"],
+  "tool-call-parts.js": ["Name"],
   "tool-call.js": ["ToolCall"],
   "tooltip.js": ["Tooltip"],
   "types.js": ["$cssProperties", "parseBooleanish"],
