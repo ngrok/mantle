@@ -3638,7 +3638,7 @@
         "part": "Markdown",
         "name": "data-reveal-word",
         "value": "`\"\"`",
-        "description": "On each word of an answer that streamed on this page. It fades in."
+        "description": "On each word of an answer that streamed on this page. It sweeps in."
       },
       {
         "part": "Markdown",
@@ -4896,7 +4896,7 @@
         "part": "Reasoning.Content",
         "name": "data-reveal-word",
         "value": "`\"\"`",
-        "description": "On each word of plain text that streamed. It fades in."
+        "description": "On each word of plain text that streamed. It sweeps in."
       }
     ]
   },
