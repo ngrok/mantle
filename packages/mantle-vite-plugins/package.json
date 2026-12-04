@@ -53,6 +53,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-rsc": "0.5.41",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",

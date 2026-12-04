@@ -78,9 +78,9 @@ const SOURCE_ALL_IMPORT_PATTERN =
 	/@import\s+(?:url\(\s*)?(["'])[^"'\n]*@ngrok\/mantle\/(?:dist\/)?source-all\.css\1\s*\)?[^;\n]*;/;
 
 /**
- * The client environment's module graph, as the plugin observes it through hooks.
+ * One environment's module graph, as the plugin observes it through hooks.
  */
-type ClientGraph = {
+type ModuleGraph = {
 	/** Every module id whose `load` hook started. */
 	seen: Set<string>;
 	/** Module ids between the start of `load` and `moduleParsed`. */
@@ -151,11 +151,11 @@ type PackageInfo = {
  *
  * @example
  * ```ts
- * const graph = createClientGraph();
+ * const graph = createModuleGraph();
  * pendingIds(graph); // []
  * ```
  */
-function createClientGraph(): ClientGraph {
+function createModuleGraph(): ModuleGraph {
 	return {
 		seen: new Set(),
 		loading: new Set(),
@@ -169,7 +169,7 @@ function createClientGraph(): ClientGraph {
 	};
 }
 
-function notify(graph: ClientGraph): void {
+function notify(graph: ModuleGraph): void {
 	for (const listener of graph.listeners) {
 		listener();
 	}
@@ -180,12 +180,12 @@ function notify(graph: ClientGraph): void {
  *
  * @example
  * ```ts
- * const graph = createClientGraph();
+ * const graph = createModuleGraph();
  * recordLoad(graph, "/app/src/main.ts");
  * pendingIds(graph); // ["/app/src/main.ts"]
  * ```
  */
-function recordLoad(graph: ClientGraph, id: string): void {
+function recordLoad(graph: ModuleGraph, id: string): void {
 	graph.seen.add(id);
 	graph.loading.add(id);
 	graph.expected.delete(id);
@@ -198,7 +198,7 @@ function recordLoad(graph: ClientGraph, id: string): void {
  *
  * @example
  * ```ts
- * const graph = createClientGraph();
+ * const graph = createModuleGraph();
  * recordLoad(graph, "/app/src/main.ts");
  * recordParsed(graph, {
  *   id: "/app/src/main.ts",
@@ -209,7 +209,7 @@ function recordLoad(graph: ClientGraph, id: string): void {
  * ```
  */
 function recordParsed(
-	graph: ClientGraph,
+	graph: ModuleGraph,
 	info: { id: string; importedIds: readonly string[]; dynamicallyImportedIds: readonly string[] },
 ): void {
 	graph.seen.add(info.id);
@@ -336,13 +336,13 @@ function formatIdList(root: string, ids: readonly string[]): string {
  *
  * @example
  * ```ts
- * const graph = createClientGraph();
+ * const graph = createModuleGraph();
  * recordLoad(graph, "/app/src/app.css");
  * graph.waiting.add("/app/src/app.css");
  * pendingIds(graph); // []
  * ```
  */
-function pendingIds(graph: ClientGraph): string[] {
+function pendingIds(graph: ModuleGraph): string[] {
 	const pending: string[] = [];
 	for (const id of graph.loading) {
 		if (!graph.waiting.has(id)) {
@@ -362,7 +362,7 @@ function pendingIds(graph: ClientGraph): string[] {
  * An external one never loads, so the wait must not hold for it. A bare specifier that
  * resolves to another id, or to nothing, never loads under that id either.
  */
-async function classifyExpected(graph: ClientGraph, context: ResolveContext): Promise<void> {
+async function classifyExpected(graph: ModuleGraph, context: ResolveContext): Promise<void> {
 	for (const [id, importer] of graph.expected) {
 		if (graph.classified.has(id)) {
 			continue;
@@ -380,7 +380,7 @@ async function classifyExpected(graph: ClientGraph, context: ResolveContext): Pr
  * Resolves with `"event"` on the next `load` or `moduleParsed` event, or with `"idle"` when
  * none arrives within `idleTimeoutMs`.
  */
-function nextGraphEvent(graph: ClientGraph, idleTimeoutMs: number): Promise<"event" | "idle"> {
+function nextGraphEvent(graph: ModuleGraph, idleTimeoutMs: number): Promise<"event" | "idle"> {
 	return new Promise((resolve) => {
 		const listener = () => {
 			clearTimeout(timer);
@@ -408,7 +408,7 @@ function nextGraphEvent(graph: ClientGraph, idleTimeoutMs: number): Promise<"eve
  *
  * @example
  * ```ts
- * const graph = createClientGraph();
+ * const graph = createModuleGraph();
  * recordLoad(graph, "/app/src/main.ts");
  * const settled = waitForGraph({ graph, context, idleTimeoutMs: 15_000 });
  * recordParsed(graph, { id: "/app/src/main.ts", importedIds: [], dynamicallyImportedIds: [] });
@@ -416,7 +416,7 @@ function nextGraphEvent(graph: ClientGraph, idleTimeoutMs: number): Promise<"eve
  * ```
  */
 async function waitForGraph(input: {
-	graph: ClientGraph;
+	graph: ModuleGraph;
 	context: ResolveContext;
 	idleTimeoutMs: number;
 }): Promise<void> {
@@ -739,11 +739,47 @@ function findMissing(input: {
 }
 
 /**
+ * Names the likely reason that a CSS module misses a file the bundle holds, and the fix.
+ */
+function missCause(input: { stalled: boolean; serverCss: boolean }): string {
+	if (input.stalled) {
+		return 'The wait for the module graph gave up before these modules parsed. Pass `idleTimeoutMs` to wait longer, or pass `onMiss: "warn"` to ship the CSS without those classes.';
+	}
+	if (input.serverCss) {
+		return 'A server environment transformed this CSS before the client built, so it lists only what the server and its client components reach. Import the component from a "use client" module the server renders, not only from the browser entry, or pass `onMiss: "warn"` to ship the CSS without those classes.';
+	}
+	return 'A plugin added the module after the CSS transform ran. Move that plugin\'s emit earlier, or pass `onMiss: "warn"` to ship the CSS without those classes.';
+}
+
+/**
+ * Reads whether the build runs `@vitejs/plugin-rsc` and whether its current pass is a scan, through
+ * the manager that its experimental `getPluginApi` exposes. Returns null without plugin-rsc.
+ *
+ * @example
+ * ```ts
+ * rscBuildOf(this.environment.config.plugins); // { isScanBuild: true } in plugin-rsc's first passes
+ * ```
+ */
+function rscBuildOf(plugins: readonly Plugin[]): { isScanBuild: boolean } | null {
+	const api: unknown = plugins.find((plugin) => plugin.name === "rsc:minimal")?.api;
+	if (typeof api !== "object" || api == null || !("manager" in api)) {
+		return null;
+	}
+	const manager: unknown = api.manager;
+	const isScanBuild =
+		typeof manager === "object" &&
+		manager != null &&
+		"isScanBuild" in manager &&
+		manager.isScanBuild === true;
+	return { isScanBuild };
+}
+
+/**
  * Vite plugin that narrows mantle's Tailwind scan to the files the client bundle contains.
  *
  * In `vite dev` the plugin is inactive: `source-all.css` scans every mantle file, so Tailwind
- * styles every component the app can reach. In `vite build`, in the client environment, the
- * plugin reads the bundler's module graph. It replaces the `@import "@ngrok/mantle/source-all.css"`
+ * styles every component the app can reach. In `vite build`, in the environment that transforms
+ * the CSS, the plugin reads the bundler's module graph. It replaces the `@import "@ngrok/mantle/source-all.css"`
  * line with `@source` directives for the `@ngrok/mantle` files the graph holds: one per
  * directory, plus an `@source not` for every neighbor outside the graph. A component that
  * arrives through a workspace package or a dynamic `import()` is in the graph, so it is in the
@@ -752,12 +788,12 @@ function findMissing(input: {
  * and not in the CSS, the build fails and names the file; `onMiss: "warn"` downgrades that to a
  * warning.
  *
- * The server environment gets no rewrite. When one `vite build --app` run builds a server
- * environment that bundles mantle before the client, as an RSC build with `@vitejs/plugin-rsc`
- * does, the client CSS also lists the mantle files that server bundle holds, so a server
- * component keeps its classes. When the server builds after the client, the plugin warns about
- * a mantle file that only the server graph reaches. Such a component has no classes in the
- * client CSS.
+ * Outside an RSC build, the server environment gets no rewrite. In an RSC build with
+ * `@vitejs/plugin-rsc`, the `rsc` environment transforms the CSS after plugin-rsc scans the client
+ * components, so that CSS lists the server components and the client components they render. The
+ * bundle check compares the client bundle with every CSS of the build. When a server environment
+ * builds after the client, the plugin warns about a mantle file that only the server graph
+ * reaches. Such a component has no classes in the client CSS.
  *
  * The plugin must run in the same `vite build` as `@tailwindcss/vite`. Its position in the
  * `plugins` array does not matter.
@@ -792,10 +828,25 @@ function mantleSourcesPlugin(
 	const listedPackages = new Set([MANTLE_PACKAGE_NAME, ...include]);
 	const packageOf = createPackageLocator();
 
-	let graph = createClientGraph();
+	/** The module graph of each environment's current build, keyed by environment name. */
+	const graphs = new Map<string, ModuleGraph>();
 	let clientBundle: ClientBundle | null = null;
-	/** The latest listed files of each server bundle, keyed by environment name. The next client build lists them and clears this. */
-	const pendingServerBundles = new Map<string, Set<string>>();
+	/** The listed files each environment's latest finished build reached, keyed by environment name. */
+	const reached = new Map<string, Set<string>>();
+	/** The server graphs whose CSS a client build already checked. A later client build skips them. */
+	const checkedGraphs = new WeakSet<ModuleGraph>();
+	/** The listed files of each server bundle that finished after the client CSS, keyed by environment name. */
+	const serverBundles = new Map<string, Set<string>>();
+
+	function graphOf(environmentName: string): ModuleGraph {
+		const existing = graphs.get(environmentName);
+		if (existing != null) {
+			return existing;
+		}
+		const graph = createModuleGraph();
+		graphs.set(environmentName, graph);
+		return graph;
+	}
 
 	/** The file a module renders class names from, when a listed package owns it. */
 	function listedFileOf(id: string): string | null {
@@ -835,12 +886,25 @@ function mantleSourcesPlugin(
 		// server environment's cross-check needs the instance that saw the client bundle.
 		sharedDuringBuild: true,
 
+		buildApp: {
+			// Why pre: it runs before `@vitejs/plugin-rsc` starts its passes. A new app build must
+			// not read the graphs or the files of an earlier one.
+			order: "pre",
+			async handler() {
+				graphs.clear();
+				reached.clear();
+				serverBundles.clear();
+				clientBundle = null;
+			},
+		},
+
 		buildStart() {
-			if (this.environment.name === "client") {
-				graph = createClientGraph();
+			const environmentName = this.environment.name;
+			graphs.set(environmentName, createModuleGraph());
+			reached.delete(environmentName);
+			if (environmentName === "client") {
 				clientBundle = null;
 			}
-			pendingServerBundles.delete(this.environment.name);
 		},
 
 		load: {
@@ -848,18 +912,13 @@ function mantleSourcesPlugin(
 			// to see every module id.
 			order: "pre",
 			handler(id) {
-				if (this.environment.name === "client") {
-					recordLoad(graph, id);
-				}
+				recordLoad(graphOf(this.environment.name), id);
 				return null;
 			},
 		},
 
 		moduleParsed(info) {
-			if (this.environment.name !== "client") {
-				return;
-			}
-			recordParsed(graph, info);
+			recordParsed(graphOf(this.environment.name), info);
 		},
 
 		transform: {
@@ -871,14 +930,33 @@ function mantleSourcesPlugin(
 				code: /source-all\.css/,
 			},
 			async handler(code, id) {
-				if (this.environment.name !== "client") {
+				const rsc = rscBuildOf(this.environment.config.plugins);
+				// Why: outside an RSC build, the page loads the client CSS, and a server build can
+				// leave mantle external, so its graph does not hold the files it renders. In an RSC
+				// build, only a server environment that emits its assets, as `rsc` does, ships its CSS.
+				if (
+					this.environment.name !== "client" &&
+					(rsc == null || !this.environment.config.build.emitAssets)
+				) {
 					return null;
 				}
 				const cssFile = fileOf(id);
-				if (cssFile == null || findSourceAllImports(code).length === 0) {
+				// Why skip `?raw`: the module is the CSS text as a JavaScript string, not CSS.
+				if (
+					cssFile == null ||
+					/[?&]raw(?:[=&]|$)/.test(id) ||
+					findSourceAllImports(code).length === 0
+				) {
 					return null;
 				}
+				// Why empty: `@tailwindcss/vite` keeps the first compile of each CSS module, and a
+				// scan pass knows no client component yet. Empty CSS makes it drop that compile, and
+				// plugin-rsc discards the scan output.
+				if (rsc?.isScanBuild === true) {
+					return { code: "", map: null };
+				}
 
+				const graph = graphOf(this.environment.name);
 				graph.waiting.add(id);
 				try {
 					await waitForGraph({ graph, context: this, idleTimeoutMs });
@@ -887,12 +965,16 @@ function mantleSourcesPlugin(
 				}
 
 				const listed = listedFilesOf(graph.seen);
-				// Why: an RSC build builds the server environment first, and a server component
-				// renders mantle markup that no client module imports. Its classes must be in the
-				// client CSS too.
-				for (const serverBundle of pendingServerBundles.values()) {
-					for (const file of serverBundle) {
-						listed.add(file);
+				// Why: in an RSC build, a server component renders mantle markup that no client
+				// module imports, and `@vitejs/plugin-rsc` scans the client components before the
+				// server build that holds the CSS. The CSS lists what every earlier build reached.
+				for (const files of reached.values()) {
+					for (const file of files) {
+						// Why: an earlier build of a reused plugin, as in watch mode, can name a file
+						// deleted since, and the `@source` plan reads its directory.
+						if (existsSync(file)) {
+							listed.add(file);
+						}
 					}
 				}
 				graph.listedBy.set(id, listed);
@@ -917,20 +999,29 @@ function mantleSourcesPlugin(
 		generateBundle(_outputOptions, bundle) {
 			const environmentName = this.environment.name;
 			const root = this.environment.config.root;
+			const graph = graphOf(environmentName);
 			const inBundle = listedFilesOf(
 				Object.values(bundle).flatMap((output) =>
 					output.type === "chunk" ? output.moduleIds : [],
 				),
 			);
+			// Why the graph in a scan: `@vitejs/plugin-rsc` strips each module of a scan build to its
+			// imports, so its bundle holds no mantle module. Any other build reports its bundle, so a
+			// file that tree shaking dropped stays out.
+			reached.set(
+				environmentName,
+				rscBuildOf(this.environment.config.plugins)?.isScanBuild === true
+					? listedFilesOf(graph.seen)
+					: inBundle,
+			);
 
-			const warnServerOnly = (
-				serverName: string,
-				serverBundle: Set<string>,
-				client: ClientBundle,
-			) => {
+			const warnServerOnly = (serverName: string, serverBundle: ReadonlySet<string>) => {
+				if (clientBundle == null) {
+					return;
+				}
 				const serverOnly = findMissing({
 					bundleFiles: serverBundle,
-					listed: new Set([...client.listed, ...client.files]),
+					listed: new Set([...clientBundle.listed, ...clientBundle.files]),
 				});
 				if (serverOnly.length > 0) {
 					this.warn(
@@ -939,26 +1030,62 @@ function mantleSourcesPlugin(
 				}
 			};
 
+			/** Reports a stall of `cssGraph`, then each file this bundle holds that a CSS of `cssGraph` does not list. */
+			const checkCss = (cssGraph: ModuleGraph, input: { reportStall: boolean }) => {
+				const stall =
+					cssGraph.stalled == null
+						? null
+						: `The wait for the module graph ended after ${idleTimeoutMs / 1000}s with no progress while ${cssGraph.stalled.length} module(s) were still pending:\n${formatIdList(root, cssGraph.stalled)}`;
+				if (stall != null && input.reportStall) {
+					this.warn(
+						`mantle sources: the CSS lists the files parsed before the wait gave up.\n${stall}\nA slow module can be the cause. Pass \`idleTimeoutMs\` to wait longer.`,
+					);
+				}
+				for (const [cssId, listed] of cssGraph.listedBy) {
+					const missing = findMissing({ bundleFiles: inBundle, listed });
+					if (missing.length === 0) {
+						continue;
+					}
+					const cssPath = path.relative(root, fileOf(cssId) ?? cssId);
+					const cause = missCause({ stalled: stall != null, serverCss: cssGraph !== graph });
+					const message = `mantle sources: the ${environmentName} bundle holds ${missing.length} listed file(s) that ${cssPath} does not list:\n${formatIdList(root, missing)}\n${cause}`;
+					if (onMiss === "error") {
+						this.error(message);
+					} else {
+						this.warn(message);
+					}
+				}
+			};
+
 			if (environmentName !== "client") {
-				// Why always: the next client build lists these files. A `clientBundle` from an
-				// earlier build, as in watch mode, must not stop that.
-				pendingServerBundles.set(environmentName, inBundle);
-				if (clientBundle != null) {
-					warnServerOnly(environmentName, inBundle, clientBundle);
+				checkCss(graph, { reportStall: true });
+				if (clientBundle == null) {
+					serverBundles.set(environmentName, inBundle);
+				} else {
+					warnServerOnly(environmentName, inBundle);
 				}
 				return;
 			}
 
+			// Why every graph: in an RSC build, a server module imports the CSS, so
+			// `@vitejs/plugin-rsc` transforms it in the server environment, and the page loads it.
+			const cssGraphs = [...graphs.values()].filter(
+				(other) => other.listedBy.size > 0 && !checkedGraphs.has(other),
+			);
 			clientBundle = {
 				files: inBundle,
-				listed: new Set([...graph.listedBy.values()].flatMap((listed) => [...listed])),
+				listed: new Set(
+					cssGraphs.flatMap((other) =>
+						[...other.listedBy.values()].flatMap((listed) => [...listed]),
+					),
+				),
 			};
-			for (const [serverName, serverBundle] of pendingServerBundles) {
-				warnServerOnly(serverName, serverBundle, clientBundle);
+			for (const [serverName, serverBundle] of serverBundles) {
+				warnServerOnly(serverName, serverBundle);
 			}
-			pendingServerBundles.clear();
+			serverBundles.clear();
 
-			if (graph.listedBy.size === 0) {
+			if (cssGraphs.length === 0) {
 				if (inBundle.size > 0) {
 					this.warn(
 						`mantle sources: no CSS module that Vite processes holds the \`@import "${MANTLE_PACKAGE_NAME}/${SOURCE_ALL_FILENAME}";\` line, so the plugin changed nothing. Put that line in the CSS entry itself, next to mantle.css, not in a file a nested @import pulls in.`,
@@ -967,51 +1094,44 @@ function mantleSourcesPlugin(
 				return;
 			}
 
-			const stall =
-				graph.stalled == null
-					? null
-					: `The wait for the module graph ended after ${idleTimeoutMs / 1000}s with no progress while ${graph.stalled.length} module(s) were still pending:\n${formatIdList(root, graph.stalled)}`;
-			if (stall != null) {
-				this.warn(
-					`mantle sources: the CSS lists the files parsed before the wait gave up.\n${stall}\nA slow module can be the cause. Pass \`idleTimeoutMs\` to wait longer.`,
-				);
-			}
-
-			const mantleDir = mantleDirOf(inBundle.size > 0 ? inBundle : listedFilesOf(graph.seen));
+			const mantleDir = mantleDirOf(inBundle.size > 0 ? inBundle : clientBundle.listed);
 			const sourceAllCount = mantleDir == null ? null : countSourceAllFiles(mantleDir);
 
-			for (const [cssId, listed] of graph.listedBy) {
-				const cssFile = fileOf(cssId) ?? cssId;
-				const cssPath = path.relative(root, cssFile);
-				const missing = findMissing({ bundleFiles: inBundle, listed });
-				if (missing.length > 0) {
-					const cause =
-						stall == null
-							? 'A plugin added the module after the CSS transform ran. Move that plugin\'s emit earlier, or pass `onMiss: "warn"` to ship the CSS without those classes.'
-							: `The wait for the module graph gave up before these modules parsed. Pass \`idleTimeoutMs\` to wait longer, or pass \`onMiss: "warn"\` to ship the CSS without those classes.`;
-					const message = `mantle sources: the client bundle holds ${missing.length} listed file(s) that ${cssPath} does not list:\n${formatIdList(root, missing)}\n${cause}`;
-					if (onMiss === "error") {
-						this.error(message);
-					} else {
-						this.warn(message);
+			for (const cssGraph of cssGraphs) {
+				// Why only its own graph: a server environment reported its own stall.
+				checkCss(cssGraph, { reportStall: cssGraph === graph });
+				for (const [cssId, listed] of cssGraph.listedBy) {
+					const cssPath = path.relative(root, fileOf(cssId) ?? cssId);
+					// Why seeded: the summary names mantle first and then each `include` entry in the
+					// order the consumer wrote, whatever order the bundler loaded the files in.
+					const counts = new Map<string, number>([[MANTLE_PACKAGE_NAME, 0]]);
+					for (const file of listed) {
+						const info = packageOf(file);
+						if (info != null) {
+							counts.set(info.name, (counts.get(info.name) ?? 0) + 1);
+						}
 					}
+					for (const name of include) {
+						if (!counts.has(name)) {
+							counts.set(name, 0);
+						}
+					}
+					this.environment.logger.info(formatSummary({ cssPath, counts, sourceAllCount }));
 				}
+			}
+		},
 
-				// Why seeded: the summary names mantle first and then each `include` entry in the
-				// order the consumer wrote, whatever order the bundler loaded the files in.
-				const counts = new Map<string, number>([[MANTLE_PACKAGE_NAME, 0]]);
-				for (const file of listed) {
-					const info = packageOf(file);
-					if (info != null) {
-						counts.set(info.name, (counts.get(info.name) ?? 0) + 1);
-					}
+		closeBundle() {
+			if (this.environment.name !== "client") {
+				return;
+			}
+			// Why after the last output: Vite calls `generateBundle` once per output. A server graph
+			// belongs to this build only, so a later build of the same plugin, as in watch mode, must
+			// not read its CSS as its own.
+			for (const [name, other] of graphs) {
+				if (name !== "client") {
+					checkedGraphs.add(other);
 				}
-				for (const name of include) {
-					if (!counts.has(name)) {
-						counts.set(name, 0);
-					}
-				}
-				this.environment.logger.info(formatSummary({ cssPath, counts, sourceAllCount }));
 			}
 		},
 	};
@@ -1021,7 +1141,7 @@ function mantleSourcesPlugin(
 export {
 	//,
 	blankComments,
-	createClientGraph,
+	createModuleGraph,
 	findMissing,
 	formatIdList,
 	formatSummary,
