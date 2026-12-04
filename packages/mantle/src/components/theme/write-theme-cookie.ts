@@ -17,17 +17,21 @@ function buildThemeCookie(value: string) {
 }
 
 /**
- * Writes the theme cookie. Swallows the error when the environment blocks cookie writes.
+ * Writes the theme cookie, and returns whether the cookie now holds the value.
+ * Swallows the error when the environment blocks cookie writes.
  */
-function writeThemeCookie(value: string) {
+function writeThemeCookie(value: string): boolean {
 	if (!canUseDOM()) {
-		return;
+		return false;
 	}
 
 	try {
 		document.cookie = buildThemeCookie(value);
+		// Why any pair: a cookie with a more specific path comes first and can hide this one.
+		const pair = `${THEME_STORAGE_KEY}=${encodeURIComponent(value)}`;
+		return document.cookie.split(";").some((cookie) => cookie.trim() === pair);
 	} catch {
-		// silently swallow errors
+		return false;
 	}
 }
 

@@ -32,6 +32,14 @@ const themeByCookieValue: Readonly<Record<string, Theme>> = {
 const FORCED_THEME_PROPERTY = "mantleForcedTheme";
 
 /**
+ * The `<html>` property that holds the time of the newest theme change the page
+ * applied: its own `setTheme`, or another tab's message. A message no newer is
+ * late, and the page ignores it. Why on `<html>`: the flash script and a
+ * `ThemeProvider` that mounts later share it.
+ */
+const THEME_CHANGED_AT_PROPERTY = "mantleThemeChangedAt";
+
+/**
  * The `<html>` property that marks the theme listeners of the flash script as
  * installed, so a second copy of the script installs none.
  */
@@ -69,6 +77,7 @@ function preventThemeFlash({
 	themeByCookieValue,
 	forceTheme,
 	forcedThemeProperty,
+	changedAtProperty,
 	listenersProperty,
 	providersProperty,
 }: {
@@ -76,6 +85,7 @@ function preventThemeFlash({
 	themeByCookieValue: Readonly<Record<string, Theme>>;
 	forceTheme: ResolvedTheme | undefined;
 	forcedThemeProperty: string;
+	changedAtProperty: string;
 	listenersProperty: string;
 	providersProperty: string;
 }) {
@@ -117,18 +127,52 @@ function preventThemeFlash({
 				return;
 			}
 
+			let sent: unknown;
+			let timestamp: unknown;
+			let stored: unknown;
+			try {
+				({
+					theme: sent,
+					timestamp,
+					stored,
+				} = Object(
+					event.type === "storage" ? JSON.parse(Object(event).newValue) : Object(event).data,
+				));
+			} catch {
+				// A malformed ping falls back to the cookie.
+			}
+			// Why only a stored message: an older mantle may send a theme its cookie dropped.
+			const isStoredChange = stored === true && typeof timestamp === "number";
+			// Why the order check: two tabs' messages can arrive in reverse order.
+			if (isStoredChange) {
+				if (Number(timestamp) < Number(Reflect.get(html, changedAtProperty))) {
+					return;
+				}
+				Reflect.set(html, changedAtProperty, timestamp);
+			}
+
 			// Why the server theme first: where the environment blocks cookies, the read
 			// throws, and the server rendered the `ssrCookie` theme that `ThemeProvider` restores.
 			let value = html.dataset.theme ?? "";
-			try {
-				const pair = document.cookie
-					.split(";")
-					.map((cookie) => cookie.trim())
-					.find((cookie) => cookie.startsWith(`${storageKey}=`));
-				value = pair?.slice(storageKey.length + 1) ?? "";
-				value = decodeURIComponent(value);
-			} catch {
-				// A malformed cookie keeps its raw value, which falls back to "system".
+			// Why the sent theme first: Firefox and WebKit can deliver another tab's message
+			// before this tab sees its cookie write.
+			if (
+				isStoredChange &&
+				typeof sent === "string" &&
+				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
+			) {
+				value = sent;
+			} else {
+				try {
+					const pair = document.cookie
+						.split(";")
+						.map((cookie) => cookie.trim())
+						.find((cookie) => cookie.startsWith(`${storageKey}=`));
+					value = pair?.slice(storageKey.length + 1) ?? "";
+					value = decodeURIComponent(value);
+				} catch {
+					// A malformed cookie keeps its raw value, which falls back to "system".
+				}
 			}
 			// Why not `Object.hasOwn`: Safari before 15.4 lacks it, and this script runs before any polyfill.
 			const theme: Theme = Object.prototype.hasOwnProperty.call(themeByCookieValue, value)
@@ -204,6 +248,7 @@ function preventWrongThemeFlashScriptContent(forceTheme?: ResolvedTheme) {
 		themeByCookieValue,
 		forceTheme,
 		forcedThemeProperty: FORCED_THEME_PROPERTY,
+		changedAtProperty: THEME_CHANGED_AT_PROPERTY,
 		listenersProperty: THEME_LISTENERS_PROPERTY,
 		providersProperty: THEME_PROVIDERS_PROPERTY,
 	} satisfies Parameters<typeof preventThemeFlash>[0];
@@ -291,6 +336,7 @@ export {
 	//,
 	DEFAULT_THEME,
 	FORCED_THEME_PROPERTY,
+	THEME_CHANGED_AT_PROPERTY,
 	THEME_PROVIDERS_PROPERTY,
 	THEME_STORAGE_KEY,
 	extractThemeCookie,

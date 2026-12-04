@@ -19,6 +19,7 @@ import { closeBroadcastChannel, notifyOtherTabs } from "./notify-other-tabs.js";
 import { swapTheme } from "./swap-theme.js";
 import {
 	DEFAULT_THEME,
+	THEME_CHANGED_AT_PROPERTY,
 	THEME_PROVIDERS_PROPERTY,
 	THEME_STORAGE_KEY,
 	getStoredTheme,
@@ -169,8 +170,12 @@ type ThemeProviderProps = PropsWithChildren<{
  *
  * - mount
  * - `visibilitychange` to visible, and `pageshow`
- * - a theme change in another tab (`BroadcastChannel` or `storage`)
  * - an OS color-scheme change
+ *
+ * A theme change in another tab (`BroadcastChannel` or `storage`) carries its
+ * theme, and the provider applies that theme, because the browser can deliver
+ * the message before this tab sees the new cookie. It ignores a message older
+ * than its newest change. A message from an older mantle reads the cookie.
  *
  * The provider does not read the `<html>` class. The next theme change replaces
  * a direct edit to it. In browser automation, set the cookie
@@ -224,14 +229,44 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 	// such as ebi, start React on each page. React subscribes after the commit, as it
 	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
 	const subscribeToThemeSources = useCallback(() => {
-		function syncThemeFromCookie() {
-			const newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
+		function syncTheme(message?: unknown) {
+			const {
+				theme: sent,
+				timestamp,
+				stored,
+			}: { theme?: unknown; timestamp?: unknown; stored?: unknown } = Object(message);
+			// Why only a stored message: an older mantle sends no `stored` and may send a
+			// theme its cookie dropped, so the cookie stays the truth for it.
+			const isStoredChange = stored === true && typeof timestamp === "number";
+			if (isStoredChange) {
+				// Why the order check: a message can arrive after a newer change in this tab or
+				// in a third tab, and it must not undo that change. Why `<` and not `<=`: a
+				// sibling provider in this document hears the same change, and must apply it.
+				const html = document.documentElement;
+				if (timestamp < Number(Reflect.get(html, THEME_CHANGED_AT_PROPERTY))) {
+					return;
+				}
+				Reflect.set(html, THEME_CHANGED_AT_PROPERTY, timestamp);
+			}
+			// Why the sent theme first: Firefox and WebKit can deliver another tab's message
+			// before this tab sees its cookie write. A retired value maps to its base theme.
+			// Why not `Object.hasOwn`: a tab with no theme cookie can run this with no polyfill.
+			let newTheme: Theme;
+			if (
+				isStoredChange &&
+				typeof sent === "string" &&
+				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
+			) {
+				newTheme = themeByCookieValue[sent] ?? DEFAULT_THEME;
+			} else {
+				newTheme = getStoredTheme({ cookie: readDocumentCookie() ?? ssrCookie });
+			}
 			store.setTheme(newTheme);
 			applyThemeToHtml(newTheme, { forceTheme });
 		}
 
 		// Re-sync on mount: the cookie can change between the first render and this subscription.
-		syncThemeFromCookie();
+		syncTheme();
 
 		// Why rewrite: a retired high-contrast cookie reads as its base theme, and the
 		// rewrite stores that theme so every app on the cookie domain agrees.
@@ -249,8 +284,9 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		try {
 			if ("BroadcastChannel" in window) {
 				broadcastChannelRef.current = new BroadcastChannel(THEME_STORAGE_KEY);
-				// Why re-read the cookie: a tab on an older mantle can post a retired theme.
-				broadcastChannelRef.current.addEventListener("message", syncThemeFromCookie);
+				broadcastChannelRef.current.addEventListener("message", (event: MessageEvent<unknown>) =>
+					syncTheme(event.data),
+				);
 			}
 		} catch {
 			// silently swallow errors
@@ -261,7 +297,13 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		// sends only the ping.
 		function onStorage(event: StorageEvent) {
 			if (event.key === `${THEME_STORAGE_KEY}__ping`) {
-				syncThemeFromCookie();
+				let message: unknown;
+				try {
+					message = JSON.parse(event.newValue ?? "");
+				} catch {
+					// A malformed ping falls back to the cookie.
+				}
+				syncTheme(message);
 			}
 		}
 		window.addEventListener("storage", onStorage);
@@ -270,12 +312,12 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 		const prefersDarkMql = window.matchMedia?.(prefersDarkModeMediaQuery);
 
 		function onChange() {
-			syncThemeFromCookie();
+			syncTheme();
 		}
 
 		function onVisibilityChange() {
 			if (document.visibilityState === "visible") {
-				syncThemeFromCookie();
+				syncTheme();
 			}
 		}
 
@@ -317,13 +359,25 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 				};
 				const update = () => {
 					const resolved = resolveNext();
-					writeThemeCookie(resolved);
+					const html = document.documentElement;
+					// Why past the last change: two changes in one clock tick, or a clock that
+					// steps back, must still order after the change before them.
+					const timestamp = Math.max(
+						Date.now(),
+						(Number(Reflect.get(html, THEME_CHANGED_AT_PROPERTY)) || 0) + 1,
+					);
+					Reflect.set(html, THEME_CHANGED_AT_PROPERTY, timestamp);
+					const isStored = writeThemeCookie(resolved);
 					store.setTheme(resolved);
 					applyThemeToHtml(resolved, { forceTheme });
-					notifyOtherTabs(resolved, {
-						broadcastChannel: broadcastChannelRef.current,
-						pingKey: `${THEME_STORAGE_KEY}__ping`,
-					});
+					// Why only when stored: another tab must not adopt a theme that a reload drops.
+					if (isStored) {
+						notifyOtherTabs(resolved, {
+							broadcastChannel: broadcastChannelRef.current,
+							pingKey: `${THEME_STORAGE_KEY}__ping`,
+							timestamp,
+						});
+					}
 				};
 				const prefersDarkMode = window.matchMedia?.(prefersDarkModeMediaQuery).matches ?? false;
 				const nextAppliedTheme = forceTheme ?? resolveTheme(resolveNext(), { prefersDarkMode });

@@ -15,22 +15,26 @@ import type { Theme } from "./themes.js";
  * - Same-origin only: BroadcastChannel and the `storage` event do not cross subdomains
  *   or different schemes/ports. For cross-subdomain sync, use a postMessage hub or server push.
  * - Fire-and-forget: it swallows every error on purpose.
- * - Receivers should re-read the cookie/source of truth and then apply the theme;
- *   don’t trust the payload blindly.
+ * - Receivers should ignore a message no newer than their last change, apply the
+ *   sent theme when it is a known theme value, and else read the cookie. Why not the
+ *   cookie first: Firefox and WebKit can deliver the message before the receiving
+ *   tab sees the sender's cookie write.
+ * - Send only after the cookie write took, so no tab adopts a theme that was not stored.
  *
  * @example
  * // Sender (inside your setter)
  * notifyOtherTabs(nextTheme, {
  *   broadcastChannel: broadcastChannelRef.current,
  *   pingKey: `${storageKey}__ping`,
+ *   timestamp: Date.now(),
  * });
  *
  * @example
  * // Receiver (setup once per tab)
  * const bc = new BroadcastChannel(storageKey);
- * bc.onmessage = () => syncThemeFromCookie();
+ * bc.onmessage = (e) => syncTheme(e.data);
  * window.addEventListener('storage', (e) => {
- *   if (e.key === `${storageKey}__ping`) syncThemeFromCookie();
+ *   if (e.key === `${storageKey}__ping`) syncTheme(JSON.parse(e.newValue ?? "{}"));
  * });
  */
 function notifyOtherTabs(
@@ -38,17 +42,16 @@ function notifyOtherTabs(
 	options: {
 		broadcastChannel: BroadcastChannel | null;
 		pingKey: `${string}__ping`;
+		/** When the change happened. A receiver ignores a message no newer than its last change. */
+		timestamp: number;
 	},
 ) {
-	const { broadcastChannel, pingKey } = options;
+	const { broadcastChannel, pingKey, timestamp } = options;
 
 	try {
 		if (broadcastChannel) {
 			// oxlint-disable unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage has no `targetOrigin` parameter, unlike Window.postMessage. A block, because the rule reports the closing line of the call.
-			broadcastChannel.postMessage({
-				theme,
-				timestamp: Date.now(),
-			});
+			broadcastChannel.postMessage({ theme, timestamp, stored: true });
 			// oxlint-enable unicorn/require-post-message-target-origin
 			return;
 		}
@@ -58,7 +61,7 @@ function notifyOtherTabs(
 
 	// Why a separate ping key: the cookie stays the source of truth for the theme.
 	try {
-		localStorage.setItem(pingKey, JSON.stringify({ theme, timestamp: Date.now() }));
+		localStorage.setItem(pingKey, JSON.stringify({ theme, timestamp, stored: true }));
 	} catch {
 		// silently swallow errors
 	}
