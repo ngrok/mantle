@@ -1,6 +1,5 @@
 "use client";
 
-import { readCookie } from "../../utils/cookie.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { themeCookieDomain } from "./theme-cookie-domain.js";
 import { THEME_STORAGE_KEY } from "./theme-storage.js";
@@ -28,7 +27,9 @@ function writeThemeCookie(value: string): boolean {
 
 	try {
 		document.cookie = buildThemeCookie(value);
-		return readCookie(document.cookie, THEME_STORAGE_KEY) === value;
+		// Why any pair: a cookie with a more specific path comes first and can hide this one.
+		const pair = `${THEME_STORAGE_KEY}=${encodeURIComponent(value)}`;
+		return document.cookie.split(";").some((cookie) => cookie.trim() === pair);
 	} catch {
 		return false;
 	}

@@ -170,8 +170,12 @@ type ThemeProviderProps = PropsWithChildren<{
  *
  * - mount
  * - `visibilitychange` to visible, and `pageshow`
- * - a theme change in another tab (`BroadcastChannel` or `storage`)
  * - an OS color-scheme change
+ *
+ * A theme change in another tab (`BroadcastChannel` or `storage`) carries its
+ * theme, and the provider applies that theme, because the browser can deliver
+ * the message before this tab sees the new cookie. It ignores a message older
+ * than its newest change. A message from an older mantle reads the cookie.
  *
  * The provider does not read the `<html>` class. The next theme change replaces
  * a direct edit to it. In browser automation, set the cookie
@@ -226,12 +230,20 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 	// runs an effect, and subscribes again when `forceTheme` or `ssrCookie` changes.
 	const subscribeToThemeSources = useCallback(() => {
 		function syncTheme(message?: unknown) {
-			const { theme: sent, timestamp }: { theme?: unknown; timestamp?: unknown } = Object(message);
-			// Why the order check: a message can arrive after a newer change in this tab or
-			// in a third tab, and it must not undo that change.
-			if (typeof timestamp === "number") {
+			const {
+				theme: sent,
+				timestamp,
+				stored,
+			}: { theme?: unknown; timestamp?: unknown; stored?: unknown } = Object(message);
+			// Why only a stored message: an older mantle sends no `stored` and may send a
+			// theme its cookie dropped, so the cookie stays the truth for it.
+			const isStoredChange = stored === true && typeof timestamp === "number";
+			if (isStoredChange) {
+				// Why the order check: a message can arrive after a newer change in this tab or
+				// in a third tab, and it must not undo that change. Why `<` and not `<=`: a
+				// sibling provider in this document hears the same change, and must apply it.
 				const html = document.documentElement;
-				if (timestamp <= Number(Reflect.get(html, THEME_CHANGED_AT_PROPERTY))) {
+				if (timestamp < Number(Reflect.get(html, THEME_CHANGED_AT_PROPERTY))) {
 					return;
 				}
 				Reflect.set(html, THEME_CHANGED_AT_PROPERTY, timestamp);
@@ -241,6 +253,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 			// Why not `Object.hasOwn`: a tab with no theme cookie can run this with no polyfill.
 			let newTheme: Theme;
 			if (
+				isStoredChange &&
 				typeof sent === "string" &&
 				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
 			) {
@@ -346,8 +359,14 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 				};
 				const update = () => {
 					const resolved = resolveNext();
-					const timestamp = Date.now();
-					Reflect.set(document.documentElement, THEME_CHANGED_AT_PROPERTY, timestamp);
+					const html = document.documentElement;
+					// Why past the last change: two changes in one clock tick, or a clock that
+					// steps back, must still order after the change before them.
+					const timestamp = Math.max(
+						Date.now(),
+						(Number(Reflect.get(html, THEME_CHANGED_AT_PROPERTY)) || 0) + 1,
+					);
+					Reflect.set(html, THEME_CHANGED_AT_PROPERTY, timestamp);
 					const isStored = writeThemeCookie(resolved);
 					store.setTheme(resolved);
 					applyThemeToHtml(resolved, { forceTheme });

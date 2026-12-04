@@ -568,7 +568,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 			window,
 			new StorageEvent("storage", {
 				key: `${THEME_COOKIE}__ping`,
-				newValue: JSON.stringify({ theme: "dark", timestamp: 1 }),
+				newValue: JSON.stringify({ theme: "dark", timestamp: 1, stored: true }),
 			}),
 		);
 
@@ -602,7 +602,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		// Firefox can deliver the message before this tab sees the sender's cookie.
 		act(() => {
 			// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-			otherTab.postMessage({ theme: "dark-high-contrast", timestamp: 1 });
+			otherTab.postMessage({ theme: "dark-high-contrast", timestamp: 1, stored: true });
 		});
 		otherTab.close();
 
@@ -621,7 +621,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 
 		act(() => {
 			// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-			otherTab.postMessage({ theme: "purple", timestamp: 1 });
+			otherTab.postMessage({ theme: "purple", timestamp: 1, stored: true });
 		});
 		otherTab.close();
 
@@ -643,7 +643,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		await user.click(screen.getByRole("button", { name: "dark" }));
 		act(() => {
 			// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-			otherTab.postMessage({ theme: "light", timestamp: sentBeforeThisChoice - 1 });
+			otherTab.postMessage({ theme: "light", timestamp: sentBeforeThisChoice - 1, stored: true });
 		});
 		otherTab.close();
 
@@ -676,7 +676,7 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		const otherTab = new BroadcastChannel(THEME_COOKIE);
 		document.cookie = `${THEME_COOKIE}=dark; path=/`;
 		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-		otherTab.postMessage({ theme: "dark", timestamp: 2000 });
+		otherTab.postMessage({ theme: "dark", timestamp: 2000, stored: true });
 		render(
 			<ThemeProvider>
 				<ThemeControls />
@@ -685,12 +685,80 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 
 		act(() => {
 			// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-			otherTab.postMessage({ theme: "light", timestamp: 1000 });
+			otherTab.postMessage({ theme: "light", timestamp: 1000, stored: true });
 		});
 		otherTab.close();
 
 		expect(screen.getByTestId("current-theme")).toHaveTextContent("dark");
 		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("a message from an older mantle with no `stored` flag reads the cookie", () => {
+		render(
+			<ThemeProvider>
+				<ThemeControls />
+			</ThemeProvider>,
+		);
+		const otherTab = new BroadcastChannel(THEME_COOKIE);
+		document.cookie = `${THEME_COOKIE}=dark; path=/`;
+
+		// Why: an older sender broadcasts even when its cookie write was dropped.
+		act(() => {
+			// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
+			otherTab.postMessage({ theme: "light", timestamp: Date.now() });
+		});
+		otherTab.close();
+
+		expect(screen.getByTestId("current-theme")).toHaveTextContent("dark");
+		expect(appliedThemeClasses()).toEqual(["dark"]);
+	});
+
+	test("every provider in the document applies a change from another tab", () => {
+		render(
+			<>
+				<ThemeProvider>
+					<ThemeControls />
+				</ThemeProvider>
+				<ThemeProvider>
+					<ThemeControls />
+				</ThemeProvider>
+			</>,
+		);
+
+		fireEvent(
+			window,
+			new StorageEvent("storage", {
+				key: `${THEME_COOKIE}__ping`,
+				newValue: JSON.stringify({ theme: "dark", timestamp: Date.now(), stored: true }),
+			}),
+		);
+
+		expect(screen.getAllByTestId("current-theme").map((output) => output.textContent)).toEqual([
+			"dark",
+			"dark",
+		]);
+	});
+
+	test("orders two changes in one clock tick, so other tabs keep the second", async () => {
+		const messages: { timestamp: number }[] = [];
+		const otherTab = new BroadcastChannel(THEME_COOKIE);
+		otherTab.addEventListener("message", (event) => {
+			messages.push(event.data);
+		});
+		vi.spyOn(Date, "now").mockReturnValue(5000);
+		const user = userEvent.setup();
+		render(
+			<ThemeProvider>
+				<ThemeControls />
+			</ThemeProvider>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "dark" }));
+		await user.click(screen.getByRole("button", { name: "light" }));
+		otherTab.close();
+
+		expect(messages).toHaveLength(2);
+		expect(messages[1]?.timestamp).toBeGreaterThan(messages[0]?.timestamp ?? Infinity);
 	});
 
 	test("does not tell other tabs about a theme the cookie did not store", async () => {
@@ -930,6 +998,7 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 		expect(document.documentElement.dataset.theme).toBe("light");
 	});
 
+	const storedLightHighContrast = { theme: "light-high-contrast", timestamp: 1, stored: true };
 	test.each([
 		[
 			"a storage ping",
@@ -937,7 +1006,7 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 				windowEvents.dispatchEvent(
 					Object.assign(new Event("storage"), {
 						key: `${THEME_COOKIE}__ping`,
-						newValue: JSON.stringify({ theme: "light-high-contrast", timestamp: 1 }),
+						newValue: JSON.stringify({ theme: "light-high-contrast", timestamp: 1, stored: true }),
 					}),
 				),
 		],
@@ -945,7 +1014,7 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 			"a broadcast",
 			() =>
 				// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-				new TestBroadcastChannel(THEME_COOKIE).postMessage({ theme: "light-high-contrast" }),
+				new TestBroadcastChannel(THEME_COOKIE).postMessage(storedLightHighContrast),
 		],
 	])("applies the theme in %s before this tab sees the cookie", (_event, fire) => {
 		mockMatchMedia({});
@@ -965,10 +1034,12 @@ describe("the inline FOUC script keeps <html> in sync after load", () => {
 		runFlashScript();
 
 		// Two tabs changed the theme, and their messages arrive in reverse order.
+		const later = { theme: "light", timestamp: 2000, stored: true };
+		const earlier = { theme: "dark", timestamp: 1000, stored: true };
 		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-		new TestBroadcastChannel(THEME_COOKIE).postMessage({ theme: "light", timestamp: 2000 });
+		new TestBroadcastChannel(THEME_COOKIE).postMessage(later);
 		// oxlint-disable-next-line unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage takes no targetOrigin, unlike Window.postMessage.
-		new TestBroadcastChannel(THEME_COOKIE).postMessage({ theme: "dark", timestamp: 1000 });
+		new TestBroadcastChannel(THEME_COOKIE).postMessage(earlier);
 
 		expect(appliedThemeClasses()).toEqual(["light"]);
 	});

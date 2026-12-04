@@ -51,7 +51,7 @@ function notifyOtherTabs(
 	try {
 		if (broadcastChannel) {
 			// oxlint-disable unicorn/require-post-message-target-origin -- Why: BroadcastChannel.postMessage has no `targetOrigin` parameter, unlike Window.postMessage. A block, because the rule reports the closing line of the call.
-			broadcastChannel.postMessage({ theme, timestamp });
+			broadcastChannel.postMessage({ theme, timestamp, stored: true });
 			// oxlint-enable unicorn/require-post-message-target-origin
 			return;
 		}
@@ -61,7 +61,7 @@ function notifyOtherTabs(
 
 	// Why a separate ping key: the cookie stays the source of truth for the theme.
 	try {
-		localStorage.setItem(pingKey, JSON.stringify({ theme, timestamp }));
+		localStorage.setItem(pingKey, JSON.stringify({ theme, timestamp, stored: true }));
 	} catch {
 		// silently swallow errors
 	}

@@ -302,7 +302,7 @@ Set `data-theme` on its own and it still picks the theme, exactly as before.
 
 ## Testing and automation
 
-The theme preference lives in the `mantle-ui-theme` cookie. `ThemeProvider` reads the cookie again and applies its theme to `<html>` on mount, when the tab becomes visible, on `pageshow`, when another tab changes the theme, and when the OS color scheme changes. `ThemeProvider` does not read the `<html>` class, so the next theme change replaces a direct edit to it.
+The theme preference lives in the `mantle-ui-theme` cookie. `ThemeProvider` reads the cookie again and applies its theme to `<html>` on mount, when the tab becomes visible, on `pageshow`, and when the OS color scheme changes. When another tab changes the theme, its message carries the new theme, and `ThemeProvider` applies that theme, because the browser can deliver the message before this tab sees the new cookie. `ThemeProvider` does not read the `<html>` class, so the next theme change replaces a direct edit to it.
 
 To test a theme in a browser automation script, set the cookie, then reload:
 

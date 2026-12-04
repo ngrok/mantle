@@ -129,16 +129,23 @@ function preventThemeFlash({
 
 			let sent: unknown;
 			let timestamp: unknown;
+			let stored: unknown;
 			try {
-				({ theme: sent, timestamp } = Object(
+				({
+					theme: sent,
+					timestamp,
+					stored,
+				} = Object(
 					event.type === "storage" ? JSON.parse(Object(event).newValue) : Object(event).data,
 				));
 			} catch {
 				// A malformed ping falls back to the cookie.
 			}
+			// Why only a stored message: an older mantle may send a theme its cookie dropped.
+			const isStoredChange = stored === true && typeof timestamp === "number";
 			// Why the order check: two tabs' messages can arrive in reverse order.
-			if (typeof timestamp === "number") {
-				if (timestamp <= Number(Reflect.get(html, changedAtProperty))) {
+			if (isStoredChange) {
+				if (Number(timestamp) < Number(Reflect.get(html, changedAtProperty))) {
 					return;
 				}
 				Reflect.set(html, changedAtProperty, timestamp);
@@ -150,6 +157,7 @@ function preventThemeFlash({
 			// Why the sent theme first: Firefox and WebKit can deliver another tab's message
 			// before this tab sees its cookie write.
 			if (
+				isStoredChange &&
 				typeof sent === "string" &&
 				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
 			) {
