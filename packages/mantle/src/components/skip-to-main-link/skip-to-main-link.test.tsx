@@ -1,11 +1,53 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { Anchor } from "../anchor/anchor.js";
 import { SkipToMainLink } from "./skip-to-main-link.js";
+
+// Why: the props the server render hands `Anchor` are the one observable trace of
+// a link that lets a server-first framework, such as ebi, skip the React start.
+vi.mock("../anchor/anchor.js", { spy: true });
 
 describe("SkipToMainLink", () => {
 	afterEach(() => {
 		window.history.replaceState(null, "", "/");
+	});
+
+	test("passes no click handler in the server render, so it does not make the page start React", () => {
+		renderToString(<SkipToMainLink />);
+		expect(vi.mocked(Anchor)).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(Anchor).mock.lastCall?.[0].onClick).toBeUndefined();
+	});
+
+	test("passes a consumer `onClick` through unchanged in the server render", () => {
+		const handleClick = vi.fn<() => void>();
+		renderToString(<SkipToMainLink onClick={handleClick} />);
+		expect(vi.mocked(Anchor).mock.lastCall?.[0].onClick).toBe(handleClick);
+	});
+
+	test("takes over the click once hydrated, so the hash update adds no history entry", async () => {
+		const page = (
+			<>
+				<SkipToMainLink />
+				<main id="main" tabIndex={-1}>
+					main content
+				</main>
+			</>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(page);
+		document.body.append(container);
+		const root = await act(async () => hydrateRoot(container, page));
+		const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+		fireEvent(screen.getByRole("link", { name: "Skip to main content" }), click);
+
+		expect(click.defaultPrevented).toBe(true);
+		expect(screen.getByRole("main")).toHaveFocus();
+		act(() => root.unmount());
+		container.remove();
 	});
 
 	test("renders an anchor with `href` derived from the default `targetId`", () => {

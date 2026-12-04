@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { Anchor } from "../anchor/anchor.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
@@ -24,7 +25,10 @@ type SkipToMainLinkProps = Omit<ComponentProps<"a">, "href"> &
  * landmark. When activated, it updates the URL hash and focuses the element
  * identified by `targetId` (defaulting to `"main"`). The focus call scrolls a
  * target that sits off screen into view, so a sighted keyboard user sees where
- * focus went. It still renders a plain anchor with `href="#${targetId}"`
+ * focus went. After hydration, the hash update replaces the current history
+ * entry. Before hydration, or on a page where React never starts, the browser
+ * follows the link itself: it focuses and scrolls to the target and adds one
+ * history entry. It still renders a plain anchor with `href="#${targetId}"`
  * to preserve link semantics, support copy-link / no-JavaScript fallback
  * behavior, and avoid any router dependency in React Router, Next.js, or plain
  * HTML.
@@ -57,17 +61,25 @@ const SkipToMainLink = ({
 	targetId = "main",
 	...props
 }: SkipToMainLinkProps) => {
+	// Why only once hydrated: a server-first framework, such as ebi, starts React
+	// on a page whose server render holds an event handler. Before hydration the
+	// native link already reaches the target.
+	const isHydrated = useIsHydrated();
 	return (
 		<Anchor
 			{...props}
 			data-slot={joinDataSlot(dataSlot, "skip-to-main-link")}
 			href={`#${targetId}`}
-			onClick={(event) => {
-				event.preventDefault();
-				window.history.replaceState(null, "", `#${targetId}`);
-				document.getElementById(targetId)?.focus();
-				onClick?.(event);
-			}}
+			onClick={
+				isHydrated
+					? (event) => {
+							event.preventDefault();
+							window.history.replaceState(null, "", `#${targetId}`);
+							document.getElementById(targetId)?.focus();
+							onClick?.(event);
+						}
+					: onClick
+			}
 			className={cx(
 				"not-focus:sr-only bg-card fixed top-2 left-2 z-max px-4 py-2 shadow-lg",
 				className,
