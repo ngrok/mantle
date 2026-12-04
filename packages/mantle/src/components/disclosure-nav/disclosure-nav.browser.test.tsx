@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { CSSProperties, ReactNode } from "react";
 import axe from "axe-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -87,17 +87,19 @@ const link = (name: string) => screen.getByRole("link", { name });
  */
 const shows = (name: string) => screen.getByText(name).checkVisibility();
 /**
- * Waits until no transition runs. Why before axe: it measures contrast
- * through opacity, and a panel that still fades in reads as low contrast.
- * Why `allSettled` and a loop: a style change that retargets a transition,
- * such as the viewport that follows the size of its anchor, cancels it, and
- * its `finished` rejects while the new one runs.
+ * Waits until no transition runs or holds its end. Why before axe: it measures
+ * contrast through opacity, and a panel that still fades in reads as low contrast.
+ * Why a frame and not `finished`: WebKit keeps a finished transition in
+ * `getAnimations()` and in the style until its next rendering update, which a
+ * busy runner can delay by more than 600ms. Only that update removes it, and
+ * a style change then can start a new transition, such as the viewport that
+ * follows the box of its anchor.
  */
 async function settled() {
-	let running = document.getAnimations();
-	while (running.length > 0) {
-		await Promise.allSettled(running.map((animation) => animation.finished));
-		running = document.getAnimations().filter((animation) => animation.playState === "running");
+	while (document.getAnimations().length > 0) {
+		await new Promise((resolve) => {
+			requestAnimationFrame(resolve);
+		});
 	}
 }
 
@@ -284,13 +286,19 @@ describe("motion and layout", () => {
 		await userEvent.click(trigger("Resources"));
 
 		const panel = link("Blog").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
-		await expect
-			.poll(() => {
-				const box = viewport?.getBoundingClientRect();
-				const target = panel?.getBoundingClientRect();
-				return box != null && target != null && [box.left - target.left, box.width - target.width];
-			})
-			.toEqual([0, 0]);
+		// Why not a poll: in WebKit the viewport follows the panel's slide, so it can end after a poll gives up.
+		await settled();
+		const box = viewport?.getBoundingClientRect();
+		const target = panel?.getBoundingClientRect();
+		expect(
+			box != null &&
+				target != null && [
+					box.left - target.left,
+					box.top - target.top,
+					box.width - target.width,
+					box.height - target.height,
+				],
+		).toEqual([0, 0, 0, 0]);
 	});
 
 	test("a panel opens under its trigger and fades out for 150ms after it closes", async () => {
@@ -301,10 +309,19 @@ describe("motion and layout", () => {
 			trigger("Products").getBoundingClientRect().bottom,
 		);
 
-		await userEvent.keyboard("{Escape}");
-		expect(panel).toHaveAttribute("data-closing");
-		expect(panel?.inert).toBe(true);
-		await expect.poll(() => panel?.hasAttribute("data-closing")).toBe(false);
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		try {
+			// Why a dispatched key: a busy runner can return from `userEvent` after the exit ends.
+			fireEvent.keyDown(trigger("Products"), { key: "Escape" });
+			expect(panel).toHaveAttribute("data-closing");
+			expect(panel?.inert).toBe(true);
+			vi.advanceTimersByTime(149);
+			expect(panel).toHaveAttribute("data-closing");
+			vi.advanceTimersByTime(1);
+			expect(panel).not.toHaveAttribute("data-closing");
+		} finally {
+			vi.useRealTimers();
+		}
 		expect(panel).not.toBeVisible();
 	});
 
@@ -314,7 +331,8 @@ describe("motion and layout", () => {
 		await userEvent.click(trigger("Products"));
 		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
 
-		await userEvent.keyboard("{Escape}");
+		// Why a dispatched key: after a slow `userEvent`, a 150ms exit would also be over.
+		fireEvent.keyDown(trigger("Products"), { key: "Escape" });
 		expect(panel).not.toHaveAttribute("data-closing");
 		expect(panel).not.toBeVisible();
 	});
@@ -533,18 +551,21 @@ describe("mobile overlay", () => {
 		expect(shows("Pricing")).toBe(true);
 		expect(locked()).toBe(true);
 		const nav = screen.getByRole("navigation").getBoundingClientRect();
-		// Why a poll: the overlay settles down from 4px above as it opens.
-		await expect
-			.poll(() => {
-				const box = list?.getBoundingClientRect();
-				return [box?.top, box?.left, box?.width, box?.bottom];
-			})
-			.toEqual([nav.bottom, 0, window.innerWidth, window.innerHeight]);
+		// Why `settled`: the overlay settles down from 4px above as it opens.
+		await settled();
+		const box = list?.getBoundingClientRect();
+		expect([box?.top, box?.left, box?.width, box?.bottom]).toEqual([
+			nav.bottom,
+			0,
+			window.innerWidth,
+			window.innerHeight,
+		]);
 
 		await userEvent.click(menu());
 		expect(locked()).toBe(false);
-		// Why a poll: the overlay fades out for 150ms before it hides.
-		await expect.poll(() => shows("Pricing")).toBe(false);
+		// Why `settled`: the overlay fades out before it hides.
+		await settled();
+		expect(shows("Pricing")).toBe(false);
 	});
 
 	test("a panel opens inline under its trigger, and a hover does not open it", async () => {
@@ -738,15 +759,15 @@ describe("review fixes", () => {
 		await page.viewport(700, 400);
 		render(<Two listTrigger />);
 		await userEvent.click(menu());
+		// Why the event and not a poll: the nav places the list in its own `resize` listener, which runs first, and a busy runner can deliver the event late.
+		const resized = new Promise((resolve) => {
+			window.addEventListener("resize", resolve, { once: true });
+		});
 		await page.viewport(400, 800);
+		await resized;
 
-		const list = link("Pricing").closest("ul");
-		await expect
-			.poll(() => {
-				const box = list?.getBoundingClientRect();
-				return [box?.left, box?.right];
-			})
-			.toEqual([0, 400]);
+		const box = link("Pricing").closest("ul")?.getBoundingClientRect();
+		expect([box?.left, box?.right]).toEqual([0, 400]);
 	});
 
 	test("a new ref past lg does not lock the page again for an overlay that was open", async () => {
@@ -955,9 +976,19 @@ describe("review fixes", () => {
 			await page.viewport(400, 800);
 			render(<Two listTrigger />);
 			await userEvent.click(menu());
-			await userEvent.click(menu());
+			// Why: a close at the start of the fade-in has no opacity to fade out.
+			await settled();
+			// Why a DOM click: the fade lasts 150ms, and a busy runner can return from `userEvent` after it ends.
+			menu().click();
+			expect(menu()).toHaveAttribute("aria-expanded", "false");
+			const list = link("Pricing").closest("ul");
+			const fading = list
+				?.getAnimations()
+				.map((animation) => (animation as CSSTransition).transitionProperty);
+			expect(fading).toContain("opacity");
 			expect(shows("Pricing")).toBe(true);
-			await expect.poll(() => shows("Pricing")).toBe(false);
+			await settled();
+			expect(shows("Pricing")).toBe(false);
 		},
 	);
 });
@@ -1151,7 +1182,9 @@ describe("review round 2 fixes", () => {
 	test("with reduced motion, the caret turns at once", async () => {
 		await commands.emulateMedia({ reducedMotion: "reduce" });
 		render(<Panel />);
-		await userEvent.click(trigger("Products"));
+		// Why a DOM click: after a slow `userEvent`, a 200ms turn would also be over.
+		trigger("Products").click();
+		expect(trigger("Products")).toHaveAttribute("aria-expanded", "true");
 		const caret = trigger("Products").querySelector("[data-slot~=disclosure-nav-trigger-caret]");
 		expect(caret?.getAnimations()).toEqual([]);
 	});
