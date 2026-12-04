@@ -797,8 +797,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		children: string;
 		/**
 		 * Whether more Markdown can arrive. While `true`, unfinished syntax at the
-		 * end renders closed, updates render at most once per frame, and a caret
-		 * shows at the end. Text that arrives faster than a steady pace, such as a
+		 * end renders closed, and updates render at most once per frame. Text that arrives faster than a steady pace, such as a
 		 * whole answer at once, shows a word at a time, and the answer streams on
 		 * after `streaming` turns `false`, until all of its text shows, at most 3 s
 		 * later. Then the whole answer parses once more, so a reference link that
@@ -842,7 +841,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * closed. Updates render at most once per animation frame. Text that arrives
  * in bursts shows a word at a time, at a steady 350 characters a second, or
  * faster so that a backlog shows within 2.5 s. Each word of a streamed answer
- * fades in over 500 ms. With `prefers-reduced-motion`, text shows as it
+ * fades in over 300 ms. With `prefers-reduced-motion`, text shows as it
  * arrives. An answer that mounts while `streaming` reveals from the start.
  *
  * The output is React elements, never `innerHTML`. Raw HTML shows as text,
@@ -864,7 +863,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"markdown"` | The root. The prose styles in `mantle.css` match it. |
- * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. Shows the caret. |
+ * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. |
  * | `data-streamed` | `""` | Present once the answer has streamed on this page. A new block fades in. |
  * | `data-reveal-word` | `""` | On each word of an answer that streamed on this page. It fades in. |
  * | `data-task` | `""` | On a task-list item, which holds a checkbox. |

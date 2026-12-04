@@ -3626,7 +3626,7 @@
         "part": "Markdown",
         "name": "data-streaming",
         "value": "`\"\"`",
-        "description": "Present while the answer streams: while `streaming`, and until all of its text shows. Shows the caret."
+        "description": "Present while the answer streams: while `streaming`, and until all of its text shows."
       },
       {
         "part": "Markdown",
