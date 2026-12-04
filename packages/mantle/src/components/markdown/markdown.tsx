@@ -3,6 +3,7 @@
 import {
 	createContext,
 	createElement,
+	Fragment,
 	memo,
 	use,
 	useEffect,
@@ -15,7 +16,6 @@ import {
 } from "react";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
-import { usePrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { Anchor } from "../anchor/anchor.js";
@@ -56,7 +56,7 @@ import type {
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
-import { useRevealedText } from "./use-revealed-text.js";
+import { renderFadingWords, useRevealedText } from "./use-reveal.js";
 
 /** The token that each built-in component renders, by component name. */
 type MarkdownTokens = {
@@ -259,6 +259,12 @@ function cellClassName(align: "center" | "left" | "right" | null | undefined): s
  * again, and its code block must still learn that the answer ended, to fold.
  */
 const StreamingContext = /* @__PURE__ */ createContext(false);
+
+/** The key that turns on the fade of each new word, in the components that render an answer. */
+const fadeWordsKey: unique symbol = Symbol("fadeWords");
+
+/** The components that render an answer, and whether each new word fades in. */
+type RenderComponents = MarkdownComponents & { [fadeWordsKey]?: true };
 
 /** The fence of a code token, rendered as a mantle `CodeBlock` that highlights as the code streams. */
 function MarkdownCodeBlock({ token }: { token: CodeToken }) {
@@ -555,7 +561,7 @@ function renderNote(
 }
 
 /** Renders one token with its component, and its content as children. */
-function renderToken(token: Token, key: number, components: MarkdownComponents): ReactNode {
+function renderToken(token: Token, key: number, components: RenderComponents): ReactNode {
 	if (
 		token.type === "space" ||
 		token.type === "def" ||
@@ -573,8 +579,13 @@ function renderToken(token: Token, key: number, components: MarkdownComponents):
 			return renderInline(token.tokens, components);
 		}
 		// Why `text`: an escape token's `text` drops its backslash.
-		return decodeEntities(
+		const text = decodeEntities(
 			"text" in token && typeof token.text === "string" ? token.text : token.raw,
+		);
+		return components[fadeWordsKey] === true ? (
+			<Fragment key={key}>{renderFadingWords(text)}</Fragment>
+		) : (
+			text
 		);
 	}
 	if (isTokenOf(token, "table")) {
@@ -789,7 +800,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		 * end renders closed, updates render at most once per frame, and a caret
 		 * shows at the end. Text that arrives faster than a steady pace, such as a
 		 * whole answer at once, shows a word at a time, and the answer streams on
-		 * after `streaming` turns `false`, until all of its text shows, at most 2 s
+		 * after `streaming` turns `false`, until all of its text shows, at most 3 s
 		 * later. Then the whole answer parses once more, so a reference link that
 		 * comes before its definition resolves.
 		 *
@@ -829,10 +840,10 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * costs the same for each update as a short one. A finished block never
  * renders again. Unfinished syntax, such as `**bol` or an open fence, renders
  * closed. Updates render at most once per animation frame. Text that arrives
- * in bursts shows a word at a time, at a minimum of 400 characters a second
- * and faster for a larger backlog, so a 1,600-character answer that arrives
- * at once shows in about 1.5 s. With `prefers-reduced-motion`, text shows as
- * it arrives. An answer that mounts while `streaming` reveals from the start.
+ * in bursts shows a word at a time, at a steady 350 characters a second, or
+ * faster so that a backlog shows within 2.5 s. Each word of a streamed answer
+ * fades in over 500 ms. With `prefers-reduced-motion`, text shows as it
+ * arrives. An answer that mounts while `streaming` reveals from the start.
  *
  * The output is React elements, never `innerHTML`. Raw HTML shows as text,
  * except inline tags such as `<sub>`, `<kbd>`, and `<br>`. A link or an image
@@ -855,6 +866,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * | `data-slot` | `"markdown"` | The root. The prose styles in `mantle.css` match it. |
  * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. Shows the caret. |
  * | `data-streamed` | `""` | Present once the answer has streamed on this page. A new block fades in. |
+ * | `data-reveal-word` | `""` | On each word of an answer that streamed on this page. It fades in. |
  * | `data-task` | `""` | On a task-list item, which holds a checkbox. |
  * | `data-footnote-ref` | `""` | On the `<sup>` of a footnote reference, `[^1]`. |
  * | `data-footnotes` | `""` | On the `<section>` of the footnote list at the end. |
@@ -889,17 +901,19 @@ function Markdown({
 	"data-slot": dataSlot,
 	...props
 }: MarkdownProps) {
-	const prefersReducedMotion = usePrefersReducedMotion();
 	// Why `streaming` from the reveal: the answer streams until all of its text shows.
 	const {
 		shown: source,
 		revealing: streaming,
 		stream,
-	} = useRevealedText(children, {
-		streaming: isStreaming,
-		// Why `&& !isStreaming`: `truncated` changes nothing while the answer streams, such as when it resumes.
-		pace: !(truncated && !isStreaming) && !prefersReducedMotion,
-	});
+		fade,
+	} = useRevealedText(children, { streaming: isStreaming, truncated });
+	const baseComponents = components ?? noComponents;
+	// Why in the components: each part already takes them, and the object stays the same while `fade` does.
+	const renderComponents = useMemo<RenderComponents>(
+		() => (fade ? { ...baseComponents, [fadeWordsKey]: true } : baseComponents),
+		[baseComponents, fade],
+	);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.
 	const closedEnd = truncated && !streaming;
@@ -966,16 +980,13 @@ function Markdown({
 										key={group}
 										blocks={snapshot.blocks.slice(group * GROUP_SIZE, (group + 1) * GROUP_SIZE)}
 										start={group * GROUP_SIZE}
-										components={components ?? noComponents}
+										components={renderComponents}
 										links={snapshot.links}
 									/>
 								),
 							)}
 							{/* Why in the providers: a note's list items compare the definitions, as the answer's do. */}
-							<MarkdownFootnoteList
-								notes={snapshot.notes}
-								components={components ?? noComponents}
-							/>
+							<MarkdownFootnoteList notes={snapshot.notes} components={renderComponents} />
 						</NotesContext>
 					</LinksContext>
 				</FootnoteIdContext>

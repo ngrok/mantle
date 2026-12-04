@@ -125,4 +125,10 @@ All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Elemen
 
 The model's summary, as plain text or Markdown in muted type. Find-in-page reaches it while it is closed.
 
+Plain text paces as [`Markdown`](/components/data-display/markdown#text-that-arrives-in-bursts) does: text that arrives in a burst shows a word at a time, and each new word fades in. The body is `aria-busy` until all of the text shows.
+
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes).
+
+| Data Attribute     | Value | Description                                            |
+| ------------------ | ----- | ------------------------------------------------------ |
+| `data-reveal-word` | `""`  | On each word of plain text that streamed. It fades in. |

@@ -2721,6 +2721,16 @@ pre[data-slot~="code-block-code"][data-foldable]
 				opacity: 0;
 			}
 		}
+
+		/* Each word of a streamed answer fades in when it shows. Why 500ms and linear: the last
+		   line or two of the answer is a soft gradient while it streams, as ChatGPT's is. */
+		:where([data-reveal-word]) {
+			transition: opacity 500ms linear;
+
+			@starting-style {
+				opacity: 0;
+			}
+		}
 	}
 }
 

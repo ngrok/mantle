@@ -67,9 +67,24 @@ function StreamingAnswer() {
 
 ## Text that arrives in bursts
 
-Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at a minimum of 400 characters a second, and faster for a larger backlog. A 1,600-character answer that arrives at once shows in about 1.5 s. The answer stays `aria-busy` with its caret after `streaming` turns `false`, until all of its text shows, at most 2 s later, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
+Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at 350 characters a second, or faster so that a backlog shows within 2.5 s. A 1,600-character answer that arrives at once shows in 2.5 s. The answer stays `aria-busy` with its caret after `streaming` turns `false`, until all of its text shows, at most 3 s later, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
+
+Each word of an answer that streamed on the page fades in over 500 ms, so the last line or two of a streaming answer is a soft gradient. An answer in a chat history renders no word spans.
 
 An answer that mounts while `streaming` reveals its text from the start, so an app can mount it with its first text. Text that the server rendered, a `truncated` answer, text in a hidden tab, and all text when the reader prefers reduced motion show at once.
+
+## Pace plain text
+
+`useReveal` paces streamed text that is not Markdown, such as a status line, the same way. It returns the text to show and whether it still streams, which stays `true` until all of the text shows. `Reasoning.Content` paces its plain text with it.
+
+```tsx
+import { useReveal } from "@ngrok/mantle/markdown";
+
+function Status({ line, isStreaming }: { line: string; isStreaming: boolean }) {
+	const { text, streaming } = useReveal(line, { streaming: isStreaming });
+	return <p aria-busy={streaming || undefined}>{text}</p>;
+}
+```
 
 ## Complete answers
 
@@ -232,6 +247,7 @@ Other props go to the root `<div>`.
 | `data-slot`             | `"markdown"` | The root. The prose styles in `mantle.css` match it.                                                   |
 | `data-streaming`        | `""`         | Present while the answer streams: while `streaming`, and until all of its text shows. Shows the caret. |
 | `data-streamed`         | `""`         | Present once the answer has streamed on this page. A new block fades in.                               |
+| `data-reveal-word`      | `""`         | On each word of an answer that streamed on this page. It fades in.                                     |
 | `data-task`             | `""`         | On a task-list item, which holds a checkbox.                                                           |
 | `data-footnote-ref`     | `""`         | On the `<sup>` of a footnote reference, `[^1]`.                                                        |
 | `data-footnotes`        | `""`         | On the `<section>` of the footnote list at the end.                                                    |
@@ -247,6 +263,17 @@ Other props go to the root `<div>`.
 | `retries`     | `number`                                                     | `3`     | How many times to open the stream again after it fails, from 500 ms, doubling. |
 
 It returns `{ text, status, error }`. `status` is `"streaming"`, `"done"`, or `"error"`.
+
+### useReveal
+
+`useReveal(text, options)` takes the text so far and these options:
+
+| Option      | Type      | Default | Description                                                                       |
+| ----------- | --------- | ------- | --------------------------------------------------------------------------------- |
+| `streaming` | `boolean` |         | Whether more text can arrive.                                                     |
+| `truncated` | `boolean` | `false` | Whether the text ended before it finished. Once it ends, all of it shows at once. |
+
+It returns `{ text, streaming }`: the text to show, and whether it still streams.
 
 ### markdownMath
 
