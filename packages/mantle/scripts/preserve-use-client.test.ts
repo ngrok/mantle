@@ -280,6 +280,22 @@ describe("findInlineHandlers", () => {
 		).toEqual(["onMouseDown", "onFocus", "onClick"]);
 	});
 
+	it("finds a handler with a nested parameter default or a method body", () => {
+		expect(
+			findInlineHandlers(
+				'const a = "/*"; <b onClick={(event = getEvent()) => {}} />; const z = "*/"; jsx("a", { onKeyDown(event) {} });',
+			),
+		).toEqual(["onClick", "onKeyDown"]);
+	});
+
+	it("passes handler text inside a string or a trailing comment", () => {
+		expect(
+			findInlineHandlers(
+				'<p title="onClick={() => {}}">{"onClick: () => {}"}</p>; const x = 1; // onClick: () => {}',
+			),
+		).toEqual([]);
+	});
+
 	it("passes a forwarded handler and a handler in a JSDoc example", () => {
 		expect(
 			findInlineHandlers(

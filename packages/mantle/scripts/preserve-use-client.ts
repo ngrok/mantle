@@ -2,7 +2,7 @@ import fs from "node:fs";
 import process from "node:process";
 
 import type { ImportDeclarationSpecifier } from "oxc-parser";
-import { parseSync } from "oxc-parser";
+import { parseSync, Visitor } from "oxc-parser";
 
 /** Matches an import of the React Compiler runtime in an output chunk. */
 const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
@@ -118,22 +118,48 @@ function isClientModule({
 	return hasUseClientDirective(code) || importedIds.includes("react/compiler-runtime");
 }
 
-/** An `on*` prop whose value is a function written in place, as a JSX attribute or an object key. */
-const INLINE_HANDLER_RE =
-	/\b(on[A-Z]\w*)(?:=\{|:)\s*(?:async\s+)?(?:\([^()]*\)\s*=>|[\w$]+\s*=>|function\b)/g;
+/** The name of an event handler prop, such as `onMouseDown`. */
+const HANDLER_NAME_RE = /^on[A-Z]/;
+
+/** Whether a node is a function written in place. */
+const isInlineFunction = (node: { type: string } | null | undefined): boolean =>
+	node?.type === "ArrowFunctionExpression" || node?.type === "FunctionExpression";
 
 /**
- * Lists the event handlers that a module writes in place, such as
- * `onMouseDown: (event) => …`. A server module cannot render one: React
- * Flight rejects a function in the props it sends, so the page fails with a 500.
+ * Lists the event handlers that a module writes in place, as a JSX attribute
+ * or an object key, such as `onMouseDown={(event) => …}`. A server module
+ * cannot render one: React Flight rejects a function in the props it sends, so
+ * the page fails with a 500. A forwarded handler, such as `onClick={onClick}`,
+ * is the caller's and passes.
  *
  * @example
  * findInlineHandlers("<label onMouseDown={(event) => {}} />"); // => ["onMouseDown"]
  */
 function findInlineHandlers(code: string): string[] {
-	// Why without comments: a JSDoc example writes handlers that never run.
-	const withoutComments = code.replaceAll(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
-	return Array.from(withoutComments.matchAll(INLINE_HANDLER_RE), (match) => match[1] ?? "");
+	const found: string[] = [];
+	new Visitor({
+		JSXAttribute: (node) => {
+			if (
+				node.name.type === "JSXIdentifier" &&
+				HANDLER_NAME_RE.test(node.name.name) &&
+				node.value?.type === "JSXExpressionContainer" &&
+				isInlineFunction(node.value.expression)
+			) {
+				found.push(node.name.name);
+			}
+		},
+		Property: (node) => {
+			if (
+				!node.computed &&
+				node.key.type === "Identifier" &&
+				HANDLER_NAME_RE.test(node.key.name) &&
+				isInlineFunction(node.value)
+			) {
+				found.push(node.key.name);
+			}
+		},
+	}).visit(parseSync("module.tsx", code).program);
+	return found;
 }
 
 /**
