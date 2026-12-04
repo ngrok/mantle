@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef, type MouseEvent } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, expectTypeOf, test, vi } from "vitest";
 import { SandboxedOnClick } from "./sandboxed-on-click.js";
 import { sandboxedOnClickProps } from "./sandboxed-on-click-props.js";
 
@@ -104,6 +104,30 @@ describe("sandboxedOnClickProps", () => {
 		// the default action being prevented.
 		expect(checkbox).not.toBeChecked();
 		expect(handleOuterClick).toHaveBeenCalledTimes(0);
+	});
+
+	test("spread with only allowClickEventDefault, it keeps the default action and stops the click", async () => {
+		const user = userEvent.setup();
+		const handleOuterClick = vi.fn<() => void>();
+		render(
+			// Why role="presentation": the outer div only observes bubbling in this test.
+			<div role="presentation" onClick={handleOuterClick}>
+				<span {...sandboxedOnClickProps({ allowClickEventDefault: true })}>
+					<input type="checkbox" aria-label="Select invoice" />
+				</span>
+			</div>,
+		);
+
+		const checkbox = screen.getByRole("checkbox", { name: "Select invoice" });
+		await user.click(checkbox);
+		expect(checkbox).toBeChecked();
+		expect(handleOuterClick).toHaveBeenCalledTimes(0);
+	});
+
+	test("its onClick takes a click on any element, not only a narrower one", () => {
+		const { onClick } = sandboxedOnClickProps({ onClick: () => {} });
+		// Why: a bivariant `MouseEventHandler` return type accepted a button-only handler here.
+		expectTypeOf<(event: MouseEvent<HTMLButtonElement>) => void>().not.toExtend<typeof onClick>();
 	});
 
 	test("spread with allowClickEventDefault, it keeps the default action and still calls the consumer handler", async () => {
