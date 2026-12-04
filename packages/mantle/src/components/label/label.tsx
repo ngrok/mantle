@@ -3,7 +3,7 @@ import { parseBooleanish } from "../../types/booleanish.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { LabelElement } from "./label-element.js";
+import { guardLabelMouseDown, withLabelMouseDownGuard } from "./label-mouse-down.js";
 
 type LabelProps = ComponentProps<"label"> & {
 	/**
@@ -92,9 +92,10 @@ const Label = ({
 	children,
 	className,
 	disabled,
+	onMouseDown,
 	...props
 }: LabelProps) => (
-	<LabelElement
+	<label
 		// Why data-disabled: `aria-disabled` is not valid on a `<label>`, so it
 		// conveyed nothing to assistive technology and only fed the cursor style.
 		data-disabled={parseBooleanish(disabled ?? _ariaDisabled) ? "" : undefined}
@@ -110,10 +111,16 @@ const Label = ({
 			"[:where(&:not(:has(input,textarea,select,button,[contenteditable])))]:font-medium",
 			className,
 		)}
+		// Why a reference: the handler lives in a client module, so a server
+		// component sends it as a client reference. Only a consumer's own handler
+		// needs the wrapper, which a client caller builds.
+		onMouseDown={
+			onMouseDown === undefined ? guardLabelMouseDown : withLabelMouseDownGuard(onMouseDown)
+		}
 		{...props}
 	>
 		{children}
-	</LabelElement>
+	</label>
 );
 
 export {

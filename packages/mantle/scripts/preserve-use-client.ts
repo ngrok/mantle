@@ -534,7 +534,7 @@ function preserveUseClient({
 					([id, handlers]) => `${id}: ${handlers.join(", ")}`,
 				);
 				throw new Error(
-					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nMove the element with the handler into a "use client" leaf module, as label-element.tsx does for Label.`,
+					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nMove the handler into a "use client" module and pass it by reference, as label-mouse-down.ts does for Label.`,
 				);
 			}
 			for (const entry of serverEntries) {

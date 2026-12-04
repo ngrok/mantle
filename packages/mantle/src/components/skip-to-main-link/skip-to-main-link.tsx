@@ -1,10 +1,9 @@
-"use client";
-
 import type { ComponentProps } from "react";
 import { Anchor } from "../anchor/anchor.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { skipToMain, withSkipToMain } from "./skip-to-main.js";
 
 type SkipToMainLinkProps = Omit<ComponentProps<"a">, "href"> &
 	WithDataSlot & {
@@ -62,12 +61,8 @@ const SkipToMainLink = ({
 			{...props}
 			data-slot={joinDataSlot(dataSlot, "skip-to-main-link")}
 			href={`#${targetId}`}
-			onClick={(event) => {
-				event.preventDefault();
-				window.history.replaceState(null, "", `#${targetId}`);
-				document.getElementById(targetId)?.focus();
-				onClick?.(event);
-			}}
+			// Why a reference: the handler lives in a client module, so a server component can render the link.
+			onClick={onClick === undefined ? skipToMain : withSkipToMain(onClick)}
 			className={cx(
 				"not-focus:sr-only bg-card fixed top-2 left-2 z-max px-4 py-2 shadow-lg",
 				className,
