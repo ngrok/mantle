@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import type { MouseEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { Label } from "./label.js";
@@ -36,6 +37,19 @@ describe("Label", () => {
 	});
 
 	describe("mousedown", () => {
+		test("adding or removing onMouseDown preserves the focused control and its draft", async () => {
+			const user = userEvent.setup();
+			const control = <input aria-label="Email" />;
+			const { rerender } = render(<Label>{control}</Label>);
+			await user.type(screen.getByRole("textbox"), "draft");
+
+			for (const onMouseDown of [vi.fn<() => void>(), undefined]) {
+				rerender(<Label onMouseDown={onMouseDown}>{control}</Label>);
+				expect(screen.getByRole("textbox")).toHaveFocus();
+				expect(screen.getByRole("textbox")).toHaveValue("draft");
+			}
+		});
+
 		// `fireEvent` returns false when a handler called `preventDefault`.
 		test("suppresses text selection on a double click but leaves a single click alone", () => {
 			render(<Label>Email</Label>);

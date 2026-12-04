@@ -3,7 +3,7 @@ import { parseBooleanish } from "../../types/booleanish.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { guardLabelMouseDown, LabelWithMouseDown } from "./label-mouse-down.js";
+import { LabelElement } from "./label-element.js";
 
 type LabelProps = ComponentProps<"label"> & {
 	/**
@@ -92,15 +92,14 @@ const Label = ({
 	children,
 	className,
 	disabled,
-	onMouseDown,
 	...props
-}: LabelProps) => {
-	const labelProps = {
+}: LabelProps) => (
+	<LabelElement
 		// Why data-disabled: `aria-disabled` is not valid on a `<label>`, so it
 		// conveyed nothing to assistive technology and only fed the cursor style.
-		"data-disabled": parseBooleanish(disabled ?? _ariaDisabled) ? "" : undefined,
-		"data-slot": joinDataSlot(dataSlot, "label"),
-		className: cx(
+		data-disabled={parseBooleanish(disabled ?? _ariaDisabled) ? "" : undefined}
+		data-slot={joinDataSlot(dataSlot, "label")}
+		className={cx(
 			"text-strong cursor-pointer text-sm peer-disabled:cursor-default has-disabled:cursor-default data-disabled:cursor-default font-sans",
 			// Default to font-medium when the label isn't wrapping a form control. The
 			// arbitrary variant wraps the *entire* matched selector (class + the
@@ -110,28 +109,12 @@ const Label = ({
 			// attribute selector that would otherwise lift the rule to (0,1,0) and tie.
 			"[:where(&:not(:has(input,textarea,select,button,[contenteditable])))]:font-medium",
 			className,
-		),
-		...props,
-	};
-
-	// Why two paths: a server component can pass a client reference but cannot
-	// call one. With no consumer handler, the guard goes to the `<label>` by
-	// reference. A consumer handler can itself be a client reference from a
-	// server page, so a client leaf composes the two on the client.
-	if (onMouseDown) {
-		return (
-			<LabelWithMouseDown {...labelProps} onMouseDown={onMouseDown}>
-				{children}
-			</LabelWithMouseDown>
-		);
-	}
-
-	return (
-		<label {...labelProps} onMouseDown={guardLabelMouseDown}>
-			{children}
-		</label>
-	);
-};
+		)}
+		{...props}
+	>
+		{children}
+	</LabelElement>
+);
 
 export {
 	//

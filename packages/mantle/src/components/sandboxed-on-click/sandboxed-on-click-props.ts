@@ -1,4 +1,4 @@
-import type { HTMLAttributes, MouseEvent, MouseEventHandler } from "react";
+import type { HTMLAttributes, MouseEventHandler } from "react";
 import { stopClick, stopClickKeepDefault } from "./sandboxed-click.js";
 
 type BaseProps = {
@@ -21,26 +21,6 @@ type EventProps = BaseProps & {
 	onClick?: MouseEventHandler<HTMLElement>;
 };
 
-/** The hoisted sandbox handler for a click with no `onClick` to wrap. */
-const sandboxHandler = (allowClickEventDefault: boolean) =>
-	allowClickEventDefault ? stopClickKeepDefault : stopClick;
-
-/**
- * Returns the hoisted handler alone, or a closure that calls it and then
- * `onClick`. Why no call at render: `onClick` and the handler can be client
- * references on a server, which only the client can call.
- */
-const withSandbox = (
-	onClick: MouseEventHandler<HTMLElement> | undefined,
-	handler: (event: MouseEvent<HTMLElement>) => void,
-) =>
-	onClick
-		? (event: MouseEvent<HTMLElement>) => {
-				handler(event);
-				onClick(event);
-			}
-		: handler;
-
 /**
  * Props for the sandboxed onClick container. Spread this on the element you want
  * to prevent the click event from bubbling out of.
@@ -50,8 +30,9 @@ const withSandbox = (
  *
  * @see https://mantle.ngrok.com/components/primitives/sandboxed-on-click
  */
-const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: EventProps = {}) =>
-	({
+const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: EventProps = {}) => {
+	const stop = allowClickEventDefault ? stopClickKeepDefault : stopClick;
+	return {
 		/**
 		 * Marking an element with the role presentation indicates to assistive
 		 * technology that this element should be ignored; it exists to support the
@@ -62,16 +43,18 @@ const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: Even
 		 */
 		role: "presentation",
 		/**
-		 * _Always_ stops propagation, so the click cannot bubble out of the
-		 * sandboxed container. `allowClickEventDefault` lets a link or button
-		 * inside the sandbox keep its own navigation or action on click.
-		 *
-		 * Why a reference with no `onClick`: the handler lives in a client module,
-		 * so a server component can spread these props. With an `onClick`, the
-		 * props hold a plain closure, so only client code can spread them.
+		 * Without `onClick`, a server component can pass the stop handler by reference.
+		 * With `onClick`, spread the composed handler in a client component.
 		 */
-		onClick: withSandbox(onClick, sandboxHandler(allowClickEventDefault)),
-	}) as const satisfies HTMLAttributes<HTMLElement>;
+		onClick:
+			onClick == null
+				? stop
+				: (event) => {
+						stop(event);
+						onClick(event);
+					},
+	} as const satisfies HTMLAttributes<HTMLElement>;
+};
 
 export { sandboxedOnClickProps };
 
