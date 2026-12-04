@@ -3636,6 +3636,12 @@
       },
       {
         "part": "Markdown",
+        "name": "data-reveal-word",
+        "value": "`\"\"`",
+        "description": "On each word of an answer that streamed on this page. It fades in."
+      },
+      {
+        "part": "Markdown",
         "name": "data-task",
         "value": "`\"\"`",
         "description": "On a task-list item, which holds a checkbox."
@@ -4885,6 +4891,12 @@
         "name": "data-slot",
         "value": "`\"reasoning-trigger-label\"`",
         "description": "The `display: contents` wrapper around the label."
+      },
+      {
+        "part": "Reasoning.Content",
+        "name": "data-reveal-word",
+        "value": "`\"\"`",
+        "description": "On each word of plain text that streamed. It fades in."
       }
     ]
   },

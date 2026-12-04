@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
+import { usePrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { startsWith } from "./markdown-parser.js";
 
 /**
- * The slowest reveal, in characters per second: about 80 words, a fast reader's pace.
+ * The steady pace of the reveal, in characters per second: about 60 words.
+ * Why: ChatGPT on the web shows its answers at 300 to 430 characters a second.
  */
-const minCharsPerSecond = 400;
+const minCharsPerSecond = 350;
 
 /**
- * The time, in seconds, the reveal takes to show half of a large backlog. Larger
- * backlogs reveal faster, so a whole answer that arrives at once still shows in
- * about 1.5 s.
+ * The longest time, in seconds, that a backlog takes to show. A large backlog
+ * speeds the reveal up to a steady pace that ends in time, so a
+ * 1,600-character answer that arrives at once shows in 2.5 s.
  */
-const catchUpSeconds = 0.5;
+const maxRevealSeconds = 2.5;
 
 /**
  * The most characters that a reveal adds past its budget to end on a whole word,
@@ -30,7 +32,7 @@ const maxWordChars = 24;
  * hidden iframe, must still end the answer, and a large backlog must not keep
  * the reader waiting.
  */
-const maxDrainMs = 2000;
+const maxDrainMs = 3000;
 
 /** One frame at 60 Hz, in milliseconds: the time of the first frame of a reveal. */
 const frameMs = 1000 / 60;
@@ -59,6 +61,22 @@ const isPageHidden = () => document.hidden;
 
 const isPageHiddenOnServer = () => false;
 
+/** A word and the space after it, or a run of space. */
+const wordPattern = /\S+\s*|\s+/g;
+
+/**
+ * Renders `text` as one `data-reveal-word` span for each word. The CSS in
+ * `mantle.css` fades each span in when it mounts. Why the offset as the key: a
+ * word that shows keeps its span, so it fades in once.
+ */
+function renderFadingWords(text: string): ReactNode[] {
+	return Array.from(text.matchAll(wordPattern), (match) => (
+		<span key={match.index} data-reveal-word="">
+			{match[0]}
+		</span>
+	));
+}
+
 type Reveal = {
 	/** The text on screen. */
 	shown: string;
@@ -68,7 +86,7 @@ type Reveal = {
 	revealing: boolean;
 	/** Without `pace`: `false` until the next frame after the shown text changed. */
 	ready: boolean;
-	/** The `streaming` prop of the last render. */
+	/** The `streaming` option of the last render. */
 	streaming: boolean;
 	/** Counts the streams: a new one starts when `streaming` turns `true` or a new answer replaces one. */
 	stream: number;
@@ -131,12 +149,17 @@ function nextReveal(
  * Returns the part of a streamed `text` to show now, and whether the answer
  * still streams: while `streaming`, and until all of the text shows.
  *
- * With `pace`, text that arrives faster than a steady pace shows a whole word at
- * a time, once per animation frame, and the reveal continues after `streaming`
- * turns `false`. Text that comes word by word shows as it comes. A client mount
- * while `streaming` reveals its text from the start. Without `pace`, the first
- * change after a quiet frame shows at once, a change in the same frame waits
- * for the next one, and all of the text shows when `streaming` turns `false`.
+ * Text that arrives faster than a steady pace shows a whole word at a time,
+ * once per animation frame, and the reveal continues after `streaming` turns
+ * `false`. Text that comes word by word shows as it comes. A client mount while
+ * `streaming` reveals its text from the start. With reduced motion, or once a
+ * `truncated` text has ended, the first change after a quiet frame shows at
+ * once, a change in the same frame waits for the next one, and all of the text
+ * shows when `streaming` turns `false`.
+ *
+ * `fade` is `true` once a stream starts on the client and motion is allowed: the
+ * caller renders the words with {@link renderFadingWords}. `stream` counts the
+ * streams, so a caller can end each one once.
  *
  * Text that changes when no stream runs, text that does not continue the last
  * text (a new answer), and text in the hydration render show at once.
@@ -146,13 +169,16 @@ function nextReveal(
  * the end of their turn, which would otherwise show as one block.
  *
  * @example
- * const { shown, revealing } = useRevealedText(text, { streaming, pace: !reducedMotion });
+ * const { shown, revealing, fade } = useRevealedText(text, { streaming, truncated });
  */
 function useRevealedText(
 	text: string,
-	{ streaming, pace }: { streaming: boolean; pace: boolean },
-): { shown: string; revealing: boolean; stream: number } {
+	{ streaming, truncated }: { streaming: boolean; truncated: boolean },
+): { shown: string; revealing: boolean; stream: number; fade: boolean } {
 	const isHydrated = useIsHydrated();
+	const prefersReducedMotion = usePrefersReducedMotion();
+	// Why `&& !streaming`: `truncated` changes nothing while the text streams, such as when it resumes.
+	const pace = !(truncated && !streaming) && !prefersReducedMotion;
 	// Why no pace in a hidden page: the browser pauses its frames there, and the answer must still end.
 	const isHidden = useSyncExternalStore(subscribeToVisibility, isPageHidden, isPageHiddenOnServer);
 	let mode: RevealMode = pace ? "paced" : "throttled";
@@ -175,6 +201,13 @@ function useRevealedText(
 		setReveal(next);
 	}
 
+	// Why once a stream starts on the client: words that already show must not fade in again,
+	// so the flag never turns on for the text that the server rendered.
+	const [fade, setFade] = useState(streaming && isHydrated);
+	if (streaming && !reveal.streaming && isHydrated && !fade) {
+		setFade(true);
+	}
+
 	// Why a ref: the frame loop reads the newest reveal without a restart for each chunk.
 	// A restart cancels the frame, and a source that updates once per frame would starve the reveal.
 	const revealRef = useRef(next);
@@ -192,6 +225,8 @@ function useRevealedText(
 		// Why local: a pause in the reveal, such as for reduced motion, starts the speed over.
 		let lastFrame: number | null = null;
 		let credit = 0;
+		// Why it only rises: a steady pace reads as streaming, and a pace that falls with the backlog reads as a wipe.
+		let charsPerSecond = minCharsPerSecond;
 		let id = 0;
 		const step = (now: number) => {
 			id = requestAnimationFrame(step);
@@ -207,7 +242,8 @@ function useRevealedText(
 			const elapsed = now - (lastFrame ?? now - frameMs);
 			lastFrame = now;
 			const backlog = source.length - shown.length;
-			credit += (Math.max(minCharsPerSecond, backlog / catchUpSeconds) * elapsed) / 1000;
+			charsPerSecond = Math.max(charsPerSecond, backlog / maxRevealSeconds);
+			credit += (charsPerSecond * elapsed) / 1000;
 			if (credit < 1) {
 				return;
 			}
@@ -239,10 +275,62 @@ function useRevealedText(
 		};
 	}, [draining]);
 
-	return { shown: next.shown, revealing, stream };
+	return { shown: next.shown, revealing, stream, fade: fade && !prefersReducedMotion };
+}
+
+/** Options for {@link useReveal}. */
+type UseRevealOptions = {
+	/** Whether more text can arrive. */
+	streaming: boolean;
+	/**
+	 * Whether the text ended before it finished, such as when the reader stopped
+	 * it. Once `streaming` is `false`, all of the text shows at once.
+	 *
+	 * @default false
+	 */
+	truncated?: boolean;
+};
+
+/**
+ * Paces streamed plain text, as `Markdown` paces its answer. Text that arrives
+ * faster than a steady pace, such as a whole reply at once, shows a word at a
+ * time. Text that comes word by word shows as it comes.
+ *
+ * Returns the text to show and whether it still streams: `streaming` stays
+ * `true` after the option turns `false`, until all of the text shows, at most
+ * 3 s later. Show a caret or a busy state from it, not from the option.
+ *
+ * The text shows at once in the hydration render, in a hidden tab, and when the
+ * reader prefers reduced motion.
+ *
+ * @see https://mantle.ngrok.com/components/data-display/markdown#pace-plain-text
+ *
+ * @example
+ * ```tsx
+ * import { useReveal } from "@ngrok/mantle/markdown";
+ *
+ * function Status({ line, isStreaming }: { line: string; isStreaming: boolean }) {
+ *   const { text, streaming } = useReveal(line, { streaming: isStreaming });
+ *   return <p aria-busy={streaming || undefined}>{text}</p>;
+ * }
+ * ```
+ */
+function useReveal(
+	text: string,
+	{ streaming, truncated = false }: UseRevealOptions,
+): { text: string; streaming: boolean } {
+	const reveal = useRevealedText(text, { streaming, truncated });
+	return { text: reveal.shown, streaming: reveal.revealing };
 }
 
 export {
 	//,
+	renderFadingWords,
+	useReveal,
 	useRevealedText,
+};
+
+export type {
+	//,
+	UseRevealOptions,
 };

@@ -7,6 +7,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
+import { renderFadingWords, useRevealedText } from "../markdown/use-reveal.js";
 
 /** Whether the reasoning streams, or `null` outside `Reasoning.Root`. */
 const ReasoningContext = createContext<boolean | null>(null);
@@ -135,6 +136,14 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * The model's summary, as plain text or Markdown in muted type.
  * Find-in-page reaches it while it is closed.
  *
+ * Plain text paces as `Markdown` does: text that arrives in a burst shows a
+ * word at a time, and each new word fades in. The body is `aria-busy` until all
+ * of the text shows.
+ *
+ * | Data Attribute     | Value | Description                                       |
+ * | ------------------ | ----- | ------------------------------------------------- |
+ * | `data-reveal-word` | `""`  | On each word of plain text that streamed. It fades in. |
+ *
  * @see https://mantle.ngrok.com/components/ai/reasoning#reasoningcontent
  *
  * @example
@@ -146,16 +155,29 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * ```
  */
 // Why no asChild: the content renders two elements, the region that opens and its body.
-function Content({ "data-slot": dataSlot, className, ...props }: ReasoningContentProps) {
-	useReasoningStreaming("Content");
+function Content({ "data-slot": dataSlot, children, className, ...props }: ReasoningContentProps) {
+	const streaming = useReasoningStreaming("Content");
+	const isText = typeof children === "string";
+	// Why always called: a hook runs on each render. Other children, such as `Markdown`, pace themselves.
+	const reveal = useRevealedText(isText ? children : "", {
+		streaming: isText && streaming,
+		truncated: false,
+	});
+	let content = children;
+	if (isText) {
+		content = reveal.fade ? renderFadingWords(reveal.shown) : reveal.shown;
+	}
 
 	return (
 		<Accordion.Content>
 			<Accordion.Body
 				data-slot={joinDataSlot(dataSlot, "reasoning-content")}
+				aria-busy={reveal.revealing || undefined}
 				className={cx("text-muted text-sm", className)}
 				{...props}
-			/>
+			>
+				{content}
+			</Accordion.Body>
 		</Accordion.Content>
 	);
 }

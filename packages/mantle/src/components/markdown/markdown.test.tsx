@@ -473,13 +473,36 @@ describe("Markdown reveal", () => {
 		expect(root).not.toHaveAttribute("aria-busy");
 		expect(root).not.toHaveAttribute("data-streaming");
 		expect(onStreamEnd).toHaveBeenCalledTimes(1);
-		// Why these bounds: 1,589 characters at 60 frames a second take about 1.5 s.
-		expect(shown.length).toBeGreaterThan(60);
-		expect(shown.length).toBeLessThan(120);
+		// Why these bounds: 1,589 characters at 60 frames a second take about 2.5 s.
+		expect(shown.length).toBeGreaterThan(130);
+		expect(shown.length).toBeLessThan(170);
 		for (const text of shown) {
 			expect(answer.startsWith(text)).toBe(true);
 			expect([" ", undefined]).toContain(answer[text.length]);
 		}
+		// Why a steady pace: a pace that falls with the backlog shows most of the answer at once, as a wipe.
+		const firstSecond = shown[59]?.length ?? 0;
+		const secondSecond = (shown[119]?.length ?? 0) - firstSecond;
+		expect(firstSecond / secondSecond).toBeLessThan(1.2);
+	});
+
+	test("puts each word of a streamed answer in its own span, which fades in once", () => {
+		const { container, rerender } = render(<Markdown streaming>{"Hello"}</Markdown>);
+		nextFrame(container);
+		const hello = container.querySelector("[data-reveal-word]");
+		rerender(<Markdown streaming>{"Hello brave new world"}</Markdown>);
+		for (let frame = 0; frame < 10; frame += 1) {
+			nextFrame(container);
+		}
+		const words = [...container.querySelectorAll("[data-reveal-word]")];
+		expect(words.map((word) => word.textContent)).toEqual(["Hello ", "brave ", "new ", "world"]);
+		// Why the same element: a word that shows keeps its span, so its fade does not run again.
+		expect(words[0]).toBe(hello);
+	});
+
+	test("puts no word in a span for an answer that never streamed", () => {
+		const { container } = render(<Markdown>{answer}</Markdown>);
+		expect(container.querySelector("[data-reveal-word]")).toBeNull();
 	});
 
 	test("keeps the pace after a long token, such as a URL", () => {
@@ -643,7 +666,7 @@ describe("Markdown reveal", () => {
 		expect(onStreamEnd).toHaveBeenCalledTimes(2);
 	});
 
-	test("shows all of the text 2 s after the stream ends, with no frames", () => {
+	test("shows all of the text 3 s after the stream ends, with no frames", () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		// Why no frames: a hidden iframe gets none, and its answer must still end.
 		vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
@@ -655,7 +678,7 @@ describe("Markdown reveal", () => {
 		);
 		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
 		act(() => {
-			vi.advanceTimersByTime(1999);
+			vi.advanceTimersByTime(2999);
 		});
 		expect(onStreamEnd).not.toHaveBeenCalled();
 		act(() => {
