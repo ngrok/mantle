@@ -118,6 +118,24 @@ function isClientModule({
 	return hasUseClientDirective(code) || importedIds.includes("react/compiler-runtime");
 }
 
+/** An `on*` prop whose value is a function written in place, as a JSX attribute or an object key. */
+const INLINE_HANDLER_RE =
+	/\b(on[A-Z]\w*)(?:=\{|:)\s*(?:async\s+)?(?:\([^()]*\)\s*=>|[\w$]+\s*=>|function\b)/g;
+
+/**
+ * Lists the event handlers that a module writes in place, such as
+ * `onMouseDown: (event) => …`. A server module cannot render one: React
+ * Flight rejects a function in the props it sends, so the page fails with a 500.
+ *
+ * @example
+ * findInlineHandlers("<label onMouseDown={(event) => {}} />"); // => ["onMouseDown"]
+ */
+function findInlineHandlers(code: string): string[] {
+	// Why without comments: a JSDoc example writes handlers that never run.
+	const withoutComments = code.replaceAll(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+	return Array.from(withoutComments.matchAll(INLINE_HANDLER_RE), (match) => match[1] ?? "");
+}
+
 /**
  * Returns the chunk group name for a module: the directory that owns it, so
  * each group chunk holds one component's code (see `owningComponentDir` in
@@ -394,6 +412,8 @@ function preserveUseClient({
 	const clientModuleIds = new Set<string>();
 	const importedIdsById = new Map<string, readonly string[]>();
 	const entryModuleIds = new Set<string>();
+	/** The inline handlers of each server module, which fail the build. */
+	const serverHandlersById = new Map<string, string[]>();
 	let clientDependencyIds: Set<string> | undefined;
 	/** The modules that a client module imports, directly or through other modules. */
 	const isClientDependency = (moduleId: string) => {
@@ -430,8 +450,16 @@ function preserveUseClient({
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
+				serverHandlersById.delete(info.id);
 			} else {
 				clientModuleIds.delete(info.id);
+				// Why only `.tsx`: a `.ts` helper, such as a slider's behavior, builds props for client callers.
+				const handlers = info.id.endsWith(".tsx") ? findInlineHandlers(info.code ?? "") : [];
+				if (handlers.length > 0) {
+					serverHandlersById.set(info.id, handlers);
+				} else {
+					serverHandlersById.delete(info.id);
+				}
 			}
 			// Why: a watch rebuild parses a module again when its directive or its imports change.
 			clientDependencyIds = undefined;
@@ -474,6 +502,15 @@ function preserveUseClient({
 			return `"use client";\n${code}`;
 		},
 		generateBundle: (_options: unknown, bundle: Record<string, OutputChunkLike>) => {
+			if (serverHandlersById.size > 0) {
+				const found = Array.from(
+					serverHandlersById,
+					([id, handlers]) => `${id}: ${handlers.join(", ")}`,
+				);
+				throw new Error(
+					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nMove the element with the handler into a "use client" leaf module, as label-element.tsx does for Label.`,
+				);
+			}
 			for (const entry of serverEntries) {
 				const path = findClientImport(entry, bundle);
 				if (path != null) {
@@ -515,6 +552,7 @@ export {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
 	isClientModule,

@@ -4,6 +4,7 @@ import {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
 	isClientModule,
@@ -267,5 +268,23 @@ describe("diffServerExports", () => {
 			"card-parts.js: Root is no longer a server export",
 			"badge.js: Badge is server code but server-exports.json omits it",
 		]);
+	});
+});
+
+describe("findInlineHandlers", () => {
+	it("finds a handler written in place as a JSX attribute or an object key", () => {
+		expect(
+			findInlineHandlers(
+				'<label onMouseDown={(event) => {}} onFocus={async () => {}} />; jsx("a", { onClick: function () {} });',
+			),
+		).toEqual(["onMouseDown", "onFocus", "onClick"]);
+	});
+
+	it("passes a forwarded handler and a handler in a JSDoc example", () => {
+		expect(
+			findInlineHandlers(
+				"/**\n * <Sheet.Root onOpenChange={() => onClose()}>\n */\n<label {...props} onMouseDown={onMouseDown} />",
+			),
+		).toEqual([]);
 	});
 });

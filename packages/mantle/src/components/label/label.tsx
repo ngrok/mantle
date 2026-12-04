@@ -3,6 +3,7 @@ import { parseBooleanish } from "../../types/booleanish.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { LabelElement } from "./label-element.js";
 
 type LabelProps = ComponentProps<"label"> & {
 	/**
@@ -91,11 +92,9 @@ const Label = ({
 	children,
 	className,
 	disabled,
-	onMouseDown,
-	ref,
 	...props
 }: LabelProps) => (
-	<label
+	<LabelElement
 		// Why data-disabled: `aria-disabled` is not valid on a `<label>`, so it
 		// conveyed nothing to assistive technology and only fed the cursor style.
 		data-disabled={parseBooleanish(disabled ?? _ariaDisabled) ? "" : undefined}
@@ -111,27 +110,10 @@ const Label = ({
 			"[:where(&:not(:has(input,textarea,select,button,[contenteditable])))]:font-medium",
 			className,
 		)}
-		onMouseDown={(event) => {
-			// only prevent text selection if clicking inside the label itself
-			if (
-				event.target instanceof Element &&
-				event.target.closest("button, input, select, textarea")
-			) {
-				return;
-			}
-
-			onMouseDown?.(event);
-
-			// prevent text selection when double clicking label
-			if (!event.defaultPrevented && event.detail > 1) {
-				event.preventDefault();
-			}
-		}}
-		ref={ref}
 		{...props}
 	>
 		{children}
-	</label>
+	</LabelElement>
 );
 
 export {
