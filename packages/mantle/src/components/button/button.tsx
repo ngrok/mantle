@@ -1,6 +1,6 @@
 import { CircleNotchIcon } from "@ngrok/mantle-icons/CircleNotch";
 import type { ComponentProps, ReactNode } from "react";
-import { Children, cloneElement, isValidElement } from "react";
+import { Children, isValidElement } from "react";
 import invariant from "tiny-invariant";
 import { parseBooleanish } from "../../types/index.js";
 import type { WithAsChild } from "../../types/index.js";
@@ -11,7 +11,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/index.js";
 import { IconSwap } from "../icon/icon-swap.js";
 import { Slot } from "../slot/index.js";
-import { slotContent } from "../slot/slot.js";
+import { overrideSlotChild, slotContent } from "../slot/slot.js";
 import { blockClick } from "./block-click.js";
 import type { ButtonIntent } from "./intents.js";
 import type { ButtonSize } from "./sizes.js";
@@ -396,7 +396,7 @@ const Button = ({
 		));
 		return (
 			<Slot {...buttonProps}>
-				{disabled && isValidElement(content) ? cloneElement(content, disabledChildProps) : content}
+				{disabled ? overrideSlotChild(content, disabledChildProps) : content}
 			</Slot>
 		);
 	}

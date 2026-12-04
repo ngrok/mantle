@@ -1,14 +1,16 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import {
 	type ComponentProps,
 	type CSSProperties,
 	createRef,
+	Fragment,
 	type MouseEvent,
 	type ReactNode,
+	Suspense,
 } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Slot } from "./slot.js";
+import { Slot, slotContent } from "./slot.js";
 
 // Why class assertions: the className merge is the value `Slot` returns, so each test
 // asserts the tailwind-merge outcome (the class that wins and the classes that stay).
@@ -195,6 +197,221 @@ function NavLinkish({ children, className, isActive = true, style, ...props }: N
 
 // Why class assertions: the resolved className merge is the value under test, so each
 // test asserts the tailwind-merge outcome (the class that wins and the classes that stay).
+describe("Slot with a child from a server component", () => {
+	// Why these shapes: React Flight sends a server-rendered child to a client `Slot` as a
+	// lazy node when the child streams in its own row, and in a one-item array when it has a
+	// key. `Children.only` rejects both.
+	it("merges onto the element inside a lazy node once its row streams in", async () => {
+		let resolve: (node: ReactNode) => void = () => {};
+		const payload = new Promise<ReactNode>((done) => {
+			resolve = done;
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => null };
+		const view = await act(async () =>
+			render(
+				<Suspense fallback="Loading">
+					{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+					<Slot className="slot-class">{lazy as unknown as ReactNode}</Slot>
+				</Suspense>,
+			),
+		);
+		expect(view.container).toHaveTextContent("Loading");
+		await act(async () => resolve(<button type="button">Save</button>));
+		expect(view.getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("merges onto the one child of a keyed fragment, as Flight sends a keyed component's array", () => {
+		const { getByRole } = render(
+			<Slot className="slot-class">
+				<Fragment key="group">
+					<button type="button">Save</button>
+				</Fragment>
+			</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("merges onto the one element of a keyed fragment that keeps Flight's array", () => {
+		const { getByRole } = render(
+			<Slot className="slot-class">
+				<Fragment key="group">
+					{[
+						<button key="save" type="button">
+							Save
+						</button>,
+					]}
+				</Fragment>
+			</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("renders a keyed fragment around text or false as it is", () => {
+		const view = render(
+			<>
+				<Slot>
+					<Fragment key="empty">{false}</Fragment>
+				</Slot>
+				<Slot>
+					<Fragment key="text">Loading</Fragment>
+				</Slot>
+			</>,
+		);
+		expect(view.container).toHaveTextContent(/^Loading$/);
+	});
+
+	it("renders a keyed fragment around a lazy empty state as it is", () => {
+		const payload = Object.assign(Promise.resolve("Loading"), {
+			status: "fulfilled",
+			value: "Loading",
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => "Loading" };
+		const view = render(
+			<Slot>
+				{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+				<Fragment key="group">{lazy as unknown as ReactNode}</Fragment>
+			</Slot>,
+		);
+		expect(view.container).toHaveTextContent(/^Loading$/);
+	});
+
+	it("adds a part's content to a keyed fragment around a lazy empty state, as on main", () => {
+		const payload = Object.assign(Promise.resolve("Loading"), {
+			status: "fulfilled",
+			value: "Loading",
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => "Loading" };
+		const view = render(
+			<Slot>
+				{slotContent(
+					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+					<Fragment key="group">{lazy as unknown as ReactNode}</Fragment>,
+					(inner) => (
+						<span data-testid="label">{inner}</span>
+					),
+				)}
+			</Slot>,
+		);
+		expect(view.getByTestId("label")).toHaveTextContent("Loading");
+	});
+
+	it("remounts the element when the key of its fragment changes", async () => {
+		const user = userEvent.setup();
+		const field = (record: string) => (
+			<Slot>
+				<Fragment key={record}>
+					<input aria-label="Name" defaultValue={record} />
+				</Fragment>
+			</Slot>
+		);
+		const view = render(field("A"));
+		await user.type(view.getByRole("textbox"), " unsaved");
+		view.rerender(field("B"));
+		expect(view.getByRole("textbox")).toHaveValue("B");
+	});
+
+	it("adds the content of each part in a nested asChild chain onto a keyed child", () => {
+		const Inner = ({ children }: { asChild: true; children: ReactNode }) => (
+			<Slot>
+				{slotContent(children, (inner) => (
+					<>
+						<span data-testid="inner-icon" />
+						{inner}
+					</>
+				))}
+			</Slot>
+		);
+		const { getByRole } = render(
+			<Slot>
+				{slotContent(
+					<Inner asChild>
+						<Fragment key="plan">
+							<a href="#plan">Plan</a>
+						</Fragment>
+					</Inner>,
+					(inner) => (
+						<>
+							<span data-testid="outer-icon" />
+							{inner}
+						</>
+					),
+					true,
+				)}
+			</Slot>,
+		);
+		const link = getByRole("link", { name: "Plan" });
+		expect(link.querySelector("[data-testid=inner-icon]")).not.toBeNull();
+		expect(link.querySelector("[data-testid=outer-icon]")).not.toBeNull();
+	});
+
+	it("merges onto a keyed element in a one-item array", () => {
+		const { getByRole } = render(
+			<Slot className="slot-class">
+				{[
+					<button key="save" type="button">
+						Save
+					</button>,
+				]}
+			</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
+	it("adds a part's content inside a lazy or keyed child, as Select.Trigger asChild does", () => {
+		const element = <button type="button">Plan</button>;
+		const payload = Object.assign(Promise.resolve(element), {
+			status: "fulfilled",
+			value: element,
+		});
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => element };
+		const addCaret = (inner: ReactNode) => (
+			<>
+				{inner}
+				<span data-testid="caret" />
+			</>
+		);
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+		for (const child of [
+			lazy as unknown as ReactNode,
+			[
+				<button key="plan" type="button">
+					Plan
+				</button>,
+			],
+			<Fragment key="plan">
+				<button type="button">Plan</button>
+			</Fragment>,
+		]) {
+			const { getByRole, unmount } = render(
+				<Slot className="slot-class">{slotContent(child, addCaret)}</Slot>,
+			);
+			const button = getByRole("button", { name: "Plan" });
+			expect(button).toHaveClass("slot-class");
+			expect(button.querySelector("[data-testid=caret]")).not.toBeNull();
+			unmount();
+		}
+	});
+
+	it("still rejects two children", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<Slot>
+					{[
+						<button key="a" type="button">
+							A
+						</button>,
+						<button key="b" type="button">
+							B
+						</button>,
+					]}
+				</Slot>,
+			),
+		).toThrow("React.Children.only expected to receive a single React element child.");
+		vi.restoreAllMocks();
+	});
+});
+
 describe("Slot render-prop className and style", () => {
 	it("composes a function className, resolved by the child with its own state", () => {
 		const { getByRole } = render(

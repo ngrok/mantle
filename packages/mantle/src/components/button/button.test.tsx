@@ -2,7 +2,7 @@ import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
 import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { act, useState } from "react";
+import { act, Fragment, useState } from "react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
@@ -467,6 +467,26 @@ describe("Button", () => {
 
 			await user.click(screen.getByRole("link", { name: "Open" }));
 
+			expect(handleClickCapture).toHaveBeenCalledTimes(0);
+			expect(window.location.hash).toBe("");
+		});
+
+		test("a disabled asChild anchor in a keyed fragment, as Flight sends it, is inert too", async () => {
+			const user = userEvent.setup();
+			const handleClickCapture = vi.fn<() => void>();
+			render(
+				<Button appearance="filled" intent="neutral" asChild disabled>
+					<Fragment key="plan">
+						<a href="#plan" tabIndex={0} onClickCapture={handleClickCapture}>
+							Plan
+						</a>
+					</Fragment>
+				</Button>,
+			);
+
+			const link = screen.getByRole("link", { name: "Plan" });
+			expect(link).toHaveAttribute("tabindex", "-1");
+			await user.click(link);
 			expect(handleClickCapture).toHaveBeenCalledTimes(0);
 			expect(window.location.hash).toBe("");
 		});
