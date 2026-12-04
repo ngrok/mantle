@@ -66,7 +66,8 @@ beforeAll(async () => {
 		logLevel: "error",
 		appType: "custom",
 		cacheDir: path.join(root, ".vite"),
-		server: { middlewareMode: true, hmr: false, watch: null },
+		// Why `ws: false`: parallel test files must not race for the default HMR port.
+		server: { middlewareMode: true, hmr: false, watch: null, ws: false },
 		plugins: [rsc({ serverHandler: false })],
 	});
 	const environment = server.environments.rsc;

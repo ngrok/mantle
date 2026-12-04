@@ -1,4 +1,4 @@
-import type { HTMLAttributes, MouseEventHandler } from "react";
+import type { HTMLAttributes, MouseEvent, MouseEventHandler } from "react";
 import { stopClick, stopClickKeepDefault } from "./sandboxed-click.js";
 
 type BaseProps = {
@@ -32,10 +32,10 @@ const sandboxHandler = (allowClickEventDefault: boolean) =>
  */
 const withSandbox = (
 	onClick: MouseEventHandler<HTMLElement> | undefined,
-	handler: MouseEventHandler<HTMLElement>,
-): MouseEventHandler<HTMLElement> =>
+	handler: (event: MouseEvent<HTMLElement>) => void,
+) =>
 	onClick
-		? (event) => {
+		? (event: MouseEvent<HTMLElement>) => {
 				handler(event);
 				onClick(event);
 			}
