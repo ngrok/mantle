@@ -4,6 +4,7 @@ import {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
 	isClientModule,
@@ -267,5 +268,39 @@ describe("diffServerExports", () => {
 			"card-parts.js: Root is no longer a server export",
 			"badge.js: Badge is server code but server-exports.json omits it",
 		]);
+	});
+});
+
+describe("findInlineHandlers", () => {
+	it("finds a handler written in place as a JSX attribute or an object key", () => {
+		expect(
+			findInlineHandlers(
+				'<label onMouseDown={(event) => {}} onFocus={async () => {}} />; jsx("a", { onClick: function () {} });',
+			),
+		).toEqual(["onMouseDown", "onFocus", "onClick"]);
+	});
+
+	it("finds a handler with a nested parameter default or a method body", () => {
+		expect(
+			findInlineHandlers(
+				'const a = "/*"; <b onClick={(event = getEvent()) => {}} />; const z = "*/"; jsx("a", { onKeyDown(event) {} });',
+			),
+		).toEqual(["onClick", "onKeyDown"]);
+	});
+
+	it("passes handler text inside a string or a trailing comment", () => {
+		expect(
+			findInlineHandlers(
+				'<p title="onClick={() => {}}">{"onClick: () => {}"}</p>; const x = 1; // onClick: () => {}',
+			),
+		).toEqual([]);
+	});
+
+	it("passes a forwarded handler and a handler in a JSDoc example", () => {
+		expect(
+			findInlineHandlers(
+				"/**\n * <Sheet.Root onOpenChange={() => onClose()}>\n */\n<label {...props} onMouseDown={onMouseDown} />",
+			),
+		).toEqual([]);
 	});
 });

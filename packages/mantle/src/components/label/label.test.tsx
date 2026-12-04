@@ -4,6 +4,17 @@ import { describe, expect, test, vi } from "vitest";
 import { Label } from "./label.js";
 
 describe("Label", () => {
+	// Why: React Flight rejects a function in the props a server component renders,
+	// so a server page that renders `<Label>` failed with a 500 while `Label` set its
+	// own `onMouseDown`. ngrok/ebi#33 renders it from a server page end to end.
+	test("renders no function prop of its own, so a server component can render it", () => {
+		const element = Label({ children: "Email", htmlFor: "email" });
+		const functionProps = Object.entries(element.props as Record<string, unknown>)
+			.filter(([, value]) => typeof value === "function")
+			.map(([name]) => name);
+		expect(functionProps).toEqual([]);
+	});
+
 	test("renders a native label with data-slot", () => {
 		render(<Label>Email</Label>);
 		const label = screen.getByText("Email");

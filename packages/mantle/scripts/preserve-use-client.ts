@@ -2,7 +2,7 @@ import fs from "node:fs";
 import process from "node:process";
 
 import type { ImportDeclarationSpecifier } from "oxc-parser";
-import { parseSync } from "oxc-parser";
+import { parseSync, Visitor } from "oxc-parser";
 
 /** Matches an import of the React Compiler runtime in an output chunk. */
 const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
@@ -116,6 +116,50 @@ function isClientModule({
 	importedIds: readonly string[];
 }): boolean {
 	return hasUseClientDirective(code) || importedIds.includes("react/compiler-runtime");
+}
+
+/** The name of an event handler prop, such as `onMouseDown`. */
+const HANDLER_NAME_RE = /^on[A-Z]/;
+
+/** Whether a node is a function written in place. */
+const isInlineFunction = (node: { type: string } | null | undefined): boolean =>
+	node?.type === "ArrowFunctionExpression" || node?.type === "FunctionExpression";
+
+/**
+ * Lists the event handlers that a module writes in place, as a JSX attribute
+ * or an object key, such as `onMouseDown={(event) => …}`. A server module
+ * cannot render one: React Flight rejects a function in the props it sends, so
+ * the page fails with a 500. A forwarded handler, such as `onClick={onClick}`,
+ * is the caller's and passes.
+ *
+ * @example
+ * findInlineHandlers("<label onMouseDown={(event) => {}} />"); // => ["onMouseDown"]
+ */
+function findInlineHandlers(code: string): string[] {
+	const found: string[] = [];
+	new Visitor({
+		JSXAttribute: (node) => {
+			if (
+				node.name.type === "JSXIdentifier" &&
+				HANDLER_NAME_RE.test(node.name.name) &&
+				node.value?.type === "JSXExpressionContainer" &&
+				isInlineFunction(node.value.expression)
+			) {
+				found.push(node.name.name);
+			}
+		},
+		Property: (node) => {
+			if (
+				!node.computed &&
+				node.key.type === "Identifier" &&
+				HANDLER_NAME_RE.test(node.key.name) &&
+				isInlineFunction(node.value)
+			) {
+				found.push(node.key.name);
+			}
+		},
+	}).visit(parseSync("module.tsx", code).program);
+	return found;
 }
 
 /**
@@ -394,6 +438,8 @@ function preserveUseClient({
 	const clientModuleIds = new Set<string>();
 	const importedIdsById = new Map<string, readonly string[]>();
 	const entryModuleIds = new Set<string>();
+	/** The inline handlers of each server module, which fail the build. */
+	const serverHandlersById = new Map<string, string[]>();
 	let clientDependencyIds: Set<string> | undefined;
 	/** The modules that a client module imports, directly or through other modules. */
 	const isClientDependency = (moduleId: string) => {
@@ -430,8 +476,16 @@ function preserveUseClient({
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
+				serverHandlersById.delete(info.id);
 			} else {
 				clientModuleIds.delete(info.id);
+				// Why only `.tsx`: a `.ts` helper, such as a slider's behavior, builds props for client callers.
+				const handlers = info.id.endsWith(".tsx") ? findInlineHandlers(info.code ?? "") : [];
+				if (handlers.length > 0) {
+					serverHandlersById.set(info.id, handlers);
+				} else {
+					serverHandlersById.delete(info.id);
+				}
 			}
 			// Why: a watch rebuild parses a module again when its directive or its imports change.
 			clientDependencyIds = undefined;
@@ -474,6 +528,15 @@ function preserveUseClient({
 			return `"use client";\n${code}`;
 		},
 		generateBundle: (_options: unknown, bundle: Record<string, OutputChunkLike>) => {
+			if (serverHandlersById.size > 0) {
+				const found = Array.from(
+					serverHandlersById,
+					([id, handlers]) => `${id}: ${handlers.join(", ")}`,
+				);
+				throw new Error(
+					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nMove the element with the handler into a "use client" leaf module, as label-element.tsx does for Label.`,
+				);
+			}
 			for (const entry of serverEntries) {
 				const path = findClientImport(entry, bundle);
 				if (path != null) {
@@ -515,6 +578,7 @@ export {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
 	isClientModule,
