@@ -137,12 +137,12 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * Find-in-page reaches it while it is closed.
  *
  * Plain text paces as `Markdown` does: text that arrives in a burst shows a
- * word at a time, and each new word sweeps in. The body is `aria-busy` until all
+ * word at a time, and each new word fades in. The body is `aria-busy` until all
  * of the text shows.
  *
  * | Data Attribute     | Value | Description                                       |
  * | ------------------ | ----- | ------------------------------------------------- |
- * | `data-reveal-word` | `""`  | On each word of plain text that streamed. It sweeps in. |
+ * | `data-reveal-word` | `""`  | On each word of plain text that streamed. It fades in. |
  *
  * @see https://mantle.ngrok.com/components/ai/reasoning#reasoningcontent
  *

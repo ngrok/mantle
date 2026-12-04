@@ -34,6 +34,13 @@ const maxWordChars = 24;
  */
 const maxDrainMs = 3000;
 
+/**
+ * The least time, in milliseconds, between two reveals while the pace limits
+ * them. Why: ChatGPT shows its text a phrase at a time, and the words of a
+ * phrase fade in together. A word in each frame reads as a typewriter.
+ */
+const chunkMs = 100;
+
 /** One frame at 60 Hz, in milliseconds: the time of the first frame of a reveal. */
 const frameMs = 1000 / 60;
 
@@ -67,7 +74,7 @@ const wordPattern = /\S+\s*|\s+/g;
 /**
  * Renders `text` as one `data-reveal-word` span for each word. The CSS in
  * `mantle.css` fades each span in when it mounts. Why the offset as the key: a
- * word that shows keeps its span, so it sweeps in once.
+ * word that shows keeps its span, so it fades in once.
  */
 function renderFadingWords(text: string): ReactNode[] {
 	return Array.from(text.matchAll(wordPattern), (match) => (
@@ -224,6 +231,7 @@ function useRevealedText(
 		}
 		// Why local: a pause in the reveal, such as for reduced motion, starts the speed over.
 		let lastFrame: number | null = null;
+		let lastReveal = Number.NEGATIVE_INFINITY;
 		let credit = 0;
 		// Why it only rises: a steady pace reads as streaming, and a pace that falls with the backlog reads as a wipe.
 		let charsPerSecond = minCharsPerSecond;
@@ -244,9 +252,12 @@ function useRevealedText(
 			const backlog = source.length - shown.length;
 			charsPerSecond = Math.max(charsPerSecond, backlog / maxRevealSeconds);
 			credit += (charsPerSecond * elapsed) / 1000;
-			if (credit < 1) {
+			// Why only with more than one word waiting: text that comes word by word shows as it comes.
+			const burst = wordEnd(source, shown.length + 1) < source.length;
+			if (credit < 1 || (burst && now - lastReveal < chunkMs)) {
 				return;
 			}
+			lastReveal = now;
 			const end = wordEnd(source, shown.length + Math.floor(credit));
 			// Why no credit once all of the text shows: a later burst must not spend the time it waited.
 			credit = end >= source.length ? 0 : Math.max(-maxWordChars, credit - (end - shown.length));
