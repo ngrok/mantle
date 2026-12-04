@@ -841,7 +841,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * closed. Updates render at most once per animation frame. Text that arrives
  * in bursts shows a word at a time, at a steady 350 characters a second, or
  * faster so that a backlog shows within 2.5 s. Each word of a streamed answer
- * sweeps in from its start to its end over 600 ms. With `prefers-reduced-motion`, text shows as it
+ * fades in over 550 ms, a phrase at a time. With `prefers-reduced-motion`, text shows as it
  * arrives. An answer that mounts while `streaming` reveals from the start.
  *
  * The output is React elements, never `innerHTML`. Raw HTML shows as text,
@@ -865,7 +865,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * | `data-slot` | `"markdown"` | The root. The prose styles in `mantle.css` match it. |
  * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. |
  * | `data-streamed` | `""` | Present once the answer has streamed on this page. A new block fades in. |
- * | `data-reveal-word` | `""` | On each word of an answer that streamed on this page. It sweeps in. |
+ * | `data-reveal-word` | `""` | On each word of an answer that streamed on this page. It fades in. |
  * | `data-task` | `""` | On a task-list item, which holds a checkbox. |
  * | `data-footnote-ref` | `""` | On the `<sup>` of a footnote reference, `[^1]`. |
  * | `data-footnotes` | `""` | On the `<section>` of the footnote list at the end. |

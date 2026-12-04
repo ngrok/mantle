@@ -69,7 +69,7 @@ function StreamingAnswer() {
 
 Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at 350 characters a second, or faster so that a backlog shows within 2.5 s. A 1,600-character answer that arrives at once shows in 2.5 s. The answer stays `aria-busy` after `streaming` turns `false`, until all of its text shows, at most 3 s later, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
 
-Each word of an answer that streamed on the page sweeps in from its start to its end over 600 ms, so the end of a streaming line reads as a soft gradient. An answer in a chat history renders no word spans.
+The text shows a phrase at a time, about every 100 ms, and each word of an answer that streamed on the page fades in over 550 ms. The newest phrases are still fading, so the end of a streaming answer reads as a soft gradient. An answer in a chat history renders no word spans.
 
 <Example name="components/data-display/markdown/burst" title="Markdown burst example">
 
@@ -258,7 +258,7 @@ Other props go to the root `<div>`.
 | `data-slot`             | `"markdown"` | The root. The prose styles in `mantle.css` match it.                                  |
 | `data-streaming`        | `""`         | Present while the answer streams: while `streaming`, and until all of its text shows. |
 | `data-streamed`         | `""`         | Present once the answer has streamed on this page. A new block fades in.              |
-| `data-reveal-word`      | `""`         | On each word of an answer that streamed on this page. It sweeps in.                   |
+| `data-reveal-word`      | `""`         | On each word of an answer that streamed on this page. It fades in.                    |
 | `data-task`             | `""`         | On a task-list item, which holds a checkbox.                                          |
 | `data-footnote-ref`     | `""`         | On the `<sup>` of a footnote reference, `[^1]`.                                       |
 | `data-footnotes`        | `""`         | On the `<section>` of the footnote list at the end.                                   |

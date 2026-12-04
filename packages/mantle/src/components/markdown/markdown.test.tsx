@@ -515,7 +515,8 @@ describe("Markdown reveal", () => {
 			frames += 1;
 		}
 		const afterUrl = container.textContent.length;
-		for (let frame = 0; frame < 5; frame += 1) {
+		// Why ten frames: a burst shows a phrase each 100 ms.
+		for (let frame = 0; frame < 10; frame += 1) {
 			nextFrame(container);
 		}
 		expect(container.textContent.length).toBeGreaterThan(afterUrl);
