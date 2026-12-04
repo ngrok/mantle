@@ -1465,37 +1465,70 @@ MARK: CUSTOM VARIANTS
 	 * A framework that starts React on the first input, such as ebi, sets
 	 * `data-pending` on the control a user taps before React runs, and removes it
 	 * when React replays the tap. The control looks pressed and shows a progress
-	 * cursor after 100 ms, so a fast start shows nothing.
+	 * cursor after 100 ms, so a fast start shows nothing. A disabled control and
+	 * an element that is not a control, such as a form, do not change. An inline
+	 * control, such as a `span` with `role="button"`, fades but does not shrink.
 	 *
-	 * Why the base layer and `:where()`: a part's own style or a `data-pending:`
-	 * class wins. Why an animation, not a transition: a part's `transition-*`
-	 * utility replaces the transition list, so a transition delay here would not
-	 * hold on `Button`. The curve is `ease-out-strong`.
+	 * Why animations: a part's `transition-*` utility replaces the transition
+	 * list, and the base `button` cursor rule would win over a plain cursor here.
+	 * Why two: the browser runs `opacity` and `scale` on the compositor only when
+	 * no property in the same animation needs the main thread, such as `cursor`.
+	 * So the pressed look shows while React blocks the main thread. An animated
+	 * value wins over a utility, so `data-pending:animate-none` turns it off. The
+	 * curve is `ease-out-strong`.
 	 */
-	:where([data-pending]) {
-		animation: mantle-pending 150ms cubic-bezier(0.23, 1, 0.32, 1) 100ms forwards;
+	:where(
+		a[href],
+		button,
+		summary,
+		input,
+		select,
+		[role="button"],
+		[role="link"],
+		[role="menuitem"],
+		[role="option"],
+		[role="tab"]
+	):where([data-pending]:not(:disabled, [aria-disabled="true"])) {
+		animation:
+			mantle-pending 150ms cubic-bezier(0.23, 1, 0.32, 1) 100ms forwards,
+			mantle-pending-cursor 0s 100ms forwards;
 	}
 
+	/* Why: reduced motion keeps the fade and drops the movement. */
 	@media (prefers-reduced-motion: reduce) {
-		:where([data-pending]) {
-			animation-name: mantle-pending-reduced;
+		:where(
+			a[href],
+			button,
+			summary,
+			input,
+			select,
+			[role="button"],
+			[role="link"],
+			[role="menuitem"],
+			[role="option"],
+			[role="tab"]
+		):where([data-pending]:not(:disabled, [aria-disabled="true"])) {
+			animation-name: mantle-pending-fade, mantle-pending-cursor;
 		}
 	}
 }
 
 @keyframes mantle-pending {
 	to {
-		cursor: progress;
 		opacity: 0.8;
 		scale: 0.97;
 	}
 }
 
-/* Why no scale: reduced motion keeps the fade and drops the movement. */
-@keyframes mantle-pending-reduced {
+@keyframes mantle-pending-fade {
+	to {
+		opacity: 0.8;
+	}
+}
+
+@keyframes mantle-pending-cursor {
 	to {
 		cursor: progress;
-		opacity: 0.8;
 	}
 }
 

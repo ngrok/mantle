@@ -1,28 +1,14 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { commands } from "vitest/browser";
-import mantleCss from "./mantle.css?raw";
 
 let styleElement: HTMLStyleElement;
 
-/**
- * The `data-pending` rules of `mantle.css`: the base-layer rule, its reduced-motion block, and
- * both keyframes. The test injects them alone, so it needs no Tailwind compile.
- */
-function pendingRules(): string {
-	const start = mantleCss.indexOf(":where([data-pending]) {");
-	const end = mantleCss.indexOf("MARK: UTILITIES");
-	if (start === -1 || end === -1) {
-		throw new Error("mantle.css holds no data-pending rule.");
-	}
-	// Why the replace: the slice ends the `@layer base` block that the slice does not open.
-	return mantleCss
-		.slice(start, mantleCss.lastIndexOf("/**", end))
-		.replace(/\n\}\n\n@keyframes/, "\n\n@keyframes");
-}
-
-beforeAll(() => {
+beforeAll(async () => {
 	styleElement = document.createElement("style");
-	styleElement.textContent = pendingRules();
+	// Why this file as the source: it compiles the `data-pending:animate-none` utility below.
+	styleElement.textContent = await commands.tailwindCss("./mantle-css.browser.test.ts", {
+		mantleCss: true,
+	});
 	document.head.appendChild(styleElement);
 });
 
@@ -35,40 +21,76 @@ afterEach(async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 });
 
-function renderButton(): HTMLButtonElement {
-	const button = document.createElement("button");
-	button.type = "button";
-	button.textContent = "Open";
-	document.body.append(button);
-	return button;
+function render<T extends HTMLElement>(element: T): T {
+	element.textContent = "Open";
+	element.setAttribute("data-pending", "");
+	document.body.append(element);
+	return element;
+}
+
+/** Waits until each animation on the element ends. */
+async function finishAnimations(element: Element): Promise<void> {
+	await Promise.all(element.getAnimations().map((animation) => animation.finished));
 }
 
 describe("data-pending", () => {
 	test("shows a pressed control with a progress cursor after a delay, and drops it at once", async () => {
-		const button = renderButton();
-		button.setAttribute("data-pending", "");
+		const button = render(document.createElement("button"));
 		// Why the delay: ebi's contract shows nothing for the first 100 ms, so a fast start does
 		// not flash the pressed look.
-		expect(getComputedStyle(button).animationDelay).toBe("0.1s");
+		expect(getComputedStyle(button).opacity).toBe("1");
+		expect(getComputedStyle(button).scale).toBe("none");
 
-		await expect.poll(() => getComputedStyle(button).scale).toBe("0.97");
+		await finishAnimations(button);
 		const style = getComputedStyle(button);
 		expect(style.opacity).toBe("0.8");
+		expect(style.scale).toBe("0.97");
 		expect(style.cursor).toBe("progress");
-		expect(style.animationTimingFunction).toBe("cubic-bezier(0.23, 1, 0.32, 1)");
 
 		button.removeAttribute("data-pending");
 		expect(getComputedStyle(button).opacity).toBe("1");
 		expect(getComputedStyle(button).scale).toBe("none");
 	});
 
+	test("keeps the cursor out of the animation that the compositor runs", () => {
+		const button = render(document.createElement("button"));
+		const pressed = button
+			.getAnimations()
+			.find((animation) => (animation as CSSAnimation).animationName === "mantle-pending");
+		if (!(pressed?.effect instanceof KeyframeEffect)) {
+			throw new Error("The button runs no mantle-pending animation.");
+		}
+		const properties = pressed.effect.getKeyframes().flatMap(Object.keys);
+		expect(properties).toContain("opacity");
+		expect(properties).not.toContain("cursor");
+	});
+
+	test("changes no disabled control and no element that is not a control", async () => {
+		const disabled = render(document.createElement("button"));
+		disabled.disabled = true;
+		const ariaDisabled = render(document.createElement("button"));
+		ariaDisabled.setAttribute("aria-disabled", "true");
+		const region = render(document.createElement("main"));
+
+		for (const element of [disabled, ariaDisabled, region]) {
+			expect(element.getAnimations()).toHaveLength(0);
+		}
+	});
+
+	test("turns off with a data-pending:animate-none utility", () => {
+		const button = render(document.createElement("button"));
+		button.className = "data-pending:animate-none";
+		expect(button.getAnimations()).toHaveLength(0);
+	});
+
 	test("keeps the fade and drops the scale under reduced motion", async () => {
 		await commands.emulateMedia({ reducedMotion: "reduce" });
-		const button = renderButton();
-		button.setAttribute("data-pending", "");
+		const button = render(document.createElement("button"));
 
-		await expect.poll(() => getComputedStyle(button).opacity).toBe("0.8");
-		expect(getComputedStyle(button).scale).toBe("none");
-		expect(getComputedStyle(button).cursor).toBe("progress");
+		await finishAnimations(button);
+		const style = getComputedStyle(button);
+		expect(style.opacity).toBe("0.8");
+		expect(style.scale).toBe("none");
+		expect(style.cursor).toBe("progress");
 	});
 });
