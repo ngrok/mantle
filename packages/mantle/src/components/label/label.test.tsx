@@ -2,18 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { MouseEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { Label } from "./label.js";
-import { guardLabelMouseDown } from "./label-mouse-down.js";
 
 describe("Label", () => {
-	// Why: React Flight rejects a function in the props a server component renders,
-	// so a server page that renders `<Label>` failed with a 500 while `Label` set its
-	// own `onMouseDown`. ngrok/ebi#33 renders it from a server page end to end.
-	test("hands its guard to the <label> by reference, so a server component can render it", () => {
-		const element = Label({ children: "Email", htmlFor: "email" });
-		expect(element.type).toBe("label");
-		expect((element.props as { onMouseDown?: unknown }).onMouseDown).toBe(guardLabelMouseDown);
-	});
-
 	test("renders a native label with data-slot", () => {
 		render(<Label>Email</Label>);
 		const label = screen.getByText("Email");

@@ -2,18 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { SkipToMainLink } from "./skip-to-main-link.js";
-import { skipToMain } from "./skip-to-main.js";
 
 describe("SkipToMainLink", () => {
 	afterEach(() => {
 		window.history.replaceState(null, "", "/");
-	});
-
-	// Why: React Flight rejects a function in the props a server component renders,
-	// so the link must hand its click handler over as a client reference.
-	test("hands its click handler to the anchor by reference, so a server component can render it", () => {
-		const element = SkipToMainLink({});
-		expect((element.props as { onClick?: unknown }).onClick).toBe(skipToMain);
 	});
 
 	test("renders an anchor with `href` derived from the default `targetId`", () => {

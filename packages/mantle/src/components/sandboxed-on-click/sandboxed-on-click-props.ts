@@ -1,5 +1,5 @@
 import type { HTMLAttributes, MouseEventHandler } from "react";
-import { stopClick, stopClickKeepDefault, withSandboxedClick } from "./sandboxed-click.js";
+import { stopClick, stopClickKeepDefault } from "./sandboxed-click.js";
 
 type BaseProps = {
 	/**
@@ -24,6 +24,22 @@ type EventProps = BaseProps & {
 /** The hoisted sandbox handler for a click with no `onClick` to wrap. */
 const sandboxHandler = (allowClickEventDefault: boolean) =>
 	allowClickEventDefault ? stopClickKeepDefault : stopClick;
+
+/**
+ * Returns the hoisted handler alone, or a closure that calls it and then
+ * `onClick`. Why no call at render: `onClick` and the handler can be client
+ * references on a server, which only the client can call.
+ */
+const withSandbox = (
+	onClick: MouseEventHandler<HTMLElement> | undefined,
+	handler: MouseEventHandler<HTMLElement>,
+): MouseEventHandler<HTMLElement> =>
+	onClick
+		? (event) => {
+				handler(event);
+				onClick(event);
+			}
+		: handler;
 
 /**
  * Props for the sandboxed onClick container. Spread this on the element you want
@@ -51,12 +67,10 @@ const sandboxedOnClickProps = ({ allowClickEventDefault = false, onClick }: Even
 		 * inside the sandbox keep its own navigation or action on click.
 		 *
 		 * Why a reference with no `onClick`: the handler lives in a client module,
-		 * so a server component can spread these props.
+		 * so a server component can spread these props. With an `onClick`, the
+		 * props hold a plain closure, so only client code can spread them.
 		 */
-		onClick:
-			onClick === undefined
-				? sandboxHandler(allowClickEventDefault)
-				: withSandboxedClick(onClick, { allowClickEventDefault }),
+		onClick: withSandbox(onClick, sandboxHandler(allowClickEventDefault)),
 	}) as const satisfies HTMLAttributes<HTMLElement>;
 
 export { sandboxedOnClickProps };

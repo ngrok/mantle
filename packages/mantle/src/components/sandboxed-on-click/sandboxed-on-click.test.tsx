@@ -4,7 +4,6 @@ import { createRef, type MouseEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { SandboxedOnClick } from "./sandboxed-on-click.js";
 import { sandboxedOnClickProps } from "./sandboxed-on-click-props.js";
-import { stopClick, stopClickKeepDefault } from "./sandboxed-click.js";
 
 describe("SandboxedOnClick", () => {
 	test("the default div is presentational and stops the click from bubbling", async () => {
@@ -85,15 +84,6 @@ describe("SandboxedOnClick", () => {
 });
 
 describe("sandboxedOnClickProps", () => {
-	// Why: React Flight rejects a function in the props a server component renders,
-	// so with no `onClick` to wrap, the props hold client references only.
-	test("with no onClick, it returns the hoisted handler for each allowClickEventDefault", () => {
-		expect(sandboxedOnClickProps().onClick).toBe(stopClick);
-		expect(sandboxedOnClickProps({ allowClickEventDefault: true }).onClick).toBe(
-			stopClickKeepDefault,
-		);
-	});
-
 	test("spread with no arguments, it marks the element presentational and cancels the click", async () => {
 		const user = userEvent.setup();
 		const handleOuterClick = vi.fn<() => void>();

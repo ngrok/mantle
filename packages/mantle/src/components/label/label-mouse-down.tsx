@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent, MouseEventHandler } from "react";
+import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
 
 /**
  * Stops a double click on a `Label` from selecting its text. A press on a
@@ -16,14 +16,23 @@ const guardLabelMouseDown = (event: MouseEvent<HTMLLabelElement>) => {
 };
 
 /**
- * Wraps a consumer's `onMouseDown` with the same guard. It runs the consumer's
- * handler first, and the guard stands down when that handler calls
+ * The `<label>` for a `Label` with a consumer `onMouseDown`. It runs the
+ * consumer's handler first, and the guard stands down when that handler calls
  * `preventDefault`.
+ *
+ * Why a component: the consumer's handler can be a client reference from a
+ * server page, and only client code can call it or compose it with the guard.
  */
-const withLabelMouseDownGuard =
-	(onMouseDown: MouseEventHandler<HTMLLabelElement>) => (event: MouseEvent<HTMLLabelElement>) => {
-		labelMouseDown(event, onMouseDown);
-	};
+const LabelWithMouseDown = ({
+	children,
+	onMouseDown,
+	...props
+}: ComponentProps<"label"> & { onMouseDown: MouseEventHandler<HTMLLabelElement> }) => (
+	// oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Why: `Label` takes its control from the consumer, as a child or through `htmlFor`.
+	<label {...props} onMouseDown={(event) => labelMouseDown(event, onMouseDown)}>
+		{children}
+	</label>
+);
 
 function labelMouseDown(
 	event: MouseEvent<HTMLLabelElement>,
@@ -45,5 +54,5 @@ function labelMouseDown(
 export {
 	//,
 	guardLabelMouseDown,
-	withLabelMouseDownGuard,
+	LabelWithMouseDown,
 };

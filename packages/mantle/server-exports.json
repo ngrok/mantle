@@ -217,7 +217,6 @@
     "serializeSidebarStateCookie"
   ],
   "skeleton.js": ["Skeleton"],
-  "skip-to-main-link.js": ["SkipToMainLink"],
   "slot.js": ["Slot"],
   "split-button-parts.js": ["MenuItem"],
   "split-button.js": ["SplitButton"],

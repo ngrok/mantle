@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent, MouseEventHandler } from "react";
+import type { MouseEvent } from "react";
 
 /**
  * Stops a click from reaching the ancestors, and cancels its default action.
@@ -11,41 +11,17 @@ import type { MouseEvent, MouseEventHandler } from "react";
  * `onClick` to wrap, and a server component can spread its result.
  */
 const stopClick = (event: MouseEvent<HTMLElement>) => {
-	sandbox(event, { allowClickEventDefault: false, onClick: undefined });
+	event.stopPropagation();
+	event.preventDefault();
 };
 
 /** Stops a click from reaching the ancestors, and keeps its default action. */
 const stopClickKeepDefault = (event: MouseEvent<HTMLElement>) => {
-	sandbox(event, { allowClickEventDefault: true, onClick: undefined });
-};
-
-/** Wraps an `onClick` with the same sandbox, which runs first. */
-const withSandboxedClick =
-	(
-		onClick: MouseEventHandler<HTMLElement>,
-		{ allowClickEventDefault }: { allowClickEventDefault: boolean },
-	) =>
-	(event: MouseEvent<HTMLElement>) => {
-		sandbox(event, { allowClickEventDefault, onClick });
-	};
-
-function sandbox(
-	event: MouseEvent<HTMLElement>,
-	{
-		allowClickEventDefault,
-		onClick,
-	}: { allowClickEventDefault: boolean; onClick: MouseEventHandler<HTMLElement> | undefined },
-) {
 	event.stopPropagation();
-	if (!allowClickEventDefault) {
-		event.preventDefault();
-	}
-	onClick?.(event);
-}
+};
 
 export {
 	//,
 	stopClick,
 	stopClickKeepDefault,
-	withSandboxedClick,
 };
