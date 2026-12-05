@@ -8,20 +8,17 @@ export {
 	Root,
 	Notice,
 	Workspace,
+	Content,
 	Header,
 	HeaderStart,
 	HeaderContent,
 	HeaderActions,
 	Body,
-	SidePanelBody,
-	SidePanelFooter,
-} from "./presentation.js";
-export {
-	//,
-	Content,
 	SidePanelRoot,
 	SidePanel,
 	SidePanelTrigger,
 	SidePanelHeader,
+	SidePanelBody,
+	SidePanelFooter,
 	SharedPart,
 } from "./app-layout.js";

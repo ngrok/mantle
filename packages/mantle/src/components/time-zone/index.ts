@@ -29,9 +29,6 @@ export {
 	//,
 	LocalTime,
 	TimeZoneProvider,
+	TimeZoneScript,
 	useTimeZone,
 } from "./time-zone-provider.js";
-export {
-	//,
-	TimeZoneScript,
-} from "./time-zone-script.js";

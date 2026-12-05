@@ -269,7 +269,7 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 	test("a long list cues each edge with more options, and the highlight stays clear of the cue", async () => {
 		// Why the compiled CSS: `scroll-cue-y` and `scroll-py-6` place the cue and the highlight.
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./select.tsx");
 		document.head.append(style);
 		try {
 			const fruits = Array.from({ length: 40 }, (_, index) => `Fruit ${index}`);
@@ -320,7 +320,7 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 
 	test("a group label past the top edge cues that edge", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./select.tsx");
 		document.head.append(style);
 		try {
 			render(
@@ -354,7 +354,7 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 
 	test("a list too short for the cue padding still shows the highlighted option in full", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./select.tsx");
 		document.head.append(style);
 		try {
 			const fruits = Array.from({ length: 10 }, (_, index) => `Fruit ${index}`);
@@ -620,7 +620,7 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 	test("the open list hides its scrollbar and stops overscroll", async () => {
 		// Why the compiled CSS: this page loads no Tailwind, and the test checks the real utilities.
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./select.tsx");
 		document.head.append(style);
 		try {
 			render(
@@ -647,7 +647,7 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 	// trigger keeps DOM focus while the list is open.
 	test("the trigger shows the focus ring for keyboard use only, open or closed", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./select.tsx");
 		document.head.append(style);
 		try {
 			render(<FruitSelect />);
@@ -676,7 +676,7 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 
 	test("a failed required check after a mouse submit lands on the trigger with the ring", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./select.tsx");
 		document.head.append(style);
 		try {
 			render(

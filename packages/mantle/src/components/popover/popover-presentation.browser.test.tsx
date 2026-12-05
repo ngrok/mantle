@@ -52,11 +52,11 @@ let styleElement: HTMLStyleElement;
 beforeAll(async () => {
 	styleElement = document.createElement("style");
 	styleElement.textContent = [
-		await commands.tailwindCss(["./popover.tsx", "./presentation.tsx"]),
-		await commands.tailwindCss(["./drawer.tsx", "./presentation.tsx"]),
-		await commands.tailwindCss(["../drawer/drawer.tsx", "../drawer/presentation.tsx"]),
+		await commands.tailwindCss("./popover.tsx"),
+		await commands.tailwindCss("./drawer.tsx"),
+		await commands.tailwindCss("../drawer/drawer.tsx"),
 		await commands.tailwindCss("../dialog/native-primitive.tsx"),
-		await commands.tailwindCss(["../sandbar/sandbar.tsx", "../sandbar/presentation.tsx"]),
+		await commands.tailwindCss("../sandbar/sandbar.tsx"),
 	].join("\n");
 	document.head.append(styleElement);
 });

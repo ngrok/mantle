@@ -15,9 +15,6 @@ export {
 	CommandEmpty as Empty,
 	CommandGroup as Group,
 	CommandItem as Item,
+	CommandShortcut as Shortcut,
 	CommandSeparator as Separator,
 } from "./command.js";
-export {
-	//,
-	CommandShortcut as Shortcut,
-} from "./presentation.js";

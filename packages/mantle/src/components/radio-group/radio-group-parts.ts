@@ -9,11 +9,8 @@ export {
 	Indicator,
 	InputSandbox,
 	Item,
+	ItemContent,
 	List,
 	ListItem,
 	Root,
 } from "./radio-group.js";
-export {
-	//,
-	ItemContent,
-} from "./presentation.js";

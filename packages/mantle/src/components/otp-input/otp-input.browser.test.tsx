@@ -410,7 +410,6 @@ describe("OtpInput (browser)", () => {
 			styleElement.textContent = [
 				"*, ::before, ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }",
 				await commands.tailwindCss("./otp-input.tsx"),
-				await commands.tailwindCss("./presentation.tsx"),
 			].join("\n");
 			document.head.append(styleElement);
 		});

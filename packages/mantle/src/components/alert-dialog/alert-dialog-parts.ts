@@ -7,17 +7,14 @@ export {
 	//,
 	Root,
 	Action,
+	Body,
 	Cancel,
 	Close,
 	Content,
 	Description,
+	Footer,
+	Header,
 	Icon,
 	Title,
 	Trigger,
 } from "./alert-dialog.js";
-export {
-	//,
-	Header,
-	Body,
-	Footer,
-} from "./presentation.js";

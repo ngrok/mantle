@@ -6,10 +6,7 @@
 export {
 	//,
 	Root,
+	Arrow,
 	Content,
 	Trigger,
 } from "./hover-card.js";
-export {
-	//,
-	Arrow,
-} from "./presentation.js";

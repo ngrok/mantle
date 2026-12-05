@@ -520,12 +520,7 @@ describe("DataTable.EmptyRow (browser): a table wider than its container", () =>
 		styleElement.textContent = [
 			"*, ::before, ::after { box-sizing: border-box; }",
 			".no-cell-padding > td { padding: 0; }",
-			await commands.tailwindCss([
-				"./data-table.tsx",
-				"../table/table.tsx",
-				"../table/overflow.tsx",
-				"../empty/empty.tsx",
-			]),
+			await commands.tailwindCss(["./data-table.tsx", "../table/table.tsx", "../empty/empty.tsx"]),
 		].join("\n");
 		document.head.appendChild(styleElement);
 	});
