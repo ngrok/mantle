@@ -549,11 +549,12 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
   handlers, browser APIs (`document`, `window`, storage), or context. Keep markup, types, and class helpers in
   modules without it, and put only the interactive leaf in a client module. The one exception is the next rule.
   When a standalone component needs client code only for an optional feature, that feature is the client leaf.
-- Do not move a part of a client compound component to a server module, even a part that is only markup. Why: a
-  server page can pass a client part as a component prop, such as `components={{ cell: Table.Cell }}`, but Flight
-  cannot send a server part's function. And a server part renders once on the server, so a client parent that
-  sets its props with `Slot` or `cloneElement` changes only the rendered element and cannot run the part again.
-  The server parts that `server-exports.json` already lists, such as `Dialog.Header`, stay as they are.
+- Define new parts of a client compound component in its client module, even a part that is only markup, and do
+  not move one to a server module. Keep the existing server exports in `server-exports.json`, such as
+  `Dialog.Header`. Why: a server page can pass a client part to a Client Component as a prop, such as
+  `components={{ cell: Table.Cell }}`, but Flight cannot send a server part's function there. And a server part
+  renders once on the server, so a client parent that sets its props with `Slot` or `cloneElement` changes only
+  the rendered element and cannot run the part again.
 - Nothing ships compiled unless it opts in with `"use memo"`, and only a measured INP gain justifies that. See
   [CONVENTIONS.md § React Compiler](./CONVENTIONS.md#react-compiler).
 - Keep every public name and every rendered pixel the same when you split a part. A split that changes the API or
