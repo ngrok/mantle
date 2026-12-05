@@ -94,6 +94,9 @@ value with a comment that names the token.
   card and a panel with the same `view-transition-name` morph into each other in 300ms on `ease-out-strong`.
   The group clips at the card's radius, and each snapshot keeps its own width, so text does not stretch.
   `useScrollAnchor` puts the new home's scroll position in place before the browser snapshots it.
+- `Markdown` phrase fade (`markdown/use-reveal.tsx`): a 550ms linear opacity fade for each streamed phrase, to match
+  ChatGPT. The animation holds its end value, and the commit of a later reveal ends it. An animation that ends
+  between two commits wakes the main thread, then lays out and paints its line again.
 - `ThemeSwitcher` and every `setTheme` call (`theme/swap-theme.ts`): a view transition that animates `clip-path` on `::view-transition-new(root)` with the Web
   Animations API. While a view transition runs, the browser sends each click to `<html>`, so the switcher
   ends the transition on a click and sends the click to the element under the pointer.

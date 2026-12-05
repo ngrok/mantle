@@ -14,8 +14,9 @@ beforeAll(async () => {
 	document.head.appendChild(styleElement);
 });
 
-afterAll(() => {
+afterAll(async () => {
 	styleElement.remove();
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
 });
 
 const code = [
@@ -28,6 +29,8 @@ const code = [
 const answer = `Intro.\n\n\`\`\`ts\n${code}\n\`\`\`\n`;
 
 test("a streamed fence keeps its gutter and folds once the answer ends", async () => {
+	// Why reduced motion: a streamed mount reveals its text over frames, and this test reads the fence at once.
+	await commands.emulateMedia({ reducedMotion: "reduce" });
 	const { container, rerender } = render(<Markdown streaming>{answer}</Markdown>);
 	const pre = container.querySelector("pre");
 	const firstContent = () => container.querySelector(".mantle-code-line-content");

@@ -65,6 +65,38 @@ function StreamingAnswer() {
 - Prefer [`CodeBlock`](/components/data-display/code-block) when the content is one block of code.
 - Prefer [`Typography`](/components/data-display/typography) for prose that you write in the source, not prose that arrives at runtime.
 
+## Text that arrives in bursts
+
+Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at 350 characters a second, or faster so that a backlog shows within 2.5 s. A 1,600-character answer that arrives at once shows in 2.5 s. The answer stays `aria-busy` after `streaming` turns `false`, until all of its text shows, at most 3 s later, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.
+
+The text shows a phrase at a time, about every 100 ms, and the words of each phrase of an answer that streamed on the page fade in together over 550 ms. The newest phrases are still fading, so the end of a streaming answer reads as a soft gradient. An answer in a chat history renders no word spans.
+
+<Example name="components/data-display/markdown/burst" title="Markdown burst example">
+
+```tsx
+import { Markdown } from "@ngrok/mantle/markdown";
+
+// The whole answer arrives in one update, just before the stream ends.
+<Markdown streaming={isStreaming}>{isStreaming ? "" : answer}</Markdown>;
+```
+
+</Example>
+
+An answer that mounts while `streaming` reveals its text from the start, so an app can mount it with its first text. Text that the server rendered, a `truncated` answer, text in a hidden tab, and all text when the reader prefers reduced motion show at once.
+
+## Pace plain text
+
+`useReveal` paces streamed text that is not Markdown, such as a status line, the same way. It returns the text to show and whether it still streams, which stays `true` until all of the text shows. `Reasoning.Content` paces its plain text with it.
+
+```tsx
+import { useReveal } from "@ngrok/mantle/markdown";
+
+function Status({ line, isStreaming }: { line: string; isStreaming: boolean }) {
+	const { text, streaming } = useReveal(line, { streaming: isStreaming });
+	return <p aria-busy={streaming || undefined}>{text}</p>;
+}
+```
+
 ## Complete answers
 
 Leave `streaming` off for an answer that is already complete, such as an answer in a chat history. Each fence still highlights in the browser after the page loads. Until then, it shows as plain text with the same layout, so nothing moves.
@@ -203,33 +235,34 @@ const [status, setStatus] = useState("");
 </Markdown>
 ```
 
-A task-list checkbox takes its item's text as its name. The footnote list is a `section` named by a visually hidden "Footnotes" heading, each reference has that heading as its description, and each back link has a name such as "Back to reference 1". The caret and the fade-in show only when the reader allows motion.
+A task-list checkbox takes its item's text as its name. The footnote list is a `section` named by a visually hidden "Footnotes" heading, each reference has that heading as its description, and each back link has a name such as "Back to reference 1". The fade-ins show only when the reader allows motion.
 
 ## API Reference
 
 ### Markdown
 
-| Prop              | Type                                  | Default | Description                                                                                        |
-| ----------------- | ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `children`        | `string`                              |         | The Markdown so far. While it streams, each update appends to it.                                  |
-| `streaming`       | `boolean`                             | `false` | Whether more Markdown can arrive. Closes unfinished syntax, renders once per frame, shows a caret. |
-| `truncated`       | `boolean`                             | `false` | Whether the answer ended before it finished. Keeps unfinished syntax at the end closed.            |
-| `components`      | `MarkdownComponents`                  |         | The components that replace the built-in one for a token. Keep the object stable.                  |
-| `extensions`      | `readonly MarkdownExtension[]`        |         | Tokenizers for more kinds of tokens, such as `markdownMath()`. Keep the array stable.              |
-| `onBlockComplete` | `(block: MarkdownBlockEvent) => void` |         | Called once for each block that finishes after mount, in order.                                    |
-| `onStreamEnd`     | `() => void`                          |         | Called once when `streaming` turns from `true` to `false`.                                         |
+| Prop              | Type                                  | Default | Description                                                                             |
+| ----------------- | ------------------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `children`        | `string`                              |         | The Markdown so far. While it streams, each update appends to it.                       |
+| `streaming`       | `boolean`                             | `false` | Whether more Markdown can arrive. Closes unfinished syntax, renders once per frame.     |
+| `truncated`       | `boolean`                             | `false` | Whether the answer ended before it finished. Keeps unfinished syntax at the end closed. |
+| `components`      | `MarkdownComponents`                  |         | The components that replace the built-in one for a token. Keep the object stable.       |
+| `extensions`      | `readonly MarkdownExtension[]`        |         | Tokenizers for more kinds of tokens, such as `markdownMath()`. Keep the array stable.   |
+| `onBlockComplete` | `(block: MarkdownBlockEvent) => void` |         | Called once for each block that finishes after mount, in order.                         |
+| `onStreamEnd`     | `() => void`                          |         | Called once when the answer stops streaming, after all of its text shows.               |
 
 Other props go to the root `<div>`.
 
-| Data Attribute          | Value        | Description                                                              |
-| ----------------------- | ------------ | ------------------------------------------------------------------------ |
-| `data-slot`             | `"markdown"` | The root. The prose styles in `mantle.css` match it.                     |
-| `data-streaming`        | `""`         | Present while `streaming`. Shows the caret.                              |
-| `data-streamed`         | `""`         | Present once the answer has streamed on this page. A new block fades in. |
-| `data-task`             | `""`         | On a task-list item, which holds a checkbox.                             |
-| `data-footnote-ref`     | `""`         | On the `<sup>` of a footnote reference, `[^1]`.                          |
-| `data-footnotes`        | `""`         | On the `<section>` of the footnote list at the end.                      |
-| `data-footnote-backref` | `""`         | On a note's link back to its reference.                                  |
+| Data Attribute          | Value        | Description                                                                           |
+| ----------------------- | ------------ | ------------------------------------------------------------------------------------- |
+| `data-slot`             | `"markdown"` | The root. The prose styles in `mantle.css` match it.                                  |
+| `data-streaming`        | `""`         | Present while the answer streams: while `streaming`, and until all of its text shows. |
+| `data-streamed`         | `""`         | Present once the answer has streamed on this page. A new block fades in.              |
+| `data-reveal-phrase`    | `""`         | On the text of each reveal of an answer that streamed on this page. It fades in.      |
+| `data-task`             | `""`         | On a task-list item, which holds a checkbox.                                          |
+| `data-footnote-ref`     | `""`         | On the `<sup>` of a footnote reference, `[^1]`.                                       |
+| `data-footnotes`        | `""`         | On the `<section>` of the footnote list at the end.                                   |
+| `data-footnote-backref` | `""`         | On a note's link back to its reference.                                               |
 
 ### useMarkdownStream
 
@@ -241,6 +274,17 @@ Other props go to the root `<div>`.
 | `retries`     | `number`                                                     | `3`     | How many times to open the stream again after it fails, from 500 ms, doubling. |
 
 It returns `{ text, status, error }`. `status` is `"streaming"`, `"done"`, or `"error"`.
+
+### useReveal
+
+`useReveal(text, options)` takes the text so far and these options:
+
+| Option      | Type      | Default | Description                                                                       |
+| ----------- | --------- | ------- | --------------------------------------------------------------------------------- |
+| `streaming` | `boolean` |         | Whether more text can arrive.                                                     |
+| `truncated` | `boolean` | `false` | Whether the text ended before it finished. Once it ends, all of it shows at once. |
+
+It returns `{ text, streaming }`: the text to show, and whether it still streams.
 
 ### markdownMath
 

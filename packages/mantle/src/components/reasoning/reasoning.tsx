@@ -7,6 +7,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
+import { FadingText, useRevealedText } from "../markdown/use-reveal.js";
 
 /** Whether the reasoning streams, or `null` outside `Reasoning.Root`. */
 const ReasoningContext = createContext<boolean | null>(null);
@@ -135,6 +136,14 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * The model's summary, as plain text or Markdown in muted type.
  * Find-in-page reaches it while it is closed.
  *
+ * Plain text paces as `Markdown` does: text that arrives in a burst shows a
+ * phrase at a time, and each new phrase fades in. The body is `aria-busy` until all
+ * of the text shows.
+ *
+ * | Data Attribute     | Value | Description                                       |
+ * | ------------------ | ----- | ------------------------------------------------- |
+ * | `data-reveal-phrase` | `""`  | On the text of each reveal of plain text that streamed. It fades in. |
+ *
  * @see https://mantle.ngrok.com/components/ai/reasoning#reasoningcontent
  *
  * @example
@@ -146,16 +155,34 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * ```
  */
 // Why no asChild: the content renders two elements, the region that opens and its body.
-function Content({ "data-slot": dataSlot, className, ...props }: ReasoningContentProps) {
-	useReasoningStreaming("Content");
+function Content({ "data-slot": dataSlot, children, className, ...props }: ReasoningContentProps) {
+	const streaming = useReasoningStreaming("Content");
+	// Why no children counts as text: a summary that streams can start with none, such as
+	// `{hasSummary && text}`, and its text must still pace.
+	const isText = typeof children === "string" || children == null || typeof children === "boolean";
+	// Why always called: a hook runs on each render. Other children, such as `Markdown`, pace themselves.
+	const reveal = useRevealedText(typeof children === "string" ? children : "", {
+		streaming: isText && streaming,
+		truncated: false,
+	});
+	let content = isText ? undefined : children;
+	// Why only with text to show: a body with no children can take `dangerouslySetInnerHTML`.
+	// Why not `children` until then: the text that has not shown yet must stay out of the page.
+	if (isText && reveal.shown !== "") {
+		content =
+			reveal.fade == null ? reveal.shown : <FadingText text={reveal.shown} fade={reveal.fade} />;
+	}
 
 	return (
 		<Accordion.Content>
 			<Accordion.Body
 				data-slot={joinDataSlot(dataSlot, "reasoning-content")}
+				aria-busy={reveal.revealing || undefined}
 				className={cx("text-muted text-sm", className)}
 				{...props}
-			/>
+			>
+				{content}
+			</Accordion.Body>
 		</Accordion.Content>
 	);
 }

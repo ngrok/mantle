@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Reasoning from "./reasoning-parts.js";
 
@@ -49,6 +51,8 @@ describe("Reasoning", () => {
 	});
 
 	test("Root owns data-streaming even with a conflicting attribute, and parts join data-slot", () => {
+		// Why reduced motion: streamed text then shows at once, and this test reads it on mount.
+		mockMatchMedia({});
 		const { container, rerender } = render(<Thoughts streaming />);
 		const root = container.querySelector('[data-slot~="reasoning"]');
 		expect(root).toHaveAttribute("data-streaming", "");
@@ -114,5 +118,115 @@ describe("Reasoning", () => {
 			expect(element).toHaveAttribute("data-testid", `part-${index}`);
 			expect(refs[index]).toHaveBeenLastCalledWith(element);
 		}
+	});
+
+	describe("plain text that streams", () => {
+		beforeEach(() => {
+			mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
+			vi.useFakeTimers({
+				toFake: [
+					"requestAnimationFrame",
+					"cancelAnimationFrame",
+					"performance",
+					"setTimeout",
+					"clearTimeout",
+				],
+			});
+			return () => {
+				vi.useRealTimers();
+			};
+		});
+
+		const summary = Array.from({ length: 100 }, (_, index) => `step${index}`).join(" ");
+
+		function Summary({ streaming, text }: { streaming?: boolean; text: string }) {
+			return (
+				<Reasoning.Root streaming={streaming}>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{text}</Reasoning.Content>
+				</Reasoning.Root>
+			);
+		}
+
+		test("shows a burst a word at a time, each word in a span that fades in, and is busy until it shows", () => {
+			const { container, rerender } = render(<Summary streaming text="" />);
+			rerender(<Summary text={summary} />);
+			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			act(() => {
+				vi.advanceTimersToNextFrame();
+			});
+			expect(content?.textContent.length).toBeGreaterThan(0);
+			expect(content?.textContent.length).toBeLessThan(summary.length);
+			expect(content).toHaveAttribute("aria-busy", "true");
+			expect(content?.querySelector("[data-reveal-phrase]")).toHaveTextContent("step0");
+			const shown = () => content?.textContent;
+			for (let frame = 0; frame < 300 && shown() !== summary; frame += 1) {
+				act(() => {
+					vi.advanceTimersToNextFrame();
+				});
+			}
+			expect(content).toHaveTextContent(summary);
+			expect(content).not.toHaveAttribute("aria-busy");
+		});
+
+		test("paces a summary that arrives as the stream ends, after it started with none", () => {
+			const { container, rerender } = render(
+				<Reasoning.Root streaming>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{undefined}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			rerender(
+				<Reasoning.Root>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{summary}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			act(() => {
+				vi.advanceTimersToNextFrame();
+			});
+			expect(content?.textContent.length).toBeLessThan(summary.length);
+			expect(content).toHaveAttribute("aria-busy", "true");
+		});
+
+		test("paces a summary that starts as a false placeholder", () => {
+			const { container, rerender } = render(
+				<Reasoning.Root streaming>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{false}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			rerender(
+				<Reasoning.Root>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{summary}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			// Why before a frame: text that has not shown yet must not reach the page.
+			expect(content?.textContent).toBe("");
+			act(() => {
+				vi.advanceTimersToNextFrame();
+			});
+			expect(content?.textContent.length).toBeLessThan(summary.length);
+			expect(content).toHaveAttribute("aria-busy", "true");
+		});
+
+		test("renders content set as HTML, with no children", () => {
+			const html = renderToString(
+				<Reasoning.Root>
+					<Reasoning.Content dangerouslySetInnerHTML={{ __html: "<b>Hello</b>" }} />
+				</Reasoning.Root>,
+			);
+			expect(html).toContain("<b>Hello</b>");
+		});
+
+		test("shows reasoning that never streamed at once, with no word spans", () => {
+			const { container } = render(<Summary text={summary} />);
+			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			expect(content).toHaveTextContent(summary);
+			expect(content?.querySelector("[data-reveal-phrase]")).toBeNull();
+		});
 	});
 });

@@ -45,6 +45,16 @@ export {
 	useMarkdownStream,
 } from "./use-markdown-stream.js";
 
+export {
+	//,
+	useReveal,
+} from "./use-reveal.js";
+
+export type {
+	//,
+	UseRevealOptions,
+} from "./use-reveal.js";
+
 export type {
 	//,
 	MarkdownStream,

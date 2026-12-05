@@ -1,5 +1,6 @@
 import { PreviewCanvas } from "~/components/preview-canvas";
 import {
+	BurstAnswerDemo,
 	FootnotesDemo,
 	MathDemo,
 	StaticAnswerDemo,
@@ -11,6 +12,15 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas className="items-start">
 			<StreamingAnswerDemo />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Text that arrives in bursts" example on the Markdown docs page. */
+export function BurstExample() {
+	return (
+		<PreviewCanvas className="items-start">
+			<BurstAnswerDemo />
 		</PreviewCanvas>
 	);
 }

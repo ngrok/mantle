@@ -1,10 +1,17 @@
+import type { ReactNode } from "react";
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Markdown, type MarkdownBlockEvent, type MarkdownComponents } from "./markdown.js";
 import { markdownMath } from "./markdown-math.js";
 
 describe("Markdown", () => {
+	// Why reduced motion: these tests check what renders for each update. "Markdown reveal" checks the pace.
+	beforeEach(() => {
+		mockMatchMedia({});
+	});
+
 	test("renders GitHub Markdown as mantle parts", () => {
 		render(
 			<Markdown>
@@ -170,6 +177,22 @@ describe("Markdown", () => {
 		expect(onBlockComplete).toHaveBeenCalledTimes(2);
 		expect(onBlockComplete).toHaveBeenLastCalledWith(expect.objectContaining({ index: 1 }));
 		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("reports a block that finishes after an answer mounts while streaming", () => {
+		const onBlockComplete = vi.fn<(event: MarkdownBlockEvent) => void>();
+		const { rerender } = render(
+			<Markdown streaming onBlockComplete={onBlockComplete}>
+				{"First.\n\n#"}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming onBlockComplete={onBlockComplete}>
+				{"First.\n\n# Title"}
+			</Markdown>,
+		);
+		rerender(<Markdown onBlockComplete={onBlockComplete}>{"First.\n\n# Title"}</Markdown>);
+		expect(onBlockComplete.mock.calls.map(([event]) => event.index)).toEqual([0, 1]);
 	});
 
 	test("marks the answer busy while it streams, and never makes it a live region", () => {
@@ -404,4 +427,453 @@ describe("Markdown", () => {
 		});
 		expect(screen.getByRole("link", { name: "link" })).toHaveAttribute("href", "https://ngrok.com");
 	}, 20_000);
+});
+
+describe("Markdown reveal", () => {
+	// Why fake frames and timers: the reveal advances in a frame, or after a timer between two phrases of a burst.
+	beforeEach(() => {
+		mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
+		vi.useFakeTimers({
+			toFake: [
+				"requestAnimationFrame",
+				"cancelAnimationFrame",
+				"performance",
+				"setTimeout",
+				"clearTimeout",
+			],
+		});
+		return () => {
+			vi.useRealTimers();
+		};
+	});
+
+	const answer = Array.from({ length: 200 }, (_, index) => `word${index}`).join(" ");
+
+	/** Advances one frame and returns the text that shows. */
+	function nextFrame(container: HTMLElement) {
+		act(() => {
+			vi.advanceTimersToNextFrame();
+		});
+		return container.textContent;
+	}
+
+	test("shows an answer that arrives at once a word at a time, and ends the stream after its last word", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{answer}
+			</Markdown>,
+		);
+		// Why `streaming` turns `false` at once: a model can send its whole answer just before the end.
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		const root = container.firstElementChild;
+		const shown: string[] = [];
+		while (container.textContent !== answer && shown.length < 600) {
+			expect(root).toHaveAttribute("aria-busy", "true");
+			expect(onStreamEnd).not.toHaveBeenCalled();
+			shown.push(nextFrame(container));
+		}
+		expect(container.textContent).toBe(answer);
+		expect(root).not.toHaveAttribute("aria-busy");
+		expect(root).not.toHaveAttribute("data-streaming");
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+		// Why these bounds: 1,589 characters at 60 frames a second take about 2.5 s.
+		expect(shown.length).toBeGreaterThan(130);
+		expect(shown.length).toBeLessThan(170);
+		for (const text of shown) {
+			expect(answer.startsWith(text)).toBe(true);
+			expect([" ", undefined]).toContain(answer[text.length]);
+		}
+		// Why a steady pace: a pace that falls with the backlog shows most of the answer at once, as a wipe.
+		const firstSecond = shown[59]?.length ?? 0;
+		const secondSecond = (shown[119]?.length ?? 0) - firstSecond;
+		expect(firstSecond / secondSecond).toBeLessThan(1.2);
+	});
+
+	test("puts the text of each reveal in its own span, which fades in once", () => {
+		const { container, rerender } = render(<Markdown streaming>{"Hello"}</Markdown>);
+		nextFrame(container);
+		const hello = container.querySelector("[data-reveal-phrase]");
+		rerender(<Markdown streaming>{"Hello brave new world"}</Markdown>);
+		for (let frame = 0; frame < 10; frame += 1) {
+			nextFrame(container);
+		}
+		const phrases = [...container.querySelectorAll("[data-reveal-phrase]")];
+		// Why fewer spans than words: the words of one reveal fade in together, as one animation.
+		expect(phrases.map((phrase) => phrase.textContent).join("")).toBe("Hello brave new world");
+		expect(phrases.length).toBeGreaterThan(1);
+		expect(phrases.length).toBeLessThan(4);
+		// Why the same element: text that shows keeps its span, so its fade does not run again.
+		expect(phrases[0]).toBe(hello);
+		expect(hello).toHaveTextContent("Hello");
+	});
+
+	test("keeps no stale text when a reference splits a block of a tight list item", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		const item = "- A [r] c\n  # H\n  B";
+		rerender(<Markdown streaming>{item}</Markdown>);
+		for (let frame = 0; frame < 60 && !container.textContent.includes("B"); frame += 1) {
+			nextFrame(container);
+		}
+		rerender(<Markdown streaming>{`${item}\n\n[r]: /x`}</Markdown>);
+		rerender(<Markdown>{`${item}\n\n[r]: /x`}</Markdown>);
+		for (let frame = 0; frame < 60; frame += 1) {
+			nextFrame(container);
+		}
+		// Why: the two blocks of the item are siblings, and their inline keys both start at 0.
+		expect(container.querySelector("li")?.textContent).toBe("A r cHB");
+	});
+
+	test("fades text that replaces a run from the run's start in a new span", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{"[a"}</Markdown>);
+		for (let frame = 0; frame < 30; frame += 1) {
+			nextFrame(container);
+		}
+		const before = container.querySelector("[data-reveal-phrase]");
+		rerender(<Markdown streaming>{"[a] new"}</Markdown>);
+		for (let frame = 0; frame < 30; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container).toHaveTextContent("[a] new");
+		// Why a new span: React attaches the fade ref only when a span mounts.
+		expect([...container.querySelectorAll("[data-reveal-phrase]")]).not.toContain(before);
+	});
+
+	test("starts a new answer that replaces one at the steady pace", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		// Why a long answer: its backlog raises the speed far above the steady pace.
+		rerender(<Markdown streaming>{"a ".repeat(3000)}</Markdown>);
+		nextFrame(container);
+		const second = "b ".repeat(150).trimEnd();
+		rerender(<Markdown streaming>{second}</Markdown>);
+		for (let frame = 0; frame < 30 && container.textContent === ""; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent.length).toBeGreaterThan(0);
+		expect(container.textContent.length).toBeLessThan(40);
+	});
+
+	test("keeps the phrase cadence for small bursts that it catches up with", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		let text = "";
+		for (let packet = 0; packet < 15; packet += 1) {
+			text += " a abcdefghijklmnopqrst";
+			rerender(<Markdown streaming>{text}</Markdown>);
+			// Why 35 ms: two words in each packet, about 650 characters a second, above the pace.
+			act(() => {
+				vi.advanceTimersByTime(35);
+			});
+		}
+		// Why: 525 ms at 350 characters a second is about 185 characters, and each reveal ends on a whole word.
+		expect(container.textContent.length).toBeLessThan(260);
+	});
+
+	test("keeps the renderers that a components object inherits when the answer streams", () => {
+		class Components {
+			paragraph({ children }: { children?: ReactNode }) {
+				return <aside>{children}</aside>;
+			}
+		}
+		const components = new Components();
+		const { container, rerender } = render(
+			<Markdown components={components}>{"Existing answer"}</Markdown>,
+		);
+		rerender(
+			<Markdown streaming components={components}>
+				{"Existing answer"}
+			</Markdown>,
+		);
+		expect(container.querySelector("aside")).toHaveTextContent("Existing answer");
+	});
+
+	test("keeps a renderer getter that reads its own object when the answer streams", () => {
+		class Components {
+			#paragraph = ({ children }: { children?: ReactNode }) => <aside>{children}</aside>;
+			get paragraph() {
+				return this.#paragraph;
+			}
+		}
+		const components = new Components();
+		const { container, rerender } = render(<Markdown components={components}>{"ready"}</Markdown>);
+		rerender(
+			<Markdown streaming components={components}>
+				{"ready"}
+			</Markdown>,
+		);
+		expect(container.querySelector("aside")).toHaveTextContent("ready");
+	});
+
+	test("puts no text in a fade span for an answer that never streamed", () => {
+		const { container } = render(<Markdown>{answer}</Markdown>);
+		expect(container.querySelector("[data-reveal-phrase]")).toBeNull();
+	});
+
+	test("keeps the pace after a long token, such as a URL", () => {
+		const url = `https://ngrok.com/${"a".repeat(1400)}`;
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{`${url} ${answer}`}</Markdown>);
+		let frames = 0;
+		while (!container.textContent.includes(url) && frames < 100) {
+			nextFrame(container);
+			frames += 1;
+		}
+		const afterUrl = container.textContent.length;
+		// Why ten frames: a burst shows a phrase each 100 ms.
+		for (let frame = 0; frame < 10; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent.length).toBeGreaterThan(afterUrl);
+	});
+
+	test("paces a resumed answer that keeps its stored truncated flag", () => {
+		const { container, rerender } = render(
+			<Markdown streaming truncated>
+				{""}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming truncated>
+				{answer}
+			</Markdown>,
+		);
+		expect(nextFrame(container).length).toBeLessThan(answer.length);
+	});
+
+	test("reveals a burst that starts a stream on an answer that mounted with no stream", () => {
+		const { container, rerender } = render(<Markdown>{""}</Markdown>);
+		rerender(<Markdown streaming>{answer}</Markdown>);
+		expect(container.textContent).toBe("");
+		expect(nextFrame(container).length).toBeLessThan(answer.length);
+	});
+
+	test("reveals text with no spaces at the pace", () => {
+		const japanese = "これは日本語の文章です。".repeat(140);
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{japanese}</Markdown>);
+		expect(nextFrame(container).length).toBeLessThan(100);
+	});
+
+	test("shows an unrelated answer at once, and ends the last stream once", () => {
+		const onEndA = vi.fn<() => void>();
+		const onEndB = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onEndA}>
+				{""}
+			</Markdown>,
+		);
+		rerender(<Markdown onStreamEnd={onEndA}>{"First answer."}</Markdown>);
+		rerender(<Markdown onStreamEnd={onEndB}>{"Unrelated history."}</Markdown>);
+		expect(container).toHaveTextContent("Unrelated history.");
+		expect(container.firstElementChild).not.toHaveAttribute("aria-busy");
+		nextFrame(container);
+		// Why one call: the stream ended once, when the new answer replaced it, and an app may wait for it.
+		expect(onEndA.mock.calls.length + onEndB.mock.calls.length).toBe(1);
+	});
+
+	test("spends no time it waited on a burst after a slow stream", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		let text = "";
+		for (let frame = 0; frame < 360; frame += 1) {
+			text += "a ";
+			rerender(<Markdown streaming>{text}</Markdown>);
+			nextFrame(container);
+		}
+		const shownBefore = container.textContent.length;
+		rerender(<Markdown>{`${text}${answer}`}</Markdown>);
+		expect(nextFrame(container).length - shownBefore).toBeLessThan(100);
+	});
+
+	test("ends each stream once when a new answer replaces one that has not ended", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		const first = "alpha ".repeat(300).trimEnd();
+		const second = "bravo ".repeat(300).trimEnd();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{first}
+			</Markdown>,
+		);
+		nextFrame(container);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{first}</Markdown>);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{second}
+			</Markdown>,
+		);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{second}</Markdown>);
+		expect(nextFrame(container).length).toBeLessThan(second.length);
+		for (let frame = 0; frame < 200 && container.textContent !== second; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent).toBe(second);
+		expect(onStreamEnd).toHaveBeenCalledTimes(2);
+	});
+
+	test("never cuts a character in two", () => {
+		const ids: string[] = [];
+		const components: MarkdownComponents = {
+			heading: ({ token }) => {
+				ids.push(encodeURIComponent(token.text));
+				return <h1>{token.text}</h1>;
+			},
+		};
+		const heading = `# ${"😀".repeat(200)}`;
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(
+			<Markdown streaming components={components}>
+				{heading}
+			</Markdown>,
+		);
+		for (let frame = 0; frame < 30; frame += 1) {
+			nextFrame(container);
+		}
+		expect(ids.length).toBeGreaterThan(1);
+	});
+
+	test("shows all of the text at once in a hidden page, where the browser pauses frames", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		expect(container.textContent).toBe(answer);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("ends each stream once when a second stream continues the first before it shows", () => {
+		const onStreamEnd = vi.fn<() => void>();
+		const first = "First answer. ".repeat(120).trimEnd();
+		const second = `${first} More.`;
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{first}
+			</Markdown>,
+		);
+		nextFrame(container);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{first}</Markdown>);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{second}
+			</Markdown>,
+		);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{second}</Markdown>);
+		for (let frame = 0; frame < 200 && container.textContent !== second; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent).toBe(second);
+		expect(onStreamEnd).toHaveBeenCalledTimes(2);
+	});
+
+	test("shows all of the text 3 s after the stream ends, with no frames", () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		// Why no frames: a hidden iframe gets none, and its answer must still end.
+		vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+		const onStreamEnd = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		act(() => {
+			vi.advanceTimersByTime(2999);
+		});
+		expect(onStreamEnd).not.toHaveBeenCalled();
+		act(() => {
+			vi.advanceTimersByTime(1);
+		});
+		expect(container.textContent).toBe(answer);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("shows the text that arrived in a hidden page when the reader returns", () => {
+		const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		rerender(<Markdown streaming>{"Start."}</Markdown>);
+		rerender(<Markdown streaming>{`Start.${" received while hidden".repeat(100)}`}</Markdown>);
+		hidden.mockReturnValue(false);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+		expect(container.textContent).toBe(`Start.${" received while hidden".repeat(100)}`);
+	});
+
+	test("requests no frames while it waits for more text", () => {
+		const { container } = render(<Markdown streaming>{"Hello"}</Markdown>);
+		// Why 60 frames: the timer that ends the last fade runs 650 ms after its word shows.
+		for (let frame = 0; frame < 60; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent).toBe("Hello");
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	test("shows text that arrives word by word as it arrives", () => {
+		const { container, rerender } = render(<Markdown streaming>{"word0"}</Markdown>);
+		const words = answer.split(" ").slice(0, 20);
+		for (let count = 2; count <= words.length; count += 1) {
+			const text = words.slice(0, count).join(" ");
+			rerender(<Markdown streaming>{text}</Markdown>);
+			// Why five frames: a word that arrives each 80 ms is about 75 characters a second, below the pace.
+			for (let frame = 0; frame < 4; frame += 1) {
+				nextFrame(container);
+			}
+			expect(nextFrame(container)).toBe(text);
+		}
+	});
+
+	test("shows all of the text at once with reduced motion", () => {
+		mockMatchMedia({});
+		const onStreamEnd = vi.fn<() => void>();
+		const { container, rerender } = render(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{""}
+			</Markdown>,
+		);
+		rerender(
+			<Markdown streaming onStreamEnd={onStreamEnd}>
+				{answer}
+			</Markdown>,
+		);
+		expect(container).toHaveTextContent(answer);
+		rerender(<Markdown onStreamEnd={onStreamEnd}>{answer}</Markdown>);
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+
+	test("shows all of the text of a truncated answer at once", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{answer}</Markdown>);
+		nextFrame(container);
+		rerender(<Markdown truncated>{answer}</Markdown>);
+		expect(container).toHaveTextContent(answer);
+		expect(container.firstElementChild).not.toHaveAttribute("aria-busy");
+	});
+
+	test("reveals an answer that mounts while streaming from the start", () => {
+		const { container } = render(<Markdown streaming>{answer}</Markdown>);
+		expect(container.textContent).toBe("");
+		const first = nextFrame(container);
+		expect(first.length).toBeGreaterThan(0);
+		expect(first.length).toBeLessThan(answer.length);
+	});
+
+	test("shows an answer that mounts when no stream runs at once", () => {
+		const { container } = render(<Markdown>{answer}</Markdown>);
+		expect(container).toHaveTextContent(answer);
+	});
 });

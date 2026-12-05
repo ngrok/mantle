@@ -3626,13 +3626,19 @@
         "part": "Markdown",
         "name": "data-streaming",
         "value": "`\"\"`",
-        "description": "Present while `streaming`. Shows the caret."
+        "description": "Present while the answer streams: while `streaming`, and until all of its text shows."
       },
       {
         "part": "Markdown",
         "name": "data-streamed",
         "value": "`\"\"`",
         "description": "Present once the answer has streamed on this page. A new block fades in."
+      },
+      {
+        "part": "Markdown",
+        "name": "data-reveal-phrase",
+        "value": "`\"\"`",
+        "description": "On the text of each reveal of an answer that streamed on this page. It fades in."
       },
       {
         "part": "Markdown",
@@ -4885,6 +4891,12 @@
         "name": "data-slot",
         "value": "`\"reasoning-trigger-label\"`",
         "description": "The `display: contents` wrapper around the label."
+      },
+      {
+        "part": "Reasoning.Content",
+        "name": "data-reveal-phrase",
+        "value": "`\"\"`",
+        "description": "On the text of each reveal of plain text that streamed. It fades in."
       }
     ]
   },
