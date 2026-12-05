@@ -1,5 +1,6 @@
 "use client";
 
+import { useSlotChild } from "../slot/slot.js";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Children, createContext, isValidElement, useContext } from "react";
 import invariant from "tiny-invariant";
@@ -293,7 +294,7 @@ type TriggerProps = ComponentProps<"button"> &
 const Trigger = ({
 	"aria-disabled": _ariaDisabled,
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	disabled: _disabled,
@@ -306,6 +307,7 @@ const Trigger = ({
 	value,
 	...props
 }: TriggerProps) => {
+	const children = useSlotChild(childrenProp, asChild);
 	const tabs = useTabsBehavior(outsideRoot("Trigger"));
 	const disabled = parseBooleanish(_ariaDisabled ?? _disabled);
 	const tabProps = getTabProps(tabs, { value, disabled, loop: useContext(TabsLoopContext) });

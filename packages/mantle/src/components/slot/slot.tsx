@@ -5,14 +5,86 @@ import {
 	Fragment,
 	type HTMLAttributes,
 	isValidElement,
+	type ReactElement,
 	type ReactNode,
 	type Ref,
 	type RefCallback,
+	use,
 } from "react";
 import type { WithStyleProps } from "../../types/with-style-props.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+
+/** The `$$typeof` of a lazy node, such as React Flight sends for a child that streams in its own row. */
+const REACT_LAZY_TYPE = Symbol.for("react.lazy");
+
+type LazyNode = { $$typeof: symbol; _payload: PromiseLike<ReactNode> };
+
+const isLazyNode = (node: unknown): node is LazyNode =>
+	typeof node === "object" &&
+	node != null &&
+	"$$typeof" in node &&
+	node.$$typeof === REACT_LAZY_TYPE &&
+	"_payload" in node &&
+	typeof node._payload === "object" &&
+	node._payload != null &&
+	"then" in node._payload &&
+	typeof node._payload.then === "function";
+
+const isOneItemArray = (node: unknown): node is [ReactNode] =>
+	Array.isArray(node) && node.length === 1;
+
+/** An element, or a lazy node that resolves to one. */
+const isElementLike = (node: unknown): boolean => isValidElement(node) || isLazyNode(node);
+
+/**
+ * A keyed fragment around one element, which Flight makes when a keyed server
+ * component returns an array. Flight can keep that array, with its one item, as
+ * the fragment's children. Why only an element: a fragment around text or
+ * `false` is an empty state that renders as it is.
+ */
+const isKeyedFragment = (node: ReactNode): node is ReactElement<{ children: ReactNode }> => {
+	if (!isValidElement<{ children?: unknown }>(node) || node.type !== Fragment || node.key == null) {
+		return false;
+	}
+	const inner = node.props.children;
+	return isElementLike(isOneItemArray(inner) ? inner[0] : inner);
+};
+
+/**
+ * The one child that a client `Slot` gets from a server component. React Flight can
+ * send it as a lazy node, when the child streams in its own row, or in a one-item
+ * array or a keyed fragment, when the child has a key. Each stands in for the element.
+ * Pass `enabled` as `false` when the part does not slot its child: then a keyed
+ * fragment keeps its key, so a key change still remounts what it holds.
+ */
+function useSlotChild(children: ReactNode, enabled = true): ReactNode {
+	if (!enabled) {
+		return children;
+	}
+	let child = children;
+	let key: string | null = null;
+	for (;;) {
+		if (isOneItemArray(child)) {
+			child = child[0];
+		} else if (isKeyedFragment(child)) {
+			key ??= child.key;
+			child = child.props.children;
+		} else if (isLazyNode(child)) {
+			child = use(child._payload);
+		} else {
+			break;
+		}
+	}
+	// Why the original children: a wrapper around text, `false`, or `null`, which a
+	// lazy node can resolve to, is an empty state that renders as it is.
+	if (!isValidElement(child)) {
+		return children;
+	}
+	// Why the fragment's key: a key change on the wrapper must still remount the element.
+	return key == null ? child : cloneElement(child, { key });
+}
 
 /**
  * A `className` or `style` the child resolves itself, from state only the child
@@ -204,7 +276,13 @@ function composeStyle(
  * </Slot>
  * ```
  */
-const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props }: Props) => {
+const Slot = ({ children, ...props }: Props) => mergeIntoChild(useSlotChild(children), props);
+
+/** Merges the slot's props onto its one child element. */
+function mergeIntoChild(
+	children: ReactNode,
+	{ className, "data-slot": dataSlot, ref, style, ...props }: Omit<Props, "children">,
+) {
 	const child = isValidElement<ComposedChildProps>(children) ? children : null;
 	if (child == null) {
 		return Children.only(children);
@@ -237,7 +315,7 @@ const Slot = ({ children, className, "data-slot": dataSlot, ref, style, ...props
 		}
 	}
 	return cloneElement(child, merged);
-};
+}
 
 /**
  * Under `asChild`, moves a part's own content inside the consumer's element:
@@ -257,7 +335,29 @@ const slotContent = (
 	children: ReactNode,
 	render: (inner: ReactNode) => ReactNode,
 	followAsChild = false,
+): ReactNode =>
+	// Why an element: a lazy or keyed child from React Flight resolves only during render.
+	isOneItemArray(children) || isLazyNode(children) || isKeyedFragment(children) ? (
+		<SlotContent node={children} render={render} followAsChild={followAsChild} />
+	) : (
+		elementContent(children, render, { followAsChild })
+	);
+
+/** `slotContent` for a child that is not a Flight wrapper, or one that holds no element. */
+const elementContent = (
+	children: ReactNode,
+	render: (inner: ReactNode) => ReactNode,
+	{ followAsChild }: { followAsChild: boolean },
 ): ReactNode => {
+	// Why compose: a part that slots onto another part's `SlotContent`, such as
+	// `Button asChild` inside `Tabs.Trigger asChild`, adds its content too.
+	if (
+		isValidElement<{ render: (inner: ReactNode) => ReactNode }>(children) &&
+		children.type === SlotContent
+	) {
+		const outer = children.props.render;
+		return cloneElement(children, { render: (inner: ReactNode) => render(outer(inner)) });
+	}
 	if (!isValidElement<{ asChild?: unknown; children?: unknown }>(children)) {
 		return children;
 	}
@@ -280,8 +380,51 @@ const slotContent = (
 		: cloneElement(children, undefined, content);
 };
 
+/**
+ * Resolves a lazy or keyed child that `slotContent` got, applies the content
+ * transform, and merges the props of the outer `Slot` onto the result.
+ */
+const SlotContent = ({
+	node,
+	render,
+	followAsChild,
+	childProps,
+	...props
+}: Omit<Props, "children"> & {
+	node: ReactNode;
+	render: (inner: ReactNode) => ReactNode;
+	followAsChild: boolean;
+	childProps?: object;
+}) => {
+	const child = useSlotChild(node);
+	// Why no second unwrap: a wrapper around an empty state stays as it is, as on main.
+	const content =
+		child === node
+			? elementContent(child, render, { followAsChild })
+			: slotContent(child, render, followAsChild);
+	return (
+		<Slot {...props}>
+			{childProps != null && isValidElement(content) ? cloneElement(content, childProps) : content}
+		</Slot>
+	);
+};
+
+/**
+ * Sets `props` on the element that `slotContent` returned, so they replace the
+ * element's own props instead of composing with them. For a lazy or keyed child,
+ * the props go on the resolved element.
+ */
+const overrideSlotChild = (content: ReactNode, props: object): ReactNode => {
+	if (!isValidElement(content)) {
+		return content;
+	}
+	return cloneElement(content, content.type === SlotContent ? { childProps: props } : props);
+};
+
 export {
 	//,
 	Slot,
 	slotContent,
+	overrideSlotChild,
+	useSlotChild,
 };

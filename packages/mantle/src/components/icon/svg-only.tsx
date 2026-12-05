@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Children, cloneElement, isValidElement } from "react";
 import invariant from "tiny-invariant";
 import { cx } from "../../utils/cx/cx.js";
+import { useSlotChild } from "../slot/slot.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { SvgAttributes } from "./types.js";
@@ -63,7 +64,14 @@ const hasAccessibleNaming = (props: NamedSvgProps) =>
  * <SvgOnly svg={<ShrimpIcon />} role="img" aria-label="Shrimp" />
  * ```
  */
-const SvgOnly = ({ "data-slot": dataSlot, className, style, svg, ref, ...props }: SvgOnlyProps) => {
+/**
+ * Merges the SvgOnly props onto `svg`. Why a plain function: the React Compiler reads the
+ * `ref` prop of a component that calls a hook as a ref read during render.
+ */
+function mergeIntoSvg(
+	svg: ReactNode,
+	{ "data-slot": dataSlot, className, style, ref, svg: _svg, ...props }: SvgOnlyProps,
+) {
 	invariant(
 		isValidElement<NamedSvgProps>(svg) && Children.only(svg),
 		"SvgOnly must be passed a single SVG icon as a JSX tag.",
@@ -85,7 +93,11 @@ const SvgOnly = ({ "data-slot": dataSlot, className, style, svg, ref, ...props }
 		style: { ...style, ...svg.props.style },
 		ref,
 	});
-};
+}
+
+// Why `useSlotChild`: React Flight sends an icon from a server component as a lazy node when it
+// streams in its own row, as an async icon or a late dev row does.
+const SvgOnly = (props: SvgOnlyProps) => mergeIntoSvg(useSlotChild(props.svg), props);
 
 export {
 	//,

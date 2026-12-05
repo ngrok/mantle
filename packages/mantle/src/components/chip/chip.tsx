@@ -1,5 +1,6 @@
 "use client";
 
+import { useSlotChild } from "../slot/slot.js";
 import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
 import { PlusBoldIcon } from "@ngrok/mantle-icons/PlusBold";
 import {
@@ -191,13 +192,14 @@ function SelectableChip({
 	appearance = "pill",
 	size = "xs",
 	className,
-	children,
+	children: childrenProp,
 	icon: customIcon,
 	disabled,
 	onClick,
 	ref,
 	...props
 }: SelectableChipProps) {
+	const children = useSlotChild(childrenProp, asChild);
 	const [uncontrolledPressed, setUncontrolledPressed] = useState(defaultPressed);
 	const isPressed = pressed ?? uncontrolledPressed;
 	const StateIcon = isPressed ? CheckBoldIcon : PlusBoldIcon;
@@ -292,7 +294,7 @@ function LabelChip({
 	asChild = false,
 	selectable: _selectable,
 	className,
-	children,
+	children: childrenProp,
 	icon,
 	locked = false,
 	onKeyDown,
@@ -304,6 +306,7 @@ function LabelChip({
 	size = "xs",
 	...props
 }: (PlainChipProps | RemovableChipProps) & { rootSlot?: "chip" | "multi-select-tag" }) {
+	const children = useSlotChild(childrenProp, asChild);
 	const internalRef = useRef<HTMLSpanElement | null>(null);
 	const composedRef = useComposedRefs(internalRef, ref);
 	const hasRemoveButton = onRemove != null;

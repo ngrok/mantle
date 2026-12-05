@@ -1,5 +1,6 @@
 "use client";
 
+import { useSlotChild } from "../slot/slot.js";
 import { Children, cloneElement, isValidElement, useContext } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -362,10 +363,11 @@ type RadioInputSandboxProps = ComponentProps<"div"> & WithDataSlot;
  */
 const InputSandbox = ({
 	"data-slot": dataSlot,
-	children,
+	children: childrenProp,
 	onClick,
 	...props
 }: RadioInputSandboxProps) => {
+	const children = useSlotChild(childrenProp);
 	const radioItem = useContext(RadioItemContext);
 	const checked = radioItem?.checked ?? false;
 	const disabled = radioItem?.disabled ?? false;
