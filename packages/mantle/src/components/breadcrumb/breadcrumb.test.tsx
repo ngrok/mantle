@@ -370,6 +370,33 @@ describe("Breadcrumb", () => {
 		expect(screen.getByText("Current")).toHaveAttribute("aria-current", "page");
 	});
 
+	// Why: without asChild, a keyed fragment must keep its own key, so a key change
+	// inside it still remounts the child.
+	test("without asChild, Page and Separator remount a child whose key changes inside a fragment", () => {
+		const crumbs = (id: string) => (
+			<Breadcrumb.Root>
+				<Breadcrumb.List>
+					<Breadcrumb.Separator>
+						<Fragment key="separator">
+							<input key={id} aria-label="separator" defaultValue={id} />
+						</Fragment>
+					</Breadcrumb.Separator>
+					<Breadcrumb.Item>
+						<Breadcrumb.Page>
+							<Fragment key="page">
+								<input key={id} aria-label="page" defaultValue={id} />
+							</Fragment>
+						</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				</Breadcrumb.List>
+			</Breadcrumb.Root>
+		);
+		const { rerender } = render(crumbs("A"));
+		rerender(crumbs("B"));
+		expect(screen.getByLabelText("separator")).toHaveValue("B");
+		expect(screen.getByLabelText("page")).toHaveValue("B");
+	});
+
 	test("Separator always stays presentational: consumer role/aria-hidden cannot override it", () => {
 		render(
 			<Breadcrumb.Root>

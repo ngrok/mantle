@@ -411,7 +411,7 @@ const Page = ({
 	const Comp = asChild ? Slot : "span";
 	// Why resolve first: Flight sends a server child as a lazy node or a keyed
 	// fragment, which `isValidElement` rejects, so the enforced ARIA would be lost.
-	const children = useSlotChild(childrenProp, asChild);
+	const children = useSlotChild(childrenProp, asChild === true);
 	// Slot merges child props over slot props, so with asChild the enforced
 	// ARIA must be cloned onto the child element itself to stay un-overridable.
 	const content =
@@ -494,7 +494,7 @@ const Separator = ({
 	const Comp = asChild ? Slot : "li";
 	// Why resolve first: Flight sends a server child as a lazy node or a keyed
 	// fragment, which `isValidElement` rejects, so the enforced ARIA would be lost.
-	const children = useSlotChild(childrenProp, asChild);
+	const children = useSlotChild(childrenProp, asChild === true);
 	// Slot merges child props over slot props, so with asChild the enforced
 	// ARIA must be cloned onto the child element itself to stay un-overridable.
 	const content =
