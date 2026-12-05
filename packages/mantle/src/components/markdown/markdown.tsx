@@ -56,7 +56,7 @@ import type {
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
-import { type FadeRef, FadingText, useRevealedText } from "./use-reveal.js";
+import { type Fade, FadingText, useRevealedText } from "./use-reveal.js";
 
 /** The token that each built-in component renders, by component name. */
 type MarkdownTokens = {
@@ -264,7 +264,7 @@ const StreamingContext = /* @__PURE__ */ createContext(false);
 const fadeKey: unique symbol = Symbol("fade");
 
 /** The components that render an answer, and the ref that fades each new word in. */
-type RenderComponents = MarkdownComponents & { [fadeKey]?: FadeRef };
+type RenderComponents = MarkdownComponents & { [fadeKey]?: Fade };
 
 /** The fence of a code token, rendered as a mantle `CodeBlock` that highlights as the code streams. */
 function MarkdownCodeBlock({ token }: { token: CodeToken }) {
@@ -585,8 +585,8 @@ function renderToken(token: Token, key: number, components: RenderComponents): R
 		const text = decodeEntities(
 			"text" in token && typeof token.text === "string" ? token.text : token.raw,
 		);
-		const fadeRef = components[fadeKey];
-		return fadeRef == null ? text : <FadingText key={key} text={text} fadeRef={fadeRef} />;
+		const fade = components[fadeKey];
+		return fade == null ? text : <FadingText key={key} text={text} fade={fade} />;
 	}
 	if (isTokenOf(token, "table")) {
 		return <TableBlock key={key} token={token} components={components} />;
@@ -905,14 +905,19 @@ function Markdown({
 		shown: source,
 		revealing: streaming,
 		stream,
-		fadeRef,
+		fade,
 	} = useRevealedText(children, { streaming: isStreaming, truncated });
 	const baseComponents = components ?? noComponents;
-	// Why in the components: each part already takes them, and the object stays the same while `fadeRef` does.
-	const renderComponents = useMemo<RenderComponents>(
-		() => (fadeRef == null ? baseComponents : { ...baseComponents, [fadeKey]: fadeRef }),
-		[baseComponents, fadeRef],
-	);
+	// Why in the components: each part already takes them, and the object stays the same while `fade` does.
+	// Why a prototype, not a spread: a spread drops the renderers that the object inherits.
+	const renderComponents = useMemo<RenderComponents>(() => {
+		if (fade == null) {
+			return baseComponents;
+		}
+		const withFade: RenderComponents = { [fadeKey]: fade };
+		Object.setPrototypeOf(withFade, baseComponents);
+		return withFade;
+	}, [baseComponents, fade]);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.
 	const closedEnd = truncated && !streaming;

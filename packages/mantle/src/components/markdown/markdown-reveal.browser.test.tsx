@@ -178,3 +178,36 @@ test("ends the fade of a run that unmounts once", async () => {
 	finish.mockRestore();
 	vi.useRealTimers();
 });
+
+test("does not fade list items again when the list turns loose", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{"- first\n- second"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container).toHaveTextContent("second");
+	});
+	const animate = vi.spyOn(Element.prototype, "animate");
+	rerender(<Markdown streaming>{"- first\n- second\n\n- third"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container).toHaveTextContent("third");
+	});
+	const faded = animate.mock.contexts.map((element) => (element as Element).textContent);
+	animate.mockRestore();
+	expect(faded).not.toContain("first");
+	expect(faded).not.toContain("second");
+});
+
+test("shows an edit after the stream ended at once, with no fade", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const onStreamEnd = vi.fn<() => void>();
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{"Sent"}</Markdown>);
+	rerender(<Markdown onStreamEnd={onStreamEnd}>{"Sent"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+	rerender(<Markdown>{"Sent. Edited later"}</Markdown>);
+	expect(container).toHaveTextContent("Sent. Edited later");
+	const phrases = [...container.querySelectorAll("[data-reveal-phrase]")];
+	expect(phrases.flatMap((phrase) => phrase.getAnimations())).toEqual([]);
+});

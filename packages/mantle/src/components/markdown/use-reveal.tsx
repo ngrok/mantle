@@ -46,6 +46,14 @@ const frameMs = 1000 / 60;
 
 const whitespace = /\s/;
 
+const nonSpace = /\S/g;
+
+/** Whether a word starts at or after `index`. */
+function hasWordFrom(text: string, index: number): boolean {
+	nonSpace.lastIndex = index;
+	return nonSpace.test(text);
+}
+
 /** The index where the reveal stops: the end of the word at `index`, at most `maxWordChars` on. */
 function wordEnd(text: string, index: number): number {
 	// Why a slice: the search must stop at the cap, not scan a long run with no space to its end.
@@ -124,7 +132,14 @@ type FadeRef = (run: HTMLElement | null) => (() => void) | undefined;
  * text that the server rendered, text that a stream starts from, and text that
  * shows at once, such as in a hidden tab or when the reader stops the answer.
  */
-type Fade = { ref: FadeRef; enable: (enabled: boolean) => void };
+type Fade = {
+	/** Fades a run that grows an existing text. */
+	ref: FadeRef;
+	/** Fades a run that mounts with its text, only when the commit added that text. */
+	mountRef: FadeRef;
+	/** Turns the fade on for the commit that adds `added`, or off with `null`. */
+	enable: (added: string | null) => void;
+};
 
 /** A fade that runs. `animation` is `undefined` once the fade ends. */
 type Fading = { animation: Animation | undefined; at: number };
@@ -146,7 +161,8 @@ function isFaded(fading: Fading, now: number): boolean {
  * with no style flush. The browser runs the fade on the compositor.
  */
 function createFade(): Fade {
-	let enabled = false;
+	/** The text that the commit adds, or `null` when no text fades. */
+	let added: string | null = null;
 	/** The fades that run, oldest first. */
 	let fadings: Fading[] = [];
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -168,41 +184,50 @@ function createFade(): Fade {
 	const settleWhenQuiet = () => {
 		timer = undefined;
 		const now = performance.now();
-		settle(now);
 		const newest = fadings.at(-1);
 		if (newest == null) {
 			return;
 		}
+		if (isFaded(newest, now)) {
+			settle(now);
+			return;
+		}
+		// Why wait again and end nothing: the stream still runs, and its next reveal ends the fades that are done.
 		const time = newest.animation?.currentTime;
 		const played = typeof time === "number" ? time : 0;
 		const wait = Math.min(fadeMs - played, newest.at + maxFadeAgeMs - now);
 		timer = setTimeout(settleWhenQuiet, Math.max(frameMs, wait));
 	};
+	const ref: FadeRef = (run) => {
+		// Why the `animate` check: jsdom has no Web Animations API, and the run must still show there.
+		if (run == null || added == null || typeof run.animate !== "function") {
+			return undefined;
+		}
+		const now = performance.now();
+		settle(now);
+		const fading: Fading = { animation: run.animate(fadeKeyframes, fadeHoldMs), at: now };
+		fadings.push(fading);
+		timer ??= setTimeout(settleWhenQuiet, fadeMs);
+		// Why: a stream that parses again, such as when a link closes, unmounts runs that still fade.
+		// The compositor cannot run a fade on a run that left the page, so the main thread runs it in each frame.
+		return () => {
+			end(fading);
+			fadings = fadings.filter((other) => other !== fading);
+			if (fadings.length === 0) {
+				clearTimeout(timer);
+				timer = undefined;
+			}
+		};
+	};
 	return {
 		enable: (value) => {
-			enabled = value;
+			added = value;
 		},
-		ref: (run) => {
-			// Why the `animate` check: jsdom has no Web Animations API, and the run must still show there.
-			if (run == null || !enabled || typeof run.animate !== "function") {
-				return undefined;
-			}
-			const now = performance.now();
-			settle(now);
-			const fading: Fading = { animation: run.animate(fadeKeyframes, fadeHoldMs), at: now };
-			fadings.push(fading);
-			timer ??= setTimeout(settleWhenQuiet, fadeMs);
-			// Why: a stream that parses again, such as when a link closes, unmounts runs that still fade.
-			// The compositor cannot run a fade on a run that left the page, so the main thread runs it in each frame.
-			return () => {
-				end(fading);
-				fadings = fadings.filter((other) => other !== fading);
-				if (fadings.length === 0) {
-					clearTimeout(timer);
-					timer = undefined;
-				}
-			};
-		},
+		ref,
+		// Why: a parse can mount a run again with text that already shows, such as when a list turns
+		// loose and wraps each item in a paragraph. Only text that the commit added fades in.
+		mountRef: (run) =>
+			run != null && added != null && added.includes(run.textContent) ? ref(run) : undefined,
 	};
 }
 
@@ -219,19 +244,21 @@ function sharedLength(a: string, b: string): number {
 	while (index < length && a.charCodeAt(index) === b.charCodeAt(index)) {
 		index += 1;
 	}
-	return index;
+	// Why: a run that starts between the two halves of a surrogate pair, such as an emoji, is not valid text.
+	const last = a.charCodeAt(index - 1);
+	return index < length && last >= 0xd800 && last <= 0xdbff ? index - 1 : index;
 }
 
 /**
  * Renders streamed `text` as one `data-reveal-phrase` span for each run that
- * showed in one reveal. `fadeRef` fades each span in when it mounts. A run that
+ * showed in one reveal. `fade` fades each span in when it mounts. A run that
  * shows keeps its span, so it fades in once.
  *
  * Why a span for each run, not for each word: each span is one animation, and
  * the browser updates the style of each one in each frame that it fades. A
  * phrase of words that show together also fades in together, as ChatGPT's do.
  */
-function FadingText({ text, fadeRef }: { text: string; fadeRef: FadeRef }) {
+function FadingText({ text, fade }: { text: string; fade: Fade }) {
 	const [runs, setRuns] = useState<Runs>(() => ({
 		text,
 		runs: text === "" ? [] : [{ start: 0, id: 0 }],
@@ -251,7 +278,8 @@ function FadingText({ text, fadeRef }: { text: string; fadeRef: FadeRef }) {
 		setRuns(next);
 	}
 	return next.runs.map((run, index) => (
-		<span key={run.id} ref={fadeRef} data-reveal-phrase="">
+		// Why `mountRef` for the run of the first render: its text can be text that already showed.
+		<span key={run.id} ref={run.id === 0 ? fade.mountRef : fade.ref} data-reveal-phrase="">
 			{text.slice(run.start, next.runs[index + 1]?.start)}
 		</span>
 	));
@@ -337,8 +365,8 @@ function nextReveal(
  * once, a change in the same frame waits for the next one, and all of the text
  * shows when `streaming` turns `false`.
  *
- * `fadeRef` is set once a stream runs on the client and motion is allowed:
- * the caller renders the text with {@link FadingText} and this ref. Only text
+ * `fade` is set once a stream runs on the client and motion is allowed:
+ * the caller renders the text with {@link FadingText} and this fade. Only text
  * that shows at the pace fades in.
  * `stream` counts the streams, so a caller can end each one once.
  *
@@ -350,12 +378,12 @@ function nextReveal(
  * the end of their turn, which would otherwise show as one block.
  *
  * @example
- * const { shown, revealing, fadeRef } = useRevealedText(text, { streaming, truncated });
+ * const { shown, revealing, fade } = useRevealedText(text, { streaming, truncated });
  */
 function useRevealedText(
 	text: string,
 	{ streaming, truncated }: { streaming: boolean; truncated: boolean },
-): { shown: string; revealing: boolean; stream: number; fadeRef: FadeRef | undefined } {
+): { shown: string; revealing: boolean; stream: number; fade: Fade | undefined } {
 	const isHydrated = useIsHydrated();
 	const prefersReducedMotion = usePrefersReducedMotion();
 	// Why `&& !streaming`: `truncated` changes nothing while the text streams, such as when it resumes.
@@ -394,7 +422,13 @@ function useRevealedText(
 	// Why an insertion effect: it runs before React attaches the refs of the commit, so each run that
 	// mounts reads whether its text is new. Text that already shows, or shows at once, does not fade.
 	useInsertionEffect(() => {
-		fade.enable(mode === "paced" && next.shown !== committedShown.current);
+		// Why `revealing`: an edit after the stream ended shows at once, with no fade.
+		const previous = committedShown.current;
+		fade.enable(
+			mode === "paced" && next.revealing && next.shown !== previous
+				? next.shown.slice(sharedLength(previous, next.shown))
+				: null,
+		);
 		committedShown.current = next.shown;
 	});
 
@@ -460,7 +494,7 @@ function useRevealedText(
 			charsPerSecond = Math.max(charsPerSecond, backlog / maxRevealSeconds);
 			credit += (charsPerSecond * elapsed) / 1000;
 			// Why only with more than one word waiting: text that comes word by word shows as it comes.
-			const burst = wordEnd(source, shown.length + 1) < source.length;
+			const burst = hasWordFrom(source, wordEnd(source, shown.length + 1));
 			const wait = Math.max(
 				burst ? lastReveal + chunkMs - now : 0,
 				((1 - credit) / charsPerSecond) * 1000,
@@ -479,7 +513,7 @@ function useRevealedText(
 					: latest,
 			);
 			// Why `chunkMs` only with more than one word left: the last word of a burst shows in the next frame.
-			stepAfter(now, wordEnd(source, end + 1) < source.length ? chunkMs : 0);
+			stepAfter(now, hasWordFrom(source, wordEnd(source, end + 1)) ? chunkMs : 0);
 		};
 		frame = requestAnimationFrame(step);
 		return () => {
@@ -507,7 +541,7 @@ function useRevealedText(
 		shown: next.shown,
 		revealing,
 		stream,
-		fadeRef: fades && !prefersReducedMotion ? fade.ref : undefined,
+		fade: fades && !prefersReducedMotion ? fade : undefined,
 	};
 }
 
@@ -565,6 +599,6 @@ export {
 
 export type {
 	//,
-	FadeRef,
+	Fade,
 	UseRevealOptions,
 };

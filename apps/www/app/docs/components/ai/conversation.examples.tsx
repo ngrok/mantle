@@ -32,6 +32,8 @@ const firstTurns: Turn[] = [
 export function OverviewExample() {
 	const [turns, setTurns] = useState(firstTurns);
 	const [streaming, setStreaming] = useState(false);
+	// Why apart from `streaming`: the answer still shows its last words after the stream ends.
+	const [answering, setAnswering] = useState(false);
 
 	useEffect(() => {
 		if (!streaming) {
@@ -55,14 +57,17 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas className="flex-col gap-4">
 			<Card.Root className="h-80 w-full max-w-2xl overflow-hidden p-0">
-				<Conversation.Root streaming={streaming} className="h-full">
+				<Conversation.Root streaming={answering} className="h-full">
 					<Conversation.Viewport>
 						<Conversation.Content aria-label="Conversation with the assistant" className="p-4">
 							{turns.map((turn) => (
 								<Message.Root key={turn.id} from={turn.from}>
 									<Message.Content className="flex flex-col gap-3">
 										{turn.from === "assistant" ? (
-											<Markdown streaming={streaming && turn.id === turns.at(-1)?.id}>
+											<Markdown
+												streaming={streaming && turn.id === turns.at(-1)?.id}
+												onStreamEnd={() => setAnswering(false)}
+											>
 												{turn.text}
 											</Markdown>
 										) : (
@@ -80,7 +85,7 @@ export function OverviewExample() {
 				type="button"
 				appearance="filled"
 				intent="neutral"
-				disabled={streaming}
+				disabled={answering}
 				onClick={() => {
 					setTurns((current) => [
 						...current,
@@ -92,6 +97,7 @@ export function OverviewExample() {
 						{ id: current.length + 2, from: "assistant", text: "" },
 					]);
 					setStreaming(true);
+					setAnswering(true);
 				}}
 			>
 				Ask about traffic policies
