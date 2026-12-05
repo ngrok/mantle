@@ -165,8 +165,9 @@ function Content({ "data-slot": dataSlot, children, className, ...props }: Reaso
 		streaming: isText && streaming,
 		truncated: false,
 	});
-	let content = children;
+	let content = isText ? undefined : children;
 	// Why only with text to show: a body with no children can take `dangerouslySetInnerHTML`.
+	// Why not `children` until then: the text that has not shown yet must stay out of the page.
 	if (isText && reveal.shown !== "") {
 		content =
 			reveal.fade == null ? reveal.shown : <FadingText text={reveal.shown} fade={reveal.fade} />;

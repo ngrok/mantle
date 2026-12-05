@@ -592,6 +592,23 @@ describe("Markdown reveal", () => {
 		expect(container.querySelector("aside")).toHaveTextContent("Existing answer");
 	});
 
+	test("keeps a renderer getter that reads its own object when the answer streams", () => {
+		class Components {
+			#paragraph = ({ children }: { children?: ReactNode }) => <aside>{children}</aside>;
+			get paragraph() {
+				return this.#paragraph;
+			}
+		}
+		const components = new Components();
+		const { container, rerender } = render(<Markdown components={components}>{"ready"}</Markdown>);
+		rerender(
+			<Markdown streaming components={components}>
+				{"ready"}
+			</Markdown>,
+		);
+		expect(container.querySelector("aside")).toHaveTextContent("ready");
+	});
+
 	test("puts no text in a fade span for an answer that never streamed", () => {
 		const { container } = render(<Markdown>{answer}</Markdown>);
 		expect(container.querySelector("[data-reveal-phrase]")).toBeNull();
