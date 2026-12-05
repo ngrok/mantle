@@ -7,9 +7,6 @@ export type ChatEvent =
 	| { type: "tool-end"; id: string; result: unknown; failed?: boolean }
 	| { type: "text"; text: string };
 
-/** A file the person attached to a message. */
-export type ChatFile = { id: string; name: string; size: number };
-
 /** A tool call in an answer, with the status `ToolCall.Root` takes. */
 export type ChatToolCall = {
 	id: string;
@@ -22,7 +19,7 @@ export type ChatToolCall = {
 };
 
 /** A message the person sent. */
-export type ChatUserMessage = { id: string; from: "user"; text: string; files: ChatFile[] };
+export type ChatUserMessage = { id: string; from: "user"; text: string };
 
 /** An answer, with where its stream is. */
 export type ChatAnswer = {
@@ -41,13 +38,10 @@ export type ChatMessage = ChatUserMessage | ChatAnswer;
 /** Streams the answer to the last message. The demo mocks it; an app calls its server. */
 export type Respond = (request: {
 	messages: ChatMessage[];
-	model: string;
-	effort: string;
+	/** The permission level the person picked. Enforce it on the server: the client only reports it. */
+	permission: string;
 	signal: AbortSignal;
 }) => AsyncIterable<ChatEvent>;
-
-/** The model and the effort a person picks for the next answer. */
-export type ChatModelChoice = { model: string; effort: string };
 
 /**
  * Applies one event to the answer it belongs to. Pure, so a test can drive an
@@ -162,7 +156,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 	}
 
-	async function stream(history: ChatMessage[], choice: ChatModelChoice) {
+	async function stream(history: ChatMessage[], permission: string) {
 		abortRef.current?.abort();
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -172,12 +166,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		let status: ChatAnswer["status"] = "done";
 		try {
 			await readAnswer(
-				respond({
-					messages: history,
-					model: choice.model,
-					effort: choice.effort,
-					signal: controller.signal,
-				}),
+				respond({ messages: history, permission, signal: controller.signal }),
 				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
 				controller.signal,
 			);
@@ -200,8 +189,8 @@ export function useChat({ respond }: { respond: Respond }) {
 		/** True while an answer streams. Hand it to `Conversation.Root` and `PromptInput.Root`. */
 		streaming,
 		/** Sends a message and streams its answer. */
-		send: ({ text, files, ...choice }: { text: string; files: ChatFile[] } & ChatModelChoice) => {
-			const message: ChatUserMessage = { id: crypto.randomUUID(), from: "user", text, files };
+		send: ({ text, permission }: { text: string; permission: string }) => {
+			const message: ChatUserMessage = { id: crypto.randomUUID(), from: "user", text };
 			const current = messagesRef.current;
 			const previous = current.at(-1);
 			// Why: a message sent mid-answer keeps that answer as stopped, as the stop button would.
@@ -209,7 +198,7 @@ export function useChat({ respond }: { respond: Respond }) {
 				previous?.from === "assistant" && previous.status === "streaming"
 					? [...current.slice(0, -1), endAnswer(previous, "stopped")]
 					: current;
-			void stream([...history, message], choice);
+			void stream([...history, message], permission);
 		},
 		/** Stops the answer and keeps its text so far. */
 		stop: () => {
@@ -220,11 +209,11 @@ export function useChat({ respond }: { respond: Respond }) {
 			);
 		},
 		/** Streams a new answer in place of the last one. */
-		retry: (choice: ChatModelChoice) => {
+		retry: ({ permission }: { permission: string }) => {
 			const current = messagesRef.current;
 			const history = current.at(-1)?.from === "assistant" ? current.slice(0, -1) : current;
 			if (history.at(-1)?.from === "user") {
-				void stream(history, choice);
+				void stream(history, permission);
 			}
 		},
 		/** Drops the answer in flight and every message, for a new conversation. */

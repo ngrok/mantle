@@ -1204,7 +1204,8 @@ function renderCheckContent({
 }) {
 	return (label: ReactNode) => (
 		<>
-			<span className="absolute right-2 flex items-center">
+			{/* Why `self-start` and `min-h-lh`: as with `ItemIcon`, the check centers on the label's first line when the label wraps. */}
+			<span className="absolute right-2 flex min-h-lh items-center self-start">
 				{checked && <Icon svg={<CheckBoldIcon />} className="size-4 text-accent-600" />}
 			</span>
 			<ItemIcon icon={icon} slot={`${slot}-icon`} label={label} />
