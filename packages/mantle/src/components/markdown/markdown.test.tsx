@@ -494,23 +494,27 @@ describe("Markdown reveal", () => {
 		expect(firstSecond / secondSecond).toBeLessThan(1.2);
 	});
 
-	test("puts each word of a streamed answer in its own span, which fades in once", () => {
+	test("puts the text of each reveal in its own span, which fades in once", () => {
 		const { container, rerender } = render(<Markdown streaming>{"Hello"}</Markdown>);
 		nextFrame(container);
-		const hello = container.querySelector("[data-reveal-word]");
+		const hello = container.querySelector("[data-reveal-phrase]");
 		rerender(<Markdown streaming>{"Hello brave new world"}</Markdown>);
 		for (let frame = 0; frame < 10; frame += 1) {
 			nextFrame(container);
 		}
-		const words = [...container.querySelectorAll("[data-reveal-word]")];
-		expect(words.map((word) => word.textContent)).toEqual(["Hello ", "brave ", "new ", "world"]);
-		// Why the same element: a word that shows keeps its span, so its fade does not run again.
-		expect(words[0]).toBe(hello);
+		const phrases = [...container.querySelectorAll("[data-reveal-phrase]")];
+		// Why fewer spans than words: the words of one reveal fade in together, as one animation.
+		expect(phrases.map((phrase) => phrase.textContent).join("")).toBe("Hello brave new world");
+		expect(phrases.length).toBeGreaterThan(1);
+		expect(phrases.length).toBeLessThan(4);
+		// Why the same element: text that shows keeps its span, so its fade does not run again.
+		expect(phrases[0]).toBe(hello);
+		expect(hello).toHaveTextContent("Hello");
 	});
 
-	test("puts no word in a span for an answer that never streamed", () => {
+	test("puts no text in a fade span for an answer that never streamed", () => {
 		const { container } = render(<Markdown>{answer}</Markdown>);
-		expect(container.querySelector("[data-reveal-word]")).toBeNull();
+		expect(container.querySelector("[data-reveal-phrase]")).toBeNull();
 	});
 
 	test("keeps the pace after a long token, such as a URL", () => {

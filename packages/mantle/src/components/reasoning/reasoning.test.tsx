@@ -157,7 +157,7 @@ describe("Reasoning", () => {
 			expect(content?.textContent.length).toBeGreaterThan(0);
 			expect(content?.textContent.length).toBeLessThan(summary.length);
 			expect(content).toHaveAttribute("aria-busy", "true");
-			expect(content?.querySelector("[data-reveal-word]")).toHaveTextContent("step0");
+			expect(content?.querySelector("[data-reveal-phrase]")).toHaveTextContent("step0");
 			const shown = () => content?.textContent;
 			for (let frame = 0; frame < 300 && shown() !== summary; frame += 1) {
 				act(() => {
@@ -172,7 +172,7 @@ describe("Reasoning", () => {
 			const { container } = render(<Summary text={summary} />);
 			const content = container.querySelector('[data-slot~="reasoning-content"]');
 			expect(content).toHaveTextContent(summary);
-			expect(content?.querySelector("[data-reveal-word]")).toBeNull();
+			expect(content?.querySelector("[data-reveal-phrase]")).toBeNull();
 		});
 	});
 });
