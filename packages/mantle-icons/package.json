@@ -1,6 +1,6 @@
 {
   "name": "@ngrok/mantle-icons",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Phosphor icons for @ngrok/mantle: one plain SVG component for each icon and weight, with no context and no client code.",
   "keywords": [
     "icons",
