@@ -547,11 +547,13 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
 
 - Server code is the default. `"use client";` goes on the first line only when the file uses hooks, DOM event
   handlers, browser APIs (`document`, `window`, storage), or context. Keep markup, types, and class helpers in
-  modules without it, and put only the interactive leaf in a client module. When a standalone component needs
-  client code only for an optional feature, that feature is the client leaf.
-- The parts of a client compound component stay in its client module, even a part that is only markup. Why: a
-  server part is a plain function, which React Flight cannot send. A server page then cannot pass the part as a
-  component prop, and a client parent cannot set its props with `Slot` or `cloneElement`.
+  modules without it, and put only the interactive leaf in a client module. The one exception is the next rule.
+  When a standalone component needs client code only for an optional feature, that feature is the client leaf.
+- Do not move a part of a client compound component to a server module, even a part that is only markup. Why: a
+  server page can pass a client part as a component prop, such as `components={{ cell: Table.Cell }}`, but Flight
+  cannot send a server part's function. And a server part renders once on the server, so a client parent that
+  sets its props with `Slot` or `cloneElement` changes only the rendered element and cannot run the part again.
+  The server parts that `server-exports.json` already lists, such as `Dialog.Header`, stay as they are.
 - Nothing ships compiled unless it opts in with `"use memo"`, and only a measured INP gain justifies that. See
   [CONVENTIONS.md § React Compiler](./CONVENTIONS.md#react-compiler).
 - Keep every public name and every rendered pixel the same when you split a part. A split that changes the API or
@@ -1355,7 +1357,7 @@ Run this against the diff before calling a component done. Each line is a defect
 
 **Code**
 
-- [ ] `"use client"` only on interactive leaves and the parts of a client compound component, and `server-exports.json` updated; named exports; `.js`-suffixed relative imports; `ComponentProps<…>`-based
+- [ ] `"use client"` only on interactive leaves, except the compound parts in §3.1, and `server-exports.json` updated; named exports; `.js`-suffixed relative imports; `ComponentProps<…>`-based
       props.
 - [ ] `data-slot` on every part, joined where wrapping.
 - [ ] `asChild` on every DOM-rendering part (`SelfClosingWithAsChild` where there are no children), or a

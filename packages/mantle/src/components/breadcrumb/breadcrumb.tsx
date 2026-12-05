@@ -2,7 +2,7 @@
 
 import { CaretRightIcon } from "@ngrok/mantle-icons/CaretRight";
 import type { ComponentProps, ReactNode } from "react";
-import { cloneElement, isValidElement, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -12,7 +12,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/icon.js";
 import { Skeleton } from "../skeleton/skeleton.js";
 import { Slot } from "../slot/index.js";
-import { useSlotChild } from "../slot/slot.js";
+import { overrideSlotChild, useSlotChild } from "../slot/slot.js";
 
 /**
  * The breadcrumb landmark. Renders a `<nav>` with a default
@@ -409,15 +409,13 @@ const Page = ({
 	...props
 }: ComponentProps<"span"> & WithAsChild & WithDataSlot) => {
 	const Comp = asChild ? Slot : "span";
-	// Why resolve first: Flight sends a server child as a lazy node or a keyed
-	// fragment, which `isValidElement` rejects, so the enforced ARIA would be lost.
+	// Why resolve first: Flight can send a server child as a lazy node or in a
+	// keyed fragment, which would not take the enforced ARIA.
 	const children = useSlotChild(childrenProp, asChild === true);
-	// Slot merges child props over slot props, so with asChild the enforced
-	// ARIA must be cloned onto the child element itself to stay un-overridable.
-	const content =
-		asChild && isValidElement<ComponentProps<"span">>(children)
-			? cloneElement(children, { "aria-current": "page" })
-			: children;
+	// Slot merges child props over slot props, so with asChild the enforced ARIA
+	// goes on the child itself. Why `overrideSlotChild`: under another `asChild`
+	// part, the child can be a wrapper that sets the props on the resolved host.
+	const content = asChild ? overrideSlotChild(children, { "aria-current": "page" }) : children;
 
 	return (
 		<Comp
@@ -492,14 +490,15 @@ const Separator = ({
 	...props
 }: BreadcrumbSeparatorProps & WithDataSlot) => {
 	const Comp = asChild ? Slot : "li";
-	// Why resolve first: Flight sends a server child as a lazy node or a keyed
-	// fragment, which `isValidElement` rejects, so the enforced ARIA would be lost.
+	// Why resolve first: Flight can send a server child as a lazy node or in a
+	// keyed fragment, which would not take the enforced ARIA.
 	const children = useSlotChild(childrenProp, asChild === true);
-	// Slot merges child props over slot props, so with asChild the enforced
-	// ARIA must be cloned onto the child element itself to stay un-overridable.
+	// Slot merges child props over slot props, so with asChild the enforced ARIA
+	// goes on the child itself. Why `overrideSlotChild`: under another `asChild`
+	// part, the child can be a wrapper that sets the props on the resolved host.
 	const content =
-		asChild && isValidElement<ComponentProps<"li">>(children)
-			? cloneElement(children, { role: "presentation", "aria-hidden": "true" })
+		asChild && children != null
+			? overrideSlotChild(children, { role: "presentation", "aria-hidden": "true" })
 			: (children ?? <Icon svg={<CaretRightIcon />} className="size-3.5" />);
 
 	return (

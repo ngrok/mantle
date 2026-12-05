@@ -3,6 +3,7 @@ import { userEvent } from "@testing-library/user-event";
 import { createRef, Fragment } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import * as Sidebar from "../sidebar/sidebar-parts.js";
 import * as Breadcrumb from "./breadcrumb-parts.js";
 
 const Trail = ({ crumbs }: { crumbs: ReadonlyArray<string> }) => (
@@ -368,6 +369,39 @@ describe("Breadcrumb", () => {
 		expect(separator).toHaveAttribute("role", "presentation");
 		expect(separator).toHaveAttribute("aria-hidden", "true");
 		expect(screen.getByText("Current")).toHaveAttribute("aria-current", "page");
+	});
+
+	// Why under another asChild part: Sidebar.ItemButton hands Page and Separator a
+	// wrapper around the keyed host, and a plain clone would set the ARIA on the wrapper.
+	test("Page and Separator enforce their ARIA on a keyed host under another asChild part", () => {
+		render(
+			<Sidebar.Root>
+				<Sidebar.Nav>
+					<Sidebar.ItemButton asChild>
+						<Breadcrumb.Page asChild>
+							<Fragment key="page">
+								<a href="/current" aria-current="false">
+									Current
+								</a>
+							</Fragment>
+						</Breadcrumb.Page>
+					</Sidebar.ItemButton>
+					<Sidebar.ItemButton asChild>
+						<Breadcrumb.Separator asChild>
+							<Fragment key="separator">
+								<span data-testid="separator" role="group" aria-hidden="false">
+									/
+								</span>
+							</Fragment>
+						</Breadcrumb.Separator>
+					</Sidebar.ItemButton>
+				</Sidebar.Nav>
+			</Sidebar.Root>,
+		);
+		expect(screen.getByText("Current").closest("a")).toHaveAttribute("aria-current", "page");
+		const separator = screen.getByTestId("separator");
+		expect(separator).toHaveAttribute("role", "presentation");
+		expect(separator).toHaveAttribute("aria-hidden", "true");
 	});
 
 	// Why: without asChild, a keyed fragment must keep its own key, so a key change
