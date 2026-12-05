@@ -85,6 +85,53 @@ function StreamingAnswerDemo() {
 	);
 }
 
+/**
+ * Sends `text` all at once after a short wait, as a model that streams only at
+ * the end of its turn does. `restart` sends it again.
+ */
+function useBurstStream(text: string) {
+	const [isSent, setIsSent] = useState(false);
+	useEffect(() => {
+		if (isSent) {
+			return undefined;
+		}
+		const timer = setTimeout(() => {
+			setIsSent(true);
+		}, 800);
+		return () => {
+			clearTimeout(timer);
+		};
+	}, [isSent]);
+	return {
+		text: isSent ? text : "",
+		isStreaming: !isSent,
+		restart: () => setIsSent(false),
+	};
+}
+
+/** A whole answer that arrives at once. `Markdown` shows it a word at a time. */
+function BurstAnswerDemo() {
+	const { text, isStreaming, restart } = useBurstStream(endpointAnswer);
+	return (
+		<div className="flex w-full max-w-2xl flex-col gap-4">
+			<Button
+				type="button"
+				appearance="outlined"
+				intent="neutral"
+				className="self-start"
+				onClick={restart}
+			>
+				Send again
+			</Button>
+			<Card.Root className="min-h-208">
+				<Card.Body>
+					<Markdown streaming={isStreaming}>{text}</Markdown>
+				</Card.Body>
+			</Card.Root>
+		</div>
+	);
+}
+
 /** An answer that is already complete, as a chat history shows it. */
 function StaticAnswerDemo() {
 	return (
@@ -153,6 +200,7 @@ function FootnotesDemo() {
 
 export {
 	//,
+	BurstAnswerDemo,
 	FootnotesDemo,
 	MathDemo,
 	StaticAnswerDemo,

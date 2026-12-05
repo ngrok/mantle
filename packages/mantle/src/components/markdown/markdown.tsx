@@ -2,6 +2,7 @@
 
 import {
 	createContext,
+	Fragment,
 	createElement,
 	memo,
 	use,
@@ -55,7 +56,7 @@ import type {
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
-import { useFrameValue } from "./use-frame-value.js";
+import { type Fade, FadingText, useRevealedText } from "./use-reveal.js";
 
 /** The token that each built-in component renders, by component name. */
 type MarkdownTokens = {
@@ -258,6 +259,12 @@ function cellClassName(align: "center" | "left" | "right" | null | undefined): s
  * again, and its code block must still learn that the answer ended, to fold.
  */
 const StreamingContext = /* @__PURE__ */ createContext(false);
+
+/** The key of the ref that fades each new word in, in the components that render an answer. */
+const fadeKey: unique symbol = Symbol("fade");
+
+/** The components that render an answer, and the ref that fades each new word in. */
+type RenderComponents = MarkdownComponents & { [fadeKey]?: Fade };
 
 /** The fence of a code token, rendered as a mantle `CodeBlock` that highlights as the code streams. */
 function MarkdownCodeBlock({ token }: { token: CodeToken }) {
@@ -554,7 +561,7 @@ function renderNote(
 }
 
 /** Renders one token with its component, and its content as children. */
-function renderToken(token: Token, key: number, components: MarkdownComponents): ReactNode {
+function renderToken(token: Token, key: number, components: RenderComponents): ReactNode {
 	if (
 		token.type === "space" ||
 		token.type === "def" ||
@@ -569,12 +576,17 @@ function renderToken(token: Token, key: number, components: MarkdownComponents):
 	}
 	if (token.type === "text" || token.type === "escape") {
 		if (hasTokens(token)) {
-			return renderInline(token.tokens, components);
+			const inline = renderInline(token.tokens, components);
+			// Why a keyed fragment: the keys of the inline nodes start over in each block, and two
+			// blocks of a tight list item are siblings. A text stays bare, so the run can wrap it.
+			return typeof inline === "string" ? inline : <Fragment key={key}>{inline}</Fragment>;
 		}
 		// Why `text`: an escape token's `text` drops its backslash.
-		return decodeEntities(
+		const text = decodeEntities(
 			"text" in token && typeof token.text === "string" ? token.text : token.raw,
 		);
+		const fade = components[fadeKey];
+		return fade == null ? text : <FadingText key={key} text={text} fade={fade} />;
 	}
 	if (isTokenOf(token, "table")) {
 		return <TableBlock key={key} token={token} components={components} />;
@@ -785,9 +797,11 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		children: string;
 		/**
 		 * Whether more Markdown can arrive. While `true`, unfinished syntax at the
-		 * end renders closed, updates render at most once per frame, and a caret
-		 * shows at the end. When it turns `false`, the whole answer parses once
-		 * more, so a reference link that comes before its definition resolves.
+		 * end renders closed, and updates render at most once per frame. Text that arrives faster than a steady pace, such as a
+		 * whole answer at once, shows a word at a time, and the answer streams on
+		 * after `streaming` turns `false`, until all of its text shows, at most 3 s
+		 * later. Then the whole answer parses once more, so a reference link that
+		 * comes before its definition resolves.
 		 *
 		 * @default false
 		 */
@@ -797,7 +811,8 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		 * stopped it or the stream failed. Its unfinished syntax at the end stays
 		 * closed, as it rendered while streaming, so `**bol` stays bold. Set it
 		 * from the answer's stored status, so the answer renders the same after a
-		 * reload. It changes nothing while `streaming`.
+		 * reload. It changes nothing while `streaming`. A truncated answer shows
+		 * all of its text at once.
 		 *
 		 * @default false
 		 */
@@ -811,7 +826,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
 		extensions?: readonly MarkdownExtension[];
 		/** Called once for each block that finishes after mount, in order, after the render that shows it. */
 		onBlockComplete?: (block: MarkdownBlockEvent) => void;
-		/** Called once when `streaming` turns from `true` to `false`, after the final render. */
+		/** Called once when the answer stops streaming, after the render that shows all of its text. */
 		onStreamEnd?: () => void;
 	};
 
@@ -823,7 +838,11 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * Each update lexes only the unfinished block at the end, so a long answer
  * costs the same for each update as a short one. A finished block never
  * renders again. Unfinished syntax, such as `**bol` or an open fence, renders
- * closed. Updates render at most once per animation frame.
+ * closed. Updates render at most once per animation frame. Text that arrives
+ * in bursts shows a word at a time, at a steady 350 characters a second, or
+ * faster so that a backlog shows within 2.5 s. Each word of a streamed answer
+ * fades in over 550 ms, a phrase at a time. With `prefers-reduced-motion`, text shows as it
+ * arrives. An answer that mounts while `streaming` reveals from the start.
  *
  * The output is React elements, never `innerHTML`. Raw HTML shows as text,
  * except inline tags such as `<sub>`, `<kbd>`, and `<br>`. A link or an image
@@ -837,15 +856,16 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * links back to each of its references. Footnote ids take a prefix from
  * `useId`, so two answers in one React root never share one.
  *
- * While `streaming`, the root is `aria-busy`. The answer is not a live region:
+ * While the answer streams, the root is `aria-busy`. The answer is not a live region:
  * a screen reader does not read it as it streams. Announce the start and the
  * end of an answer from one status region that the chat owns.
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"markdown"` | The root. The prose styles in `mantle.css` match it. |
- * | `data-streaming` | `""` | Present while `streaming`. Shows the caret. |
+ * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. |
  * | `data-streamed` | `""` | Present once the answer has streamed on this page. A new block fades in. |
+ * | `data-reveal-phrase` | `""` | On the text of each reveal of an answer that streamed on this page. It fades in. |
  * | `data-task` | `""` | On a task-list item, which holds a checkbox. |
  * | `data-footnote-ref` | `""` | On the `<sup>` of a footnote reference, `[^1]`. |
  * | `data-footnotes` | `""` | On the `<section>` of the footnote list at the end. |
@@ -870,7 +890,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  */
 function Markdown({
 	children,
-	streaming = false,
+	streaming: isStreaming = false,
 	truncated = false,
 	components,
 	extensions,
@@ -880,7 +900,25 @@ function Markdown({
 	"data-slot": dataSlot,
 	...props
 }: MarkdownProps) {
-	const source = useFrameValue(children, { throttle: streaming });
+	// Why `streaming` from the reveal: the answer streams until all of its text shows.
+	const {
+		shown: source,
+		revealing: streaming,
+		stream,
+		fade,
+	} = useRevealedText(children, { streaming: isStreaming, truncated });
+	const baseComponents = components ?? noComponents;
+	// Why in the components: each part already takes them, and the object stays the same while `fade` does.
+	// Why a proxy, not a spread: a spread drops the renderers that the object inherits, and a getter
+	// must read the object it was given.
+	const renderComponents = useMemo<RenderComponents>(() => {
+		if (fade == null) {
+			return baseComponents;
+		}
+		return new Proxy<RenderComponents>(baseComponents, {
+			get: (target, key) => (key === fadeKey ? fade : Reflect.get(target, key)),
+		});
+	}, [baseComponents, fade]);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.
 	const closedEnd = truncated && !streaming;
@@ -909,16 +947,19 @@ function Markdown({
 	});
 	const reportedRef = useRef(snapshot.completeCount);
 	const wasStreamingRef = useRef(streaming);
+	const streamRef = useRef(stream);
 	useEffect(() => {
 		if (snapshot.completeCount > reportedRef.current) {
 			completeEvent(snapshot.completeCount, reportedRef.current);
 		}
 		reportedRef.current = snapshot.completeCount;
-		if (wasStreamingRef.current && !streaming) {
+		// Why the stream too: a new answer can replace one that has not ended, and each must end once.
+		if (wasStreamingRef.current && (!streaming || stream !== streamRef.current)) {
 			endEvent();
 		}
 		wasStreamingRef.current = streaming;
-	}, [snapshot, streaming, completeEvent, endEvent]);
+		streamRef.current = stream;
+	}, [snapshot, streaming, stream, completeEvent, endEvent]);
 
 	return (
 		<div
@@ -944,16 +985,13 @@ function Markdown({
 										key={group}
 										blocks={snapshot.blocks.slice(group * GROUP_SIZE, (group + 1) * GROUP_SIZE)}
 										start={group * GROUP_SIZE}
-										components={components ?? noComponents}
+										components={renderComponents}
 										links={snapshot.links}
 									/>
 								),
 							)}
 							{/* Why in the providers: a note's list items compare the definitions, as the answer's do. */}
-							<MarkdownFootnoteList
-								notes={snapshot.notes}
-								components={components ?? noComponents}
-							/>
+							<MarkdownFootnoteList notes={snapshot.notes} components={renderComponents} />
 						</NotesContext>
 					</LinksContext>
 				</FootnoteIdContext>
