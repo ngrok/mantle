@@ -204,6 +204,8 @@ describe("Reasoning", () => {
 				</Reasoning.Root>,
 			);
 			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			// Why before a frame: text that has not shown yet must not reach the page.
+			expect(content?.textContent).toBe("");
 			act(() => {
 				vi.advanceTimersToNextFrame();
 			});

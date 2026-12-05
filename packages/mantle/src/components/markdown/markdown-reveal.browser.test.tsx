@@ -208,6 +208,41 @@ test("shows an edit after the stream ended at once, with no fade", async () => {
 	});
 	rerender(<Markdown>{"Sent. Edited later"}</Markdown>);
 	expect(container).toHaveTextContent("Sent. Edited later");
+	const edited = [...container.querySelectorAll("[data-reveal-phrase]")].filter(
+		(phrase) => !"Sent".includes(phrase.textContent),
+	);
+	// Why only the edit: the last phrase of the stream can still fade.
+	expect(edited.map((phrase) => phrase.textContent).join("")).toContain("Edited later");
+	expect(edited.flatMap((phrase) => phrase.getAnimations())).toEqual([]);
+});
+
+test("fades the last phrase of a stream that ends as it shows", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown>{"One"}</Markdown>);
+	rerender(<Markdown streaming>{"One"}</Markdown>);
+	const animate = vi.spyOn(Element.prototype, "animate");
+	rerender(<Markdown>{"One two"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container).toHaveTextContent("One two");
+	});
+	const faded = animate.mock.contexts.map((element) => (element as Element).textContent);
+	animate.mockRestore();
+	expect(faded).toContain(" two");
+});
+
+test("keeps each phrase valid text when a later packet completes an emoji", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const emoji = "\u{1F600}";
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{emoji.slice(0, 1)}</Markdown>);
+	await new Promise<void>((resolve) => {
+		requestAnimationFrame(() => resolve());
+	});
+	rerender(<Markdown streaming>{emoji}</Markdown>);
+	rerender(<Markdown>{emoji}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container).toHaveTextContent(emoji);
+	});
 	const phrases = [...container.querySelectorAll("[data-reveal-phrase]")];
-	expect(phrases.flatMap((phrase) => phrase.getAnimations())).toEqual([]);
+	expect(phrases.map((phrase) => phrase.textContent.isWellFormed())).not.toContain(false);
 });

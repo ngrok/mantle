@@ -909,14 +909,15 @@ function Markdown({
 	} = useRevealedText(children, { streaming: isStreaming, truncated });
 	const baseComponents = components ?? noComponents;
 	// Why in the components: each part already takes them, and the object stays the same while `fade` does.
-	// Why a prototype, not a spread: a spread drops the renderers that the object inherits.
+	// Why a proxy, not a spread: a spread drops the renderers that the object inherits, and a getter
+	// must read the object it was given.
 	const renderComponents = useMemo<RenderComponents>(() => {
 		if (fade == null) {
 			return baseComponents;
 		}
-		const withFade: RenderComponents = { [fadeKey]: fade };
-		Object.setPrototypeOf(withFade, baseComponents);
-		return withFade;
+		return new Proxy<RenderComponents>(baseComponents, {
+			get: (target, key) => (key === fadeKey ? fade : Reflect.get(target, key)),
+		});
 	}, [baseComponents, fade]);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.

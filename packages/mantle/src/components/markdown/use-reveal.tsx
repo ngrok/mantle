@@ -48,6 +48,13 @@ const whitespace = /\s/;
 
 const nonSpace = /\S/g;
 
+/** Whether a second word waits after the first word at or after `index`. */
+function hasSecondWord(text: string, index: number): boolean {
+	nonSpace.lastIndex = index;
+	const first = nonSpace.test(text) ? nonSpace.lastIndex - 1 : text.length;
+	return hasWordFrom(text, wordEnd(text, first + 1));
+}
+
 /** Whether a word starts at or after `index`. */
 function hasWordFrom(text: string, index: number): boolean {
 	nonSpace.lastIndex = index;
@@ -190,6 +197,10 @@ function createFade(): Fade {
 		}
 		if (isFaded(newest, now)) {
 			settle(now);
+			// Why: an older fade, such as a paused one, can still run, and the age cap must still end it.
+			if (fadings.length > 0) {
+				timer = setTimeout(settleWhenQuiet, maxFadeAgeMs);
+			}
 			return;
 		}
 		// Why wait again and end nothing: the stream still runs, and its next reveal ends the fades that are done.
@@ -245,8 +256,9 @@ function sharedLength(a: string, b: string): number {
 		index += 1;
 	}
 	// Why: a run that starts between the two halves of a surrogate pair, such as an emoji, is not valid text.
+	// A later packet can complete a pair that the last text ended on, so the cut moves back in that case too.
 	const last = a.charCodeAt(index - 1);
-	return index < length && last >= 0xd800 && last <= 0xdbff ? index - 1 : index;
+	return last >= 0xd800 && last <= 0xdbff ? index - 1 : index;
 }
 
 /**
@@ -419,17 +431,30 @@ function useRevealedText(
 	// Why state: the ref keeps one identity, so React attaches it to each run once, when the run mounts.
 	const [fade] = useState(createFade);
 	const committedShown = useRef(next.shown);
+	const committedRevealing = useRef(next.revealing);
+	const isFading = fades && !prefersReducedMotion;
 	// Why an insertion effect: it runs before React attaches the refs of the commit, so each run that
 	// mounts reads whether its text is new. Text that already shows, or shows at once, does not fade.
 	useInsertionEffect(() => {
-		// Why `revealing`: an edit after the stream ended shows at once, with no fade.
+		// Why the last commit's `revealing` too: the reveal that shows the last phrase also ends it.
+		// An edit after the reveal ended shows at once, with no fade.
 		const previous = committedShown.current;
-		fade.enable(
-			mode === "paced" && next.revealing && next.shown !== previous
-				? next.shown.slice(sharedLength(previous, next.shown))
-				: null,
-		);
+		const paced = mode === "paced" && (next.revealing || committedRevealing.current);
+		let added: string | null = null;
+		if (isFading && paced && next.shown !== previous) {
+			// Why `startsWith` first: a reveal appends, and a scan of the whole prefix in script costs each reveal.
+			added = next.shown.startsWith(previous)
+				? next.shown.slice(previous.length)
+				: next.shown.slice(sharedLength(previous, next.shown));
+		}
+		fade.enable(added);
 		committedShown.current = next.shown;
+		committedRevealing.current = next.revealing;
+	});
+	// Why: a run that mounts after this commit, such as when a custom part shows its children again,
+	// shows text that already showed.
+	useIsomorphicLayoutEffect(() => {
+		fade.enable(null);
 	});
 
 	// Why a ref: the frame loop reads the newest reveal without a restart for each chunk.
@@ -494,7 +519,7 @@ function useRevealedText(
 			charsPerSecond = Math.max(charsPerSecond, backlog / maxRevealSeconds);
 			credit += (charsPerSecond * elapsed) / 1000;
 			// Why only with more than one word waiting: text that comes word by word shows as it comes.
-			const burst = hasWordFrom(source, wordEnd(source, shown.length + 1));
+			const burst = hasSecondWord(source, shown.length);
 			const wait = Math.max(
 				burst ? lastReveal + chunkMs - now : 0,
 				((1 - credit) / charsPerSecond) * 1000,
@@ -513,7 +538,7 @@ function useRevealedText(
 					: latest,
 			);
 			// Why `chunkMs` only with more than one word left: the last word of a burst shows in the next frame.
-			stepAfter(now, hasWordFrom(source, wordEnd(source, end + 1)) ? chunkMs : 0);
+			stepAfter(now, hasSecondWord(source, end) ? chunkMs : 0);
 		};
 		frame = requestAnimationFrame(step);
 		return () => {
@@ -541,7 +566,7 @@ function useRevealedText(
 		shown: next.shown,
 		revealing,
 		stream,
-		fade: fades && !prefersReducedMotion ? fade : undefined,
+		fade: isFading ? fade : undefined,
 	};
 }
 
