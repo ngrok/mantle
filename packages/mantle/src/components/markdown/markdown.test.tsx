@@ -429,10 +429,18 @@ describe("Markdown", () => {
 });
 
 describe("Markdown reveal", () => {
-	// Why fake frames: the reveal advances once per frame, by the time since the last one.
+	// Why fake frames and timers: the reveal advances in a frame, or after a timer between two phrases of a burst.
 	beforeEach(() => {
 		mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
-		vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+		vi.useFakeTimers({
+			toFake: [
+				"requestAnimationFrame",
+				"cancelAnimationFrame",
+				"performance",
+				"setTimeout",
+				"clearTimeout",
+			],
+		});
 		return () => {
 			vi.useRealTimers();
 		};
@@ -706,7 +714,8 @@ describe("Markdown reveal", () => {
 
 	test("requests no frames while it waits for more text", () => {
 		const { container } = render(<Markdown streaming>{"Hello"}</Markdown>);
-		for (let frame = 0; frame < 5; frame += 1) {
+		// Why 60 frames: the timer that ends the last fade runs 650 ms after its word shows.
+		for (let frame = 0; frame < 60; frame += 1) {
 			nextFrame(container);
 		}
 		expect(container.textContent).toBe("Hello");

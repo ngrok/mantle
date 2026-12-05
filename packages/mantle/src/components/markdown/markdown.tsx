@@ -56,7 +56,7 @@ import type {
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
-import { renderFadingWords, useRevealedText } from "./use-reveal.js";
+import { type FadeWordRef, renderFadingWords, useRevealedText } from "./use-reveal.js";
 
 /** The token that each built-in component renders, by component name. */
 type MarkdownTokens = {
@@ -260,11 +260,11 @@ function cellClassName(align: "center" | "left" | "right" | null | undefined): s
  */
 const StreamingContext = /* @__PURE__ */ createContext(false);
 
-/** The key that turns on the fade of each new word, in the components that render an answer. */
+/** The key of the ref that fades each new word in, in the components that render an answer. */
 const fadeWordsKey: unique symbol = Symbol("fadeWords");
 
-/** The components that render an answer, and whether each new word fades in. */
-type RenderComponents = MarkdownComponents & { [fadeWordsKey]?: true };
+/** The components that render an answer, and the ref that fades each new word in. */
+type RenderComponents = MarkdownComponents & { [fadeWordsKey]?: FadeWordRef };
 
 /** The fence of a code token, rendered as a mantle `CodeBlock` that highlights as the code streams. */
 function MarkdownCodeBlock({ token }: { token: CodeToken }) {
@@ -582,10 +582,11 @@ function renderToken(token: Token, key: number, components: RenderComponents): R
 		const text = decodeEntities(
 			"text" in token && typeof token.text === "string" ? token.text : token.raw,
 		);
-		return components[fadeWordsKey] === true ? (
-			<Fragment key={key}>{renderFadingWords(text)}</Fragment>
-		) : (
+		const fadeWord = components[fadeWordsKey];
+		return fadeWord == null ? (
 			text
+		) : (
+			<Fragment key={key}>{renderFadingWords(text, fadeWord)}</Fragment>
 		);
 	}
 	if (isTokenOf(token, "table")) {
@@ -905,13 +906,13 @@ function Markdown({
 		shown: source,
 		revealing: streaming,
 		stream,
-		fade,
+		fadeWord,
 	} = useRevealedText(children, { streaming: isStreaming, truncated });
 	const baseComponents = components ?? noComponents;
-	// Why in the components: each part already takes them, and the object stays the same while `fade` does.
+	// Why in the components: each part already takes them, and the object stays the same while `fadeWord` does.
 	const renderComponents = useMemo<RenderComponents>(
-		() => (fade ? { ...baseComponents, [fadeWordsKey]: true } : baseComponents),
-		[baseComponents, fade],
+		() => (fadeWord == null ? baseComponents : { ...baseComponents, [fadeWordsKey]: fadeWord }),
+		[baseComponents, fadeWord],
 	);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.

@@ -165,7 +165,8 @@ function Content({ "data-slot": dataSlot, children, className, ...props }: Reaso
 	});
 	let content = children;
 	if (isText) {
-		content = reveal.fade ? renderFadingWords(reveal.shown) : reveal.shown;
+		content =
+			reveal.fadeWord == null ? reveal.shown : renderFadingWords(reveal.shown, reveal.fadeWord);
 	}
 
 	return (
