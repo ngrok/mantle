@@ -58,7 +58,7 @@ Pick a starter prompt, or type a question and press Enter. The first message ope
 - **The work folds away when the answer ends.** `Work.Root` takes the answer's `streaming` flag, so the reasoning and the tool calls show while they arrive and fold under "Show work" once the text is done. A step the reader opened mid-answer stays open. Each step's caret shows on hover, focus, or open, and always on a touch screen.
 - **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
 - **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again.
-- **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. A hidden input carries the level for a form that posts.
+- **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
 - **One panel look at every size.** The page and the side panel render the same `Chat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Conversation.Viewport` scrolls, so it can follow the answer as it streams.
 - **The empty state is the first screen.** Before the first message, [Empty](/components/feedback/empty) offers starter prompts in place of the transcript. The composer stays put, so the draft never moves, and a pressed starter or Retry hands focus to the field.
 - **The transcript lines up with the composer.** The transcript and the composer share one centered column, at every width. The transcript sits one corner radius inside the composer, so the edge of a code block or a table meets the composer where its rounded corner ends, as in Amp. The bottom fade ends at the composer. The column and the composer reserve the scrollbar's space alike, so they line up with a classic scrollbar too. The button that goes back to the newest message sits just inside the composer's right edge, as in Amp, not at the window's edge.
@@ -430,7 +430,7 @@ export function Chat({
 		if (text.trim() === "") {
 			return;
 		}
-		chat.send(text);
+		chat.send({ text, permission });
 		setDraft("");
 		// Why: a starter button leaves with the empty state, so focus must not fall to the page.
 		fieldRef.current?.focus();
@@ -497,7 +497,7 @@ export function Chat({
 												onRetry={
 													message === lastAnswer
 														? () => {
-																chat.retry();
+																chat.retry({ permission });
 																// Why: Retry leaves while the new answer streams, so focus moves to the field.
 																fieldRef.current?.focus();
 															}
@@ -1213,6 +1213,8 @@ export type ChatMessage = ChatUserMessage | ChatAnswer;
 /** Streams the answer to the last message. The demo mocks it; an app calls its server. */
 export type Respond = (request: {
 	messages: ChatMessage[];
+	/** The permission level the person picked. Enforce it on the server: the client only reports it. */
+	permission: string;
 	signal: AbortSignal;
 }) => AsyncIterable<ChatEvent>;
 
@@ -1329,7 +1331,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 	}
 
-	async function stream(history: ChatMessage[]) {
+	async function stream(history: ChatMessage[], permission: string) {
 		abortRef.current?.abort();
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -1339,7 +1341,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		let status: ChatAnswer["status"] = "done";
 		try {
 			await readAnswer(
-				respond({ messages: history, signal: controller.signal }),
+				respond({ messages: history, permission, signal: controller.signal }),
 				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
 				controller.signal,
 			);
@@ -1362,7 +1364,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		/** True while an answer streams. Hand it to `Conversation.Root` and `PromptInput.Root`. */
 		streaming,
 		/** Sends a message and streams its answer. */
-		send: (text: string) => {
+		send: ({ text, permission }: { text: string; permission: string }) => {
 			const message: ChatUserMessage = { id: crypto.randomUUID(), from: "user", text };
 			const current = messagesRef.current;
 			const previous = current.at(-1);
@@ -1371,7 +1373,7 @@ export function useChat({ respond }: { respond: Respond }) {
 				previous?.from === "assistant" && previous.status === "streaming"
 					? [...current.slice(0, -1), endAnswer(previous, "stopped")]
 					: current;
-			void stream([...history, message]);
+			void stream([...history, message], permission);
 		},
 		/** Stops the answer and keeps its text so far. */
 		stop: () => {
@@ -1382,11 +1384,11 @@ export function useChat({ respond }: { respond: Respond }) {
 			);
 		},
 		/** Streams a new answer in place of the last one. */
-		retry: () => {
+		retry: ({ permission }: { permission: string }) => {
 			const current = messagesRef.current;
 			const history = current.at(-1)?.from === "assistant" ? current.slice(0, -1) : current;
 			if (history.at(-1)?.from === "user") {
-				void stream(history);
+				void stream(history, permission);
 			}
 		},
 		/** Drops the answer in flight and every message, for a new conversation. */

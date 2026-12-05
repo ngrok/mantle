@@ -202,7 +202,7 @@ export function Chat({
 		if (text.trim() === "") {
 			return;
 		}
-		chat.send(text);
+		chat.send({ text, permission });
 		setDraft("");
 		// Why: a starter button leaves with the empty state, so focus must not fall to the page.
 		fieldRef.current?.focus();
@@ -269,7 +269,7 @@ export function Chat({
 												onRetry={
 													message === lastAnswer
 														? () => {
-																chat.retry();
+																chat.retry({ permission });
 																// Why: Retry leaves while the new answer streams, so focus moves to the field.
 																fieldRef.current?.focus();
 															}

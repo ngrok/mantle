@@ -38,6 +38,8 @@ export type ChatMessage = ChatUserMessage | ChatAnswer;
 /** Streams the answer to the last message. The demo mocks it; an app calls its server. */
 export type Respond = (request: {
 	messages: ChatMessage[];
+	/** The permission level the person picked. Enforce it on the server: the client only reports it. */
+	permission: string;
 	signal: AbortSignal;
 }) => AsyncIterable<ChatEvent>;
 
@@ -154,7 +156,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 	}
 
-	async function stream(history: ChatMessage[]) {
+	async function stream(history: ChatMessage[], permission: string) {
 		abortRef.current?.abort();
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -164,7 +166,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		let status: ChatAnswer["status"] = "done";
 		try {
 			await readAnswer(
-				respond({ messages: history, signal: controller.signal }),
+				respond({ messages: history, permission, signal: controller.signal }),
 				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
 				controller.signal,
 			);
@@ -187,7 +189,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		/** True while an answer streams. Hand it to `Conversation.Root` and `PromptInput.Root`. */
 		streaming,
 		/** Sends a message and streams its answer. */
-		send: (text: string) => {
+		send: ({ text, permission }: { text: string; permission: string }) => {
 			const message: ChatUserMessage = { id: crypto.randomUUID(), from: "user", text };
 			const current = messagesRef.current;
 			const previous = current.at(-1);
@@ -196,7 +198,7 @@ export function useChat({ respond }: { respond: Respond }) {
 				previous?.from === "assistant" && previous.status === "streaming"
 					? [...current.slice(0, -1), endAnswer(previous, "stopped")]
 					: current;
-			void stream([...history, message]);
+			void stream([...history, message], permission);
 		},
 		/** Stops the answer and keeps its text so far. */
 		stop: () => {
@@ -207,11 +209,11 @@ export function useChat({ respond }: { respond: Respond }) {
 			);
 		},
 		/** Streams a new answer in place of the last one. */
-		retry: () => {
+		retry: ({ permission }: { permission: string }) => {
 			const current = messagesRef.current;
 			const history = current.at(-1)?.from === "assistant" ? current.slice(0, -1) : current;
 			if (history.at(-1)?.from === "user") {
-				void stream(history);
+				void stream(history, permission);
 			}
 		},
 		/** Drops the answer in flight and every message, for a new conversation. */
