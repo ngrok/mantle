@@ -2767,19 +2767,6 @@ pre[data-slot~="code-block-code"][data-foldable]
 				opacity: 0;
 			}
 		}
-
-		/* Each word of a streamed answer fades in from transparent when it shows. Why 550ms and
-		   linear: ChatGPT's words fade in the same way. A phrase shows every 100ms, so the newest
-		   five or so phrases are still fading, and the end of the answer reads as a soft gradient. */
-		:where([data-reveal-word]) {
-			animation: mantle-reveal-word 550ms linear backwards;
-		}
-	}
-
-	@keyframes mantle-reveal-word {
-		from {
-			opacity: 0;
-		}
 	}
 }
 

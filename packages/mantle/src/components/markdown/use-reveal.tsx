@@ -72,13 +72,107 @@ const isPageHiddenOnServer = () => false;
 const wordPattern = /\S+\s*|\s+/g;
 
 /**
- * Renders `text` as one `data-reveal-word` span for each word. The CSS in
- * `mantle.css` fades each span in when it mounts. Why the offset as the key: a
- * word that shows keeps its span, so it fades in once.
+ * The time, in milliseconds, that a word takes to fade in from transparent, at a
+ * linear pace. Why: ChatGPT's words fade in the same way. A phrase shows every
+ * 100 ms, so the newest five or so phrases still fade, and the end of the answer
+ * reads as a soft gradient.
  */
-function renderFadingWords(text: string): ReactNode[] {
+const fadeMs = 550;
+
+/**
+ * The time, in milliseconds, that a fade animation runs: it fades for `fadeMs`,
+ * then holds the word opaque. Why longer than the fade: an animation that ends
+ * between two reveals costs main-thread frames of its own. Chrome wakes the main
+ * thread for the 40 ms before an animation ends, then lays out and paints the
+ * line again, because the word loses its compositor layer. A later reveal ends
+ * the animation instead, in the frame that its new text needs anyway.
+ */
+const fadeHoldMs = 60_000;
+
+/**
+ * The age, in milliseconds, at which a later reveal ends a word's fade.
+ * Why more than `fadeMs`: the compositor starts a fade a few frames after its
+ * word mounts.
+ */
+const settleMs = fadeMs + 100;
+
+/** The fade: transparent to opaque in `fadeMs`, then opaque to the end of `fadeHoldMs`. */
+const fadeKeyframes: Keyframe[] = [
+	{ opacity: 0 },
+	{ opacity: 1, offset: fadeMs / fadeHoldMs },
+	{ opacity: 1 },
+];
+
+/** The ref of a word that fades in. It returns the cleanup that ends the fade when the word unmounts. */
+type FadeWordRef = (word: HTMLElement | null) => (() => void) | undefined;
+
+/**
+ * Returns the ref for each word that fades in. The ref starts the fade of its
+ * word when the word mounts, and ends the fades that are done. The fade of a
+ * word also ends when the word unmounts.
+ *
+ * Why the Web Animations API, not a CSS animation: only script can end a fade in
+ * the commit of a later reveal, and `animate()` returns the animation to end
+ * with no style flush. The browser runs the fade on the compositor.
+ */
+function createFadeWordRef(): FadeWordRef {
+	/** The fades that run, oldest first, with the time each one started. */
+	let fading: { animation: Animation; at: number }[] = [];
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const settle = (now: number) => {
+		const running = fading.findIndex((fade) => now - fade.at < settleMs);
+		const done = fading.slice(0, running === -1 ? fading.length : running);
+		if (done.length === 0) {
+			return;
+		}
+		fading = fading.slice(done.length);
+		for (const fade of done) {
+			// Why not `cancel()`: it rejects `finished`, and happy-dom reports that as an unhandled rejection.
+			fade.animation.finish();
+		}
+	};
+	/** Ends the last fades of a stream that paused or ended: no later reveal does. */
+	const settleWhenQuiet = () => {
+		timer = undefined;
+		const newest = fading.at(-1);
+		if (newest == null) {
+			return;
+		}
+		const now = performance.now();
+		const wait = newest.at + settleMs - now;
+		if (wait > 0) {
+			// Why wait again and end nothing: the stream still runs, and its next reveal ends the fades that are done.
+			timer = setTimeout(settleWhenQuiet, wait);
+			return;
+		}
+		settle(now);
+	};
+	return (word) => {
+		// Why the `animate` check: jsdom has no Web Animations API, and the word must still show there.
+		if (word == null || typeof word.animate !== "function") {
+			return undefined;
+		}
+		const now = performance.now();
+		settle(now);
+		const animation = word.animate(fadeKeyframes, fadeHoldMs);
+		fading.push({ animation, at: now });
+		timer ??= setTimeout(settleWhenQuiet, settleMs);
+		// Why: a stream that parses again, such as when a link closes, unmounts words that still fade.
+		// The compositor cannot run a fade on a word that left the page, so the main thread runs it in each frame.
+		return () => {
+			animation.finish();
+		};
+	};
+}
+
+/**
+ * Renders `text` as one `data-reveal-word` span for each word. `fadeWord` fades
+ * each span in when it mounts. Why the offset as the key: a word that shows
+ * keeps its span, so it fades in once.
+ */
+function renderFadingWords(text: string, fadeWord: FadeWordRef): ReactNode[] {
 	return Array.from(text.matchAll(wordPattern), (match) => (
-		<span key={match.index} data-reveal-word="">
+		<span key={match.index} ref={fadeWord} data-reveal-word="">
 			{match[0]}
 		</span>
 	));
@@ -156,17 +250,17 @@ function nextReveal(
  * Returns the part of a streamed `text` to show now, and whether the answer
  * still streams: while `streaming`, and until all of the text shows.
  *
- * Text that arrives faster than a steady pace shows a whole word at a time,
- * once per animation frame, and the reveal continues after `streaming` turns
- * `false`. Text that comes word by word shows as it comes. A client mount while
- * `streaming` reveals its text from the start. With reduced motion, or once a
+ * Text that arrives faster than a steady pace shows a phrase of whole words at
+ * a time, and the reveal continues after `streaming` turns `false`. Text that
+ * comes word by word shows as it comes. A client mount while `streaming`
+ * reveals its text from the start. With reduced motion, or once a
  * `truncated` text has ended, the first change after a quiet frame shows at
  * once, a change in the same frame waits for the next one, and all of the text
  * shows when `streaming` turns `false`.
  *
- * `fade` is `true` once a stream starts on the client and motion is allowed: the
- * caller renders the words with {@link renderFadingWords}. `stream` counts the
- * streams, so a caller can end each one once.
+ * `fadeWord` is set once a stream starts on the client and motion is allowed:
+ * the caller renders the words with {@link renderFadingWords} and this ref.
+ * `stream` counts the streams, so a caller can end each one once.
  *
  * Text that changes when no stream runs, text that does not continue the last
  * text (a new answer), and text in the hydration render show at once.
@@ -176,12 +270,12 @@ function nextReveal(
  * the end of their turn, which would otherwise show as one block.
  *
  * @example
- * const { shown, revealing, fade } = useRevealedText(text, { streaming, truncated });
+ * const { shown, revealing, fadeWord } = useRevealedText(text, { streaming, truncated });
  */
 function useRevealedText(
 	text: string,
 	{ streaming, truncated }: { streaming: boolean; truncated: boolean },
-): { shown: string; revealing: boolean; stream: number; fade: boolean } {
+): { shown: string; revealing: boolean; stream: number; fadeWord: FadeWordRef | undefined } {
 	const isHydrated = useIsHydrated();
 	const prefersReducedMotion = usePrefersReducedMotion();
 	// Why `&& !streaming`: `truncated` changes nothing while the text streams, such as when it resumes.
@@ -214,6 +308,8 @@ function useRevealedText(
 	if (streaming && !reveal.streaming && isHydrated && !fade) {
 		setFade(true);
 	}
+	// Why state: the ref keeps one identity, so React attaches it to each word once, when the word mounts.
+	const [fadeWordRef] = useState(createFadeWordRef);
 
 	// Why a ref: the frame loop reads the newest reveal without a restart for each chunk.
 	// A restart cancels the frame, and a source that updates once per frame would starve the reveal.
@@ -235,16 +331,35 @@ function useRevealedText(
 		let credit = 0;
 		// Why it only rises: a steady pace reads as streaming, and a pace that falls with the backlog reads as a wipe.
 		let charsPerSecond = minCharsPerSecond;
-		let id = 0;
+		let frame = 0;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		/**
+		 * Runs `step` again `wait` milliseconds from `now`, or in the next frame.
+		 * Why a timer for a wait longer than a frame: a frame callback makes the main
+		 * thread produce a frame, and each one updates the style of each word that fades.
+		 * A burst then costs a frame for each phrase, not for each frame.
+		 */
+		const stepAfter = (now: number, wait: number) => {
+			if (wait <= frameMs) {
+				frame = requestAnimationFrame(step);
+				return;
+			}
+			const due = now + wait;
+			timer = setTimeout(() => {
+				// Why `due`: the clock of a page can read a little less than the time a timer waited.
+				step(Math.max(due, performance.now()));
+			}, wait);
+		};
 		const step = (now: number) => {
-			id = requestAnimationFrame(step);
 			const current = revealRef.current;
 			if (mode !== "paced") {
+				frame = requestAnimationFrame(step);
 				setReveal((latest) => (latest.ready ? latest : { ...latest, ready: true }));
 				return;
 			}
 			const { shown, source } = current;
 			if (shown === source) {
+				frame = requestAnimationFrame(step);
 				return;
 			}
 			const elapsed = now - (lastFrame ?? now - frameMs);
@@ -254,7 +369,12 @@ function useRevealedText(
 			credit += (charsPerSecond * elapsed) / 1000;
 			// Why only with more than one word waiting: text that comes word by word shows as it comes.
 			const burst = wordEnd(source, shown.length + 1) < source.length;
-			if (credit < 1 || (burst && now - lastReveal < chunkMs)) {
+			const wait = Math.max(
+				burst ? lastReveal + chunkMs - now : 0,
+				((1 - credit) / charsPerSecond) * 1000,
+			);
+			if (wait > 0) {
+				stepAfter(now, wait);
 				return;
 			}
 			lastReveal = now;
@@ -266,10 +386,13 @@ function useRevealedText(
 					? { ...latest, shown: source.slice(0, end) }
 					: latest,
 			);
+			// Why `chunkMs` only with more than one word left: the last word of a burst shows in the next frame.
+			stepAfter(now, wordEnd(source, end + 1) < source.length ? chunkMs : 0);
 		};
-		id = requestAnimationFrame(step);
+		frame = requestAnimationFrame(step);
 		return () => {
-			cancelAnimationFrame(id);
+			cancelAnimationFrame(frame);
+			clearTimeout(timer);
 		};
 	}, [pending, mode]);
 
@@ -286,7 +409,12 @@ function useRevealedText(
 		};
 	}, [draining]);
 
-	return { shown: next.shown, revealing, stream, fade: fade && !prefersReducedMotion };
+	return {
+		shown: next.shown,
+		revealing,
+		stream,
+		fadeWord: fade && !prefersReducedMotion ? fadeWordRef : undefined,
+	};
 }
 
 /** Options for {@link useReveal}. */
@@ -343,5 +471,6 @@ export {
 
 export type {
 	//,
+	FadeWordRef,
 	UseRevealOptions,
 };

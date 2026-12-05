@@ -123,7 +123,13 @@ describe("Reasoning", () => {
 		beforeEach(() => {
 			mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
 			vi.useFakeTimers({
-				toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+				toFake: [
+					"requestAnimationFrame",
+					"cancelAnimationFrame",
+					"performance",
+					"setTimeout",
+					"clearTimeout",
+				],
 			});
 			return () => {
 				vi.useRealTimers();
