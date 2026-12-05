@@ -7,7 +7,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
-import { renderFadingWords, useRevealedText } from "../markdown/use-reveal.js";
+import { FadingText, useRevealedText } from "../markdown/use-reveal.js";
 
 /** Whether the reasoning streams, or `null` outside `Reasoning.Root`. */
 const ReasoningContext = createContext<boolean | null>(null);
@@ -137,12 +137,12 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * Find-in-page reaches it while it is closed.
  *
  * Plain text paces as `Markdown` does: text that arrives in a burst shows a
- * word at a time, and each new word fades in. The body is `aria-busy` until all
+ * phrase at a time, and each new phrase fades in. The body is `aria-busy` until all
  * of the text shows.
  *
  * | Data Attribute     | Value | Description                                       |
  * | ------------------ | ----- | ------------------------------------------------- |
- * | `data-reveal-word` | `""`  | On each word of plain text that streamed. It fades in. |
+ * | `data-reveal-phrase` | `""`  | On the text of each reveal of plain text that streamed. It fades in. |
  *
  * @see https://mantle.ngrok.com/components/ai/reasoning#reasoningcontent
  *
@@ -166,7 +166,11 @@ function Content({ "data-slot": dataSlot, children, className, ...props }: Reaso
 	let content = children;
 	if (isText) {
 		content =
-			reveal.fadeWord == null ? reveal.shown : renderFadingWords(reveal.shown, reveal.fadeWord);
+			reveal.fadeRef == null ? (
+				reveal.shown
+			) : (
+				<FadingText text={reveal.shown} fadeRef={reveal.fadeRef} />
+			);
 	}
 
 	return (

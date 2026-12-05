@@ -65,7 +65,7 @@ test("fades a streamed word in at a linear pace for 550 ms, then ends the fade",
 	const { container } = render(<Answer store={store} />);
 	store.append("Hello");
 	const word = await vi.waitFor(() => {
-		const element = container.querySelector("[data-reveal-word]");
+		const element = container.querySelector("[data-reveal-phrase]");
 		if (element == null) {
 			throw new Error("The word does not show yet");
 		}
@@ -98,7 +98,7 @@ test("ends the fade of a word that leaves the page", async () => {
 	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
 	rerender(<Markdown streaming>{"Hello"}</Markdown>);
 	const fade = await vi.waitFor(() => {
-		const [animation] = container.querySelector("[data-reveal-word]")?.getAnimations() ?? [];
+		const [animation] = container.querySelector("[data-reveal-phrase]")?.getAnimations() ?? [];
 		if (animation == null) {
 			throw new Error("The word does not fade yet");
 		}

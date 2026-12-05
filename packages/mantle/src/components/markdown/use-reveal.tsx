@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { usePrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
@@ -68,9 +68,6 @@ const isPageHidden = () => document.hidden;
 
 const isPageHiddenOnServer = () => false;
 
-/** A word and the space after it, or a run of space. */
-const wordPattern = /\S+\s*|\s+/g;
-
 /**
  * The time, in milliseconds, that a word takes to fade in from transparent, at a
  * linear pace. Why: ChatGPT's words fade in the same way. A phrase shows every
@@ -104,7 +101,7 @@ const fadeKeyframes: Keyframe[] = [
 ];
 
 /** The ref of a word that fades in. It returns the cleanup that ends the fade when the word unmounts. */
-type FadeWordRef = (word: HTMLElement | null) => (() => void) | undefined;
+type FadeRef = (word: HTMLElement | null) => (() => void) | undefined;
 
 /**
  * Returns the ref for each word that fades in. The ref starts the fade of its
@@ -115,7 +112,7 @@ type FadeWordRef = (word: HTMLElement | null) => (() => void) | undefined;
  * the commit of a later reveal, and `animate()` returns the animation to end
  * with no style flush. The browser runs the fade on the compositor.
  */
-function createFadeWordRef(): FadeWordRef {
+function createFadeRef(): FadeRef {
 	/** The fades that run, oldest first, with the time each one started. */
 	let fading: { animation: Animation; at: number }[] = [];
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -165,15 +162,45 @@ function createFadeWordRef(): FadeWordRef {
 	};
 }
 
+/** The text of a `FadingText` and the index where each of its runs starts. */
+type Runs = { text: string; starts: number[] };
+
+/** The length of the text that `a` and `b` both start with. */
+function sharedLength(a: string, b: string): number {
+	const length = Math.min(a.length, b.length);
+	let index = 0;
+	while (index < length && a.charCodeAt(index) === b.charCodeAt(index)) {
+		index += 1;
+	}
+	return index;
+}
+
 /**
- * Renders `text` as one `data-reveal-word` span for each word. `fadeWord` fades
- * each span in when it mounts. Why the offset as the key: a word that shows
- * keeps its span, so it fades in once.
+ * Renders streamed `text` as one `data-reveal-phrase` span for each run that
+ * showed in one reveal. `fadeRef` fades each span in when it mounts. A run that
+ * shows keeps its span, so it fades in once.
+ *
+ * Why a span for each run, not for each word: each span is one animation, and
+ * the browser updates the style of each one in each frame that it fades. A
+ * phrase of words that show together also fades in together, as ChatGPT's do.
  */
-function renderFadingWords(text: string, fadeWord: FadeWordRef): ReactNode[] {
-	return Array.from(text.matchAll(wordPattern), (match) => (
-		<span key={match.index} ref={fadeWord} data-reveal-word="">
-			{match[0]}
+function FadingText({ text, fadeRef }: { text: string; fadeRef: FadeRef }) {
+	const [runs, setRuns] = useState<Runs>(() => ({ text, starts: text === "" ? [] : [0] }));
+	let next = runs;
+	if (text !== runs.text) {
+		// Why the shared start, not `startsWith`: a stream can change the end of a text node, such
+		// as when a link closes. The runs before the change keep their spans, and the rest fades in.
+		const kept = sharedLength(runs.text, text);
+		const starts = runs.starts.filter((start) => start < kept);
+		if (text.length > kept) {
+			starts.push(kept);
+		}
+		next = { text, starts };
+		setRuns(next);
+	}
+	return next.starts.map((start, index) => (
+		<span key={start} ref={fadeRef} data-reveal-phrase="">
+			{text.slice(start, next.starts[index + 1])}
 		</span>
 	));
 }
@@ -258,8 +285,8 @@ function nextReveal(
  * once, a change in the same frame waits for the next one, and all of the text
  * shows when `streaming` turns `false`.
  *
- * `fadeWord` is set once a stream starts on the client and motion is allowed:
- * the caller renders the words with {@link renderFadingWords} and this ref.
+ * `fadeRef` is set once a stream starts on the client and motion is allowed:
+ * the caller renders the text with {@link FadingText} and this ref.
  * `stream` counts the streams, so a caller can end each one once.
  *
  * Text that changes when no stream runs, text that does not continue the last
@@ -270,12 +297,12 @@ function nextReveal(
  * the end of their turn, which would otherwise show as one block.
  *
  * @example
- * const { shown, revealing, fadeWord } = useRevealedText(text, { streaming, truncated });
+ * const { shown, revealing, fadeRef } = useRevealedText(text, { streaming, truncated });
  */
 function useRevealedText(
 	text: string,
 	{ streaming, truncated }: { streaming: boolean; truncated: boolean },
-): { shown: string; revealing: boolean; stream: number; fadeWord: FadeWordRef | undefined } {
+): { shown: string; revealing: boolean; stream: number; fadeRef: FadeRef | undefined } {
 	const isHydrated = useIsHydrated();
 	const prefersReducedMotion = usePrefersReducedMotion();
 	// Why `&& !streaming`: `truncated` changes nothing while the text streams, such as when it resumes.
@@ -309,7 +336,7 @@ function useRevealedText(
 		setFade(true);
 	}
 	// Why state: the ref keeps one identity, so React attaches it to each word once, when the word mounts.
-	const [fadeWordRef] = useState(createFadeWordRef);
+	const [fadeRef] = useState(createFadeRef);
 
 	// Why a ref: the frame loop reads the newest reveal without a restart for each chunk.
 	// A restart cancels the frame, and a source that updates once per frame would starve the reveal.
@@ -413,7 +440,7 @@ function useRevealedText(
 		shown: next.shown,
 		revealing,
 		stream,
-		fadeWord: fade && !prefersReducedMotion ? fadeWordRef : undefined,
+		fadeRef: fade && !prefersReducedMotion ? fadeRef : undefined,
 	};
 }
 
@@ -464,13 +491,13 @@ function useReveal(
 
 export {
 	//,
-	renderFadingWords,
+	FadingText,
 	useReveal,
 	useRevealedText,
 };
 
 export type {
 	//,
-	FadeWordRef,
+	FadeRef,
 	UseRevealOptions,
 };

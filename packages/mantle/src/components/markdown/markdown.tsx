@@ -3,7 +3,6 @@
 import {
 	createContext,
 	createElement,
-	Fragment,
 	memo,
 	use,
 	useEffect,
@@ -56,7 +55,7 @@ import type {
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
-import { type FadeWordRef, renderFadingWords, useRevealedText } from "./use-reveal.js";
+import { type FadeRef, FadingText, useRevealedText } from "./use-reveal.js";
 
 /** The token that each built-in component renders, by component name. */
 type MarkdownTokens = {
@@ -261,10 +260,10 @@ function cellClassName(align: "center" | "left" | "right" | null | undefined): s
 const StreamingContext = /* @__PURE__ */ createContext(false);
 
 /** The key of the ref that fades each new word in, in the components that render an answer. */
-const fadeWordsKey: unique symbol = Symbol("fadeWords");
+const fadeKey: unique symbol = Symbol("fade");
 
 /** The components that render an answer, and the ref that fades each new word in. */
-type RenderComponents = MarkdownComponents & { [fadeWordsKey]?: FadeWordRef };
+type RenderComponents = MarkdownComponents & { [fadeKey]?: FadeRef };
 
 /** The fence of a code token, rendered as a mantle `CodeBlock` that highlights as the code streams. */
 function MarkdownCodeBlock({ token }: { token: CodeToken }) {
@@ -582,12 +581,8 @@ function renderToken(token: Token, key: number, components: RenderComponents): R
 		const text = decodeEntities(
 			"text" in token && typeof token.text === "string" ? token.text : token.raw,
 		);
-		const fadeWord = components[fadeWordsKey];
-		return fadeWord == null ? (
-			text
-		) : (
-			<Fragment key={key}>{renderFadingWords(text, fadeWord)}</Fragment>
-		);
+		const fadeRef = components[fadeKey];
+		return fadeRef == null ? text : <FadingText key={key} text={text} fadeRef={fadeRef} />;
 	}
 	if (isTokenOf(token, "table")) {
 		return <TableBlock key={key} token={token} components={components} />;
@@ -866,7 +861,7 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * | `data-slot` | `"markdown"` | The root. The prose styles in `mantle.css` match it. |
  * | `data-streaming` | `""` | Present while the answer streams: while `streaming`, and until all of its text shows. |
  * | `data-streamed` | `""` | Present once the answer has streamed on this page. A new block fades in. |
- * | `data-reveal-word` | `""` | On each word of an answer that streamed on this page. It fades in. |
+ * | `data-reveal-phrase` | `""` | On the text of each reveal of an answer that streamed on this page. It fades in. |
  * | `data-task` | `""` | On a task-list item, which holds a checkbox. |
  * | `data-footnote-ref` | `""` | On the `<sup>` of a footnote reference, `[^1]`. |
  * | `data-footnotes` | `""` | On the `<section>` of the footnote list at the end. |
@@ -906,13 +901,13 @@ function Markdown({
 		shown: source,
 		revealing: streaming,
 		stream,
-		fadeWord,
+		fadeRef,
 	} = useRevealedText(children, { streaming: isStreaming, truncated });
 	const baseComponents = components ?? noComponents;
-	// Why in the components: each part already takes them, and the object stays the same while `fadeWord` does.
+	// Why in the components: each part already takes them, and the object stays the same while `fadeRef` does.
 	const renderComponents = useMemo<RenderComponents>(
-		() => (fadeWord == null ? baseComponents : { ...baseComponents, [fadeWordsKey]: fadeWord }),
-		[baseComponents, fadeWord],
+		() => (fadeRef == null ? baseComponents : { ...baseComponents, [fadeKey]: fadeRef }),
+		[baseComponents, fadeRef],
 	);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
 	// Why `&& !streaming`: a stream closes its end already, so `truncated` alone must not parse again.
