@@ -12,6 +12,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/icon.js";
 import { Skeleton } from "../skeleton/skeleton.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 
 /**
  * The breadcrumb landmark. Renders a `<nav>` with a default
@@ -401,13 +402,16 @@ const Label = ({
  */
 const Page = ({
 	asChild,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	ref,
 	...props
 }: ComponentProps<"span"> & WithAsChild & WithDataSlot) => {
 	const Comp = asChild ? Slot : "span";
+	// Why resolve first: Flight sends a server child as a lazy node or a keyed
+	// fragment, which `isValidElement` rejects, so the enforced ARIA would be lost.
+	const children = useSlotChild(childrenProp, asChild);
 	// Slot merges child props over slot props, so with asChild the enforced
 	// ARIA must be cloned onto the child element itself to stay un-overridable.
 	const content =
@@ -481,13 +485,16 @@ type BreadcrumbSeparatorProps = Omit<ComponentProps<"li">, "children"> &
  */
 const Separator = ({
 	asChild,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	ref,
 	...props
 }: BreadcrumbSeparatorProps & WithDataSlot) => {
 	const Comp = asChild ? Slot : "li";
+	// Why resolve first: Flight sends a server child as a lazy node or a keyed
+	// fragment, which `isValidElement` rejects, so the enforced ARIA would be lost.
+	const children = useSlotChild(childrenProp, asChild);
 	// Slot merges child props over slot props, so with asChild the enforced
 	// ARIA must be cloned onto the child element itself to stay un-overridable.
 	const content =

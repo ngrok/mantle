@@ -341,6 +341,35 @@ describe("Breadcrumb", () => {
 		expect(screen.getAllByRole("listitem")).toHaveLength(2);
 	});
 
+	// Why a keyed fragment: Flight sends a keyed server child that way, and a lazy
+	// child resolves through the same path.
+	test("Page and Separator enforce their ARIA on an asChild child that Flight sends in a keyed fragment", () => {
+		render(
+			<Breadcrumb.Root>
+				<Breadcrumb.List>
+					<Breadcrumb.Separator asChild>
+						<Fragment key="separator">
+							<li data-testid="separator" role="group" aria-hidden="false">
+								/
+							</li>
+						</Fragment>
+					</Breadcrumb.Separator>
+					<Breadcrumb.Item>
+						<Breadcrumb.Page asChild>
+							<Fragment key="page">
+								<span aria-current="false">Current</span>
+							</Fragment>
+						</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				</Breadcrumb.List>
+			</Breadcrumb.Root>,
+		);
+		const separator = screen.getByTestId("separator");
+		expect(separator).toHaveAttribute("role", "presentation");
+		expect(separator).toHaveAttribute("aria-hidden", "true");
+		expect(screen.getByText("Current")).toHaveAttribute("aria-current", "page");
+	});
+
 	test("Separator always stays presentational: consumer role/aria-hidden cannot override it", () => {
 		render(
 			<Breadcrumb.Root>
