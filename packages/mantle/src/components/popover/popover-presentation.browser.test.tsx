@@ -56,7 +56,7 @@ beforeAll(async () => {
 		await commands.tailwindCss("./drawer.tsx"),
 		await commands.tailwindCss("../drawer/drawer.tsx"),
 		await commands.tailwindCss("../dialog/native-primitive.tsx"),
-		await commands.tailwindCss(["../sandbar/sandbar.tsx", "../sandbar/presentation.tsx"]),
+		await commands.tailwindCss("../sandbar/sandbar.tsx"),
 	].join("\n");
 	document.head.append(styleElement);
 });

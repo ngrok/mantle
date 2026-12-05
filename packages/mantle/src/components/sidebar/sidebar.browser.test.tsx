@@ -451,7 +451,7 @@ describe("Sidebar.Nav on the native <dialog>", () => {
 		}
 		sheetStyle = document.createElement("style");
 		sheetStyle.textContent = [
-			await commands.tailwindCss(["./sidebar.tsx", "./presentation.tsx", "./classes.ts"]),
+			await commands.tailwindCss("./sidebar.tsx"),
 			await commands.tailwindCss("../sheet/presentation.tsx"),
 			await commands.tailwindCss("../dialog/native-primitive.tsx"),
 			scrollLock,
@@ -968,13 +968,7 @@ describe("Sidebar beside an open AppLayout.SidePanel", () => {
 	const loadStyles = async (css = "") => {
 		const style = document.createElement("style");
 		style.textContent = await commands.tailwindCss(
-			[
-				"../app-layout/app-layout.tsx",
-				"../app-layout/presentation.tsx",
-				"./sidebar.tsx",
-				"./presentation.tsx",
-				"./classes.ts",
-			],
+			["../app-layout/app-layout.tsx", "./sidebar.tsx"],
 			{
 				mantleCss: true,
 				css,
@@ -1150,10 +1144,7 @@ test("an expanded Sidebar.Body reserves a thin scrollbar gutter, not a classic o
 	// Why: with `scrollbar-color` set, Chrome ignores the 8px `::-webkit-scrollbar`
 	// width, and a 15px classic gutter truncated a short row with a badge.
 	const style = document.createElement("style");
-	style.textContent = await commands.tailwindCss(
-		["./sidebar.tsx", "./presentation.tsx", "./classes.ts"],
-		{ mantleCss: true },
-	);
+	style.textContent = await commands.tailwindCss("./sidebar.tsx", { mantleCss: true });
 	document.head.append(style);
 	onTestFinished(() => style.remove());
 	await page.viewport(1280, 400);

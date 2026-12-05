@@ -8,10 +8,10 @@ export {
 	Body,
 	Caption,
 	Cell,
+	Element,
 	Foot,
 	Head,
 	Header,
 	Root,
 	Row,
 } from "./table.js";
-export { Element } from "./overflow.js";

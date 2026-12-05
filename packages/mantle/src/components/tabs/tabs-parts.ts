@@ -10,8 +10,5 @@ export {
 	List,
 	TabsSeparator as Separator,
 	Trigger,
-} from "./tabs.js";
-export {
-	//,
 	Badge,
-} from "./presentation.js";
+} from "./tabs.js";

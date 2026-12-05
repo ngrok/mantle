@@ -27,9 +27,7 @@ beforeAll(async () => {
 		// Why the theme and the button reset: the current-row fill is a theme color, and a
 		// button without Tailwind's preflight paints the browser's own background.
 		"button { background-color: transparent; }",
-		await commands.tailwindCss(["./sidebar.tsx", "./presentation.tsx", "./classes.ts"], {
-			theme: true,
-		}),
+		await commands.tailwindCss("./sidebar.tsx", { theme: true }),
 		await commands.tailwindCss("../sheet/presentation.tsx"),
 		await commands.tailwindCss("../dialog/native-primitive.tsx"),
 		await commands.tailwindCss("../../utils/float/use-float.ts"),
@@ -177,7 +175,7 @@ test("the icon prop leads the row, at 20px, also under asChild and on a group", 
 	// Why mantle's CSS here only: the icon's muted color is a mantle utility, and the file's
 	// other tests run without mantle's base styles. Why a set color: it differs from the row's.
 	const colors = document.createElement("style");
-	colors.textContent = `${await commands.tailwindCss(["./sidebar.tsx", "./presentation.tsx", "./classes.ts"], { mantleCss: true })}
+	colors.textContent = `${await commands.tailwindCss("./sidebar.tsx", { mantleCss: true })}
 :root { --text-color-muted: rgb(1, 2, 3); }`;
 	document.head.append(colors);
 	onTestFinished(() => colors.remove());
