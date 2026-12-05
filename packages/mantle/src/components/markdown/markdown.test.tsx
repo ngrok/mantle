@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
@@ -571,6 +572,24 @@ describe("Markdown reveal", () => {
 		}
 		// Why: 525 ms at 350 characters a second is about 185 characters, and each reveal ends on a whole word.
 		expect(container.textContent.length).toBeLessThan(260);
+	});
+
+	test("keeps the renderers that a components object inherits when the answer streams", () => {
+		class Components {
+			paragraph({ children }: { children?: ReactNode }) {
+				return <aside>{children}</aside>;
+			}
+		}
+		const components = new Components();
+		const { container, rerender } = render(
+			<Markdown components={components}>{"Existing answer"}</Markdown>,
+		);
+		rerender(
+			<Markdown streaming components={components}>
+				{"Existing answer"}
+			</Markdown>,
+		);
+		expect(container.querySelector("aside")).toHaveTextContent("Existing answer");
 	});
 
 	test("puts no text in a fade span for an answer that never streamed", () => {

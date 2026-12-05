@@ -1,3 +1,4 @@
+import { renderToString } from "react-dom/server";
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -187,6 +188,36 @@ describe("Reasoning", () => {
 			});
 			expect(content?.textContent.length).toBeLessThan(summary.length);
 			expect(content).toHaveAttribute("aria-busy", "true");
+		});
+
+		test("paces a summary that starts as a false placeholder", () => {
+			const { container, rerender } = render(
+				<Reasoning.Root streaming>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{false}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			rerender(
+				<Reasoning.Root>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{summary}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			act(() => {
+				vi.advanceTimersToNextFrame();
+			});
+			expect(content?.textContent.length).toBeLessThan(summary.length);
+			expect(content).toHaveAttribute("aria-busy", "true");
+		});
+
+		test("renders content set as HTML, with no children", () => {
+			const html = renderToString(
+				<Reasoning.Root>
+					<Reasoning.Content dangerouslySetInnerHTML={{ __html: "<b>Hello</b>" }} />
+				</Reasoning.Root>,
+			);
+			expect(html).toContain("<b>Hello</b>");
 		});
 
 		test("shows reasoning that never streamed at once, with no word spans", () => {
