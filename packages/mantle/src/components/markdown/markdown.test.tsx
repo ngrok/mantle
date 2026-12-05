@@ -512,6 +512,67 @@ describe("Markdown reveal", () => {
 		expect(hello).toHaveTextContent("Hello");
 	});
 
+	test("keeps no stale text when a reference splits a block of a tight list item", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		const item = "- A [r] c\n  # H\n  B";
+		rerender(<Markdown streaming>{item}</Markdown>);
+		for (let frame = 0; frame < 60 && !container.textContent.includes("B"); frame += 1) {
+			nextFrame(container);
+		}
+		rerender(<Markdown streaming>{`${item}\n\n[r]: /x`}</Markdown>);
+		rerender(<Markdown>{`${item}\n\n[r]: /x`}</Markdown>);
+		for (let frame = 0; frame < 60; frame += 1) {
+			nextFrame(container);
+		}
+		// Why: the two blocks of the item are siblings, and their inline keys both start at 0.
+		expect(container.querySelector("li")?.textContent).toBe("A r cHB");
+	});
+
+	test("fades text that replaces a run from the run's start in a new span", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		rerender(<Markdown streaming>{"[a"}</Markdown>);
+		for (let frame = 0; frame < 30; frame += 1) {
+			nextFrame(container);
+		}
+		const before = container.querySelector("[data-reveal-phrase]");
+		rerender(<Markdown streaming>{"[a] new"}</Markdown>);
+		for (let frame = 0; frame < 30; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container).toHaveTextContent("[a] new");
+		// Why a new span: React attaches the fade ref only when a span mounts.
+		expect([...container.querySelectorAll("[data-reveal-phrase]")]).not.toContain(before);
+	});
+
+	test("starts a new answer that replaces one at the steady pace", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		// Why a long answer: its backlog raises the speed far above the steady pace.
+		rerender(<Markdown streaming>{"a ".repeat(3000)}</Markdown>);
+		nextFrame(container);
+		const second = "b ".repeat(150).trimEnd();
+		rerender(<Markdown streaming>{second}</Markdown>);
+		for (let frame = 0; frame < 30 && container.textContent === ""; frame += 1) {
+			nextFrame(container);
+		}
+		expect(container.textContent.length).toBeGreaterThan(0);
+		expect(container.textContent.length).toBeLessThan(40);
+	});
+
+	test("keeps the phrase cadence for small bursts that it catches up with", () => {
+		const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+		let text = "";
+		for (let packet = 0; packet < 15; packet += 1) {
+			text += " a abcdefghijklmnopqrst";
+			rerender(<Markdown streaming>{text}</Markdown>);
+			// Why 35 ms: two words in each packet, about 650 characters a second, above the pace.
+			act(() => {
+				vi.advanceTimersByTime(35);
+			});
+		}
+		// Why: 525 ms at 350 characters a second is about 185 characters, and each reveal ends on a whole word.
+		expect(container.textContent.length).toBeLessThan(260);
+	});
+
 	test("puts no text in a fade span for an answer that never streamed", () => {
 		const { container } = render(<Markdown>{answer}</Markdown>);
 		expect(container.querySelector("[data-reveal-phrase]")).toBeNull();

@@ -112,3 +112,69 @@ test("ends the fade of a word that leaves the page", async () => {
 	// Why: the browser runs a fade on a word that left the page on the main thread, in each frame.
 	expect(fade.playState).toBe("finished");
 });
+
+test("shows the rest of a stopped answer opaque when the stream ends", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const text = "one two three four five six seven eight nine ten";
+	const onStreamEnd = vi.fn<() => void>();
+	const { container, rerender } = render(
+		<Markdown streaming onStreamEnd={onStreamEnd}>
+			{""}
+		</Markdown>,
+	);
+	rerender(
+		<Markdown streaming onStreamEnd={onStreamEnd}>
+			{text}
+		</Markdown>,
+	);
+	await vi.waitFor(() => {
+		expect(container.textContent).toContain("one");
+	});
+	rerender(
+		<Markdown truncated onStreamEnd={onStreamEnd}>
+			{text}
+		</Markdown>,
+	);
+	await vi.waitFor(() => {
+		expect(onStreamEnd).toHaveBeenCalledTimes(1);
+	});
+	const phrases = [...container.querySelectorAll("[data-reveal-phrase]")];
+	// Why: the reader stopped the answer, so its rest shows at once, with no fade.
+	expect(phrases.at(-1)?.getAnimations()).toEqual([]);
+	expect(getComputedStyle(phrases.at(-1) ?? container).opacity).toBe("1");
+});
+
+test("does not fade the text that a stream starts from", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown>{"Server prefix"}</Markdown>);
+	rerender(<Markdown streaming>{"Server prefix new"}</Markdown>);
+	const phrases = await vi.waitFor(() => {
+		const found = [...container.querySelectorAll("[data-reveal-phrase]")];
+		if (found.length < 2) {
+			throw new Error("The new word does not show yet");
+		}
+		return found;
+	});
+	expect(phrases[0]).toHaveTextContent("Server prefix");
+	expect(phrases[0]?.getAnimations()).toEqual([]);
+	expect(phrases.at(-1)?.getAnimations()).toHaveLength(1);
+});
+
+test("ends the fade of a run that unmounts once", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	// Why fake timers: the quiet timer of the fade must not run after the unmount, at any time.
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+	const finish = vi.spyOn(Animation.prototype, "finish");
+	const { container, rerender, unmount } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{"ready"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container.querySelector("[data-reveal-phrase]")?.getAnimations()).toHaveLength(1);
+	});
+	unmount();
+	expect(finish).toHaveBeenCalledTimes(1);
+	vi.advanceTimersByTime(2000);
+	// Why: the quiet timer must not end the fade of a run that left the page again.
+	expect(finish).toHaveBeenCalledTimes(1);
+	finish.mockRestore();
+	vi.useRealTimers();
+});
