@@ -168,6 +168,27 @@ describe("Reasoning", () => {
 			expect(content).not.toHaveAttribute("aria-busy");
 		});
 
+		test("paces a summary that arrives as the stream ends, after it started with none", () => {
+			const { container, rerender } = render(
+				<Reasoning.Root streaming>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{undefined}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			rerender(
+				<Reasoning.Root>
+					<Reasoning.Trigger />
+					<Reasoning.Content>{summary}</Reasoning.Content>
+				</Reasoning.Root>,
+			);
+			const content = container.querySelector('[data-slot~="reasoning-content"]');
+			act(() => {
+				vi.advanceTimersToNextFrame();
+			});
+			expect(content?.textContent.length).toBeLessThan(summary.length);
+			expect(content).toHaveAttribute("aria-busy", "true");
+		});
+
 		test("shows reasoning that never streamed at once, with no word spans", () => {
 			const { container } = render(<Summary text={summary} />);
 			const content = container.querySelector('[data-slot~="reasoning-content"]');

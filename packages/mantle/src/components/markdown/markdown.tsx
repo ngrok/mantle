@@ -2,6 +2,7 @@
 
 import {
 	createContext,
+	Fragment,
 	createElement,
 	memo,
 	use,
@@ -575,7 +576,10 @@ function renderToken(token: Token, key: number, components: RenderComponents): R
 	}
 	if (token.type === "text" || token.type === "escape") {
 		if (hasTokens(token)) {
-			return renderInline(token.tokens, components);
+			const inline = renderInline(token.tokens, components);
+			// Why a keyed fragment: the keys of the inline nodes start over in each block, and two
+			// blocks of a tight list item are siblings. A text stays bare, so the run can wrap it.
+			return typeof inline === "string" ? inline : <Fragment key={key}>{inline}</Fragment>;
 		}
 		// Why `text`: an escape token's `text` drops its backslash.
 		const text = decodeEntities(

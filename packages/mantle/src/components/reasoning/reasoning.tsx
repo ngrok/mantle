@@ -157,9 +157,10 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
 // Why no asChild: the content renders two elements, the region that opens and its body.
 function Content({ "data-slot": dataSlot, children, className, ...props }: ReasoningContentProps) {
 	const streaming = useReasoningStreaming("Content");
-	const isText = typeof children === "string";
+	// Why no children counts as text: a summary that streams can start with none, and its text must still pace.
+	const isText = typeof children === "string" || children == null;
 	// Why always called: a hook runs on each render. Other children, such as `Markdown`, pace themselves.
-	const reveal = useRevealedText(isText ? children : "", {
+	const reveal = useRevealedText(typeof children === "string" ? children : "", {
 		streaming: isText && streaming,
 		truncated: false,
 	});
