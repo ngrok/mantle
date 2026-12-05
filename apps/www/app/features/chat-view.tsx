@@ -1,7 +1,5 @@
 import { Alert } from "@ngrok/mantle/alert";
 import { AppLayout } from "@ngrok/mantle/app-layout";
-import { Attachment } from "@ngrok/mantle/attachment";
-import { Badge } from "@ngrok/mantle/badge";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
 import { Conversation } from "@ngrok/mantle/conversation";
@@ -20,61 +18,48 @@ import { Work } from "@ngrok/mantle/work";
 import { ArrowClockwiseIcon } from "@ngrok/mantle-icons/ArrowClockwise";
 import { ChatsCircleIcon } from "@ngrok/mantle-icons/ChatsCircle";
 import { CopyIcon } from "@ngrok/mantle-icons/Copy";
-import { GoogleLogoIcon } from "@ngrok/mantle-icons/GoogleLogo";
-import { OpenAiLogoIcon } from "@ngrok/mantle-icons/OpenAiLogo";
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { EyeIcon } from "@ngrok/mantle-icons/Eye";
+import { HandIcon } from "@ngrok/mantle-icons/Hand";
+import { LightningAIcon } from "@ngrok/mantle-icons/LightningA";
 import {
-	type ChatAnswer,
-	type ChatFile,
-	type ChatToolCall,
-	type ChatUserMessage,
-	useChat,
-} from "~/features/chat";
+	createContext,
+	useCallback,
+	useContext,
+	useId,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
+import { type ChatAnswer, type ChatToolCall, type ChatUserMessage, useChat } from "~/features/chat";
 import { mockRespond } from "~/features/chat-mock";
-
-/** Anthropic's mark. Phosphor has the OpenAI and Google marks, but not this one. */
-const anthropicIcon = (
-	<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-		<path d="M17.304 3.541h-3.672l6.696 16.918H24Zm-10.608 0L0 20.459h3.744l1.37-3.553h7.005l1.369 3.553h3.744L10.536 3.541Zm-.371 10.223 2.291-5.946 2.292 5.946Z" />
-	</svg>
-);
-
-/** The models the menu lists first, each with a line that says what it is for. */
-const models = [
-	{
-		value: "claude-sonnet-5-5",
-		label: "Claude Sonnet 5.5",
-		icon: anthropicIcon,
-		badge: "Staff pick",
-		description: "Feature work, best at front-end",
-	},
-	{
-		value: "gpt-6-sol",
-		label: "GPT-6 Sol",
-		icon: <OpenAiLogoIcon />,
-		description: "Code review and root-causing bugs",
-	},
-	{
-		value: "gemini-4-hydrogen",
-		label: "Gemini 4 Hydrogen",
-		icon: <GoogleLogoIcon />,
-		description: "Simple scoped changes, cheapest",
-	},
-];
-
-/** The models under "Other models". */
-const otherModels = [
-	{ value: "claude-opus-5-5", label: "Claude Opus 5.5", icon: anthropicIcon },
-	{ value: "gpt-6-astra", label: "GPT-6 Astra", icon: <OpenAiLogoIcon /> },
-	{ value: "gemini-4-carbon", label: "Gemini 4 Carbon", icon: <GoogleLogoIcon /> },
-];
-
-const efforts = ["Low", "Medium", "High"];
 
 const starters = ["Which endpoints have no traffic policy?", "Why did my last request fail?"];
 
-/** A file in the composer, kept until the message sends. */
-type DraftFile = ChatFile & { file: File };
+/** How much the assistant may do on the person's behalf, from least to most. */
+const permissions = [
+	{
+		value: "read-only",
+		label: "Read only",
+		icon: <EyeIcon />,
+		description: "Reads your account and changes nothing",
+		promise: "The assistant reads your account. It never changes anything.",
+	},
+	{
+		value: "ask",
+		label: "Ask for approval",
+		icon: <HandIcon className="-scale-x-100" />,
+		description: "Asks before every change",
+		promise: "The assistant reads your account. It never changes anything without asking.",
+	},
+	{
+		value: "auto",
+		label: "Auto",
+		icon: <LightningAIcon />,
+		description: "Asks only before risky changes",
+		promise:
+			"The assistant reads your account. It makes safe changes itself and asks before risky ones.",
+	},
+];
 
 /**
  * The chat state that outlives each place the chat shows. The assistant's page
@@ -85,9 +70,7 @@ type DraftFile = ChatFile & { file: File };
 function useChatSessionState() {
 	const chat = useChat({ respond: mockRespond });
 	const [draft, setDraft] = useState("");
-	const [files, setFiles] = useState<DraftFile[]>([]);
-	const [model, setModel] = useState(models[0]?.value ?? "");
-	const [effort, setEffort] = useState("Medium");
+	const [permission, setPermission] = useState("ask");
 	// Why refs: each `Chat` writes them as it unmounts and reads them as it mounts.
 	const scrollAnchorRef = useRef<ScrollAnchor | null>(null);
 	const caretRef = useRef<{ start: number; end: number } | null>(null);
@@ -98,16 +81,11 @@ function useChatSessionState() {
 		reset: () => {
 			chat.reset();
 			setDraft("");
-			setFiles([]);
 		},
 		draft,
 		setDraft,
-		files,
-		setFiles,
-		model,
-		setModel,
-		effort,
-		setEffort,
+		permission,
+		setPermission,
 		scrollAnchorRef,
 		caretRef,
 	};
@@ -162,7 +140,7 @@ export function ChatOutline() {
 			<ConversationOutline.Content align="end">
 				{questions.map((message) => (
 					<ConversationOutline.Item key={message.id} target={message.id}>
-						{message.text.trim() || message.files.map((file) => file.name).join(", ")}
+						{message.text}
 					</ConversationOutline.Item>
 				))}
 			</ConversationOutline.Content>
@@ -172,8 +150,8 @@ export function ChatOutline() {
 
 /**
  * A full chat: an empty state with starter prompts, a transcript that follows
- * the answer as it streams, and a composer with attachments, a model picker,
- * dictation, and one send-or-stop button. It fills its container: a page, a
+ * the answer as it streams, and a composer with a permission picker and one
+ * send-or-stop button. It fills its container: a page, a
  * side panel, or a phone. The answer comes from a mock, so the demo runs with
  * no network. Ask anything with "fail" in it to see a failed answer.
  *
@@ -190,7 +168,7 @@ export function Chat({
 	onSend?: () => void;
 }) {
 	const chat = useChatSession();
-	const { draft, setDraft, files, setFiles, model, setModel, effort, setEffort, caretRef } = chat;
+	const { draft, setDraft, permission, setPermission, caretRef } = chat;
 	const fieldRef = useRef<HTMLTextAreaElement | null>(null);
 	// Why: each place the chat shows mounts its own transcript at its own width.
 	// The transcript writes the reader's place as it unmounts, and the next one
@@ -221,17 +199,11 @@ export function Chat({
 	);
 
 	function send(text: string) {
-		if (text.trim() === "" && files.length === 0) {
+		if (text.trim() === "") {
 			return;
 		}
-		chat.send({
-			text,
-			files: files.map(({ id, name, size }) => ({ id, name, size })),
-			model,
-			effort,
-		});
+		chat.send(text);
 		setDraft("");
-		setFiles([]);
 		// Why: a starter button leaves with the empty state, so focus must not fall to the page.
 		fieldRef.current?.focus();
 		onSend?.();
@@ -255,7 +227,7 @@ export function Chat({
 								<Empty.Icon svg={<ChatsCircleIcon />} />
 								<Empty.Title>Ask about your endpoints</Empty.Title>
 								<Empty.Description>
-									<p>The assistant reads your account. It never changes anything without asking.</p>
+									<p>{permissions.find((option) => option.value === permission)?.promise}</p>
 								</Empty.Description>
 								<Empty.Actions className="flex-wrap justify-center">
 									{starters.map((starter) => (
@@ -286,18 +258,7 @@ export function Chat({
 												from="user"
 												className="scroll-mt-4"
 											>
-												<Message.Content className="flex flex-col gap-2">
-													{message.files.length > 0 && (
-														<Attachment.List aria-label="Attached files">
-															{message.files.map((file) => (
-																<Attachment.Root key={file.id}>
-																	<Attachment.Preview />
-																	<Attachment.Name title={file.name}>{file.name}</Attachment.Name>
-																	<Attachment.Size bytes={file.size} />
-																</Attachment.Root>
-															))}
-														</Attachment.List>
-													)}
+												<Message.Content>
 													<p className="whitespace-pre-wrap">{message.text}</p>
 												</Message.Content>
 											</Message.Root>
@@ -308,7 +269,7 @@ export function Chat({
 												onRetry={
 													message === lastAnswer
 														? () => {
-																chat.retry({ model, effort });
+																chat.retry();
 																// Why: Retry leaves while the new answer streams, so focus moves to the field.
 																fieldRef.current?.focus();
 															}
@@ -338,37 +299,11 @@ export function Chat({
 							className="mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]"
 							streaming={chat.streaming}
 							onStop={chat.stop}
-							onFilesAdd={(added) => {
-								const entries = added.map((file) => ({
-									id: crypto.randomUUID(),
-									name: file.name,
-									size: file.size,
-									file,
-								}));
-								setFiles((current) => [...current, ...entries]);
-							}}
 							onSubmit={(event) => {
 								event.preventDefault();
 								send(draft);
 							}}
 						>
-							{files.length > 0 && (
-								<Attachment.List aria-label="Files to send" className="px-3 pt-3">
-									{files.map((file) => (
-										<Attachment.Root key={file.id}>
-											<Attachment.Preview />
-											<Attachment.Name title={file.name}>{file.name}</Attachment.Name>
-											<Attachment.Size bytes={file.size} />
-											<Attachment.Remove
-												label={`Remove ${file.name}`}
-												onClick={() =>
-													setFiles((current) => current.filter((entry) => entry.id !== file.id))
-												}
-											/>
-										</Attachment.Root>
-									))}
-								</Attachment.List>
-							)}
 							<PromptInput.TextArea
 								ref={keepCaret}
 								aria-label="Message the assistant"
@@ -378,14 +313,7 @@ export function Chat({
 								onChange={(event) => setDraft(event.target.value)}
 							/>
 							<PromptInput.Footer>
-								<PromptInput.AttachButton />
-								<ModelPicker
-									model={model}
-									onModelChange={setModel}
-									effort={effort}
-									onEffortChange={setEffort}
-								/>
-								<PromptInput.Dictate />
+								<PermissionPicker permission={permission} onPermissionChange={setPermission} />
 								<PromptInput.Submit />
 							</PromptInput.Footer>
 						</PromptInput.Root>
@@ -397,50 +325,28 @@ export function Chat({
 }
 
 /**
- * The model picker, after Amp's: a quiet button that names the model and its
- * effort, and a menu with one row for each model. The menu takes the width of
- * its widest row, up to 24rem, so a name never wraps. A row truncates only when
- * the screen is narrower than its text. Hidden inputs submit both choices with
- * the message.
- *
- * The button reads the chat's container width: below 24rem, as in a side panel
- * or on a phone, it shows the model's name and drops the effort, which the menu
- * still shows and a screen reader still hears.
+ * The permission picker, after Claude's: a quiet button that names how much the
+ * assistant may do, and a menu with one row for each level. A hidden input
+ * submits the level with the message.
  */
-function ModelPicker({
-	model,
-	onModelChange,
-	effort,
-	onEffortChange,
+function PermissionPicker({
+	permission,
+	onPermissionChange,
 }: {
-	model: string;
-	onModelChange: (model: string) => void;
-	effort: string;
-	onEffortChange: (effort: string) => void;
+	permission: string;
+	onPermissionChange: (permission: string) => void;
 }) {
-	const selected = [...models, ...otherModels].find((option) => option.value === model);
+	const labelId = useId();
+	const selected = permissions.find((option) => option.value === permission);
 
 	return (
 		<>
-			<input type="hidden" name="model" value={model} />
-			<input type="hidden" name="effort" value={effort} />
+			<input type="hidden" name="permission" value={permission} />
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger asChild>
-					<Button
-						type="button"
-						appearance="ghost"
-						intent="neutral"
-						size="sm"
-						icon={selected?.icon}
-						className="min-w-0"
-					>
-						<span className="sr-only">Model: </span>
-						<span className="truncate">{selected?.label}</span>
-						<span className="text-muted flex gap-1.5 @max-sm:sr-only">
-							<span aria-hidden>·</span>
-							<span>{effort}</span>
-							<span className="sr-only"> effort</span>
-						</span>
+					<Button type="button" appearance="ghost" intent="neutral" size="sm" className="shrink-0">
+						<span className="sr-only">Permissions: </span>
+						<span>{selected?.label}</span>
 					</Button>
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content
@@ -448,62 +354,28 @@ function ModelPicker({
 					align="start"
 					className="max-w-[min(24rem,var(--available-width))]"
 				>
-					<DropdownMenu.RadioGroup value={model} onValueChange={onModelChange}>
-						{models.map((option) => (
+					<DropdownMenu.Label id={labelId} className="text-muted text-xs font-normal">
+						What can the assistant do?
+					</DropdownMenu.Label>
+					<DropdownMenu.RadioGroup
+						aria-labelledby={labelId}
+						value={permission}
+						onValueChange={onPermissionChange}
+					>
+						{permissions.map((option) => (
 							<DropdownMenu.RadioItem
 								key={option.value}
 								value={option.value}
 								textValue={option.label}
-								className="gap-3"
+								icon={option.icon}
 							>
-								{option.icon}
 								<span className="flex min-w-0 flex-1 flex-col">
-									<span className="flex items-center gap-2 overflow-hidden">
-										<span className="max-w-full shrink-0 truncate font-medium">{option.label}</span>
-										{option.badge != null && (
-											<Badge
-												appearance="muted"
-												color="neutral"
-												className="min-w-0 shrink overflow-hidden whitespace-nowrap"
-											>
-												{option.badge}
-											</Badge>
-										)}
-									</span>
+									<span className="truncate font-medium">{option.label}</span>
 									<span className="text-muted truncate text-xs">{option.description}</span>
 								</span>
 							</DropdownMenu.RadioItem>
 						))}
 					</DropdownMenu.RadioGroup>
-					<DropdownMenu.Separator />
-					<DropdownMenu.Sub>
-						<DropdownMenu.SubTrigger>
-							<span className="flex-1">Effort</span>
-							<span className="text-muted ps-6">{effort}</span>
-						</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent>
-							<DropdownMenu.RadioGroup value={effort} onValueChange={onEffortChange}>
-								{efforts.map((level) => (
-									<DropdownMenu.RadioItem key={level} value={level}>
-										{level}
-									</DropdownMenu.RadioItem>
-								))}
-							</DropdownMenu.RadioGroup>
-						</DropdownMenu.SubContent>
-					</DropdownMenu.Sub>
-					<DropdownMenu.Sub>
-						<DropdownMenu.SubTrigger>Other models</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent className="max-w-[min(24rem,var(--available-width))]">
-							<DropdownMenu.RadioGroup value={model} onValueChange={onModelChange}>
-								{otherModels.map((option) => (
-									<DropdownMenu.RadioItem key={option.value} value={option.value}>
-										{option.icon}
-										<span className="min-w-0 truncate">{option.label}</span>
-									</DropdownMenu.RadioItem>
-								))}
-							</DropdownMenu.RadioGroup>
-						</DropdownMenu.SubContent>
-					</DropdownMenu.Sub>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</>
