@@ -6,10 +6,7 @@
 export {
 	//,
 	Root,
-	OtpInputSlotImpl as Slot,
-} from "./otp-input.js";
-export {
-	//,
 	Group,
+	OtpInputSlotImpl as Slot,
 	Separator,
-} from "./presentation.js";
+} from "./otp-input.js";

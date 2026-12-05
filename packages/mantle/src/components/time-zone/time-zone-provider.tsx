@@ -4,7 +4,12 @@ import type { ComponentProps, PropsWithChildren } from "react";
 import { createContext, use, useSyncExternalStore } from "react";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { type FormatDateTimeOptions, fallbackTimeZone, formatDateTime } from "./time-zone.js";
+import {
+	type FormatDateTimeOptions,
+	fallbackTimeZone,
+	formatDateTime,
+	timeZoneScript,
+} from "./time-zone.js";
 
 const TimeZoneContext = createContext<string>(fallbackTimeZone);
 
@@ -141,9 +146,36 @@ function LocalTime({
 	);
 }
 
+/**
+ * The inline script that writes the time zone cookie before hydration. Place
+ * it in `<head>`, next to `PreventWrongThemeFlashScript`. On an `ngrok.com` or
+ * `ngrok.ai` host, the cookie covers every subdomain of that site.
+ *
+ * @see https://mantle.ngrok.com/components/preview/time-zone#timezonescript
+ *
+ * @example
+ * ```tsx
+ * import { TimeZoneScript } from "@ngrok/mantle/time-zone";
+ *
+ * <head>
+ * 	<TimeZoneScript nonce={nonce} />
+ * </head>
+ * ```
+ */
+function TimeZoneScript({ nonce }: { nonce?: string }) {
+	return (
+		<script
+			dangerouslySetInnerHTML={{ __html: timeZoneScript }}
+			nonce={nonce}
+			suppressHydrationWarning
+		/>
+	);
+}
+
 export {
 	//,
 	LocalTime,
 	TimeZoneProvider,
+	TimeZoneScript,
 	useTimeZone,
 };

@@ -147,7 +147,6 @@ describe("AlertCenter server render (browser)", () => {
 			"*, ::before, ::after { box-sizing: border-box; }",
 			await commands.tailwindCss("./alert-center.tsx"),
 			await commands.tailwindCss("../alert/alert.tsx"),
-			await commands.tailwindCss("../alert/presentation.tsx"),
 		].join("\n");
 		document.head.append(style);
 		const container = document.createElement("div");
