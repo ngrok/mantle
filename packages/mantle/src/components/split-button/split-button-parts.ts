@@ -9,8 +9,5 @@ export {
 	PrimaryAction,
 	MenuTrigger,
 	MenuContent,
-} from "./split-button.js";
-export {
-	//,
 	MenuItem,
-} from "./presentation.js";
+} from "./split-button.js";

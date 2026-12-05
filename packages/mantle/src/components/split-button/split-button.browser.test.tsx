@@ -15,11 +15,8 @@ beforeAll(async () => {
 	// its border and padding only under it.
 	styleElement.textContent = [
 		"*, ::before, ::after { box-sizing: border-box; }",
-		await commands.tailwindCss(["./split-button.tsx", "./presentation.tsx"]),
-		await commands.tailwindCss([
-			"../dropdown-menu/dropdown-menu.tsx",
-			"../dropdown-menu/presentation.tsx",
-		]),
+		await commands.tailwindCss("./split-button.tsx"),
+		await commands.tailwindCss("../dropdown-menu/dropdown-menu.tsx"),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });

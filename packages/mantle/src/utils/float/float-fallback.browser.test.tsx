@@ -37,15 +37,9 @@ beforeAll(async () => {
 		// Why `!important`: a `display` class on a float, such as the menu's `flex`, would show it.
 		"[popover]:not(:popover-open) { display: none !important; }",
 		await commands.tailwindCss("./use-float.ts"),
-		await commands.tailwindCss([
-			"../../components/popover/popover.tsx",
-			"../../components/popover/presentation.tsx",
-		]),
+		await commands.tailwindCss("../../components/popover/popover.tsx"),
 		await commands.tailwindCss("../../components/tooltip/tooltip.tsx"),
-		await commands.tailwindCss([
-			"../../components/dropdown-menu/dropdown-menu.tsx",
-			"../../components/dropdown-menu/presentation.tsx",
-		]),
+		await commands.tailwindCss("../../components/dropdown-menu/dropdown-menu.tsx"),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });

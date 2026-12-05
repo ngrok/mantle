@@ -752,7 +752,7 @@ describe("MultiSelect.Item label slot (browser)", () => {
 
 	test("with a footer, the listbox scrolls above it and the footer stays in view", async () => {
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./multi-select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./multi-select.tsx");
 		document.head.append(style);
 		try {
 			const user = setupUser();
@@ -793,7 +793,7 @@ describe("MultiSelect.Item label slot (browser)", () => {
 	test("the open list hides its scrollbar and stops overscroll", async () => {
 		// Why the compiled CSS: this page loads no Tailwind, and the test checks the real utilities.
 		const style = document.createElement("style");
-		style.textContent = await commands.tailwindCss(["./multi-select.tsx", "./presentation.tsx"]);
+		style.textContent = await commands.tailwindCss("./multi-select.tsx");
 		document.head.append(style);
 		try {
 			const user = setupUser();

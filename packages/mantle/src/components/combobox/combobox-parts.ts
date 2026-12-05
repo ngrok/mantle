@@ -13,8 +13,5 @@ export {
 	Input,
 	Item,
 	ItemValue,
-} from "./combobox.js";
-export {
-	//,
 	ComboboxSeparatorComponent as Separator,
-} from "./presentation.js";
+} from "./combobox.js";

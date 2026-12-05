@@ -15,10 +15,7 @@ export {
 	Item,
 	Group,
 	GroupLabel,
-} from "./multi-select.js";
-export {
-	//,
+	GroupDescription,
 	MultiSelectSeparatorComponent as Separator,
 	Empty,
-	GroupDescription,
-} from "./presentation.js";
+} from "./multi-select.js";
