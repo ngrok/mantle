@@ -1545,6 +1545,17 @@ MARK: CUSTOM VARIANTS
 	}
 }
 
+/* A bright band that sweeps across text while work runs, as `Work.Trigger` does. The fill is
+   250% wide, so the band starts and ends out of view and the loop has no seam. */
+@keyframes mantle-shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: 0% 0;
+	}
+}
+
 /**
 MARK: UTILITIES
 */

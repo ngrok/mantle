@@ -24,7 +24,7 @@ const rootClassNames = {
 
 const contentClassNames = {
 	user: "text-strong max-w-[85%] rounded-2xl bg-neutral-500/8 px-3.5 py-2 whitespace-pre-wrap",
-	assistant: "text-body w-full min-w-0 leading-relaxed",
+	assistant: "text-strong w-full min-w-0 leading-relaxed",
 } as const satisfies Record<MessageFrom, string>;
 
 const speakerLabels = {
@@ -274,14 +274,15 @@ function Actions({
 type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
- * A marker that an answer is on its way, with a pulsing dot, such as
- * "Thinking…". Keep it under the part of the answer that arrived until the
- * answer ends: a first sentence can come before seconds of tool calls.
+ * A marker that an answer is on its way, such as "Thinking…", that shimmers
+ * and stays still under reduced motion. Keep it under the part of the answer
+ * that arrived until the answer ends: a first sentence can come before
+ * seconds of tool calls.
  *
  * It is not a live region. `Chat.Root` announces the answer's start
- * and end once. The children sit in a `display: contents` wrapper,
- * `data-slot="message-pending-label"`, so a translated page survives a change
- * to them.
+ * and end once. The children sit in a wrapper,
+ * `data-slot="message-pending-label"`, that carries the shimmer, so a
+ * translated page survives a change to them.
  *
  * @see https://mantle.ngrok.com/components/ai/message#messagepending
  *
@@ -308,19 +309,19 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
  * </Chat.Content>
  * ```
  */
-// Why no asChild: the part renders its dot beside the children, and `Slot` takes one child.
+// Why no asChild: the part wraps its children in the label that shimmers.
 function Pending({ "data-slot": dataSlot, children, className, ...props }: MessagePendingProps) {
 	return (
 		<div
 			data-slot={joinDataSlot(dataSlot, "message-pending")}
-			className={cx("text-muted flex items-center gap-2 text-sm", className)}
+			className={cx("text-muted flex items-center text-sm", className)}
 			{...props}
 		>
+			{/* Why motion-safe on the fill too: a still gradient would park a bright band mid-label. */}
 			<span
-				aria-hidden
-				className="size-1.5 shrink-0 animate-pulse rounded-full bg-current motion-reduce:animate-none"
-			/>
-			<span data-slot="message-pending-label" className="contents">
+				data-slot="message-pending-label"
+				className="min-w-0 motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent"
+			>
 				{children}
 			</span>
 		</div>

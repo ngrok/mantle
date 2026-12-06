@@ -1,17 +1,15 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
-import { createPortal } from "react-dom";
 import { describe, expect, test, vi } from "vitest";
 import * as Work from "./work-parts.js";
 
-function Answer({ streaming, portal }: { streaming?: boolean; portal?: boolean }) {
+function Answer({ streaming, line }: { streaming?: boolean; line?: string }) {
 	return (
 		<Work.Root streaming={streaming}>
-			<Work.Trigger />
+			<Work.Trigger>{line}</Work.Trigger>
 			<Work.Content>
 				<button type="button">list_endpoints</button>
-				{portal && createPortal(<button type="button">Dismiss</button>, document.body)}
 			</Work.Content>
 		</Work.Root>
 	);
@@ -25,84 +23,47 @@ function expectWork(open: boolean) {
 }
 
 describe("Work", () => {
-	test("shows the work while the answer streams and folds it when the answer ends", () => {
-		const { rerender } = render(<Answer streaming />);
-		expect(screen.getByRole("button", { name: "Hide work" })).toHaveAttribute(
-			"aria-expanded",
-			"true",
-		);
-
-		rerender(<Answer />);
-
-		expect(screen.getByRole("button", { name: "Show work" })).toHaveAttribute(
-			"aria-expanded",
-			"false",
-		);
-	});
-
-	test("the reader's toggle wins over streaming", async () => {
+	test("stays closed while the answer streams, and only the reader opens it", async () => {
 		const user = userEvent.setup();
 		const { rerender } = render(<Answer streaming />);
-
-		await user.click(screen.getByRole("button", { name: "Hide work" }));
-		rerender(<Answer streaming />);
-		expect(screen.getByRole("button", { name: "Show work" })).toHaveAttribute(
-			"aria-expanded",
-			"false",
-		);
+		expectWork(false);
 
 		await user.click(screen.getByRole("button", { name: "Show work" }));
 		rerender(<Answer />);
-		expect(screen.getByRole("button", { name: "Hide work" })).toHaveAttribute(
-			"aria-expanded",
-			"true",
-		);
-	});
-
-	test("a step the reader used while it streamed stays open when the answer ends", async () => {
-		const user = userEvent.setup();
-		const { rerender } = render(<Answer streaming />);
-
-		await user.click(screen.getByRole("button", { name: "list_endpoints" }));
-		rerender(<Answer />);
-
-		expect(screen.getByRole("button", { name: "Hide work" })).toHaveAttribute(
-			"aria-expanded",
-			"true",
-		);
-		expect(screen.getByRole("button", { name: "list_endpoints" })).toHaveFocus();
-	});
-
-	test("a scroll that starts on a step, or a focus moved by code, does not keep the work open", () => {
-		const { rerender } = render(<Answer streaming />);
-		const step = screen.getByRole("button", { name: "list_endpoints" });
-
-		fireEvent.pointerDown(step, { pointerType: "touch" });
-		fireEvent.pointerCancel(step, { pointerType: "touch" });
-		step.focus();
-		rerender(<Answer />);
-
-		expectWork(false);
-	});
-
-	test("a press in a portal from a step does not open the work", async () => {
-		const user = userEvent.setup();
-		render(<Answer portal />);
-
-		await user.click(screen.getByRole("button", { name: "Dismiss" }));
-
-		expectWork(false);
-	});
-
-	test("a find-in-page match in a step keeps the work open when the answer ends", () => {
-		const { container, rerender } = render(<Answer streaming />);
-
-		container
-			.querySelector('[data-slot~="work-content"]')
-			?.dispatchEvent(new Event("beforematch", { bubbles: true }));
-		rerender(<Answer />);
 
 		expectWork(true);
+	});
+
+	test("the trigger shows the caller's line in place of Show work", async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(<Answer streaming line="Running list_endpoints…" />);
+		const trigger = screen.getByRole("button", { name: "Running list_endpoints…" });
+
+		await user.click(trigger);
+		rerender(<Answer line="Ran 1 tool" />);
+
+		expect(screen.getByRole("button", { name: "Ran 1 tool" })).toHaveAttribute(
+			"aria-expanded",
+			"true",
+		);
+	});
+
+	test("a find-in-page match in a step opens the work", () => {
+		// Why: happy-dom has no `beforematch`, and an own `onbeforematch` turns on the accordion's support for it.
+		Object.defineProperty(document.body, "onbeforematch", { value: null, configurable: true });
+		try {
+			render(<Answer streaming />);
+
+			act(() => {
+				screen
+					.getByText("list_endpoints")
+					.dispatchEvent(new Event("beforematch", { bubbles: true }));
+			});
+
+			expectWork(true);
+		} finally {
+			Reflect.deleteProperty(document.body, "onbeforematch");
+		}
 	});
 
 	test("the label follows the state after a translator replaces its text node", async () => {

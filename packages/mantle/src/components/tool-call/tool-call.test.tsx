@@ -78,7 +78,7 @@ describe("ToolCall", () => {
 			const name = screen.getByText("list_endpoints");
 			expect(name).toHaveClass("name-class", "child-class");
 			expect(name.tagName).toBe("KBD");
-			expect(name).toHaveAttribute("data-slot", "tool-call-name consumer-name");
+			expect(name).toHaveAttribute("data-slot", "tool-call-name code consumer-name");
 			expect(name).toHaveAttribute("translate", "no");
 			translateTextNodes(name);
 			expect(name).toHaveTextContent(/^list_endpoints$/);

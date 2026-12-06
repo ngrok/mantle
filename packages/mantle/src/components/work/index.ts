@@ -7,12 +7,13 @@
 import * as WorkParts from "./work-parts.js";
 
 /**
- * The work behind one chat answer, its reasoning and its tool calls, under
- * one "Show work" toggle. The work shows while the answer streams and folds
- * away when it ends, so the finished answer is what the reader sees.
+ * The work behind one chat answer, its reasoning and its tool calls, folded
+ * under one line that names the step in progress, then sums up the work. It
+ * starts closed, and only the reader opens it, so the answer is what the
+ * reader sees.
  *
- * @useWhen Fold the reasoning and the tool calls of one chat answer under one "Show work" / "Hide
- * work" toggle that stays open while the answer streams.
+ * @useWhen Fold the reasoning and the tool calls of one chat answer under one line that shimmers
+ * with the step in progress while the answer streams, then sums up the work.
  *
  * @siblings
  * - `Reasoning`: one block of reasoning, a step inside `Work.Content`.
@@ -45,7 +46,7 @@ import * as WorkParts from "./work-parts.js";
  * @example
  * ```tsx
  * <Work.Root streaming={answer.streaming}>
- *   <Work.Trigger />
+ *   <Work.Trigger>{answer.streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}</Work.Trigger>
  *   <Work.Content>
  *     <Reasoning.Root>
  *       <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>

@@ -7,13 +7,19 @@ afterEach(async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 });
 
-test("the running pulse stops when reduced motion is requested", async () => {
+test("the running shimmer stops when reduced motion is requested", async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 	// Why compiled CSS: the browser project loads no Tailwind stylesheet.
 	const css = await commands.tailwindCss("./tool-call.tsx");
 	render(
 		<>
 			<style>{css}</style>
+			{/* Why: the keyframes live in mantle.css, which the browser project does not load. */}
+			<style>
+				{
+					"@keyframes mantle-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }"
+				}
+			</style>
 			<ToolCall.Root status="running">
 				<ToolCall.Trigger>
 					<ToolCall.Name>list_endpoints</ToolCall.Name>

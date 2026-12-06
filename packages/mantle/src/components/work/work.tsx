@@ -1,9 +1,8 @@
 "use client";
 
-import type { ComponentProps, Dispatch, SetStateAction } from "react";
-import { createContext, use, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { createContext, use, useMemo, useState } from "react";
 import invariant from "tiny-invariant";
-import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
@@ -11,8 +10,7 @@ import * as Accordion from "../accordion/accordion-parts.js";
 
 type WorkContextValue = {
 	open: boolean;
-	/** The reader's own choice, or `null` while the work follows `streaming`. */
-	setChoice: Dispatch<SetStateAction<boolean | null>>;
+	streaming: boolean;
 };
 
 const WorkContext = createContext<WorkContextValue | null>(null);
@@ -33,9 +31,8 @@ const closedValues: string[] = [];
 type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
 	WithDataSlot & {
 		/**
-		 * True while the model still works on the answer. The work shows while
-		 * it streams, and folds away when it ends, unless the reader toggled it
-		 * or used a control in it.
+		 * True while the model still works on the answer. `Work.Trigger` then
+		 * shimmers. The work stays folded either way until the reader opens it.
 		 *
 		 * @default false
 		 */
@@ -43,9 +40,9 @@ type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
 	};
 
 /**
- * The work behind one answer: its reasoning and its tool calls, under one
- * "Show work" toggle. It shows while the answer streams and folds away when
- * the answer ends.
+ * The work behind one answer: its reasoning and its tool calls, folded under
+ * one line that names the step in progress, then sums up the work. It starts
+ * closed, and only the reader opens it.
  *
  * | Data Attribute   | Value                     | Description                                  |
  * | ---------------- | ------------------------- | -------------------------------------------- |
@@ -56,7 +53,7 @@ type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
  * @example
  * ```tsx
  * <Work.Root streaming={answer.streaming}>
- *   <Work.Trigger />
+ *   <Work.Trigger>{answer.streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}</Work.Trigger>
  *   <Work.Content>
  *     <Reasoning.Root>
  *       <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
@@ -80,9 +77,8 @@ function Root({
 	streaming = false,
 	...props
 }: WorkRootProps) {
-	const [choice, setChoice] = useState<boolean | null>(null);
-	const open = choice ?? streaming;
-	const context = useMemo(() => ({ open, setChoice }), [open]);
+	const [open, setOpen] = useState(false);
+	const context = useMemo(() => ({ open, streaming }), [open, streaming]);
 
 	return (
 		<WorkContext value={context}>
@@ -91,7 +87,7 @@ function Root({
 				className={cx("w-full", className)}
 				{...props}
 				value={open ? openValues : closedValues}
-				onValueChange={(values) => setChoice(values.length > 0)}
+				onValueChange={(values) => setOpen(values.length > 0)}
 				data-streaming={streaming ? "" : undefined}
 			>
 				<Accordion.Item value="work">{children}</Accordion.Item>
@@ -103,41 +99,61 @@ function Root({
 /**
  * The props for `Work.Trigger`.
  */
-type WorkTriggerProps = Omit<ComponentProps<"button">, "type" | "children"> & WithDataSlot;
+type WorkTriggerProps = Omit<ComponentProps<"button">, "type" | "children"> &
+	WithDataSlot & {
+		/**
+		 * The one line the work folds under: the step in progress while the
+		 * answer streams, then a summary of the work. When omitted, the line reads
+		 * "Show work" or "Hide work".
+		 */
+		children?: ReactNode;
+	};
 
 /**
- * The toggle reads "Show work" while the work is closed and "Hide work" while
- * it is open, with a caret.
+ * The work's one line, with a caret. The caller writes the line: the step in
+ * progress while the answer streams, then a summary. It shimmers while
+ * `Work.Root` streams, and truncates to one line.
  *
- * The label sits in a `display: contents` wrapper,
- * `data-slot="work-trigger-label"`, so a translated page survives the change.
+ * The label sits in `data-slot="work-trigger-label"`, so a translated page
+ * survives the change.
  *
  * @see https://mantle.ngrok.com/components/ai/work#worktrigger
  *
  * @example
  * ```tsx
  * <Work.Root streaming={answer.streaming}>
- *   <Work.Trigger />
+ *   <Work.Trigger>{answer.streaming ? "Thinking…" : "Thought for 4 seconds"}</Work.Trigger>
  *   <Work.Content>{steps}</Work.Content>
  * </Work.Root>
  * ```
  */
-// Why no asChild and no children: the trigger renders its own label and caret.
-function Trigger({ "data-slot": dataSlot, className, ...props }: WorkTriggerProps) {
-	const { open } = useWorkContext("Trigger");
+// Why no asChild: the trigger renders its own label and caret.
+function Trigger({ "data-slot": dataSlot, children, className, ...props }: WorkTriggerProps) {
+	const { open, streaming } = useWorkContext("Trigger");
+	const label = typeof children === "boolean" || children === "" ? undefined : children;
+	const fallback = open ? "Hide work" : "Show work";
 
 	return (
 		<Accordion.Trigger
 			data-slot={joinDataSlot(dataSlot, "work-trigger")}
 			className={cx(
-				"text-muted pointer-coarse:py-2 w-auto justify-start gap-1 py-1 text-xs font-normal",
+				"text-muted pointer-coarse:py-2 w-auto max-w-full justify-start gap-1 py-1 text-sm font-normal",
 				className,
 			)}
 			{...props}
 		>
 			{/* Why a keyed host: a translator can replace the text node, so React swaps the element instead. */}
-			<span key={open ? "hide" : "show"} data-slot="work-trigger-label" className="contents">
-				{open ? "Hide work" : "Show work"}
+			<span
+				key={label == null ? fallback : "label"}
+				data-slot="work-trigger-label"
+				className={cx(
+					"min-w-0 truncate",
+					// Why motion-safe on the fill too: a still gradient would park a bright band mid-label.
+					streaming &&
+						"motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent",
+				)}
+			>
+				{label ?? fallback}
 			</span>
 			{/* Why w-3 only: size-3 would drop the icon's h-lh, which centers it in the first line. */}
 			<Accordion.TriggerIcon className="w-3" />
@@ -152,56 +168,30 @@ type WorkContentProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
  * The steps of the answer, such as a `Reasoning` and each `ToolCall`, in a
- * column. A press in a step, or a find-in-page match in it, keeps the work
- * open when the answer ends, so a step the reader opened stays where they
- * left it.
+ * column. Find-in-page reaches them while the work is closed, and a match
+ * opens it.
  *
  * @see https://mantle.ngrok.com/components/ai/work#workcontent
  *
  * @example
  * ```tsx
  * <Work.Root streaming={answer.streaming}>
- *   <Work.Trigger />
+ *   <Work.Trigger>{summary}</Work.Trigger>
  *   <Work.Content>{steps}</Work.Content>
  * </Work.Root>
  * ```
  */
 // Why no asChild: the content renders two elements, the region that opens and its body.
-function Content({ "data-slot": dataSlot, className, onClick, ref, ...props }: WorkContentProps) {
-	const { setChoice } = useWorkContext("Content");
-	const nodeRef = useRef<HTMLDivElement>(null);
-	const composedRef = useComposedRefs(nodeRef, ref);
-	// Why: the end of the answer must not hide a step the reader used while it streamed.
-	const keepOpen = () => setChoice((choice) => choice ?? true);
-
-	// Why a native listener: React has no `onBeforeMatch`. A step's own reveal bubbles here,
-	// and the work must stay open for the match once the answer ends.
-	useEffect(() => {
-		const node = nodeRef.current;
-		const reveal = () => setChoice((choice) => choice ?? true);
-		node?.addEventListener("beforematch", reveal);
-		return () => node?.removeEventListener("beforematch", reveal);
-	}, [setChoice]);
+function Content({ "data-slot": dataSlot, className, ...props }: WorkContentProps) {
+	useWorkContext("Content");
 
 	return (
 		// Why -mx-3 px-3 on the region: it clips, and a step's focus ring reaches 12px past its text.
 		<Accordion.Content className="-mx-3 px-3">
 			<Accordion.Body
-				ref={composedRef}
 				data-slot={joinDataSlot(dataSlot, "work-content")}
 				className={cx("flex flex-col gap-1 pb-1", className)}
 				{...props}
-				onClick={(event) => {
-					onClick?.(event);
-					if (event.defaultPrevented) {
-						return;
-					}
-					// Why click: it is a finished press from a mouse, a tap, or a key, never a scroll
-					// or a focus moved by code. Why contains: React events bubble out of portals.
-					if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
-						keepOpen();
-					}
-				}}
 			/>
 		</Accordion.Content>
 	);

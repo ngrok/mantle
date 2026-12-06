@@ -147,7 +147,7 @@ Message.Root
 
 ## Polymorphism
 
-`Message.Root` and `Message.Actions` take `asChild`. `Message.Content` and `Message.Pending` do not, because each renders an element beside its children.
+`Message.Root` and `Message.Actions` take `asChild`. `Message.Content` and `Message.Pending` do not, because each wraps its children in an element of its own.
 
 ## Accessibility
 
@@ -155,7 +155,7 @@ Message.Root
 
 ## Translation
 
-`Message.Content` and `Message.Pending` render an element beside their children: the speaker label and the pulsing dot. Each wraps the children in a `display: contents` element (`message-content-label` and `message-pending-label`), so a page that a browser translates survives a change to them.
+`Message.Content` renders the speaker label beside its children, so it wraps them in a `display: contents` element, `message-content-label`, and a page that a browser translates survives a change to them. `Message.Pending` wraps its children in `message-pending-label`, which carries the shimmer.
 
 ## API Reference
 
@@ -187,13 +187,13 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### Message.Pending
 
-A marker with a pulsing dot that an answer is on its way, such as "Thinking…".
+A marker that an answer is on its way, such as "Thinking…". It shimmers, and stays still under reduced motion.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes).
 
-| Data Attribute | Value                     | Description                                          |
-| -------------- | ------------------------- | ---------------------------------------------------- |
-| `data-slot`    | `"message-pending-label"` | The `display: contents` wrapper around the children. |
+| Data Attribute | Value                     | Description                                      |
+| -------------- | ------------------------- | ------------------------------------------------ |
+| `data-slot`    | `"message-pending-label"` | The wrapper around the children, which shimmers. |
 
 ### Message.Actions
 
