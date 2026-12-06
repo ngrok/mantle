@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import type { ChatAnswer, ChatEvent, ChatMessage } from "./chat";
+import { type ChatAnswer, type ChatEvent, ChatLimitError, type ChatMessage } from "./chat";
 import { mockRespond } from "./chat-mock";
 
 afterEach(() => {
@@ -9,21 +9,30 @@ afterEach(() => {
 const lockDown = "Help me lock down my endpoint with Traffic Policy.";
 const stableDomain = "Help me set up a stable domain for my app.";
 
-/** Streams the mock's whole answer, with its waits skipped. */
+/** Streams the mock's whole answer, with its waits skipped. Rethrows what the stream throws. */
 async function collect(messages: ChatMessage[], permission: string): Promise<ChatEvent[]> {
 	vi.useFakeTimers();
 	const events: ChatEvent[] = [];
+	let failure: unknown = null;
+	// Why the catch inside: a rejection that waits for the timers to run reads as unhandled.
 	const read = (async () => {
-		for await (const event of mockRespond({
-			messages,
-			permission,
-			signal: new AbortController().signal,
-		})) {
-			events.push(event);
+		try {
+			for await (const event of mockRespond({
+				messages,
+				permission,
+				signal: new AbortController().signal,
+			})) {
+				events.push(event);
+			}
+		} catch (error) {
+			failure = error;
 		}
 	})();
 	await vi.runAllTimersAsync();
 	await read;
+	if (failure != null) {
+		throw failure;
+	}
 	return events;
 }
 
@@ -64,10 +73,35 @@ test("an approved change streams the write", async () => {
 		text: "",
 		request: { type: "approval", change: "Reserve", risk: null, decision: "approved" },
 		status: "done",
-		resetsAt: null,
+		allowance: null,
+		limit: null,
 	};
 
 	expect(outline(await collect([...ask(stableDomain), approved], "ask")).tools).toEqual([
 		"reserve_domain",
 	]);
+});
+
+test("a daily limit scenario refuses the message with the plan it names", async () => {
+	const error = await collect(ask("Show the daily limit on the Free plan"), "ask").catch(
+		(caught: unknown) => caught,
+	);
+
+	expect(error).toBeInstanceOf(ChatLimitError);
+	expect(error instanceof ChatLimitError && error.limit).toMatchObject({
+		type: "daily",
+		plan: "free",
+	});
+});
+
+test("a near-limit scenario answers, then reports a low allowance", async () => {
+	const events = await collect(
+		ask("Show the warning near the daily limit on Pay-as-you-go"),
+		"ask",
+	);
+
+	expect(events.at(-1)).toEqual({
+		type: "allowance",
+		allowance: { plan: "paygo", remaining: 0.15, messagesLeft: 412 },
+	});
 });

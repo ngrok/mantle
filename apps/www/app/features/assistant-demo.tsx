@@ -13,6 +13,7 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import { startTransition, useState, type ReactNode } from "react";
+import { ScenarioMenu } from "~/features/assistant-scenarios";
 import {
 	AssistantChat,
 	AssistantChatOutline,
@@ -336,6 +337,7 @@ function AssistantPage() {
 				</AppLayout.HeaderContent>
 				<AppLayout.HeaderActions>
 					<AssistantChatOutline />
+					<ScenarioMenu />
 					<NewChatButton />
 				</AppLayout.HeaderActions>
 			</AppLayout.Header>
@@ -374,6 +376,7 @@ function AssistantPanel() {
 					<h2 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h2>
 				</AppLayout.SharedPart>
 				<AssistantChatOutline />
+				<ScenarioMenu />
 				<NewChatButton />
 				<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
 			</AppLayout.SidePanelHeader>

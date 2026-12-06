@@ -157,18 +157,25 @@ describe("AssistantDemo", () => {
 		expect(screen.queryByText(/The policy is live/)).not.toBeNull();
 	});
 
-	it("tells the person they used up the assistant, and offers no retry", async () => {
+	it("runs a scenario from the menu: the daily limit locks the composer", async () => {
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		renderDemo();
 
-		await user.type(screen.getByRole("textbox", { name: composerName }), "quota{Enter}");
+		await user.click(screen.getByRole("button", { name: "Scenarios" }));
+		await user.click(screen.getByRole("menuitem", { name: "Daily limit, Free or Hobbyist" }));
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(5_000);
 		});
 
-		expect(screen.queryByText("You've used today's assistant allowance")).not.toBeNull();
-		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+		expect(screen.queryByText("You've used today's assistant messages")).not.toBeNull();
+		expect(screen.getByRole("link", { name: "Upgrade plan" })).toHaveProperty(
+			"href",
+			"https://ngrok.com/pricing",
+		);
+		expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: composerName }).disabled).toBe(
+			true,
+		);
 	});
 
 	it("carries the draft and the caret across the crossing", async () => {

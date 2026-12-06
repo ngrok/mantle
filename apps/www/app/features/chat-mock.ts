@@ -1,4 +1,4 @@
-import { type ChatEvent, ChatLimitError, type Respond } from "~/features/chat";
+import { type ChatEvent, ChatLimitError, type ChatPlan, type Respond } from "~/features/chat";
 
 /** A tool call the mock streams, with the result it returns. */
 type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
@@ -168,6 +168,32 @@ ngrok http 3000 --url https://app.acme-demo.ngrok.app
 	},
 ];
 
+/** A short answer for the near-limit scenarios, which names no plan, so the plan-specific warning under it stands alone. */
+const nearLimitAnswer =
+	"Your endpoints are online, apart from `https://orders.internal`: its agent, `orders-vm`, has been offline for 3 hours.";
+
+/** The plan a limit scenario names, or Pay-as-you-go when it names none. */
+function planIn(question: string): ChatPlan {
+	if (/hobbyist/i.test(question)) {
+		return "hobbyist";
+	}
+	if (/free/i.test(question)) {
+		return "free";
+	}
+	return /contract/i.test(question) ? "contract" : "paygo";
+}
+
+/**
+ * An allowance under the warning line for each plan. Free and Hobbyist count
+ * messages (20 and 100 a day); the paid plans run out of tokens first.
+ */
+const lowAllowance = {
+	free: { plan: "free", remaining: 0.1, messagesLeft: 2 },
+	hobbyist: { plan: "hobbyist", remaining: 0.1, messagesLeft: 10 },
+	paygo: { plan: "paygo", remaining: 0.15, messagesLeft: 412 },
+	contract: { plan: "contract", remaining: 0.15, messagesLeft: 1650 },
+} as const satisfies Record<ChatPlan, { plan: ChatPlan; remaining: number; messagesLeft: number }>;
+
 /** Waits like a network chunk, and rejects when the request aborts. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -226,8 +252,10 @@ async function* say(
  * approval asks first, and Auto makes a safe change itself and asks before a
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
- * A message that contains "quota" is refused at once, as a request is when
- * the account has used today's assistant allowance.
+ * The limit scenarios name what they show: "burst limit" and "daily limit"
+ * refuse the message at once, and "near the daily limit" answers and then
+ * reports a low allowance. Each reads the plan from "Free", "Hobbyist", or
+ * "contract" in the message, and is Pay-as-you-go when none is named.
  * The real endpoint sends the messages to a model through the ngrok.ai
  * gateway, which routes the inference.
  */
@@ -240,13 +268,21 @@ export const mockRespond: Respond = async function* ({
 	const scenario = scenarios.find((candidate) => candidate.match.test(question)) ?? overview;
 	const drops = /disconnect/i.test(question);
 
-	if (/quota/i.test(question)) {
+	const plan = planIn(question);
+	const nearLimit = /near the daily limit/i.test(question);
+
+	if (!nearLimit && /burst limit/i.test(question)) {
+		await wait(400, signal);
+		throw new ChatLimitError({ type: "burst" });
+	}
+	if (!nearLimit && /daily limit/i.test(question)) {
 		await wait(400, signal);
 		const now = new Date();
 		// Why the next UTC midnight: the allowance is per UTC day.
-		throw new ChatLimitError({
-			resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)),
-		});
+		const resetsAt = new Date(
+			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+		);
+		throw new ChatLimitError({ type: "daily", plan, resetsAt });
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.
@@ -260,7 +296,10 @@ export const mockRespond: Respond = async function* ({
 	yield* call(scenario.tool, { id: "call-1", signal });
 
 	if (scenario.kind === "read") {
-		yield* say(scenario.answer, { signal, drops });
+		yield* say(nearLimit ? nearLimitAnswer : scenario.answer, { signal, drops });
+		if (nearLimit) {
+			yield { type: "allowance", allowance: lowAllowance[plan] };
+		}
 		return;
 	}
 

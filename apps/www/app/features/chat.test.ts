@@ -84,7 +84,8 @@ const emptyAnswer: ChatAnswer = {
 	text: "",
 	request: null,
 	status: "streaming",
-	resetsAt: null,
+	allowance: null,
+	limit: null,
 };
 
 /** Sends a message and ends its answer with an approval request. */
@@ -153,6 +154,13 @@ test("an approval event ends the answer with a pending request", () => {
 test("a blocked event ends the answer with the change it could not make", () => {
 	const answer = applyChatEvent(emptyAnswer, { type: "blocked", change: "Reserve a domain" }, 0);
 	expect(answer.request).toEqual({ type: "blocked", change: "Reserve a domain" });
+});
+
+test("an allowance event records what is left of today's allowance", () => {
+	const allowance = { plan: "free", remaining: 0.1, messagesLeft: 2 } as const;
+	expect(applyChatEvent(emptyAnswer, { type: "allowance", allowance }, 0).allowance).toEqual(
+		allowance,
+	);
 });
 
 test("an approval streams a new answer that follows the approved one", async () => {
@@ -250,10 +258,14 @@ test("a stream that throws ends as failed, keeps its text, and interrupts a runn
 	);
 });
 
-test("a stream that throws ChatLimitError ends as limited, not failed", async () => {
+test("a stream that throws ChatLimitError ends as limited, not failed, and keeps the limit", async () => {
 	const limited: Respond = async function* () {
 		yield* [];
-		throw new ChatLimitError({ resetsAt: new Date(Date.UTC(2026, 11, 7)) });
+		throw new ChatLimitError({
+			type: "daily",
+			plan: "paygo",
+			resetsAt: new Date(Date.UTC(2026, 11, 7)),
+		});
 	};
 	const { result } = renderHook(() => useChat({ respond: limited }));
 
@@ -262,7 +274,7 @@ test("a stream that throws ChatLimitError ends as limited, not failed", async ()
 	await waitFor(() =>
 		expect(lastAnswer(result.current.messages)).toMatchObject({
 			status: "limited",
-			resetsAt: new Date(Date.UTC(2026, 11, 7)),
+			limit: { type: "daily", plan: "paygo", resetsAt: new Date(Date.UTC(2026, 11, 7)) },
 		}),
 	);
 });

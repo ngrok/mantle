@@ -42,7 +42,7 @@ Every assistant at ngrok is built from the same parts: the dashboard assistant, 
 
 The assistant has two homes. On its own route it is the page. On every other route it sits beside the page in [`AppLayout.SidePanel`](/layouts/app-layout#side-panel). One conversation feeds both, and a navigation between them morphs the page into the panel with the answer still streaming, the draft in the composer, and the same text at the top of the transcript.
 
-Pick a starting point to put its prompt in the composer, then press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Put "disconnect" in a message to see a failed answer, and "quota" to see the assistant's daily limit run out. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
+Pick a starting point to put its prompt in the composer, then press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Put "disconnect" in a message to see a failed answer. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
 
 The starting points come from what people ask ngrok's MCP server most. The first four only read the account. **How close am I to my plan limits?** shows a tool call that fails, because the demo's role cannot view billing. The last two ask for a change, so the permission picker decides what happens:
 
@@ -51,6 +51,8 @@ The starting points come from what people ask ngrok's MCP server most. The first
 - **Auto:** the assistant reserves the domain itself, because a new domain affects no traffic. It still asks before it applies the Traffic Policy, because the policy applies to live traffic.
 
 If you send a new message instead of a decision, the request counts as denied.
+
+To see every state without typing, press the flask button in the header. Its **Scenarios** menu starts each one in a new conversation at the right permission level, including the daily limit on each plan, the warning before it, and the burst limit. The menu is demo tooling, so the recipe leaves out its file, `assistant-scenarios.tsx`.
 
 <Example name="assistant" title="Assistant demo" />
 
@@ -66,7 +68,7 @@ If you send a new message instead of a decision, the request counts as denied.
 - **One answer, one shape.** An answer is reasoning, tool calls, text, and at its end an optional change request, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
 - **The work is one line.** The reasoning and the tool calls stay folded under `Work.Trigger`, and only the reader opens them. While a step runs, the line names it, such as "Running get_traffic_policy…", and shimmers. Once no step runs, the line sums up the work, such as "Thought for 2 seconds, ran 1 tool". Each step's caret shows on hover, focus, or open, and always on a touch screen.
 - **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
-- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, the account has used today's allowance, which resets at 00:00 UTC: the answer ends as `"limited"`, shows the reset time in the person's own time zone with a way to contact support, and offers no retry, because a retry meets the same limit.
+- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: upgrade on Free and Hobbyist, contact support on Pay-as-you-go, or ask the account team on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
 - **A change waits for the person.** The server ends an answer with an `approval` event when the level asks first, or with a `blocked` event when Read only forbids the change. The answer then shows the change, its risk, and **Approve** and **Deny** in a [Card](/components/structure/card). `decide` records the choice. An approval streams a new answer that makes the change, so the write shows as its own tool call. A denial changes nothing, and so does a new message that skips the decision. Focus moves to the field when the buttons leave.
 - **One panel look at every size.** The page and the side panel render the same `AssistantChat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Chat.Viewport` scrolls, so it can follow the answer as it streams.
@@ -269,6 +271,7 @@ import { LightningAIcon } from "@ngrok/mantle-icons/LightningA";
 import { PlugsConnectedIcon } from "@ngrok/mantle-icons/PlugsConnected";
 import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
 import { SquaresFourIcon } from "@ngrok/mantle-icons/SquaresFour";
+import { WarningCircleIcon } from "@ngrok/mantle-icons/WarningCircle";
 import { WarningIcon } from "@ngrok/mantle-icons/Warning";
 import {
 	createContext,
@@ -280,8 +283,11 @@ import {
 	type ReactNode,
 } from "react";
 import {
+	type ChatAllowance,
 	type ChatAnswer,
 	type ChatChangeRequest,
+	type ChatLimit,
+	type ChatPlan,
 	type ChatToolCall,
 	type ChatUserMessage,
 	useChat,
@@ -406,6 +412,13 @@ function useChatSessionState() {
 			chat.reset();
 			setDraft("");
 		},
+		/** Starts a new conversation at a permission level and sends a prompt, as the demo's scenarios do. */
+		runScenario: ({ prompt, permission: level }: { prompt: string; permission: string }) => {
+			chat.reset();
+			setDraft("");
+			setPermission(level);
+			chat.send({ text: prompt, permission: level });
+		},
 		draft,
 		setDraft,
 		permission,
@@ -478,8 +491,7 @@ export function AssistantChatOutline() {
  * send-or-stop button. An answer that wants to change the account asks for
  * approval, or says that Read only forbids the change. It fills its container:
  * a page, a side panel, or a phone. The answer comes from a mock, so the demo
- * runs with no network. Put "disconnect" in a message to see a failed answer,
- * and "quota" to see the assistant's daily limit run out.
+ * runs with no network. Put "disconnect" in a message to see a failed answer.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -542,6 +554,12 @@ export function AssistantChat({
 	}
 
 	const lastAnswer = chat.messages.findLast((message) => message.from === "assistant");
+	// Why the last answer: the newest word from the server on the account's allowance wins.
+	const dailyLimit = lastAnswer?.limit?.type === "daily" ? lastAnswer.limit : null;
+	const lowAllowance =
+		lastAnswer?.allowance != null && lastAnswer.allowance.remaining <= 0.2
+			? lastAnswer.allowance
+			: null;
 
 	return (
 		<div className="@container flex min-h-0 flex-1 flex-col">
@@ -630,10 +648,14 @@ export function AssistantChat({
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
+					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} />}
+					{lowAllowance != null && dailyLimit == null && (
+						<AllowanceWarning allowance={lowAllowance} />
+					)}
 					{/* Why a shared part: on a navigation between the page and the side panel, the composer glides to its new place. */}
 					<AppLayout.SharedPart name="composer">
 						<PromptInput.Root
-							className="mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]"
+							className={composerColumnClassName}
 							streaming={chat.streaming}
 							onStop={chat.stop}
 							onSubmit={(event) => {
@@ -646,12 +668,13 @@ export function AssistantChat({
 								aria-label="Message the assistant"
 								name="message"
 								placeholder="Ask about your endpoints…"
+								disabled={dailyLimit != null}
 								value={draft}
 								onChange={(event) => setDraft(event.target.value)}
 							/>
 							<PromptInput.Footer>
 								<PermissionPicker permission={permission} onPermissionChange={setPermission} />
-								<PromptInput.Submit />
+								<PromptInput.Submit disabled={dailyLimit != null} />
 							</PromptInput.Footer>
 						</PromptInput.Root>
 					</AppLayout.SharedPart>
@@ -880,6 +903,86 @@ function BlockedChange({
 	);
 }
 
+/** The centered column the composer sits in, for a notice above it. */
+const composerColumnClassName = "mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]";
+
+/** True for the plans whose daily limit counts messages, not tokens. */
+function countsMessages(plan: ChatPlan): boolean {
+	return plan === "free" || plan === "hobbyist";
+}
+
+/** What each plan can do at the daily limit, after DXP-362. */
+function dailyLimitAdvice(plan: ChatPlan, when: string): string {
+	switch (plan) {
+		case "free":
+		case "hobbyist":
+			return `They reset ${when}. Upgrade your plan for more.`;
+		case "paygo":
+			return `It resets ${when}. Try again after the reset, or contact us.`;
+		case "contract":
+			return `It resets ${when}. To raise the limit, ask your account team.`;
+	}
+}
+
+/**
+ * The notice above the composer at the daily limit: when the allowance
+ * resets, in the person's own time zone, and what their plan can do about it.
+ * The composer stays locked until then, and the conversation stays readable.
+ */
+function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily" }> }) {
+	return (
+		<Alert.Root intent="warning" role="alert" className={cx(composerColumnClassName, "mb-2")}>
+			<Alert.Icon />
+			<Alert.Content>
+				<Alert.Title>
+					{countsMessages(limit.plan)
+						? "You've used today's assistant messages"
+						: "You've used today's assistant allowance"}
+				</Alert.Title>
+				<Alert.Description>
+					<p>{dailyLimitAdvice(limit.plan, formatReset(limit.resetsAt))}</p>
+					{countsMessages(limit.plan) && (
+						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
+							<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
+								Upgrade plan
+							</a>
+						</Button>
+					)}
+					{limit.plan === "paygo" && (
+						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
+							<a href="mailto:support@ngrok.com">Contact us</a>
+						</Button>
+					)}
+				</Alert.Description>
+			</Alert.Content>
+		</Alert.Root>
+	);
+}
+
+/**
+ * The line above the composer once a fifth or less of today's allowance is
+ * left. Free and Hobbyist see the messages left; the paid plans see a share,
+ * because tokens, not messages, run out first there.
+ */
+function AllowanceWarning({ allowance }: { allowance: ChatAllowance }) {
+	const left = allowance.messagesLeft;
+	return (
+		<p
+			className={cx(
+				composerColumnClassName,
+				"text-muted mb-2 flex items-center gap-1.5 px-1 text-sm",
+			)}
+		>
+			<Icon svg={<WarningCircleIcon />} className="size-4 shrink-0" />
+			<span>
+				{countsMessages(allowance.plan)
+					? `${left} ${left === 1 ? "message" : "messages"} left today`
+					: "You've used most of today's assistant allowance"}
+			</span>
+		</p>
+	);
+}
+
 /**
  * The step in progress, for the work's line while it shimmers: the tool that
  * runs, or "Thinking…" before the text starts. `null` once no step runs.
@@ -997,19 +1100,17 @@ function Answer({
 						</Alert.Content>
 					</Alert.Root>
 				)}
-				{answer.status === "limited" && answer.resetsAt != null && (
+				{answer.limit?.type === "daily" && (
+					<p className="text-muted text-sm">
+						No answer: today&apos;s assistant allowance is used up.
+					</p>
+				)}
+				{answer.limit?.type === "burst" && (
 					<Alert.Root intent="warning" role="alert">
 						<Alert.Icon />
 						<Alert.Content>
-							<Alert.Title>You&apos;ve used today&apos;s assistant allowance</Alert.Title>
-							<Alert.Description>
-								<p>
-									{`It resets ${formatReset(answer.resetsAt)}. Try again after the reset, or contact us.`}
-								</p>
-								<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-									<a href="mailto:support@ngrok.com">Contact us</a>
-								</Button>
-							</Alert.Description>
+							<Alert.Title>Wait a moment and try again</Alert.Title>
+							<Alert.Description>You sent several messages in the last minute.</Alert.Description>
 						</Alert.Content>
 					</Alert.Root>
 				)}
@@ -1019,32 +1120,34 @@ function Answer({
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
 			{streaming && !(hasWork && step != null) && <Message.Pending>Thinking…</Message.Pending>}
-			{/* Why not when limited: the answer has no text to copy, and a retry meets the same limit. */}
-			{!streaming && answer.status !== "limited" && (
+			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
+			{!streaming && answer.limit?.type !== "daily" && (
 				<Message.Actions>
-					<Tooltip.Root>
-						<Tooltip.Trigger asChild>
-							<IconButton
-								type="button"
-								appearance="ghost"
-								intent="neutral"
-								size="2xs"
-								label="Copy the answer"
-								icon={<CopyIcon />}
-								onClick={() => {
-									copy(answer.text).catch(() => {
-										makeToast(
-											<Toast.Root intent="danger">
-												<Toast.Icon />
-												<Toast.Message>Could not copy the answer.</Toast.Message>
-											</Toast.Root>,
-										);
-									});
-								}}
-							/>
-						</Tooltip.Trigger>
-						<Tooltip.Content>Copy</Tooltip.Content>
-					</Tooltip.Root>
+					{answer.text !== "" && (
+						<Tooltip.Root>
+							<Tooltip.Trigger asChild>
+								<IconButton
+									type="button"
+									appearance="ghost"
+									intent="neutral"
+									size="2xs"
+									label="Copy the answer"
+									icon={<CopyIcon />}
+									onClick={() => {
+										copy(answer.text).catch(() => {
+											makeToast(
+												<Toast.Root intent="danger">
+													<Toast.Icon />
+													<Toast.Message>Could not copy the answer.</Toast.Message>
+												</Toast.Root>,
+											);
+										});
+									}}
+								/>
+							</Tooltip.Trigger>
+							<Tooltip.Content>Copy</Tooltip.Content>
+						</Tooltip.Root>
+					)}
 					{onRetry != null && (
 						<Tooltip.Root>
 							<Tooltip.Trigger asChild>
@@ -1122,6 +1225,7 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import { startTransition, useState, type ReactNode } from "react";
+import { ScenarioMenu } from "~/features/assistant-scenarios";
 import {
 	AssistantChat,
 	AssistantChatOutline,
@@ -1445,6 +1549,7 @@ function AssistantPage() {
 				</AppLayout.HeaderContent>
 				<AppLayout.HeaderActions>
 					<AssistantChatOutline />
+					<ScenarioMenu />
 					<NewChatButton />
 				</AppLayout.HeaderActions>
 			</AppLayout.Header>
@@ -1483,6 +1588,7 @@ function AssistantPanel() {
 					<h2 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h2>
 				</AppLayout.SharedPart>
 				<AssistantChatOutline />
+				<ScenarioMenu />
 				<NewChatButton />
 				<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
 			</AppLayout.SidePanelHeader>
@@ -1556,7 +1662,36 @@ export type ChatEvent =
 	| { type: "tool-end"; id: string; result: unknown; failed?: boolean }
 	| { type: "text"; text: string }
 	| { type: "approval"; change: string; risk: string | null }
-	| { type: "blocked"; change: string };
+	| { type: "blocked"; change: string }
+	| { type: "allowance"; allowance: ChatAllowance };
+
+/** The account's plan, which decides the assistant's daily limits and what a person sees at them. */
+export type ChatPlan = "free" | "hobbyist" | "paygo" | "contract";
+
+/**
+ * How much of today's assistant allowance the account has left, which the
+ * server reports after an answer.
+ */
+export type ChatAllowance = {
+	plan: ChatPlan;
+	/** The share of today's allowance left, from 0 to 1. */
+	remaining: number;
+	/** The messages left today. */
+	messagesLeft: number;
+};
+
+/** A limit that refused a message: the account's daily allowance, or a burst of messages. */
+export type ChatLimit =
+	| {
+			type: "daily";
+			plan: ChatPlan;
+			/** When the allowance resets: the next 00:00 UTC. */
+			resetsAt: Date;
+	  }
+	| {
+			/** Too many messages in one minute. A short wait fixes it. */
+			type: "burst";
+	  };
 
 /** A tool call in an answer, with the status `ToolCall.Root` takes. */
 export type ChatToolCall = {
@@ -1598,32 +1733,33 @@ export type ChatAnswer = {
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
-	/** `limited` when `respond` threw `ChatLimitError`: the account used today's allowance. */
+	/** What the server said is left of today's allowance after this answer. */
+	allowance: ChatAllowance | null;
+	/** `limited` when `respond` threw `ChatLimitError`, and a limit refused the message. */
 	status: "streaming" | "done" | "stopped" | "failed" | "limited";
-	/** When the allowance resets, for a `limited` answer. `null` in every other status. */
-	resetsAt: Date | null;
+	/** The limit that refused the message, for a `limited` answer. `null` in every other status. */
+	limit: ChatLimit | null;
 };
 
 /**
- * Thrown by `respond` when the account has used today's assistant allowance.
- * The answer ends as `"limited"`, not `"failed"`, because a retry cannot help
- * until the allowance resets.
+ * Thrown by `respond` when a limit refuses the message: the account's daily
+ * allowance, or too many messages in one minute. The answer ends as
+ * `"limited"`, not `"failed"`, so the view can say what to do instead of retry.
  *
  * @example
  * ```ts
  * if (response.status === 429) {
- *   throw new ChatLimitError({ resetsAt: new Date(body.resets_at) });
+ *   throw new ChatLimitError({ type: "daily", plan: "paygo", resetsAt: new Date(body.resets_at) });
  * }
  * ```
  */
 export class ChatLimitError extends Error {
-	/** When the allowance resets: the next 00:00 UTC. */
-	readonly resetsAt: Date;
+	readonly limit: ChatLimit;
 
-	constructor({ resetsAt }: { resetsAt: Date }) {
-		super("The assistant's daily limit is reached.");
+	constructor(limit: ChatLimit) {
+		super(`The assistant's ${limit.type} limit is reached.`);
 		this.name = "ChatLimitError";
-		this.resetsAt = resetsAt;
+		this.limit = limit;
 	}
 }
 
@@ -1682,6 +1818,8 @@ export function applyChatEvent(
 			};
 		case "blocked":
 			return { ...answer, ...endReasoning, request: { type: "blocked", change: event.change } };
+		case "allowance":
+			return { ...answer, allowance: event.allowance };
 	}
 }
 
@@ -1741,8 +1879,9 @@ function newAnswer(): ChatAnswer {
 		tools: [],
 		text: "",
 		request: null,
+		allowance: null,
 		status: "streaming",
-		resetsAt: null,
+		limit: null,
 	};
 }
 
@@ -1791,7 +1930,7 @@ export function useChat({ respond }: { respond: Respond }) {
 
 		const startedAt = Date.now();
 		let status: ChatAnswer["status"] = "done";
-		let resetsAt: Date | null = null;
+		let limit: ChatLimit | null = null;
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
@@ -1801,7 +1940,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		} catch (error) {
 			if (error instanceof ChatLimitError) {
 				status = "limited";
-				resetsAt = error.resetsAt;
+				limit = error.limit;
 			} else {
 				status = "failed";
 			}
@@ -1811,7 +1950,7 @@ export function useChat({ respond }: { respond: Respond }) {
 			return;
 		}
 		abortRef.current = null;
-		updateAnswer((answer) => ({ ...endAnswer(answer, status), resetsAt }));
+		updateAnswer((answer) => ({ ...endAnswer(answer, status), limit }));
 	}
 
 	const last = messages.at(-1);
@@ -1888,7 +2027,7 @@ export function useChat({ respond }: { respond: Respond }) {
 The mock streams the same events an endpoint would: reasoning deltas, tool calls with their results, Markdown text deltas, and an `approval` or `blocked` event at the end of a change. It honors the abort signal, so stop and a new message end it at once. A real server enforces the permission level the same way: it decides which changes run, which ask first, and which it refuses.
 
 ```ts
-import { type ChatEvent, ChatLimitError, type Respond } from "~/features/chat";
+import { type ChatEvent, ChatLimitError, type ChatPlan, type Respond } from "~/features/chat";
 
 /** A tool call the mock streams, with the result it returns. */
 type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
@@ -2058,6 +2197,32 @@ ngrok http 3000 --url https://app.acme-demo.ngrok.app
 	},
 ];
 
+/** A short answer for the near-limit scenarios, which names no plan, so the plan-specific warning under it stands alone. */
+const nearLimitAnswer =
+	"Your endpoints are online, apart from `https://orders.internal`: its agent, `orders-vm`, has been offline for 3 hours.";
+
+/** The plan a limit scenario names, or Pay-as-you-go when it names none. */
+function planIn(question: string): ChatPlan {
+	if (/hobbyist/i.test(question)) {
+		return "hobbyist";
+	}
+	if (/free/i.test(question)) {
+		return "free";
+	}
+	return /contract/i.test(question) ? "contract" : "paygo";
+}
+
+/**
+ * An allowance under the warning line for each plan. Free and Hobbyist count
+ * messages (20 and 100 a day); the paid plans run out of tokens first.
+ */
+const lowAllowance = {
+	free: { plan: "free", remaining: 0.1, messagesLeft: 2 },
+	hobbyist: { plan: "hobbyist", remaining: 0.1, messagesLeft: 10 },
+	paygo: { plan: "paygo", remaining: 0.15, messagesLeft: 412 },
+	contract: { plan: "contract", remaining: 0.15, messagesLeft: 1650 },
+} as const satisfies Record<ChatPlan, { plan: ChatPlan; remaining: number; messagesLeft: number }>;
+
 /** Waits like a network chunk, and rejects when the request aborts. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -2116,8 +2281,10 @@ async function* say(
  * approval asks first, and Auto makes a safe change itself and asks before a
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
- * A message that contains "quota" is refused at once, as a request is when
- * the account has used today's assistant allowance.
+ * The limit scenarios name what they show: "burst limit" and "daily limit"
+ * refuse the message at once, and "near the daily limit" answers and then
+ * reports a low allowance. Each reads the plan from "Free", "Hobbyist", or
+ * "contract" in the message, and is Pay-as-you-go when none is named.
  * The real endpoint sends the messages to a model through the ngrok.ai
  * gateway, which routes the inference.
  */
@@ -2130,13 +2297,21 @@ export const mockRespond: Respond = async function* ({
 	const scenario = scenarios.find((candidate) => candidate.match.test(question)) ?? overview;
 	const drops = /disconnect/i.test(question);
 
-	if (/quota/i.test(question)) {
+	const plan = planIn(question);
+	const nearLimit = /near the daily limit/i.test(question);
+
+	if (!nearLimit && /burst limit/i.test(question)) {
+		await wait(400, signal);
+		throw new ChatLimitError({ type: "burst" });
+	}
+	if (!nearLimit && /daily limit/i.test(question)) {
 		await wait(400, signal);
 		const now = new Date();
 		// Why the next UTC midnight: the allowance is per UTC day.
-		throw new ChatLimitError({
-			resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)),
-		});
+		const resetsAt = new Date(
+			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+		);
+		throw new ChatLimitError({ type: "daily", plan, resetsAt });
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.
@@ -2150,7 +2325,10 @@ export const mockRespond: Respond = async function* ({
 	yield* call(scenario.tool, { id: "call-1", signal });
 
 	if (scenario.kind === "read") {
-		yield* say(scenario.answer, { signal, drops });
+		yield* say(nearLimit ? nearLimitAnswer : scenario.answer, { signal, drops });
+		if (nearLimit) {
+			yield { type: "allowance", allowance: lowAllowance[plan] };
+		}
 		return;
 	}
 

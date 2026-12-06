@@ -11,7 +11,36 @@ export type ChatEvent =
 	| { type: "tool-end"; id: string; result: unknown; failed?: boolean }
 	| { type: "text"; text: string }
 	| { type: "approval"; change: string; risk: string | null }
-	| { type: "blocked"; change: string };
+	| { type: "blocked"; change: string }
+	| { type: "allowance"; allowance: ChatAllowance };
+
+/** The account's plan, which decides the assistant's daily limits and what a person sees at them. */
+export type ChatPlan = "free" | "hobbyist" | "paygo" | "contract";
+
+/**
+ * How much of today's assistant allowance the account has left, which the
+ * server reports after an answer.
+ */
+export type ChatAllowance = {
+	plan: ChatPlan;
+	/** The share of today's allowance left, from 0 to 1. */
+	remaining: number;
+	/** The messages left today. */
+	messagesLeft: number;
+};
+
+/** A limit that refused a message: the account's daily allowance, or a burst of messages. */
+export type ChatLimit =
+	| {
+			type: "daily";
+			plan: ChatPlan;
+			/** When the allowance resets: the next 00:00 UTC. */
+			resetsAt: Date;
+	  }
+	| {
+			/** Too many messages in one minute. A short wait fixes it. */
+			type: "burst";
+	  };
 
 /** A tool call in an answer, with the status `ToolCall.Root` takes. */
 export type ChatToolCall = {
@@ -53,32 +82,33 @@ export type ChatAnswer = {
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
-	/** `limited` when `respond` threw `ChatLimitError`: the account used today's allowance. */
+	/** What the server said is left of today's allowance after this answer. */
+	allowance: ChatAllowance | null;
+	/** `limited` when `respond` threw `ChatLimitError`, and a limit refused the message. */
 	status: "streaming" | "done" | "stopped" | "failed" | "limited";
-	/** When the allowance resets, for a `limited` answer. `null` in every other status. */
-	resetsAt: Date | null;
+	/** The limit that refused the message, for a `limited` answer. `null` in every other status. */
+	limit: ChatLimit | null;
 };
 
 /**
- * Thrown by `respond` when the account has used today's assistant allowance.
- * The answer ends as `"limited"`, not `"failed"`, because a retry cannot help
- * until the allowance resets.
+ * Thrown by `respond` when a limit refuses the message: the account's daily
+ * allowance, or too many messages in one minute. The answer ends as
+ * `"limited"`, not `"failed"`, so the view can say what to do instead of retry.
  *
  * @example
  * ```ts
  * if (response.status === 429) {
- *   throw new ChatLimitError({ resetsAt: new Date(body.resets_at) });
+ *   throw new ChatLimitError({ type: "daily", plan: "paygo", resetsAt: new Date(body.resets_at) });
  * }
  * ```
  */
 export class ChatLimitError extends Error {
-	/** When the allowance resets: the next 00:00 UTC. */
-	readonly resetsAt: Date;
+	readonly limit: ChatLimit;
 
-	constructor({ resetsAt }: { resetsAt: Date }) {
-		super("The assistant's daily limit is reached.");
+	constructor(limit: ChatLimit) {
+		super(`The assistant's ${limit.type} limit is reached.`);
 		this.name = "ChatLimitError";
-		this.resetsAt = resetsAt;
+		this.limit = limit;
 	}
 }
 
@@ -137,6 +167,8 @@ export function applyChatEvent(
 			};
 		case "blocked":
 			return { ...answer, ...endReasoning, request: { type: "blocked", change: event.change } };
+		case "allowance":
+			return { ...answer, allowance: event.allowance };
 	}
 }
 
@@ -196,8 +228,9 @@ function newAnswer(): ChatAnswer {
 		tools: [],
 		text: "",
 		request: null,
+		allowance: null,
 		status: "streaming",
-		resetsAt: null,
+		limit: null,
 	};
 }
 
@@ -246,7 +279,7 @@ export function useChat({ respond }: { respond: Respond }) {
 
 		const startedAt = Date.now();
 		let status: ChatAnswer["status"] = "done";
-		let resetsAt: Date | null = null;
+		let limit: ChatLimit | null = null;
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
@@ -256,7 +289,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		} catch (error) {
 			if (error instanceof ChatLimitError) {
 				status = "limited";
-				resetsAt = error.resetsAt;
+				limit = error.limit;
 			} else {
 				status = "failed";
 			}
@@ -266,7 +299,7 @@ export function useChat({ respond }: { respond: Respond }) {
 			return;
 		}
 		abortRef.current = null;
-		updateAnswer((answer) => ({ ...endAnswer(answer, status), resetsAt }));
+		updateAnswer((answer) => ({ ...endAnswer(answer, status), limit }));
 	}
 
 	const last = messages.at(-1);

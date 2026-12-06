@@ -31,6 +31,7 @@ import { LightningAIcon } from "@ngrok/mantle-icons/LightningA";
 import { PlugsConnectedIcon } from "@ngrok/mantle-icons/PlugsConnected";
 import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
 import { SquaresFourIcon } from "@ngrok/mantle-icons/SquaresFour";
+import { WarningCircleIcon } from "@ngrok/mantle-icons/WarningCircle";
 import { WarningIcon } from "@ngrok/mantle-icons/Warning";
 import {
 	createContext,
@@ -42,8 +43,11 @@ import {
 	type ReactNode,
 } from "react";
 import {
+	type ChatAllowance,
 	type ChatAnswer,
 	type ChatChangeRequest,
+	type ChatLimit,
+	type ChatPlan,
 	type ChatToolCall,
 	type ChatUserMessage,
 	useChat,
@@ -168,6 +172,13 @@ function useChatSessionState() {
 			chat.reset();
 			setDraft("");
 		},
+		/** Starts a new conversation at a permission level and sends a prompt, as the demo's scenarios do. */
+		runScenario: ({ prompt, permission: level }: { prompt: string; permission: string }) => {
+			chat.reset();
+			setDraft("");
+			setPermission(level);
+			chat.send({ text: prompt, permission: level });
+		},
 		draft,
 		setDraft,
 		permission,
@@ -240,8 +251,7 @@ export function AssistantChatOutline() {
  * send-or-stop button. An answer that wants to change the account asks for
  * approval, or says that Read only forbids the change. It fills its container:
  * a page, a side panel, or a phone. The answer comes from a mock, so the demo
- * runs with no network. Put "disconnect" in a message to see a failed answer,
- * and "quota" to see the assistant's daily limit run out.
+ * runs with no network. Put "disconnect" in a message to see a failed answer.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -304,6 +314,12 @@ export function AssistantChat({
 	}
 
 	const lastAnswer = chat.messages.findLast((message) => message.from === "assistant");
+	// Why the last answer: the newest word from the server on the account's allowance wins.
+	const dailyLimit = lastAnswer?.limit?.type === "daily" ? lastAnswer.limit : null;
+	const lowAllowance =
+		lastAnswer?.allowance != null && lastAnswer.allowance.remaining <= 0.2
+			? lastAnswer.allowance
+			: null;
 
 	return (
 		<div className="@container flex min-h-0 flex-1 flex-col">
@@ -392,10 +408,14 @@ export function AssistantChat({
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
+					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} />}
+					{lowAllowance != null && dailyLimit == null && (
+						<AllowanceWarning allowance={lowAllowance} />
+					)}
 					{/* Why a shared part: on a navigation between the page and the side panel, the composer glides to its new place. */}
 					<AppLayout.SharedPart name="composer">
 						<PromptInput.Root
-							className="mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]"
+							className={composerColumnClassName}
 							streaming={chat.streaming}
 							onStop={chat.stop}
 							onSubmit={(event) => {
@@ -408,12 +428,13 @@ export function AssistantChat({
 								aria-label="Message the assistant"
 								name="message"
 								placeholder="Ask about your endpoints…"
+								disabled={dailyLimit != null}
 								value={draft}
 								onChange={(event) => setDraft(event.target.value)}
 							/>
 							<PromptInput.Footer>
 								<PermissionPicker permission={permission} onPermissionChange={setPermission} />
-								<PromptInput.Submit />
+								<PromptInput.Submit disabled={dailyLimit != null} />
 							</PromptInput.Footer>
 						</PromptInput.Root>
 					</AppLayout.SharedPart>
@@ -642,6 +663,86 @@ function BlockedChange({
 	);
 }
 
+/** The centered column the composer sits in, for a notice above it. */
+const composerColumnClassName = "mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]";
+
+/** True for the plans whose daily limit counts messages, not tokens. */
+function countsMessages(plan: ChatPlan): boolean {
+	return plan === "free" || plan === "hobbyist";
+}
+
+/** What each plan can do at the daily limit, after DXP-362. */
+function dailyLimitAdvice(plan: ChatPlan, when: string): string {
+	switch (plan) {
+		case "free":
+		case "hobbyist":
+			return `They reset ${when}. Upgrade your plan for more.`;
+		case "paygo":
+			return `It resets ${when}. Try again after the reset, or contact us.`;
+		case "contract":
+			return `It resets ${when}. To raise the limit, ask your account team.`;
+	}
+}
+
+/**
+ * The notice above the composer at the daily limit: when the allowance
+ * resets, in the person's own time zone, and what their plan can do about it.
+ * The composer stays locked until then, and the conversation stays readable.
+ */
+function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily" }> }) {
+	return (
+		<Alert.Root intent="warning" role="alert" className={cx(composerColumnClassName, "mb-2")}>
+			<Alert.Icon />
+			<Alert.Content>
+				<Alert.Title>
+					{countsMessages(limit.plan)
+						? "You've used today's assistant messages"
+						: "You've used today's assistant allowance"}
+				</Alert.Title>
+				<Alert.Description>
+					<p>{dailyLimitAdvice(limit.plan, formatReset(limit.resetsAt))}</p>
+					{countsMessages(limit.plan) && (
+						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
+							<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
+								Upgrade plan
+							</a>
+						</Button>
+					)}
+					{limit.plan === "paygo" && (
+						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
+							<a href="mailto:support@ngrok.com">Contact us</a>
+						</Button>
+					)}
+				</Alert.Description>
+			</Alert.Content>
+		</Alert.Root>
+	);
+}
+
+/**
+ * The line above the composer once a fifth or less of today's allowance is
+ * left. Free and Hobbyist see the messages left; the paid plans see a share,
+ * because tokens, not messages, run out first there.
+ */
+function AllowanceWarning({ allowance }: { allowance: ChatAllowance }) {
+	const left = allowance.messagesLeft;
+	return (
+		<p
+			className={cx(
+				composerColumnClassName,
+				"text-muted mb-2 flex items-center gap-1.5 px-1 text-sm",
+			)}
+		>
+			<Icon svg={<WarningCircleIcon />} className="size-4 shrink-0" />
+			<span>
+				{countsMessages(allowance.plan)
+					? `${left} ${left === 1 ? "message" : "messages"} left today`
+					: "You've used most of today's assistant allowance"}
+			</span>
+		</p>
+	);
+}
+
 /**
  * The step in progress, for the work's line while it shimmers: the tool that
  * runs, or "Thinking…" before the text starts. `null` once no step runs.
@@ -759,19 +860,17 @@ function Answer({
 						</Alert.Content>
 					</Alert.Root>
 				)}
-				{answer.status === "limited" && answer.resetsAt != null && (
+				{answer.limit?.type === "daily" && (
+					<p className="text-muted text-sm">
+						No answer: today&apos;s assistant allowance is used up.
+					</p>
+				)}
+				{answer.limit?.type === "burst" && (
 					<Alert.Root intent="warning" role="alert">
 						<Alert.Icon />
 						<Alert.Content>
-							<Alert.Title>You&apos;ve used today&apos;s assistant allowance</Alert.Title>
-							<Alert.Description>
-								<p>
-									{`It resets ${formatReset(answer.resetsAt)}. Try again after the reset, or contact us.`}
-								</p>
-								<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-									<a href="mailto:support@ngrok.com">Contact us</a>
-								</Button>
-							</Alert.Description>
+							<Alert.Title>Wait a moment and try again</Alert.Title>
+							<Alert.Description>You sent several messages in the last minute.</Alert.Description>
 						</Alert.Content>
 					</Alert.Root>
 				)}
@@ -781,32 +880,34 @@ function Answer({
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
 			{streaming && !(hasWork && step != null) && <Message.Pending>Thinking…</Message.Pending>}
-			{/* Why not when limited: the answer has no text to copy, and a retry meets the same limit. */}
-			{!streaming && answer.status !== "limited" && (
+			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
+			{!streaming && answer.limit?.type !== "daily" && (
 				<Message.Actions>
-					<Tooltip.Root>
-						<Tooltip.Trigger asChild>
-							<IconButton
-								type="button"
-								appearance="ghost"
-								intent="neutral"
-								size="2xs"
-								label="Copy the answer"
-								icon={<CopyIcon />}
-								onClick={() => {
-									copy(answer.text).catch(() => {
-										makeToast(
-											<Toast.Root intent="danger">
-												<Toast.Icon />
-												<Toast.Message>Could not copy the answer.</Toast.Message>
-											</Toast.Root>,
-										);
-									});
-								}}
-							/>
-						</Tooltip.Trigger>
-						<Tooltip.Content>Copy</Tooltip.Content>
-					</Tooltip.Root>
+					{answer.text !== "" && (
+						<Tooltip.Root>
+							<Tooltip.Trigger asChild>
+								<IconButton
+									type="button"
+									appearance="ghost"
+									intent="neutral"
+									size="2xs"
+									label="Copy the answer"
+									icon={<CopyIcon />}
+									onClick={() => {
+										copy(answer.text).catch(() => {
+											makeToast(
+												<Toast.Root intent="danger">
+													<Toast.Icon />
+													<Toast.Message>Could not copy the answer.</Toast.Message>
+												</Toast.Root>,
+											);
+										});
+									}}
+								/>
+							</Tooltip.Trigger>
+							<Tooltip.Content>Copy</Tooltip.Content>
+						</Tooltip.Root>
+					)}
 					{onRetry != null && (
 						<Tooltip.Root>
 							<Tooltip.Trigger asChild>
