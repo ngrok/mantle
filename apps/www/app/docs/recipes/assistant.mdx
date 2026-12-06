@@ -42,7 +42,7 @@ Every assistant at ngrok is built from the same parts: the dashboard assistant, 
 
 The assistant has two homes. On its own route it is the page. On every other route it sits beside the page in [`AppLayout.SidePanel`](/layouts/app-layout#side-panel). One conversation feeds both, and a navigation between them morphs the page into the panel with the answer still streaming, the draft in the composer, and the same text at the top of the transcript.
 
-Pick a starting point to put its prompt in the composer, then press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Put "disconnect" in a message to see a failed answer. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
+Pick a starting point to put its prompt in the composer, then press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Put "disconnect" in a message to see a failed answer, and "quota" to see the assistant's usage limit run out. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
 
 The starting points come from what people ask ngrok's MCP server most. The first four only read the account. **How close am I to my plan limits?** shows a tool call that fails, because the demo's role cannot view billing. The last two ask for a change, so the permission picker decides what happens:
 
@@ -66,7 +66,7 @@ If you send a new message instead of a decision, the request counts as denied.
 - **One answer, one shape.** An answer is reasoning, tool calls, text, and at its end an optional change request, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
 - **The work is one line.** The reasoning and the tool calls stay folded under `Work.Trigger`, and only the reader opens them. While a step runs, the line names it, such as "Running get_traffic_policy…", and shimmers. Once no step runs, the line sums up the work, such as "Thought for 2 seconds, ran 1 tool". Each step's caret shows on hover, focus, or open, and always on a touch screen.
 - **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
-- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again.
+- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, the person has used all of the assistant their plan allows: the answer ends as `"limited"`, shows a warning that links to plans, and offers no retry, because a retry meets the same limit.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
 - **A change waits for the person.** The server ends an answer with an `approval` event when the level asks first, or with a `blocked` event when Read only forbids the change. The answer then shows the change, its risk, and **Approve** and **Deny** in a [Card](/components/structure/card). `decide` records the choice. An approval streams a new answer that makes the change, so the write shows as its own tool call. A denial changes nothing, and so does a new message that skips the decision. Focus moves to the field when the buttons leave.
 - **One panel look at every size.** The page and the side panel render the same `AssistantChat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Chat.Viewport` scrolls, so it can follow the answer as it streams.
@@ -478,7 +478,8 @@ export function AssistantChatOutline() {
  * send-or-stop button. An answer that wants to change the account asks for
  * approval, or says that Read only forbids the change. It fills its container:
  * a page, a side panel, or a phone. The answer comes from a mock, so the demo
- * runs with no network. Put "disconnect" in a message to see a failed answer.
+ * runs with no network. Put "disconnect" in a message to see a failed answer,
+ * and "quota" to see the assistant's usage limit run out.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -985,13 +986,30 @@ function Answer({
 						</Alert.Content>
 					</Alert.Root>
 				)}
+				{answer.status === "limited" && (
+					<Alert.Root intent="warning" role="alert">
+						<Alert.Icon />
+						<Alert.Content>
+							<Alert.Title>You&apos;ve used all of your assistant messages</Alert.Title>
+							<Alert.Description>
+								<p>Your plan&apos;s messages reset when your next billing period starts.</p>
+								<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
+									<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
+										View plans
+									</a>
+								</Button>
+							</Alert.Description>
+						</Alert.Content>
+					</Alert.Root>
+				)}
 				{answer.status === "stopped" && (
 					<p className="text-muted text-sm">You stopped this answer.</p>
 				)}
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
 			{streaming && !(hasWork && step != null) && <Message.Pending>Thinking…</Message.Pending>}
-			{!streaming && (
+			{/* Why not when limited: the answer has no text to copy, and a retry meets the same limit. */}
+			{!streaming && answer.status !== "limited" && (
 				<Message.Actions>
 					<Tooltip.Root>
 						<Tooltip.Trigger asChild>
@@ -1569,8 +1587,28 @@ export type ChatAnswer = {
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
-	status: "streaming" | "done" | "stopped" | "failed";
+	/** `limited` when `respond` threw `ChatLimitError`: the person used up the assistant. */
+	status: "streaming" | "done" | "stopped" | "failed" | "limited";
 };
+
+/**
+ * Thrown by `respond` when the person has used all of the assistant that
+ * their plan allows. The answer ends as `"limited"`, not `"failed"`, because
+ * a retry cannot help until the allowance resets.
+ *
+ * @example
+ * ```ts
+ * if (response.status === 429) {
+ *   throw new ChatLimitError();
+ * }
+ * ```
+ */
+export class ChatLimitError extends Error {
+	constructor() {
+		super("The assistant's usage limit is reached.");
+		this.name = "ChatLimitError";
+	}
+}
 
 export type ChatMessage = ChatUserMessage | ChatAnswer;
 
@@ -1741,8 +1779,8 @@ export function useChat({ respond }: { respond: Respond }) {
 				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
 				controller.signal,
 			);
-		} catch {
-			status = "failed";
+		} catch (error) {
+			status = error instanceof ChatLimitError ? "limited" : "failed";
 		}
 		// Why: a stop or a newer message already ended this answer.
 		if (controller.signal.aborted) {
@@ -1826,7 +1864,7 @@ export function useChat({ respond }: { respond: Respond }) {
 The mock streams the same events an endpoint would: reasoning deltas, tool calls with their results, Markdown text deltas, and an `approval` or `blocked` event at the end of a change. It honors the abort signal, so stop and a new message end it at once. A real server enforces the permission level the same way: it decides which changes run, which ask first, and which it refuses.
 
 ```ts
-import type { ChatEvent, Respond } from "~/features/chat";
+import { type ChatEvent, ChatLimitError, type Respond } from "~/features/chat";
 
 /** A tool call the mock streams, with the result it returns. */
 type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
@@ -2054,6 +2092,8 @@ async function* say(
  * approval asks first, and Auto makes a safe change itself and asks before a
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
+ * A message that contains "quota" is refused at once, as a request is when
+ * the person has used all of the assistant that their plan allows.
  * The real endpoint sends the messages to a model through the ngrok.ai
  * gateway, which routes the inference.
  */
@@ -2065,6 +2105,11 @@ export const mockRespond: Respond = async function* ({
 	const question = messages.findLast((message) => message.from === "user")?.text ?? "";
 	const scenario = scenarios.find((candidate) => candidate.match.test(question)) ?? overview;
 	const drops = /disconnect/i.test(question);
+
+	if (/quota/i.test(question)) {
+		await wait(400, signal);
+		throw new ChatLimitError();
+	}
 
 	// Why: the messages end with an answer only after the person approves its change.
 	if (scenario.kind === "change" && messages.at(-1)?.from === "assistant") {

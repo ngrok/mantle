@@ -157,6 +157,20 @@ describe("AssistantDemo", () => {
 		expect(screen.queryByText(/The policy is live/)).not.toBeNull();
 	});
 
+	it("tells the person they used up the assistant, and offers no retry", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		renderDemo();
+
+		await user.type(screen.getByRole("textbox", { name: composerName }), "quota{Enter}");
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(5_000);
+		});
+
+		expect(screen.queryByText("You've used all of your assistant messages")).not.toBeNull();
+		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+	});
+
 	it("carries the draft and the caret across the crossing", async () => {
 		const user = userEvent.setup();
 		renderDemo();

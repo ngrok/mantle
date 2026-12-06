@@ -240,7 +240,8 @@ export function AssistantChatOutline() {
  * send-or-stop button. An answer that wants to change the account asks for
  * approval, or says that Read only forbids the change. It fills its container:
  * a page, a side panel, or a phone. The answer comes from a mock, so the demo
- * runs with no network. Put "disconnect" in a message to see a failed answer.
+ * runs with no network. Put "disconnect" in a message to see a failed answer,
+ * and "quota" to see the assistant's usage limit run out.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -747,13 +748,30 @@ function Answer({
 						</Alert.Content>
 					</Alert.Root>
 				)}
+				{answer.status === "limited" && (
+					<Alert.Root intent="warning" role="alert">
+						<Alert.Icon />
+						<Alert.Content>
+							<Alert.Title>You&apos;ve used all of your assistant messages</Alert.Title>
+							<Alert.Description>
+								<p>Your plan&apos;s messages reset when your next billing period starts.</p>
+								<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
+									<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
+										View plans
+									</a>
+								</Button>
+							</Alert.Description>
+						</Alert.Content>
+					</Alert.Root>
+				)}
 				{answer.status === "stopped" && (
 					<p className="text-muted text-sm">You stopped this answer.</p>
 				)}
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
 			{streaming && !(hasWork && step != null) && <Message.Pending>Thinking…</Message.Pending>}
-			{!streaming && (
+			{/* Why not when limited: the answer has no text to copy, and a retry meets the same limit. */}
+			{!streaming && answer.status !== "limited" && (
 				<Message.Actions>
 					<Tooltip.Root>
 						<Tooltip.Trigger asChild>

@@ -1,4 +1,4 @@
-import type { ChatEvent, Respond } from "~/features/chat";
+import { type ChatEvent, ChatLimitError, type Respond } from "~/features/chat";
 
 /** A tool call the mock streams, with the result it returns. */
 type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
@@ -226,6 +226,8 @@ async function* say(
  * approval asks first, and Auto makes a safe change itself and asks before a
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
+ * A message that contains "quota" is refused at once, as a request is when
+ * the person has used all of the assistant that their plan allows.
  * The real endpoint sends the messages to a model through the ngrok.ai
  * gateway, which routes the inference.
  */
@@ -237,6 +239,11 @@ export const mockRespond: Respond = async function* ({
 	const question = messages.findLast((message) => message.from === "user")?.text ?? "";
 	const scenario = scenarios.find((candidate) => candidate.match.test(question)) ?? overview;
 	const drops = /disconnect/i.test(question);
+
+	if (/quota/i.test(question)) {
+		await wait(400, signal);
+		throw new ChatLimitError();
+	}
 
 	// Why: the messages end with an answer only after the person approves its change.
 	if (scenario.kind === "change" && messages.at(-1)?.from === "assistant") {

@@ -53,8 +53,28 @@ export type ChatAnswer = {
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
-	status: "streaming" | "done" | "stopped" | "failed";
+	/** `limited` when `respond` threw `ChatLimitError`: the person used up the assistant. */
+	status: "streaming" | "done" | "stopped" | "failed" | "limited";
 };
+
+/**
+ * Thrown by `respond` when the person has used all of the assistant that
+ * their plan allows. The answer ends as `"limited"`, not `"failed"`, because
+ * a retry cannot help until the allowance resets.
+ *
+ * @example
+ * ```ts
+ * if (response.status === 429) {
+ *   throw new ChatLimitError();
+ * }
+ * ```
+ */
+export class ChatLimitError extends Error {
+	constructor() {
+		super("The assistant's usage limit is reached.");
+		this.name = "ChatLimitError";
+	}
+}
 
 export type ChatMessage = ChatUserMessage | ChatAnswer;
 
@@ -225,8 +245,8 @@ export function useChat({ respond }: { respond: Respond }) {
 				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
 				controller.signal,
 			);
-		} catch {
-			status = "failed";
+		} catch (error) {
+			status = error instanceof ChatLimitError ? "limited" : "failed";
 		}
 		// Why: a stop or a newer message already ended this answer.
 		if (controller.signal.aborted) {
