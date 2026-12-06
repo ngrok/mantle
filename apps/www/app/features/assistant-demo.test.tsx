@@ -104,9 +104,8 @@ describe("AssistantDemo", () => {
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		renderDemo();
 
-		await user.click(
-			screen.getByRole("button", { name: "Which endpoints have no traffic policy?" }),
-		);
+		await user.click(screen.getByRole("button", { name: "Give me an overview of my account" }));
+		await user.keyboard("{Enter}");
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(300);
 		});
@@ -117,6 +116,45 @@ describe("AssistantDemo", () => {
 
 		const panel = screen.getByRole("complementary", { name: "Assistant" });
 		expect(within(panel).queryByRole("button", { name: "Retry" })).not.toBeNull();
+	});
+
+	it("puts a starting point's prompt in the composer without sending it", async () => {
+		const user = userEvent.setup();
+		renderDemo();
+
+		await user.click(screen.getByRole("button", { name: "How close am I to my plan limits?" }));
+
+		const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: composerName });
+		expect(field.value).toMatch(/^How close am I to my plan limits this billing period\?/);
+		expect(document.activeElement).toBe(field);
+		// The starting points stay until the first message sends.
+		expect(screen.queryByRole("list", { name: "Starting points" })).not.toBeNull();
+	});
+
+	it("asks before a change, and makes it once the person approves", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		renderDemo();
+
+		await user.click(
+			screen.getByRole("button", {
+				name: "Lock down my endpoint so only certain paths or IPs can reach it",
+			}),
+		);
+		await user.keyboard("{Enter}");
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(30_000);
+		});
+		const request = screen.getByRole("group", {
+			name: "Apply this Traffic Policy to https://billing.acme-demo.com",
+		});
+		await user.click(within(request).getByRole("button", { name: "Approve" }));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(30_000);
+		});
+
+		expect(screen.queryByText("You approved this change.")).not.toBeNull();
+		expect(screen.queryByText(/The policy is live/)).not.toBeNull();
 	});
 
 	it("carries the draft and the caret across the crossing", async () => {

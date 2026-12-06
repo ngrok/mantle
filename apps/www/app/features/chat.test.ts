@@ -75,8 +75,22 @@ const emptyAnswer: ChatAnswer = {
 	reasoningSeconds: null,
 	tools: [],
 	text: "",
+	request: null,
 	status: "streaming",
 };
+
+/** Sends a message and ends its answer with an approval request. */
+async function askForApproval(
+	stream: ReturnType<typeof controlledStream>,
+	respond: Respond = stream.respond,
+) {
+	const hook = renderHook(() => useChat({ respond }));
+	act(() => hook.result.current.send({ text: "change it", permission: "ask" }));
+	await stream.push({ type: "approval", change: "Reserve a domain", risk: null });
+	await stream.end();
+	await waitFor(() => expect(hook.result.current.streaming).toBe(false));
+	return hook.result;
+}
 
 function lastAnswer(messages: ReturnType<typeof useChat>["messages"]) {
 	const last = messages.at(-1);
@@ -112,6 +126,87 @@ test("a tool end updates only its own call, and marks a failure", () => {
 		["1", "running", null],
 		["2", "failed", "x"],
 	]);
+});
+
+test("an approval event ends the answer with a pending request", () => {
+	const answer = applyChatEvent(
+		emptyAnswer,
+		{ type: "approval", change: "Reserve a domain", risk: "Live traffic" },
+		0,
+	);
+	expect(answer.request).toEqual({
+		type: "approval",
+		change: "Reserve a domain",
+		risk: "Live traffic",
+		decision: "pending",
+	});
+});
+
+test("a blocked event ends the answer with the change it could not make", () => {
+	const answer = applyChatEvent(emptyAnswer, { type: "blocked", change: "Reserve a domain" }, 0);
+	expect(answer.request).toEqual({ type: "blocked", change: "Reserve a domain" });
+});
+
+test("an approval streams a new answer that follows the approved one", async () => {
+	const stream = controlledStream();
+	const result = await askForApproval(stream);
+
+	act(() => result.current.decide({ approved: true, permission: "auto" }));
+	await stream.push({ type: "text", text: "Done." });
+	await stream.end();
+
+	await waitFor(() =>
+		expect(
+			result.current.messages.map((message) =>
+				message.from === "user" ? message.text : [message.text, message.request],
+			),
+		).toEqual([
+			"change it",
+			["", { type: "approval", change: "Reserve a domain", risk: null, decision: "approved" }],
+			["Done.", null],
+		]),
+	);
+});
+
+test("a denial marks the request denied and streams nothing", async () => {
+	const stream = controlledStream();
+	const spy = vi.fn<Respond>(stream.respond);
+	const result = await askForApproval(stream, spy);
+
+	act(() => result.current.decide({ approved: false, permission: "ask" }));
+
+	expect(spy).toHaveBeenCalledTimes(1);
+	expect(lastAnswer(result.current.messages).request).toMatchObject({ decision: "denied" });
+});
+
+test("a new message denies the approval the person did not give", async () => {
+	const result = await askForApproval(controlledStream());
+
+	act(() => result.current.send({ text: "never mind", permission: "ask" }));
+
+	const [, skipped] = result.current.messages;
+	expect(skipped?.from === "assistant" && skipped.request).toMatchObject({ decision: "denied" });
+});
+
+test("retry after an approval makes the change again and keeps the approval", async () => {
+	const stream = controlledStream();
+	const result = await askForApproval(stream);
+	act(() => result.current.decide({ approved: true, permission: "ask" }));
+	await stream.fail();
+	await waitFor(() => expect(result.current.streaming).toBe(false));
+
+	act(() => result.current.retry({ permission: "ask" }));
+	await stream.push({ type: "text", text: "Done." });
+	await stream.end();
+
+	await waitFor(() =>
+		expect(result.current.messages.map((message) => message.from)).toEqual([
+			"user",
+			"assistant",
+			"assistant",
+		]),
+	);
+	expect(lastAnswer(result.current.messages)).toMatchObject({ text: "Done.", status: "done" });
 });
 
 test("an answer streams its events and ends as done", async () => {

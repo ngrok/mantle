@@ -1,11 +1,14 @@
 import { Alert } from "@ngrok/mantle/alert";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Button, IconButton } from "@ngrok/mantle/button";
+import { Card } from "@ngrok/mantle/card";
 import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
 import { Chat } from "@ngrok/mantle/chat";
 import { ChatOutline } from "@ngrok/mantle/chat-outline";
+import { cx } from "@ngrok/mantle/cx";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Empty } from "@ngrok/mantle/empty";
+import { Icon } from "@ngrok/mantle/icon";
 import { Markdown } from "@ngrok/mantle/markdown";
 import { Message } from "@ngrok/mantle/message";
 import { Panel } from "@ngrok/mantle/panel";
@@ -14,13 +17,21 @@ import { Reasoning } from "@ngrok/mantle/reasoning";
 import { type ScrollAnchor, useCopyToClipboard, useScrollAnchor } from "@ngrok/mantle/hooks";
 import { Toast, makeToast } from "@ngrok/mantle/toast";
 import { ToolCall } from "@ngrok/mantle/tool-call";
+import { Tooltip } from "@ngrok/mantle/tooltip";
 import { Work } from "@ngrok/mantle/work";
 import { ArrowClockwiseIcon } from "@ngrok/mantle-icons/ArrowClockwise";
+import { BugIcon } from "@ngrok/mantle-icons/Bug";
 import { ChatsCircleIcon } from "@ngrok/mantle-icons/ChatsCircle";
 import { CopyIcon } from "@ngrok/mantle-icons/Copy";
 import { EyeIcon } from "@ngrok/mantle-icons/Eye";
+import { GaugeIcon } from "@ngrok/mantle-icons/Gauge";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 import { HandIcon } from "@ngrok/mantle-icons/Hand";
 import { LightningAIcon } from "@ngrok/mantle-icons/LightningA";
+import { PlugsConnectedIcon } from "@ngrok/mantle-icons/PlugsConnected";
+import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
+import { SquaresFourIcon } from "@ngrok/mantle-icons/SquaresFour";
+import { WarningIcon } from "@ngrok/mantle-icons/Warning";
 import {
 	createContext,
 	useCallback,
@@ -30,10 +41,85 @@ import {
 	useState,
 	type ReactNode,
 } from "react";
-import { type ChatAnswer, type ChatToolCall, type ChatUserMessage, useChat } from "~/features/chat";
+import {
+	type ChatAnswer,
+	type ChatChangeRequest,
+	type ChatToolCall,
+	type ChatUserMessage,
+	useChat,
+} from "~/features/chat";
 import { mockRespond } from "~/features/chat-mock";
 
-const starters = ["Which endpoints have no traffic policy?", "Why did my last request fail?"];
+/**
+ * The starting points on the empty state, from what people ask ngrok's MCP
+ * server most. The first four read the account; the last two change it, so the
+ * permission level decides what they do. A card puts its prompt in the
+ * composer, for the person to edit and send.
+ */
+const starters = [
+	{
+		label: "Why are requests to my endpoint failing?",
+		prompt:
+			"Requests to my endpoint are failing. Check my endpoints and recent errors, tell me the most likely cause, and walk me through the fix.",
+		icon: <BugIcon />,
+		accent: "bg-amber-600/10 text-amber-600",
+	},
+	{
+		label: "Is my agent connected and my endpoint online?",
+		prompt:
+			"Check whether my ngrok agents are connected and my endpoints are online. List each one with its status, and tell me how to fix any that are down.",
+		icon: <PlugsConnectedIcon />,
+		accent: "bg-sky-600/10 text-sky-600",
+	},
+	{
+		label: "Give me an overview of my account",
+		prompt:
+			"Give me an overview of my ngrok account: my plan, endpoints, domains, and agents, and anything that needs my attention.",
+		icon: <SquaresFourIcon />,
+		accent: "bg-purple-600/10 text-purple-600",
+	},
+	{
+		label: "How close am I to my plan limits?",
+		prompt:
+			"How close am I to my plan limits this billing period? Show my usage against each limit, and tell me which ones I'm likely to hit first.",
+		icon: <GaugeIcon />,
+		accent: "bg-lime-600/10 text-lime-600",
+	},
+	{
+		label: "Help me set up a stable domain for my app",
+		prompt:
+			"Help me set up a stable domain for my app, so its URL stays the same each time I start ngrok and I can share it. My app runs locally on port 3000.",
+		icon: <GlobeIcon />,
+		accent: "bg-fuchsia-600/10 text-fuchsia-600",
+	},
+	{
+		label: "Lock down my endpoint so only certain paths or IPs can reach it",
+		prompt:
+			"Help me lock down my endpoint with Traffic Policy: allow only requests to /api/* from 203.0.113.0/24, and block everything else.",
+		icon: <ShieldCheckIcon />,
+		accent: "bg-emerald-600/10 text-emerald-600",
+	},
+];
+
+/**
+ * Each card's resting tilt and vertical nudge, in deal order. No rule runs from
+ * one card to the next, so the deck reads as dealt by hand. Four degrees is the
+ * ceiling: past it, the corners of neighboring cards meet.
+ */
+const starterTilts = [
+	"@xl:rotate-[-3.5deg] @xl:-translate-y-1",
+	"@xl:rotate-[2.5deg] @xl:translate-y-0.5",
+	"@xl:rotate-[-1.5deg] @xl:-translate-y-1.5",
+	"@xl:-rotate-2 @xl:translate-y-1",
+	"@xl:rotate-3 @xl:-translate-y-px",
+	"@xl:rotate-1 @xl:translate-y-0.5",
+];
+
+/**
+ * Each card in a row sits on top of the one to its left, as a hand dealt left
+ * to right does. The other way, a card would cover its neighbor's icon.
+ */
+const starterDepths = ["@xl:z-10", "@xl:z-20", "@xl:z-30"];
 
 /** How much the assistant may do on the person's behalf, from least to most. */
 const permissions = [
@@ -149,11 +235,12 @@ export function AssistantChatOutline() {
 }
 
 /**
- * A full chat: an empty state with starter prompts, a transcript that follows
+ * A full chat: an empty state with starting points, a transcript that follows
  * the answer as it streams, and a composer with a permission picker and one
- * send-or-stop button. It fills its container: a page, a
- * side panel, or a phone. The answer comes from a mock, so the demo runs with
- * no network. Ask anything with "fail" in it to see a failed answer.
+ * send-or-stop button. An answer that wants to change the account asks for
+ * approval, or says that Read only forbids the change. It fills its container:
+ * a page, a side panel, or a phone. The answer comes from a mock, so the demo
+ * runs with no network. Put "disconnect" in a message to see a failed answer.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -204,9 +291,15 @@ export function AssistantChat({
 		}
 		chat.send({ text, permission });
 		setDraft("");
-		// Why: a starter button leaves with the empty state, so focus must not fall to the page.
+		// Why: the send button turns into stop, so focus must not stay on it.
 		fieldRef.current?.focus();
 		onSend?.();
+	}
+
+	function selectStarter(prompt: string) {
+		setDraft(prompt);
+		// Why: the person edits the prompt and sends it from the field.
+		fieldRef.current?.focus();
 	}
 
 	const lastAnswer = chat.messages.findLast((message) => message.from === "assistant");
@@ -223,26 +316,17 @@ export function AssistantChat({
 						className="min-h-0 flex-1"
 					>
 						{chat.messages.length === 0 ? (
-							<Empty.Root className="m-auto">
-								<Empty.Icon svg={<ChatsCircleIcon />} />
-								<Empty.Title>Ask about your endpoints</Empty.Title>
-								<Empty.Description>
-									<p>{permissions.find((option) => option.value === permission)?.promise}</p>
-								</Empty.Description>
-								<Empty.Actions className="flex-wrap justify-center">
-									{starters.map((starter) => (
-										<Button
-											key={starter}
-											type="button"
-											appearance="outlined"
-											intent="neutral"
-											onClick={() => send(starter)}
-										>
-											{starter}
-										</Button>
-									))}
-								</Empty.Actions>
-							</Empty.Root>
+							// Why `m-auto` in a scroller: it centers the empty state, and a short chat still scrolls it from the top.
+							<div className="flex min-h-0 flex-1 overflow-y-auto">
+								<Empty.Root className="m-auto w-full max-w-3xl">
+									<Empty.Icon svg={<ChatsCircleIcon />} />
+									<Empty.Title>What are you working on?</Empty.Title>
+									<Empty.Description>
+										<p>{permissions.find((option) => option.value === permission)?.promise}</p>
+									</Empty.Description>
+									<StarterDeck onSelect={selectStarter} />
+								</Empty.Root>
+							</div>
 						) : (
 							<Chat.Viewport>
 								<Chat.Content
@@ -275,6 +359,20 @@ export function AssistantChat({
 															}
 														: undefined
 												}
+												onAllowChanges={
+													message === lastAnswer
+														? () => {
+																setPermission("ask");
+																chat.retry({ permission: "ask" });
+																fieldRef.current?.focus();
+															}
+														: undefined
+												}
+												onDecide={(approved) => {
+													chat.decide({ approved, permission });
+													// Why: the decision buttons leave, so focus moves to the field.
+													fieldRef.current?.focus();
+												}}
 											/>
 										),
 									)}
@@ -382,18 +480,231 @@ function PermissionPicker({
 	);
 }
 
+/**
+ * The starting points: a list in a narrow chat, and from `@xl` a hand of
+ * tilted cards in two overlapping rows. The card under the pointer or focus
+ * straightens and lifts above its neighbors.
+ */
+function StarterDeck({ onSelect }: { onSelect: (prompt: string) => void }) {
+	return (
+		<ul
+			aria-label="Starting points"
+			className="mt-6 grid w-full grid-cols-1 gap-2 text-start @md:grid-cols-2 @xl:w-fit @xl:grid-cols-[repeat(3,minmax(0,12.5rem))] @xl:gap-x-0 @xl:gap-y-6 @xl:ps-10"
+		>
+			{starters.map((starter, index) => (
+				<li
+					key={starter.label}
+					className={cx(
+						"relative min-w-0 hover:z-10 focus-within:z-10 @xl:hover:z-40 @xl:focus-within:z-40",
+						starterDepths[index % 3],
+						// Why every card and the list's padding: each card widens over its left neighbor, and the first one over the padding, so all match.
+						"@xl:-ms-10",
+						"motion-safe:transition-[rotate] motion-safe:duration-200 motion-safe:ease-out-strong",
+						starterTilts[index],
+						"@xl:motion-safe:hover:rotate-0 @xl:motion-safe:focus-within:rotate-0",
+					)}
+				>
+					<Card.Root asChild className="border-card-muted h-full rounded-lg shadow-sm">
+						<button
+							type="button"
+							className={cx(
+								// Why `pr-14`: the next card covers 40px of this one, so the covered strip is padding, never text.
+								"flex w-full items-center gap-2 p-2 text-start @xl:flex-col @xl:items-start @xl:gap-3 @xl:p-4 @xl:pr-14",
+								"transition-[color,background-color,border-color,box-shadow,translate,scale] duration-200 ease-out-strong motion-reduce:transition-none",
+								"hover:bg-card-hover hover:border-neutral-500/40 hover:shadow-lg",
+								"motion-safe:hover:-translate-y-0.5 @xl:motion-safe:hover:-translate-y-1 @xl:motion-safe:hover:scale-[1.03]",
+								"focus-visible:border-accent-600 focus-visible:focus-ring",
+							)}
+							onClick={() => onSelect(starter.prompt)}
+						>
+							<span
+								className={cx(
+									"flex size-8 shrink-0 items-center justify-center rounded-md",
+									starter.accent,
+								)}
+							>
+								<Icon svg={starter.icon} className="size-4" />
+							</span>
+							{/* Why three lines, from the bottom: every card is one height, and a long label grows toward the icon. */}
+							<span className="text-strong min-w-0 text-sm leading-snug text-balance @xl:flex @xl:min-h-[3lh] @xl:flex-col @xl:justify-end">
+								{starter.label}
+							</span>
+						</button>
+					</Card.Root>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/**
+ * The box for a change the answer asks about. Why `leading-5`: the answer's
+ * relaxed leading spreads a short card's lines apart.
+ */
+const changeCardClassName = "flex flex-col gap-3 p-4 text-sm leading-5";
+
+/**
+ * An answer's approval request: the change, its risk, and Approve and Deny.
+ * Once the person decides, one line says what they chose.
+ */
+function ApprovalRequest({
+	request,
+	onDecide,
+}: {
+	request: Extract<ChatChangeRequest, { type: "approval" }>;
+	onDecide: (approved: boolean) => void;
+}) {
+	const changeId = useId();
+
+	if (request.decision !== "pending") {
+		return (
+			<p className="text-muted text-sm">
+				{request.decision === "approved"
+					? "You approved this change."
+					: "You didn't approve this change, so nothing changed."}
+			</p>
+		);
+	}
+
+	return (
+		<Card.Root role="group" aria-labelledby={changeId} className={changeCardClassName}>
+			<div>
+				<p className="text-muted mb-1 text-xs font-medium">Needs your approval</p>
+				<p id={changeId} className="text-strong font-medium">
+					{request.change}
+				</p>
+			</div>
+			{request.risk != null && (
+				<p className="text-body flex items-start gap-2">
+					<Icon svg={<WarningIcon />} className="text-warning-600 h-lh w-4 shrink-0" />
+					<span>{request.risk}</span>
+				</p>
+			)}
+			<div className="flex gap-2">
+				<Button
+					type="button"
+					appearance="filled"
+					intent="neutral"
+					size="sm"
+					onClick={() => onDecide(true)}
+				>
+					Approve
+				</Button>
+				<Button
+					type="button"
+					appearance="outlined"
+					intent="neutral"
+					size="sm"
+					onClick={() => onDecide(false)}
+				>
+					Deny
+				</Button>
+			</div>
+		</Card.Root>
+	);
+}
+
+/**
+ * A change that Read only forbids. The last answer offers the switch to Ask for
+ * approval, which asks again at that level.
+ */
+function BlockedChange({
+	change,
+	onAllowChanges,
+}: {
+	change: string;
+	onAllowChanges: (() => void) | undefined;
+}) {
+	return (
+		<Card.Root className={changeCardClassName}>
+			<div>
+				<p className="text-muted mb-1 text-xs font-medium">Read only can&apos;t make changes</p>
+				<p className="text-strong font-medium">{change}</p>
+			</div>
+			<p className="text-body flex items-start gap-2">
+				<Icon svg={<EyeIcon />} className="text-muted h-lh w-4 shrink-0" />
+				<span>Switch to Ask for approval, and the assistant asks before it makes this change.</span>
+			</p>
+			{onAllowChanges != null && (
+				<Button
+					type="button"
+					appearance="outlined"
+					intent="neutral"
+					size="sm"
+					className="w-fit"
+					onClick={onAllowChanges}
+				>
+					Switch to Ask for approval
+				</Button>
+			)}
+		</Card.Root>
+	);
+}
+
+/**
+ * The step in progress, for the work's line while it shimmers: the tool that
+ * runs, or "Thinking…" before the text starts. `null` once no step runs.
+ */
+function workStep(answer: ChatAnswer): string | null {
+	if (answer.status !== "streaming") {
+		return null;
+	}
+	const running = answer.tools.findLast((tool) => tool.status === "running");
+	if (running != null) {
+		return `Running ${running.name}…`;
+	}
+	return answer.text === "" ? "Thinking…" : null;
+}
+
+/**
+ * The work's line once no step runs, such as "Thought for 2 seconds, ran 1
+ * tool". `undefined` when there is nothing to sum up, so the line reads "Show work".
+ */
+function workSummary(answer: ChatAnswer): string | undefined {
+	const parts: string[] = [];
+	if (answer.reasoningSeconds != null) {
+		parts.push(
+			`thought for ${answer.reasoningSeconds} ${answer.reasoningSeconds === 1 ? "second" : "seconds"}`,
+		);
+	}
+	const toolCount = answer.tools.length;
+	if (toolCount > 0) {
+		parts.push(`ran ${toolCount} ${toolCount === 1 ? "tool" : "tools"}`);
+	}
+	const failedCount = answer.tools.filter((tool) => tool.status === "failed").length;
+	if (failedCount > 0) {
+		parts.push(`${failedCount} failed`);
+	}
+	const summary = parts.join(", ");
+	return summary === "" ? undefined : summary.charAt(0).toUpperCase() + summary.slice(1);
+}
+
 /** One answer: its reasoning, its tool calls, its text, and how it ended. */
-function Answer({ answer, onRetry }: { answer: ChatAnswer; onRetry: (() => void) | undefined }) {
+function Answer({
+	answer,
+	onRetry,
+	onAllowChanges,
+	onDecide,
+}: {
+	answer: ChatAnswer;
+	onRetry: (() => void) | undefined;
+	/** Switches to Ask for approval and asks again. Set on the last answer only. */
+	onAllowChanges: (() => void) | undefined;
+	onDecide: (approved: boolean) => void;
+}) {
 	const streaming = answer.status === "streaming";
 	const reasoningStreams = streaming && answer.reasoningSeconds == null;
 	const copy = useCopyToClipboard();
+	const hasWork = answer.reasoning !== "" || answer.tools.length > 0;
+	const step = workStep(answer);
+	const workLine = step ?? workSummary(answer);
 
 	return (
 		<Message.Root from="assistant">
 			<Message.Content className="flex flex-col gap-3">
-				{(answer.reasoning !== "" || answer.tools.length > 0) && (
-					<Work.Root streaming={streaming}>
-						<Work.Trigger />
+				{hasWork && (
+					<Work.Root streaming={step != null}>
+						<Work.Trigger>{workLine}</Work.Trigger>
 						<Work.Content>
 							{answer.reasoning !== "" && (
 								<Reasoning.Root streaming={reasoningStreams}>
@@ -419,6 +730,12 @@ function Answer({ answer, onRetry }: { answer: ChatAnswer; onRetry: (() => void)
 						{answer.text}
 					</Markdown>
 				)}
+				{answer.request?.type === "approval" && (
+					<ApprovalRequest request={answer.request} onDecide={onDecide} />
+				)}
+				{answer.request?.type === "blocked" && (
+					<BlockedChange change={answer.request.change} onAllowChanges={onAllowChanges} />
+				)}
 				{answer.status === "failed" && (
 					<Alert.Root intent="danger" role="alert">
 						<Alert.Icon />
@@ -434,40 +751,48 @@ function Answer({ answer, onRetry }: { answer: ChatAnswer; onRetry: (() => void)
 					<p className="text-muted text-sm">You stopped this answer.</p>
 				)}
 			</Message.Content>
-			{/* Why the reasoning check: Reasoning already reads "Thinking…" while it streams. */}
-			{streaming && !(reasoningStreams && answer.reasoning !== "") && (
-				<Message.Pending>Thinking…</Message.Pending>
-			)}
+			{/* Why the work check: the work's line already names the step in progress. */}
+			{streaming && !(hasWork && step != null) && <Message.Pending>Thinking…</Message.Pending>}
 			{!streaming && (
 				<Message.Actions>
-					<IconButton
-						type="button"
-						appearance="ghost"
-						intent="neutral"
-						size="sm"
-						label="Copy the answer"
-						icon={<CopyIcon />}
-						onClick={() => {
-							copy(answer.text).catch(() => {
-								makeToast(
-									<Toast.Root intent="danger">
-										<Toast.Icon />
-										<Toast.Message>Could not copy the answer.</Toast.Message>
-									</Toast.Root>,
-								);
-							});
-						}}
-					/>
+					<Tooltip.Root>
+						<Tooltip.Trigger asChild>
+							<IconButton
+								type="button"
+								appearance="ghost"
+								intent="neutral"
+								size="2xs"
+								label="Copy the answer"
+								icon={<CopyIcon />}
+								onClick={() => {
+									copy(answer.text).catch(() => {
+										makeToast(
+											<Toast.Root intent="danger">
+												<Toast.Icon />
+												<Toast.Message>Could not copy the answer.</Toast.Message>
+											</Toast.Root>,
+										);
+									});
+								}}
+							/>
+						</Tooltip.Trigger>
+						<Tooltip.Content>Copy</Tooltip.Content>
+					</Tooltip.Root>
 					{onRetry != null && (
-						<IconButton
-							type="button"
-							appearance="ghost"
-							intent="neutral"
-							size="sm"
-							label="Retry"
-							icon={<ArrowClockwiseIcon />}
-							onClick={onRetry}
-						/>
+						<Tooltip.Root>
+							<Tooltip.Trigger asChild>
+								<IconButton
+									type="button"
+									appearance="ghost"
+									intent="neutral"
+									size="2xs"
+									label="Retry"
+									icon={<ArrowClockwiseIcon />}
+									onClick={onRetry}
+								/>
+							</Tooltip.Trigger>
+							<Tooltip.Content>Retry</Tooltip.Content>
+						</Tooltip.Root>
 					)}
 				</Message.Actions>
 			)}
@@ -480,6 +805,7 @@ function Tool({ tool }: { tool: ChatToolCall }) {
 	return (
 		<ToolCall.Root status={tool.status}>
 			<ToolCall.Trigger>
+				<span className="text-muted">{tool.status === "running" ? "Running" : "Ran"}</span>
 				<ToolCall.Name>{tool.name}</ToolCall.Name>
 			</ToolCall.Trigger>
 			<ToolCall.Content>
