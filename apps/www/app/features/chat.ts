@@ -53,26 +53,32 @@ export type ChatAnswer = {
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
-	/** `limited` when `respond` threw `ChatLimitError`: the person used up the assistant. */
+	/** `limited` when `respond` threw `ChatLimitError`: the account used today's allowance. */
 	status: "streaming" | "done" | "stopped" | "failed" | "limited";
+	/** When the allowance resets, for a `limited` answer. `null` in every other status. */
+	resetsAt: Date | null;
 };
 
 /**
- * Thrown by `respond` when the person has used all of the assistant that
- * their plan allows. The answer ends as `"limited"`, not `"failed"`, because
- * a retry cannot help until the allowance resets.
+ * Thrown by `respond` when the account has used today's assistant allowance.
+ * The answer ends as `"limited"`, not `"failed"`, because a retry cannot help
+ * until the allowance resets.
  *
  * @example
  * ```ts
  * if (response.status === 429) {
- *   throw new ChatLimitError();
+ *   throw new ChatLimitError({ resetsAt: new Date(body.resets_at) });
  * }
  * ```
  */
 export class ChatLimitError extends Error {
-	constructor() {
-		super("The assistant's usage limit is reached.");
+	/** When the allowance resets: the next 00:00 UTC. */
+	readonly resetsAt: Date;
+
+	constructor({ resetsAt }: { resetsAt: Date }) {
+		super("The assistant's daily limit is reached.");
 		this.name = "ChatLimitError";
+		this.resetsAt = resetsAt;
 	}
 }
 
@@ -191,6 +197,7 @@ function newAnswer(): ChatAnswer {
 		text: "",
 		request: null,
 		status: "streaming",
+		resetsAt: null,
 	};
 }
 
@@ -239,6 +246,7 @@ export function useChat({ respond }: { respond: Respond }) {
 
 		const startedAt = Date.now();
 		let status: ChatAnswer["status"] = "done";
+		let resetsAt: Date | null = null;
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
@@ -246,14 +254,19 @@ export function useChat({ respond }: { respond: Respond }) {
 				controller.signal,
 			);
 		} catch (error) {
-			status = error instanceof ChatLimitError ? "limited" : "failed";
+			if (error instanceof ChatLimitError) {
+				status = "limited";
+				resetsAt = error.resetsAt;
+			} else {
+				status = "failed";
+			}
 		}
 		// Why: a stop or a newer message already ended this answer.
 		if (controller.signal.aborted) {
 			return;
 		}
 		abortRef.current = null;
-		updateAnswer((answer) => endAnswer(answer, status));
+		updateAnswer((answer) => ({ ...endAnswer(answer, status), resetsAt }));
 	}
 
 	const last = messages.at(-1);

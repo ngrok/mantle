@@ -64,6 +64,7 @@ test("an approved change streams the write", async () => {
 		text: "",
 		request: { type: "approval", change: "Reserve", risk: null, decision: "approved" },
 		status: "done",
+		resetsAt: null,
 	};
 
 	expect(outline(await collect([...ask(stableDomain), approved], "ask")).tools).toEqual([

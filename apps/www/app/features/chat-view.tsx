@@ -241,7 +241,7 @@ export function AssistantChatOutline() {
  * approval, or says that Read only forbids the change. It fills its container:
  * a page, a side panel, or a phone. The answer comes from a mock, so the demo
  * runs with no network. Put "disconnect" in a message to see a failed answer,
- * and "quota" to see the assistant's usage limit run out.
+ * and "quota" to see the assistant's daily limit run out.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -680,6 +680,17 @@ function workSummary(answer: ChatAnswer): string | undefined {
 	return summary === "" ? undefined : summary.charAt(0).toUpperCase() + summary.slice(1);
 }
 
+/**
+ * When a limited answer's allowance resets, in the person's own time zone:
+ * "at 4:00 PM" when it resets today there, or "tomorrow at 1:00 AM".
+ */
+function formatReset(resetsAt: Date): string {
+	const time = resetsAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+	return resetsAt.toDateString() === new Date().toDateString()
+		? `at ${time}`
+		: `tomorrow at ${time}`;
+}
+
 /** One answer: its reasoning, its tool calls, its text, and how it ended. */
 function Answer({
 	answer,
@@ -748,17 +759,17 @@ function Answer({
 						</Alert.Content>
 					</Alert.Root>
 				)}
-				{answer.status === "limited" && (
+				{answer.status === "limited" && answer.resetsAt != null && (
 					<Alert.Root intent="warning" role="alert">
 						<Alert.Icon />
 						<Alert.Content>
-							<Alert.Title>You&apos;ve used all of your assistant messages</Alert.Title>
+							<Alert.Title>You&apos;ve used today&apos;s assistant allowance</Alert.Title>
 							<Alert.Description>
-								<p>Your plan&apos;s messages reset when your next billing period starts.</p>
+								<p>
+									{`It resets ${formatReset(answer.resetsAt)}. Try again after the reset, or contact us.`}
+								</p>
 								<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-									<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
-										View plans
-									</a>
+									<a href="mailto:support@ngrok.com">Contact us</a>
 								</Button>
 							</Alert.Description>
 						</Alert.Content>

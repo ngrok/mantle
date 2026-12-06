@@ -167,7 +167,7 @@ describe("AssistantDemo", () => {
 			await vi.advanceTimersByTimeAsync(5_000);
 		});
 
-		expect(screen.queryByText("You've used all of your assistant messages")).not.toBeNull();
+		expect(screen.queryByText("You've used today's assistant allowance")).not.toBeNull();
 		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 	});
 

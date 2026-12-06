@@ -227,7 +227,7 @@ async function* say(
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
  * A message that contains "quota" is refused at once, as a request is when
- * the person has used all of the assistant that their plan allows.
+ * the account has used today's assistant allowance.
  * The real endpoint sends the messages to a model through the ngrok.ai
  * gateway, which routes the inference.
  */
@@ -242,7 +242,11 @@ export const mockRespond: Respond = async function* ({
 
 	if (/quota/i.test(question)) {
 		await wait(400, signal);
-		throw new ChatLimitError();
+		const now = new Date();
+		// Why the next UTC midnight: the allowance is per UTC day.
+		throw new ChatLimitError({
+			resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)),
+		});
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.

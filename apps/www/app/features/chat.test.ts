@@ -84,6 +84,7 @@ const emptyAnswer: ChatAnswer = {
 	text: "",
 	request: null,
 	status: "streaming",
+	resetsAt: null,
 };
 
 /** Sends a message and ends its answer with an approval request. */
@@ -252,13 +253,18 @@ test("a stream that throws ends as failed, keeps its text, and interrupts a runn
 test("a stream that throws ChatLimitError ends as limited, not failed", async () => {
 	const limited: Respond = async function* () {
 		yield* [];
-		throw new ChatLimitError();
+		throw new ChatLimitError({ resetsAt: new Date(Date.UTC(2026, 11, 7)) });
 	};
 	const { result } = renderHook(() => useChat({ respond: limited }));
 
 	act(() => result.current.send({ text: "hi", permission: "ask" }));
 
-	await waitFor(() => expect(lastAnswer(result.current.messages).status).toBe("limited"));
+	await waitFor(() =>
+		expect(lastAnswer(result.current.messages)).toMatchObject({
+			status: "limited",
+			resetsAt: new Date(Date.UTC(2026, 11, 7)),
+		}),
+	);
 });
 
 test("stop keeps the text so far and ignores events that arrive later", async () => {
