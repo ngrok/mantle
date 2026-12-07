@@ -48,7 +48,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -156,7 +156,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -224,7 +224,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -270,7 +270,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -373,7 +373,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
@@ -478,7 +478,7 @@ jobs:
           run_install: false
 
       - if: steps.vitest-cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
