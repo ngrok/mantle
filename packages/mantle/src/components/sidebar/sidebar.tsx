@@ -62,7 +62,7 @@ import { IconButton } from "../button/icon-button.js";
 import { Separator } from "../separator/separator.js";
 import { contentSurfaceClassName } from "../sheet/presentation.js";
 import { Slot } from "../slot/index.js";
-import { slotContent } from "../slot/slot.js";
+import { useSlotContent } from "../slot/slot.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 import { SidebarWidthRequestContext } from "./width-request-context.js";
@@ -2412,6 +2412,7 @@ const ItemButton = ({
 	const sidebar = useContext(SidebarContext);
 	const closeMobileOnNavigate = useContext(CloseMobileOnNavigateContext);
 
+	const slotted = useSlotContent(children, itemLabel, { enabled: asChild, followAsChild: true });
 	return (
 		<Comp
 			data-slot={joinDataSlot(dataSlot, "sidebar-item-button")}
@@ -2456,7 +2457,7 @@ const ItemButton = ({
 			)}
 			{...props}
 		>
-			{asChild ? slotContent(children, itemLabel, true) : itemLabel(children)}
+			{asChild ? slotted : itemLabel(children)}
 		</Comp>
 	);
 };
@@ -2836,12 +2837,13 @@ const DisclosureTrigger = ({
 	// Why the label span: the caret never unmounts, so without it a bare text
 	// name is not a lone child, and a consumer's own swap throws on a
 	// translated page. decisions/2026-08-04-translation-safe-label-wrappers.md
+	const slotted = useSlotContent(
+		children,
+		(inner) => withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
+		{ enabled: asChild, followAsChild: true },
+	);
 	const content = asChild ? (
-		slotContent(
-			children,
-			(inner) => withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
-			true,
-		)
+		slotted
 	) : (
 		<>
 			<span

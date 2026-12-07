@@ -13,6 +13,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 
 /**
  * How a strip is named, or that it is hidden. A strip that a screen reader
@@ -117,11 +118,14 @@ function Root({
 	"aria-label": ariaLabel,
 	"aria-labelledby": ariaLabelledBy,
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	...props
 }: StatusStripRootProps) {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild);
 	invariant(
 		ariaHidden === true || Boolean(ariaLabel?.trim()) || Boolean(ariaLabelledBy?.trim()),
 		"StatusStrip.Root needs aria-label or aria-labelledby, or aria-hidden when nearby text says the same thing.",
@@ -233,13 +237,16 @@ type StatusStripSegmentProps = Omit<ComponentProps<"span">, "children"> &
  */
 function Segment({
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	style,
 	value,
 	...props
 }: StatusStripSegmentProps) {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild);
 	const share = shareOf(value);
 	invariantAsChildHost({ asChild, children, part: "StatusStrip.Segment" });
 	const Component = asChild ? Slot : "span";

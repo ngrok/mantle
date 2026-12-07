@@ -53,7 +53,7 @@ import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import { Icon } from "../icon/icon.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { Slot, slotContent } from "../slot/slot.js";
+import { Slot, useSlotContent } from "../slot/slot.js";
 
 /** The root menu's state, with the props that only the root takes. */
 type RootState = MenuState & {
@@ -826,6 +826,10 @@ const SubTrigger = ({
 	const Component = asChild ? Slot : "div";
 	const renderContent = renderSubTriggerContent({ icon });
 
+	const slotted = useSlotContent(children, renderContent, {
+		enabled: asChild,
+		followAsChild: icon !== undefined,
+	});
 	return (
 		<Component
 			role="menuitem"
@@ -858,7 +862,7 @@ const SubTrigger = ({
 				...submenuHandlers,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
+			{asChild ? slotted : renderContent(children)}
 		</Component>
 	);
 };
@@ -1055,7 +1059,7 @@ const MountedSubContent = ({
  * The children of an item. With an `icon`, the icon and a label span around the
  * label, inside the slotted child under `asChild`. Without one, `children` as given.
  */
-function itemContent({
+function useItemContent({
 	asChild,
 	children,
 	icon,
@@ -1064,13 +1068,6 @@ function itemContent({
 	children: ReactNode;
 	icon: ReactNode;
 }): ReactNode {
-	// Why pass through: a slotted child can take a function child, its own
-	// `asChild`, or no children, and a rewrite breaks each of them. Why
-	// `undefined` only: an icon that toggles through `false` keeps the label
-	// span, so a translated label does not move into a new parent.
-	if (icon === undefined) {
-		return children;
-	}
 	const render = (label: ReactNode) => (
 		<>
 			<ItemIcon icon={icon} slot="dropdown-menu-item-icon" label={label} />
@@ -1080,7 +1077,18 @@ function itemContent({
 			</span>
 		</>
 	);
-	return asChild ? slotContent(children, render, true) : render(children);
+	const slotted = useSlotContent(children, render, {
+		enabled: asChild && icon !== undefined,
+		followAsChild: true,
+	});
+	// Why pass through: a slotted child can take a function child, its own
+	// `asChild`, or no children, and a rewrite breaks each of them. Why
+	// `undefined` only: an icon that toggles through `false` keeps the label
+	// span, so a translated label does not move into a new parent.
+	if (icon === undefined) {
+		return children;
+	}
+	return asChild ? slotted : render(children);
 }
 
 /**
@@ -1156,6 +1164,7 @@ const Item = ({
 	const behavior = useItemBehavior({ level, disabled, onSelect });
 	const Component = asChild ? Slot : "div";
 	const hasIcon = icon !== undefined;
+	const content = useItemContent({ asChild, children, icon });
 	return (
 		<Component
 			role="menuitem"
@@ -1187,7 +1196,7 @@ const Item = ({
 				onPointerUp,
 			})}
 		>
-			{itemContent({ asChild, children, icon })}
+			{content}
 		</Component>
 	);
 };
@@ -1318,6 +1327,10 @@ const CheckboxItem = ({
 		icon,
 	});
 	const ariaChecked = checked === "indeterminate" ? "mixed" : checked;
+	const slotted = useSlotContent(children, renderContent, {
+		enabled: asChild,
+		followAsChild: icon !== undefined,
+	});
 	return (
 		<Component
 			role="menuitemcheckbox"
@@ -1349,7 +1362,7 @@ const CheckboxItem = ({
 				onPointerUp,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
+			{asChild ? slotted : renderContent(children)}
 		</Component>
 	);
 };
@@ -1452,6 +1465,10 @@ const RadioItem = ({
 	});
 	const Component = asChild ? Slot : "div";
 	const renderContent = renderCheckContent({ slot: "dropdown-menu-radio-item", checked, icon });
+	const slotted = useSlotContent(children, renderContent, {
+		enabled: asChild,
+		followAsChild: icon !== undefined,
+	});
 	return (
 		<Component
 			role="menuitemradio"
@@ -1483,7 +1500,7 @@ const RadioItem = ({
 				onPointerUp,
 			})}
 		>
-			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
+			{asChild ? slotted : renderContent(children)}
 		</Component>
 	);
 };

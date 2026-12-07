@@ -413,8 +413,7 @@ const Page = ({
 	// keyed fragment, which would not take the enforced ARIA.
 	const children = useSlotChild(childrenProp, asChild === true);
 	// Slot merges child props over slot props, so with asChild the enforced ARIA
-	// goes on the child itself. Why `overrideSlotChild`: under another `asChild`
-	// part, the child can be a wrapper that sets the props on the resolved host.
+	// goes on the child itself, which `useSlotChild` resolved from a Flight row.
 	const content = asChild ? overrideSlotChild(children, { "aria-current": "page" }) : children;
 
 	return (
@@ -494,8 +493,7 @@ const Separator = ({
 	// keyed fragment, which would not take the enforced ARIA.
 	const children = useSlotChild(childrenProp, asChild === true);
 	// Slot merges child props over slot props, so with asChild the enforced ARIA
-	// goes on the child itself. Why `overrideSlotChild`: under another `asChild`
-	// part, the child can be a wrapper that sets the props on the resolved host.
+	// goes on the child itself, which `useSlotChild` resolved from a Flight row.
 	const content =
 		asChild && children != null
 			? overrideSlotChild(children, { role: "presentation", "aria-hidden": "true" })

@@ -7,6 +7,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 import type { Rel } from "./types.js";
 
 /**
@@ -118,7 +119,7 @@ type AnchorProps = Omit<ComponentProps<"a">, "rel"> &
 const Anchor = ({
 	"data-slot": dataSlot,
 	asChild,
-	children,
+	children: childrenProp,
 	className,
 	rel: propRel,
 	icon,
@@ -126,6 +127,9 @@ const Anchor = ({
 	ref,
 	...props
 }: AnchorProps) => {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild === true);
 	const resolvedRel = resolveRel(propRel);
 
 	if (asChild) {

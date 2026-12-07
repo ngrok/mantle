@@ -28,6 +28,7 @@ import {
 import { Label } from "../label/label.js";
 import * as Popover from "../popover/popover-parts.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 import {
 	FieldControlContext,
 	FieldItemContext,
@@ -844,6 +845,12 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
 	// overwrites whatever the child supplied, and the resolver no longer reads
 	// child-side overrides. To override any of these, set them on Field.Item.
 	const controlState = resolveFieldControlAriaProps({ context });
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const child = useSlotChild(
+		typeof children === "function" ? undefined : children,
+		typeof children !== "function",
+	);
 
 	if (typeof children === "function") {
 		return (
@@ -856,7 +863,7 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
 	}
 
 	invariant(
-		isValidElement<FieldControlAriaProps>(children),
+		isValidElement<FieldControlAriaProps>(child),
 		"Field.Control expects a single React element child (or a render-prop function). Got a non-element value (string, array, fragment, null, or undefined). Wrap the control in a single element, or use the function child form: <Field.Control>{(props) => <YourControl {...props} />}</Field.Control>.",
 	);
 
@@ -870,7 +877,7 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
 		<FieldValidationProvider validation={controlState.validation}>
 			<FieldControlContext.Provider value={context ? controlState.ariaProps : null}>
 				<Slot ref={ref} {...props}>
-					{cloneElement(children, controlState.ariaProps)}
+					{cloneElement(child, controlState.ariaProps)}
 				</Slot>
 			</FieldControlContext.Provider>
 		</FieldValidationProvider>

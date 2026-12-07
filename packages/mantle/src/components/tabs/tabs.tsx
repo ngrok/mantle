@@ -12,7 +12,7 @@ import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
 import { hasLabel, ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { slotContent } from "../slot/slot.js";
+import { useSlotChild, useSlotContent } from "../slot/slot.js";
 import * as HeadlessTabs from "./headless-tabs.js";
 
 type Appearance = "classic" | "pill";
@@ -468,11 +468,13 @@ const Trigger = ({
 }: TabsTriggerProps) => {
 	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
 	// Why the slotted child's children under `asChild`: the label is what the host holds, not the host.
+	// Why resolve: React Flight can send the host lazy or keyed, and its label is inside it.
+	const slotChild = useSlotChild(children, asChild);
 	const iconOnly =
 		Boolean(icon) &&
 		!hasLabel(
-			asChild && isValidElement<{ children?: ReactNode }>(children)
-				? children.props.children
+			asChild && isValidElement<{ children?: ReactNode }>(slotChild)
+				? slotChild.props.children
 				: children,
 		);
 	// Why one span without `icon`: an `asChild` host, such as `Button asChild`, slots onto its
@@ -492,6 +494,10 @@ const Trigger = ({
 			</>
 		);
 	};
+	const slotted = useSlotContent(children, renderContent, {
+		enabled: asChild,
+		followAsChild: icon !== undefined,
+	});
 	return (
 		<HeadlessTabs.Trigger
 			asChild={asChild}
@@ -509,7 +515,7 @@ const Trigger = ({
 			{...props}
 			ref={useComposedRefs(ref, observeOverflow)}
 		>
-			{asChild ? slotContent(children, renderContent, icon !== undefined) : renderContent(children)}
+			{asChild ? slotted : renderContent(children)}
 		</HeadlessTabs.Trigger>
 	);
 };

@@ -4,7 +4,7 @@ import type { HTMLAttributes, ReactElement, ReactNode, Ref, RefCallback } from "
 import type { Listbox } from "../../behaviors/use-listbox.js";
 import { useStoreValue } from "../../behaviors/store.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
-import { slotContent } from "./slot.js";
+import { useSlotContent } from "./slot.js";
 
 /** The props a function child spreads on its element: the option's final props and a callback ref. */
 type OptionRenderProps = HTMLAttributes<HTMLElement> & { ref: RefCallback<HTMLElement> };
@@ -64,7 +64,11 @@ const OptionSlot = ({
 	// callback ref fits every element's `ref` type.
 	const callbackRef = useComposedRefs(ref, undefined);
 	const element = render({ ...props, ref: callbackRef }, { highlighted });
-	return renderContent == null ? element : slotContent(element, renderContent, followAsChild);
+	const slotted = useSlotContent(element, renderContent ?? ((inner) => inner), {
+		enabled: renderContent != null,
+		followAsChild,
+	});
+	return renderContent == null ? element : slotted;
 };
 
 export {

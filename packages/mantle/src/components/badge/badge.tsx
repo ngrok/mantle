@@ -7,6 +7,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { SvgOnly } from "../icon/svg-only.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 
 const appearances = ["muted" /*"strong" */] as const;
 type Appearance = (typeof appearances)[number];
@@ -95,12 +96,15 @@ const Badge = ({
 	"data-slot": dataSlot,
 	appearance,
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	color = "neutral",
 	icon,
 	...props
 }: BadgeProps) => {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild);
 	const bgColor = computeBgColor(color, appearance);
 	const textColor = computeTextColor(color, appearance);
 

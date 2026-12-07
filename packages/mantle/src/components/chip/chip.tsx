@@ -193,13 +193,15 @@ function SelectableChip({
 	size = "xs",
 	className,
 	children: childrenProp,
-	icon: customIcon,
+	icon: customIconProp,
 	disabled,
 	onClick,
 	ref,
 	...props
 }: SelectableChipProps) {
 	const children = useSlotChild(childrenProp, asChild);
+	// Why resolve the icon: React Flight can send a server icon lazy, which `isValidElement` rejects.
+	const customIcon = useSlotChild(customIconProp);
 	const [uncontrolledPressed, setUncontrolledPressed] = useState(defaultPressed);
 	const isPressed = pressed ?? uncontrolledPressed;
 	const StateIcon = isPressed ? CheckBoldIcon : PlusBoldIcon;
@@ -295,7 +297,7 @@ function LabelChip({
 	selectable: _selectable,
 	className,
 	children: childrenProp,
-	icon,
+	icon: iconProp,
 	locked = false,
 	onKeyDown,
 	onRemove,
@@ -307,6 +309,8 @@ function LabelChip({
 	...props
 }: (PlainChipProps | RemovableChipProps) & { rootSlot?: "chip" | "multi-select-tag" }) {
 	const children = useSlotChild(childrenProp, asChild);
+	// Why resolve the icon: React Flight can send a server icon lazy, which `isValidElement` rejects.
+	const icon = useSlotChild(iconProp);
 	const internalRef = useRef<HTMLSpanElement | null>(null);
 	const composedRef = useComposedRefs(internalRef, ref);
 	const hasRemoveButton = onRemove != null;

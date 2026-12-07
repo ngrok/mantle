@@ -27,7 +27,7 @@ import * as Dialog from "../dialog/dialog-parts.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
-import { slotContent } from "../slot/slot.js";
+import { useSlotContent } from "../slot/slot.js";
 import type { Command, CommandFilter, CommandState } from "./command-state.js";
 import { createCommand } from "./command-state.js";
 import type { CommandDialogState } from "./dialog-context.js";
@@ -1245,8 +1245,11 @@ const CommandItem = ({
 	);
 	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,
 	// so a function child, a void element, or `dangerouslySetInnerHTML` keeps working under it.
-	const withIcon = () =>
-		asChild ? slotContent(children, renderContent, true) : renderContent(children);
+	const slotted = useSlotContent(children, renderContent, {
+		enabled: asChild && icon !== undefined,
+		followAsChild: true,
+	});
+	const withIcon = () => (asChild ? slotted : renderContent(children));
 	return (
 		<Component
 			{...props}

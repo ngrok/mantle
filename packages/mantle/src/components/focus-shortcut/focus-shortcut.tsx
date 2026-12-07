@@ -384,11 +384,14 @@ type FocusShortcutHintProps = Omit<ComponentProps<"kbd">, "children" | "hidden" 
  */
 function Hint({
 	asChild,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	...props
 }: FocusShortcutHintProps) {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild === true);
 	const { setHasHint } = useFocusShortcutContext("FocusShortcut.Hint");
 	const isHintShown = useContext(FocusShortcutHintShownContext);
 	useIsomorphicLayoutEffect(() => {

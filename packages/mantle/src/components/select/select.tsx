@@ -30,7 +30,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { Slot, slotContent } from "../slot/slot.js";
+import { peekSlotChild, Slot, useSlotChild, useSlotContent } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
@@ -79,6 +79,16 @@ type ItemElementProps = {
 };
 
 /**
+ * The children of the `asChild` host in `node`, for a host whose Flight row is still
+ * pending. Why a component: the label waits for the row, so the server and the client
+ * render the same text.
+ */
+const HostChildren = ({ node }: { node: ReactNode }) => {
+	const host = useSlotChild(node);
+	return isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
+};
+
+/**
  * The label an item shows in `Select.Value`. A function child has no label to
  * read, so it shows `textValue`, else `value`.
  */
@@ -86,9 +96,18 @@ const itemLabel = ({ asChild, children, textValue, value }: ItemElementProps): R
 	if (typeof children === "function") {
 		return textValue ?? String(value);
 	}
-	return asChild && isValidElement<{ children?: ReactNode }>(children)
-		? children.props.children
-		: children;
+	if (!asChild) {
+		return children;
+	}
+	// Why the host's children: the label goes inside the trigger, and the host, such as
+	// a `<button>`, would nest in it.
+	const host = peekSlotChild(children);
+	if (host === undefined) {
+		return <HostChildren node={children} />;
+	}
+	// Why no component around a resolved label: a bare string child of the label span is
+	// its text content, which survives a browser translation. docs/browser-translation.md
+	return isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
 };
 
 /**
@@ -697,6 +716,7 @@ const Trigger = ({
 	const id = fieldControl ? fieldControl.id : (ctx.id ?? propId);
 	const Component = asChild ? Slot : "button";
 
+	const slotted = useSlotContent(children, renderTriggerContent, { enabled: asChild });
 	return (
 		<Component
 			{...triggerProps}
@@ -740,7 +760,7 @@ const Trigger = ({
 			aria-invalid={ariaInvalid}
 			aria-activedescendant={triggerProps["aria-activedescendant"]}
 		>
-			{asChild ? slotContent(children, renderTriggerContent) : renderTriggerContent(children)}
+			{asChild ? slotted : renderTriggerContent(children)}
 		</Component>
 	);
 };
@@ -1018,13 +1038,20 @@ const Item = ({
 	...props
 }: SelectItemProps) => {
 	const { listbox } = useSelectContext();
+	// Why resolve first: React Flight can send a server child lazy or keyed, and the
+	// option's id and label come from the element it holds.
+	const child = useSlotChild(
+		typeof children === "function" ? undefined : children,
+		asChild && typeof children !== "function",
+	);
+	const host = typeof children === "function" ? children : child;
 	const { selected, optionProps } = useOption(listbox, {
 		value,
 		disabled,
 		textValue,
-		id: childId({ asChild, children, id: props.id }),
+		id: childId({ asChild, children: host, id: props.id }),
 	});
-	const label = itemLabel({ asChild, children, textValue, value });
+	const label = itemLabel({ asChild, children: host, textValue, value });
 	const reportLabel = () => {
 		listbox.getStore().set({ itemLabel: { value, label, translate } });
 	};
@@ -1083,6 +1110,13 @@ const Item = ({
 			className,
 		),
 	};
+	const slotted = useSlotContent(
+		typeof children === "function" ? undefined : children,
+		renderContent,
+		{
+			enabled: asChild && typeof children !== "function",
+		},
+	);
 	if (typeof children === "function") {
 		return (
 			<OptionSlot
@@ -1094,11 +1128,7 @@ const Item = ({
 		);
 	}
 	const Component = asChild ? Slot : "div";
-	return (
-		<Component {...elementProps}>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
-		</Component>
-	);
+	return <Component {...elementProps}>{asChild ? slotted : renderContent(children)}</Component>;
 };
 
 /**

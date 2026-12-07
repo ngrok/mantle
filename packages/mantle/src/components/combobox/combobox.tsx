@@ -22,7 +22,7 @@ import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
 import { OptionSlot } from "../slot/option-slot.js";
-import { slotContent } from "../slot/slot.js";
+import { useSlotContent } from "../slot/slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
 const ComboboxContext = createContext<ComboboxContextValue | null>(null);
@@ -590,8 +590,15 @@ const Item = ({
 			</span>
 		</>
 	);
-	const withIcon = (inner: ReactNode) =>
-		asChild ? slotContent(inner, renderContent, true) : renderContent(inner ?? value);
+	const slotted = useSlotContent(
+		typeof children === "function" ? undefined : children,
+		renderContent,
+		{
+			enabled: asChild && hasIcon && typeof children !== "function",
+			followAsChild: true,
+		},
+	);
+	const withIcon = (inner: ReactNode) => (asChild ? slotted : renderContent(inner ?? value));
 	const Component = asChild ? Slot : "div";
 	return (
 		<ItemValueContext value={value}>

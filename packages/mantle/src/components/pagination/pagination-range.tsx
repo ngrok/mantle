@@ -4,6 +4,7 @@ import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 
 /**
  * The noun a count line counts, in both grammatical numbers. Pass both forms,
@@ -167,7 +168,7 @@ type PaginationRangeProps = Omit<ComponentProps<"span">, "children"> &
  */
 function PaginationRange({
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	"data-slot": dataSlot,
 	loadingLabel,
@@ -177,6 +178,9 @@ function PaginationRange({
 	total,
 	...props
 }: PaginationRangeProps) {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild);
 	const count = formatPaginationRange({ offset, pageSize, total, noun });
 	const text = total == null ? (loadingLabel ?? "") : count;
 	const rootProps = {
