@@ -241,11 +241,11 @@ importers:
         specifier: workspace:*
         version: link:../../config/tsconfig
       '@guidepup/guidepup':
-        specifier: 0.40.0
-        version: 0.40.0
+        specifier: 0.41.0
+        version: 0.41.0
       '@guidepup/playwright':
         specifier: 0.21.0
-        version: 0.21.0(@guidepup/guidepup@0.40.0)(@playwright/test@1.65.1)
+        version: 0.21.0(@guidepup/guidepup@0.41.0)(@playwright/test@1.65.1)
       '@guidepup/virtual-screen-reader':
         specifier: 0.33.0
         version: 0.33.0
@@ -872,8 +872,9 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@guidepup/guidepup@0.40.0':
-    resolution: {integrity: sha512-Rnrs6FCOa+v9q2jMyXeBTOHNIaMv3lCcE8Uq1HN8JIymbqpx59wct3VRyvhQYIStqW7uhmSjHiFE8ERCV3cc0w==}
+  '@guidepup/guidepup@0.41.0':
+    resolution: {integrity: sha512-rv6R3X2RwygRaF/FmvHWRjNFNClKWSajIKKGAJPryZ4Uh4lzWX2PcUP3FsWQpH/PXcRoFAaArMhnaLAWcO2TEw==}
+    engines: {node: '>=24'}
 
   '@guidepup/playwright@0.21.0':
     resolution: {integrity: sha512-1sXOcSgfTz8pNEfGWcpeihmc6I+jr9CTbBnwypLlFHlHxDA5im3dJk6QJp8GBhh31K/VOtiwZ3/ZZy6hDYxi5w==}
@@ -4518,7 +4519,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@guidepup/guidepup@0.40.0':
+  '@guidepup/guidepup@0.41.0':
     dependencies:
       dbus-native: 0.15.2
       debug: 4.4.3
@@ -4526,9 +4527,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@guidepup/playwright@0.21.0(@guidepup/guidepup@0.40.0)(@playwright/test@1.65.1)':
+  '@guidepup/playwright@0.21.0(@guidepup/guidepup@0.41.0)(@playwright/test@1.65.1)':
     dependencies:
-      '@guidepup/guidepup': 0.40.0
+      '@guidepup/guidepup': 0.41.0
       '@playwright/test': 1.65.1
 
   '@guidepup/virtual-screen-reader@0.33.0':
