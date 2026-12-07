@@ -702,6 +702,31 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing" })).toBeDisabled();
 		});
 
+		test("an asChild tab survives a refresh that sends its translated streamed label inline", () => {
+			const label = "Billing";
+			const lazyLabel = {
+				$$typeof: Symbol.for("react.lazy"),
+				_payload: Object.assign(Promise.resolve(label), { status: "fulfilled", value: label }),
+				_init: () => label,
+			};
+			const Bar = ({ children }: { children: ReactNode }) => (
+				<Tabs.Root defaultValue="billing">
+					<Tabs.List>
+						<Tabs.Trigger value="billing" asChild>
+							<a href="#billing">{children}</a>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			);
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+			const { rerender } = render(<Bar>{lazyLabel as unknown as ReactNode}</Bar>);
+			translateTextNodes(document.body);
+
+			rerender(<Bar>Billing</Bar>);
+
+			expect(screen.getByRole("tab")).toHaveTextContent("Billing");
+		});
+
 		test("an inactive Button asChild link without icon is the tab and leaves the Tab order", () => {
 			render(
 				<Tabs.Root defaultValue="home">

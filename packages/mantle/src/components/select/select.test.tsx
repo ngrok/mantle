@@ -2,7 +2,7 @@ import { CheckCircleIcon } from "@ngrok/mantle-icons/CheckCircle";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
-import { createRef, useState } from "react";
+import { createRef, Fragment, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
@@ -1112,10 +1112,16 @@ describe("Select", () => {
 			expect(trigger).toHaveTextContent("[Ada Lovelace-es]");
 		});
 
-		test("Select.Value survives a refresh that sends a translated streamed label inline", () => {
+		// Why these shapes: React Flight sends an async server label in its own row, as a string,
+		// a one-item array, or a keyed fragment around one.
+		test.each([
+			["a lazy string", () => streamed("Ada Lovelace")],
+			["a lazy one-item array", () => streamed(["Ada Lovelace"])],
+			["a lazy keyed fragment", () => streamed(<Fragment key="row">{["Ada Lovelace"]}</Fragment>)],
+		])("Select survives a refresh that sends a translated label in %s inline", (_, label) => {
 			function Picker({ host }: { host: ReactNode }) {
 				return (
-					<Select.Root value="ada">
+					<Select.Root value="ada" open>
 						<Select.Trigger>
 							<Select.Value />
 						</Select.Trigger>
@@ -1123,18 +1129,20 @@ describe("Select", () => {
 							<Select.Item value="ada" asChild>
 								{host}
 							</Select.Item>
+							<Select.Item value="other" asChild>
+								{streamed(<div>{label()}</div>)}
+							</Select.Item>
 						</Select.Content>
 					</Select.Root>
 				);
 			}
-			const { rerender } = render(
-				<Picker host={streamed(<div>{streamed("Ada Lovelace")}</div>)} />,
-			);
-			translateTextNodes(screen.getByRole("combobox"));
+			const { rerender } = render(<Picker host={streamed(<div>{label()}</div>)} />);
+			translateTextNodes(document.body);
 
 			rerender(<Picker host={<div>Ada Lovelace</div>} />);
 
 			expect(screen.getByRole("combobox")).toHaveTextContent("Ada Lovelace");
+			expect(screen.getAllByRole("option")).toHaveLength(2);
 		});
 
 		test("Select.Item asChild over Button asChild makes the inner button the option", async () => {

@@ -30,7 +30,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { isLazyNode, Slot, useSlotContent, useSlotHost } from "../slot/slot.js";
+import { Slot, SlotLabel, useSlotContent, useSlotHost } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
@@ -578,15 +578,10 @@ const SelectedItemLabel = ({ label }: { label: ItemLabel }) => {
 	if (label.host !== undefined) {
 		text = isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
 	}
-	// Why read the text's own row: a lazy text child is a node of its own, which a
-	// translation can move, while a string is the span's text content.
-	while (isLazyNode(text)) {
-		text = use(text._payload);
-	}
 	return (
-		<span data-slot="select-item-label" className="contents" translate={label.translate}>
+		<SlotLabel data-slot="select-item-label" className="contents" translate={label.translate}>
 			{text}
-		</span>
+		</SlotLabel>
 	);
 };
 
@@ -1085,9 +1080,9 @@ const Item = ({
 	const renderContent = (inner: ReactNode) => (
 		<>
 			<ItemIcon icon={icon} slot="select-item-icon" label={inner} />
-			<span data-slot="select-item-label" className="contents" translate={translate}>
+			<SlotLabel data-slot="select-item-label" className="contents" translate={translate}>
 				{inner}
-			</span>
+			</SlotLabel>
 			{selected && (
 				<span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
 					<svg

@@ -1,6 +1,7 @@
 import {
 	Children,
 	cloneElement,
+	type ComponentProps,
 	type CSSProperties,
 	Fragment,
 	type HTMLAttributes,
@@ -454,9 +455,40 @@ function contentInto(host: ReactNode, render: (inner: ReactNode) => ReactNode): 
 const overrideSlotChild = (content: ReactNode, props: object): ReactNode =>
 	isValidElement(content) ? cloneElement(content, props) : content;
 
+/**
+ * The text in `node` as one string, when React Flight sends it in a lazy row, a one-item
+ * array, or a fragment around one text. Else `node` as it is, also an element tree.
+ */
+function useSlotText(node: ReactNode): ReactNode {
+	let text: unknown = node;
+	for (;;) {
+		if (isLazyNode(text)) {
+			text = use(text._payload);
+		} else if (isOneItemArray(text)) {
+			text = text[0];
+		} else if (isValidElement<{ children?: ReactNode }>(text) && text.type === Fragment) {
+			text = text.props.children;
+		} else {
+			break;
+		}
+	}
+	return typeof text === "string" || typeof text === "number" ? text : node;
+}
+
+/**
+ * A `<span>` whose text from React Flight renders as its text content. Why: a lazy row,
+ * an array, or a fragment around text makes a text node of its own, which a browser
+ * translation moves, and React then throws when it removes that node.
+ * docs/browser-translation.md
+ */
+const SlotLabel = ({ children, ...props }: ComponentProps<"span">) => (
+	<span {...props}>{useSlotText(children)}</span>
+);
+
 export {
 	//,
 	Slot,
+	SlotLabel,
 	isLazyNode,
 	useSlotContent,
 	useSlotHost,

@@ -12,7 +12,7 @@ import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
 import { hasLabel, ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { useSlotContent, useSlotHost } from "../slot/slot.js";
+import { SlotLabel, useSlotContent, useSlotHost } from "../slot/slot.js";
 import * as HeadlessTabs from "./headless-tabs.js";
 
 type Appearance = "classic" | "pill";
@@ -481,9 +481,9 @@ const Trigger = ({
 	// one child, and a fragment would take the tab's props off the DOM.
 	const renderContent = (inner: ReactNode) => {
 		const label = (
-			<span data-slot="tabs-trigger-label" className="contents">
+			<SlotLabel data-slot="tabs-trigger-label" className="contents">
 				{inner}
-			</span>
+			</SlotLabel>
 		);
 		return icon === undefined ? (
 			label
