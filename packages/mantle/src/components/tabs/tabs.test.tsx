@@ -685,7 +685,26 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
 		});
 
-		// Red if the trigger follows a slotted host without `icon`: the link's render function then lands in Button's label.
+		test("an inactive Button asChild link without icon is the tab and leaves the Tab order", () => {
+			render(
+				<Tabs.Root defaultValue="home">
+					<Tabs.List>
+						<Tabs.Trigger value="home">Home</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild>
+							<Button asChild appearance="link" intent="neutral">
+								<a href="#billing">Billing</a>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			const tab = screen.getByRole("tab", { name: "Billing" });
+			expect(tab.tagName).toBe("A");
+			expect(tab).toHaveAttribute("tabindex", "-1");
+		});
+
+		// Red if the trigger calls a link's render function itself: the function must stay on the link that calls it.
 		test("a Button asChild router link without icon keeps its render-function label", () => {
 			const NavLink = ({
 				children,

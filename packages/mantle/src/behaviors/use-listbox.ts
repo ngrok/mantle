@@ -23,8 +23,16 @@ const TYPEAHEAD_RESET_MS = 500;
 type ListboxState = {
 	/** The `id` of the option that has visual focus, or `null`. */
 	activeId: string | null;
-	/** The label of the last selected or active option, so a closed select can show it. */
-	itemLabel: { value: string; label: ReactNode; translate?: "yes" | "no" } | null;
+	/**
+	 * The label of the last selected or active option, so a closed select can show it.
+	 * Under `asChild`, `host` is the option's child, which holds the label.
+	 */
+	itemLabel: {
+		value: string;
+		label?: ReactNode;
+		host?: ReactNode;
+		translate?: "yes" | "no";
+	} | null;
 };
 
 type MoveTarget = "next" | "previous" | "first" | "last" | "selected";

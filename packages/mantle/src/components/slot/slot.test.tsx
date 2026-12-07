@@ -332,6 +332,7 @@ describe("Slot with a child from a server component", () => {
 	it.each([
 		["a key that moves across the fragment boundary", ["a\u0000b", "c"], ["a", "b\u0000c"]],
 		["a fragment key that becomes the element's own key", ["row", "key"], [null, "row\u0000key"]],
+		["a direct key equal to an encoded fragment path", ["row", "key"], [null, '["row","key"]']],
 	] as const)("remounts the element for %s", async (_, before, after) => {
 		const user = userEvent.setup();
 		const field = ([fragmentKey, ownKey]: readonly [string | null, string]) => {

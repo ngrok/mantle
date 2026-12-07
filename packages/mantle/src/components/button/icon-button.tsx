@@ -238,7 +238,9 @@ const IconButton = ({
 		);
 
 		return (
-			<Slot {...buttonProps}>
+			// Why no capture handler of the part while disabled: `Slot` would run it on the
+			// child before the blocker in `disabledChildProps` cancels the click.
+			<Slot {...buttonProps} onClickCapture={disabled ? undefined : props.onClickCapture}>
 				{cloneElement(children, disabled ? disabledChildProps : {}, innerChildren)}
 			</Slot>
 		);

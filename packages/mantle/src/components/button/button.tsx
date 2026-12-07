@@ -399,7 +399,9 @@ const Button = ({
 			"When using `asChild`, Button must be passed a single child as a JSX tag.",
 		);
 		return (
-			<Slot {...buttonProps}>
+			// Why no capture handler of the part while disabled: `Slot` would run it on the
+			// child before the blocker in `disabledChildProps` cancels the click.
+			<Slot {...buttonProps} onClickCapture={disabled ? undefined : props.onClickCapture}>
 				{disabled ? overrideSlotChild(content, disabledChildProps) : content}
 			</Slot>
 		);

@@ -30,7 +30,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { peekSlotChild, Slot, useSlotChild, useSlotContent } from "../slot/slot.js";
+import { peekSlotChild, resolveType, Slot, useSlotContent, useSlotHost } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
@@ -68,13 +68,13 @@ type SelectContextType = SelectBehavior &
 	} & Pick<ComponentProps<"button">, "id">;
 
 /**
- * The label that `Select.Value` shows for the selected item. `pendingHost` is an
- * `asChild` host whose Flight row is still pending: its children become the label.
+ * The label that `Select.Value` shows for the selected item. Under `asChild`, `host` is
+ * the item's child, and the children of the element it renders become the label.
  */
 type ItemLabel = {
 	value: string;
-	label: ReactNode;
-	pendingHost?: ReactNode;
+	label?: ReactNode;
+	host?: ReactNode;
 	translate?: "yes" | "no";
 };
 
@@ -95,7 +95,7 @@ const itemLabel = ({
 	children,
 	textValue,
 	value,
-}: ItemElementProps): Pick<ItemLabel, "label" | "pendingHost"> => {
+}: ItemElementProps): Pick<ItemLabel, "label" | "host"> => {
 	if (typeof children === "function") {
 		return { label: textValue ?? String(value) };
 	}
@@ -104,11 +104,7 @@ const itemLabel = ({
 	}
 	// Why the host's children: the label goes inside the trigger, and the host, such as
 	// a `<button>`, would nest in it.
-	const host = peekSlotChild(children);
-	if (host === undefined) {
-		return { label: null, pendingHost: children };
-	}
-	return { label: isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host };
+	return { host: children };
 };
 
 /**
@@ -130,10 +126,12 @@ const findItemLabel = (node: ReactNode, value: string): ItemLabel | null => {
 		return null;
 	}
 	if (!isValidElement<ItemElementProps>(node)) {
-		return null;
+		// Why: a part of the tree can stream in its own Flight row.
+		const peeked = peekSlotChild(node);
+		return peeked === node || peeked == null ? null : findItemLabel(peeked, value);
 	}
 	const { children, translate } = node.props;
-	if (node.type === Item && node.props.value === value) {
+	if (resolveType(node.type) === Item && node.props.value === value) {
 		return { value, ...itemLabel(node.props), translate };
 	}
 	return typeof children === "function" ? null : findItemLabel(children, value);
@@ -570,29 +568,27 @@ const Value = ({
 };
 
 /**
- * The label of an item whose `asChild` host streams in a later Flight row. Why it renders
- * the span: it waits for the row, so the server and the client render the same text, and
- * the text stays the span's only child, which survives a browser translation.
+ * The selected item's text, in the span that `Select.Item` also renders. Why one component
+ * for each delivery shape: it waits for a Flight row that is still pending, so the server
+ * and the client render the same text, and an unchanged label keeps its DOM node. Why the
+ * text as the span's only child: it survives a browser translation.
  * docs/browser-translation.md
  */
-const PendingItemLabel = ({ host, translate }: { host: ReactNode; translate?: "yes" | "no" }) => {
-	const resolved = useSlotChild(host);
+const SelectedItemLabel = ({ label }: { label: ItemLabel }) => {
+	const host = useSlotHost(label.host, { enabled: label.host !== undefined });
+	let text = label.label;
+	if (label.host !== undefined) {
+		text = isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
+	}
 	return (
-		<span data-slot="select-item-label" className="contents" translate={translate}>
-			{isValidElement<{ children?: ReactNode }>(resolved) ? resolved.props.children : resolved}
+		<span data-slot="select-item-label" className="contents" translate={label.translate}>
+			{text}
 		</span>
 	);
 };
 
-/** The selected item's text, in the span that `Select.Item` also renders. */
-const renderItemLabel = (label: ItemLabel) =>
-	label.pendingHost == null ? (
-		<span data-slot="select-item-label" className="contents" translate={label.translate}>
-			{label.label}
-		</span>
-	) : (
-		<PendingItemLabel host={label.pendingHost} translate={label.translate} />
-	);
+// Why the key: a new selection replaces the span, not text in it that a translation moved.
+const renderItemLabel = (label: ItemLabel) => <SelectedItemLabel key={label.value} label={label} />;
 
 /**
  * The label that an open item reported for `value`. Only a value whose item
@@ -1059,10 +1055,11 @@ const Item = ({
 	const { listbox } = useSelectContext();
 	// Why resolve first: React Flight can send a server child lazy or keyed, and the
 	// option's id and label come from the element it holds.
-	const child = useSlotChild(
-		typeof children === "function" ? undefined : children,
-		asChild && typeof children !== "function",
-	);
+	// Why the end of the `asChild` chain: the element that renders, such as the button in
+	// `Button asChild`, is the option, and its children are the label.
+	const child = useSlotHost(typeof children === "function" ? undefined : children, {
+		enabled: asChild && typeof children !== "function",
+	});
 	const host = typeof children === "function" ? children : child;
 	const { selected, optionProps } = useOption(listbox, {
 		value,
@@ -1134,6 +1131,7 @@ const Item = ({
 		renderContent,
 		{
 			enabled: asChild && typeof children !== "function",
+			followAsChild: true,
 		},
 	);
 	if (typeof children === "function") {

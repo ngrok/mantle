@@ -1,6 +1,6 @@
 "use client";
 
-import { peekSlotChild, useSlotChild } from "../slot/slot.js";
+import { useSlotChild, useSlotHost } from "../slot/slot.js";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Children, createContext, isValidElement, useContext } from "react";
 import invariant from "tiny-invariant";
@@ -258,23 +258,6 @@ type TriggerProps = ComponentProps<"button"> &
 	};
 
 /**
- * The children of the element that renders under a chain of `asChild` elements, such as
- * `Button asChild` around a link. Why the end of the chain: a disabled tab puts this label
- * in its own `<button>`, and a host such as a `<button>` must not nest in it. A Flight row
- * that is still pending has no label yet.
- */
-function hostLabel(node: ReactNode): ReactNode {
-	let host = peekSlotChild(node);
-	while (
-		isValidElement<{ asChild?: unknown; children?: ReactNode }>(host) &&
-		host.props.asChild === true
-	) {
-		host = peekSlotChild(host.props.children);
-	}
-	return isValidElement<{ children?: ReactNode }>(host) ? host.props.children : undefined;
-}
-
-/**
  * The unstyled `role="tab"` button that activates its content. Its only
  * class is mantle's focus ring for keyboard focus: a pointer press focuses the
  * trigger without the ring. Style the states with `aria-selected:` and
@@ -327,6 +310,10 @@ const Trigger = ({
 	const children = useSlotChild(childrenProp, asChild);
 	const tabs = useTabsBehavior(outsideRoot("Trigger"));
 	const disabled = parseBooleanish(_ariaDisabled ?? _disabled);
+	// Why the end of the `asChild` chain: a disabled tab puts the label of the element that
+	// renders, such as the link in `Button asChild`, in its own `<button>`, which must not
+	// hold another button. It waits for a Flight row that is still pending.
+	const host = useSlotHost(children, { enabled: asChild && disabled });
 	const tabProps = getTabProps(tabs, { value, disabled, loop: useContext(TabsLoopContext) });
 
 	const triggerProps = {
@@ -351,7 +338,14 @@ const Trigger = ({
 			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
 			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
-		const inner = hostLabel(singleChild);
+		const hostProps = isValidElement<{
+			children?: ReactNode | ((...args: never[]) => ReactNode);
+			"aria-label"?: string;
+			"aria-labelledby"?: string;
+		}>(host)
+			? host.props
+			: {};
+		const inner = hostProps.children;
 		return (
 			// Why `type`: a `<button>` child inside a form would submit it. The
 			// child's own `type` wins.
@@ -359,7 +353,12 @@ const Trigger = ({
 				{/* Why a button: `<a>` has no `disabled` attribute and would stay
 				    navigable. `pointer-events-none` would also block a tooltip. */}
 				{disabled ? (
-					<button type="button">
+					// Why the name: an icon-only link names itself with `aria-label`.
+					<button
+						type="button"
+						aria-label={hostProps["aria-label"]}
+						aria-labelledby={hostProps["aria-labelledby"]}
+					>
 						{/* Why drop a function: the button has no state from the link to call
 						    a render function with, and a guess can throw. */}
 						{typeof inner !== "function" && inner}

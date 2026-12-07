@@ -32,6 +32,32 @@ const isLazyNode = (node: unknown): node is LazyNode =>
 	"then" in node._payload &&
 	typeof node._payload.then === "function";
 
+/** The value of a resolved Flight row, or `undefined` while the row is pending. Pure. */
+const peekRow = (node: LazyNode): { value: ReactNode } | undefined => {
+	const payload = node._payload;
+	if (!("status" in payload) || payload.status !== "fulfilled" || !("value" in payload)) {
+		return undefined;
+	}
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a fulfilled Flight row holds a React child.
+	return { value: payload.value as ReactNode };
+};
+
+/**
+ * `type`, or the component a Flight client reference stands for. Why: a server page that
+ * writes a part, such as `Select.Item`, sends its type as a lazy reference to the client module.
+ */
+const resolveType = (type: unknown): unknown => {
+	if (typeof type !== "object" || type == null || !("_init" in type) || !("_payload" in type)) {
+		return type;
+	}
+	try {
+		return typeof type._init === "function" ? type._init(type._payload) : type;
+	} catch {
+		// Why: a module that is still loading throws its promise. The part is not known yet.
+		return type;
+	}
+};
+
 const isOneItemArray = (node: unknown): node is [ReactNode] =>
 	Array.isArray(node) && node.length === 1;
 
@@ -79,9 +105,12 @@ function settle({ node, keys, fallback }: Peeled): ReactNode {
 	if (!isValidElement(node)) {
 		return fallback;
 	}
-	return keys.length === 0
-		? node
-		: cloneElement(node, { key: JSON.stringify([...keys, node.key]) });
+	if (keys.length > 0) {
+		return cloneElement(node, { key: JSON.stringify([...keys, node.key]) });
+	}
+	// Why encode a direct key that looks like a path: a wrapped path has two or more
+	// entries and a direct key here gets one, so the two never share a key.
+	return node.key?.startsWith("[") ? cloneElement(node, { key: JSON.stringify([node.key]) }) : node;
 }
 
 /**
@@ -92,12 +121,11 @@ function settle({ node, keys, fallback }: Peeled): ReactNode {
 function peekSlotChild(children: ReactNode): ReactNode {
 	let peeled = peel({ node: children, keys: [], fallback: children });
 	while (isLazyNode(peeled.node)) {
-		const payload = peeled.node._payload;
-		if (!("status" in payload) || payload.status !== "fulfilled" || !("value" in payload)) {
+		const row = peekRow(peeled.node);
+		if (row === undefined) {
 			return undefined;
 		}
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a fulfilled Flight row holds a React child.
-		peeled = peel({ ...peeled, node: payload.value as ReactNode });
+		peeled = peel({ ...peeled, node: row.value });
 	}
 	return settle(peeled);
 }
@@ -353,35 +381,18 @@ function mergeIntoChild(
 }
 
 /**
- * Under `asChild`, moves a part's own content inside the consumer's element:
- * `render` gets the element's children and returns what the element renders.
- * `Slot` then merges the part's props onto that element. With `followAsChild`,
- * it follows a chain of `asChild` elements, such as `Button asChild`, to the
- * one that renders: content of more than one node, such as an icon and a
- * label, cannot slot onto such a host. Without it, a host keeps its children
- * as before, also HTML of its own or a render function that it handles.
- *
- * It resolves a lazy or keyed child from React Flight to its element first, so
- * the tree is the same in each delivery shape. With `enabled` as `false`, it
- * returns `undefined` and calls nothing, so a part calls it on each render.
- *
- * @example
- * ```tsx
- * const slotted = useSlotContent(children, renderContent, { enabled: asChild });
- * return <Component>{asChild ? slotted : renderContent(children)}</Component>;
- * ```
+ * Resolves `children` to the element that renders and the `asChild` elements around it.
+ * With `followAsChild`, it follows a chain of `asChild` elements, such as `Button asChild`,
+ * to the end. It suspends on each Flight row that is still pending.
  */
-function useSlotContent(
+function useHostChain(
 	children: ReactNode,
-	render: (inner: ReactNode) => ReactNode,
-	// Why `enabled` is required: a part without `asChild` must not read a pending Flight row,
-	// which would skip the fallback of a `<Suspense>` boundary inside its children.
-	{ enabled, followAsChild = false }: { enabled: boolean; followAsChild?: boolean },
-): ReactNode {
-	if (!enabled) {
-		return undefined;
-	}
+	{ enabled, followAsChild }: { enabled: boolean; followAsChild: boolean },
+): { host: ReactNode; chain: ReactElement<{ asChild?: unknown; children?: unknown }>[] } {
 	const chain: ReactElement<{ asChild?: unknown; children?: unknown }>[] = [];
+	if (!enabled) {
+		return { host: children, chain };
+	}
 	let node = children;
 	let host: ReactNode;
 	for (;;) {
@@ -409,6 +420,48 @@ function useSlotContent(
 		chain.push(host);
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: not a function, so a React child.
 		node = host.props.children as ReactNode;
+	}
+	return { host, chain };
+}
+
+/**
+ * The element that renders at the end of a chain of `asChild` elements in `children`,
+ * such as the link in `<Button asChild><a /></Button>`. A part reads its label from it.
+ * With `enabled` as `false`, it returns `children` and reads no Flight row.
+ */
+function useSlotHost(children: ReactNode, { enabled }: { enabled: boolean }): ReactNode {
+	return useHostChain(children, { enabled, followAsChild: true }).host;
+}
+
+/**
+ * Under `asChild`, moves a part's own content inside the consumer's element:
+ * `render` gets the element's children and returns what the element renders.
+ * `Slot` then merges the part's props onto that element. With `followAsChild`,
+ * it follows a chain of `asChild` elements, such as `Button asChild`, to the
+ * one that renders: content of more than one node, such as an icon and a
+ * label, cannot slot onto such a host. Without it, a host keeps its children
+ * as before, also HTML of its own or a render function that it handles.
+ *
+ * It resolves a lazy or keyed child from React Flight to its element first, so
+ * the tree is the same in each delivery shape. With `enabled` as `false`, it
+ * returns `undefined` and calls nothing, so a part calls it on each render.
+ *
+ * @example
+ * ```tsx
+ * const slotted = useSlotContent(children, renderContent, { enabled: asChild });
+ * return <Component>{asChild ? slotted : renderContent(children)}</Component>;
+ * ```
+ */
+function useSlotContent(
+	children: ReactNode,
+	render: (inner: ReactNode) => ReactNode,
+	// Why `enabled` is required: a part without `asChild` must not read a pending Flight row,
+	// which would skip the fallback of a `<Suspense>` boundary inside its children.
+	{ enabled, followAsChild = false }: { enabled: boolean; followAsChild?: boolean },
+): ReactNode {
+	const { host, chain } = useHostChain(children, { enabled, followAsChild });
+	if (!enabled) {
+		return undefined;
 	}
 	let content = contentInto(host, render);
 	for (const outer of chain.toReversed()) {
@@ -448,8 +501,12 @@ const overrideSlotChild = (content: ReactNode, props: object): ReactNode =>
 export {
 	//,
 	Slot,
+	isLazyNode,
+	peekRow,
 	peekSlotChild,
+	resolveType,
 	useSlotContent,
+	useSlotHost,
 	overrideSlotChild,
 	useSlotChild,
 };

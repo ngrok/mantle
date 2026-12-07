@@ -471,6 +471,26 @@ describe("Button", () => {
 			expect(window.location.hash).toBe("");
 		});
 
+		test("a disabled asChild anchor does not run the part's own onClickCapture", async () => {
+			const user = userEvent.setup();
+			const handleClickCapture = vi.fn<() => void>();
+			render(
+				<Button
+					appearance="filled"
+					intent="neutral"
+					asChild
+					disabled
+					onClickCapture={handleClickCapture}
+				>
+					<a href="#yolo">Open</a>
+				</Button>,
+			);
+
+			await user.click(screen.getByRole("link", { name: "Open" }));
+
+			expect(handleClickCapture).toHaveBeenCalledTimes(0);
+		});
+
 		test("a disabled asChild anchor replaces its own aria-disabled false", () => {
 			render(
 				<Button appearance="filled" intent="neutral" asChild disabled>

@@ -23,13 +23,14 @@ import { Badge } from "@ngrok/mantle/badge";
 import { Breadcrumb } from "@ngrok/mantle/breadcrumb";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { Chip } from "@ngrok/mantle/chip";
+import { Combobox } from "@ngrok/mantle/combobox";
 import { Field } from "@ngrok/mantle/field";
 import { PaginationRange } from "@ngrok/mantle/pagination";
 import { Select } from "@ngrok/mantle/select";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { FocusShortcut } from "@ngrok/mantle/focus-shortcut";
 import { StatusStrip } from "@ngrok/mantle/status-strip";
-import { Tabs } from "@ngrok/mantle/tabs";
+import { HeadlessTabs, Tabs } from "@ngrok/mantle/tabs";
 import { createElement as h } from "react";
 
 const parts = {
@@ -55,6 +56,16 @@ const parts = {
 		h(Sidebar.ItemButton, { asChild: true, icon: h("svg", { "data-glyph": "sidebar" }) }, h(Breadcrumb.Page, { asChild: true }, children)),
 	"disabled tab over button": (children) =>
 		h(Tabs.Root, { defaultValue: "a" }, h(Tabs.List, null, h(Tabs.Trigger, { value: "b", asChild: true, disabled: true, icon: h("svg", { "data-glyph": "tab" }) }, children))),
+	"iconless disabled tab over button": (children) =>
+		h(Tabs.Root, { defaultValue: "a" }, h(Tabs.List, null, h(Tabs.Trigger, { value: "b", asChild: true, disabled: true }, children))),
+	"headless disabled tab over button": (children) =>
+		h(HeadlessTabs.Root, { defaultValue: "a" }, h(HeadlessTabs.List, null,
+			h(HeadlessTabs.Trigger, { value: "b", asChild: true, disabled: true }, h(Button, { appearance: "ghost", asChild: true }, children)))),
+	"disabled icon-only tab": (children) =>
+		h(Tabs.Root, { defaultValue: "a" }, h(Tabs.List, null, h(Tabs.Trigger, { value: "b", asChild: true, disabled: true, icon: h("svg", { "data-glyph": "tab" }) }, children))),
+	combobox: (children) =>
+		h(Combobox.Root, { defaultValue: "usr_2a" }, h(Combobox.Input, { "aria-label": "User" }),
+			h(Combobox.Content, null, h(Combobox.Item, { value: "usr_2a", asChild: true }, children))),
 	"disabled tab": (children) =>
 		h(Tabs.Root, { defaultValue: "a" }, h(Tabs.List, null, h(Tabs.Trigger, { value: "b", asChild: true, disabled: true }, children))),
 };
@@ -70,6 +81,7 @@ export function Part({ page, children }) {
 
 const rscEntry = `
 import { renderToReadableStream } from "@vitejs/plugin-rsc/rsc";
+import { Select } from "@ngrok/mantle/select";
 import { StatusStrip } from "@ngrok/mantle/status-strip";
 import { cloneElement, createElement as h, Fragment } from "react";
 import { ClientButton, Part } from "./client.js";
@@ -99,15 +111,26 @@ const hosts = {
 	pagination: () => h("p"),
 	"select value": () => h("button", { type: "button" }, "Alpha"),
 	"disabled tab": () => h("a", { href: "#billing" }, "Billing"),
+	combobox: () => h("div", null, "Ada Lovelace"),
+	"iconless disabled tab over button": () =>
+		h(ClientButton, { appearance: "ghost", asChild: true }, h("button", { type: "button" }, "Ada Lovelace")),
+	"headless disabled tab over button": () => h("a", { href: "#ada" }, "Ada Lovelace"),
+	"disabled icon-only tab": () => h("a", { href: "#plan", "aria-label": "Plan settings" }),
 	// Why a client Button from the server: the outer \`asChild\` element itself streams.
 	"disabled tab over button": () =>
 		h(ClientButton, { appearance: "ghost", asChild: true }, h("button", { type: "button" }, "Ada Lovelace")),
 	"breadcrumb page in sidebar": () => h("a", { href: "#billing" }, "Billing"),
 };
 
+// Why a page of its own: a server page that writes a Select sends each part as a client reference.
+const serverSelect = (wrap) =>
+	h(Select.Root, { defaultValue: "a" }, h(Select.Trigger, null, h(Select.Value)),
+		h(Select.Content, null, h(Select.Item, { value: "a", asChild: true }, wrap(h("div", null, "Alpha")))));
+
 export async function render(page, wrap) {
 	const errors = [];
-	const stream = renderToReadableStream(h(Part, { page }, wraps[wrap](hosts[page]())), {
+	const root = page === "server select" ? serverSelect(wraps[wrap]) : h(Part, { page }, wraps[wrap](hosts[page]()));
+	const stream = renderToReadableStream(root, {
 		onError: (error) => { errors.push(String(error?.message ?? error)); },
 	});
 	return { errors, stream };
@@ -298,5 +321,54 @@ test.each(wraps)(
 		expect(errors).toEqual([]);
 		expect(html.match(/<button\b/g)).toHaveLength(1);
 		expect(html).toContain("Ada Lovelace");
+	},
+);
+
+test.each(wraps)(
+	"an iconless disabled Tabs.Trigger asChild around a %s Button asChild nests no button",
+	async (wrap) => {
+		const { errors, html } = await render("iconless disabled tab over button", wrap);
+		expect(errors).toEqual([]);
+		expect(html.match(/<button\b/g)).toHaveLength(1);
+		expect(html).toMatch(/<button\b[^>]*role="tab"[^>]*>.*Ada Lovelace.*<\/button>/);
+	},
+);
+
+// Why: a disabled tab must wait for an inner row, not render an empty label.
+test.each(wraps)(
+	"a disabled HeadlessTabs.Trigger asChild labels itself from a %s link in Button asChild",
+	async (wrap) => {
+		const { errors, html } = await render("headless disabled tab over button", wrap);
+		expect(errors).toEqual([]);
+		expect(html).toMatch(/<button\b[^>]*role="tab"[^>]*>.*Ada Lovelace.*<\/button>/);
+	},
+);
+
+test.each(wraps)(
+	"a disabled icon-only Tabs.Trigger asChild keeps the name of a %s link",
+	async (wrap) => {
+		const { errors, html } = await render("disabled icon-only tab", wrap);
+		expect(errors).toEqual([]);
+		expect(startTag(html, "button")).toContain('aria-label="Plan settings"');
+	},
+);
+
+test.each(wraps)(
+	"a Select written on the server shows the label of a %s item host",
+	async (wrap) => {
+		const { errors, html } = await render("server select", wrap);
+		expect(errors).toEqual([]);
+		expect(html).toMatch(
+			/<span data-slot="select-item-label" class="contents">Alpha(<!-- -->)?<\/span>/,
+		);
+	},
+);
+
+test.each(wraps)(
+	"a Combobox with a preset value shows the text of a %s item host",
+	async (wrap) => {
+		const { errors, html } = await render("combobox", wrap);
+		expect(errors).toEqual([]);
+		expect(startTag(html, "input")).toContain('value="Ada Lovelace"');
 	},
 );

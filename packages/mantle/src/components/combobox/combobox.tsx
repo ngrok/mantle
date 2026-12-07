@@ -22,7 +22,7 @@ import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
 import { OptionSlot } from "../slot/option-slot.js";
-import { useSlotContent } from "../slot/slot.js";
+import { isLazyNode, peekRow, resolveType, useSlotContent } from "../slot/slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
 const ComboboxContext = createContext<ComboboxContextValue | null>(null);
@@ -64,13 +64,24 @@ type ComboboxProps = Omit<UseComboboxProps, "textFor"> & {
 
 const isNodeList = (node: ReactNode): node is readonly ReactNode[] => Array.isArray(node);
 
-/** The text that the elements in `node` show, without their `hidden` and `aria-hidden` parts. */
-const nodeText = (node: ReactNode): string => {
+/** Stands for text that a Flight row still pending holds. */
+const PENDING = Symbol("pending");
+
+/**
+ * The text that the elements in `node` show, without their `hidden` and `aria-hidden`
+ * parts. It is `PENDING` while a Flight row in `node` is pending.
+ */
+const nodeText = (node: ReactNode): string | typeof PENDING => {
 	if (typeof node === "string" || typeof node === "number") {
 		return String(node);
 	}
+	if (isLazyNode(node)) {
+		const row = peekRow(node);
+		return row === undefined ? PENDING : nodeText(row.value);
+	}
 	if (isNodeList(node)) {
-		return node.map(nodeText).join("");
+		const texts = node.map(nodeText);
+		return texts.includes(PENDING) ? PENDING : texts.join("");
 	}
 	if (
 		!isValidElement<{ children?: ReactNode; hidden?: unknown; "aria-hidden"?: unknown }>(node) ||
@@ -87,9 +98,10 @@ const nodeText = (node: ReactNode): string => {
  * text its children show, on one line, else `value`. It reads the elements
  * that the caller wrote, so it works on the server. It misses an item that a
  * component of your own renders, and a component with no `children` prop,
- * such as `Combobox.ItemValue` or an icon, shows no text.
+ * such as `Combobox.ItemValue` or an icon, shows no text. It is `PENDING` when a
+ * Flight row on the way to the item, or in it, is pending.
  */
-const findItemText = (node: ReactNode, value: string): string | undefined => {
+const findItemText = (node: ReactNode, value: string): string | typeof PENDING | undefined => {
 	if (isNodeList(node)) {
 		for (const child of node) {
 			const found = findItemText(child, value);
@@ -99,13 +111,17 @@ const findItemText = (node: ReactNode, value: string): string | undefined => {
 		}
 		return undefined;
 	}
+	if (isLazyNode(node)) {
+		const row = peekRow(node);
+		return row === undefined ? PENDING : findItemText(row.value, value);
+	}
 	if (!isValidElement<{ children?: ReactNode | OptionRender; value?: string }>(node)) {
 		return undefined;
 	}
 	const { children } = node.props;
-	if (node.type === Item && node.props.value === value) {
+	if (resolveType(node.type) === Item && node.props.value === value) {
 		const text = typeof children === "function" ? "" : nodeText(children);
-		return text.replace(/\s+/g, " ").trim() || value;
+		return text === PENDING ? PENDING : text.replace(/\s+/g, " ").trim() || value;
 	}
 	return typeof children === "function" ? undefined : findItemText(children, value);
 };
@@ -140,8 +156,50 @@ const findItemText = (node: ReactNode, value: string): string | undefined => {
  * </Combobox.Root>
  * ```
  */
+/**
+ * Reads each Flight row in `node`, so the input shows the selected item's text on the
+ * first render. It suspends on a row that is still pending.
+ */
+function useItemRows(node: ReactNode, { enabled }: { enabled: boolean }): void {
+	if (!enabled) {
+		return;
+	}
+	const stack = [node];
+	while (stack.length > 0) {
+		let next = stack.pop();
+		while (isLazyNode(next)) {
+			next = use(next._payload);
+		}
+		if (isNodeList(next)) {
+			stack.push(...next.toReversed());
+		} else if (isValidElement<{ children?: unknown; value?: string }>(next)) {
+			const { children } = next.props;
+			if (typeof children !== "function") {
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: not a function, so a React child.
+				stack.push(children as ReactNode);
+			}
+		}
+	}
+}
+
 const Root = ({ children, name, form, required, disabled, ...props }: ComboboxProps) => {
-	const combobox = useCombobox({ ...props, textFor: (value) => findItemText(children, value) });
+	const preset = props.value ?? props.defaultValue;
+	// Why only while a row is pending: the walk reads the tree once, on the first render,
+	// and only a server page that streams the selected item needs it.
+	const [rowsPending, setRowsPending] = useState(
+		() => preset != null && preset !== "" && findItemText(children, preset) === PENDING,
+	);
+	useItemRows(children, { enabled: rowsPending });
+	if (rowsPending) {
+		setRowsPending(false);
+	}
+	const combobox = useCombobox({
+		...props,
+		textFor: (value) => {
+			const text = findItemText(children, value);
+			return text === PENDING ? undefined : text;
+		},
+	});
 	const contextValue = useMemo(
 		() => ({ ...combobox, name, form, disabled }),
 		[combobox, name, form, disabled],
