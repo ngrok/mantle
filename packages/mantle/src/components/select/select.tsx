@@ -30,7 +30,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { peekSlotChild, resolveType, Slot, useSlotContent, useSlotHost } from "../slot/slot.js";
+import { isLazyNode, Slot, useSlotContent, useSlotHost } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
@@ -126,12 +126,10 @@ const findItemLabel = (node: ReactNode, value: string): ItemLabel | null => {
 		return null;
 	}
 	if (!isValidElement<ItemElementProps>(node)) {
-		// Why: a part of the tree can stream in its own Flight row.
-		const peeked = peekSlotChild(node);
-		return peeked === node || peeked == null ? null : findItemLabel(peeked, value);
+		return null;
 	}
 	const { children, translate } = node.props;
-	if (resolveType(node.type) === Item && node.props.value === value) {
+	if (node.type === Item && node.props.value === value) {
 		return { value, ...itemLabel(node.props), translate };
 	}
 	return typeof children === "function" ? null : findItemLabel(children, value);
@@ -579,6 +577,11 @@ const SelectedItemLabel = ({ label }: { label: ItemLabel }) => {
 	let text = label.label;
 	if (label.host !== undefined) {
 		text = isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
+	}
+	// Why read the text's own row: a lazy text child is a node of its own, which a
+	// translation can move, while a string is the span's text content.
+	while (isLazyNode(text)) {
+		text = use(text._payload);
 	}
 	return (
 		<span data-slot="select-item-label" className="contents" translate={label.translate}>

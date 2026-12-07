@@ -32,32 +32,6 @@ const isLazyNode = (node: unknown): node is LazyNode =>
 	"then" in node._payload &&
 	typeof node._payload.then === "function";
 
-/** The value of a resolved Flight row, or `undefined` while the row is pending. Pure. */
-const peekRow = (node: LazyNode): { value: ReactNode } | undefined => {
-	const payload = node._payload;
-	if (!("status" in payload) || payload.status !== "fulfilled" || !("value" in payload)) {
-		return undefined;
-	}
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a fulfilled Flight row holds a React child.
-	return { value: payload.value as ReactNode };
-};
-
-/**
- * `type`, or the component a Flight client reference stands for. Why: a server page that
- * writes a part, such as `Select.Item`, sends its type as a lazy reference to the client module.
- */
-const resolveType = (type: unknown): unknown => {
-	if (typeof type !== "object" || type == null || !("_init" in type) || !("_payload" in type)) {
-		return type;
-	}
-	try {
-		return typeof type._init === "function" ? type._init(type._payload) : type;
-	} catch {
-		// Why: a module that is still loading throws its promise. The part is not known yet.
-		return type;
-	}
-};
-
 const isOneItemArray = (node: unknown): node is [ReactNode] =>
 	Array.isArray(node) && node.length === 1;
 
@@ -105,29 +79,11 @@ function settle({ node, keys, fallback }: Peeled): ReactNode {
 	if (!isValidElement(node)) {
 		return fallback;
 	}
-	if (keys.length > 0) {
-		return cloneElement(node, { key: JSON.stringify([...keys, node.key]) });
-	}
-	// Why encode a direct key that looks like a path: a wrapped path has two or more
-	// entries and a direct key here gets one, so the two never share a key.
-	return node.key?.startsWith("[") ? cloneElement(node, { key: JSON.stringify([node.key]) }) : node;
-}
-
-/**
- * `useSlotChild` for code that cannot call a hook, such as a label lookup: it reads
- * a lazy node only once its Flight row has resolved. It returns `undefined` while a
- * row is pending.
- */
-function peekSlotChild(children: ReactNode): ReactNode {
-	let peeled = peel({ node: children, keys: [], fallback: children });
-	while (isLazyNode(peeled.node)) {
-		const row = peekRow(peeled.node);
-		if (row === undefined) {
-			return undefined;
-		}
-		peeled = peel({ ...peeled, node: row.value });
-	}
-	return settle(peeled);
+	// Why a direct key stays as it is: a part can resolve the same element twice, such as
+	// in its content and in `Slot`, and the key must not change on the second pass.
+	return keys.length === 0
+		? node
+		: cloneElement(node, { key: JSON.stringify([...keys, node.key]) });
 }
 
 /**
@@ -502,9 +458,6 @@ export {
 	//,
 	Slot,
 	isLazyNode,
-	peekRow,
-	peekSlotChild,
-	resolveType,
 	useSlotContent,
 	useSlotHost,
 	overrideSlotChild,

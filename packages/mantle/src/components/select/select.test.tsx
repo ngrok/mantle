@@ -1112,6 +1112,31 @@ describe("Select", () => {
 			expect(trigger).toHaveTextContent("[Ada Lovelace-es]");
 		});
 
+		test("Select.Value survives a refresh that sends a translated streamed label inline", () => {
+			function Picker({ host }: { host: ReactNode }) {
+				return (
+					<Select.Root value="ada">
+						<Select.Trigger>
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="ada" asChild>
+								{host}
+							</Select.Item>
+						</Select.Content>
+					</Select.Root>
+				);
+			}
+			const { rerender } = render(
+				<Picker host={streamed(<div>{streamed("Ada Lovelace")}</div>)} />,
+			);
+			translateTextNodes(screen.getByRole("combobox"));
+
+			rerender(<Picker host={<div>Ada Lovelace</div>} />);
+
+			expect(screen.getByRole("combobox")).toHaveTextContent("Ada Lovelace");
+		});
+
 		test("Select.Item asChild over Button asChild makes the inner button the option", async () => {
 			const user = userEvent.setup();
 			render(

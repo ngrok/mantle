@@ -685,6 +685,23 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
 		});
 
+		test("a disabled asChild link keeps the trigger's own aria-label", () => {
+			render(
+				<HeadlessTabs.Root defaultValue="home">
+					<HeadlessTabs.List>
+						<HeadlessTabs.Trigger value="home">Home</HeadlessTabs.Trigger>
+						<HeadlessTabs.Trigger value="billing" asChild disabled aria-label="Billing">
+							<a href="#billing">
+								<svg aria-hidden />
+							</a>
+						</HeadlessTabs.Trigger>
+					</HeadlessTabs.List>
+				</HeadlessTabs.Root>,
+			);
+
+			expect(screen.getByRole("tab", { name: "Billing" })).toBeDisabled();
+		});
+
 		test("an inactive Button asChild link without icon is the tab and leaves the Tab order", () => {
 			render(
 				<Tabs.Root defaultValue="home">

@@ -356,8 +356,12 @@ const Trigger = ({
 					// Why the name: an icon-only link names itself with `aria-label`.
 					<button
 						type="button"
-						aria-label={hostProps["aria-label"]}
-						aria-labelledby={hostProps["aria-labelledby"]}
+						// Why only defined names: `Slot` lets a child prop win even when it is
+						// `undefined`, and the trigger's own name must stay.
+						{...(hostProps["aria-label"] != null && { "aria-label": hostProps["aria-label"] })}
+						{...(hostProps["aria-labelledby"] != null && {
+							"aria-labelledby": hostProps["aria-labelledby"],
+						})}
 					>
 						{/* Why drop a function: the button has no state from the link to call
 						    a render function with, and a guess can throw. */}
