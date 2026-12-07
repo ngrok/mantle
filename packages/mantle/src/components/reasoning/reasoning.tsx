@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import { createContext, use } from "react";
 import invariant from "tiny-invariant";
+import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
@@ -155,7 +156,13 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * ```
  */
 // Why no asChild: the content renders two elements, the region that opens and its body.
-function Content({ "data-slot": dataSlot, children, className, ...props }: ReasoningContentProps) {
+function Content({
+	"data-slot": dataSlot,
+	children,
+	className,
+	ref,
+	...props
+}: ReasoningContentProps) {
 	const streaming = useReasoningStreaming("Content");
 	// Why no children counts as text: a summary that streams can start with none, such as
 	// `{hasSummary && text}`, and its text must still pace.
@@ -165,6 +172,7 @@ function Content({ "data-slot": dataSlot, children, className, ...props }: Reaso
 		streaming: isText && streaming,
 		truncated: false,
 	});
+	const composedRef = useComposedRefs(reveal.rootRef, ref);
 	let content = isText ? undefined : children;
 	// Why only with text to show: a body with no children can take `dangerouslySetInnerHTML`.
 	// Why not `children` until then: the text that has not shown yet must stay out of the page.
@@ -176,6 +184,7 @@ function Content({ "data-slot": dataSlot, children, className, ...props }: Reaso
 	return (
 		<Accordion.Content>
 			<Accordion.Body
+				ref={composedRef}
 				data-slot={joinDataSlot(dataSlot, "reasoning-content")}
 				aria-busy={reveal.revealing || undefined}
 				className={cx("text-muted text-sm", className)}

@@ -1,5 +1,7 @@
 import { render } from "@testing-library/react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands } from "vitest/browser";
 import { Markdown } from "./markdown.js";
@@ -245,4 +247,101 @@ test("keeps each phrase valid text when a later packet completes an emoji", asyn
 	});
 	const phrases = [...container.querySelectorAll("[data-reveal-phrase]")];
 	expect(phrases.map((phrase) => phrase.textContent.isWellFormed())).not.toContain(false);
+});
+
+/** The text of each run that started a fade while `run` ran. */
+async function fadedDuring(run: () => Promise<void>) {
+	const animate = vi.spyOn(Element.prototype, "animate");
+	await run();
+	const faded = animate.mock.contexts.map((element) => (element as Element).textContent);
+	animate.mockRestore();
+	return faded;
+}
+
+test("does not fade a link label again when its link closes", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{"Read [the docs"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container).toHaveTextContent("the docs");
+	});
+	const faded = await fadedDuring(async () => {
+		rerender(<Markdown streaming>{"Read [the docs](/guide) now"}</Markdown>);
+		await vi.waitFor(() => {
+			expect(container.querySelector("a")).toHaveTextContent("the docs");
+			expect(container).toHaveTextContent("now");
+		});
+	});
+	expect(faded).not.toContain("the docs");
+	expect(faded.join("")).toContain("now");
+});
+
+test("fades only the new copy of a repeated list item when the list turns loose", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{"- go\n- stop"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container).toHaveTextContent("stop");
+	});
+	const faded = await fadedDuring(async () => {
+		rerender(<Markdown streaming>{"- go\n- stop\n\n- go"}</Markdown>);
+		await vi.waitFor(() => {
+			expect(container.querySelectorAll("li")).toHaveLength(3);
+		});
+	});
+	expect(faded).toEqual(["go"]);
+});
+
+test("fades text that renders from an entity", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	const faded = await fadedDuring(async () => {
+		rerender(<Markdown streaming>{"&lt;"}</Markdown>);
+		await vi.waitFor(() => {
+			expect(container).toHaveTextContent("<");
+		});
+	});
+	expect(faded).toContain("<");
+});
+
+test("ends the fade of a kept run when other text replaces the answer", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	const { container, rerender } = render(<Markdown streaming>{""}</Markdown>);
+	rerender(<Markdown streaming>{"cat"}</Markdown>);
+	await vi.waitFor(() => {
+		expect(container.querySelector("[data-reveal-phrase]")?.getAnimations()).toHaveLength(1);
+	});
+	rerender(<Markdown>{"car"}</Markdown>);
+	expect(container).toHaveTextContent("car");
+	const running = [...container.querySelectorAll("[data-reveal-phrase]")].flatMap((phrase) =>
+		phrase.getAnimations().filter((animation) => animation.playState === "running"),
+	);
+	expect(running).toEqual([]);
+});
+
+test("fades an answer whose stream ends during hydration", async () => {
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
+	// Why a store: a chat store can deliver the end of an answer in the hydration commit.
+	const store = createAnswerStore();
+	let streaming = true;
+	function HydratingAnswer() {
+		const text = useSyncExternalStore(store.subscribe, store.get, () => "");
+		useLayoutEffect(() => {
+			streaming = false;
+			store.append("one two three four five six");
+		}, []);
+		return <Markdown streaming={streaming}>{text}</Markdown>;
+	}
+	const container = document.createElement("div");
+	container.innerHTML = renderToString(<HydratingAnswer />);
+	document.body.append(container);
+	const faded = await fadedDuring(async () => {
+		const root = hydrateRoot(container, <HydratingAnswer />);
+		await vi.waitFor(() => {
+			expect(container).toHaveTextContent("one two three four five six");
+		});
+		root.unmount();
+	});
+	container.remove();
+	expect(faded.length).toBeGreaterThan(0);
 });
