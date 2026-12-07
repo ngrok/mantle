@@ -16,6 +16,7 @@ import {
 } from "react";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
+import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { Anchor } from "../anchor/anchor.js";
@@ -898,6 +899,7 @@ function Markdown({
 	onStreamEnd,
 	className,
 	"data-slot": dataSlot,
+	ref,
 	...props
 }: MarkdownProps) {
 	// Why `streaming` from the reveal: the answer streams until all of its text shows.
@@ -906,7 +908,9 @@ function Markdown({
 		revealing: streaming,
 		stream,
 		fade,
+		rootRef,
 	} = useRevealedText(children, { streaming: isStreaming, truncated });
+	const composedRef = useComposedRefs(rootRef, ref);
 	const baseComponents = components ?? noComponents;
 	// Why in the components: each part already takes them, and the object stays the same while `fade` does.
 	// Why a proxy, not a spread: a spread drops the renderers that the object inherits, and a getter
@@ -963,6 +967,7 @@ function Markdown({
 
 	return (
 		<div
+			ref={composedRef}
 			data-slot={joinDataSlot(dataSlot, "markdown")}
 			data-streaming={streaming ? "" : undefined}
 			// Why apart from `data-streaming`: the fade rule restyles each block when its attribute changes,

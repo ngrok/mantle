@@ -142,10 +142,16 @@ type FadeRef = (run: HTMLElement | null) => (() => void) | undefined;
 type Fade = {
 	/** Fades a run that grows an existing text. */
 	ref: FadeRef;
-	/** Fades a run that mounts with its text, only when the commit added that text. */
+	/** Fades a run that mounts with its text, only when the run ends past the text that showed. */
 	mountRef: FadeRef;
-	/** Turns the fade on for the commit that adds `added`, or off with `null`. */
-	enable: (added: string | null) => void;
+	/** The element that holds the answer. `mountRef` finds where each run sits in its text. */
+	rootRef: (root: HTMLElement | null) => void;
+	/** Turns the fade on or off for the next commit. */
+	enable: (enabled: boolean) => void;
+	/** Reads the length of the text that shows, after a commit that fades. */
+	mark: () => void;
+	/** Ends each fade at once, such as when other text replaces the answer. */
+	endAll: () => void;
 };
 
 /** A fade that runs. `animation` is `undefined` once the fade ends. */
@@ -168,8 +174,10 @@ function isFaded(fading: Fading, now: number): boolean {
  * with no style flush. The browser runs the fade on the compositor.
  */
 function createFade(): Fade {
-	/** The text that the commit adds, or `null` when no text fades. */
-	let added: string | null = null;
+	let enabled = false;
+	let root: HTMLElement | null = null;
+	/** The length of the text of `root` after the last commit that faded. */
+	let shownLength = 0;
 	/** The fades that run, oldest first. */
 	let fadings: Fading[] = [];
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -211,7 +219,7 @@ function createFade(): Fade {
 	};
 	const ref: FadeRef = (run) => {
 		// Why the `animate` check: jsdom has no Web Animations API, and the run must still show there.
-		if (run == null || added == null || typeof run.animate !== "function") {
+		if (run == null || !enabled || typeof run.animate !== "function") {
 			return undefined;
 		}
 		const now = performance.now();
@@ -232,13 +240,36 @@ function createFade(): Fade {
 	};
 	return {
 		enable: (value) => {
-			added = value;
+			enabled = value;
 		},
 		ref,
-		// Why: a parse can mount a run again with text that already shows, such as when a list turns
-		// loose and wraps each item in a paragraph. Only text that the commit added fades in.
-		mountRef: (run) =>
-			run != null && added != null && added.includes(run.textContent) ? ref(run) : undefined,
+		// Why the place in the text, not the text: a parse can mount a run again with text that
+		// already shows, such as a link label when its link closes, or a list item when the list turns
+		// loose. The same words can also show twice, and an entity such as `&lt;` renders as other text.
+		// Why only on mount: a run that grows already adds text at the end.
+		mountRef: (run) => {
+			if (run == null || !enabled || root == null || !root.contains(run)) {
+				return undefined;
+			}
+			const before = document.createRange();
+			before.setStart(root, 0);
+			before.setEndBefore(run);
+			return before.toString().length + run.textContent.length > shownLength ? ref(run) : undefined;
+		},
+		rootRef: (element) => {
+			root = element;
+		},
+		mark: () => {
+			shownLength = root?.textContent.length ?? 0;
+		},
+		endAll: () => {
+			for (const fading of fadings) {
+				end(fading);
+			}
+			fadings = [];
+			clearTimeout(timer);
+			timer = undefined;
+		},
 	};
 }
 
@@ -395,7 +426,13 @@ function nextReveal(
 function useRevealedText(
 	text: string,
 	{ streaming, truncated }: { streaming: boolean; truncated: boolean },
-): { shown: string; revealing: boolean; stream: number; fade: Fade | undefined } {
+): {
+	shown: string;
+	revealing: boolean;
+	stream: number;
+	fade: Fade | undefined;
+	rootRef: (root: HTMLElement | null) => void;
+} {
 	const isHydrated = useIsHydrated();
 	const prefersReducedMotion = usePrefersReducedMotion();
 	// Why `&& !streaming`: `truncated` changes nothing while the text streams, such as when it resumes.
@@ -424,8 +461,9 @@ function useRevealedText(
 
 	// Why once a stream runs on the client: an answer that never streamed renders no runs.
 	// Why not in the hydration render: the server rendered no runs, and the first render must match it.
+	// Why `revealing`, not `streaming`: an answer can end its stream during hydration and still reveal.
 	const [fades, setFades] = useState(streaming && isHydrated);
-	if (streaming && isHydrated && !fades) {
+	if (next.revealing && isHydrated && !fades) {
 		setFades(true);
 	}
 	// Why state: the ref keeps one identity, so React attaches it to each run once, when the run mounts.
@@ -440,21 +478,23 @@ function useRevealedText(
 		// An edit after the reveal ended shows at once, with no fade.
 		const previous = committedShown.current;
 		const paced = mode === "paced" && (next.revealing || committedRevealing.current);
-		let added: string | null = null;
-		if (isFading && paced && next.shown !== previous) {
-			// Why `startsWith` first: a reveal appends, and a scan of the whole prefix in script costs each reveal.
-			added = next.shown.startsWith(previous)
-				? next.shown.slice(previous.length)
-				: next.shown.slice(sharedLength(previous, next.shown));
+		// Why: text that replaces the answer, not text that extends it, shows at once, and a run that
+		// it keeps must not keep the fade of the last answer.
+		const extended = next.shown.startsWith(previous);
+		if (!extended) {
+			fade.endAll();
 		}
-		fade.enable(added);
+		fade.enable(isFading && paced && extended && next.shown !== previous);
 		committedShown.current = next.shown;
 		committedRevealing.current = next.revealing;
 	});
 	// Why: a run that mounts after this commit, such as when a custom part shows its children again,
 	// shows text that already showed.
 	useIsomorphicLayoutEffect(() => {
-		fade.enable(null);
+		fade.enable(false);
+		if (isFading) {
+			fade.mark();
+		}
 	});
 
 	// Why a ref: the frame loop reads the newest reveal without a restart for each chunk.
@@ -567,6 +607,8 @@ function useRevealedText(
 		revealing,
 		stream,
 		fade: isFading ? fade : undefined,
+		// Why always: the element that holds the answer mounts before the stream starts.
+		rootRef: fade.rootRef,
 	};
 }
 
