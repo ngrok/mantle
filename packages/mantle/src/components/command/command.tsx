@@ -27,7 +27,7 @@ import * as Dialog from "../dialog/dialog-parts.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
-import { useSlotContent } from "../slot/slot.js";
+import { SlotLabel, useSlotContent } from "../slot/slot.js";
 import type { Command, CommandFilter, CommandState } from "./command-state.js";
 import { createCommand } from "./command-state.js";
 import type { CommandDialogState } from "./dialog-context.js";
@@ -1238,9 +1238,9 @@ const CommandItem = ({
 	const renderContent = (inner: ReactNode) => (
 		<>
 			<ItemIcon icon={icon} slot="command-item-icon" label={inner} />
-			<span data-slot="command-item-label" className="contents">
+			<SlotLabel data-slot="command-item-label" className="contents">
 				{inner}
-			</span>
+			</SlotLabel>
 		</>
 	);
 	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,

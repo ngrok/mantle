@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { Button } from "../button/button.js";
 import { Icon } from "../icon/icon.js";
 import { describe, expect, test, vi } from "vitest";
+import { streamed } from "../../test-utils/streamed.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as DropdownMenu from "./dropdown-menu-parts.js";
 
@@ -102,6 +103,60 @@ describe("DropdownMenu", () => {
 			expect(item).toHaveAttribute("data-testid", "custom");
 			expect(item).toHaveAttribute("data-slot", "dropdown-menu-item");
 			expect(ref.current).toBe(item);
+		});
+
+		// Why these parts: each one wraps its label in a span beside an icon or an indicator.
+		test.each([
+			[
+				"Item with an icon",
+				(host: ReactNode) => (
+					<DropdownMenu.Item asChild icon={<svg />}>
+						{host}
+					</DropdownMenu.Item>
+				),
+			],
+			[
+				"CheckboxItem",
+				(host: ReactNode) => (
+					<DropdownMenu.CheckboxItem asChild checked>
+						{host}
+					</DropdownMenu.CheckboxItem>
+				),
+			],
+			[
+				"RadioItem",
+				(host: ReactNode) => (
+					<DropdownMenu.RadioGroup value="billing">
+						<DropdownMenu.RadioItem asChild value="billing">
+							{host}
+						</DropdownMenu.RadioItem>
+					</DropdownMenu.RadioGroup>
+				),
+			],
+			[
+				"SubTrigger",
+				(host: ReactNode) => (
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger asChild>{host}</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent />
+					</DropdownMenu.Sub>
+				),
+			],
+		])("%s survives a refresh that sends its translated streamed label inline", (_, part) => {
+			const Menu = ({ host }: { host: ReactNode }) => (
+				<DropdownMenu.Root open modal={false}>
+					<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+					<DropdownMenu.Content>{part(host)}</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			);
+			const { rerender } = render(
+				<Menu host={streamed(<a href="/billing">{streamed("Billing")}</a>)} />,
+			);
+			translateTextNodes(document.body);
+
+			rerender(<Menu host={<a href="/billing">Billing</a>} />);
+
+			expect(document.querySelector('a[href="/billing"]')).toHaveTextContent("Billing");
 		});
 	});
 

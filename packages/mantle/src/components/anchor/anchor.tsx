@@ -7,7 +7,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
-import { useSlotChild } from "../slot/slot.js";
+import { SlotLabel, useSlotChild } from "../slot/slot.js";
 import type { Rel } from "./types.js";
 
 /**
@@ -160,7 +160,7 @@ const Anchor = ({
 							<Icon className="inline-block mr-1.5" svg={icon} />
 						)}
 						{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-						<span data-slot="anchor-label">{grandchildren}</span>
+						<SlotLabel data-slot="anchor-label">{grandchildren}</SlotLabel>
 						{icon && iconPlacement === "end" && <Icon className="inline-block ml-1.5" svg={icon} />}
 					</>,
 				)}

@@ -1,9 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import type { ComponentProps, ReactNode } from "react";
+import {
+	type ComponentProps,
+	createRef,
+	Fragment,
+	type FragmentInstance,
+	type ReactNode,
+} from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
+import { streamed } from "../../test-utils/streamed.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "../button/button.js";
 import * as HeadlessTabs from "./headless-tabs-parts.js";
@@ -702,29 +709,44 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing" })).toBeDisabled();
 		});
 
-		test("an asChild tab survives a refresh that sends its translated streamed label inline", () => {
-			const label = "Billing";
-			const lazyLabel = {
-				$$typeof: Symbol.for("react.lazy"),
-				_payload: Object.assign(Promise.resolve(label), { status: "fulfilled", value: label }),
-				_init: () => label,
-			};
-			const Bar = ({ children }: { children: ReactNode }) => (
+		test.each([
+			["text", "Billing"],
+			["a bigint", 9007199254740993n],
+		])(
+			"an asChild tab survives a refresh that sends its translated streamed %s label inline",
+			(_, label) => {
+				const Bar = ({ children }: { children: ReactNode }) => (
+					<Tabs.Root defaultValue="billing">
+						<Tabs.List>
+							<Tabs.Trigger value="billing" asChild>
+								<a href="#billing">{children}</a>
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
+				);
+				const { rerender } = render(<Bar>{streamed(label)}</Bar>);
+				translateTextNodes(document.body);
+
+				rerender(<Bar>{label}</Bar>);
+
+				expect(screen.getByRole("tab")).toHaveTextContent(String(label));
+			},
+		);
+
+		test("a tab label in a fragment with a ref keeps the ref", () => {
+			const ref = createRef<FragmentInstance>();
+			render(
 				<Tabs.Root defaultValue="billing">
 					<Tabs.List>
-						<Tabs.Trigger value="billing" asChild>
-							<a href="#billing">{children}</a>
+						<Tabs.Trigger value="billing">
+							<Fragment ref={ref}>Billing</Fragment>
 						</Tabs.Trigger>
 					</Tabs.List>
-				</Tabs.Root>
+				</Tabs.Root>,
 			);
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
-			const { rerender } = render(<Bar>{lazyLabel as unknown as ReactNode}</Bar>);
-			translateTextNodes(document.body);
-
-			rerender(<Bar>Billing</Bar>);
 
 			expect(screen.getByRole("tab")).toHaveTextContent("Billing");
+			expect(ref.current).not.toBeNull();
 		});
 
 		test("an inactive Button asChild link without icon is the tab and leaves the Tab order", () => {

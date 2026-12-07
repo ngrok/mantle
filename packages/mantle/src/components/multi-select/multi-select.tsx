@@ -26,7 +26,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { AriaInvalid, WithValidation } from "../field/validation.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
-import { useSlotChild } from "../slot/slot.js";
+import { SlotLabel, useSlotChild } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 import invariant from "tiny-invariant";
@@ -870,9 +870,9 @@ const OpenContent = ({
  * `MediaObject`, whose root is a `<div>`, which a `<span>` may not contain.
  */
 const renderItemLabel = (label: ReactNode) => (
-	<div data-slot="multi-select-item-label" className="contents">
+	<SlotLabel as="div" data-slot="multi-select-item-label" className="contents">
 		{label}
-	</div>
+	</SlotLabel>
 );
 
 /**

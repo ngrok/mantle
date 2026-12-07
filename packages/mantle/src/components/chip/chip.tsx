@@ -1,6 +1,6 @@
 "use client";
 
-import { useSlotChild } from "../slot/slot.js";
+import { useSlotChild, SlotLabel } from "../slot/slot.js";
 import { CheckBoldIcon } from "@ngrok/mantle-icons/CheckBold";
 import { PlusBoldIcon } from "@ngrok/mantle-icons/PlusBold";
 import {
@@ -399,7 +399,7 @@ function LabelChip({
 				<Icon data-slot="chip-icon" svg={icon} className={iconClassName[size]} />
 			)}
 			<span data-slot="chip-label" className="contents">
-				<span className={cx(appearance === "pill" && "truncate px-0.5")}>{label}</span>
+				<SlotLabel className={cx(appearance === "pill" && "truncate px-0.5")}>{label}</SlotLabel>
 			</span>
 			{removeButton}
 		</>

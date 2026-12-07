@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { StrictMode, useState, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { streamed } from "../../test-utils/streamed.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "../button/button.js";
 import * as Command from "./command-parts.js";
@@ -433,6 +434,26 @@ describe("Command.Root keyboard", () => {
 });
 
 describe("Command.Item icon", () => {
+	test("an asChild item with an icon survives a refresh that sends its translated streamed label inline", () => {
+		const Palette = ({ host }: { host: ReactNode }) => (
+			<Command.Root>
+				<Command.List>
+					<Command.Item asChild icon={<svg />}>
+						{host}
+					</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(
+			<Palette host={streamed(<a href="/docs">{streamed("Docs")}</a>)} />,
+		);
+		translateTextNodes(document.body);
+
+		rerender(<Palette host={<a href="/docs">Docs</a>} />);
+
+		expect(screen.getByRole("option")).toHaveTextContent("Docs");
+	});
+
 	test.each([{ asChild: false }, { asChild: true }])(
 		"renders the icon before the label span (asChild: $asChild)",
 		({ asChild }) => {

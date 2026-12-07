@@ -14,4 +14,4 @@ Fix `asChild` parts when a server component sends the child as a lazy node, in a
 - `Select.Value` shows the item's text, not the item's host. Before, an `asChild` item host such as a `<button>` rendered inside the trigger button and broke hydration. A `Select.Item` around `Button asChild` makes the inner element the option.
 - The child keeps its own `key` inside a keyed fragment, so a new key remounts it.
 - A child that changes from a plain element to a streamed one no longer remounts, so its state, such as a typed draft, stays.
-- A label that a server component streams in, as text, a one-item array, or a fragment, no longer crashes `Select`, `Tabs.Trigger`, or `Combobox.Item` on a refresh after a browser translation.
+- A label that a server component streams in, as text, a number, a bigint, a one-item array, or a fragment, no longer crashes or empties an `asChild` part on a refresh after a browser translation. This covers `Select.Trigger`, `Select.Item`, `Tabs.Trigger`, `Combobox.Item`, `Command.Item`, the `DropdownMenu` items and `SubTrigger`, `Button`, `Anchor`, `Badge`, `Chip`, and `MultiSelect.Item`. A fragment with a `ref` keeps its ref.

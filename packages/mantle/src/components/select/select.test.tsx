@@ -6,6 +6,7 @@ import { createRef, Fragment, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { streamed } from "../../test-utils/streamed.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "../button/button.js";
 import * as Field from "../field/field-parts.js";
@@ -1041,17 +1042,6 @@ describe("Select", () => {
 			expect(trigger).toHaveTextContent("Banana");
 		});
 
-		/** A lazy node with a resolved row, as React Flight sends a child that streamed in. */
-		const streamed = (node: ReactNode): ReactNode => {
-			const lazy = {
-				$$typeof: Symbol.for("react.lazy"),
-				_payload: Object.assign(Promise.resolve(node), { status: "fulfilled", value: node }),
-				_init: () => node,
-			};
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
-			return lazy as unknown as ReactNode;
-		};
-
 		function StreamedPicker() {
 			return (
 				<Select.Root defaultValue="ada">
@@ -1192,6 +1182,25 @@ describe("Select", () => {
 
 			expect(findTranslatedFont(trigger)).toBeNull();
 			expect(trigger.querySelector("strong")).toHaveTextContent("Pick a fruit");
+		});
+
+		test("Select.Trigger asChild survives a refresh that sends its translated streamed label inline", () => {
+			const Picker = ({ host }: { host: ReactNode }) => (
+				<Select.Root>
+					<Select.Trigger asChild>{host}</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="apple">Apple</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			);
+			const { rerender } = render(
+				<Picker host={streamed(<button type="button">{streamed("Pick a fruit")}</button>)} />,
+			);
+			translateTextNodes(document.body);
+
+			rerender(<Picker host={<button type="button">Pick a fruit</button>} />);
+
+			expect(screen.getByRole("combobox")).toHaveTextContent("Pick a fruit");
 		});
 	});
 

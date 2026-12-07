@@ -53,7 +53,7 @@ import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import { Icon } from "../icon/icon.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { Slot, useSlotContent } from "../slot/slot.js";
+import { Slot, SlotLabel, useSlotContent } from "../slot/slot.js";
 
 /** The root menu's state, with the props that only the root takes. */
 type RootState = MenuState & {
@@ -725,9 +725,9 @@ function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
 		<>
 			<ItemIcon icon={icon} slot="dropdown-menu-sub-trigger-icon" label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-			<span data-slot="dropdown-menu-sub-trigger-label" className="contents">
+			<SlotLabel data-slot="dropdown-menu-sub-trigger-label" className="contents">
 				{label}
-			</span>
+			</SlotLabel>
 			<span className="absolute right-2 flex items-center">
 				<Icon svg={<CaretRightBoldIcon />} className="size-4 rtl:rotate-180" />
 			</span>
@@ -1072,9 +1072,9 @@ function useItemContent({
 		<>
 			<ItemIcon icon={icon} slot="dropdown-menu-item-icon" label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-			<span data-slot="dropdown-menu-item-label" className="contents">
+			<SlotLabel data-slot="dropdown-menu-item-label" className="contents">
 				{label}
-			</span>
+			</SlotLabel>
 		</>
 	);
 	const slotted = useSlotContent(children, render, {
@@ -1219,9 +1219,9 @@ function renderCheckContent({
 			</span>
 			<ItemIcon icon={icon} slot={`${slot}-icon`} label={label} />
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-			<span data-slot={`${slot}-label`} className="contents">
+			<SlotLabel data-slot={`${slot}-label`} className="contents">
 				{label}
-			</span>
+			</SlotLabel>
 		</>
 	);
 }

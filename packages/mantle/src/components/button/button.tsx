@@ -11,7 +11,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/index.js";
 import { IconSwap } from "../icon/icon-swap.js";
 import { Slot } from "../slot/index.js";
-import { overrideSlotChild, useSlotContent } from "../slot/slot.js";
+import { overrideSlotChild, SlotLabel, useSlotContent } from "../slot/slot.js";
 import { blockClick } from "./block-click.js";
 import type { ButtonIntent } from "./intents.js";
 import type { ButtonSize } from "./sizes.js";
@@ -385,9 +385,9 @@ const Button = ({
 			<>
 				{icon}
 				{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-				<span data-slot="button-label" className="contents">
+				<SlotLabel data-slot="button-label" className="contents">
 					{inner}
-				</span>
+				</SlotLabel>
 			</>
 		),
 		{ enabled: asChild === true },

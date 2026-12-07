@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { act, Fragment, useState } from "react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { streamed } from "../../test-utils/streamed.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "./button.js";
 
@@ -667,6 +668,20 @@ describe("Button", () => {
 	});
 
 	describe("on a browser-translated page", () => {
+		test("Button asChild survives a refresh that sends its translated streamed label inline", () => {
+			const Link = ({ host }: { host: ReactNode }) => (
+				<Button asChild appearance="link" intent="neutral">
+					{host}
+				</Button>
+			);
+			const { rerender } = render(<Link host={streamed(<a href="/docs">{streamed("Docs")}</a>)} />);
+			translateTextNodes(document.body);
+
+			rerender(<Link host={<a href="/docs">Docs</a>} />);
+
+			expect(screen.getByRole("link")).toHaveTextContent("Docs");
+		});
+
 		test("keeps rendering when `isLoading` turns on", () => {
 			const { rerender } = render(
 				<Button appearance="filled" intent="neutral">

@@ -610,9 +610,9 @@ const ReportedLabel = ({
 const renderTriggerContent = (label: ReactNode) => (
 	<>
 		{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-		<span data-slot="select-trigger-label" className="contents">
+		<SlotLabel data-slot="select-trigger-label" className="contents">
 			{label}
-		</span>
+		</SlotLabel>
 		{/* Why an inline svg: one host element in place of four parts for each closed select. */}
 		<svg
 			aria-hidden
