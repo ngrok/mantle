@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { userEvent } from "@testing-library/user-event";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { commands } from "vitest/browser";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { commands, userEvent } from "vitest/browser";
 import * as Toast from "./toast-parts.js";
 import { makeToast, Toaster } from "./toast.js";
 
@@ -41,12 +40,14 @@ async function findItem(message: string): Promise<HTMLElement> {
 }
 
 /**
- * Waits until the expanded stack is at rest: the `ResizeObserver` has measured each toast, and each move has ended.
+ * Waits until the expanded stack is at rest: React has committed the expand, the `ResizeObserver` has measured each toast, and each move has ended.
  *
  * Why not `waitFor`: both steps wait for rendering frames, and Chromium starts a transition only after it draws a frame.
  * Under load, frames come late, and the 1s poll of `waitFor` ends first.
  */
 async function waitForStackToSettle(items: readonly HTMLElement[]) {
+	// Why wait for the expand: React commits the update of a real `pointerenter` in a later task, not in the event.
+	await expect.poll(() => items[0]?.parentElement?.hasAttribute("data-expanded")).toBe(true);
 	// Why a loop: a new measure, such as after a font swap, replaces a move with a new one, and the old one rejects.
 	for (;;) {
 		// Why two frames: the observer measures the toasts behind the front toast only after the expand. It reports after the frame callbacks of its frame.
@@ -89,9 +90,27 @@ test("Toast.Root's label div generates no box, so the message stays a flex child
 	expect(message.getBoundingClientRect().right).toBeCloseTo(contentRight, 0);
 });
 
+/**
+ * Moves the real pointer to the top-left corner of the page, where no toast goes.
+ *
+ * Why: the pointer stays where an earlier test or test file in this page left it, and a toast that slides in past it expands the stack, then collapses it.
+ */
+async function parkPointer() {
+	const corner = document.createElement("div");
+	corner.style.cssText = "position: fixed; top: 0; left: 0; width: 1px; height: 1px";
+	document.body.append(corner);
+	await userEvent.hover(corner);
+	corner.remove();
+}
+
 describe("Toaster", () => {
+	// Why park after each test too: the next test file in this page starts with the pointer where this one left it.
+	beforeEach(async () => {
+		await parkPointer();
+		return parkPointer;
+	});
+
 	test("stacks the toasts behind the newest one, and a hover spreads them out with no overlap", async () => {
-		const user = userEvent.setup();
 		render(<Toaster position="top-center" duration_ms={0} />);
 		showToast("Oldest");
 		showToast("A longer message that wraps onto a second line inside the toast card");
@@ -112,7 +131,7 @@ describe("Toaster", () => {
 			expect(second?.bottom).toBeLessThanOrEqual((front?.bottom ?? 0) + 14 + 1);
 		});
 
-		await user.hover(items[0] as HTMLElement);
+		await userEvent.hover(items[0] as HTMLElement);
 		await waitForStackToSettle(items);
 
 		// Expanded: each toast starts 12px below the bottom of the toast in front of it.
@@ -126,7 +145,6 @@ describe("Toaster", () => {
 		const errors: string[] = [];
 		const onError = (event: ErrorEvent) => errors.push(event.message);
 		window.addEventListener("error", onError);
-		const user = userEvent.setup();
 		render(<Toaster position="top-center" duration_ms={0} />);
 		showToast("First");
 		showToast("Second");
@@ -136,7 +154,7 @@ describe("Toaster", () => {
 			requestAnimationFrame(() => requestAnimationFrame(resolve));
 		});
 
-		await user.hover(items[0] as HTMLElement);
+		await userEvent.hover(items[0] as HTMLElement);
 		await waitForStackToSettle(items);
 
 		const rects = items.map((item) => item.getBoundingClientRect());
