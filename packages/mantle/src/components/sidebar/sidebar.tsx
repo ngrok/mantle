@@ -2412,7 +2412,10 @@ const ItemButton = ({
 	const sidebar = useContext(SidebarContext);
 	const closeMobileOnNavigate = useContext(CloseMobileOnNavigateContext);
 
-	const slotted = useSlotContent(children, itemLabel, { enabled: asChild, followAsChild: true });
+	const slotted = useSlotContent(children, itemLabel, {
+		enabled: asChild === true,
+		followAsChild: true,
+	});
 	return (
 		<Comp
 			data-slot={joinDataSlot(dataSlot, "sidebar-item-button")}
@@ -2840,7 +2843,7 @@ const DisclosureTrigger = ({
 	const slotted = useSlotContent(
 		children,
 		(inner) => withIcon(icon, triggerText(inner), "sidebar-disclosure-trigger-content"),
-		{ enabled: asChild, followAsChild: true },
+		{ enabled: asChild === true, followAsChild: true },
 	);
 	const content = asChild ? (
 		slotted

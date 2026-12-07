@@ -1,6 +1,6 @@
 "use client";
 
-import { useSlotChild } from "../slot/slot.js";
+import { peekSlotChild, useSlotChild } from "../slot/slot.js";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Children, createContext, isValidElement, useContext } from "react";
 import invariant from "tiny-invariant";
@@ -258,6 +258,23 @@ type TriggerProps = ComponentProps<"button"> &
 	};
 
 /**
+ * The children of the element that renders under a chain of `asChild` elements, such as
+ * `Button asChild` around a link. Why the end of the chain: a disabled tab puts this label
+ * in its own `<button>`, and a host such as a `<button>` must not nest in it. A Flight row
+ * that is still pending has no label yet.
+ */
+function hostLabel(node: ReactNode): ReactNode {
+	let host = peekSlotChild(node);
+	while (
+		isValidElement<{ asChild?: unknown; children?: ReactNode }>(host) &&
+		host.props.asChild === true
+	) {
+		host = peekSlotChild(host.props.children);
+	}
+	return isValidElement<{ children?: ReactNode }>(host) ? host.props.children : undefined;
+}
+
+/**
  * The unstyled `role="tab"` button that activates its content. Its only
  * class is mantle's focus ring for keyboard focus: a pointer press focuses the
  * trigger without the ring. Style the states with `aria-selected:` and
@@ -334,7 +351,7 @@ const Trigger = ({
 			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
 			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
-		const inner = singleChild.props.children;
+		const inner = hostLabel(singleChild);
 		return (
 			// Why `type`: a `<button>` child inside a form would submit it. The
 			// child's own `type` wins.

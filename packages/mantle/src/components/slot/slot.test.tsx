@@ -18,7 +18,7 @@ const ContentPart = ({
 	render,
 	...props
 }: ComponentProps<typeof Slot> & { render: (inner: ReactNode) => ReactNode }) => (
-	<Slot {...props}>{useSlotContent(children, render)}</Slot>
+	<Slot {...props}>{useSlotContent(children, render, { enabled: true })}</Slot>
 );
 
 // Why class assertions: the className merge is the value `Slot` returns, so each test
@@ -329,6 +329,23 @@ describe("Slot with a child from a server component", () => {
 		expect(view.getByRole("textbox")).toHaveValue("B");
 	});
 
+	it.each([
+		["a key that moves across the fragment boundary", ["a\u0000b", "c"], ["a", "b\u0000c"]],
+		["a fragment key that becomes the element's own key", ["row", "key"], [null, "row\u0000key"]],
+	] as const)("remounts the element for %s", async (_, before, after) => {
+		const user = userEvent.setup();
+		const field = ([fragmentKey, ownKey]: readonly [string | null, string]) => {
+			const input = <input key={ownKey} aria-label="Name" />;
+			return (
+				<Slot>{fragmentKey == null ? input : <Fragment key={fragmentKey}>{input}</Fragment>}</Slot>
+			);
+		};
+		const view = render(field(before));
+		await user.type(view.getByRole("textbox"), "draft");
+		view.rerender(field(after));
+		expect(view.getByRole("textbox")).toHaveValue("");
+	});
+
 	it("keeps an unchanged host mounted when it arrives in a lazy node on the next render", async () => {
 		const user = userEvent.setup();
 		const host = (
@@ -369,12 +386,16 @@ describe("Slot with a child from a server component", () => {
 	it("adds the content of each part in a nested asChild chain onto a keyed child", () => {
 		const Inner = ({ children }: { asChild: true; children: ReactNode }) => (
 			<Slot>
-				{useSlotContent(children, (inner) => (
-					<>
-						<span data-testid="inner-icon" />
-						{inner}
-					</>
-				))}
+				{useSlotContent(
+					children,
+					(inner) => (
+						<>
+							<span data-testid="inner-icon" />
+							{inner}
+						</>
+					),
+					{ enabled: true },
+				)}
 			</Slot>
 		);
 		const Outer = ({ children }: { children: ReactNode }) => (
@@ -387,7 +408,7 @@ describe("Slot with a child from a server component", () => {
 							{inner}
 						</>
 					),
-					{ followAsChild: true },
+					{ enabled: true, followAsChild: true },
 				)}
 			</Slot>
 		);

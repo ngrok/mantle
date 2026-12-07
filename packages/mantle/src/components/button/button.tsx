@@ -390,7 +390,7 @@ const Button = ({
 				</span>
 			</>
 		),
-		{ enabled: asChild },
+		{ enabled: asChild === true },
 	);
 
 	if (asChild) {
@@ -425,12 +425,14 @@ const Button = ({
  *
  * Why on the child through `cloneElement`, not on the `Slot`: `Slot` composes a
  * child handler ahead of a slot handler, so a child's own `onClickCapture`
- * would run before the blocker. Set on the child, these props replace it.
+ * would run before the blocker. Set on the child, these props replace it, also
+ * a child's own `aria-disabled="false"`.
  *
  * `blockClick` comes from a client module, so a server `Button` sends it as a
  * client reference and the button itself stays server code.
  */
 const disabledChildProps = {
+	"aria-disabled": true,
 	tabIndex: -1,
 	onClickCapture: blockClick,
 } as const;

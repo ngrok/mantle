@@ -1006,6 +1006,40 @@ describe("Select", () => {
 			expect(findTranslatedFont(trigger)).toBeNull();
 		});
 
+		test("Select.Value keeps rendering when a translated label from a streamed item host re-renders", () => {
+			// Why a thenable that resolves on `then`: `use()` reads it in the same render, so the
+			// label for a pending Flight row commits, and the next render reads the row as resolved.
+			// oxlint-disable-next-line unicorn/no-thenable -- Why: a Flight row is a thenable, and this one resolves inside `then`.
+			const payload = { then: (done: (node: ReactNode) => void) => done(<div>Apple</div>) };
+			const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => null };
+			function Picker({ value }: { value: string }) {
+				return (
+					<Select.Root value={value}>
+						<Select.Trigger>
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="apple" asChild>
+								{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+								{lazy as unknown as ReactNode}
+							</Select.Item>
+							<Select.Item value="banana">Banana</Select.Item>
+						</Select.Content>
+					</Select.Root>
+				);
+			}
+			const { rerender } = render(<Picker value="apple" />);
+			const trigger = screen.getByRole("combobox");
+			translateTextNodes(trigger);
+			expect(trigger).toHaveTextContent("[Apple-es]");
+
+			rerender(<Picker value="apple" />);
+			rerender(<Picker value="banana" />);
+
+			expect(findTranslatedFont(trigger)).toBeNull();
+			expect(trigger).toHaveTextContent("Banana");
+		});
+
 		test("Select.Trigger asChild keeps rendering when a translated bare string child swaps to an element", () => {
 			function Picker({ label }: { label: ReactNode }) {
 				return (

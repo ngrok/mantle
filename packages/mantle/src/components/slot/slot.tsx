@@ -73,6 +73,7 @@ function peel({ node, keys, fallback }: Peeled): Peeled {
 /**
  * The element a peeled child holds, or its fallback. Why both keys: a key change on
  * a wrapper or on the element must remount it, as it does when the wrapper renders.
+ * Why JSON: each key path, with a missing key as `null`, gets its own string.
  */
 function settle({ node, keys, fallback }: Peeled): ReactNode {
 	if (!isValidElement(node)) {
@@ -80,7 +81,7 @@ function settle({ node, keys, fallback }: Peeled): ReactNode {
 	}
 	return keys.length === 0
 		? node
-		: cloneElement(node, { key: [...keys, node.key ?? ""].join("\u0000") });
+		: cloneElement(node, { key: JSON.stringify([...keys, node.key]) });
 }
 
 /**
@@ -373,7 +374,9 @@ function mergeIntoChild(
 function useSlotContent(
 	children: ReactNode,
 	render: (inner: ReactNode) => ReactNode,
-	{ enabled = true, followAsChild = false }: { enabled?: boolean; followAsChild?: boolean } = {},
+	// Why `enabled` is required: a part without `asChild` must not read a pending Flight row,
+	// which would skip the fallback of a `<Suspense>` boundary inside its children.
+	{ enabled, followAsChild = false }: { enabled: boolean; followAsChild?: boolean },
 ): ReactNode {
 	if (!enabled) {
 		return undefined;

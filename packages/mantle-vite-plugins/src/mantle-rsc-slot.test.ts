@@ -53,9 +53,15 @@ const parts = {
 			h(Select.Content, null, h(Select.Item, { value: "a", asChild: true }, children))),
 	"breadcrumb page in sidebar": (children) =>
 		h(Sidebar.ItemButton, { asChild: true, icon: h("svg", { "data-glyph": "sidebar" }) }, h(Breadcrumb.Page, { asChild: true }, children)),
+	"disabled tab over button": (children) =>
+		h(Tabs.Root, { defaultValue: "a" }, h(Tabs.List, null, h(Tabs.Trigger, { value: "b", asChild: true, disabled: true, icon: h("svg", { "data-glyph": "tab" }) }, children))),
 	"disabled tab": (children) =>
 		h(Tabs.Root, { defaultValue: "a" }, h(Tabs.List, null, h(Tabs.Trigger, { value: "b", asChild: true, disabled: true }, children))),
 };
+
+export function ClientButton(props) {
+	return h(Button, props);
+}
 
 export function Part({ page, children }) {
 	return parts[page](children);
@@ -66,7 +72,7 @@ const rscEntry = `
 import { renderToReadableStream } from "@vitejs/plugin-rsc/rsc";
 import { StatusStrip } from "@ngrok/mantle/status-strip";
 import { cloneElement, createElement as h, Fragment } from "react";
-import { Part } from "./client.js";
+import { ClientButton, Part } from "./client.js";
 
 async function Later({ node }) { await new Promise((done) => setTimeout(done, 20)); return node; }
 function KeyedRow({ node }) { return [cloneElement(node, { key: "inner" })]; }
@@ -93,6 +99,9 @@ const hosts = {
 	pagination: () => h("p"),
 	"select value": () => h("button", { type: "button" }, "Alpha"),
 	"disabled tab": () => h("a", { href: "#billing" }, "Billing"),
+	// Why a client Button from the server: the outer \`asChild\` element itself streams.
+	"disabled tab over button": () =>
+		h(ClientButton, { appearance: "ghost", asChild: true }, h("button", { type: "button" }, "Ada Lovelace")),
 	"breadcrumb page in sidebar": () => h("a", { href: "#billing" }, "Billing"),
 };
 
@@ -277,5 +286,17 @@ test.each(wraps)(
 		expect(errors).toEqual([]);
 		expect(startTag(html, "a")).toContain('aria-current="page"');
 		expect(html).toContain('data-glyph="sidebar"');
+	},
+);
+
+// Why one button: a disabled tab renders its own button, and the end of the asChild chain, here
+// a button, must not nest in it.
+test.each(wraps)(
+	"a disabled Tabs.Trigger asChild around a %s Button asChild nests no button",
+	async (wrap) => {
+		const { errors, html } = await render("disabled tab over button", wrap);
+		expect(errors).toEqual([]);
+		expect(html.match(/<button\b/g)).toHaveLength(1);
+		expect(html).toContain("Ada Lovelace");
 	},
 );

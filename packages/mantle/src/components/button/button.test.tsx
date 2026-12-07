@@ -471,6 +471,18 @@ describe("Button", () => {
 			expect(window.location.hash).toBe("");
 		});
 
+		test("a disabled asChild anchor replaces its own aria-disabled false", () => {
+			render(
+				<Button appearance="filled" intent="neutral" asChild disabled>
+					<a href="#yolo" aria-disabled="false">
+						Open
+					</a>
+				</Button>,
+			);
+
+			expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("aria-disabled", "true");
+		});
+
 		test("a disabled asChild anchor in a keyed fragment, as Flight sends it, is inert too", async () => {
 			const user = userEvent.setup();
 			const handleClickCapture = vi.fn<() => void>();

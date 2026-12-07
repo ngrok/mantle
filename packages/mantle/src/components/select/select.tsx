@@ -67,8 +67,16 @@ type SelectContextType = SelectBehavior &
 		reset: () => void;
 	} & Pick<ComponentProps<"button">, "id">;
 
-/** The label that `Select.Value` shows for the selected item. */
-type ItemLabel = { value: string; label: ReactNode; translate?: "yes" | "no" };
+/**
+ * The label that `Select.Value` shows for the selected item. `pendingHost` is an
+ * `asChild` host whose Flight row is still pending: its children become the label.
+ */
+type ItemLabel = {
+	value: string;
+	label: ReactNode;
+	pendingHost?: ReactNode;
+	translate?: "yes" | "no";
+};
 
 type ItemElementProps = {
 	asChild?: boolean;
@@ -79,35 +87,28 @@ type ItemElementProps = {
 };
 
 /**
- * The children of the `asChild` host in `node`, for a host whose Flight row is still
- * pending. Why a component: the label waits for the row, so the server and the client
- * render the same text.
- */
-const HostChildren = ({ node }: { node: ReactNode }) => {
-	const host = useSlotChild(node);
-	return isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
-};
-
-/**
  * The label an item shows in `Select.Value`. A function child has no label to
  * read, so it shows `textValue`, else `value`.
  */
-const itemLabel = ({ asChild, children, textValue, value }: ItemElementProps): ReactNode => {
+const itemLabel = ({
+	asChild,
+	children,
+	textValue,
+	value,
+}: ItemElementProps): Pick<ItemLabel, "label" | "pendingHost"> => {
 	if (typeof children === "function") {
-		return textValue ?? String(value);
+		return { label: textValue ?? String(value) };
 	}
 	if (!asChild) {
-		return children;
+		return { label: children };
 	}
 	// Why the host's children: the label goes inside the trigger, and the host, such as
 	// a `<button>`, would nest in it.
 	const host = peekSlotChild(children);
 	if (host === undefined) {
-		return <HostChildren node={children} />;
+		return { label: null, pendingHost: children };
 	}
-	// Why no component around a resolved label: a bare string child of the label span is
-	// its text content, which survives a browser translation. docs/browser-translation.md
-	return isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
+	return { label: isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host };
 };
 
 /**
@@ -133,7 +134,7 @@ const findItemLabel = (node: ReactNode, value: string): ItemLabel | null => {
 	}
 	const { children, translate } = node.props;
 	if (node.type === Item && node.props.value === value) {
-		return { value, label: itemLabel(node.props), translate };
+		return { value, ...itemLabel(node.props), translate };
 	}
 	return typeof children === "function" ? null : findItemLabel(children, value);
 };
@@ -568,12 +569,30 @@ const Value = ({
 	);
 };
 
+/**
+ * The label of an item whose `asChild` host streams in a later Flight row. Why it renders
+ * the span: it waits for the row, so the server and the client render the same text, and
+ * the text stays the span's only child, which survives a browser translation.
+ * docs/browser-translation.md
+ */
+const PendingItemLabel = ({ host, translate }: { host: ReactNode; translate?: "yes" | "no" }) => {
+	const resolved = useSlotChild(host);
+	return (
+		<span data-slot="select-item-label" className="contents" translate={translate}>
+			{isValidElement<{ children?: ReactNode }>(resolved) ? resolved.props.children : resolved}
+		</span>
+	);
+};
+
 /** The selected item's text, in the span that `Select.Item` also renders. */
-const renderItemLabel = (label: ItemLabel) => (
-	<span data-slot="select-item-label" className="contents" translate={label.translate}>
-		{label.label}
-	</span>
-);
+const renderItemLabel = (label: ItemLabel) =>
+	label.pendingHost == null ? (
+		<span data-slot="select-item-label" className="contents" translate={label.translate}>
+			{label.label}
+		</span>
+	) : (
+		<PendingItemLabel host={label.pendingHost} translate={label.translate} />
+	);
 
 /**
  * The label that an open item reported for `value`. Only a value whose item
@@ -1053,7 +1072,7 @@ const Item = ({
 	});
 	const label = itemLabel({ asChild, children: host, textValue, value });
 	const reportLabel = () => {
-		listbox.getStore().set({ itemLabel: { value, label, translate } });
+		listbox.getStore().set({ itemLabel: { value, ...label, translate } });
 	};
 	const composedRef = useComposedRefs(ref, (node: HTMLElement | null) => {
 		// Why a ref callback: the selected item hands its label to `Select.Value`
