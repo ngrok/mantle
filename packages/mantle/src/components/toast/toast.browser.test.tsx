@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import * as Toast from "./toast-parts.js";
 import { makeToast, Toaster } from "./toast.js";
@@ -116,13 +116,8 @@ async function parkPointer() {
 }
 
 describe("Toaster", () => {
-	// Why park after each test too: the next test file in this page starts with the pointer where this one left it.
-	beforeEach(async () => {
-		await parkPointer();
-		return parkPointer;
-	});
-
 	test("stacks the toasts behind the newest one, and a hover spreads them out with no overlap", async () => {
+		await parkPointer();
 		render(<Toaster position="top-center" duration_ms={0} />);
 		showToast("Oldest");
 		showToast("A longer message that wraps onto a second line inside the toast card");
@@ -157,6 +152,7 @@ describe("Toaster", () => {
 		const errors: string[] = [];
 		const onError = (event: ErrorEvent) => errors.push(event.message);
 		window.addEventListener("error", onError);
+		await parkPointer();
 		render(<Toaster position="top-center" duration_ms={0} />);
 		showToast("First");
 		showToast("Second");
