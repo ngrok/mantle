@@ -40,14 +40,13 @@ async function findItem(message: string): Promise<HTMLElement> {
 }
 
 /**
- * Waits until the expanded stack is at rest: React has committed the expand, the `ResizeObserver` has measured each toast, and each move has ended.
+ * Waits until the expanded stack is at rest: the `ResizeObserver` has measured each toast, and each move has ended.
  *
  * Why not `waitFor`: both steps wait for rendering frames, and Chromium starts a transition only after it draws a frame.
  * Under load, frames come late, and the 1s poll of `waitFor` ends first.
  */
 async function waitForStackToSettle(items: readonly HTMLElement[]) {
-	// Why wait for the expand: React commits the update of a real `pointerenter` in a later task, not in the event.
-	await expect.poll(() => items[0]?.parentElement?.hasAttribute("data-expanded")).toBe(true);
+	expect(items[0]?.parentElement).toHaveAttribute("data-expanded");
 	// Why a loop: a new measure, such as after a font swap, replaces a move with a new one, and the old one rejects.
 	for (;;) {
 		// Why two frames: the observer measures the toasts behind the front toast only after the expand. It reports after the frame callbacks of its frame.
@@ -91,16 +90,29 @@ test("Toast.Root's label div generates no box, so the message stays a flex child
 });
 
 /**
+ * Hovers `element` with the real pointer.
+ *
+ * Why `act`: React commits the update of a real `pointerenter` in a later task, and `act` flushes it before the hover returns.
+ */
+async function hover(element: Element) {
+	await act(() => userEvent.hover(element));
+}
+
+/**
  * Moves the real pointer to the top-left corner of the page, where no toast goes.
  *
  * Why: the pointer stays where an earlier test or test file in this page left it, and a toast that slides in past it expands the stack, then collapses it.
  */
 async function parkPointer() {
 	const corner = document.createElement("div");
-	corner.style.cssText = "position: fixed; top: 0; left: 0; width: 1px; height: 1px";
+	// Why 8px: Playwright refuses a target under 1px², and Vitest can scale the test frame down.
+	corner.style.cssText = "position: fixed; top: 0; left: 0; width: 8px; height: 8px";
 	document.body.append(corner);
-	await userEvent.hover(corner);
-	corner.remove();
+	try {
+		await hover(corner);
+	} finally {
+		corner.remove();
+	}
 }
 
 describe("Toaster", () => {
@@ -131,7 +143,7 @@ describe("Toaster", () => {
 			expect(second?.bottom).toBeLessThanOrEqual((front?.bottom ?? 0) + 14 + 1);
 		});
 
-		await userEvent.hover(items[0] as HTMLElement);
+		await hover(items[0] as HTMLElement);
 		await waitForStackToSettle(items);
 
 		// Expanded: each toast starts 12px below the bottom of the toast in front of it.
@@ -154,7 +166,7 @@ describe("Toaster", () => {
 			requestAnimationFrame(() => requestAnimationFrame(resolve));
 		});
 
-		await userEvent.hover(items[0] as HTMLElement);
+		await hover(items[0] as HTMLElement);
 		await waitForStackToSettle(items);
 
 		const rects = items.map((item) => item.getBoundingClientRect());
