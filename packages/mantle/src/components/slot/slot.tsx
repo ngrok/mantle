@@ -454,16 +454,22 @@ function contentInto(host: ReactNode, render: (inner: ReactNode) => ReactNode): 
 const overrideSlotChild = (content: ReactNode, props: object): ReactNode =>
 	isValidElement(content) ? cloneElement(content, props) : content;
 
+const isText = (node: unknown): node is string | number | bigint =>
+	typeof node === "string" || typeof node === "number" || typeof node === "bigint";
+
 /**
- * The text in `node` as one primitive, when React Flight sends it in a lazy row, a one-item
- * array, or a fragment around one text. Else `node` as it is, also an element tree. Why
- * not a fragment with a `ref`: the ref gets the fragment's instance.
+ * The text in `node` as one primitive, when React Flight sends it in a lazy row, also
+ * inside a one-item array or a fragment. Else `node` as it is. Why only after a lazy row:
+ * an inline array or fragment must keep its shape, so React reconciles it as on `main`.
+ * Why not a fragment with a `ref`: the ref gets the fragment's instance.
  */
 function useSlotText(node: ReactNode): ReactNode {
 	let text: unknown = node;
+	let streamed = false;
 	for (;;) {
 		if (isLazyNode(text)) {
 			text = use(text._payload);
+			streamed = true;
 		} else if (isOneItemArray(text)) {
 			text = text[0];
 		} else if (
@@ -476,24 +482,28 @@ function useSlotText(node: ReactNode): ReactNode {
 			break;
 		}
 	}
-	return typeof text === "string" || typeof text === "number" || typeof text === "bigint"
-		? text
-		: node;
+	return streamed && isText(text) ? text : node;
 }
 
 /**
- * A `<span>` whose text from React Flight renders as its text content. Why: a lazy row,
- * an array, or a fragment around text makes a text node of its own, which a browser
- * translation moves, and React then throws when it removes that node.
+ * A `<span>` whose text from React Flight renders as its text content. Why: a lazy row
+ * around text makes a text node of its own, which a browser translation moves, and React
+ * then throws when it removes that node. Why the key: when the label changes between text
+ * and a tree, React replaces the whole element, not a text node that translation moved.
  * docs/browser-translation.md
  */
 const SlotLabel = ({
 	as: Element = "span",
 	children,
 	...props
-}: HTMLAttributes<HTMLElement> & { as?: "span" | "div" }) => (
-	<Element {...props}>{useSlotText(children)}</Element>
-);
+}: HTMLAttributes<HTMLElement> & { as?: "span" | "div" }) => {
+	const label = useSlotText(children);
+	return (
+		<Element key={isText(label) ? "text" : "tree"} {...props}>
+			{label}
+		</Element>
+	);
+};
 
 export {
 	//,

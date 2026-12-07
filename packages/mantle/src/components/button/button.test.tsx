@@ -668,6 +668,22 @@ describe("Button", () => {
 	});
 
 	describe("on a browser-translated page", () => {
+		test("Button asChild keeps a translated inline label array that drops an item", () => {
+			const Link = ({ children }: { children: ReactNode }) => (
+				<Button asChild appearance="link" intent="neutral">
+					<a href="/docs">{children}</a>
+				</Button>
+			);
+			const { rerender } = render(<Link>{["Docs", <small key="badge">New</small>]}</Link>);
+			const link = screen.getByRole("link");
+			translateTextNodes(document.body);
+
+			rerender(<Link>{["Docs"]}</Link>);
+
+			expect(screen.getByRole("link")).toBe(link);
+			expect(link).toHaveTextContent("[Docs-es]");
+		});
+
 		test("Button asChild survives a refresh that sends its translated streamed label inline", () => {
 			const Link = ({ host }: { host: ReactNode }) => (
 				<Button asChild appearance="link" intent="neutral">

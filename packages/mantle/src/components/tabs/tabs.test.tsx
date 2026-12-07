@@ -6,6 +6,7 @@ import {
 	Fragment,
 	type FragmentInstance,
 	type ReactNode,
+	type Ref,
 } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
@@ -732,6 +733,44 @@ describe("Tabs", () => {
 				expect(screen.getByRole("tab")).toHaveTextContent(String(label));
 			},
 		);
+
+		test("a translated inline tab label array can drop an item", () => {
+			const Bar = ({ children }: { children: ReactNode }) => (
+				<Tabs.Root defaultValue="billing">
+					<Tabs.List>
+						<Tabs.Trigger value="billing">{children}</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			);
+			const { rerender } = render(<Bar>{["Billing", <small key="badge">New</small>]}</Bar>);
+			const tab = screen.getByRole("tab");
+			translateTextNodes(document.body);
+
+			rerender(<Bar>{["Billing"]}</Bar>);
+
+			expect(screen.getByRole("tab")).toBe(tab);
+			expect(tab).toHaveTextContent("[Billing-es]");
+		});
+
+		test("a translated tab label survives a refresh that clears its fragment's ref", () => {
+			const Bar = ({ fragmentRef }: { fragmentRef?: Ref<FragmentInstance> }) => (
+				<Tabs.Root defaultValue="billing">
+					<Tabs.List>
+						<Tabs.Trigger value="billing">
+							<Fragment key="label" ref={fragmentRef}>
+								Billing
+							</Fragment>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			);
+			const { rerender } = render(<Bar fragmentRef={createRef<FragmentInstance>()} />);
+			translateTextNodes(document.body);
+
+			rerender(<Bar />);
+
+			expect(screen.getByRole("tab")).toHaveTextContent("[Billing-es]");
+		});
 
 		test("a tab label in a fragment with a ref keeps the ref", () => {
 			const ref = createRef<FragmentInstance>();

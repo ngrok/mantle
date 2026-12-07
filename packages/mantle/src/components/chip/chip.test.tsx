@@ -410,4 +410,17 @@ describe("Chip", () => {
 		expect(chip).toHaveTextContent("Write");
 		expect(screen.getByRole("button", { name: "Remove Write" })).toBeInTheDocument();
 	});
+
+	test("a translated inline label array can drop an item", () => {
+		const { container, rerender } = render(
+			<Chip>{["Billing", <small key="badge">New</small>]}</Chip>,
+		);
+		const chip = container.querySelector('[data-slot="chip"]');
+		translateTextNodes(document.body);
+
+		rerender(<Chip>{["Billing"]}</Chip>);
+
+		expect(container.querySelector('[data-slot="chip"]')).toBe(chip);
+		expect(chip).toHaveTextContent("[Billing-es]");
+	});
 });
