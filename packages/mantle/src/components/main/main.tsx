@@ -26,6 +26,16 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * - `SkipToMainLink`: keyboard users need the link that jumps to the landmark.
  * - `AppLayout`: the page sits in the app shell, where `AppLayout.Body` already renders the landmark.
  *
+ * @do Render one `Main` for each page, and put a `SkipToMainLink` first in the document.
+ * @do Let `AppLayout.Body` render the landmark in an app shell, and render `Main` yourself in
+ * `CenteredLayout.Body`.
+ * @dont Render a plain `<main>`, or pass `id` or `tabIndex` to `Main`. `Main` sets `id="main"` and
+ * `tabIndex={-1}`, so the skip link can move focus to it.
+ * @dont Put `Main` on `AppLayout.Content`, the card around the body. Focus then lands on an element
+ * that cannot scroll.
+ * @dont Render a second `Main` inside a shell that already renders one. A page has one `main`
+ * landmark.
+ *
  * @see https://mantle.ngrok.com/components/primitives/main
  *
  * @example

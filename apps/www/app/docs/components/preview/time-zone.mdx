@@ -63,6 +63,10 @@ function EndpointsTable({ timeZone }: { timeZone: string | undefined }) {
 - Use [Browser Only](/components/primitives/browser-only) when the text depends on other browser state, such as the clock for a "5m ago" label.
 - Use [Calendar](/components/preview/calendar) when the user picks a date.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## How it works
 
 A server doesn't know the visitor's time zone, so a date formatted on the server is in the server's zone, usually UTC. The browser then renders it again in its own zone, and React reports a hydration mismatch. Time Zone fixes this in three steps:

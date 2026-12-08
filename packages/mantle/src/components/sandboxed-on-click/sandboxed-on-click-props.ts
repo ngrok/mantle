@@ -7,7 +7,7 @@ type BaseProps = {
 	 * handler calls `event.preventDefault()`; propagation stops either way.
 	 *
 	 * Set it to `true` for links or buttons that must navigate or run an action
-	 * on click.
+	 * on click. With the default, a link inside does not navigate.
 	 *
 	 * @default false
 	 */

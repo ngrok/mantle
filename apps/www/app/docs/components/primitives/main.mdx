@@ -24,6 +24,10 @@ import { Main } from "@ngrok/mantle/main";
 - Mark the primary content of a page as a focusable `<main>` landmark that a skip link can move focus to.
 - Prefer [`AppLayout`](/layouts/app-layout) for a page in the app shell: `AppLayout.Body` already renders the landmark.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Focus target
 
 `Main` renders with `id="main"` and `tabIndex={-1}`. A skip link, or any programmatic focus call, can then send keyboard users directly to the main content, and the region itself shows no visible focus ring.

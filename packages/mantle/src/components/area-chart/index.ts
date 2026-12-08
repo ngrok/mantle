@@ -38,6 +38,25 @@ import * as AreaChartParts from "./area-chart-parts.js";
  * - `LineChart`: the series are trends to compare, and filled areas would hide where they cross.
  * - `BarChart`: the reader compares values across categories by bar length from zero.
  *
+ * @do Pass `data` and `xKey` on `AreaChart.Root`, and name the chart with `aria-label` or
+ * `aria-labelledby`. Compose one `AreaChart.Area` for each series, with its `dataKey`, `label`, and
+ * `color`.
+ * @do Set `stacked` on `AreaChart.Root` to show a total and its parts. The first series that
+ * registers sits at the baseline.
+ * @do Compose `AreaChart.Legend` on a chart with more than one series, and keep a chart to eight
+ * series: sum the rest into one "Other" series with `color="neutral"`.
+ * @do Keep `data` and each `tickFormat` function stable between renders. The chart compares them by
+ * identity, so a new array or a new function paints the chart again.
+ * @dont Give each `AreaChart.Area` a `stackId`, as Recharts teaches. `stacked` on the root stacks every
+ * series.
+ * @dont Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches.
+ * `AreaChart.Root` fills its width at 16:9. Set another size in `className`, such as
+ * `className="aspect-auto h-52"`.
+ * @dont Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each
+ * `AreaChart.Area` requires a `color`, such as `color="blue"`.
+ * @dont Overlap many filled series to compare trends. Use a `LineChart`, where the fills cannot hide
+ * where the series cross.
+ *
  * @see https://mantle.ngrok.com/components/charts/area-chart
  *
  * @example

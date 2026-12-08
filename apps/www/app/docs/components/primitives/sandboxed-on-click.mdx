@@ -77,6 +77,10 @@ import { BookIcon } from "@ngrok/mantle-icons/Book";
 
 - Stop a click inside a region, such as a menu or a button in a clickable table row, from reaching a click handler on an ancestor.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Polymorphism
 
 `SandboxedOnClick` accepts an `asChild` prop. When `true`, it renders its single child instead of its default `<div>`, forwarding the sandboxed `onClick` handler and the ref onto that child. The child keeps its own role: the default `<div>` carries `role="presentation"` because it exists only to catch bubbled clicks, but a presentational role on a link or button is a conflict that user agents ignore. Reach for this when the sandboxed click behavior should live directly on a semantic element such as an anchor, without an extra wrapper `<div>`.

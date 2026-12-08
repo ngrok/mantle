@@ -130,6 +130,9 @@ type AlertProps = ComponentProps<"div"> & {
 	/**
 	 * The intent of the Alert: the status its color communicates to the user,
 	 * determining the color and styling of the Alert.
+	 *
+	 * MUI calls this prop `severity` and Chakra calls it `status`. There is no
+	 * `"error"` or `"neutral"` intent: an error is `"danger"`.
 	 */
 	intent: AlertIntent;
 	/**

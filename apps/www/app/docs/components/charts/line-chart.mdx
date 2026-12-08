@@ -49,6 +49,10 @@ function LatencyExample() {
 - Prefer [`AreaChart`](/components/charts/area-chart) for a total and its parts over time: stacked areas show how the parts sum to the total.
 - Prefer [`ScatterPlot`](/components/charts/scatter-plot) to show how two measures correlate when the order of the points does not matter.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Curves, markers, and shapes
 
 `curve` controls interpolation between points: `"linear"` (the default), `"monotone"` (smoothed without overshooting the data), or `"step"`. `markers` draws a dot with a surface ring at each point. Markers auto-hide when points get denser than ~12px apart, so a chart that grows dense never turns to gravel. `shape` picks the marker glyph per series, and the hover dot and legend key wear it too.

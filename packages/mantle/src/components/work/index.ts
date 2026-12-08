@@ -19,6 +19,17 @@ import * as WorkParts from "./work-parts.js";
  * - `ToolCall`: one tool call, a step inside `Work.Content`.
  * - `Accordion`: titled sections that are not part of a chat answer.
  *
+ * @do Set `streaming` on `Work.Root` while the model works on the answer. The work shows, and it folds
+ * away when `streaming` turns off.
+ * @do Put each `Reasoning.Root` and `ToolCall.Root` of the answer in `Work.Content`, above the text of
+ * the answer.
+ * @do Give each answer its own `Work.Root`, such as with a `key`, so the reader's choice on one answer
+ * stays with it.
+ * @dont Pass children to `Work.Trigger`. It takes none, and reads "Show work" or "Hide work".
+ * @dont Control its open state with `open` or `onOpenChange`, as an `Accordion` or a `Collapsible`
+ * teaches. `streaming` opens it, and a press by the reader wins over `streaming`.
+ * @dont Wrap a single step in `Work`. Use `Reasoning` or `ToolCall` alone when an answer has one step.
+ *
  * @see https://mantle.ngrok.com/components/ai/work
  *
  * @example

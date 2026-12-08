@@ -19,6 +19,18 @@ import * as ReasoningParts from "./reasoning-parts.js";
  * - `Work`: the toggle that folds every step of one answer.
  * - `Accordion`: titled sections that are not part of a chat answer.
  *
+ * @do Set `streaming` on `Reasoning.Root` while the model writes its reasoning. `Reasoning.Trigger`
+ * then reads "Thinking…".
+ * @do Pass the finished label as the children of `Reasoning.Trigger`, such as "Thought for 4 seconds".
+ * With no children it reads "Reasoning".
+ * @do Put each `Reasoning` and each `ToolCall` of one answer in `Work.Content` when the answer has
+ * more than one step.
+ * @dont Pass `isStreaming`, or a `title` or a `duration` prop, as the Vercel AI SDK Elements
+ * `Reasoning` teaches. Pass `streaming` on the root and the label as the children of the trigger.
+ * @dont Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does.
+ * It starts closed, so the answer stays what the reader sees first. Wrap it in `Work` to show the
+ * steps while the answer streams.
+ *
  * @see https://mantle.ngrok.com/components/ai/reasoning
  *
  * @example

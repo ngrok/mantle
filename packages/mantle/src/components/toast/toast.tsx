@@ -319,6 +319,8 @@ const intents = [
 
 /**
  * The intent of a toast: the tone or status that the toast's color communicates.
+ * There is no `"error"` intent, as `toast.error` in sonner and react-hot-toast
+ * suggests: an error is `"danger"`.
  */
 type ToastIntent = (typeof intents)[number];
 

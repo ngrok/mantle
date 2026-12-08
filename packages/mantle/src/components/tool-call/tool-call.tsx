@@ -22,6 +22,10 @@ import { Slot } from "../slot/index.js";
  * ended, by a stop or a failure, before the result arrived. `requested` when
  * the view shows the call but will never get its result, such as a captured
  * request whose response ended with `finish_reason: "tool_calls"`.
+ *
+ * The Vercel AI SDK names the states of a tool part differently. Map
+ * `"input-streaming"` and `"input-available"` to `"running"`, `"output-available"`
+ * to `"done"`, and `"output-error"` to `"failed"`.
  */
 type ToolCallStatus = "running" | "done" | "failed" | "interrupted" | "requested";
 

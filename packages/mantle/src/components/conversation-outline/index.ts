@@ -19,6 +19,15 @@ import * as ConversationOutlineParts from "./conversation-outline-parts.js";
  * - `Message`: give each `Message.Root` an `id` for an item's `target`.
  * - `Popover`: a floating panel with other content.
  *
+ * @do Give each `Message.Root` an `id`, and pass it as the `target` of its `ConversationOutline.Item`.
+ * @do List only the person's messages, one `ConversationOutline.Item` each, with the message text as
+ * its child.
+ * @do Put `ConversationOutline.Trigger` in the header of the chat, at every width.
+ * @dont Jump with `href="#message-id"` links or with your own `scrollIntoView` call. An item scrolls
+ * the message to the top of the transcript, moves focus to it, and stops the follow of the end.
+ * @dont List the answers of the assistant too, as a table of contents of the whole transcript would.
+ * The outline lists only what the person asked.
+ *
  * @see https://mantle.ngrok.com/components/ai/conversation-outline
  *
  * @example

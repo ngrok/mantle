@@ -18,6 +18,22 @@ import * as PromptInputParts from "./prompt-input-parts.js";
  * - `TextArea`: a form field for free-form text that a form submits with its other fields.
  * - `Input`: a single-line field, such as a search box.
  *
+ * @do Handle the message in `onSubmit` on `PromptInput.Root`, a native `<form>`: call
+ * `event.preventDefault()`, then send the text from your own state or from `FormData`.
+ * @do Set `streaming` and `onStop` on `PromptInput.Root` while an answer streams. `PromptInput.Submit`
+ * then stops the answer.
+ * @do Name `PromptInput.TextArea` with `aria-label` or a `Label`.
+ * @do Pass `onFilesAdd` to `PromptInput.Root` to take files from `PromptInput.AttachButton`, a drop, or
+ * a paste, and show them with `Attachment` parts.
+ * @dont Pass `status` to the submit button, or expect `onSubmit` to receive a message object, as the
+ * Vercel AI SDK Elements `PromptInput` teaches. `onSubmit` receives the form event, and `streaming`
+ * goes on `PromptInput.Root`.
+ * @dont Disable `PromptInput.Submit` while the field is empty. A gray button reads as a broken message
+ * box, so ignore a blank message in `onSubmit`.
+ * @dont Build the message box from a `TextArea` and a `Button` with your own Enter handler. Use
+ * `PromptInput.TextArea`, which sends on Enter, adds a line on Shift+Enter, and skips the Enter that
+ * confirms an IME candidate.
+ *
  * @see https://mantle.ngrok.com/components/ai/prompt-input
  *
  * @example

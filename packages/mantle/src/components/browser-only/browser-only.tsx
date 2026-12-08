@@ -33,6 +33,18 @@ type Props = {
  * @useWhen Render children in the browser only, after hydration, when they read browser state such
  * as `window` or `localStorage`.
  *
+ * @do Pass the children as a function, such as `{() => <ExpensiveChart />}`, so they run only after
+ * hydration.
+ * @do Pass a `fallback` the size of the children, so the swap moves no layout.
+ * @do Call `canUseDOM()` to guard a DOM call outside a component, such as a `localStorage` read in a
+ * loader.
+ * @dont Branch on `typeof window !== "undefined"` in render, as many React examples do. The server and
+ * the first client render then differ, and React reports a hydration mismatch.
+ * @dont Pass the children as JSX, as MUI's `NoSsr` allows. `children` is a function, so the server
+ * never evaluates the browser-only code.
+ * @dont Wrap a timestamp in it to show the visitor's time zone. Use `LocalTime` from
+ * `@ngrok/mantle/time-zone`, which renders the right zone on the server.
+ *
  * @see https://mantle.ngrok.com/components/primitives/browser-only
  *
  * @example

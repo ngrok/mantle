@@ -60,6 +60,10 @@ function AgentLocations() {
 - Prefer [Scatter Plot](/components/charts/scatter-plot) when the two values are measures, not a place on Earth.
 - Prefer [Data Table](/components/data-display/data-table) when a reader needs to sort, filter, or act on each place more than see where it is.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Series
 
 Each `WorldMap.Point` is one series, and it reads its latitudes from its own key. To split points by status, give each row its latitude under the key of its status and `null` under the others. A status that means good or bad takes a functional color and its own shape, so a reader can tell it apart without color vision. Compose `WorldMap.Legend` on every map with more than one series.

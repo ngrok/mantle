@@ -19,6 +19,18 @@ import * as ToolCallParts from "./tool-call-parts.js";
  * - `Work`: the toggle that folds every step of one answer.
  * - `Accordion`: titled sections that are not part of a chat answer.
  *
+ * @do Set `status` on `ToolCall.Root`: `"running"` until the result arrives, then `"done"` or
+ * `"failed"`. It is required.
+ * @do Set `status="interrupted"` when the answer ended before the result arrived, and
+ * `status="requested"` when the view never gets the result.
+ * @do Put the tool's name in `ToolCall.Name` inside `ToolCall.Trigger`, and what the model sent and
+ * what came back, such as two `CodeBlock`s, in `ToolCall.Content`.
+ * @dont Pass the AI SDK states, such as `"input-streaming"`, `"output-available"`, or
+ * `"output-error"`, as the Vercel AI SDK Elements `ToolHeader` teaches. Map them to `"running"`,
+ * `"done"`, and `"failed"`.
+ * @dont Pass `type`, `state`, `input`, or `output` props, as the Vercel AI SDK Elements `Tool` parts
+ * teach. Compose the name and the content as children.
+ *
  * @see https://mantle.ngrok.com/components/ai/tool-call
  *
  * @example

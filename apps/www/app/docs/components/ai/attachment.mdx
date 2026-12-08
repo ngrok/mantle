@@ -54,6 +54,10 @@ function DraftAttachments() {
 - Leave out `Attachment.Remove` where a file cannot be removed, such as in a sent message.
 - Use [Prompt Input](/components/ai/prompt-input) to take the files.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## A file the app still reads
 
 Set `busy` on `Attachment.Root` while your app reads a file, and show a [Skeleton](/components/feedback/skeleton) in place of `Attachment.Preview`. The chip sets `aria-busy`.

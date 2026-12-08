@@ -71,6 +71,10 @@ export function CookieBanner() {
 - Prefer [`Toaster`](/components/feedback/toast) for short notifications and [`Sandbar`](/components/feedback/sandbar) for a save bar. Both already use `OverlayPrompt`.
 - Put a control that belongs to the dialog's task inside the dialog content instead.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## How it works
 
 An open modal dialog makes the rest of the page inert: no click, focus, or screen reader reaches it. While a modal dialog is open, `OverlayPrompt` moves its content into the top one, at each depth of a stack. There the content paints above the dialog, takes clicks and focus, and screen readers reach it. A press in the content does not close the dialog. When the last modal closes, the content moves back to where you render it, so a form owns its buttons again and Tab reaches them in page order.

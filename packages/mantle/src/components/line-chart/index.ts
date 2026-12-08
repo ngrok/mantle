@@ -37,6 +37,24 @@ import * as LineChartParts from "./line-chart-parts.js";
  * - `BarChart`: the reader compares values across categories by bar length from zero.
  * - `ScatterPlot`: the points show how two measures correlate, and their order does not matter.
  *
+ * @do Pass `data` and `xKey` on `LineChart.Root`, and name the chart with `aria-label` or
+ * `aria-labelledby`. Compose one `LineChart.Line` for each series, with its `dataKey`, `label`, and
+ * `color`.
+ * @do Compose `LineChart.Legend` on a chart with more than one series, and keep a chart to eight
+ * series: sum the rest into one "Other" series.
+ * @do Keep `data` and each `tickFormat` function stable between renders. The chart compares them by
+ * identity, so a new array or a new function paints the chart again.
+ * @do Pass `pending` while fresh data loads, and `mode="static"` for a sparkline whose values show
+ * beside it.
+ * @dont Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches.
+ * `LineChart.Root` fills its width at 16:9. Set another size in `className`, such as
+ * `className="aspect-auto h-52"`.
+ * @dont Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each
+ * `LineChart.Line` requires a `color`, such as `color="blue"`.
+ * @dont Put `dataKey` on `LineChart.XAxis`, as Recharts teaches. The x key is `xKey` on the root.
+ * @dont Swap a chart that has rendered for a `Skeleton` while it reloads. Pass `pending`, which holds
+ * the last render at lower opacity.
+ *
  * @see https://mantle.ngrok.com/components/charts/line-chart
  *
  * @example

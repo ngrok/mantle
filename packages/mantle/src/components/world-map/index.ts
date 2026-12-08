@@ -39,6 +39,19 @@ import * as WorldMapParts from "./world-map-parts.js";
  * - `ScatterPlot`: the two values are measures, not a place on Earth.
  * - `DataTable`: a reader needs to sort, filter, or act on each place more than see where it is.
  *
+ * @do Pass `data`, `longitudeKey`, and `labelKey` on `WorldMap.Root`, and name the map with
+ * `aria-label` or `aria-labelledby`. Compose one `WorldMap.Point` for each series, with its
+ * `latitudeKey` and `color`.
+ * @do Set `sizeKey` when many points share one place, such as agents in one city.
+ * @do Set `bounds` to zoom to a region, and compose `WorldMap.Callout` and `WorldMap.Connector` to
+ * show one request and the edge that received it.
+ * @dont Load GeoJSON or TopoJSON and pick a projection, as react-simple-maps and D3 teach. The map
+ * ships the land and the Robinson projection.
+ * @dont Pass `[longitude, latitude]` pairs or `coordinates` props, as react-simple-maps' `Marker`
+ * teaches. Each row holds a longitude and a latitude under the keys you name.
+ * @dont Pass a `data` array for each series. Every `WorldMap.Point` reads the one `data` of the root:
+ * put its `latitudeKey` in every row, with `null` for a row that is not in the series.
+ *
  * @see https://mantle.ngrok.com/components/preview/world-map
  *
  * @example
