@@ -31,6 +31,19 @@ import * as StrataParts from "./strata-parts.js";
  * - `MediaObject`: the thing beside the text is an image or an icon.
  * - `DescriptionList`: the pairs are read-only label and value data, not headed sections.
  *
+ * @do Render `Strata.Root` as the `<form>` with `asChild`, so one form holds every section.
+ * @do Match `Strata.Title` to the outline of the page. It renders an `<h2>`: pass `asChild` with an
+ * `<h3>` child when the sections sit under a sub-heading.
+ * @do Re-split the columns with `--strata-columns` on `Strata.Root`, or on one `Strata.Section`, in
+ * the `minmax(0, …)` form, such as `[--strata-columns:minmax(0,1fr)_minmax(0,1fr)]`.
+ * @dont Build the two-column settings rows yourself, with a `grid-cols-3` grid or an MUI `Grid`.
+ * `Strata.Section` stacks the header above the body below `md` and splits them one to two above it.
+ * @dont Put a `Separator` between sections. `Strata.Root` draws the line between them.
+ * @dont Name each `Strata.Section` with `aria-label` or `aria-labelledby`. A named `<section>` is a
+ * landmark, and one for each section floods the landmark list: the titles already navigate.
+ * @dont Override the columns with a bare `1fr` track. It grows to its content, so a long value
+ * widens the page.
+ *
  * @see https://mantle.ngrok.com/components/structure/strata
  *
  * @example

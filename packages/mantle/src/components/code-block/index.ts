@@ -17,6 +17,23 @@ import * as CodeBlockParts from "./code-block-parts.js";
  * - `Code`: the code is a short fragment inside a sentence.
  * - `TruncatedText`: one long opaque value must stay on one line.
  *
+ * @do Build the `value` of `CodeBlock.Code` with the `mantleCode("typescript")` tagged template, and
+ * add `mantleCodeBlockPlugins()` to the Vite config. The plugin highlights each template at build
+ * time. Without it, the block shows plain text.
+ * @do Highlight code that you only have at runtime with `jsonCodeBlockValue` for a JSON value,
+ * `useCodeBlockStream` for code that streams in, or `createMantleCodeBlockValue` with HTML from a
+ * server highlighter.
+ * @do Put `CodeBlock.CopyButton` first in `CodeBlock.Body`, and `CodeBlock.ExpanderButton` last in
+ * `CodeBlock.Root`.
+ * @dont Pass the code as children with a `language` prop, as `react-syntax-highlighter` and Prism
+ * components do. `CodeBlock.Code` takes no children: the language goes to `mantleCode`.
+ * @dont Pass a runtime string, such as an API response, through `mantleCode`. It highlights only at
+ * build time, so the runtime text shows with no colors.
+ * @dont Put `CodeBlock.CopyButton` in `CodeBlock.Header`. Render it in `CodeBlock.Body`, which makes
+ * room for it beside the first two lines of code.
+ * @dont Write a raw `<pre><code>` block. It gets no highlighting, no copy button, and no
+ * `translate="no"`.
+ *
  * @see https://mantle.ngrok.com/components/data-display/code-block
  *
  * @example

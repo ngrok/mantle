@@ -124,7 +124,8 @@ type AccordionSingleProps = {
 	/**
 	 * Keep at most one section open at a time: opening a section auto-closes the
 	 * previously open one. Must be set explicitly: the default is `"multiple"`,
-	 * where sections open independently.
+	 * where sections open independently. There is no `collapsible` prop, as in
+	 * Radix: a second click closes the open section.
 	 */
 	type: "single";
 	/** The controlled open item value (`""` for none). */
@@ -146,7 +147,8 @@ type AccordionMultipleProps = {
 	 * Allow any number of sections open at once. This is the **default** when
 	 * `type` is omitted. Opening one section never collapses the others. Switch to
 	 * `type="single"` for the accordion that auto-closes the previously open
-	 * section.
+	 * section. A Bootstrap accordion closes the others by default; this one
+	 * does not.
 	 *
 	 * @default "multiple"
 	 */

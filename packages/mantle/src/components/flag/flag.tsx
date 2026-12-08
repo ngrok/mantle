@@ -11,12 +11,14 @@ type Size = (typeof sizes)[number];
 
 type Props = Omit<ComponentProps<"div">, "children"> & {
 	/**
-	 * The country code for the flag to display
+	 * The country code for the flag to display. Codes are upper case: narrow a
+	 * runtime string with `isCountryCode`, not a cast.
 	 * @example "US"
 	 */
 	code: CountryCode;
 	/**
-	 * The size of flag to render, "s", "m", or "l"
+	 * The size of flag to render, "s", "m", or "l". The default `"l"` is
+	 * 32×24: pick `"s"` beside a line of text.
 	 * @default "l"
 	 */
 	size?: Size;
@@ -68,6 +70,19 @@ const sizingClasses = {
  *
  * @useWhen Show the country of a region, an IP address, or a billing address as a flag, from its
  * two-letter country code.
+ *
+ * @do Narrow a country code from an API with `isCountryCode` before you pass it to `code`. Codes
+ * are upper case, such as `"US"`, so `"us"` fails the check.
+ * @do Pick `size="s"` beside a line of text and `size="m"` in a list row or a select option.
+ * @do Pass `aria-hidden` when text beside the flag names the country.
+ * @dont Cast a runtime string to `CountryCode`. A code that is not in the list, or a lower-case
+ * code, loads no image.
+ * @dont Keep the default `size` everywhere. The default `"l"` is 32×24 and is too large for a line
+ * of text.
+ * @dont Show a flag for a language, such as in a locale picker. A language is not a country: show
+ * a language label.
+ * @dont Use a flag emoji, such as a pair of regional indicator letters. Windows shows them as two
+ * letters, not a flag.
  *
  * @see https://mantle.ngrok.com/components/data-display/flag
  *

@@ -938,6 +938,18 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) 
  * - `Code`: a short fragment of inline code that never overflows.
  * - `CodeBlock`: a value that may wrap over several lines.
  *
+ * @do Pass the whole string as `value`. Set `head={id.indexOf("_") + 1}` to keep the type prefix of
+ * an ngrok resource ID, such as `mem_…A8KImPbQ`.
+ * @do Let the container shrink: give a flex item `min-w-0`, and a grid track `minmax(0, 1fr)`.
+ * `DescriptionList.Value` already sizes its column that way.
+ * @dont Clip an ID or a URL with the Tailwind `truncate` class, MUI `noWrap`, or Ant Design
+ * `ellipsis`. They hide the end, the part that tells two values apart. `TruncatedText` keeps the
+ * last `tail` graphemes, 8 by default.
+ * @dont Wrap `TruncatedText` in a `Tooltip` to show the full value. It opens its own tooltip while
+ * the value overflows. Add a `Tooltip` only when it sits inside a control, such as a button.
+ * @dont Use it for prose or for a value that may wrap over several lines. Let the text wrap, or use
+ * `CodeBlock`.
+ *
  * @see https://mantle.ngrok.com/components/data-display/truncated-text
  *
  * @example

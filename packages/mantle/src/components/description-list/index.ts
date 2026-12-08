@@ -21,6 +21,21 @@ import * as DescriptionListParts from "./description-list-parts.js";
  * - `Table`: several records share the same columns.
  * - `Strata`: the pairs are headed sections of controls, not read-only data.
  *
+ * @do Wrap each pair in `DescriptionList.Item`, with one `DescriptionList.Label` and one
+ * `DescriptionList.Value` inside it.
+ * @do Put an action beside a value as an `IconButton` with `size="2xs"`, and wrap the value text in
+ * its own element. A row with the action is then the same height as a row without one.
+ * @do Show a long URL or ID with `TruncatedText`, or set `truncate` or `wrap-anywhere` on
+ * `DescriptionList.Value`. The value column already has a `0` minimum width.
+ * @dont Pass an `items` array or `column` and `bordered` props, as Ant Design `Descriptions` does.
+ * Compose one `DescriptionList.Item` for each pair.
+ * @dont Put `DescriptionList.Label` and `DescriptionList.Value` straight in `DescriptionList.Root`,
+ * as a native `<dl>` allows. The root stripes every other child, so the stripes then fall on
+ * labels and values, not on rows.
+ * @dont Build label and value pairs from a two-column `Table` or a grid of text, as an MUI layout
+ * does. Use `DescriptionList` for one record, and `Table` when several records share the same
+ * columns.
+ *
  * @see https://mantle.ngrok.com/components/data-display/description-list
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dl
  *

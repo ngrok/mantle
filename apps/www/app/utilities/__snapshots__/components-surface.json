@@ -29,6 +29,18 @@
       }
     ],
     "useWhen": "Stack titled sections that each expand and collapse in place to show and hide their content, such as questions and answers or a group of advanced settings. Use `Accordion` when the page reads or sets which sections are open, or when a header holds a control beside the toggle. Use `Details` and `Summary` from the same entry for static sections, such as a marketing FAQ: the same look on native `<details>`, with no client JavaScript. Never mix the two in one group.",
+    "dos": [
+      "Set `type=\"single\"` on `Accordion.Root` when opening one section must close the others. In that mode, `value` and `defaultValue` are a `string`, and `\"\"` means no section is open.",
+      "Put `Accordion.TriggerIcon` as the last child of `Accordion.Trigger`, and wrap the content of each `Accordion.Content` in `Accordion.Body`.",
+      "Use `Details` and `Summary` for a group of static sections, such as a marketing FAQ, and keep `Accordion` parts out of that group. Give each `Details` the same `name` to keep at most one section open."
+    ],
+    "donts": [
+      "Expect opening one section to close the others, as a Bootstrap accordion does. `type` defaults to `\"multiple\"`, so each section opens on its own.",
+      "Add `collapsible`, as in Radix and shadcn/ui. Mantle has no such prop: a second click closes the open section in both modes.",
+      "Expect `Accordion.Trigger` to draw a caret, as the shadcn/ui trigger does. Add `Accordion.TriggerIcon` yourself.",
+      "Control each section with `expanded` and `onChange` on the item, as in MUI. Control the open sections from `Accordion.Root` with `value` and `onValueChange`.",
+      "Pad `Accordion.Content` with your own classes. It stays unpadded so it collapses to zero height. Wrap its content in `Accordion.Body`, which adds the padding."
+    ],
     "dataAttributes": [
       {
         "part": "Accordion.Item",
@@ -826,6 +838,17 @@
       }
     ],
     "useWhen": "Show a small picture of a person or an account, with initials or an icon when there is no picture.",
+    "dos": [
+      "Set `appearance=\"square\"` for an account, a workspace, a team, or an organization. Keep the default `\"circle\"` for a person.",
+      "Render `Avatar.Image` and `Avatar.Fallback` together. The fallback shows until the image paints, and stays when the image fails to load.",
+      "Pass `alt=\"\"` on `Avatar.Image` when text beside the avatar names the subject."
+    ],
+    "donts": [
+      "Pass a `size` prop, as in Chakra or Ant Design. Set the size and the text size on `Avatar.Root` with Tailwind classes, such as `className=\"size-10 text-sm\"`.",
+      "Compute initials yourself, or pass `name` to the root, as in Chakra. Pass `name` to `Avatar.Fallback`: it renders at most two initials and hides them from screen readers.",
+      "Seed `colorSeed` with a display name. Pass a stable id, such as `acc_123`: a rename would change the color.",
+      "Track the load state, as with `onLoadingStatusChange` or `delayMs` in Radix. The image is a plain `<img>` over the fallback, and it unmounts when it fails to load."
+    ],
     "dataAttributes": [
       {
         "part": "Avatar.Root",
@@ -880,6 +903,17 @@
       }
     ],
     "useWhen": "Label an item with a short status or state (such as active, paused, or unknown), a category tag, or a count, shown as one or two words on a colored background.",
+    "dos": [
+      "Set `appearance=\"muted\"` on every badge. It is required, and `\"muted\"` is its only value.",
+      "Pick a functional color for a status: `success`, `warning`, `danger`, `info`, `important`, `accent`, or `neutral`. `color` defaults to `\"neutral\"`. Use a named hue, such as `pink`, only for a category that no functional color covers.",
+      "Pair the color with a label or an `icon`, so the badge reads without color."
+    ],
+    "donts": [
+      "Look for `color=\"primary\"`, `\"secondary\"`, `\"error\"`, or `\"default\"`, as in MUI, or a `variant` such as `\"destructive\"`, as in shadcn/ui. Use `color=\"danger\"` for an error and `color=\"neutral\"` for a plain label.",
+      "Use `Badge` as a count bubble pinned over an icon, as the MUI (`badgeContent`) and Ant Design (`count`) `Badge` do. A mantle `Badge` is an inline label, such as `12 new`.",
+      "Make a removable chip with `onDelete` or `closable`, as MUI `Chip` or Ant Design `Tag` do. Use `MultiSelect` for tags that the user picks and removes.",
+      "Put an `onClick` on a `Badge`. It is not interactive: use a `Button`, or wrap a router `Link` with `asChild` for a link that looks like a badge."
+    ],
     "dataAttributes": [
       {
         "part": "Badge",
@@ -1279,7 +1313,17 @@
         "boundary": "an icon or a figure sits beside a block of text, with no border."
       }
     ],
-    "useWhen": "Group related content in a raised box, with an optional header and footer."
+    "useWhen": "Group related content in a raised box, with an optional header and footer.",
+    "dos": [
+      "Put the content of a card in `Card.Body`, which adds the padding. Add `Card.Header` with a `Card.Title` to name the card, and `Card.Footer` for actions or a summary.",
+      "Match `Card.Title` to the outline of the page. It renders an `<h3>`: pass `asChild` with an `<h2>` child for a different level."
+    ],
+    "donts": [
+      "Put content straight in `Card.Root`. The root draws only the border and the background, with no padding.",
+      "Look for `Card.Content`, `Card.Description`, or `Card.Action`, as in shadcn/ui or MUI (`CardContent`, `CardActions`). The parts are `Card.Header`, `Card.Title`, `Card.Body`, and `Card.Footer`.",
+      "Pass `title`, `extra`, or `actions` props, as Ant Design does. Compose `Card.Header` and `Card.Footer` as children.",
+      "Put a `Separator` between the parts. Each part after the first draws its own top border."
+    ]
   },
   {
     "name": "Centered Layout",
@@ -1541,7 +1585,18 @@
         "boundary": "the value is long and opaque, such as a URL or an ID, and can overflow its row."
       }
     ],
-    "useWhen": "Mark a short fragment of code inside a sentence, such as a function name, a file path, or a key."
+    "useWhen": "Mark a short fragment of code inside a sentence, such as a function name, a file path, or a key.",
+    "dos": [
+      "Use `Code` for a short fragment inside a sentence, such as a flag, a file path, or an environment variable.",
+      "Pass `translate=\"yes\"` when the content is prose that only looks like a term. `Code` sets `translate=\"no\"` by default, so a browser translation engine skips it.",
+      "Wrap an `Anchor` with `asChild` for code that is also a link."
+    ],
+    "donts": [
+      "Write a raw `<code>` element, or reach for `Typography.Text code` as in Ant Design. A raw `<code>` gets no mantle style and no `translate=\"no\"`.",
+      "Put `Code` in a `<pre>`, or give it several lines. Use `CodeBlock` for a block of code.",
+      "Mark a keyboard key with `Code`. Use `Kbd`.",
+      "Put a long URL or ID in `Code` where it can overflow its row. Use `TruncatedText`."
+    ]
   },
   {
     "name": "Code Block",
@@ -1572,6 +1627,17 @@
       }
     ],
     "useWhen": "Show a block of code with syntax highlighting and a copy button.",
+    "dos": [
+      "Build the `value` of `CodeBlock.Code` with the `mantleCode(\"typescript\")` tagged template, and add `mantleCodeBlockPlugins()` to the Vite config. The plugin highlights each template at build time. Without it, the block shows plain text.",
+      "Highlight code that you only have at runtime with `jsonCodeBlockValue` for a JSON value, `useCodeBlockStream` for code that streams in, or `createMantleCodeBlockValue` with HTML from a server highlighter.",
+      "Put `CodeBlock.CopyButton` first in `CodeBlock.Body`, and `CodeBlock.ExpanderButton` last in `CodeBlock.Root`."
+    ],
+    "donts": [
+      "Pass the code as children with a `language` prop, as `react-syntax-highlighter` and Prism components do. `CodeBlock.Code` takes no children: the language goes to `mantleCode`.",
+      "Pass a runtime string, such as an API response, through `mantleCode`. It highlights only at build time, so the runtime text shows with no colors.",
+      "Put `CodeBlock.CopyButton` in `CodeBlock.Header`. Render it in `CodeBlock.Body`, which makes room for it beside the first two lines of code.",
+      "Write a raw `<pre><code>` block. It gets no highlighting, no copy button, and no `translate=\"no\"`."
+    ],
     "dataAttributes": [
       {
         "part": "CodeBlock.Root",
@@ -2089,6 +2155,20 @@
       }
     ],
     "useWhen": "Show rows of application data that the user sorts, filters, pages through, selects, or expands with a row button into a detail panel or sub-rows.",
+    "dos": [
+      "Register each feature with its row model in `tableFeatures`, once at module scope. Type the columns with `createColumnHelper<typeof features, Row>()`, and wrap the list in `columnHelper.columns([...])`.",
+      "Wrap each body cell in `DataTable.Cell` and each header in `DataTable.Header`. For a sortable column, put `DataTable.HeaderSortButton` inside the header and pass both the same `column`.",
+      "Key each `DataTable.Row` with `row.id`. When `rows.length` is `0`, render a `DataTable.EmptyRow` in `DataTable.Body`.",
+      "Pass `onClick` to `DataTable.Row` for a row that opens a record. It adds `cursor-pointer` itself. Put a `Link` in the primary cell, wrapped in `SandboxedOnClick asChild allowClickEventDefault`, as the keyboard path.",
+      "Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and `DataTable.ActionCell`."
+    ],
+    "donts": [
+      "Pass `columns` with `dataSource` or `rows` and let the table render the rows, as Ant Design `Table` and MUI `DataGrid` do. Pass a `useTable` instance to `DataTable.Root` as `table`, and render one `DataTable.Row` for each row.",
+      "Write TanStack Table v8 code, such as `useReactTable`, `getCoreRowModel()`, or `table.getState()`, or add `@tanstack/react-table` yourself. `@ngrok/mantle/data-table` re-exports v9: `useTable`, `tableFeatures`, the `create*RowModel` factories, and `table.state`.",
+      "Register a feature without its row model, such as `rowSortingFeature` alone. The sort icon toggles and the rows never reorder. Add `sortedRowModel: createSortedRowModel()` and `sortFns`.",
+      "Render a raw `<td>`, or a plain `<button>` that calls `column.toggleSorting()` in a header. They skip the mantle styling, the sort icon, and `aria-sort`.",
+      "Add `tabIndex` or `role=\"button\"` to a clickable row. The row keeps `role=\"row\"`, so the link inside it is not nested interactive content."
+    ],
     "dataAttributes": [
       {
         "part": "DataTable.Row",
@@ -2241,6 +2321,16 @@
       }
     ],
     "useWhen": "Show the label and value pairs of one resource, such as the metadata on a detail page.",
+    "dos": [
+      "Wrap each pair in `DescriptionList.Item`, with one `DescriptionList.Label` and one `DescriptionList.Value` inside it.",
+      "Put an action beside a value as an `IconButton` with `size=\"2xs\"`, and wrap the value text in its own element. A row with the action is then the same height as a row without one.",
+      "Show a long URL or ID with `TruncatedText`, or set `truncate` or `wrap-anywhere` on `DescriptionList.Value`. The value column already has a `0` minimum width."
+    ],
+    "donts": [
+      "Pass an `items` array or `column` and `bordered` props, as Ant Design `Descriptions` does. Compose one `DescriptionList.Item` for each pair.",
+      "Put `DescriptionList.Label` and `DescriptionList.Value` straight in `DescriptionList.Root`, as a native `<dl>` allows. The root stripes every other child, so the stripes then fall on labels and values, not on rows.",
+      "Build label and value pairs from a two-column `Table` or a grid of text, as an MUI layout does. Use `DescriptionList` for one record, and `Table` when several records share the same columns."
+    ],
     "dataAttributes": [
       {
         "part": "DescriptionList.Root",
@@ -2918,7 +3008,18 @@
     "aliases": [
       "country flag"
     ],
-    "useWhen": "Show the country of a region, an IP address, or a billing address as a flag, from its two-letter country code."
+    "useWhen": "Show the country of a region, an IP address, or a billing address as a flag, from its two-letter country code.",
+    "dos": [
+      "Narrow a country code from an API with `isCountryCode` before you pass it to `code`. Codes are upper case, such as `\"US\"`, so `\"us\"` fails the check.",
+      "Pick `size=\"s\"` beside a line of text and `size=\"m\"` in a list row or a select option.",
+      "Pass `aria-hidden` when text beside the flag names the country."
+    ],
+    "donts": [
+      "Cast a runtime string to `CountryCode`. A code that is not in the list, or a lower-case code, loads no image.",
+      "Keep the default `size` everywhere. The default `\"l\"` is 32×24 and is too large for a line of text.",
+      "Show a flag for a language, such as in a locale picker. A language is not a country: show a language label.",
+      "Use a flag emoji, such as a pair of regional indicator letters. Windows shows them as two letters, not a flag."
+    ]
   },
   {
     "name": "Focus Shortcut",
@@ -3045,7 +3146,16 @@
         "boundary": "the image represents a person or an account."
       }
     ],
-    "useWhen": "Show an SVG icon, such as a Phosphor icon, beside text or inside a control."
+    "useWhen": "Show an SVG icon, such as a Phosphor icon, beside text or inside a control.",
+    "dos": [
+      "Pass the icon element through `svg`, such as `svg={<FireIcon />}` with `FireIcon` from `@ngrok/mantle-icons/Fire`.",
+      "Size the icon with a Tailwind class on `Icon`, such as `className=\"size-4\"`. The default is `size-5`.",
+      "Pass `role=\"img\"` and `aria-label` when the icon alone carries its meaning. `Icon` is `aria-hidden` by default."
+    ],
+    "donts": [
+      "Pass a component through `as`, as Chakra `Icon` does, or an icon name as a string child, as MUI `Icon` does with a ligature font. Pass the element to `svg`.",
+      "Size the icon with a `size` prop on the svg, as Phosphor and lucide teach, or with `fontSize`, as in MUI. The `size-5` class of `Icon` wins over a `size` attribute."
+    ]
   },
   {
     "name": "Icon Button",
@@ -3138,7 +3248,17 @@
         "boundary": "the glyph comes from `@ngrok/mantle-icons`."
       }
     ],
-    "useWhen": "Show an ngrok glyph that `@ngrok/mantle-icons` does not ship, such as the ngrok wordmark or the icon for a traffic policy file."
+    "useWhen": "Show an ngrok glyph that `@ngrok/mantle-icons` does not ship, such as the ngrok wordmark or the icon for a traffic policy file.",
+    "dos": [
+      "Import these glyphs from `@ngrok/mantle/icons`. Import each other icon from its own module of `@ngrok/mantle-icons`, such as `@ngrok/mantle-icons/Check`.",
+      "Color the ngrok marks with a text color class. They fill with `currentColor` and take no `color` or `fill` prop.",
+      "Tint an icon only when the color carries a status, with `text-success-600`, `text-warning-600`, `text-danger-600`, or `text-info-600`, and put a text label beside it."
+    ],
+    "donts": [
+      "Draw the ngrok logo from an `<img>` or a copied SVG file. Use `NgrokWordmarkIcon` or `NgrokLettermarkIcon`.",
+      "Build a sort indicator from arrow icons, as MUI `TableSortLabel` does. Use `SortIcon` with `mode` and `direction`. In a `DataTable`, `DataTable.HeaderSortButton` draws it for you.",
+      "Tint a status icon with a raw hue, such as `text-green-600`. The status tokens keep their meaning in light and dark mode."
+    ]
   },
   {
     "name": "Input",
@@ -3242,7 +3362,16 @@
         "boundary": "the label is a status, a category, or a count."
       }
     ],
-    "useWhen": "Show a keyboard key or a shortcut hint, such as `⌘` and `K`, in prose, a tooltip, or a menu item."
+    "useWhen": "Show a keyboard key or a shortcut hint, such as `⌘` and `K`, in prose, a tooltip, or a menu item.",
+    "dos": [
+      "Render one `Kbd` for each key of a shortcut, with `+` text between them, in an `inline-flex items-center gap-1` wrapper.",
+      "Name a symbol key with a visually hidden label inside the `Kbd`, and mark the glyph `aria-hidden`: `<span className=\"sr-only\">Command</span>` and `<span aria-hidden>⌘</span>`."
+    ],
+    "donts": [
+      "Put a whole shortcut, such as `⌘K` or `Ctrl+Shift+P`, in one `Kbd`. A `Kbd` holds one key.",
+      "Look for a `KbdGroup` part, as in shadcn/ui, or `Typography.Text keyboard`, as in Ant Design. Compose the keys in a plain wrapper.",
+      "Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a screen reader does not read it reliably."
+    ]
   },
   {
     "name": "Label",
@@ -3499,6 +3628,18 @@
       }
     ],
     "useWhen": "Show a scrollable list of items that each run an action or navigate, such as an account switcher.",
+    "dos": [
+      "Name `List.Root` with `aria-label`, and bound its height with a class such as `max-h-80`, so a long list scrolls.",
+      "Set `current` on the one active `List.Item`, such as the signed-in account. For a row that navigates, pass `asChild` with an `<a>` or a router `Link`.",
+      "Map your data to `List.Item` children, with `List.ItemTitle` and `List.ItemDescription` for the title and the sub-line."
+    ],
+    "donts": [
+      "Use `List` for a bulleted list of text, as Chakra `List` or MUI `List` allow. `List` is a list of buttons or links: write a plain `<ul>` for text.",
+      "Pass `dataSource` and `renderItem`, as Ant Design `List` does. Render each `List.Item` as a child.",
+      "Put a `<button>` or an `<a>` inside `List.Item`. The item is already a `<button>`: pass `asChild` to make your element the row.",
+      "Select rows with `List`, as MUI `ListItemButton selected` does. `current` marks one active row. Use `SelectableList` for a selection.",
+      "Swap in `List.VirtualRoot` for a short list. It mounts only the visible rows, so find-in-page and the server HTML miss the rest."
+    ],
     "dataAttributes": [
       {
         "part": "List.Item",
@@ -3637,6 +3778,17 @@
       }
     ],
     "useWhen": "Render Markdown that arrives at runtime, such as a model's answer, as it streams or after.",
+    "dos": [
+      "Pass the Markdown so far as the `children` string, and set `streaming` while more can arrive. Read a `fetch` body with `useMarkdownStream`.",
+      "Set `truncated` from the stored status of an answer that the reader stopped or whose stream failed, so it renders the same after a reload.",
+      "Define `components` and `extensions`, such as `[markdownMath()]`, at module scope. A new array parses the whole answer again, and a new object renders each block again."
+    ],
+    "donts": [
+      "Reach for `react-markdown` with `remarkPlugins` and `rehypePlugins`, or for `marked` with `dangerouslySetInnerHTML`. `Markdown` reads GitHub Markdown and footnotes with no setup, and `extensions` adds the rest.",
+      "Expect raw HTML to render, as `rehype-raw` does. Raw HTML shows as text, except inline tags such as `<sub>`, `<kbd>`, and `<br>`.",
+      "Leave `streaming` on after the answer ends, or turn it on for an answer from a chat history. A complete answer renders with `streaming` off.",
+      "Make the answer a live region with `aria-live`. Announce the start and the end of an answer from one status region that the chat owns."
+    ],
     "dataAttributes": [
       {
         "part": "Markdown",
@@ -3717,7 +3869,17 @@
         "boundary": "the thing beside the text is a checkbox, a radio, or a switch."
       }
     ],
-    "useWhen": "Put an image, an avatar, or an icon beside a title and a description, such as in a comment or a list row."
+    "useWhen": "Put an image, an avatar, or an icon beside a title and a description, such as in a comment or a list row.",
+    "dos": [
+      "Put the image, the avatar, or the icon in `MediaObject.Media`, and the text in `MediaObject.Content`. The media keeps its width, and the content takes the rest and can truncate.",
+      "Change the gap with a `gap-*` class on `MediaObject.Root`, and center a one-line row with `items-center`.",
+      "Pass `asChild` on `MediaObject.Root` with an `<a>` to make the whole row a link."
+    ],
+    "donts": [
+      "Pass `avatar`, `title`, and `description` props, as Ant Design `List.Item.Meta` and MUI `CardHeader` do. Compose your own elements in `MediaObject.Content`.",
+      "Write the flex row yourself with `shrink-0` and `min-w-0`, or look for Bootstrap's `media-body`. `MediaObject` is that row.",
+      "Put a checkbox, a radio, or a switch in `MediaObject.Media`. Use `Choice`, which links the control to its label."
+    ]
   },
   {
     "name": "Message",
@@ -4132,6 +4294,15 @@
       }
     ],
     "useWhen": "Show a titled surface beside other content, with a header row, a body that scrolls on its own, and an optional bar pinned to the bottom, such as an assistant beside the page.",
+    "dos": [
+      "Name `Panel.Root` with `aria-label`: it renders an `<aside>`. Bound its height, such as with `h-120` or as a flex item, so `Panel.Body` scrolls.",
+      "Render `Panel.Header` first, then `Panel.Body`, then `Panel.Footer` for a bar pinned to the bottom, such as a composer."
+    ],
+    "donts": [
+      "Pass `open`, `onClose`, or `anchor`, as MUI and Ant Design `Drawer` do. `Panel` has no open state and no placement: use `AppLayout.SidePanel` in an app shell, or `Sheet` for a modal overlay.",
+      "Add `overflow-y-auto` to `Panel.Root` or wrap the content in a scroll container of your own. `Panel.Body` is the only part that scrolls.",
+      "Use `Panel` for content in the page flow that does not scroll on its own. Use `Card`."
+    ],
     "dataAttributes": [
       {
         "part": "Panel.Root",
@@ -4621,6 +4792,17 @@
       "```tsx\n<QrCode.Root value=\"https://ngrok.com\" ecc=\"H\">\n  <QrCode.Frame>\n    <QrCode.Pattern />\n  </QrCode.Frame>\n  <QrCode.Overlay>\n    <NgrokLettermarkIcon className=\"size-7\" />\n  </QrCode.Overlay>\n</QrCode.Root>\n```"
     ],
     "useWhen": "Encode a URL or other text as a QR code that a phone camera can scan, with an optional centered logo.",
+    "dos": [
+      "Set `ecc=\"H\"` on `QrCode.Root` whenever a `QrCode.Overlay` covers the center.",
+      "Size the code with a class on `QrCode.Frame`, such as `className=\"size-32\"`. The default is `size-48`.",
+      "Pass an `aria-label` on `QrCode.Frame` that says what the code encodes, such as `\"QR code for ngrok.com\"`."
+    ],
+    "donts": [
+      "Pass `size`, `level`, `imageSettings`, or `icon` props, as `qrcode.react` or Ant Design `QRCode` do. Size `QrCode.Frame` with a class, set the level with `ecc`, and put the logo in `QrCode.Overlay`.",
+      "Put a logo in `QrCode.Overlay` and keep the default `ecc=\"L\"`. Level `L` recovers about 7% of the code, so a phone cannot scan a code with a covered center.",
+      "Change the colors for the dark theme, as `fgColor` and `bgColor` invite. The code stays black on a white tile in every theme: many scanners cannot read an inverted code.",
+      "Add padding around the code, or set `quietZone={0}`. The light margin is part of the encoded grid: change it with `quietZone`, which defaults to `4`."
+    ],
     "dataAttributes": [
       {
         "part": "QrCode",
@@ -5500,6 +5682,17 @@
       }
     ],
     "useWhen": "Select several items from an inline, filterable list of checkbox rows, with no popover.",
+    "dos": [
+      "Map your data into `options` once, as a `value`, a `label`, an optional `description`, and `disabled`. Look up the rest of a row's data by `option.value`.",
+      "Name `SelectableList.Viewport` with `aria-label`, bound its height with a class such as `max-h-80`, and compose `SelectableList.Empty` so an empty list still shows a message.",
+      "For a row that the default shape cannot show, pass a function child to the viewport that returns a `SelectableList.Item` with `value={option.value}`, and keep `SelectableList.ItemTitle` in it."
+    ],
+    "donts": [
+      "Build the list from `Checkbox` rows in a `List`, an MUI `List`, or an Ant Design `Checkbox.Group`. `SelectableList` owns the filter, the selection, select all, and the keyboard grid.",
+      "Map `SelectableList.Item` elements into the viewport, as `List` takes its items. The viewport renders a default row for each option, or calls a function child for each one.",
+      "Nest a `Choice.Root` in a `SelectableList.Item`, or leave out `SelectableList.ItemTitle`. The row already renders a `Choice`, and its title is the label of the checkbox.",
+      "Expect `SelectableList.SelectAll` to select every option. It selects the options that the filter shows, and skips disabled ones."
+    ],
     "dataAttributes": [
       {
         "part": "SelectableList.SelectAll",
@@ -5583,6 +5776,16 @@
       }
     ],
     "useWhen": "Divide adjacent content without a box, in a row or in a column. To put a text label in the middle or at one end of a horizontal divider, wrap the label and the separators in a `HorizontalSeparatorGroup`.",
+    "dos": [
+      "Set `semantic` when the line marks a real boundary between two groups of content. It then renders `role=\"separator\"`.",
+      "Wrap a label and one or two separators in a `HorizontalSeparatorGroup` for a labeled divider.",
+      "Give the parent of `orientation=\"vertical\"` a height, such as `flex h-5 items-center`."
+    ],
+    "donts": [
+      "Pass `decorative`, as in Radix and shadcn/ui, or expect the line to be read by default. Mantle turns it around: a `Separator` is decorative by default, and `semantic` exposes it.",
+      "Put the label inside the separator, as MUI and Ant Design `Divider` do with `<Divider>OR</Divider>`. A `Separator` renders no text: put the label beside it in a `HorizontalSeparatorGroup`.",
+      "Draw a divider with `<hr>` or a hard-coded gray border. Use `Separator`, or the `separator` color token, such as `border-separator` or `divide-separator`, on your own lines."
+    ],
     "dataAttributes": [
       {
         "part": "Separator",
@@ -6221,6 +6424,17 @@
       }
     ],
     "useWhen": "Show when something was in one state over time, such as in stock or up, as a row of equal segments for each hour or day.",
+    "dos": [
+      "Give `StatusStrip.Root` an `aria-label` that summarizes the strip, such as `\"In stock 82% of the last 30 days\"`. Pass `aria-hidden` instead when text beside it says the same thing.",
+      "Pass `value={null}` for a segment with no reading, and a short `title`, such as `\"10:00 UTC: down\"`, as a pointer hint.",
+      "Change the colors with `--status-strip-fill` and `--status-strip-track` on the root, or on one segment for a threshold color."
+    ],
+    "donts": [
+      "Pass a `data` array with a `color` and a `tooltip` for each bar, as the Tremor `Tracker` does. Map your readings to `StatusStrip.Segment` children.",
+      "Pass a percent, such as `82`, or a boolean as `value`. It is a share from 0 to 1, and any other value throws.",
+      "Pass `0` for a segment with no data. A reader then sees a down or sold-out hour that nobody measured.",
+      "Put a link, a button, or a `Tooltip` in a segment. The strip is `role=\"img\"`, so a screen reader cannot reach them: put detail links outside the strip."
+    ],
     "dataAttributes": [
       {
         "part": "StatusStrip.Root",
@@ -6280,6 +6494,17 @@
       }
     ],
     "useWhen": "Lay out a settings page, a configuration editor, or a long form as titled sections, each one explained beside its controls: the title and description on the left, the form fields on the right.",
+    "dos": [
+      "Render `Strata.Root` as the `<form>` with `asChild`, so one form holds every section.",
+      "Match `Strata.Title` to the outline of the page. It renders an `<h2>`: pass `asChild` with an `<h3>` child when the sections sit under a sub-heading.",
+      "Re-split the columns with `--strata-columns` on `Strata.Root`, or on one `Strata.Section`, in the `minmax(0, …)` form, such as `[--strata-columns:minmax(0,1fr)_minmax(0,1fr)]`."
+    ],
+    "donts": [
+      "Build the two-column settings rows yourself, with a `grid-cols-3` grid or an MUI `Grid`. `Strata.Section` stacks the header above the body below `md` and splits them one to two above it.",
+      "Put a `Separator` between sections. `Strata.Root` draws the line between them.",
+      "Name each `Strata.Section` with `aria-label` or `aria-labelledby`. A named `<section>` is a landmark, and one for each section floods the landmark list: the titles already navigate.",
+      "Override the columns with a bare `1fr` track. It grows to its content, so a long value widens the page."
+    ],
     "dataAttributes": [
       {
         "part": "Strata.Root",
@@ -6393,6 +6618,17 @@
       }
     ],
     "useWhen": "Show static rows and columns of data, such as a read-only data dump, with no sorting, filtering, or pagination.",
+    "dos": [
+      "Wrap `Table.Element`, the `<table>`, in `Table.Root`, the bordered container that scrolls a wide table.",
+      "Pass the same `width`, `\"fit\"` or `\"wrap\"`, to the `Table.Header` of a column and to each of its `Table.Cell`s. Put `min-w-*` on its cells for a least width.",
+      "Paginate a list that can grow past 100 rows with `useOffsetPagination` and `getOffsetPaginatedSlice`, and compose `CursorPagination` and `PaginationRange` under the table."
+    ],
+    "donts": [
+      "Pass `columns` with `dataSource` or `rows`, as Ant Design `Table` and MUI `DataGrid` do. `Table` takes no data: map your rows to `Table.Row` children.",
+      "Size a column with a `w-*` class or a `style` width on a cell. The grid layout sizes each column, so a width class on a cell does nothing.",
+      "Look for `striped`, `hover`, `size`, or `bordered` props, as in Bootstrap (`table-striped`), MUI (`size=\"small\"`), or Ant Design. `Table` has none, and its body rows already tint on hover.",
+      "Add sorting, selection, or row expansion to a `Table` by hand. Use `DataTable`."
+    ],
     "dataAttributes": [
       {
         "part": "Table.Root",
@@ -7028,6 +7264,15 @@
       }
     ],
     "useWhen": "Show one long opaque value on one line, and keep its end visible when it clips.",
+    "dos": [
+      "Pass the whole string as `value`. Set `head={id.indexOf(\"_\") + 1}` to keep the type prefix of an ngrok resource ID, such as `mem_…A8KImPbQ`.",
+      "Let the container shrink: give a flex item `min-w-0`, and a grid track `minmax(0, 1fr)`. `DescriptionList.Value` already sizes its column that way."
+    ],
+    "donts": [
+      "Clip an ID or a URL with the Tailwind `truncate` class, MUI `noWrap`, or Ant Design `ellipsis`. They hide the end, the part that tells two values apart. `TruncatedText` keeps the last `tail` graphemes, 8 by default.",
+      "Wrap `TruncatedText` in a `Tooltip` to show the full value. It opens its own tooltip while the value overflows. Add a `Tooltip` only when it sits inside a control, such as a button.",
+      "Use it for prose or for a value that may wrap over several lines. Let the text wrap, or use `CodeBlock`."
+    ],
     "dataAttributes": [
       {
         "part": "TruncatedText",
@@ -7095,7 +7340,18 @@
         "boundary": "the text is a fragment of code."
       }
     ],
-    "useWhen": "Show a heading or a paragraph of copy in the site's type scale, in JSX or as the MDX `h1` to `h6` and `p` elements."
+    "useWhen": "Show a heading or a paragraph of copy in the site's type scale, in JSX or as the MDX `h1` to `h6` and `p` elements.",
+    "dos": [
+      "Pick the heading part by its level in the outline, and change its size with a step class, such as `className=\"text-heading-xl\"`. Your step replaces the part's own.",
+      "Pass `text-paragraph-lg` to `Typography.P` for the lead paragraph under a page title.",
+      "Map the MDX `h1` to `h6` and `p` elements to the parts in your MDX `components`."
+    ],
+    "donts": [
+      "Pass `variant=\"h1\"` with `component=\"h2\"`, as in MUI, or `level={2}`, as Ant Design `Typography.Title` takes. Each part renders its own element: render `Typography.H2`.",
+      "Look for `Typography.Text`, `Typography.Title`, or `Typography.Paragraph`, as in Ant Design. The parts are `Typography.H1` to `Typography.H6` and `Typography.P`. Write a plain `<span>` for inline text.",
+      "Skip a heading level to get a smaller heading, such as `Typography.H4` under an `H2`. Keep the level and pass a smaller step.",
+      "Write the slash form, such as `text-heading-xl/8`. The heading then loses the weight and the letter spacing of its step: add `leading-8` instead."
+    ]
   },
   {
     "name": "Visually Hidden",
@@ -7167,7 +7423,16 @@
         "boundary": "the content is code and needs highlighting and a copy button."
       }
     ],
-    "useWhen": "De-emphasize a block of content relative to the surface around it."
+    "useWhen": "De-emphasize a block of content relative to the surface around it.",
+    "dos": [
+      "Add the padding you need with a class, such as `className=\"p-4\"`.",
+      "Compose `Empty.Root` inside a `Well` for a zero-data state that needs an inset panel.",
+      "Pass `asChild` with a labeled `<section>` when the block is a region of its own."
+    ],
+    "donts": [
+      "Expect padding, as the Bootstrap 3 `.well` had, or look for a `Well.Body` part. `Well` is one `<div>` with a border, an inset shadow, and no padding.",
+      "Put the primary content of a page in a `Well`, or give it a header and a footer. A `Well` pushes its content back: use `Card` for content that leads."
+    ]
   },
   {
     "name": "Work",

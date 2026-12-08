@@ -36,6 +36,20 @@ import * as AvatarParts from "./avatar-parts.js";
  * - `MediaObject`: the picture sits beside a title and a description.
  * - `Icon`: the image is a generic symbol, not a person or an account.
  *
+ * @do Set `appearance="square"` for an account, a workspace, a team, or an organization. Keep the
+ * default `"circle"` for a person.
+ * @do Render `Avatar.Image` and `Avatar.Fallback` together. The fallback shows until the image
+ * paints, and stays when the image fails to load.
+ * @do Pass `alt=""` on `Avatar.Image` when text beside the avatar names the subject.
+ * @dont Pass a `size` prop, as in Chakra or Ant Design. Set the size and the text size on
+ * `Avatar.Root` with Tailwind classes, such as `className="size-10 text-sm"`.
+ * @dont Compute initials yourself, or pass `name` to the root, as in Chakra. Pass `name` to
+ * `Avatar.Fallback`: it renders at most two initials and hides them from screen readers.
+ * @dont Seed `colorSeed` with a display name. Pass a stable id, such as `acc_123`: a rename would
+ * change the color.
+ * @dont Track the load state, as with `onLoadingStatusChange` or `delayMs` in Radix. The image is a
+ * plain `<img>` over the fallback, and it unmounts when it fails to load.
+ *
  * @see https://mantle.ngrok.com/components/data-display/avatar
  *
  * @example

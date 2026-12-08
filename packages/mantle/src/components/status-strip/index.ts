@@ -23,6 +23,22 @@ import * as StatusStripParts from "./status-strip-parts.js";
  * - `ProgressBar`: show one value, such as how much of a task is complete.
  * - `BarChart`: read exact values over time from axes and a tooltip.
  *
+ * @do Give `StatusStrip.Root` an `aria-label` that summarizes the strip, such as
+ * `"In stock 82% of the last 30 days"`. Pass `aria-hidden` instead when text beside it says the
+ * same thing.
+ * @do Pass `value={null}` for a segment with no reading, and a short `title`, such as
+ * `"10:00 UTC: down"`, as a pointer hint.
+ * @do Change the colors with `--status-strip-fill` and `--status-strip-track` on the root, or on
+ * one segment for a threshold color.
+ * @dont Pass a `data` array with a `color` and a `tooltip` for each bar, as the Tremor `Tracker`
+ * does. Map your readings to `StatusStrip.Segment` children.
+ * @dont Pass a percent, such as `82`, or a boolean as `value`. It is a share from 0 to 1, and any
+ * other value throws.
+ * @dont Pass `0` for a segment with no data. A reader then sees a down or sold-out hour that nobody
+ * measured.
+ * @dont Put a link, a button, or a `Tooltip` in a segment. The strip is `role="img"`, so a screen
+ * reader cannot reach them: put detail links outside the strip.
+ *
  * @see https://mantle.ngrok.com/components/data-display/status-strip
  *
  * @example

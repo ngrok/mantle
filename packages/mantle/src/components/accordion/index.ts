@@ -31,6 +31,24 @@ import { Details, Summary } from "./details.js";
  * - `Tabs`: one section shows at a time, and a row of tabs switches between them.
  * - `Strata`: every section stays open, with its title and explanation beside its content.
  *
+ * @do Set `type="single"` on `Accordion.Root` when opening one section must close the others.
+ * In that mode, `value` and `defaultValue` are a `string`, and `""` means no section is open.
+ * @do Put `Accordion.TriggerIcon` as the last child of `Accordion.Trigger`, and wrap the content
+ * of each `Accordion.Content` in `Accordion.Body`.
+ * @do Use `Details` and `Summary` for a group of static sections, such as a marketing FAQ, and keep
+ * `Accordion` parts out of that group. Give each `Details` the same `name` to keep at most one
+ * section open.
+ * @dont Expect opening one section to close the others, as a Bootstrap accordion does. `type`
+ * defaults to `"multiple"`, so each section opens on its own.
+ * @dont Add `collapsible`, as in Radix and shadcn/ui. Mantle has no such prop: a second click
+ * closes the open section in both modes.
+ * @dont Expect `Accordion.Trigger` to draw a caret, as the shadcn/ui trigger does. Add
+ * `Accordion.TriggerIcon` yourself.
+ * @dont Control each section with `expanded` and `onChange` on the item, as in MUI. Control the
+ * open sections from `Accordion.Root` with `value` and `onValueChange`.
+ * @dont Pad `Accordion.Content` with your own classes. It stays unpadded so it collapses to zero
+ * height. Wrap its content in `Accordion.Body`, which adds the padding.
+ *
  * @see https://mantle.ngrok.com/components/data-display/accordion
  *
  * @example

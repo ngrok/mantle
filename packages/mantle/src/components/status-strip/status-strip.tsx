@@ -196,6 +196,7 @@ type StatusStripSegmentProps = Omit<ComponentProps<"span">, "children"> &
 		 * The share of the segment's time in the state, from 0 to 1, or `null` when
 		 * the segment has no data. `null` is not 0: a segment at 0 fills with the track
 		 * color, and a segment with no data is empty between two lines. Required; any other value throws.
+		 * Pass a share, such as `0.82`, not a percent or a boolean.
 		 */
 		value: number | null;
 	};

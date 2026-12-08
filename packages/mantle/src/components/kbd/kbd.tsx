@@ -37,6 +37,17 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * - `Code`: the text is a fragment of code, not a key.
  * - `Badge`: the label is a status, a category, or a count.
  *
+ * @do Render one `Kbd` for each key of a shortcut, with `+` text between them, in an
+ * `inline-flex items-center gap-1` wrapper.
+ * @do Name a symbol key with a visually hidden label inside the `Kbd`, and mark the glyph
+ * `aria-hidden`: `<span className="sr-only">Command</span>` and `<span aria-hidden>⌘</span>`.
+ * @dont Put a whole shortcut, such as `⌘K` or `Ctrl+Shift+P`, in one `Kbd`. A `Kbd` holds one
+ * key.
+ * @dont Look for a `KbdGroup` part, as in shadcn/ui, or `Typography.Text keyboard`, as in
+ * Ant Design. Compose the keys in a plain wrapper.
+ * @dont Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a
+ * screen reader does not read it reliably.
+ *
  * @see https://mantle.ngrok.com/components/data-display/kbd
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/translate
  *

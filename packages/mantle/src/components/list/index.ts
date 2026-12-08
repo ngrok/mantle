@@ -35,6 +35,23 @@ import * as ListParts from "./list-parts.js";
  * - `SelectableList`: the user selects rows with checkboxes.
  * - `DropdownMenu`: the actions open in a menu from a button.
  *
+ * @do Name `List.Root` with `aria-label`, and bound its height with a class such as `max-h-80`, so
+ * a long list scrolls.
+ * @do Set `current` on the one active `List.Item`, such as the signed-in account. For a row that
+ * navigates, pass `asChild` with an `<a>` or a router `Link`.
+ * @do Map your data to `List.Item` children, with `List.ItemTitle` and `List.ItemDescription` for
+ * the title and the sub-line.
+ * @dont Use `List` for a bulleted list of text, as Chakra `List` or MUI `List` allow. `List` is a
+ * list of buttons or links: write a plain `<ul>` for text.
+ * @dont Pass `dataSource` and `renderItem`, as Ant Design `List` does. Render each `List.Item` as
+ * a child.
+ * @dont Put a `<button>` or an `<a>` inside `List.Item`. The item is already a `<button>`: pass
+ * `asChild` to make your element the row.
+ * @dont Select rows with `List`, as MUI `ListItemButton selected` does. `current` marks one active
+ * row. Use `SelectableList` for a selection.
+ * @dont Swap in `List.VirtualRoot` for a short list. It mounts only the visible rows, so
+ * find-in-page and the server HTML miss the rest.
+ *
  * @see https://mantle.ngrok.com/components/data-display/list
  *
  * @example

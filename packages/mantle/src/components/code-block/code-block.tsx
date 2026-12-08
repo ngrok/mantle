@@ -435,6 +435,11 @@ type CodeBlockCodeProps = Omit<ComponentProps<"pre">, "children" | "translate"> 
 	 * The code value produced by `mantleCode("lang")` tagged template.
 	 * Contains pre-rendered Shiki HTML (when the Vite plugin is active) and
 	 * the original code string for the copy button.
+	 *
+	 * There is no `language` prop and no `children`, as in `react-syntax-highlighter`:
+	 * the language goes to `mantleCode`. For code that you only have at runtime,
+	 * build the value with `jsonCodeBlockValue`, `useCodeBlockStream`, or
+	 * `createMantleCodeBlockValue`.
 	 */
 	value: MantleCodeBlockValue;
 };

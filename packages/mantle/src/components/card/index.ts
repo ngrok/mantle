@@ -16,6 +16,19 @@ import * as CardParts from "./card-parts.js";
  * - `Separator`: adjacent content needs a divider and no box.
  * - `MediaObject`: an icon or a figure sits beside a block of text, with no border.
  *
+ * @do Put the content of a card in `Card.Body`, which adds the padding. Add `Card.Header` with a
+ * `Card.Title` to name the card, and `Card.Footer` for actions or a summary.
+ * @do Match `Card.Title` to the outline of the page. It renders an `<h3>`: pass `asChild` with an
+ * `<h2>` child for a different level.
+ * @dont Put content straight in `Card.Root`. The root draws only the border and the background,
+ * with no padding.
+ * @dont Look for `Card.Content`, `Card.Description`, or `Card.Action`, as in shadcn/ui or MUI
+ * (`CardContent`, `CardActions`). The parts are `Card.Header`, `Card.Title`, `Card.Body`, and
+ * `Card.Footer`.
+ * @dont Pass `title`, `extra`, or `actions` props, as Ant Design does. Compose `Card.Header` and
+ * `Card.Footer` as children.
+ * @dont Put a `Separator` between the parts. Each part after the first draws its own top border.
+ *
  * @see https://mantle.ngrok.com/components/structure/card
  *
  * @example

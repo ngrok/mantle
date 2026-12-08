@@ -20,6 +20,17 @@ import * as PanelParts from "./panel-parts.js";
  * - `Card`: the content sits in the page flow and does not scroll on its own.
  * - `Sheet`: the panel is a modal overlay with a backdrop.
  *
+ * @do Name `Panel.Root` with `aria-label`: it renders an `<aside>`. Bound its height, such as with
+ * `h-120` or as a flex item, so `Panel.Body` scrolls.
+ * @do Render `Panel.Header` first, then `Panel.Body`, then `Panel.Footer` for a bar pinned to the
+ * bottom, such as a composer.
+ * @dont Pass `open`, `onClose`, or `anchor`, as MUI and Ant Design `Drawer` do. `Panel` has no open
+ * state and no placement: use `AppLayout.SidePanel` in an app shell, or `Sheet` for a modal
+ * overlay.
+ * @dont Add `overflow-y-auto` to `Panel.Root` or wrap the content in a scroll container of your own.
+ * `Panel.Body` is the only part that scrolls.
+ * @dont Use `Panel` for content in the page flow that does not scroll on its own. Use `Card`.
+ *
  * @see https://mantle.ngrok.com/components/structure/panel
  *
  * @example

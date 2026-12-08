@@ -35,6 +35,21 @@ import * as TableParts from "./table-parts.js";
  * - `DataTable`: the user sorts, filters, pages through, selects, or expands rows (a detail panel or sub-rows).
  * - `DescriptionList`: one record shows as label and value pairs.
  *
+ * @do Wrap `Table.Element`, the `<table>`, in `Table.Root`, the bordered container that scrolls
+ * a wide table.
+ * @do Pass the same `width`, `"fit"` or `"wrap"`, to the `Table.Header` of a column and to each of
+ * its `Table.Cell`s. Put `min-w-*` on its cells for a least width.
+ * @do Paginate a list that can grow past 100 rows with `useOffsetPagination` and
+ * `getOffsetPaginatedSlice`, and compose `CursorPagination` and `PaginationRange` under the table.
+ * @dont Pass `columns` with `dataSource` or `rows`, as Ant Design `Table` and MUI `DataGrid` do.
+ * `Table` takes no data: map your rows to `Table.Row` children.
+ * @dont Size a column with a `w-*` class or a `style` width on a cell. The grid layout sizes each
+ * column, so a width class on a cell does nothing.
+ * @dont Look for `striped`, `hover`, `size`, or `bordered` props, as in Bootstrap
+ * (`table-striped`), MUI (`size="small"`), or Ant Design. `Table` has none, and its body rows
+ * already tint on hover.
+ * @dont Add sorting, selection, or row expansion to a `Table` by hand. Use `DataTable`.
+ *
  * @see https://mantle.ngrok.com/components/data-display/table
  *
  * @example
