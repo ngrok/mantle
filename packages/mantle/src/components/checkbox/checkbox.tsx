@@ -68,6 +68,21 @@ type Props = Omit<ComponentProps<"input">, "type" | "checked" | "defaultChecked"
  * - `RadioGroup`: the user picks exactly one option from a set.
  * - `Choice`: the checkbox needs a title and a description beside it.
  *
+ * @do Put the `Checkbox` and its caption in a `Label`, or in a `Field.Label` with the `Checkbox`
+ * in `Field.Control`. For a title and a description, compose it in `Choice`.
+ * @do Pass `checked="indeterminate"` for a partial selection. For a "select all" box, compute
+ * `checked` with `selectAllChecked`.
+ * @do Use `CheckboxGroup` for a "select all that apply" question shown as cards. It holds the
+ * checked values as a `string[]` in `value` or `defaultValue`.
+ * @dont Pass the caption as a child, as the `Checkbox` parts of Ant Design and Chakra UI v2 teach,
+ * or look for a `label` prop, as MUI's `FormControlLabel` teaches. `Checkbox` renders a bare native
+ * `<input type="checkbox">`, which takes no children.
+ * @dont Use a `Checkbox` for one setting that turns on or off, such as a feature toggle in a
+ * settings list. Use `Switch`.
+ * @dont Use `CheckboxGroup` for a list of plain check boxes, as MUI's `FormGroup` and Ant Design's
+ * `Checkbox.Group` teach. `CheckboxGroup` draws cards. Put each `Checkbox` in its own `Label`
+ * inside a `Field.Set` with a `Field.Legend`.
+ *
  * @see https://mantle.ngrok.com/components/forms/checkbox
  *
  * @example

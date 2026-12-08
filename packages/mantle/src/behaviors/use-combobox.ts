@@ -10,7 +10,10 @@ import type { Listbox } from "./use-listbox.js";
 import { shownText } from "../utils/shown-text.js";
 
 type UseComboboxProps = {
-	/** The controlled text of the input. Pair with `onInputValueChange`. */
+	/**
+	 * The controlled text of the input. Pair with `onInputValueChange`. The
+	 * component does not filter its items: render only the items that match this text.
+	 */
 	inputValue?: string;
 	/** The text of the input on first render. Use for uncontrolled text. */
 	defaultInputValue?: string;

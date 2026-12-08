@@ -326,22 +326,25 @@ export function ValidationDemo() {
 
 /** The first example on the Multi Select docs page. */
 export function OverviewExample() {
+	const [query, setQuery] = useState("");
+	const matches = fruits.filter((fruit) => fruit.toLowerCase().includes(query.toLowerCase()));
 	return (
 		<PreviewCanvas className="min-h-160">
 			<Field.Item name="fruits" className="max-w-96">
 				<Field.Label>Fruits</Field.Label>
 				<Field.Control>
-					<MultiSelect.Root>
+					<MultiSelect.Root onInputValueChange={setQuery}>
 						<MultiSelect.Trigger>
 							<MultiSelect.TagValues />
 							<MultiSelect.Input placeholder="Select fruits..." />
 						</MultiSelect.Trigger>
 						<MultiSelect.Content>
-							{fruits.map((value) => (
+							{matches.map((value) => (
 								<MultiSelect.Item key={value} value={value}>
 									{value}
 								</MultiSelect.Item>
 							))}
+							{matches.length === 0 && <MultiSelect.Empty>No results found</MultiSelect.Empty>}
 						</MultiSelect.Content>
 					</MultiSelect.Root>
 				</Field.Control>

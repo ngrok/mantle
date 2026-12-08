@@ -18,7 +18,7 @@ import { RadioGroup } from "@ngrok/mantle/radio-group";
 
 <Field.Set>
 	<Field.Legend>Density</Field.Legend>
-	<RadioGroup.Root name="density" defaultValue="compact">
+	<RadioGroup.Root aria-label="Density" name="density" defaultValue="compact">
 		<RadioGroup.Item value="default">
 			<RadioGroup.Indicator />
 			<RadioGroup.ItemContent>Default</RadioGroup.ItemContent>
@@ -45,6 +45,10 @@ import { RadioGroup } from "@ngrok/mantle/radio-group";
 - Prefer [`Checkbox`](/components/forms/checkbox) when the user picks any number of options.
 - Prefer [`Choice`](/components/forms/choice) when each radio needs a title and a description beside it. See [Rich option layout](#rich-option-layout-with-choice).
 - Prefer [`SegmentedControl`](/components/forms/segmented-control) for a few short options in one row, like a view or an environment switch. It builds on the same radio primitive.
+
+## Do and don't
+
+<DosAndDonts />
 
 ## List
 
@@ -232,6 +236,7 @@ function Example() {
 					<Field.Set>
 						<Field.Legend>Density</Field.Legend>
 						<RadioGroup.Root
+							aria-label="Density"
 							name={field.name}
 							value={field.state.value}
 							onValueChange={field.handleChange}

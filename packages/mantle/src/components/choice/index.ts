@@ -41,6 +41,17 @@ import * as ChoiceParts from "./choice-parts.js";
  * - `Label`: the control needs only a one-line caption.
  * - `MediaObject`: the thing beside the text is an image or an icon, not a control.
  *
+ * @do Put one control in `Choice.Indicator`. For a checkbox or a switch, set `name` on
+ * `Choice.Root`, which gives the control its `id`, its `name`, and the `aria-describedby` of
+ * `Choice.Description`. In a `RadioGroup` item, set `name` on `RadioGroup.Root` instead.
+ * @do Use `Choice.Label` when the `Choice` names the control. Use `Choice.Title` when an ancestor
+ * names it, such as a clickable row `<label>` or a `RadioGroup` item. Use one of the two, not both.
+ * @dont Pass the control and the caption as props, as MUI's `FormControlLabel` (`control` and
+ * `label`) teaches. Compose `Choice.Indicator` and `Choice.Content` as parts.
+ * @dont Build the row by hand from a control, a `<label htmlFor>`, and helper text joined by
+ * `aria-describedby`. `Choice.Root` makes the ids and connects them.
+ * @dont Use `Choice` to put an image or an icon beside text. Use `MediaObject`.
+ *
  * @see https://mantle.ngrok.com/components/forms/choice
  *
  * @example

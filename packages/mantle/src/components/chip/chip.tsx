@@ -125,7 +125,10 @@ type ChipSharedProps = WithAsChild &
 type SelectableChipProps = Omit<ComponentProps<"button">, "type" | "aria-pressed"> &
 	ChipSharedProps &
 	ChipPressedState & {
-		/** Renders a toggle button with `aria-pressed`. */
+		/**
+		 * Renders a toggle button with `aria-pressed`. It submits no form value: for a choice that a
+		 * form submits, use `Checkbox`.
+		 */
 		selectable: true;
 		/** Chip owns the pressed state; pass `pressed` or `defaultPressed` instead. */
 		"aria-pressed"?: never;
@@ -453,6 +456,19 @@ function TagChip(props: RemovableChipProps) {
  * - `Checkbox`: the choice needs a form value.
  * - `MultiSelect`: the user must search a long list of choices.
  * - `Button`: a press runs an action without a selected state.
+ *
+ * @do Pass the text as children. For a removable value, pass `onRemove` with a `removeLabel` that
+ * names the value, such as `"Remove Write"`.
+ * @do Pass `selectable` for a choice that turns on or off, with `pressed` and `onPressedChange`,
+ * or with `defaultPressed`.
+ * @dont Pass the text in `label` and the remove handler in `onDelete`, as MUI's `Chip` teaches. Pass
+ * the text as children and the handler in `onRemove`.
+ * @dont Put `onClick` on a plain `Chip` to make a toggle, as MUI's `clickable` chip teaches. A plain
+ * chip is a `<span>` that the keyboard cannot reach. Pass `selectable`.
+ * @dont Show a status with a colored chip, as MUI's `Chip` with `color="success"` teaches. Use
+ * `Badge`.
+ * @dont Use a selectable `Chip` for a choice that a form submits. It renders a toggle button with no
+ * form value. Use `Checkbox`.
  *
  * @see https://mantle.ngrok.com/components/forms/chip
  *

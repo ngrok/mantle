@@ -117,6 +117,8 @@ export type WithInputType = {
 	 * A string specifying the type of control to render. For example, to create a checkbox, a value of `"checkbox"` is used.
 	 * If omitted (or an unknown value is specified), the input type `"text"` is used, creating a plaintext input field.
 	 *
+	 * On `Input`, use `PasswordInput`, `Checkbox`, or `RadioGroup` in place of `"password"`, `"checkbox"`, or `"radio"`.
+	 *
 	 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#input_types
 	 */
 	type?: InputType;
