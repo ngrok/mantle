@@ -157,6 +157,12 @@ const easeOutStrong = "cubic-bezier(0.23, 1, 0.32, 1)";
  */
 const rowSlideMs = 200;
 
+/**
+ * How long a collapsed table's box holds its end height after the slide,
+ * until the collapse commits. The commit replaces the hold with the layout.
+ */
+const collapseHoldMs = 100;
+
 /** A row's slide, and the offset it moves the row to. */
 type RowSlide = { animation: Animation; to: number };
 
@@ -312,7 +318,7 @@ function slideRows(
  * `translate` does not change the layout, so without this the box keeps the
  * height of the closing rows until they unmount. The space they leave shows
  * empty, and the content after the table jumps when the collapse commits.
- * While rows close, the box holds its end height with `fill: "forwards"`.
+ * While rows close, the box holds its end height for `collapseHoldMs`.
  * Call it with no animation on the box, so it reads the layout height.
  */
 function resizeBox(box: HTMLElement, shown: number, closingHeight: number): Animation | null {
@@ -324,11 +330,22 @@ function resizeBox(box: HTMLElement, shown: number, closingHeight: number): Anim
 	if (Math.abs(shown - to) < 0.5 && closingHeight === 0) {
 		return null;
 	}
-	return box.animate([{ height: `${shown}px` }, { height: `${to}px` }], {
-		duration: Math.abs(shown - to) < 0.5 ? 0 : rowSlideMs,
-		easing: easeOutStrong,
-		fill: closingHeight === 0 ? "none" : "forwards",
-	});
+	if (closingHeight === 0) {
+		return box.animate([{ height: `${shown}px` }, { height: `${to}px` }], {
+			duration: Math.abs(shown - to) < 0.5 ? 0 : rowSlideMs,
+			easing: easeOutStrong,
+		});
+	}
+	// Hold the end height until the collapse commits, but only for a short
+	// time: a commit that comes late, or never, must not leave the box clipped.
+	return box.animate(
+		[
+			{ height: `${shown}px`, easing: easeOutStrong },
+			{ height: `${to}px`, offset: rowSlideMs / (rowSlideMs + collapseHoldMs) },
+			{ height: `${to}px` },
+		],
+		{ duration: rowSlideMs + collapseHoldMs },
+	);
 }
 
 /**
@@ -380,7 +397,8 @@ function tableBox(body: Element): HTMLElement | null {
  *   `fill: "forwards"` until the commit, so the layout change shows nothing.
  *
  * The table's box resizes with the rows in both directions, so the content
- * after the table moves with them and no empty space shows (`resizeBox`).
+ * after the table moves with them and no empty space shows (`resizeBox`). A
+ * paginated table that refills its page on a collapse keeps its height.
  *
  * A `MutationObserver` on the `<tbody>` runs each slide after the commit that
  * changes the rows, before the paint. The rows can commit without a render of
@@ -394,8 +412,13 @@ function tableBox(body: Element): HTMLElement | null {
  * Both mirror each other on the same curve and duration. A timer, not an
  * `animationend` event, ends the wait: a hidden tab never fires it.
  */
-function useRowCollapse(): RowCollapse {
+function useRowCollapse(refillsOnCollapse: boolean): RowCollapse {
 	const [closingRowIds, setClosingRowIds] = useState(noClosingRowIds);
+	// The observer reads it after the commit, so a layout effect keeps it current.
+	const refills = useRef(refillsOnCollapse);
+	useIsomorphicLayoutEffect(() => {
+		refills.current = refillsOnCollapse;
+	}, [refillsOnCollapse]);
 	const collapses = useRef(new Map<string, PendingCollapse>());
 	const bodies = useRef(new Map<Element, BodyMotion>());
 	const slides = useRef(new WeakMap<HTMLElement, RowSlide>());
@@ -524,7 +547,10 @@ function useRowCollapse(): RowCollapse {
 			motion.rest = rest;
 			if (box != null && boxShown != null) {
 				resizes.current.get(box)?.animation.cancel();
-				const resize = resizeBox(box, boxShown, closingHeight);
+				// A page that refills when rows close has an end height that no one
+				// can know before the commit, so the box keeps its height until then.
+				const resize =
+					closingHeight > 0 && refills.current ? null : resizeBox(box, boxShown, closingHeight);
 				if (resize == null) {
 					resizes.current.delete(box);
 				} else {
@@ -646,6 +672,17 @@ function useRowCollapse(): RowCollapse {
 	);
 }
 
+/**
+ * Whether a collapse pulls rows from the next page onto this one: a paginated
+ * table counts sub-rows on its pages unless `paginateExpandedRows` is `false`.
+ */
+function refillsOnCollapse(table: { _features: object; options: object }): boolean {
+	return (
+		"rowPaginationFeature" in table._features &&
+		!("paginateExpandedRows" in table.options && table.options.paginateExpandedRows === false)
+	);
+}
+
 type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = ComponentProps<
 	typeof Table.Root
 > & {
@@ -718,7 +755,7 @@ function Root<TFeatures extends TableFeatures, TData extends RowData>({
 	...props
 }: DataTableProps<TFeatures, TData>) {
 	const context: DataTableContextShape<TFeatures, TData> = useMemo(() => ({ table }), [table]);
-	const rowCollapse = useRowCollapse();
+	const rowCollapse = useRowCollapse(refillsOnCollapse(table));
 
 	return (
 		<DataTableContext.Provider value={context}>
