@@ -59,10 +59,11 @@ const paintEmptySlots = (ctx: PaintContext, input: EmptySlotPaintInput): void =>
 	const width = Math.max(0, Math.round(horizontal ? length : across) - 1);
 	const height = Math.max(0, Math.round(horizontal ? across : length) - 1);
 	// Why one end: a slot outlines a bar, so it rounds only its data end, which
-	// faces away from the baseline.
+	// faces away from the baseline. Why `across`: a slot rounds where a bar of
+	// the same thickness rounds. Both backends fit the radius to the trimmed path.
 	const radius = cornerRadius({
 		radius: BAR_CORNER_RADIUS,
-		thickness: horizontal ? height : width,
+		thickness: across,
 		length: horizontal ? width : height,
 	});
 	// Corner order is top-left, top-right, bottom-right, bottom-left.
@@ -96,13 +97,14 @@ const paintEmptySlots = (ctx: PaintContext, input: EmptySlotPaintInput): void =>
 		const yEnd = y + (horizontal ? across : length) - 0.5;
 		const left = Math.min(hairline(x), xEnd);
 		const top = Math.min(hairline(y), yEnd);
-		ctx.roundRect(
-			left,
-			top,
-			Math.max(0, Math.min(width, xEnd - left)),
-			Math.max(0, Math.min(height, yEnd - top)),
-			radii,
-		);
+		const slotWidth = Math.max(0, Math.min(width, xEnd - left));
+		const slotHeight = Math.max(0, Math.min(height, yEnd - top));
+		// Why `rect` for a square slot: the SVG path of a `rect` is a fifth of the size.
+		if (radius === 0) {
+			ctx.rect(left, top, slotWidth, slotHeight);
+		} else {
+			ctx.roundRect(left, top, slotWidth, slotHeight, radii);
+		}
 	}
 	if (painted) {
 		ctx.stroke();

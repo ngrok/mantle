@@ -135,6 +135,13 @@ const intersect = (a: ClipRect | null, b: ClipRect): ClipRect => {
 };
 
 /**
+ * The factor that fits two corner radii on one side of a rounded rectangle,
+ * as canvas `roundRect` computes it: `1` when they fit.
+ */
+const fitScale = (side: number, a: number, b: number): number =>
+	a + b > side ? side / (a + b) : 1;
+
+/**
  * Records 2D drawing calls as SVG marks. It holds no DOM: {@link SvgSurface}
  * writes what it recorded.
  */
@@ -284,7 +291,20 @@ class SvgRecorder implements PaintContext {
 	}
 
 	roundRect(x: number, y: number, width: number, height: number, radii: number[]): void {
-		const [topLeft = 0, topRight = 0, bottomRight = 0, bottomLeft = 0] = radii;
+		const [rawTopLeft = 0, rawTopRight = 0, rawBottomRight = 0, rawBottomLeft = 0] = radii;
+		// Why the scale: canvas `roundRect` shrinks every radius by one factor
+		// when two corners on a side overlap. Without it the arcs cross and an
+		// edge runs backward, so the SVG paint differs from the canvas paint.
+		const scale = Math.min(
+			fitScale(width, rawTopLeft, rawTopRight),
+			fitScale(width, rawBottomLeft, rawBottomRight),
+			fitScale(height, rawTopLeft, rawBottomLeft),
+			fitScale(height, rawTopRight, rawBottomRight),
+		);
+		const topLeft = rawTopLeft * scale;
+		const topRight = rawTopRight * scale;
+		const bottomRight = rawBottomRight * scale;
+		const bottomLeft = rawBottomLeft * scale;
 		const right = x + width;
 		const bottom = y + height;
 		const corner = (radius: number, endX: number, endY: number): string =>

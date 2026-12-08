@@ -1,13 +1,12 @@
 import {
 	barReveal,
 	barThickness,
-	isStackedDataEnd,
+	MIN_VISIBLE_EXTENT,
 	revealStack,
 	stackedSegmentEdges,
 } from "./bar-geometry.js";
 import type { MarkHost, MarkPainter, YCoefficients } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
-import type { StackBoundaries } from "./stack.js";
 import type { BarRect, HorizontalBarRect } from "./renderer.js";
 import { BAR_GAP, drawBars, drawHorizontalBars } from "./renderer.js";
 import { levelIndex } from "./levels.js";
@@ -74,39 +73,6 @@ const emptyHorizontalBarRect = (): HorizontalBarRect => ({
  */
 const poolOf = (spec: SeriesSpec, column: Float64Array | undefined, index: number): number =>
 	spec.levels == null || column == null ? 0 : levelIndex(spec.levels, column[index] ?? 0);
-
-/**
- * Whether this segment sits at the data end of its column's pile, and so
- * wears the renderer's rounded cap. Every unstacked bar is its own data end.
- *
- * Stacked, the answer is per column and per pile. The last-registered series
- * tops the stack only where it carries a value. Rounding it everywhere leaves
- * a square cap on every column where it is zero. Boundaries come from the
- * settled stack, which holds the cap still through a transition.
- * The caller reads the stack once for each paint, not once for each bar.
- */
-const isDataEnd = (
-	stack: StackBoundaries | null,
-	seriesIndex: number,
-	index: number,
-	toPixel: (value: number) => number,
-): boolean => {
-	if (stack == null) {
-		return true;
-	}
-	const lower = stack.lower[seriesIndex]?.[index] ?? Number.NaN;
-	const upper = stack.upper[seriesIndex]?.[index] ?? Number.NaN;
-	if (Number.isNaN(lower) || Number.isNaN(upper)) {
-		return false;
-	}
-	const negative = lower < 0;
-	const end = (negative ? stack.negativeEnd : stack.positiveEnd)[index] ?? -1;
-	if (end < 0) {
-		return false;
-	}
-	const pileOuter = (negative ? stack.lower : stack.upper)[end]?.[index] ?? Number.NaN;
-	return isStackedDataEnd({ lower, upper, pileOuter, toPixel });
-};
 
 /** Make the bar painter of one engine. */
 const createBarPainter = (host: MarkHost): MarkPainter => {
@@ -185,6 +151,52 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 	};
 
 	/**
+	 * The series that wears each column's rounded cap, for each pile of a
+	 * stack: the outermost segment that paints at least `MIN_VISIBLE_EXTENT`,
+	 * or `-1`. Why this frame's boundaries: a tween that takes the top segment
+	 * to zero moves the cap only once that segment stops painting, and a
+	 * sliver too thin to see never takes it. The buffers live across frames.
+	 */
+	let positiveCaps = new Int32Array(0);
+	let negativeCaps = new Int32Array(0);
+	const findCaps = (
+		specs: readonly SeriesSpec[],
+		segments: ReadonlyArray<{ lower: Float64Array | null; upper: Float64Array }>,
+		rowCount: number,
+		toPixelOf: (spec: SeriesSpec) => (value: number) => number,
+	): void => {
+		if (positiveCaps.length < rowCount) {
+			positiveCaps = new Int32Array(rowCount);
+			negativeCaps = new Int32Array(rowCount);
+		}
+		positiveCaps.fill(-1, 0, rowCount);
+		negativeCaps.fill(-1, 0, rowCount);
+		specs.forEach((spec, seriesIndex) => {
+			if (spec.mark !== "bar") {
+				return;
+			}
+			const { lower, upper } = segments[seriesIndex] ?? EMPTY_SEGMENTS;
+			const toPixel = toPixelOf(spec);
+			for (let index = 0; index < rowCount; index++) {
+				const upperValue = upper[index] ?? Number.NaN;
+				const lowerValue = segmentLower(lower, index);
+				// Series ascend, so the last visible writer is the outermost segment.
+				if (Math.abs(toPixel(upperValue) - toPixel(lowerValue)) >= MIN_VISIBLE_EXTENT) {
+					(lowerValue < 0 ? negativeCaps : positiveCaps)[index] = seriesIndex;
+				}
+			}
+		});
+	};
+
+	/** Whether a painted segment wears its column's rounded cap. */
+	const wearsCap = (
+		stacked: boolean,
+		seriesIndex: number,
+		index: number,
+		lowerValue: number,
+	): boolean => !stacked || (lowerValue < 0 ? negativeCaps : positiveCaps)[index] === seriesIndex;
+
+	/**
 	 * Paint the slots of a composed `BarChart.EmptySlot` through the paint it
 	 * registered, so a chart without the part ships none of that code.
 	 */
@@ -233,8 +245,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		if (layout == null || colors == null || rowCount === 0 || specs.length === 0) {
 			return;
 		}
-		const stack = host.stack();
-		const stacked = stack != null;
+		const stacked = host.stack() != null;
 		// A line or an area takes no group slot. A chart whose bars all left
 		// keeps one, so a composed empty slot still has a width.
 		const groupCount = stacked
@@ -252,6 +263,9 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		const barSide: YAxisSide = specs.find((spec) => spec.mark === "bar")?.yAxis ?? "left";
 
 		const segments = barSegments(specs);
+		if (stacked) {
+			findCaps(specs, segments, rowCount, (spec) => toPixels[spec.yAxis]);
+		}
 		paintEmptySlots(ctx, specs, segments, {
 			across: (groupCount - 1) * (slotWidth + gap) + barWidth,
 			baseline: toPixels[barSide](0),
@@ -298,7 +312,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.width = barWidth;
 				rect.baselineY = edges.baseline;
 				rect.valueY = edges.value;
-				rect.rounded = isDataEnd(stack, seriesIndex, index, toPixel);
+				rect.rounded = wearsCap(stacked, seriesIndex, index, lowerValue);
 			}
 			// Textured series paint with their cached pattern; a missing pattern
 			// (solid texture, or tile rasterization unavailable) falls back to the
@@ -329,8 +343,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 			return;
 		}
 		const valueCo = host.valueCoefficients();
-		const stack = host.stack();
-		const stacked = stack != null;
+		const stacked = host.stack() != null;
 		const groupCount = stacked ? 1 : specs.length;
 		const gap = barGap({ bandwidth: layout.bandwidth, groupCount });
 		const slotHeight = (layout.bandwidth - gap * (groupCount - 1)) / groupCount;
@@ -339,6 +352,9 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		const stackGap = stacked ? STACK_GAP : 0;
 
 		const segments = barSegments(specs);
+		if (stacked) {
+			findCaps(specs, segments, rowCount, () => toPixel);
+		}
 		paintEmptySlots(ctx, specs, segments, {
 			across: (groupCount - 1) * (slotHeight + gap) + barHeight,
 			baseline: toPixel(0),
@@ -378,7 +394,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.height = barHeight;
 				rect.baselineX = edges.baseline;
 				rect.valueX = edges.value;
-				rect.rounded = isDataEnd(stack, seriesIndex, index, toPixel);
+				rect.rounded = wearsCap(stacked, seriesIndex, index, lowerValue);
 			}
 			for (let pool = 0; pool < poolCount; pool++) {
 				drawHorizontalBars(ctx, {

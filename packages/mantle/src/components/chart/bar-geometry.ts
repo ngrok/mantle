@@ -138,42 +138,6 @@ const stackedSegmentEdges = (options: {
 };
 
 /**
- * Whether one stacked segment wears the renderer's rounded cap: its data edge
- * must land within a device pixel of the outer edge of the pile it belongs to.
- *
- * `computeStackBoundaries` records the outermost series that carries a value.
- * A segment thinner than a pixel paints nothing, so the cap has to follow what
- * the column shows instead. Pixel distance answers both at once: the invisible
- * segment keeps a cap nobody can see, and the segment under it gets the one
- * that reads.
- *
- * Pass boundaries from the settled stack, never from a tween. A tweened edge
- * measured against a settled pile end matches nothing until the tween lands,
- * which strips the cap for the whole transition.
- *
- * @example
- * ```ts
- * // A 100-unit segment under a 0.001-unit one still tops the column it paints.
- * isStackedDataEnd({ lower: 0, upper: 100, pileOuter: 100.001, toPixel: (v) => 300 - v * 2.5 });
- * // true
- * ```
- */
-const isStackedDataEnd = (options: {
-	lower: number;
-	upper: number;
-	/** The pile's outer boundary at this column, from the settled stack. */
-	pileOuter: number;
-	toPixel: (value: number) => number;
-}): boolean => {
-	const { lower, upper, pileOuter, toPixel } = options;
-	if (Number.isNaN(pileOuter)) {
-		return false;
-	}
-	const dataEnd = toPixel(dataEndOf(lower, upper));
-	return Math.abs(dataEnd - toPixel(pileOuter)) < MIN_VISIBLE_EXTENT;
-};
-
-/**
  * The share of a series' enter reveal that one bar takes to grow. The rest is
  * the stagger, so the last bar starts at `1 - BAR_ENTER_SHARE` whatever the
  * bar count, and a 60-bar chart enters in the same time as a 6-bar chart.
@@ -278,7 +242,7 @@ export {
 	BAR_STEP_FILL,
 	barReveal,
 	barThickness,
-	isStackedDataEnd,
+	MIN_VISIBLE_EXTENT,
 	revealStack,
 	stackedSegmentEdges,
 };

@@ -5,7 +5,6 @@ import {
 	BAR_STEP_FILL,
 	barReveal,
 	barThickness,
-	isStackedDataEnd,
 	revealStack,
 	stackedSegmentEdges,
 } from "./bar-geometry.js";
@@ -206,38 +205,6 @@ describe("stackedSegmentEdges", () => {
 		expect(
 			stackedSegmentEdges({ lower: -0.5, upper: 0, toPixel: toPixelRight, reveal: 1, gap: GAP }),
 		).toEqual({ baseline: 0, value: -100 });
-	});
-});
-
-describe("isStackedDataEnd", () => {
-	test("the outermost segment of the pile wears the cap and the ones under it do not", () => {
-		const pile = { pileOuter: 3, toPixel };
-		expect(isStackedDataEnd({ lower: 2, upper: 3, ...pile })).toBe(true);
-		expect(isStackedDataEnd({ lower: 1, upper: 2, ...pile })).toBe(false);
-		expect(isStackedDataEnd({ lower: 0, upper: 1, ...pile })).toBe(false);
-	});
-
-	test("a segment the column cannot show never takes the cap from the one it can", () => {
-		// The top series contributes 0.001 against a 100-unit column, which is
-		// 0.2px. It keeps a cap nobody sees; the 100-unit segment under it gets the
-		// cap that reads, so the column does not render square-topped.
-		const coarse = (value: number): number => 300 - value * 2.5;
-		expect(isStackedDataEnd({ lower: 0, upper: 100, pileOuter: 100.001, toPixel: coarse })).toBe(
-			true,
-		);
-		expect(
-			isStackedDataEnd({ lower: 100, upper: 100.001, pileOuter: 100.001, toPixel: coarse }),
-		).toBe(true);
-	});
-
-	test("a negative pile is measured from its own outer edge", () => {
-		// `stack.ts` stores a negative segment inverted, so the data end is `lower`.
-		expect(isStackedDataEnd({ lower: -0.5, upper: -0.2, pileOuter: -0.5, toPixel })).toBe(true);
-		expect(isStackedDataEnd({ lower: -0.2, upper: 0, pileOuter: -0.5, toPixel })).toBe(false);
-	});
-
-	test("a torn pile end caps nothing", () => {
-		expect(isStackedDataEnd({ lower: 0, upper: 1, pileOuter: Number.NaN, toPixel })).toBe(false);
 	});
 });
 

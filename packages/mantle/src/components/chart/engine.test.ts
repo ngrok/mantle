@@ -2154,6 +2154,29 @@ describe("ChartEngine category changes", () => {
 });
 
 describe("ChartEngine per-datum tweens", () => {
+	test("a stack whose top segment tweens to zero rounds only that segment until it stops painting", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "bar",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "bar"), makeSeries("b", "bar", { color: "amber" })],
+			rows: [{ x: "GET", a: 10, b: 10 }],
+			yDomain: [0, 20],
+			options: { xScale: "band", stacked: true, animate: true },
+		});
+		frames.settle();
+		mount.engine.setRows([{ x: "GET", a: 10, b: 0 }]);
+		mount.engine.flushIngest();
+		frames.step();
+		// Why one arc path: `b` still paints mid-tween, so it keeps the cap. A cap
+		// read from the target stack also rounds `a` at the seam under `b`.
+		const capped = paintedPaths(mount).filter((path) => path.includes("A"));
+		expect(capped).toHaveLength(1);
+		frames.settle();
+		// Settled, `b` paints nothing and `a` tops the column.
+		expect(paintedPaths(mount).filter((path) => path.includes("A"))).toHaveLength(1);
+	});
+
 	/** `count` rows on a fixed x vector, with values that follow `phase`. */
 	const waveRows = (count: number, phase: number) =>
 		Array.from({ length: count }, (_, index) => ({

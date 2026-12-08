@@ -178,6 +178,25 @@ type BarRect = {
  * The corner radius one bar end takes: `radius` while the bar is at least
  * twice that thick, else square, and never more than its length.
  */
+/**
+ * One radii list that every rounded bar end reuses. Why one: a tween paints
+ * every bar on every frame, and a fresh array for each bar is garbage at frame
+ * rate. Both backends read the list during the call and keep no reference.
+ */
+const endRadii = [0, 0, 0, 0];
+
+/**
+ * Fill {@link endRadii} with `radius` on the two corners at one bar end.
+ * Corner order is top-left, top-right, bottom-right, bottom-left.
+ */
+const radiiAt = (end: "top" | "right" | "bottom" | "left", radius: number): number[] => {
+	endRadii[0] = end === "top" || end === "left" ? radius : 0;
+	endRadii[1] = end === "top" || end === "right" ? radius : 0;
+	endRadii[2] = end === "bottom" || end === "right" ? radius : 0;
+	endRadii[3] = end === "bottom" || end === "left" ? radius : 0;
+	return endRadii;
+};
+
 const cornerRadius = (options: { radius: number; thickness: number; length: number }): number =>
 	options.thickness >= options.radius * 2
 		? Math.min(options.radius, options.thickness / 2, options.length)
@@ -220,9 +239,9 @@ const drawBars = (
 		if (end === 0) {
 			ctx.rect(rect.x, top, width, height);
 		} else if (rect.valueY <= rect.baselineY) {
-			ctx.roundRect(rect.x, top, width, height, [end, end, 0, 0]);
+			ctx.roundRect(rect.x, top, width, height, radiiAt("top", end));
 		} else {
-			ctx.roundRect(rect.x, top, width, height, [0, 0, end, end]);
+			ctx.roundRect(rect.x, top, width, height, radiiAt("bottom", end));
 		}
 	}
 	ctx.fill();
@@ -278,9 +297,9 @@ const drawHorizontalBars = (
 		if (end === 0) {
 			ctx.rect(left, rect.y, width, height);
 		} else if (rect.valueX >= rect.baselineX) {
-			ctx.roundRect(left, rect.y, width, height, [0, end, end, 0]);
+			ctx.roundRect(left, rect.y, width, height, radiiAt("right", end));
 		} else {
-			ctx.roundRect(left, rect.y, width, height, [end, 0, 0, end]);
+			ctx.roundRect(left, rect.y, width, height, radiiAt("left", end));
 		}
 	}
 	ctx.fill();
