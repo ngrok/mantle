@@ -337,7 +337,10 @@ const useYAxisPrimitive = (partName: string, props: YAxisPrimitiveProps): ReactE
 type ReferenceLinePrimitiveProps = {
 	/** The y value the line marks (an SLO threshold, a budget, a limit). */
 	y: number;
-	/** A short label painted above the line's right end, or beside the top end of an `x` line. */
+	/**
+	 * A short label painted above the line's right end, or below it when the
+	 * line is at the top of the chart. An `x` line paints it beside its top end.
+	 */
 	label?: string;
 	/** Line color; defaults to the neutral reference color. */
 	color?: SeriesColor;

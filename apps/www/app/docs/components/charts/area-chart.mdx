@@ -769,13 +769,13 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit, or a vertical marker at an x value, such as a deploy (renderless; the chart paints it). Pass `y` or `x`, not both.
 
-| Prop    | Type                | Default                     | Description                                                                             |
-| ------- | ------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
-| `y`     | `number`            |                             | The y value a horizontal line marks.                                                    |
-| `x`     | `number \| Date`    |                             | The x value a vertical line marks, on a linear or time scale.                           |
-| `label` | `string`            |                             | A short label painted above the line's right end, or beside the top end of an `x` line. |
-| `color` | `Color` \| `string` | the neutral reference color | Line color: a mantle color name or any CSS color.                                       |
-| `yAxis` | `"left" \| "right"` | `"left"`                    | The y axis whose scale places `y`. A `y` line only.                                     |
+| Prop    | Type                | Default                     | Description                                                                                                                                       |
+| ------- | ------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `y`     | `number`            |                             | The y value a horizontal line marks.                                                                                                              |
+| `x`     | `number \| Date`    |                             | The x value a vertical line marks, on a linear or time scale.                                                                                     |
+| `label` | `string`            |                             | A short label painted above the line's right end, or below it when the line is at the top of the chart. An `x` line paints it beside its top end. |
+| `color` | `Color` \| `string` | the neutral reference color | Line color: a mantle color name or any CSS color.                                                                                                 |
+| `yAxis` | `"left" \| "right"` | `"left"`                    | The y axis whose scale places `y`. A `y` line only.                                                                                               |
 
 ### AreaChart.Tooltip
 
