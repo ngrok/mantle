@@ -22,7 +22,13 @@ explains nothing is noise. Leave it out.
 5. **Fade with size.** Content that grows or shrinks also fades, so it never shows clipped at full opacity.
 6. **Move the neighbors when a box cannot animate.** A `<tr>` cannot animate its height. Slide the rows below it
    with `translate` instead (FLIP): record their offsets, commit the change, then animate each moved row from its
-   old offset to its new one.
+   old offset to its new one. `translate` leaves the layout as it is, so also animate the height of the box that
+   holds the rows, on the same curve and duration. Without it, an exit shows the space it leaves as an empty
+   area, and the content after the box jumps when the exit commits. Derive the box's end height and the rows'
+   targets from the same numbers (each row's unrounded height plus its `border-spacing`), so the box edge
+   and the last row move together. Never hide the exiting content to measure it: `display: none` ends its fade.
+   Content that enters must not resize the columns around it either: keep it out of the column sizing
+   (`contain: inline-size` on a grid cell), so no column moves sideways. No layout shift beats an animated one.
 7. **Mirror the exit.** An exit uses the same curve and the reverse path of its enter. Run the parts of an exit at
    the same time, not in sequence: a fade, then a gap, then a slide reads as a snap. Keep the element mounted
    until its exit ends. End the wait with a timer, not `transitionend`: a hidden tab or an interrupted
@@ -84,8 +90,8 @@ value with a comment that names the token.
 ## Reference implementations
 
 - `Accordion`: a still trigger, and content that eases its height and opacity open.
-- `DataTable` expand and collapse: `starting:` for the enter, a FLIP slide of the rows below, and an exit that
-  fades the rows while the rows below slide over them.
+- `DataTable` expand and collapse: `starting:` for the enter, a FLIP slide of the rows below, an exit that
+  fades the rows while the rows below slide over them, and a height animation of the table's box with the rows.
 - `Sidebar`: a width transition on `ease-out-strong`.
 - `CodeBlock` folds (`mantle.css`, `fold-runtime.ts`): each line of the fold eases its height and opacity, and
   `display` changes at the end of a close. The runtime marks only the lines a toggle changed, so a block that

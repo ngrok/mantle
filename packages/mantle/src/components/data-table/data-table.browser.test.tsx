@@ -9,8 +9,10 @@ import * as DataTable from "./data-table-parts.js";
 import {
 	createColumnHelper,
 	createExpandedRowModel,
+	createPaginatedRowModel,
 	createSortedRowModel,
 	rowExpandingFeature,
+	rowPaginationFeature,
 	rowSortingFeature,
 	sortFn_alphanumeric,
 	tableFeatures,
@@ -443,6 +445,405 @@ describe("DataTable row motion (browser)", () => {
 		expect(screen.queryByText("b-1")).not.toBeInTheDocument();
 		expect(isSettled("tail")).toBe(true);
 		expect(shownTop("tail")).toBeCloseTo(endTop, 0);
+	});
+});
+
+// Why module scope: new data on each render resets the expanded state.
+const panelRows: TreeRow[] = [
+	{ id: "a", name: "a" },
+	{ id: "tail", name: "tail" },
+];
+
+/** A headed table with one detail panel, and content after it. */
+function PanelHarness() {
+	const table = useTable({
+		features: treeFeatures,
+		data: panelRows,
+		columns: treeColumns,
+		getRowCanExpand: () => true,
+		getRowId: (row) => row.id,
+	});
+	return (
+		<>
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row
+							key={row.id}
+							row={row}
+							renderExpanded={() => <div style={{ height: 200 }}>Panel</div>}
+						/>
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+			<p>After</p>
+		</>
+	);
+}
+
+const manyRows: TreeRow[] = Array.from({ length: 15 }, (_, index) => ({
+	id: `p${index}`,
+	name: `p${index}`,
+}));
+
+/** A table that shows `panelRows` or, on page 1, `manyRows` in a new body. */
+function PagedHarness({
+	page,
+	splitTail = false,
+	keyByOpen = false,
+}: {
+	page: 0 | 1;
+	splitTail?: boolean;
+	/** Give the first body a new key when row `a` opens or closes. */
+	keyByOpen?: boolean;
+}) {
+	const table = useTable({
+		features: treeFeatures,
+		data: page === 0 ? panelRows : manyRows,
+		columns: treeColumns,
+		getRowCanExpand: () => true,
+		getRowId: (row) => row.id,
+	});
+	const rows = table.getRowModel().rows;
+	const renderRow = (row: (typeof rows)[number]) => (
+		<DataTable.Row
+			key={row.id}
+			row={row}
+			renderExpanded={() => <div style={{ height: 200 }}>Panel</div>}
+		/>
+	);
+	return (
+		<DataTable.Root table={table}>
+			<DataTable.Head />
+			<DataTable.Body key={keyByOpen ? String(table.getRow("a", true)?.getIsExpanded()) : page}>
+				{rows.slice(0, splitTail ? 1 : undefined).map(renderRow)}
+			</DataTable.Body>
+			{splitTail && <DataTable.Body>{rows.slice(1).map(renderRow)}</DataTable.Body>}
+		</DataTable.Root>
+	);
+}
+
+const pagedFeatures = tableFeatures({
+	rowExpandingFeature,
+	rowPaginationFeature,
+	expandedRowModel: createExpandedRowModel(),
+	paginatedRowModel: createPaginatedRowModel(),
+});
+const pagedColumnHelper = createColumnHelper<typeof pagedFeatures, TreeRow>();
+const pagedColumns = pagedColumnHelper.columns([
+	pagedColumnHelper.display({
+		id: "expander",
+		cell: (props) => (
+			<DataTable.ControlCell>
+				<DataTable.RowExpandButton row={props.row} label={props.row.original.name} />
+			</DataTable.ControlCell>
+		),
+	}),
+	pagedColumnHelper.accessor("name", {
+		id: "name",
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+	}),
+]);
+
+const pagedRows: TreeRow[] = [
+	{
+		id: "a",
+		name: "a",
+		subRows: [
+			{ id: "a-1", name: "a-1" },
+			{ id: "a-2", name: "a-2" },
+		],
+	},
+	...["b", "c", "d", "e"].map((id) => ({ id, name: id })),
+];
+
+/** A paginated table: a collapse pulls rows from the next page onto this one. */
+function PaginatedHarness() {
+	const table = useTable({
+		features: pagedFeatures,
+		data: pagedRows,
+		columns: pagedColumns,
+		getSubRows: (row) => row.subRows,
+		getRowId: (row) => row.id,
+		initialState: { expanded: { a: true }, pagination: { pageIndex: 0, pageSize: 4 } },
+	});
+	return (
+		<DataTable.Root table={table}>
+			<DataTable.Body>
+				{table.getRowModel().rows.map((row) => (
+					<DataTable.Row key={row.id} row={row} />
+				))}
+			</DataTable.Body>
+		</DataTable.Root>
+	);
+}
+
+/** A table whose parent keeps panel `a` open: it ignores each change to `expanded`. */
+function VetoHarness() {
+	const table = useTable({
+		features: treeFeatures,
+		data: panelRows,
+		columns: treeColumns,
+		getRowCanExpand: () => true,
+		getRowId: (row) => row.id,
+		state: { expanded: { a: true } },
+		onExpandedChange: () => {},
+	});
+	return (
+		<DataTable.Root table={table}>
+			<DataTable.Body>
+				{table.getRowModel().rows.map((row) => (
+					<DataTable.Row
+						key={row.id}
+						row={row}
+						renderExpanded={() => <div style={{ height: 200 }}>Panel</div>}
+					/>
+				))}
+			</DataTable.Body>
+		</DataTable.Root>
+	);
+}
+
+const headedColumns = treeColumnHelper.columns([
+	treeColumnHelper.display({
+		id: "expander",
+		header: () => <DataTable.ExpandHeader />,
+		cell: (props) => (
+			<DataTable.ControlCell>
+				<DataTable.RowExpandButton row={props.row} label={props.row.original.name} />
+			</DataTable.ControlCell>
+		),
+	}),
+	...(["name", "id"] as const).map((key) =>
+		treeColumnHelper.accessor(key, {
+			id: key,
+			header: () => <DataTable.Header>{key}</DataTable.Header>,
+			cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+		}),
+	),
+]);
+
+const wideChildRows: TreeRow[] = [
+	{
+		id: "a",
+		name: "a",
+		subRows: [{ id: "a-1", name: "a sub-row whose name is much wider than any top-level row" }],
+	},
+	{ id: "tail", name: "tail" },
+];
+
+/** A headed table whose sub-row is wider than each top-level row. */
+function WideSubRowHarness() {
+	const table = useTable({
+		features: treeFeatures,
+		data: wideChildRows,
+		columns: headedColumns,
+		getSubRows: (row) => row.subRows,
+		getRowId: (row) => row.id,
+	});
+	return (
+		<div style={{ width: 600 }}>
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row} />
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+		</div>
+	);
+}
+
+// Why the shipped CSS: `Table.Root` clips with `overflow-hidden`, and the head
+// selects the grid layout, so the geometry needs the real classes.
+describe("DataTable collapse (browser): the table resizes with its rows", () => {
+	let styleElement: HTMLStyleElement;
+
+	beforeAll(async () => {
+		styleElement = document.createElement("style");
+		styleElement.textContent = [
+			"*, ::before, ::after { box-sizing: border-box; }",
+			await commands.tailwindCss(["./data-table.tsx", "../table/table.tsx"]),
+		].join("\n");
+		document.head.appendChild(styleElement);
+	});
+
+	afterAll(() => {
+		styleElement.remove();
+	});
+
+	test("shrinks the table with the rows, fades the panel, and moves nothing at the commit", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<PanelHarness />);
+		const box = () => screen.getByRole("table").closest("[data-slot~='data-table']");
+		const emptyBelowRows = () =>
+			(box()?.getBoundingClientRect().bottom ?? 0) - rowOf("tail").getBoundingClientRect().bottom;
+		const afterTop = () => screen.getByText("After").getBoundingClientRect().top;
+		const closedAfterTop = afterTop();
+		const restingSpace = emptyBelowRows();
+		await clickToggle("Show details for a");
+		finishSlides();
+		const openAfterTop = afterTop();
+		expect(openAfterTop).toBeGreaterThan(closedAfterTop + 150);
+
+		await clickToggle("Hide details for a");
+		const panel = screen.getByText("Panel").closest("tr");
+		invariant(panel, "expected the panel row");
+		pauseSlides();
+		for (const animation of document.getAnimations()) {
+			animation.currentTime = 30;
+		}
+
+		// Mid-collapse, the box ends at the last row, and the content after it moves up with it.
+		// Why 2px: the row slide rounds each row to a whole pixel. Without the resize, the
+		// space is the panel's height.
+		expect(Math.abs(emptyBelowRows() - restingSpace)).toBeLessThan(2);
+		expect(afterTop()).toBeLessThan(openAfterTop - 10);
+		expect(afterTop()).toBeGreaterThan(closedAfterTop);
+		// The panel fades; it does not vanish at once.
+		expect(Number(getComputedStyle(panel).opacity)).toBeGreaterThan(0);
+
+		// Run the slide to its end, where the box holds until the commit.
+		for (const animation of document.getAnimations()) {
+			animation.currentTime = 200;
+		}
+		const shownAfterTop = afterTop();
+		await act(() => vi.advanceTimersByTimeAsync(200));
+		// The commit moves nothing.
+		expect(screen.queryByText("Panel")).not.toBeInTheDocument();
+		expect(afterTop()).toBeCloseTo(shownAfterTop, 0);
+		expect(afterTop()).toBeCloseTo(closedAfterTop, 0);
+	});
+
+	test("releases the height when a new body replaces the collapsing one", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { rerender } = render(<PagedHarness page={0} />);
+		await clickToggle("Show details for a");
+		finishSlides();
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(50));
+		rerender(<PagedHarness page={1} />);
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		expect(box.getAnimations()).toHaveLength(0);
+		expect(rowOf("p14").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			box.getBoundingClientRect().bottom,
+		);
+	});
+
+	test("releases the height when the collapse commit itself replaces the body", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<PagedHarness page={0} keyByOpen />);
+		await clickToggle("Show details for a");
+		finishSlides();
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+		await clickToggle("Show details for a");
+		finishSlides();
+
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		expect(box.getAnimations()).toHaveLength(0);
+		expect(rowOf("tail").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			box.getBoundingClientRect().bottom,
+		);
+	});
+
+	test("releases the slide of a later body when a new body replaces the collapsing one", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { rerender } = render(<PagedHarness page={0} splitTail />);
+		await clickToggle("Show details for a");
+		finishSlides();
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(50));
+		rerender(<PagedHarness page={1} splitTail />);
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+
+		const [first, second] = screen.getByRole("table").querySelectorAll("tbody");
+		invariant(first && second, "expected two bodies");
+		expect(second.getAnimations()).toHaveLength(0);
+		expect(second.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			first.getBoundingClientRect().bottom - 1,
+		);
+	});
+
+	test("lets the box go back to its layout height when the collapse never commits", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<VetoHarness />);
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		expect(screen.getByText("Panel")).toBeInTheDocument();
+		expect(box.getAnimations()).toHaveLength(0);
+		expect(rowOf("tail").getAnimations()).toHaveLength(0);
+		expect(rowOf("tail").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			box.getBoundingClientRect().bottom,
+		);
+	});
+
+	test("keeps the height of a paginated table whose page refills on a collapse", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<PaginatedHarness />);
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		const openHeight = box.getBoundingClientRect().height;
+
+		await clickToggle("Collapse a");
+		pauseSlides();
+		for (const animation of document.getAnimations()) {
+			animation.currentTime = 100;
+		}
+		expect(box.getBoundingClientRect().height).toBeCloseTo(openHeight, 0);
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+		// The page refilled: `c` and `d` took the slots of `a-1` and `a-2`.
+		expect(screen.getByText("d")).toBeInTheDocument();
+		expect(box.getBoundingClientRect().height).toBeCloseTo(openHeight, 0);
+	});
+
+	test("keeps each column in place when a wider sub-row opens", async () => {
+		render(<WideSubRowHarness />);
+		const columnEdges = () =>
+			screen.getAllByRole("columnheader").map((header) => header.getBoundingClientRect().left);
+		const closed = columnEdges();
+
+		await clickToggle("Expand a");
+		finishSlides();
+
+		expect(screen.getByText(/much wider/)).toBeInTheDocument();
+		const open = columnEdges();
+		for (const [index, left] of closed.entries()) {
+			expect(open[index]).toBeCloseTo(left, 0);
+		}
+	});
+
+	test("slides a later body with the rows, so the box does not clip it", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<PagedHarness page={0} splitTail />);
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		const restingSpace =
+			box.getBoundingClientRect().bottom - rowOf("tail").getBoundingClientRect().bottom;
+		await clickToggle("Show details for a");
+		finishSlides();
+
+		await clickToggle("Hide details for a");
+		pauseSlides();
+		for (const animation of document.getAnimations()) {
+			animation.currentTime = 100;
+		}
+		const space = box.getBoundingClientRect().bottom - rowOf("tail").getBoundingClientRect().bottom;
+		expect(Math.abs(space - restingSpace)).toBeLessThan(2);
 	});
 });
 
