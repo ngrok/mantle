@@ -222,12 +222,12 @@ export function SizingAColumnExample() {
 					<Table.Body>
 						{tokens.map((token) => (
 							<Table.Row key={token.id}>
-								<Table.Cell width="fit">{token.id}</Table.Cell>
-								<Table.Cell className="font-sans">{token.description}</Table.Cell>
-								<Table.Cell className="font-sans">{token.owner}</Table.Cell>
-								<Table.Cell width="fit" className="font-sans">
-									{token.created}
+								<Table.Cell width="fit" className="font-mono text-mono">
+									{token.id}
 								</Table.Cell>
+								<Table.Cell>{token.description}</Table.Cell>
+								<Table.Cell>{token.owner}</Table.Cell>
+								<Table.Cell width="fit">{token.created}</Table.Cell>
 							</Table.Row>
 						))}
 					</Table.Body>

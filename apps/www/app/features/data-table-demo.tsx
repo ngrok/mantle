@@ -1202,14 +1202,14 @@ const subRowColumns = subRowColumnHelper.columns([
 			<DataTable.Cell className="pl-0">
 				<SandboxedOnClick asChild allowClickEventDefault>
 					<Link
-						className="font-sans text-strong hover:underline"
+						className="text-strong hover:underline"
 						to={workloadHref(props.row.original)}
 						preventScrollReset
 					>
 						{props.getValue()}
 					</Link>
 				</SandboxedOnClick>
-				<p className="text-muted">{props.row.original.host}</p>
+				<p className="font-mono text-mono text-muted">{props.row.original.host}</p>
 			</DataTable.Cell>
 		),
 	}),

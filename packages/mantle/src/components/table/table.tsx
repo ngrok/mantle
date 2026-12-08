@@ -741,7 +741,7 @@ const Cell = ({
 		role="cell"
 		{...spanProps(colSpan, style)}
 		className={cx(
-			"p-3 align-middle content-center has-[[role=checkbox]]:pr-0 font-mono text-mono",
+			"p-3 align-middle content-center has-[[role=checkbox]]:pr-0 font-sans text-sm",
 			width !== "wrap" && "whitespace-nowrap",
 			className,
 		)}

@@ -104,6 +104,8 @@ Pass `width` to the column's `Table.Header` and to each of its `Table.Cell`s to 
 - `"fit"`: the column never truncates. Use it for a short value of one shape, such as an ID, a date, or a status.
 - `"wrap"`: the text wraps onto more lines. Use it for prose that the reader must see in full.
 
+A cell renders its text in the sans font. Add `font-mono text-mono` to the cells of a column of IDs or code, as the ID column below does.
+
 <Example name="components/data-display/table/sizing-a-column" title="Table sizing a column example">
 
 ```tsx
@@ -146,12 +148,12 @@ export function AccessTokensTable() {
 				<Table.Body>
 					{tokens.map((token) => (
 						<Table.Row key={token.id}>
-							<Table.Cell width="fit">{token.id}</Table.Cell>
-							<Table.Cell className="font-sans">{token.description}</Table.Cell>
-							<Table.Cell className="font-sans">{token.owner}</Table.Cell>
-							<Table.Cell width="fit" className="font-sans">
-								{token.created}
+							<Table.Cell width="fit" className="font-mono text-mono">
+								{token.id}
 							</Table.Cell>
+							<Table.Cell>{token.description}</Table.Cell>
+							<Table.Cell>{token.owner}</Table.Cell>
+							<Table.Cell width="fit">{token.created}</Table.Cell>
 						</Table.Row>
 					))}
 				</Table.Body>

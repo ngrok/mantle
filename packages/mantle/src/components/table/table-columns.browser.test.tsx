@@ -12,7 +12,9 @@ beforeAll(async () => {
 	styleElement = document.createElement("style");
 	// Why the compiled CSS: the column layout lives in the parts' class names.
 	// The font rule makes text widths the same in each engine.
-	styleElement.textContent = `${await commands.tailwindCss("./table.tsx", { theme: true })}\ntd, th { font: 16px/20px monospace; }`;
+	// Why `!important`: the compiled utilities are not in a layer, so a cell's
+	// font class wins over a rule on `td`.
+	styleElement.textContent = `${await commands.tailwindCss("./table.tsx", { theme: true })}\ntd, th { font: 16px/20px monospace !important; }`;
 	document.head.appendChild(styleElement);
 });
 
