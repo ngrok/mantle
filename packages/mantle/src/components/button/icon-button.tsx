@@ -136,6 +136,16 @@ type IconButtonProps = Omit<ComponentProps<"button">, "aria-label" | "children">
  * @siblings
  * - `Button`: the button shows a text label.
  *
+ * @do Name the action in `label`, such as `"Delete API key"`, not the icon, such as `"Trash"`.
+ * @do Set `type="submit"` on an icon button that submits a form. It defaults to `type="button"`.
+ * @dont Pass `aria-label` or hidden text, as MUI's `IconButton` and shadcn/ui's `size="icon"` button
+ * teach. `label` is the one way to name the button, and `aria-label` is a type error.
+ * @dont Put "button" or "icon" in the `label`. A screen reader already announces the role, so it
+ * reads "Delete button, button".
+ * @dont Look for `intent="danger"`, `intent="accent"`, or `appearance="link"`. An icon has no text to
+ * name the action that a tone colors, so `IconButton` draws the neutral tone only. Use a `Button`
+ * with text for a destructive action.
+ *
  * @see https://mantle.ngrok.com/components/actions/icon-button
  *
  * @example

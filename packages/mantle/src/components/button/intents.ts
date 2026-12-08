@@ -9,6 +9,15 @@
  *   action should carry the brand color, not as the routine primary
  * - `"danger"`: a destructive or irreversible action
  *
+ * There is no `"primary"` or `"secondary"` intent. Bootstrap (`btn-primary`),
+ * MUI (`color="primary"`), and shadcn/ui (`variant="default"`) name their
+ * strongest color "primary"; mantle does not. Map those names this way:
+ *
+ * - primary: `appearance="filled" intent="neutral"`, not `"accent"`
+ * - secondary: `appearance="outlined" intent="neutral"`
+ * - tertiary or text: `appearance="ghost" intent="neutral"`
+ * - destructive or error: `intent="danger"`
+ *
  * There is no default: `intent` is a required prop on the button family so
  * every call site states the tone it means. `IconButton` takes the narrower
  * `IconButtonIntent`: an icon carries no text to name the action a tone

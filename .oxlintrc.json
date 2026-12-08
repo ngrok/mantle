@@ -62,7 +62,9 @@
       {
         "definedTags": [
           "defaultValue",
+          "do",
           "docs",
+          "dont",
           "note",
           "preview",
           "remarks",

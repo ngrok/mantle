@@ -48,6 +48,8 @@ export function packageFilesFixture(version = "0.93.0"): PackageFiles {
 				markdownUrl: `${origin}/components/actions/button.md`,
 				summary: "Starts an action.",
 				examples: ['<Button intent="neutral">Save</Button>'],
+				dos: ['Use `appearance="filled" intent="neutral"` for the primary action.'],
+				donts: ["Look for a `primary` intent: mantle has none."],
 			},
 			{
 				name: "Dialog",

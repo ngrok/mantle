@@ -9,7 +9,9 @@ import {
 	firstSentenceFromJsDoc,
 	importableSubpaths,
 	parseFrontmatter,
+	houseDonts,
 	renderLlmsTxt,
+	rulesFromJsDoc,
 	siblingsFromJsDoc,
 	sourceHash,
 	whenToUseFromJsDoc,
@@ -226,6 +228,24 @@ describe("whenToUseFromJsDoc", () => {
 	});
 });
 
+describe("rulesFromJsDoc", () => {
+	it("ignores a tag shown in an example fence and keeps spaces in a code span", () => {
+		const jsdoc = [
+			"/**",
+			" * @example",
+			" * ```text",
+			" * @do A sample tag.",
+			" * ```",
+			' * @dont Match `"a  b"`',
+			" * exactly.",
+			" */",
+		].join("\n");
+
+		expect(rulesFromJsDoc(jsdoc, "do")).toEqual([]);
+		expect(rulesFromJsDoc(jsdoc, "dont")).toEqual(['Match `"a  b"` exactly.']);
+	});
+});
+
 describe("parseFrontmatter", () => {
 	it("reads plain, quoted, inline-list, and block-list values", () => {
 		const source = [
@@ -311,6 +331,11 @@ const sources: Record<string, string> = {
 		" *",
 		" * @siblings",
 		" * - `Anchor`: the control navigates.",
+		" *",
+		' * @do Use `appearance="filled" intent="neutral"` for the',
+		" * primary action.",
+		" * @dont Look for a `primary` intent.",
+		" * @dont Pass an icon as a child.",
 		" *",
 		" * @example",
 		" * ```tsx",
@@ -408,6 +433,8 @@ describe("buildAgentManifest", () => {
 			examples: ['```tsx\n<Button appearance="filled" intent="neutral">Save</Button>\n```'],
 			siblings: [{ name: "Anchor", boundary: "the control navigates." }],
 			useWhen: "The user triggers an action.",
+			dos: ['Use `appearance="filled" intent="neutral"` for the primary action.'],
+			donts: ["Look for a `primary` intent.", "Pass an icon as a child."],
 		});
 	});
 
@@ -429,6 +456,22 @@ describe("buildAgentManifest", () => {
 		const calendar = manifest.components.find((entry) => entry.name === "Calendar");
 
 		expect(calendar).toMatchObject({ status: "preview", category: "Forms" });
+	});
+
+	it("keeps the tags of a JSDoc block that has no summary sentence", () => {
+		const tagOnly =
+			"/**\n * @useWhen Pick a date.\n * @do Pass a `Date`.\n */\nconst Calendar = () => null;";
+		const manifest = buildAgentManifest(
+			inputs({
+				readSource: (basePath) =>
+					basePath === "components/calendar/calendar"
+						? tagOnly
+						: (sources[`${basePath}.tsx`] ?? sources[`${basePath}.ts`]),
+			}),
+		);
+		const calendar = manifest.components.find((entry) => entry.name === "Calendar");
+
+		expect(calendar).toMatchObject({ useWhen: "Pick a date.", dos: ["Pass a `Date`."] });
 	});
 
 	it("reads a layout from the module's index barrel JSDoc and gives it no category", () => {
@@ -577,6 +620,15 @@ describe("renderLlmsTxt", () => {
 		);
 	});
 
+	it("lists the house rules above the index", () => {
+		const text = renderLlmsTxt(buildAgentManifest(inputs()));
+		const section = text.indexOf("## Where mantle differs from other UI libraries");
+
+		expect(section).toBeGreaterThan(-1);
+		expect(section).toBeLessThan(text.indexOf("## Components"));
+		expect(text).toContain(`- ${houseDonts[1]}`);
+	});
+
 	it("points agents at the bundled type declarations for props", () => {
 		const text = renderLlmsTxt(buildAgentManifest(inputs()));
 
@@ -609,6 +661,8 @@ describe("buildAgentManifestFromFilesystem", () => {
 			aliases: component.aliases,
 			siblings: component.siblings,
 			useWhen: component.useWhen,
+			dos: component.dos,
+			donts: component.donts,
 			dataAttributes: component.dataAttributes,
 		}));
 

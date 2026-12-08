@@ -8,27 +8,25 @@ import { Example } from "~/components/example";
 
 # Button
 
-Initiates an action, such as completing a task or submitting information. Every `Button` requires `appearance` and `intent`.
+Initiates an action, such as completing a task or submitting information. Every `Button` requires `appearance` and `intent`, and mantle has no `primary` intent: the primary action is `appearance="filled" intent="neutral"`.
 
 <Example name="components/actions/button/overview" title="Button example">
 
 ```tsx
 import { Button } from "@ngrok/mantle/button";
 
-<Button appearance="outlined" intent="neutral">Outlined</Button>
-<Button appearance="filled" intent="neutral">Filled</Button>
-<Button appearance="ghost" intent="neutral">Ghost</Button>
-<Button appearance="link" intent="neutral">Link</Button>
-
-<Button appearance="outlined" intent="accent">Outlined</Button>
-<Button appearance="filled" intent="accent">Filled</Button>
-<Button appearance="ghost" intent="accent">Ghost</Button>
-<Button appearance="link" intent="accent">Link</Button>
-
-<Button appearance="outlined" intent="danger">Outlined</Button>
-<Button appearance="filled" intent="danger">Filled</Button>
-<Button appearance="ghost" intent="danger">Ghost</Button>
-<Button appearance="link" intent="danger">Link</Button>
+export function FormActions() {
+	return (
+		<div className="flex gap-2">
+			<Button appearance="outlined" intent="neutral">
+				Cancel
+			</Button>
+			<Button appearance="filled" intent="neutral">
+				Save
+			</Button>
+		</div>
+	);
+}
 ```
 
 </Example>
@@ -39,6 +37,71 @@ import { Button } from "@ngrok/mantle/button";
 - Prefer [`IconButton`](/components/actions/icon-button) for a button that shows one icon and no text.
 - Prefer [`SplitButton`](/components/actions/split-button) for a default action beside a menu of related actions.
 - Prefer [`Anchor`](/components/navigation/anchor) for a control that goes to another address and runs no action.
+
+## Do and don't
+
+<DosAndDonts />
+
+## Appearance and intent
+
+`appearance` sets the visual weight, and `intent` sets the tone. Both props are required and have no default, so every call site states both. Use `intent="neutral"` for almost every button, `intent="danger"` for a destructive action, and `intent="accent"` only for deliberate brand emphasis, such as an upgrade prompt.
+
+<Example name="components/actions/button/appearance-and-intent" title="Button appearance and intent example">
+
+```tsx
+import { Button } from "@ngrok/mantle/button";
+
+export function AppearanceAndIntent() {
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-wrap gap-2">
+				<Button appearance="ghost" intent="neutral">
+					Ghost
+				</Button>
+				<Button appearance="filled" intent="neutral">
+					Filled
+				</Button>
+				<Button appearance="outlined" intent="neutral">
+					Outlined
+				</Button>
+				<Button appearance="link" intent="neutral">
+					Link
+				</Button>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				<Button appearance="ghost" intent="accent">
+					Ghost
+				</Button>
+				<Button appearance="filled" intent="accent">
+					Filled
+				</Button>
+				<Button appearance="outlined" intent="accent">
+					Outlined
+				</Button>
+				<Button appearance="link" intent="accent">
+					Link
+				</Button>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				<Button appearance="ghost" intent="danger">
+					Ghost
+				</Button>
+				<Button appearance="filled" intent="danger">
+					Filled
+				</Button>
+				<Button appearance="outlined" intent="danger">
+					Outlined
+				</Button>
+				<Button appearance="link" intent="danger">
+					Link
+				</Button>
+			</div>
+		</div>
+	);
+}
+```
+
+</Example>
 
 ## Size
 
@@ -80,7 +143,9 @@ When `asChild` is used, `type` has no effect and is not forwarded to the child, 
 
 ## Icon and positioning
 
-Use the `icon` prop to add an icon to the button. Never pass the icon as a child: that is an anti-pattern (see [Common mistakes](#common-mistakes)). By default, it will render on the logical start side of the button. Use the `iconPlacement` prop to change the side the icon is rendered on.
+Use the `icon` prop to add an icon to the button. By default, it renders on the logical start side of the button. Use the `iconPlacement` prop to change the side the icon is rendered on.
+
+Never pass the icon as a child. The `icon` slot sizes the icon, holds it at `shrink-0`, tightens the padding on its side so it reads as optically aligned, and hands its place to the spinner when `isLoading` turns on. A child icon gets none of that. The one exception is a **second** icon, such as a trailing caret, because the button has one `icon` slot: see [The label slot](#the-label-slot) and [Browser translation](/browser-translation#buttons-with-an-icon-or-two).
 
 A button with an icon tightens the padding on the icon's side by `0.125rem`, so the glyph reads optically aligned with the text block. That arrives as a `ps-*` or `pe-*` longhand, which a `px-*` override cannot beat: both survive the class merge, and Tailwind emits the longhand last. Override padding on a button with an icon in longhands too: `className="ps-1.5 pe-1"`, not `className="px-1.5"`.
 
@@ -96,69 +161,6 @@ import { FireFillIcon } from "@ngrok/mantle-icons/FireFill";
 <Button appearance="outlined" intent="neutral" icon={<FireFillIcon  />} iconPlacement="end">
 	Icon end
 </Button>
-```
-
-</Example>
-
-## Common mistakes
-
-### An icon-only Button
-
-An icon-only button is not a `Button`: use [`IconButton`](/components/actions/icon-button) instead. `Button`'s `icon` prop places an icon _beside_ its text children; render it with no children and the button has no accessible name (screen readers announce nothing) and keeps its text-box horizontal padding, so it draws as an off-square lozenge instead of a square. `IconButton` requires an accessible `label`, rendered as its `aria-label`, and renders a square box on the same shared size scale.
-
-```tsx
-import { Button } from "@ngrok/mantle/button";
-import { CopyIcon } from "@ngrok/mantle-icons/Copy";
-
-// ❌ Wrong: an icon-only Button has no accessible name and text-shaped padding
-<Button appearance="outlined" intent="neutral" icon={<CopyIcon />} onClick={copyPage} />;
-```
-
-<Example name="components/actions/button/an-icon-only-button" title="Button An icon-only Button example">
-
-```tsx
-import { IconButton } from "@ngrok/mantle/button";
-import { CopyIcon } from "@ngrok/mantle-icons/Copy";
-
-// ✅ Correct: IconButton has a required screen-reader label and a square box
-<IconButton
-	appearance="outlined"
-	intent="neutral"
-	icon={<CopyIcon />}
-	label="Copy page"
-	onClick={copyPage}
-/>;
-```
-
-</Example>
-
-### An icon as a child
-
-Never pass an icon as a child. A child icon is an anti-pattern: use the `icon` prop. The `icon` slot sizes the icon, holds it at `shrink-0`, tightens the padding on its side so it reads as optically aligned, and hands its place to the spinner when `isLoading` turns on. A child icon gets none of that.
-
-The one exception is a **second** icon, such as a trailing caret, because the button has one `icon` slot. See [Browser translation](/browser-translation#buttons-with-an-icon-or-two) for the shape that stays safe on a translated page.
-
-```tsx
-import { Button } from "@ngrok/mantle/button";
-import { PlusIcon } from "@ngrok/mantle-icons/Plus";
-
-// ❌ Wrong: the icon keeps its own size, and `isLoading` renders a second glyph beside it
-<Button appearance="filled" intent="neutral">
-	<PlusIcon />
-	Create endpoint
-</Button>;
-```
-
-<Example name="components/actions/button/an-icon-as-a-child" title="Button an icon as a child example">
-
-```tsx
-import { Button } from "@ngrok/mantle/button";
-import { PlusIcon } from "@ngrok/mantle-icons/Plus";
-
-// ✅ Correct: `icon` gets its own slot beside the label
-<Button appearance="filled" intent="neutral" icon={<PlusIcon />}>
-	Create endpoint
-</Button>;
 ```
 
 </Example>
@@ -282,12 +284,6 @@ import { Link, href } from "react-router";
 ```
 
 </Example>
-
-## Appearance and intent
-
-Every `Button` states what it means. `appearance` sets the visual weight, and `intent` sets the tone. Both props are required and have no default, so every call site declares both.
-
-Use `appearance="filled" intent="neutral"` for the primary action. This is the default primary action of the system. Use `intent="accent"` only for deliberate brand emphasis.
 
 ## Focus ring
 

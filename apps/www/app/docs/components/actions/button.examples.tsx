@@ -1,7 +1,6 @@
 import { Button, ButtonGroup, IconButton } from "@ngrok/mantle/button";
 import { Field } from "@ngrok/mantle/field";
 import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
-import { CopyIcon } from "@ngrok/mantle-icons/Copy";
 import { FireFillIcon } from "@ngrok/mantle-icons/FireFill";
 import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { TextBIcon } from "@ngrok/mantle-icons/TextB";
@@ -11,10 +10,22 @@ import { Link, href } from "react-router";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
 
-export const copyPage = () => {};
-
-/** The first example on the Button docs page. */
+/** The first example on the Button docs page: one primary action beside a secondary one. */
 export function OverviewExample() {
+	return (
+		<PreviewCanvas className="flex items-center justify-center gap-2">
+			<Button appearance="outlined" intent="neutral">
+				Cancel
+			</Button>
+			<Button appearance="filled" intent="neutral">
+				Save
+			</Button>
+		</PreviewCanvas>
+	);
+}
+
+/** Every `appearance` in every `intent`. */
+export function AppearanceAndIntentExample() {
 	return (
 		<PreviewCanvas className="flex flex-col items-center gap-6">
 			<Field.Set className="w-auto items-center">
@@ -126,32 +137,6 @@ export function IconAndPositioningExample() {
 					Icon end
 				</Button>
 			</div>
-		</PreviewCanvas>
-	);
-}
-
-/** The "An icon-only Button" example on the Button docs page. */
-export function AnIconOnlyButtonExample() {
-	return (
-		<PreviewCanvas>
-			<IconButton
-				appearance="outlined"
-				intent="neutral"
-				icon={<CopyIcon />}
-				label="Copy page"
-				onClick={copyPage}
-			/>
-		</PreviewCanvas>
-	);
-}
-
-/** The "An icon as a child" example on the Button docs page. */
-export function AnIconAsAChildExample() {
-	return (
-		<PreviewCanvas>
-			<Button appearance="filled" intent="neutral" icon={<PlusIcon />}>
-				Create endpoint
-			</Button>
 		</PreviewCanvas>
 	);
 }

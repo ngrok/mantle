@@ -25,6 +25,10 @@ import type { ButtonSize } from "./sizes.js";
  * - `"ghost"`: no border or fill until hovered
  * - `"link"`: renders like an inline link (inherits surrounding typography)
  *   while remaining a button that runs an action
+ *
+ * Mantle has no `variant` prop. Other libraries fold weight and tone into one
+ * `variant` (shadcn/ui, Chakra) or `variant` plus `color` (MUI); mantle splits
+ * them into `appearance` and `intent`, and both are required.
  */
 type ButtonAppearance = "filled" | "ghost" | "link" | "outlined";
 
@@ -130,6 +134,10 @@ type ButtonProps = ComponentProps<"button"> &
 		 * - `"neutral"`: the workhorse tone: routine and secondary actions, and the default primary action (`appearance="filled" intent="neutral"`)
 		 * - `"accent"`: deliberate brand emphasis; reach for it when an action should carry the brand color, not as the routine primary
 		 * - `"danger"`: a destructive or irreversible action
+		 *
+		 * There is no `"primary"` intent. The primary action is
+		 * `appearance="filled" intent="neutral"`, not `"accent"`, even though
+		 * Bootstrap and MUI color their primary button blue.
 		 */
 		intent: ButtonIntent;
 		/**
@@ -249,6 +257,24 @@ type ButtonProps = ComponentProps<"button"> &
  * - `IconButton`: the button shows one icon and no text.
  * - `SplitButton`: a default action sits beside a menu of related actions.
  * - `Anchor`: the control goes to another address and runs no action.
+ *
+ * @do Use `appearance="filled" intent="neutral"` for the one primary action in a view. Use
+ * `appearance="outlined"` or `appearance="ghost"` with `intent="neutral"` for the routine actions
+ * beside it, such as Cancel. Use `intent="danger"` for a destructive action.
+ * @do Set `type="submit"` on a button that submits a form. `Button` defaults to `type="button"`, so
+ * a `Button` without it in a `<form>` submits nothing.
+ * @do Pass an icon through `icon`, with `iconPlacement="end"` for a trailing icon.
+ * @do Wrap a router `Link` or a plain `<a>` with `asChild` for a link that looks like a button.
+ * @dont Look for a `primary` or `secondary` intent, or a `variant` or `color` prop, as in Bootstrap
+ * (`btn-primary`), MUI (`color="primary"`), or shadcn/ui (`variant="default"`). Mantle has none.
+ * `intent="accent"` is not the primary action: it is for deliberate brand emphasis, such as an
+ * upgrade prompt.
+ * @dont Put two filled buttons side by side. One filled button carries the primary action of a view.
+ * @dont Render a `Button` with only an icon. Use `IconButton`, which requires a `label`.
+ * @dont Pass the button's icon as a child. A child icon gets no size, and `isLoading` draws a spinner
+ * beside it. A second icon, such as a trailing caret, is the one icon that goes in `children`.
+ * @dont Wrap `Anchor` with `asChild`: the icon stacks above the text. Wrap a plain `<a>` or a router
+ * `Link`.
  *
  * @see https://mantle.ngrok.com/components/actions/button
  *

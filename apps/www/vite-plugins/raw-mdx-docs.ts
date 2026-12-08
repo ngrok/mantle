@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { globSync } from "tinyglobby";
-import type { Plugin } from "vite";
+import { normalizePath, type Plugin } from "vite";
+import { fillDosAndDonts, mantleSourceDir } from "./mdx-dos-and-donts.ts";
 import { fillGeneratedCode } from "./mdx-generated-code.ts";
 
 /**
@@ -32,8 +33,11 @@ function rawMdxDocs(docsDir: string): Plugin {
 			for (const file of files) {
 				// Why fill here too: `.md`, `llms-full.txt`, and the `Accept: text/markdown`
 				// twin all read this module, and a reader of those has no other way to
-				// get the script.
-				const content = await fillGeneratedCode(readFileSync(path.join(docsDir, file), "utf-8"));
+				// get the script or the rules.
+				const content = fillDosAndDonts(
+					await fillGeneratedCode(readFileSync(path.join(docsDir, file), "utf-8")),
+					file.replace(/\.mdx$/, ""),
+				);
 				// Use the same key format as docModules ("../docs/...")
 				entries[`../docs/${file}`] = content;
 			}
@@ -41,7 +45,12 @@ function rawMdxDocs(docsDir: string): Plugin {
 			return `export default ${JSON.stringify(entries)};`;
 		},
 		hotUpdate({ file }) {
-			if (!(file.startsWith(docsDir) && file.endsWith(".mdx"))) {
+			// Why the mantle source: the `@do` and `@dont` tags there fill the pages.
+			// Why normalize: Vite reports `file` with `/` on every OS.
+			const isDoc = file.startsWith(normalizePath(docsDir)) && file.endsWith(".mdx");
+			const isMantleSource =
+				file.startsWith(normalizePath(mantleSourceDir)) && /\.tsx?$/.test(file);
+			if (!(isDoc || isMantleSource)) {
 				return;
 			}
 			// Only the SSR graph imports the virtual module (docs.ts is loader and

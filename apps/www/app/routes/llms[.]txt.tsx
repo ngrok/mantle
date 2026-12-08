@@ -7,6 +7,7 @@ import {
 import { canonicalHref } from "~/utilities/canonical-origin";
 import { loadFrontmatter, urlToFileMap } from "~/utilities/docs";
 import { buildHooksManifest } from "~/utilities/hooks-manifest.server";
+import { houseDonts } from "../../../../packages/mantle/scripts/agent-manifest";
 
 type DocEntry = {
 	slug: string;
@@ -137,6 +138,12 @@ async function buildBody(): Promise<string> {
 		`Search index: ${canonicalHref("/api/search-index.json")}`,
 		`Schemas: ${canonicalHref("/api/schema.json")}`,
 		`Full text: ${canonicalHref("/llms-full.txt")}`,
+		"",
+		"## Where mantle differs from other UI libraries",
+		"",
+		"Do not carry these habits over from other UI libraries. Each component page's \"Do and don't\" section adds the rules for that component.",
+		"",
+		...houseDonts.map((rule) => `- ${rule}`),
 		"",
 		"Every docs page is also available as plain markdown by appending `.md` to its URL (e.g. `/components/actions/button.md`).",
 		"",

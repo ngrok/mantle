@@ -1163,6 +1163,19 @@
       }
     ],
     "useWhen": "Run an action on a click: submit a form, save a change, or open a dialog.",
+    "dos": [
+      "Use `appearance=\"filled\" intent=\"neutral\"` for the one primary action in a view. Use `appearance=\"outlined\"` or `appearance=\"ghost\"` with `intent=\"neutral\"` for the routine actions beside it, such as Cancel. Use `intent=\"danger\"` for a destructive action.",
+      "Set `type=\"submit\"` on a button that submits a form. `Button` defaults to `type=\"button\"`, so a `Button` without it in a `<form>` submits nothing.",
+      "Pass an icon through `icon`, with `iconPlacement=\"end\"` for a trailing icon.",
+      "Wrap a router `Link` or a plain `<a>` with `asChild` for a link that looks like a button."
+    ],
+    "donts": [
+      "Look for a `primary` or `secondary` intent, or a `variant` or `color` prop, as in Bootstrap (`btn-primary`), MUI (`color=\"primary\"`), or shadcn/ui (`variant=\"default\"`). Mantle has none. `intent=\"accent\"` is not the primary action: it is for deliberate brand emphasis, such as an upgrade prompt.",
+      "Put two filled buttons side by side. One filled button carries the primary action of a view.",
+      "Render a `Button` with only an icon. Use `IconButton`, which requires a `label`.",
+      "Pass the button's icon as a child. A child icon gets no size, and `isLoading` draws a spinner beside it. A second icon, such as a trailing caret, is the one icon that goes in `children`.",
+      "Wrap `Anchor` with `asChild`: the icon stacks above the text. Wrap a plain `<a>` or a router `Link`."
+    ],
     "dataAttributes": [
       {
         "part": "Button",
@@ -3058,6 +3071,15 @@
       }
     ],
     "useWhen": "Run an action from a compact button that shows one icon and no text, such as a close or a copy button.",
+    "dos": [
+      "Name the action in `label`, such as `\"Delete API key\"`, not the icon, such as `\"Trash\"`.",
+      "Set `type=\"submit\"` on an icon button that submits a form. It defaults to `type=\"button\"`."
+    ],
+    "donts": [
+      "Pass `aria-label` or hidden text, as MUI's `IconButton` and shadcn/ui's `size=\"icon\"` button teach. `label` is the one way to name the button, and `aria-label` is a type error.",
+      "Put \"button\" or \"icon\" in the `label`. A screen reader already announces the role, so it reads \"Delete button, button\".",
+      "Look for `intent=\"danger\"`, `intent=\"accent\"`, or `appearance=\"link\"`. An icon has no text to name the action that a tone colors, so `IconButton` draws the neutral tone only. Use a `Button` with text for a destructive action."
+    ],
     "dataAttributes": [
       {
         "part": "IconButton",
@@ -6145,6 +6167,15 @@
       }
     ],
     "useWhen": "Run a default action on one click, and offer related alternatives in an attached menu.",
+    "dos": [
+      "Set `size` on `SplitButton.Root`. Both halves share it, and the parts take no `size`.",
+      "Name the menu in the `label` of `SplitButton.MenuTrigger`, such as `\"More copy options\"`."
+    ],
+    "donts": [
+      "Look for `appearance`, `intent`, or a `variant` on the parts, as MUI's `ButtonGroup` and Ant Design's `Dropdown.Button` teach. A split button always draws outlined neutral, so it never competes with the filled primary action of the view.",
+      "Build one from a `ButtonGroup`, a `Button`, and a `DropdownMenu`. `SplitButton` joins the two halves, gives them one size, and names the menu trigger.",
+      "Use it for a menu with no default action. Use a `DropdownMenu` with a `Button` trigger."
+    ],
     "dataAttributes": [
       {
         "part": "SplitButton.Root",

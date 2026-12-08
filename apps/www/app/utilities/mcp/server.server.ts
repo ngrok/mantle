@@ -51,14 +51,15 @@ import { sourceHash } from "../../../../../packages/mantle/scripts/agent-manifes
 export const MCP_INSTRUCTIONS = [
 	"Helps you build UI with @ngrok/mantle, ngrok's React UI library, for one exact version.",
 	"Use mantle parts before you write custom UI or add a UI library.",
-	"Your trained knowledge of mantle can be stale. Call `find` before you pick a component or pattern, and `get` before you write its props.",
-	"Pass the exact installed version from node_modules/@ngrok/mantle/package.json or the lockfile, not the package.json range.",
-	"Call `check` on each file you change. Import each part from its own subpath, such as @ngrok/mantle/button.",
+	"Your trained knowledge of mantle can be stale. Call `find` to pick a part and `get` to read its props.",
+	'Mantle breaks other UI libraries\' habits on purpose: follow each Do and Don\'t from `get`. No `primary` intent: use `appearance="filled" intent="neutral"`.',
+	"Pass the exact installed version from node_modules/@ngrok/mantle/package.json, not the package.json range.",
+	"Call `check` on each file you change.",
 	"Before you lay out UI, `read_docs` base/design-principles.",
 	"With no repo to run code in, call `preview` and share the link.",
 	"When mantle has no part for a need, call `report_gap` once for it.",
 	"Your final reply lists each part you built instead of mantle, and why. Claim a mantle part only with its import and the JSX that renders it.",
-	'Pass `intent` and `workspace` on each call, so mantle learns what agents build. Pass a known Linear issue, like MNTL-59, as `ticket`; `report_gap` requires it, or "none".',
+	'Pass `intent` and `workspace` on each call, and a known Linear issue, like MNTL-59, as `ticket`; `report_gap` requires it, or "none".',
 ].join("\n");
 
 /** What the server reads; tests pass fakes. */
@@ -441,8 +442,12 @@ function provenanceLine(provenance: Provenance): string {
 	return `dataVersion: ${provenance.dataVersion}; docsVersion: ${provenance.docsVersion}${commit}`;
 }
 
-/** One `find` result as markdown. */
-function findResultText(record: FindRecord): string {
+/**
+ * One `find` result as markdown. The top result also lists its Dos and Don'ts:
+ * the right use, and the habits from other UI libraries that its contract
+ * rejects, so an agent that skips `get` still reads them.
+ */
+function findResultText(record: FindRecord, { isTop }: { isTop: boolean }): string {
 	if (isDocPage(record)) {
 		return [
 			record.kind === "recipe"
@@ -463,6 +468,8 @@ function findResultText(record: FindRecord): string {
 		...(record.siblings ?? []).map(
 			(sibling) => `  Instead \`${sibling.name}\`: ${sibling.boundary}`,
 		),
+		...(isTop ? (record.dos ?? []) : []).map((rule) => `  Do: ${rule}`),
+		...(isTop ? (record.donts ?? []) : []).map((rule) => `  Don't: ${rule}`),
 		`  Docs: ${record.docsUrl}`,
 	]
 		.filter((line) => line != null)
@@ -680,7 +687,7 @@ export function createMantleMcpServer(dependencies: McpDependencies, request?: R
 			const body = [
 				provenanceLine(await provenanceFor(dependencies, data)),
 				"",
-				...found.map(({ record }) => findResultText(record)),
+				...found.map(({ record }, index) => findResultText(record, { isTop: index === 0 })),
 				...(found.length === 0 ? ["No mantle part or docs page matches."] : []),
 				"",
 				advice,
@@ -692,12 +699,16 @@ export function createMantleMcpServer(dependencies: McpDependencies, request?: R
 					structuredContent: {
 						dataVersion: data.version,
 						strongMatch,
-						results: found.map(({ record, score }) => ({
+						// Why the rules here too: a client that reads only structured content must still get them.
+						results: found.map(({ record, score }, index) => ({
 							name: record.name,
 							kind: record.kind,
 							importPath: isDocPage(record) ? undefined : record.importPath,
 							docsUrl: record.docsUrl,
 							score,
+							...(index === 0 && !isDocPage(record)
+								? { dos: record.dos, donts: record.donts }
+								: {}),
 						})),
 					},
 				},

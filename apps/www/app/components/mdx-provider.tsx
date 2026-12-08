@@ -17,6 +17,7 @@ import { Typography } from "@ngrok/mantle/typography";
 import { Link } from "react-router";
 import { isSafeLocalPath } from "../utilities/is-safe-local-path";
 import { isStaticResourcePath } from "../utilities/is-static-resource-path";
+import { DoList, DontList, DosAndDonts } from "./dos-and-donts";
 import { HashLinkHeading } from "./hash-link-heading";
 
 // import { FigCaption, Figure } from "./figure";
@@ -224,6 +225,9 @@ const components = {
 
 	// Custom components, these are globally available in MDX files
 	GithubAlert,
+	DosAndDonts,
+	DoList,
+	DontList,
 } as const satisfies MDXComponents;
 
 /**
