@@ -1,5 +1,24 @@
 import { CodeBlock, mantleCode } from "@ngrok/mantle/code-block";
 
+const foldingJavaScriptCode = mantleCode("javascript")`
+	const config = {
+		name: "ngrok",
+		listeners: [
+			{
+				addr: "localhost:8080",
+				authtoken_from_env: true,
+			},
+			{
+				addr: "localhost:9090",
+				basic_auth: ["admin:secret"],
+			},
+		],
+		on_error: (event) => {
+			console.error(\`error: \${event.message}\`);
+		},
+	};
+`;
+
 /** JavaScript fold demo: AST strategy. */
 export function FoldingJavaScriptDemo() {
 	return (
@@ -10,26 +29,7 @@ export function FoldingJavaScriptDemo() {
 			</CodeBlock.Header>
 			<CodeBlock.Body>
 				<CodeBlock.CopyButton />
-				<CodeBlock.Code
-					value={mantleCode("javascript")`
-							const config = {
-								name: "ngrok",
-								listeners: [
-									{
-										addr: "localhost:8080",
-										authtoken_from_env: true,
-									},
-									{
-										addr: "localhost:9090",
-										basic_auth: ["admin:secret"],
-									},
-								],
-								on_error: (event) => {
-									console.error(\`error: \${event.message}\`);
-								},
-							};
-						`}
-				/>
+				<CodeBlock.Code value={foldingJavaScriptCode} />
 			</CodeBlock.Body>
 		</CodeBlock.Root>
 	);
@@ -71,6 +71,36 @@ export function FoldingTypeScriptDemo() {
 	);
 }
 
+const foldingTsxCode = mantleCode("tsx")`
+	export function Profile({ user }: { user: User }) {
+		const initials = useMemo(() => {
+			return user.name
+				.split(" ")
+				.map((part) => part[0])
+				.join("");
+		}, [user.name]);
+
+		return (
+			<article
+				className="profile"
+				aria-labelledby="profile-name"
+				data-testid="profile-card"
+			>
+				<header>
+					<h1 id="profile-name">{user.name}</h1>
+					<p>{initials}</p>
+				</header>
+				<Avatar
+					src={user.avatarUrl}
+					alt={\`Avatar for \${user.name}\`}
+					size="lg"
+					fallback={initials}
+				/>
+			</article>
+		);
+	}
+`;
+
 /**
  * TSX fold demo: AST strategy folds blocks, objects, JSX elements,
  * multi-line opening tags, and self-closing tags with multi-line attribute
@@ -85,37 +115,7 @@ export function FoldingTsxDemo() {
 			</CodeBlock.Header>
 			<CodeBlock.Body>
 				<CodeBlock.CopyButton />
-				<CodeBlock.Code
-					value={mantleCode("tsx")`
-							export function Profile({ user }: { user: User }) {
-								const initials = useMemo(() => {
-									return user.name
-										.split(" ")
-										.map((part) => part[0])
-										.join("");
-								}, [user.name]);
-
-								return (
-									<article
-										className="profile"
-										aria-labelledby="profile-name"
-										data-testid="profile-card"
-									>
-										<header>
-											<h1 id="profile-name">{user.name}</h1>
-											<p>{initials}</p>
-										</header>
-										<Avatar
-											src={user.avatarUrl}
-											alt={\`Avatar for \${user.name}\`}
-											size="lg"
-											fallback={initials}
-										/>
-									</article>
-								);
-							}
-						`}
-				/>
+				<CodeBlock.Code value={foldingTsxCode} />
 			</CodeBlock.Body>
 		</CodeBlock.Root>
 	);
@@ -390,6 +390,36 @@ export function FoldingRustDemo() {
 	);
 }
 
+const foldingTerraformCode = mantleCode("terraform")`
+	resource "ngrok_domain" "api" {
+	  domain      = "api.example.com"
+	  description = "Production API"
+	}
+
+	resource "ngrok_cloud_endpoint" "api" {
+	  url         = "https://\${ngrok_domain.api.domain}"
+	  description = "Production API endpoint"
+
+	  traffic_policy = jsonencode({
+	    on_http_request = [
+	      {
+	        name = "RateLimit"
+	        actions = [{
+	          type = "rate-limit"
+	          config = {
+	            name       = "per-ip"
+	            algorithm  = "sliding_window"
+	            capacity   = 100
+	            rate       = "60s"
+	            bucket_key = ["conn.client_ip"]
+	          }
+	        }]
+	      },
+	    ]
+	  })
+	}
+`;
+
 /** Terraform fold demo: bracket-paired strategy. */
 export function FoldingTerraformDemo() {
 	return (
@@ -400,37 +430,7 @@ export function FoldingTerraformDemo() {
 			</CodeBlock.Header>
 			<CodeBlock.Body>
 				<CodeBlock.CopyButton />
-				<CodeBlock.Code
-					value={mantleCode("terraform")`
-							resource "ngrok_domain" "api" {
-							  domain      = "api.example.com"
-							  description = "Production API"
-							}
-
-							resource "ngrok_cloud_endpoint" "api" {
-							  url         = "https://\${ngrok_domain.api.domain}"
-							  description = "Production API endpoint"
-
-							  traffic_policy = jsonencode({
-							    on_http_request = [
-							      {
-							        name = "RateLimit"
-							        actions = [{
-							          type = "rate-limit"
-							          config = {
-							            name       = "per-ip"
-							            algorithm  = "sliding_window"
-							            capacity   = 100
-							            rate       = "60s"
-							            bucket_key = ["conn.client_ip"]
-							          }
-							        }]
-							      },
-							    ]
-							  })
-							}
-						`}
-				/>
+				<CodeBlock.Code value={foldingTerraformCode} />
 			</CodeBlock.Body>
 		</CodeBlock.Root>
 	);
@@ -661,6 +661,30 @@ export function FoldingHtmlMultilineTagDemo() {
 	);
 }
 
+const foldingBashCode = mantleCode("bash")`
+	#!/usr/bin/env bash
+	set -euo pipefail
+
+	deploy() {
+		if [ -z "\${1:-}" ]; then
+			echo "usage: deploy <env>" >&2
+			return 1
+		fi
+		for region in us-east-1 eu-west-1; do
+			echo "deploying to $region in $1"
+		done
+	}
+
+	case "$1" in
+		staging)
+			deploy staging
+			;;
+		prod)
+			deploy prod
+			;;
+	esac
+`;
+
 /** Bash fold demo: keyword-paired strategy folds `if/fi`, `for/done`, brace groups. */
 export function FoldingBashDemo() {
 	return (
@@ -671,31 +695,7 @@ export function FoldingBashDemo() {
 			</CodeBlock.Header>
 			<CodeBlock.Body>
 				<CodeBlock.CopyButton />
-				<CodeBlock.Code
-					value={mantleCode("bash")`
-							#!/usr/bin/env bash
-							set -euo pipefail
-
-							deploy() {
-								if [ -z "\${1:-}" ]; then
-									echo "usage: deploy <env>" >&2
-									return 1
-								fi
-								for region in us-east-1 eu-west-1; do
-									echo "deploying to $region in $1"
-								done
-							}
-
-							case "$1" in
-								staging)
-									deploy staging
-									;;
-								prod)
-									deploy prod
-									;;
-							esac
-						`}
-				/>
+				<CodeBlock.Code value={foldingBashCode} />
 			</CodeBlock.Body>
 		</CodeBlock.Root>
 	);

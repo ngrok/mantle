@@ -106,6 +106,7 @@ test("merges the arbitrary values that mantle and its apps use like tailwind-mer
 		w: ["[2px]", "[calc(100%-2rem)]", "(--x)"],
 		p: ["[2px]", "(--x)"],
 		row: ["[1/span_2]"],
+		contain: ["[size]", "(--x)"],
 	};
 	const groups = [
 		...Object.entries(values).map(([root, rootValues]) => {
@@ -116,6 +117,26 @@ test("merges the arbitrary values that mantle and its apps use like tailwind-mer
 				...rootValues.map((value) => `${root}-${value}`),
 			];
 		}),
+		// Conflicts between classes that the samples above never pair.
+		[
+			"translate-none",
+			"translate-3d",
+			"translate-x-2",
+			"translate-y-2",
+			"translate-z-2",
+			"truncate",
+			"text-ellipsis",
+			"text-clip",
+			"overflow-auto",
+			"overflow-x-auto",
+			"overflow-y-scroll",
+			"whitespace-normal",
+			"contain-none",
+			"contain-inline-size",
+			"contain-layout",
+			"transform-fill",
+			"transform-view",
+		],
 		// Container names, which frontend uses with `@container-size`.
 		["@container", "@container-normal", "@container-size", "@container/a", "@container-size/b"],
 		// Variant order: tailwind-merge sorts variants, except around `before`, `after`, `*`, and an

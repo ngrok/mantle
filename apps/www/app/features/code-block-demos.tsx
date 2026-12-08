@@ -20,6 +20,51 @@ import { z } from "zod";
 import { PreviewCanvas } from "~/components/preview-canvas";
 import { oauthPolicyFragment } from "~/features/shared-policies";
 
+const ngrokConnectJs = mantleCode("javascript")`
+	const listener = await ngrok.connect({
+		// session configuration
+		addr: \`localhost:8080\`, // or \`8080\` or \`unix:\${UNIX_SOCKET}\`
+		authtoken: "<authtoken>",
+		authtoken_from_env: true,
+		on_status_change: (addr, error) => {
+			console.log(\`disconnected, addr \${addr} error: \${error}\`);
+		},
+		session_metadata: "Online in One Line",
+		// listener configuration
+		allow_user_agent: "^mozilla.*",
+		basic_auth: ["ngrok:online1line"],
+		circuit_breaker: 0.1,
+		compression: true,
+		deny_user_agent: "^curl.*",
+		domain: "<domain>",
+		ip_restriction_allow_cidrs: ["0.0.0.0/0"],
+		ip_restriction_deny_cidrs: ["10.1.1.1/32"],
+		metadata: "example listener metadata from nodejs",
+		mutual_tls_cas: [fs.readFileSync('ca.crt', 'utf8')],
+		oauth_provider: "google",
+		oauth_allow_domains: ["<domain>"],
+		oauth_allow_emails: ["<email>"],
+		oauth_scopes: ["<scope>"],
+		oauth_client_id: "<id>",
+		oauth_client_secret: "<secret>",
+		oidc_issuer_url: "<url>",
+		oidc_client_id: "<id>",
+		oidc_client_secret: "<secret>",
+		oidc_allow_domains: ["<domain>"],
+		oidc_allow_emails: ["<email>"],
+		oidc_scopes: ["<scope>"],
+		proxy_proto: "", // One of: "", "1", "2"
+		request_header_remove: ["X-Req-Nope"],
+		response_header_remove: ["X-Res-Nope"],
+		request_header_add: ["X-Req-Yup:true"],
+		response_header_add: ["X-Res-Yup:true"],
+		schemes: ["HTTPS"],
+		verify_webhook_provider: "twilio",
+		verify_webhook_secret: "asdf",
+		websocket_tcp_converter: true,
+	});
+`;
+
 /**
  * Primary code block demo with a full-featured example showing header, copy button, and expander.
  */
@@ -33,52 +78,7 @@ export function PrimaryCodeBlockDemo() {
 				</CodeBlock.Header>
 				<CodeBlock.Body>
 					<CodeBlock.CopyButton />
-					<CodeBlock.Code
-						value={mantleCode("javascript")`
-							const listener = await ngrok.connect({
-								// session configuration
-								addr: \`localhost:8080\`, // or \`8080\` or \`unix:\${UNIX_SOCKET}\`
-								authtoken: "<authtoken>",
-								authtoken_from_env: true,
-								on_status_change: (addr, error) => {
-									console.log(\`disconnected, addr \${addr} error: \${error}\`);
-								},
-								session_metadata: "Online in One Line",
-								// listener configuration
-								allow_user_agent: "^mozilla.*",
-								basic_auth: ["ngrok:online1line"],
-								circuit_breaker: 0.1,
-								compression: true,
-								deny_user_agent: "^curl.*",
-								domain: "<domain>",
-								ip_restriction_allow_cidrs: ["0.0.0.0/0"],
-								ip_restriction_deny_cidrs: ["10.1.1.1/32"],
-								metadata: "example listener metadata from nodejs",
-								mutual_tls_cas: [fs.readFileSync('ca.crt', 'utf8')],
-								oauth_provider: "google",
-								oauth_allow_domains: ["<domain>"],
-								oauth_allow_emails: ["<email>"],
-								oauth_scopes: ["<scope>"],
-								oauth_client_id: "<id>",
-								oauth_client_secret: "<secret>",
-								oidc_issuer_url: "<url>",
-								oidc_client_id: "<id>",
-								oidc_client_secret: "<secret>",
-								oidc_allow_domains: ["<domain>"],
-								oidc_allow_emails: ["<email>"],
-								oidc_scopes: ["<scope>"],
-								proxy_proto: "", // One of: "", "1", "2"
-								request_header_remove: ["X-Req-Nope"],
-								response_header_remove: ["X-Res-Nope"],
-								request_header_add: ["X-Req-Yup:true"],
-								response_header_add: ["X-Res-Yup:true"],
-								schemes: ["HTTPS"],
-								verify_webhook_provider: "twilio",
-								verify_webhook_secret: "asdf",
-								websocket_tcp_converter: true,
-							});
-						`}
-					/>
+					<CodeBlock.Code value={ngrokConnectJs} />
 				</CodeBlock.Body>
 				<CodeBlock.ExpanderButton />
 			</CodeBlock.Root>
@@ -535,6 +535,24 @@ export function ScrollingTabListDemo() {
 	);
 }
 
+const allOptionsTs = mantleCode("typescript", {
+	showLineNumbers: false,
+	highlightLines: [11, "13-14"],
+	lineNumberStart: 10,
+	indentation: "spaces",
+})`
+	import { serve } from "bun";
+
+	const server = serve({
+		port: 3000,
+		fetch(req) {
+			return new Response("Hello from Bun!");
+		},
+	});
+
+	console.log(\`Listening on \${server.url}\`);
+`;
+
 /**
  * Code block demonstrating all `mantleCode()` options: `showLineNumbers`, `highlightLines`,
  * `lineNumberStart`, and `indentation`.
@@ -549,25 +567,7 @@ export function MantleCodeOptionsDemo() {
 				</CodeBlock.Header>
 				<CodeBlock.Body>
 					<CodeBlock.CopyButton />
-					<CodeBlock.Code
-						value={mantleCode("typescript", {
-							showLineNumbers: false,
-							highlightLines: [11, "13-14"],
-							lineNumberStart: 10,
-							indentation: "spaces",
-						})`
-							import { serve } from "bun";
-
-							const server = serve({
-								port: 3000,
-								fetch(req) {
-									return new Response("Hello from Bun!");
-								},
-							});
-
-							console.log(\`Listening on \${server.url}\`);
-						`}
-					/>
+					<CodeBlock.Code value={allOptionsTs} />
 				</CodeBlock.Body>
 			</CodeBlock.Root>
 		</PreviewCanvas>

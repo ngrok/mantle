@@ -18,7 +18,11 @@ async function runTransform(source: string, id = "/virtual/test.tsx") {
 		throw new Error("vite plugin is missing transform()");
 	}
 	const transformHandler = typeof transform === "function" ? transform : transform.handler;
-	const result = await transformHandler.call(context as never, source, id);
+	const result = await transformHandler.call(context as never, source, id, {
+		moduleType: "tsx",
+		rawId: id,
+		attributes: {},
+	});
 	return {
 		code: typeof result === "object" && result != null ? result.code : result,
 		warn: context.warn,
@@ -451,7 +455,12 @@ async function runCrossModuleTransform({
 		}
 		const transformHandler = typeof transform === "function" ? transform : transform.handler;
 		const context = { warn, addWatchFile, resolve };
-		const result = await transformHandler.call(context as never, entry, join(dir, "entry.tsx"));
+		const entryId = join(dir, "entry.tsx");
+		const result = await transformHandler.call(context as never, entry, entryId, {
+			moduleType: "tsx",
+			rawId: entryId,
+			attributes: {},
+		});
 
 		return {
 			code: typeof result === "object" && result != null ? result.code : result,
