@@ -46,6 +46,7 @@ import * as BarChartParts from "./bar-chart-parts.js";
  * ├── BarChart.YAxis
  * │   └── BarChart.AxisTitle
  * ├── BarChart.Bar (one per series)
+ * │   └── BarChart.Level (optional, one per level)
  * ├── BarChart.ReferenceLine
  * ├── BarChart.EmptySlot
  * ├── BarChart.Tooltip
@@ -93,6 +94,7 @@ export type {
 	BarChartEmptySlotProps,
 	BarChartGridProps,
 	BarChartLegendProps,
+	BarChartLevelProps,
 	BarChartListProps,
 	BarChartReferenceLineProps,
 	BarChartRootProps,

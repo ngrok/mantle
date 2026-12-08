@@ -996,6 +996,53 @@ function ReferenceLineBarChartExample() {
 
 </Example>
 
+## Levels
+
+Compose `BarChart.Level` parts inside a `BarChart.Bar`, in place of its `color`, to color each bar by its value, such as good, approaching a limit, and at the limit. Give one base Level no `from`. Each other Level takes the values from its `from` up to the next Level's `from`, so `from={200}` colors a value of exactly 200 as at the limit. Negative values follow the same number line: the base Level takes the lowest values.
+
+Color is not the only signal. The tooltip, the keyboard announcement, and the data table name each value's level. The legend lists the levels in place of the series, and Levels that share a label and a color share one key, such as one "At limit" key for a limit on both sides of zero. Add a `BarChart.ReferenceLine` to draw the limit itself.
+
+<Example name="components/charts/bar-chart/levels" title="Bar Chart levels example">
+
+```tsx
+import { BarChart } from "@ngrok/mantle/bar-chart";
+
+const poolSizes = [
+	{ day: "Nov 1", count: 108 },
+	{ day: "Nov 2", count: 118 },
+	{ day: "Nov 3", count: 131 },
+	{ day: "Nov 4", count: 152 },
+	{ day: "Nov 5", count: 172 },
+	{ day: "Nov 6", count: 181 },
+	{ day: "Nov 7", count: 186 },
+	{ day: "Nov 8", count: 200 },
+	{ day: "Nov 9", count: 190 },
+	{ day: "Nov 10", count: 191 },
+	{ day: "Nov 11", count: 200 },
+	{ day: "Nov 12", count: 200 },
+];
+
+function LevelsBarChartExample() {
+	return (
+		<BarChart.Root data={poolSizes} xKey="day" aria-label="Largest pool, highest count each day">
+			<BarChart.Grid />
+			<BarChart.XAxis />
+			<BarChart.YAxis />
+			<BarChart.Bar dataKey="count" label="Pool size">
+				<BarChart.Level label="Good" color="success" />
+				<BarChart.Level from={160} label="Approaching limit" color="warning" />
+				<BarChart.Level from={200} label="At limit" color="danger" />
+			</BarChart.Bar>
+			<BarChart.ReferenceLine y={200} label="Limit 200" color="danger" />
+			<BarChart.Tooltip />
+			<BarChart.Legend />
+		</BarChart.Root>
+	);
+}
+```
+
+</Example>
+
 ## Custom tooltip
 
 The tooltip is part of `BarChart.Root`'s interaction contract and is always on: composing `BarChart.Tooltip` never adds or removes it, it only customizes the readout. Use `labelFormat` and `valueFormat` to format the rows, `footer` to append a hint below them, or the render-prop `children` to replace the content entirely.
@@ -1431,6 +1478,7 @@ BarChart.Root
 ├── BarChart.YAxis (one for each side)
 │   └── BarChart.AxisTitle
 ├── BarChart.Bar (one per series)
+│   └── BarChart.Level (optional, one per level)
 ├── LineChart.Line or AreaChart.Area (optional, over vertical bars)
 ├── BarChart.ReferenceLine
 ├── BarChart.EmptySlot
@@ -1610,13 +1658,24 @@ One bar series. Renders nothing itself: it registers the series with the chart, 
 
 Every bar is a plain rectangle with square ends. Stacked segments sit 1px apart. A chart with no axis and no grid runs its bars edge to edge, with 12% headroom over the tallest bar and no zero rule, so it reads as a sparkline.
 
-| Prop       | Type                                                                                                         | Default   | Description                                                                                                                                                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey`  | `string`                                                                                                     |           | The row key this series reads its numeric values from.                                                                                                                                                                                                                       |
-| `color`    | `SeriesColor`                                                                                                |           | The color the series paints: a mantle color name (the same `Color` that `Badge` takes), or any CSS color. Required. Prefer a per-theme `var(--token)` over a raw hex. See [Chart color tokens](#chart-color-tokens) and [Color and accessibility](#color-and-accessibility). |
-| `label?`   | `string`                                                                                                     | `dataKey` | Display name for the legend, tooltip, and data table.                                                                                                                                                                                                                        |
-| `texture?` | `"solid" \| "hatch" \| "hatch-reverse" \| "crosshatch" \| "perpendicular" \| "parallel" \| "grid" \| "dots"` | `"solid"` | The fill texture the bars and their legend key wear: a light tint of the series color under marks in the full color. A redundant identity encoding alongside color. See [Textures](#textures).                                                                               |
-| `yAxis?`   | `"left" \| "right"`                                                                                          | `"left"`  | The y axis whose scale places this series. A `"right"` series needs a `BarChart.YAxis` with `side="right"` and a series on the left axis beside it. In a stacked chart, a right-axis bar throws: the stack belongs to the left axis.                                         |
+| Prop        | Type                                                                                                         | Default   | Description                                                                                                                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataKey`   | `string`                                                                                                     |           | The row key this series reads its numeric values from.                                                                                                                                                                                                                                                                                       |
+| `color`     | `SeriesColor`                                                                                                |           | The color the series paints: a mantle color name (the same `Color` that `Badge` takes), or any CSS color. Required, unless the Bar composes `BarChart.Level` parts as its children. Prefer a per-theme `var(--token)` over a raw hex. See [Chart color tokens](#chart-color-tokens) and [Color and accessibility](#color-and-accessibility). |
+| `label?`    | `string`                                                                                                     | `dataKey` | Display name for the legend, tooltip, and data table.                                                                                                                                                                                                                                                                                        |
+| `texture?`  | `"solid" \| "hatch" \| "hatch-reverse" \| "crosshatch" \| "perpendicular" \| "parallel" \| "grid" \| "dots"` | `"solid"` | The fill texture the bars and their legend key wear: a light tint of the series color under marks in the full color. A redundant identity encoding alongside color. See [Textures](#textures).                                                                                                                                               |
+| `yAxis?`    | `"left" \| "right"`                                                                                          | `"left"`  | The y axis whose scale places this series. A `"right"` series needs a `BarChart.YAxis` with `side="right"` and a series on the left axis beside it. In a stacked chart, a right-axis bar throws: the stack belongs to the left axis.                                                                                                         |
+| `children?` | `ReactNode`                                                                                                  |           | The `BarChart.Level` parts that color each bar by its value, in place of `color` and `texture`. See [Levels](#levels).                                                                                                                                                                                                                       |
+
+### BarChart.Level
+
+One level of a `BarChart.Bar` that colors each bar by its value (renderless; the chart paints it). Compose Levels in place of the Bar's `color` and `texture`: one base Level with no `from`, and one Level for each threshold above it. Two Levels of one Bar with the same `from` throw, and so does a Bar with Levels and no base Level. Accepts no `className` or DOM props. See [Levels](#levels).
+
+| Prop    | Type          | Default    | Description                                                                                                                                         |
+| ------- | ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from?` | `number`      | base level | The lowest value of the level, inclusive. Leave it out on the base level, which takes every value below the first `from`, negative values included. |
+| `label` | `string`      |            | The level's name in the legend, the tooltip, and the data table.                                                                                    |
+| `color` | `SeriesColor` |            | The color the level's bars paint: a mantle color name or any CSS color.                                                                             |
 
 ### BarChart.Grid
 

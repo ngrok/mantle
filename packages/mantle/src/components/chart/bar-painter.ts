@@ -3,6 +3,7 @@ import type { MarkHost, MarkPainter, YCoefficients } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
 import type { BarRect, HorizontalBarRect } from "./renderer.js";
 import { BAR_GAP, drawBars, drawHorizontalBars } from "./renderer.js";
+import { levelIndex } from "./levels.js";
 import { bandStart } from "./scales.js";
 import type { SeriesSpec, YAxisSide } from "./types.js";
 
@@ -57,14 +58,43 @@ const emptyHorizontalBarRect = (): HorizontalBarRect => ({
 	valueX: 0,
 });
 
+/**
+ * The pool a row's bar joins: its level on a series with levels, else the
+ * one pool. Why the ingested column: a tween paints values between two
+ * rows' states, and a bar that changed color partway would flicker.
+ */
+const poolOf = (spec: SeriesSpec, column: Float64Array | undefined, index: number): number =>
+	spec.levels == null || column == null ? 0 : levelIndex(spec.levels, column[index] ?? 0);
+
 /** Make the bar painter of one engine. */
 const createBarPainter = (host: MarkHost): MarkPainter => {
 	/**
 	 * Bar rects reused across series and frames. A tween repaints every bar on
 	 * every frame, and a fresh object per bar is garbage at frame rate.
 	 */
-	const barRects: BarRect[] = [];
-	const horizontalBarRects: HorizontalBarRect[] = [];
+	const barRects: BarRect[][] = [];
+	const horizontalBarRects: HorizontalBarRect[][] = [];
+	/** How many rects of each pool the series in hand fills. */
+	const counts: number[] = [];
+
+	/**
+	 * The fill of each pool: the level's color, or the series fill. A
+	 * decorative chart paints every level in the series' neutral fill.
+	 */
+	const poolFill = (spec: SeriesSpec, pool: number): string => {
+		const colors = host.colors();
+		const level = spec.levels?.[pool];
+		if (level != null && colors != null && !host.decorative()) {
+			return colors.resolve(level.color);
+		}
+		return colors?.barFills.get(spec.dataKey) ?? colors?.series.get(spec.dataKey) ?? "currentColor";
+	};
+
+	/** Reset the pool counts for a series of `poolCount` pools. */
+	const resetCounts = (poolCount: number): void => {
+		counts.length = poolCount;
+		counts.fill(0);
+	};
 
 	/**
 	 * Each bar series' boundaries and the enter progress still to apply. A
@@ -178,7 +208,6 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		// The y axis the bars grow on: the first bar's, else the left one.
 		const barSide: YAxisSide = specs.find((spec) => spec.mark === "bar")?.yAxis ?? "left";
 
-		const rects = barRects;
 		const segments = barSegments(specs);
 		paintEmptySlots(ctx, specs, segments, {
 			across: (groupCount - 1) * (slotWidth + gap) + barWidth,
@@ -194,7 +223,9 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 			slot += 1;
 			const { lower, upper, progress } = segments[seriesIndex] ?? EMPTY_SEGMENTS;
 			const toPixel = toPixels[spec.yAxis];
-			let count = 0;
+			const column = spec.levels == null ? undefined : host.columnOf(spec.dataKey);
+			const poolCount = spec.levels?.length ?? 1;
+			resetCounts(poolCount);
 			for (let index = 0; index < rowCount; index++) {
 				const upperValue = upper[index] ?? Number.NaN;
 				if (Number.isNaN(upperValue)) {
@@ -214,9 +245,12 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 					reveal: barReveal({ progress, index, count: rowCount }),
 					gap: stackGap,
 				});
+				const pool = poolOf(spec, column, index);
+				const rects = (barRects[pool] ??= []);
+				const count = counts[pool] ?? 0;
 				const rect = rects[count] ?? emptyBarRect();
 				rects[count] = rect;
-				count += 1;
+				counts[pool] = count + 1;
 				rect.x = slotStart;
 				rect.width = barWidth;
 				rect.baselineY = edges.baseline;
@@ -224,13 +258,15 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 			}
 			// Textured series paint with their cached pattern; a missing pattern
 			// (solid texture, or tile rasterization unavailable) falls back to the
-			// solid series color so bars never vanish.
-			drawBars(ctx, {
-				fill:
-					colors.barFills.get(spec.dataKey) ?? colors.series.get(spec.dataKey) ?? "currentColor",
-				rects,
-				count,
-			});
+			// solid series color so bars never vanish. Why a draw for each pool:
+			// one fill for each level keeps the draw calls to the level count.
+			for (let pool = 0; pool < poolCount; pool++) {
+				drawBars(ctx, {
+					fill: poolFill(spec, pool),
+					rects: barRects[pool] ?? [],
+					count: counts[pool] ?? 0,
+				});
+			}
 		});
 	};
 
@@ -257,7 +293,6 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		const toPixel = (value: number): number => value * valueCo.k + valueCo.b;
 		const stackGap = stacked ? STACK_GAP : 0;
 
-		const rects = horizontalBarRects;
 		const segments = barSegments(specs);
 		paintEmptySlots(ctx, specs, segments, {
 			across: (groupCount - 1) * (slotHeight + gap) + barHeight,
@@ -266,7 +301,9 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		});
 		specs.forEach((spec, seriesIndex) => {
 			const { lower, upper, progress } = segments[seriesIndex] ?? EMPTY_SEGMENTS;
-			let count = 0;
+			const column = spec.levels == null ? undefined : host.columnOf(spec.dataKey);
+			const poolCount = spec.levels?.length ?? 1;
+			resetCounts(poolCount);
 			for (let index = 0; index < rowCount; index++) {
 				const upperValue = upper[index] ?? Number.NaN;
 				if (Number.isNaN(upperValue)) {
@@ -286,20 +323,24 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 					reveal: barReveal({ progress, index, count: rowCount }),
 					gap: stackGap,
 				});
+				const pool = poolOf(spec, column, index);
+				const rects = (horizontalBarRects[pool] ??= []);
+				const count = counts[pool] ?? 0;
 				const rect = rects[count] ?? emptyHorizontalBarRect();
 				rects[count] = rect;
-				count += 1;
+				counts[pool] = count + 1;
 				rect.y = slotStart;
 				rect.height = barHeight;
 				rect.baselineX = edges.baseline;
 				rect.valueX = edges.value;
 			}
-			drawHorizontalBars(ctx, {
-				fill:
-					colors.barFills.get(spec.dataKey) ?? colors.series.get(spec.dataKey) ?? "currentColor",
-				rects,
-				count,
-			});
+			for (let pool = 0; pool < poolCount; pool++) {
+				drawHorizontalBars(ctx, {
+					fill: poolFill(spec, pool),
+					rects: horizontalBarRects[pool] ?? [],
+					count: counts[pool] ?? 0,
+				});
+			}
 		});
 	};
 

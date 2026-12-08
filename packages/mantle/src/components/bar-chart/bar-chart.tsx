@@ -1,8 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { createContext, use, useId, useLayoutEffect, useSyncExternalStore } from "react";
+import invariant from "tiny-invariant";
 import { ChartAxisTitlePrimitive } from "../chart/axis-title.js";
 import type { AxisTitlePrimitiveProps } from "../chart/axis-title.js";
 import type { ChartAccessibilityProps, ChartMode } from "../chart/context.js";
+import { useChartContext } from "../chart/context.js";
 import { ChartCopyButtonPrimitive } from "../chart/copy-button.js";
 import type { CopyButtonPrimitiveProps } from "../chart/copy-button.js";
 import { ChartLegendPrimitive } from "../chart/legend.js";
@@ -87,47 +91,79 @@ type BarChartBarProps = {
 	/** Display name for the legend, tooltip, and data table. Defaults to `dataKey`. */
 	label?: string;
 	/**
-	 * The color the series paints: a mantle color name, the same `Color` that
-	 * `Badge` takes, or any CSS color. Required: name every series' color on
-	 * purpose. Give an "Other" series `"neutral"`, and a series that means good
-	 * or bad a functional color such as `"danger"`.
-	 *
-	 * A static CSS color (raw hex) cannot follow the two themes, so prefer a
-	 * `var(--your-token)` declared per theme.
-	 *
-	 * @example
-	 * ```tsx
-	 * <BarChart.Bar dataKey="errors" label="Errors" color="danger" />
-	 * ```
-	 */
-	color: SeriesColor;
-	/**
-	 * The fill texture the series wears, on the bars and on its legend key:
-	 * `"solid"` (default), diagonal hatch lines at 45° (`"hatch"`), the 135°
-	 * mirror (`"hatch-reverse"`), both (`"crosshatch"`), rungs perpendicular
-	 * to the bar's length (`"perpendicular"`: horizontal lines on vertical
-	 * bars), rungs parallel to it (`"parallel"`: vertical lines on vertical
-	 * bars), the orthogonal lattice of both rung directions (`"grid"`), or an
-	 * offset dot field (`"dots"`).
-	 *
-	 * The two rung textures flip with the Root's `orientation`, in opposite
-	 * senses. Every other value is direction-free, `"grid"` included: it is the
-	 * orthogonal lattice against `"crosshatch"`'s diagonal one.
-	 *
-	 * A textured series paints its marks in the full series color over a light
-	 * tint of it, so it reads as the light member of its color's pair. Texture
-	 * is a redundant identity encoding alongside color: grouped and stacked
-	 * series stay distinguishable without color vision, in grayscale print, and
-	 * under forced colors. Keep it purposeful: two series of one color told
-	 * apart by texture, such as In and Out traffic, or the series in a pair that
-	 * color alone cannot separate.
-	 */
-	texture?: BarTexture;
-	/**
 	 * The y axis whose scale places this series: `"left"` (the default) or
 	 * `"right"`. A `"right"` series needs a {@link BarChart.YAxis} with `side="right"`.
 	 */
 	yAxis?: YAxisSide;
+} & (
+	| {
+			/**
+			 * The color the series paints: a mantle color name, the same `Color` that
+			 * `Badge` takes, or any CSS color. Required: name every series' color on
+			 * purpose. Give an "Other" series `"neutral"`, and a series that means good
+			 * or bad a functional color such as `"danger"`.
+			 *
+			 * A static CSS color (raw hex) cannot follow the two themes, so prefer a
+			 * `var(--your-token)` declared per theme.
+			 *
+			 * @example
+			 * ```tsx
+			 * <BarChart.Bar dataKey="errors" label="Errors" color="danger" />
+			 * ```
+			 */
+			color: SeriesColor;
+			/**
+			 * The fill texture the series wears, on the bars and on its legend key:
+			 * `"solid"` (default), diagonal hatch lines at 45° (`"hatch"`), the 135°
+			 * mirror (`"hatch-reverse"`), both (`"crosshatch"`), rungs perpendicular
+			 * to the bar's length (`"perpendicular"`: horizontal lines on vertical
+			 * bars), rungs parallel to it (`"parallel"`: vertical lines on vertical
+			 * bars), the orthogonal lattice of both rung directions (`"grid"`), or an
+			 * offset dot field (`"dots"`).
+			 *
+			 * The two rung textures flip with the Root's `orientation`, in opposite
+			 * senses. Every other value is direction-free, `"grid"` included: it is the
+			 * orthogonal lattice against `"crosshatch"`'s diagonal one.
+			 *
+			 * A textured series paints its marks in the full series color over a light
+			 * tint of it, so it reads as the light member of its color's pair. Texture
+			 * is a redundant identity encoding alongside color: grouped and stacked
+			 * series stay distinguishable without color vision, in grayscale print, and
+			 * under forced colors. Keep it purposeful: two series of one color told
+			 * apart by texture, such as In and Out traffic, or the series in a pair that
+			 * color alone cannot separate.
+			 */
+			texture?: BarTexture;
+			/** A bar with one `color` has no levels. */
+			children?: never;
+	  }
+	| {
+			color?: never;
+			texture?: never;
+			/**
+			 * The `BarChart.Level` parts that color each bar by its value, in place
+			 * of one `color`: one base Level with no `from`, and one Level for each
+			 * threshold above it.
+			 */
+			children: ReactNode;
+	  }
+);
+
+/**
+ * Props for {@link BarChart.Level}.
+ */
+type BarChartLevelProps = {
+	/**
+	 * The lowest value of the level: each value at or above it, and below the
+	 * next level's `from`, paints this level. Leave it out on the one base
+	 * level, which takes every value below the first `from`, negative values
+	 * included.
+	 */
+	from?: number;
+	/** The level's name in the legend, the tooltip, and the data table, such as `"At limit"`. */
+	label: string;
+	/** The color the level's bars paint: a mantle color name or any CSS color, as on `BarChart.Bar`. */
+	color: SeriesColor;
 };
 
 /**
@@ -271,7 +307,84 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * </BarChart.Root>
  * ```
  */
-const Bar = (props: BarChartBarProps) => useSeriesPrimitive("BarChart.Bar", BAR_MARK, props);
+const Bar = ({ children, ...props }: BarChartBarProps) => {
+	const { store } = useChartContext("BarChart.Bar");
+	// Why the color: a Bar without one colors its bars by its Levels, so it
+	// needs them even when a conditional Level renders nothing.
+	const leveled = props.color == null;
+	// Why neutral: a bar with levels paints each bar in its level's color, so
+	// the series color shows only where no level applies, such as a gap.
+	useSeriesPrimitive("BarChart.Bar", BAR_MARK, { ...props, color: props.color ?? "neutral" });
+	// Why a subscription: a Level that goes away or gains a `from` after mount
+	// must check the base again.
+	const hasBase = useSyncExternalStore(
+		store.subscribe,
+		() => store.hasBaseLevel(props.dataKey),
+		() => store.hasBaseLevel(props.dataKey),
+	);
+	// Why the store read too: a child's layout effect runs before its
+	// parent's, so on mount every Level has registered, but the render before
+	// it read none.
+	useLayoutEffect(() => {
+		invariant(
+			!leveled || hasBase || store.hasBaseLevel(props.dataKey),
+			() =>
+				`BarChart.Bar "${props.dataKey}" has levels but no base level. Give one BarChart.Level no \`from\`: it colors every value below the first \`from\`.`,
+		);
+	}, [store, leveled, hasBase, props.dataKey]);
+	return leveled ? <BarLevelContext value={props.dataKey}>{children}</BarLevelContext> : null;
+};
+
+/**
+ * The `dataKey` of the `BarChart.Bar` around a `BarChart.Level`, or `null`
+ * outside one.
+ */
+const BarLevelContext = createContext<string | null>(null);
+
+/**
+ * One level of a `BarChart.Bar` that colors each bar by its value, such as
+ * good, approaching a limit, and at the limit (renderless; the chart paints
+ * it). Compose one base Level with no `from`, and one Level for each
+ * threshold above it. A value at or above a level's `from` and below the next
+ * level's paints that level's color. Negative values follow the same number
+ * line, so the base level takes the lowest values.
+ *
+ * Color is not the only signal: the tooltip, the keyboard announcement, and
+ * the data table name each value's level, and the legend lists the levels in
+ * place of the series. Levels of the chart that share a label and a color
+ * share one legend key. Pair the levels with a `BarChart.ReferenceLine` to
+ * draw the limit.
+ *
+ * @see https://mantle.ngrok.com/components/charts/bar-chart#barchartlevel
+ *
+ * @example
+ * ```tsx
+ * <BarChart.Root data={days} xKey="day" aria-label="Largest pool, highest count each day">
+ *   <BarChart.Grid />
+ *   <BarChart.XAxis />
+ *   <BarChart.YAxis />
+ *   <BarChart.Bar dataKey="count" label="Pool size">
+ *     <BarChart.Level label="Good" color="success" />
+ *     <BarChart.Level from={160} label="Approaching limit" color="warning" />
+ *     <BarChart.Level from={200} label="At limit" color="danger" />
+ *   </BarChart.Bar>
+ *   <BarChart.ReferenceLine y={200} label="Limit 200" color="danger" />
+ *   <BarChart.Tooltip />
+ *   <BarChart.Legend />
+ * </BarChart.Root>
+ * ```
+ */
+const Level = ({ from = Number.NEGATIVE_INFINITY, label, color }: BarChartLevelProps): null => {
+	const { store } = useChartContext("BarChart.Level");
+	const dataKey = use(BarLevelContext);
+	invariant(dataKey != null, "BarChart.Level must be composed inside BarChart.Bar.");
+	const id = useId();
+	useLayoutEffect(
+		() => store.registerLevel(dataKey, id, { from, label, color }),
+		[store, dataKey, id, from, label, color],
+	);
+	return null;
+};
 
 /**
  * Hairline value gridlines behind the bars (renderless; the chart paints it).
@@ -565,6 +678,7 @@ export type {
 	BarChartEmptySlotProps,
 	BarChartGridProps,
 	BarChartLegendProps,
+	BarChartLevelProps,
 	BarChartListProps,
 	BarChartReferenceLineProps,
 	BarChartRootProps,
@@ -578,6 +692,7 @@ export {
 	//,
 	Root,
 	Bar,
+	Level,
 	Grid,
 	XAxis,
 	YAxis,

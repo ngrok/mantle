@@ -148,6 +148,17 @@ type BarOrientation = "vertical" | "horizontal";
 type YAxisSide = "left" | "right";
 
 /**
+ * One level of a bar series, from a `BarChart.Level`: each value from `from`
+ * up to the next level's `from` paints `color`. The base level has the
+ * `from` `-Infinity`.
+ */
+type SeriesLevel = {
+	from: number;
+	label: string;
+	color: SeriesColor;
+};
+
+/**
  * A registered series' configuration, captured from a series part
  * (`BarChart.Bar`, `LineChart.Line`, `AreaChart.Area`, `ScatterPlot.Point`).
  */
@@ -174,6 +185,12 @@ type SeriesSpec = {
 	lineStyle: LineStyle;
 	/** The y axis whose scale places the series' values. */
 	yAxis: YAxisSide;
+	/**
+	 * The levels that color each bar by its value, base first and `from`
+	 * ascending. The store sets it from the `BarChart.Level` parts; none means
+	 * one color for the series.
+	 */
+	levels?: readonly SeriesLevel[];
 };
 
 /**
@@ -199,6 +216,8 @@ type SeriesMeta = {
 	lineStyle: LineStyle;
 	/** The y axis the series binds to. The legend gathers right-axis keys at its end. */
 	yAxis: YAxisSide;
+	/** The series' levels, base first, each with the CSS color it paints. Empty without levels. */
+	levels: ReadonlyArray<{ from: number; label: string; color: string }>;
 };
 
 /**
@@ -367,7 +386,10 @@ type HoverSnapshot = {
 		label: string;
 		/** `null` renders as a gap (an em dash in the tooltip). */
 		value: number | null;
+		/** The color of the mark: the level's color on a bar with levels. */
 		color: string;
+		/** The label of the level the value falls in, on a bar with `BarChart.Level` parts. */
+		level?: string;
 	}>;
 	/**
 	 * The sum of every series' value at the active index. Set only on a stacked
@@ -456,6 +478,7 @@ export type {
 	PointShape,
 	ReferenceLineSpec,
 	SeriesColor,
+	SeriesLevel,
 	SeriesMark,
 	SeriesMeta,
 	SeriesSpec,

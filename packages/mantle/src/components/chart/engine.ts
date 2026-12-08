@@ -24,6 +24,7 @@ import {
 	prefersReducedMotion,
 	watchDevicePixelRatio,
 } from "./environment.js";
+import { levelIndex } from "./levels.js";
 import { requestSharedFrame } from "./frame-loop.js";
 import type {
 	PaintBackend,
@@ -3293,15 +3294,19 @@ class ChartEngine {
 		// The store rebuilds `series` on every registration change, so reading it
 		// costs no sort per hover; `seriesMeta()` re-sorts per call.
 		const meta = this.#store.getSnapshot().series;
-		let points = meta.map((series) => {
+		let points: HoverSnapshot["points"] = meta.map((series) => {
 			const values = this.#columnOf(series.dataKey);
 			const value = values?.[index] ?? Number.NaN;
-			return {
+			const level = Number.isNaN(value)
+				? undefined
+				: series.levels[levelIndex(series.levels, value)];
+			const point = {
 				dataKey: series.dataKey,
 				label: series.label,
 				value: Number.isNaN(value) ? null : value,
-				color: series.color,
+				color: level?.color ?? series.color,
 			};
+			return level == null ? point : { ...point, level: level.label };
 		});
 		if (this.#options.stacked) {
 			// Rows run from the far end of the pile back to the baseline, so they
