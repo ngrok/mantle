@@ -250,7 +250,9 @@ const legendKeys = (series: readonly SeriesMeta[]): SeriesMeta[] => {
 			continue;
 		}
 		for (const level of item.levels) {
-			const key = `level:${level.label}:${level.color}`;
+			// Why the NUL separator: no data key, label, or color holds one, so no
+			// series key or other level can make the same key.
+			const key = `\0level\0${level.label}\0${level.color}`;
 			if (!keys.has(key)) {
 				keys.set(key, {
 					...item,
@@ -297,7 +299,7 @@ const ChartLegendPrimitive = ({
 	const [scrollable, setScrollable] = useState(false);
 	useEffect(() => {
 		const element = legendRef.current;
-		// Why `keys` here: a legend at its height bound does not resize when it
+		// Why the key count here: a legend at its height bound does not resize when it
 		// gets more entries. Each new `observe()` reads once after layout.
 		if (element == null || keys.length < 2) {
 			return;
@@ -305,7 +307,7 @@ const ChartLegendPrimitive = ({
 		return observeResize(element, () => {
 			setScrollable(element.scrollHeight > element.clientHeight);
 		});
-	}, [keys]);
+	}, [keys.length]);
 	if (keys.length < 2) {
 		return null;
 	}

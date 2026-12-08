@@ -230,7 +230,6 @@ describe("BarChart canvas painting", () => {
 						{ day: "Mon", count: 120 },
 						{ day: "Tue", count: 199 },
 						{ day: "Wed", count: 200 },
-						{ day: "Thu", count: 260 },
 					]}
 					xKey="day"
 					animate={false}
@@ -246,9 +245,9 @@ describe("BarChart canvas painting", () => {
 		);
 		const canvas = await findChartCanvas(container);
 		// Why the order: the Levels mount out of `from` order, and 199 against
-		// 200 sits on both sides of the inclusive boundary. The two left bars
-		// paint the base color and the two right bars the level at or above 200,
-		// so the blue ink centers left of the green ink.
+		// 200 sits on both sides of the inclusive boundary. Only the right bar
+		// paints green, so its ink centers in the right third: a 199 painted
+		// green pulls the center left of it, and a 200 painted blue leaves none.
 		await waitFor(() => {
 			const good = inkCenter(canvas, isChart1Ink);
 			const atLimit = inkCenter(canvas, isChart2Ink);
@@ -256,7 +255,7 @@ describe("BarChart canvas painting", () => {
 			expect(atLimit.count).toBeGreaterThan(1000);
 			const width = canvas.getBoundingClientRect().width;
 			expect(good.x).toBeLessThan(width / 2);
-			expect(atLimit.x).toBeGreaterThan(width / 2);
+			expect(atLimit.x).toBeGreaterThan((width * 3) / 4);
 		});
 	});
 

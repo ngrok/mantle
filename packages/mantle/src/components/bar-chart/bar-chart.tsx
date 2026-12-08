@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, use, useId, useLayoutEffect } from "react";
+import { createContext, use, useId, useLayoutEffect, useSyncExternalStore } from "react";
 import invariant from "tiny-invariant";
 import { ChartAxisTitlePrimitive } from "../chart/axis-title.js";
 import type { AxisTitlePrimitiveProps } from "../chart/axis-title.js";
@@ -309,19 +309,29 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  */
 const Bar = ({ children, ...props }: BarChartBarProps) => {
 	const { store } = useChartContext("BarChart.Bar");
-	const leveled = children != null;
+	// Why the color: a Bar without one colors its bars by its Levels, so it
+	// needs them even when a conditional Level renders nothing.
+	const leveled = props.color == null;
 	// Why neutral: a bar with levels paints each bar in its level's color, so
 	// the series color shows only where no level applies, such as a gap.
 	useSeriesPrimitive("BarChart.Bar", BAR_MARK, { ...props, color: props.color ?? "neutral" });
-	// Why after the Levels: a child's layout effect runs before its parent's,
-	// so every Level of this Bar has registered by now.
+	// Why a subscription: a Level that goes away or gains a `from` after mount
+	// must check the base again.
+	const hasBase = useSyncExternalStore(
+		store.subscribe,
+		() => store.hasBaseLevel(props.dataKey),
+		() => store.hasBaseLevel(props.dataKey),
+	);
+	// Why the store read too: a child's layout effect runs before its
+	// parent's, so on mount every Level has registered, but the render before
+	// it read none.
 	useLayoutEffect(() => {
 		invariant(
-			!leveled || store.levelsOf(props.dataKey)[0]?.from === Number.NEGATIVE_INFINITY,
+			!leveled || hasBase || store.hasBaseLevel(props.dataKey),
 			() =>
 				`BarChart.Bar "${props.dataKey}" has levels but no base level. Give one BarChart.Level no \`from\`: it colors every value below the first \`from\`.`,
 		);
-	}, [store, leveled, props.dataKey]);
+	}, [store, leveled, hasBase, props.dataKey]);
 	return leveled ? <BarLevelContext value={props.dataKey}>{children}</BarLevelContext> : null;
 };
 

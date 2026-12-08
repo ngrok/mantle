@@ -364,6 +364,34 @@ describe("BarChart.Level", () => {
 		).toThrow(/has levels but no base level/);
 	});
 
+	test("a base level that goes away after mount throws", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const chart = (base: boolean) => (
+			<BarChart.Root data={net} xKey="day" aria-label="Net change by day">
+				<BarChart.Bar dataKey="change" label="Change">
+					{base && <BarChart.Level label="OK" color="success" />}
+					<BarChart.Level from={200} label="At limit" color="danger" />
+				</BarChart.Bar>
+			</BarChart.Root>
+		);
+		const { rerender } = render(chart(true));
+		expect(() => rerender(chart(false))).toThrow(/has levels but no base level/);
+	});
+
+	test("a Level with a `from` that is not a number throws", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<BarChart.Root data={net} xKey="day" aria-label="Net change by day">
+					<BarChart.Bar dataKey="change" label="Change">
+						<BarChart.Level label="OK" color="success" />
+						<BarChart.Level from={Number.NaN} label="At limit" color="danger" />
+					</BarChart.Bar>
+				</BarChart.Root>,
+			),
+		).toThrow(/Give `from` a finite number/);
+	});
+
 	test("two levels of one Bar with the same `from` throw", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		expect(() =>

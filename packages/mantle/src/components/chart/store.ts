@@ -262,6 +262,16 @@ class ChartStore {
 		};
 	}
 
+	/** Whether the bar series `dataKey` has a base level: a Level with no `from`. */
+	hasBaseLevel(dataKey: string): boolean {
+		for (const level of this.#levelsByKey.get(dataKey)?.values() ?? []) {
+			if (level.from === Number.NEGATIVE_INFINITY) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** The levels of one bar series, base first and `from` ascending. */
 	levelsOf(dataKey: string): SeriesLevel[] {
 		const parts = this.#levelsByKey.get(dataKey);
@@ -273,6 +283,11 @@ class ChartStore {
 	 * one series with the same `from` throw: no value could tell them apart.
 	 */
 	registerLevel(dataKey: string, id: string, level: SeriesLevel): () => void {
+		invariant(
+			level.from === Number.NEGATIVE_INFINITY || Number.isFinite(level.from),
+			() =>
+				`BarChart.Level: "${dataKey}" has a Level with \`from={${level.from}}\`. Give \`from\` a finite number.`,
+		);
 		const parts = this.#levelsByKey.get(dataKey) ?? new Map<string, SeriesLevel>();
 		this.#levelsByKey.set(dataKey, parts);
 		const clash = [...parts].find(([other, { from }]) => other !== id && from === level.from);
