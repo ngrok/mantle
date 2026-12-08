@@ -3,6 +3,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
 	test: {
 		include: ["src/**/*.test.ts"],
+		// Why `isolate: false`: `vitest doctor` measured the run 31% faster when the files share a
+		// worker, and the suite passes in a shuffled file order. The rule tests keep no state
+		// between files.
+		isolate: false,
 		// See `packages/mantle/vitest.config.ts`: an un-torn-down spy leaks into every later
 		// test in the file, so restoring centrally means no test depends on an inline `mockRestore()`.
 		// docs/testing.md § Determinism documents this as repo-wide.

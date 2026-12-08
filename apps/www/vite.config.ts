@@ -147,6 +147,10 @@ export default defineConfig({
 		// 17s to 7s. `workspacePluginCacheKey` folds the built workspace plugins into the key.
 		// CI uses it too: the `test` shards restore the cache that `warm-vitest-cache` saves.
 		fsModuleCache: true,
+		// Why `isolate: false`: `vitest doctor` measured the run 25% faster when the files share a
+		// worker, because each file no longer starts a fork and imports React again. The suite
+		// passes in a shuffled file order.
+		isolate: false,
 	},
 	resolve: {
 		// Ensure Mantle components resolve to source in dev mode (not dist)
