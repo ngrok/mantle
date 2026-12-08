@@ -55,6 +55,10 @@ import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
 - Prefer [`DropdownMenu`](/components/overlays/dropdown-menu) when the user picks an action, not a page to go to.
 - Prefer [`Tabs`](/components/navigation/tabs) when the user switches between peer views of one page.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Mega menu
 
 Add `DisclosureNav.Viewport` as the last child of `DisclosureNav.Root` for a mega menu. The panels then draw no surface of their own, and one surface moves and resizes from the open panel to the next. Lay out each panel with your own columns and headings, and use one `DisclosureNav.List` for each group of links. Name each group with a heading and `aria-labelledby`.

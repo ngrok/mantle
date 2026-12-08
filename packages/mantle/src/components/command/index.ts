@@ -32,6 +32,18 @@ export {
  * - `Query`: a filter on the page with free text and `key:value` qualifiers.
  * - `FocusShortcut`: the slash key (`/`) focuses a filter on the page.
  *
+ * @do Set `shouldFilter={false}` on `Command.DialogContent` when you match the items yourself, such
+ * as from a server search, and render only the matches.
+ * @do Wrap an `<a>` or a router `Link` in `Command.Item asChild` for an item that navigates.
+ * @dont Bind `⌘K` yourself with a `keydown` listener or a hotkey library, as the shadcn/ui
+ * `CommandDialog` example does. `Command.DialogRoot` binds it. To own the chord, set
+ * `keyboardShortcut={false}` on `Command.DialogRoot`.
+ * @dont Make the trigger a real text field, such as an `<input readOnly>` or an element with
+ * `role="combobox"`. Wrap a `<button>` in `Command.SearchTrigger`. For a field that filters options
+ * in place, use `Combobox`.
+ * @dont Pass `value` to `Command.Input` to read the query. Call `useCommandDialog()`: a `value`
+ * takes the query over, and you must then apply the seed text yourself.
+ *
  * @see https://mantle.ngrok.com/components/navigation/command
  *
  * @example

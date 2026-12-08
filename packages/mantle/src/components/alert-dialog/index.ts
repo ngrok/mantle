@@ -29,6 +29,20 @@ import * as AlertDialogParts from "./alert-dialog-parts.js";
  * - `Sheet`: the content slides in from the edge of the screen, such as a filter panel or a detail view.
  * - `Sandbar`: the page holds unsaved changes, and a bar waits for the user to save or discard them.
  *
+ * @do Set `intent="danger"` on `AlertDialog.Root` for an action that deletes data or cannot be
+ * undone, and `intent="info"` for one that does not. `AlertDialog.Icon` and `AlertDialog.Action`
+ * take their color from it.
+ * @do Control the dialog with `open` and `onOpenChange` on `AlertDialog.Root`, and set `open` to
+ * `false` when the action finishes. In a form, make `AlertDialog.Action` the `type="submit"` button
+ * and close the dialog from `onSubmit`.
+ * @dont Expect `AlertDialog.Action` to close the dialog, as it does in Radix and shadcn/ui. It runs
+ * your `onClick` and leaves the dialog open. Only `AlertDialog.Cancel`, `AlertDialog.Close`, and
+ * Escape close it, and a press on the backdrop does nothing.
+ * @dont Put a `Button` inside `AlertDialog.Action` or `AlertDialog.Cancel`. Each one already renders
+ * a mantle `Button`, so pass the label as its child.
+ * @dont Call an imperative `confirm()` function, as Ant Design `Modal.confirm` teaches, or
+ * `window.confirm`. Render `AlertDialog.Root` and its parts.
+ *
  * @see https://mantle.ngrok.com/components/overlays/alert-dialog
  *
  * @example

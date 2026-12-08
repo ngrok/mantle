@@ -65,6 +65,10 @@ import { Drawer } from "@ngrok/mantle/drawer";
 - Prefer [`Sheet`](/components/overlays/sheet) for a panel from the left or right edge, such as a detail view.
 - Prefer [`Dialog`](/components/overlays/dialog) for a task that needs a centered modal window.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Swipe to close
 
 The panel follows a finger or a mouse down one to one. A release past a quarter of its height, or a flick, closes it. A shorter drag springs back. A drag up stretches the panel against rubber-band resistance, and it stays on the bottom edge. The scrim fades with the drag. A press on a field, a menu trigger, selected text, or scrolled content does not start a drag, and on a touch screen `Drawer.Body` scrolls with the finger. Under reduced motion the drawer appears and leaves in place.

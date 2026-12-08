@@ -86,6 +86,10 @@ function SearchPalette() {
 - Prefer [`Query`](/components/forms/query) for a filter on the page with free text and `key:value` qualifiers.
 - Prefer [`FocusShortcut`](/components/forms/focus-shortcut) to let the slash key (`/`) focus a filter on the page.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Inline palette
 
 `Command.Root` is the always-visible palette: the same list and filtering without a dialog around it.
@@ -271,6 +275,12 @@ What it deliberately does:
 
 Pass `keyboardShortcut={false}` to bind the chord yourself with [`useCommandDialog()`](#usecommanddialog). `Command.SearchTrigger` then adds no `aria-keyshortcuts`, and the hook reports the same flag as `keyboardShortcut` so your trigger can drop its visible `⌘K` hint too. The UI never advertises a binding mantle does not own.
 
+```tsx
+// One owner for the chord: mantle's binding is off.
+useHotkeys("mod+k", () => setOpen(true), { preventDefault: true });
+<Command.DialogRoot keyboardShortcut={false} open={open} onOpenChange={setOpen}>
+```
+
 ## Who owns the query
 
 By default the palette owns its query text, which is what makes seeding work: the seed and the open state land in one state update, so `Command.Input` mounts with the character already in it rather than racing the dialog's mount. **Every open starts from a known query** (the seed, or empty), so dismissing and reopening never resurrects the previous search.
@@ -422,22 +432,6 @@ Both `searchActionFromKeyDown` and `searchActionFromPaste` are exported for a tr
 
 > [!WARNING]
 > `Command.DialogRoot` can sit above `Sidebar.Nav` or inside it: below the sidebar's `mobileBreakpoint` the panel is a modal sheet that stays mounted while it is closed, so the `⌘K` binding stays live either way. The trigger can stay inside the sheet; it opens the palette and not the sheet, and the palette mounts in the open sheet so it paints above it and takes input. A palette opened over the open sheet still stacks a dialog on a dialog: two modal layers, and two `Escape` presses to get back to the page. To skip that, close the sheet as the palette opens (`const { setOpenMobile } = useSidebar()` and call `setOpenMobile(false)` from the root's `onOpenChange`). When the sheet closes, the row inside it is hidden, so focus does not return to the row when the palette closes.
-
-## Common mistakes
-
-**Do not bind `⌘K` yourself.** `Command.DialogRoot` does it, and it handles the parts a hand-rolled listener usually misses: claiming the event, keeping the two platform modifiers distinct, one owner per window, and the editor carve-out. If you must own the chord, turn mantle's off explicitly:
-
-```tsx
-// ❌ Two owners for one chord: mantle's shortcut is still bound
-useHotkeys("mod+k", () => setOpen(true), { preventDefault: true });
-<Command.DialogRoot open={open} onOpenChange={setOpen}>
-
-// ✅ One owner
-useHotkeys("mod+k", () => setOpen(true), { preventDefault: true });
-<Command.DialogRoot keyboardShortcut={false} open={open} onOpenChange={setOpen}>
-```
-
-**Do not make the trigger a real text field.** A trigger that opens a modal palette is a `<button>`; that is why `Command.SearchTrigger`'s child stays one and announces "has popup dialog". A `<input readonly>` that looks editable, or a `role="combobox"` without the combobox keyboard contract, both promise an interaction the palette does not implement. If you want results to filter in place under a real field, the component is [Combobox](https://mantle.ngrok.com/components/forms/combobox).
 
 ## API Reference
 

@@ -47,6 +47,9 @@ type AlertDialogProps = Omit<RootProps, "scope"> & {
 	 * The intent of the AlertDialog: the tone its color communicates to the
 	 * user, affecting the color and styling of descendants like
 	 * `AlertDialog.Icon` and `AlertDialog.Action`.
+	 *
+	 * There is no `"destructive"` or `"warning"` intent. Use `"danger"` for an
+	 * action that deletes data or cannot be undone.
 	 */
 	intent: AlertDialogIntent;
 };

@@ -30,6 +30,15 @@ import * as HoverCardParts from "./hover-card-parts.js";
  * - `Tooltip`: the content is a short label or hint with no interactive content.
  * - `Popover`: the user opens interactive content on purpose, with a click or a key, or an info icon opens it on hover and on a tap (`openOnHover`).
  *
+ * @do Wrap an `Anchor` or a router `Link` in `HoverCard.Trigger asChild`, and preview the page that
+ * the link leads to.
+ * @dont Put a `HoverCard` on a control that does not navigate, such as an info icon. Use `Popover`
+ * with `openOnHover` for an info icon, and `Tooltip` for a short label.
+ * @dont Put links, buttons, or fields in the card for keyboard users. They leave the Tab order, and
+ * focus stays on the trigger. Use `Popover` for interactive content.
+ * @dont Put information only in the card. A touch never opens it, so the same content must also be
+ * behind the link.
+ *
  * @see https://mantle.ngrok.com/components/overlays/hover-card
  *
  * @example

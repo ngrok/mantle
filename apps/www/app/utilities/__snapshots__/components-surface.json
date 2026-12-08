@@ -361,6 +361,15 @@
       }
     ],
     "useWhen": "The user must confirm a destructive or irreversible action, such as a delete or a sign-out, before it runs.",
+    "dos": [
+      "Set `intent=\"danger\"` on `AlertDialog.Root` for an action that deletes data or cannot be undone, and `intent=\"info\"` for one that does not. `AlertDialog.Icon` and `AlertDialog.Action` take their color from it.",
+      "Control the dialog with `open` and `onOpenChange` on `AlertDialog.Root`, and set `open` to `false` when the action finishes. In a form, make `AlertDialog.Action` the `type=\"submit\"` button and close the dialog from `onSubmit`."
+    ],
+    "donts": [
+      "Expect `AlertDialog.Action` to close the dialog, as it does in Radix and shadcn/ui. It runs your `onClick` and leaves the dialog open. Only `AlertDialog.Cancel`, `AlertDialog.Close`, and Escape close it, and a press on the backdrop does nothing.",
+      "Put a `Button` inside `AlertDialog.Action` or `AlertDialog.Cancel`. Each one already renders a mantle `Button`, so pass the label as its child.",
+      "Call an imperative `confirm()` function, as Ant Design `Modal.confirm` teaches, or `window.confirm`. Render `AlertDialog.Root` and its parts."
+    ],
     "dataAttributes": [
       {
         "part": "AlertDialog.Content",
@@ -421,6 +430,16 @@
       }
     ],
     "useWhen": "Link to an address outside the app, such as an external site, a file, or a `mailto:` address.",
+    "dos": [
+      "Wrap a router `Link` in `Anchor asChild` for a route inside the app, so the router navigates on the client and the link keeps mantle's styling.",
+      "Write link text that names the destination, not \"click here\"."
+    ],
+    "donts": [
+      "Render an `Anchor` with `href=\"#\"`, or with no `href`, for an action. A control that does not navigate is a `Button`; set `appearance=\"link\"` on it to look like a link.",
+      "Look for an `isExternal` or `external` prop, as Chakra UI `Link` has. Set `target=\"_blank\"`, and `Anchor` adds `rel=\"noopener noreferrer\"`.",
+      "Pass a `rel` such as `\"nofollow\"` with `target=\"_blank\"` and expect the safe default too. A `rel` you pass replaces it, so add the tokens yourself: `rel={[\"nofollow\", \"noopener\", \"noreferrer\"]}`.",
+      "Pass `to` or `component={RouterLink}`, as MUI `Link` takes. Wrap the router `Link` with `asChild`."
+    ],
     "dataAttributes": [
       {
         "part": "Anchor",
@@ -1100,6 +1119,16 @@
       }
     ],
     "useWhen": "Show where the current page sits in a hierarchy, as a trail of links from a root page.",
+    "dos": [
+      "Wrap your router's `Link` in `Breadcrumb.Link asChild` for client navigation. `Breadcrumb` imports no router.",
+      "Use a `Breadcrumb.Skeleton` with a `w-*` class for a segment whose label is still loading."
+    ],
+    "donts": [
+      "Pass an `items` array, as Ant Design `Breadcrumb` takes, or expect separators between the children, as MUI `Breadcrumbs` adds. Put a `Breadcrumb.Separator` between each pair of `Breadcrumb.Item` parts in `Breadcrumb.List`.",
+      "Link the last crumb. Render the current page as `Breadcrumb.Page`, which is not a link and sets `aria-current=\"page\"`.",
+      "Link a section prefix whose URL only redirects to a child page. Render it as `Breadcrumb.Label`.",
+      "Look for `maxItems` or an ellipsis part, as MUI and shadcn/ui have. A long trail scrolls sideways and starts at the current page."
+    ],
     "dataAttributes": [
       {
         "part": "Breadcrumb",
@@ -1868,6 +1897,15 @@
       }
     ],
     "useWhen": "Search for an action or a page and run it from a keyboard-first palette, such as a `⌘K` menu. The Cmd+K shortcut on Apple platforms and Ctrl+K elsewhere open it and focus its search field.",
+    "dos": [
+      "Set `shouldFilter={false}` on `Command.DialogContent` when you match the items yourself, such as from a server search, and render only the matches.",
+      "Wrap an `<a>` or a router `Link` in `Command.Item asChild` for an item that navigates."
+    ],
+    "donts": [
+      "Bind `⌘K` yourself with a `keydown` listener or a hotkey library, as the shadcn/ui `CommandDialog` example does. `Command.DialogRoot` binds it. To own the chord, set `keyboardShortcut={false}` on `Command.DialogRoot`.",
+      "Make the trigger a real text field, such as an `<input readOnly>` or an element with `role=\"combobox\"`. Wrap a `<button>` in `Command.SearchTrigger`. For a field that filters options in place, use `Combobox`.",
+      "Pass `value` to `Command.Input` to read the query. Call `useCommandDialog()`: a `value` takes the query over, and you must then apply the seed text yourself."
+    ],
     "dataAttributes": [
       {
         "part": "Command.SearchTrigger",
@@ -2300,6 +2338,18 @@
       }
     ],
     "useWhen": "Gather input or confirm a choice that is not destructive, in a modal window that blocks the page.",
+    "dos": [
+      "Wrap your `Button` in `Dialog.Trigger asChild`, and give each dialog a `Dialog.Title`. The dialog takes its accessible name from the title.",
+      "Wrap `Dialog.Body` and `Dialog.Footer` in one `<form className=\"contents\">`, so the submit button in the footer submits the form and the body keeps its scroll layout.",
+      "Set `closedby=\"closerequest\"` on `Dialog.Content` for a form that must not lose its input to a stray press outside. Escape and `Dialog.Close` still close it.",
+      "Set `modal={false}` on `Dialog.Root` only for a flow whose frame a third-party script puts on `<body>`, such as a 3-D Secure challenge or a captcha."
+    ],
+    "donts": [
+      "Look for a `Modal` component, as Bootstrap and MUI teach, or pass `title`, `footer`, `onOk`, and `onCancel` props, as Ant Design `Modal` does. Compose `Dialog.Header`, `Dialog.Title`, `Dialog.Body`, and `Dialog.Footer`, and close with `Dialog.Close`.",
+      "Wrap `Dialog.Content` in `Dialog.Portal` or add `Dialog.Overlay`, as shadcn/ui and Radix do. Both are deprecated: `Dialog.Content` is a native modal `<dialog>` in the top layer, and it draws its own backdrop.",
+      "Confirm a delete in a `Dialog` with a danger button. Use `AlertDialog`: a press on its backdrop does not close it.",
+      "Add a focus trap that wraps Tab from the last control to the first, as Radix and the APG pattern do. The native `<dialog>` makes the page inert, and Tab reaches the browser UI on purpose."
+    ],
     "dataAttributes": [
       {
         "part": "Dialog.Content",
@@ -2376,6 +2426,14 @@
       }
     ],
     "useWhen": "Show a site or app header with links and panels of more links, such as a marketing mega menu.",
+    "dos": [
+      "Pass `current` to the `DisclosureNav.Link` of the current page, or compose React Router's `NavLink` with `asChild`, which sets `aria-current=\"page\"` itself.",
+      "Put `DisclosureNav.ListTrigger` right before the top-level `DisclosureNav.List` for a header that must fit a phone. Without it, the list stays in one row at each width."
+    ],
+    "donts": [
+      "Build site navigation from a `DropdownMenu`, as Bootstrap navbar dropdowns and MUI `Menu` do. A `role=\"menu\"` moves focus between its items with the arrow keys only. `DisclosureNav` keeps each link in the Tab order.",
+      "Put a `DisclosureNav.Content` anywhere but right after its `DisclosureNav.Trigger`, in the same `DisclosureNav.Item`. That order puts the links of the panel after the trigger in the Tab order."
+    ],
     "dataAttributes": [
       {
         "part": "DisclosureNav.Root",
@@ -2514,6 +2572,15 @@
       }
     ],
     "useWhen": "Show a short task or a set of choices from the bottom of a phone screen, such as filters, a share sheet, or a quick form, with a swipe down to close.",
+    "dos": [
+      "Set `dismissible={false}` on `Drawer.Root` while the drawer holds unsaved work. A swipe then springs back, and Escape and the scrim do nothing.",
+      "Put the actions in `Drawer.Footer`, and wrap each `Button` that ends the task in `Drawer.Close asChild`."
+    ],
+    "donts": [
+      "Use `Drawer` for a panel from the left or right edge, as MUI `Drawer` (`anchor`), Ant Design `Drawer` (`placement`), and Chakra UI `Drawer` teach. Mantle's `Drawer` rises from the bottom edge only. Use `Sheet` for a side panel.",
+      "Look for vaul props such as `direction` or `snapPoints`, as shadcn/ui `Drawer` takes. The drawer has one position on the bottom edge, and it closes on a swipe down.",
+      "Switch between a `Dialog` and a `Drawer` with a media query hook, as the shadcn/ui responsive dialog example does. For a small task that opens from a trigger, set `presentation=\"auto\"` on `Popover.Root`: it is a drawer on a phone and a popover elsewhere."
+    ],
     "dataAttributes": [
       {
         "part": "Drawer.Trigger",
@@ -2652,6 +2719,16 @@
       }
     ],
     "useWhen": "Show a menu of actions or options when the user clicks a button.",
+    "dos": [
+      "Wrap an `<a>` or a router `Link` in `DropdownMenu.Item asChild` for an item that navigates.",
+      "Use `DropdownMenu.CheckboxItem` for a toggle, and `DropdownMenu.RadioGroup` with `DropdownMenu.RadioItem` for one choice of a set. Call `event.preventDefault()` in `onSelect` to keep the menu open after a selection."
+    ],
+    "donts": [
+      "Expect the open menu to make the page inert, as Radix and shadcn/ui `DropdownMenu` do by default. The page stays live, as with a native popover. Set `modal` on `DropdownMenu.Root` to opt in.",
+      "Pass a `menu={{ items }}` object, as Ant Design `Dropdown` takes. Render one `DropdownMenu.Item` for each action in `DropdownMenu.Content`.",
+      "Navigate from an item's `onSelect` with `navigate()` or `window.location`. Render the item as a real link with `asChild`.",
+      "Use a `DropdownMenu` to pick the value of a form field. Use `Select`."
+    ],
     "dataAttributes": [
       {
         "part": "DropdownMenu.Content",
@@ -2993,6 +3070,14 @@
       }
     ],
     "useWhen": "Preview the content behind a link on hover, such as a user card or a repository preview.",
+    "dos": [
+      "Wrap an `Anchor` or a router `Link` in `HoverCard.Trigger asChild`, and preview the page that the link leads to."
+    ],
+    "donts": [
+      "Put a `HoverCard` on a control that does not navigate, such as an info icon. Use `Popover` with `openOnHover` for an info icon, and `Tooltip` for a short label.",
+      "Put links, buttons, or fields in the card for keyboard users. They leave the Tab order, and focus stays on the trigger. Use `Popover` for interactive content.",
+      "Put information only in the card. A touch never opens it, so the same content must also be behind the link."
+    ],
     "dataAttributes": [
       {
         "part": "HoverCard.Content",
@@ -4090,6 +4175,16 @@
       "paginator"
     ],
     "useWhen": "Move through paged data one page at a time, with a cursor or an offset.",
+    "dos": [
+      "Pass `pageSize` and `onChangePageSize` to `CursorPagination.Root` when the page size lives in the URL or must survive a refetch. Else pass `defaultPageSize`. Never pass both.",
+      "Put a `PaginationRange` beside offset controls, with the `offset` of the page, the `pageSize`, and the `total` of the filtered list."
+    ],
+    "donts": [
+      "Look for a numbered pager, such as MUI `<Pagination count page>` or Ant Design `<Pagination total current>`. Use `CursorPagination` for cursor data, and `useOffsetPagination` with your own `Button` parts for offset data.",
+      "Show a page count or a `PaginationRange` beside cursor data. Cursor data has no total.",
+      "Set a page size that is not in `pageSizes`, such as `defaultPageSize={25}` with the default list. `CursorPagination.PageSizeSelect` throws, so pass `pageSizes` that hold it.",
+      "Add a second `role=\"status\"` element for the load. Pass `total={null}` and a `loadingLabel` to the one `PaginationRange`, and keep it mounted."
+    ],
     "dataAttributes": [
       {
         "part": "PaginationRange",
@@ -4256,6 +4351,15 @@
       }
     ],
     "useWhen": "Show interactive content, such as a small form, a settings menu, or a color picker, that the user opens from a button. With `openOnHover` on the trigger, show help behind an info icon that opens on hover and on a tap (a toggletip).",
+    "dos": [
+      "Wrap your `Button` in `Popover.Trigger asChild`. For an info icon, wrap an `IconButton` with `size=\"xs\"` or larger and a `label`, and set `openOnHover` on `Popover.Trigger`.",
+      "Set `presentation=\"auto\"` on `Popover.Root` for a small form. On a phone, the content opens in a `Drawer` from the bottom edge."
+    ],
+    "donts": [
+      "Expect a `Popover` to block the page, as MUI `Popover` does with its backdrop. It is a non-modal dialog: the page stays live and scrolls, and a press outside closes it. Use `Dialog` for a task that must block the page.",
+      "Pass `content`, `title`, or `trigger=\"hover\"`, as Ant Design `Popover` takes. Compose `Popover.Trigger` and `Popover.Content`, and set `openOnHover` on `Popover.Trigger`, not on the root, to open on hover too.",
+      "Put a list of actions in a `Popover`. Use `DropdownMenu`, which has the menu keyboard contract."
+    ],
     "dataAttributes": [
       {
         "part": "Popover.Trigger",
@@ -5650,6 +5754,15 @@
       }
     ],
     "useWhen": "Open a panel from the edge of the screen for a task beside the current view, such as a filter panel, a detail view, or a mobile menu.",
+    "dos": [
+      "Put `Sheet.Title` and `Sheet.Actions` in a `Sheet.TitleGroup` inside `Sheet.Header`, with `Sheet.CloseIconButton` in `Sheet.Actions` and `Sheet.Description` under the group.",
+      "Set `modal={false}` on `Sheet.Root` and `closedby=\"closerequest\"` on `Sheet.Content` for a third-party payment or captcha flow. The frame on `<body>` stays live, and a stray press outside does not lose the input."
+    ],
+    "donts": [
+      "Look for `side=\"top\"` or `side=\"bottom\"`, as shadcn/ui `Sheet` has, or reach for MUI `Drawer` for a side panel. `Sheet` slides in from `\"left\"` or `\"right\"` only. Use `Drawer` for a panel from the bottom edge.",
+      "Open or close a sheet with `Dialog.Trigger` or `Dialog.Close`. Each `Sheet` part binds to the nearest `Sheet.Root` only, so use `Sheet.Trigger` and `Sheet.Close`.",
+      "Build the main navigation of an app from a `Sheet`. Use `Sidebar`: `Sidebar.Nav` turns into a sheet below the `mobileBreakpoint` of `Sidebar.Root`."
+    ],
     "dataAttributes": [
       {
         "part": "Sheet.Content",
@@ -5718,6 +5831,16 @@
       }
     ],
     "useWhen": "Show the main navigation of an app, with its app and account switchers, in a column that collapses to its icons, and to a sheet on small screens.",
+    "dos": [
+      "Wrap a router `Link` in `Sidebar.ItemButton asChild`, and wrap the row in `Sidebar.Tooltip` with a `label`, so the collapsed sidebar still names it.",
+      "Render one `Sidebar.Nav` in each `Sidebar.Root`, and keep a `Sidebar.Trigger` visible at each width where the sidebar can collapse."
+    ],
+    "donts": [
+      "Close the mobile sheet with your own effect, or call `setOpenMobile(false)` in the `onClick` of each link, as shadcn/ui `Sidebar` apps do. `Sidebar.Root` closes it on each navigation.",
+      "Look for an `isActive` prop, as shadcn/ui `SidebarMenuButton` has. Pass `current` to `Sidebar.ItemButton`, or compose React Router's `NavLink`, which sets `aria-current=\"page\"` itself.",
+      "Build the app navigation from a `Sheet` or from MUI `Drawer` (`variant=\"permanent\"`). Use `Sidebar`: `Sidebar.Nav` is a column on desktop and a sheet below `mobileBreakpoint`.",
+      "Leave a top-level row without an icon. It is a blank chip in the collapsed sidebar. Rows in a `Sidebar.Disclosure` need none."
+    ],
     "dataAttributes": [
       {
         "part": "Sidebar.Nav",
@@ -6467,6 +6590,16 @@
       }
     ],
     "useWhen": "Switch between peer views of related content in one place, with one view visible at a time. Use `HeadlessTabs` to keep the tab state and behavior under your own custom markup and styling.",
+    "dos": [
+      "Wrap a router `Link` in `Tabs.Trigger asChild` for tabs that change the route.",
+      "Set `hiddenUntilFound` on each `Tabs.Content` of a page that search engines and AI crawlers read. By default, only the active panel renders its children."
+    ],
+    "donts": [
+      "Pass an `items` array, as Ant Design `Tabs` takes, or a `label` on each tab, as MUI `Tab` takes. Put one `Tabs.Trigger` for each tab in `Tabs.List`, and one `Tabs.Content` with the same `value` for each panel.",
+      "Use a number index, as MUI (`value={0}`) and Chakra UI (`index`) do. Each `value` is a string, and `onValueChange` receives it.",
+      "Use `Tabs` as a toggle that shows no panel of its own, such as a filter or an environment switch. Use `SegmentedControl`.",
+      "Put `disabled` on the router `Link` of a link tab. Put it on `Tabs.Trigger`."
+    ],
     "dataAttributes": [
       {
         "part": "Tabs.Root",
@@ -6967,6 +7100,16 @@
       }
     ],
     "useWhen": "Show a short, non-interactive hint for an element on hover or focus, such as the meaning of an icon button.",
+    "dos": [
+      "Wrap a focusable element, such as a `Button` or an `IconButton`, in `Tooltip.Trigger asChild`, so keyboard users reach the tooltip too.",
+      "Mount a `TooltipProvider` only to change `delayDuration` for the tooltips inside it. A tooltip works without one, unlike in Radix."
+    ],
+    "donts": [
+      "Pass the text in a `title` prop, as MUI and Ant Design `Tooltip` take. Put the text in `Tooltip.Content`.",
+      "Put a link, a button, or a field in `Tooltip.Content`. A tooltip never takes focus, so use `Popover`.",
+      "Put text that a person must read to finish a task in a tooltip, or put a tooltip on an info icon. A touch screen never shows a tooltip. Use `Popover` with `openOnHover` on `Popover.Trigger`.",
+      "Use a tooltip as the only name of an icon-only control. The tooltip only describes its trigger (`aria-describedby`), so keep the `label` on `IconButton`."
+    ],
     "dataAttributes": [
       {
         "part": "Tooltip.Content",

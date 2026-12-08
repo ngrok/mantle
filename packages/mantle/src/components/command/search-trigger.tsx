@@ -23,6 +23,10 @@ type CommandSearchTriggerProps = Omit<ComponentProps<typeof Slot>, "children"> &
 	 * renders no trigger at all. In a sidebar this is a
 	 * [`Sidebar.SearchTrigger`](https://mantle.ngrok.com/components/navigation/sidebar#sidebarsearchtrigger);
 	 * anywhere else it is whatever your design calls for.
+	 *
+	 * Make it a `<button>` or a button component, not an `<input readOnly>` or an
+	 * element with `role="combobox"`: it opens a modal palette, and it does not
+	 * take text in place.
 	 */
 	children: ReactElement;
 };

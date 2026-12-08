@@ -46,7 +46,10 @@ type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "dir"> &
 	WithDataSlot & {
 		/** The value of the tab to activate when the root is uncontrolled. */
 		defaultValue?: string;
-		/** The value of the active tab. Pass it with `onValueChange` to control the root. */
+		/**
+		 * The value of the active tab. Pass it with `onValueChange` to control the root.
+		 * It is the string `value` of a trigger, not a number index as in MUI `Tabs`.
+		 */
 		value?: string;
 		/** Called with the tab's value when a tab activates. Fires once per activation. */
 		// Why the method type: its parameter is bivariant, so a handler typed with

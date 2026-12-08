@@ -39,6 +39,8 @@ type AnchorProps = Omit<ComponentProps<"a">, "rel"> &
 		 *
 		 * Every keyword within a space-separated value should be unique within that value.
 		 * When omitted and `target="_blank"`, the anchor renders `rel="noopener noreferrer"`.
+		 * A `rel` you pass replaces that default. With `target="_blank"`, include
+		 * `"noopener"` and `"noreferrer"` in it, such as `["nofollow", "noopener", "noreferrer"]`.
 		 *
 		 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel
 		 */
@@ -92,6 +94,18 @@ type AnchorProps = Omit<ComponentProps<"a">, "rel"> &
  * @siblings
  * - `Button`: the control runs an action and does not navigate.
  * - `Breadcrumb`: the links show the path from a root page to the current page.
+ *
+ * @do Wrap a router `Link` in `Anchor asChild` for a route inside the app, so the router navigates on
+ * the client and the link keeps mantle's styling.
+ * @do Write link text that names the destination, not "click here".
+ * @dont Render an `Anchor` with `href="#"`, or with no `href`, for an action. A control that does not
+ * navigate is a `Button`; set `appearance="link"` on it to look like a link.
+ * @dont Look for an `isExternal` or `external` prop, as Chakra UI `Link` has. Set `target="_blank"`,
+ * and `Anchor` adds `rel="noopener noreferrer"`.
+ * @dont Pass a `rel` such as `"nofollow"` with `target="_blank"` and expect the safe default too. A
+ * `rel` you pass replaces it, so add the tokens yourself: `rel={["nofollow", "noopener", "noreferrer"]}`.
+ * @dont Pass `to` or `component={RouterLink}`, as MUI `Link` takes. Wrap the router `Link` with
+ * `asChild`.
  *
  * @see https://mantle.ngrok.com/components/navigation/anchor
  *

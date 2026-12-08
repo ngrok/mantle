@@ -31,6 +31,25 @@ import * as DialogParts from "./dialog-parts.js";
  * - `Sheet`: the content slides in from the edge of the screen, such as a filter panel or a detail view.
  * - `Popover`: the content is small and opens next to its trigger, with no modal backdrop.
  *
+ * @do Wrap your `Button` in `Dialog.Trigger asChild`, and give each dialog a `Dialog.Title`. The
+ * dialog takes its accessible name from the title.
+ * @do Wrap `Dialog.Body` and `Dialog.Footer` in one `<form className="contents">`, so the submit
+ * button in the footer submits the form and the body keeps its scroll layout.
+ * @do Set `closedby="closerequest"` on `Dialog.Content` for a form that must not lose its input to
+ * a stray press outside. Escape and `Dialog.Close` still close it.
+ * @do Set `modal={false}` on `Dialog.Root` only for a flow whose frame a third-party script puts on
+ * `<body>`, such as a 3-D Secure challenge or a captcha.
+ * @dont Look for a `Modal` component, as Bootstrap and MUI teach, or pass `title`, `footer`, `onOk`,
+ * and `onCancel` props, as Ant Design `Modal` does. Compose `Dialog.Header`, `Dialog.Title`,
+ * `Dialog.Body`, and `Dialog.Footer`, and close with `Dialog.Close`.
+ * @dont Wrap `Dialog.Content` in `Dialog.Portal` or add `Dialog.Overlay`, as shadcn/ui and Radix do.
+ * Both are deprecated: `Dialog.Content` is a native modal `<dialog>` in the top layer, and it draws
+ * its own backdrop.
+ * @dont Confirm a delete in a `Dialog` with a danger button. Use `AlertDialog`: a press on its
+ * backdrop does not close it.
+ * @dont Add a focus trap that wraps Tab from the last control to the first, as Radix and the APG
+ * pattern do. The native `<dialog>` makes the page inert, and Tab reaches the browser UI on purpose.
+ *
  * @see https://mantle.ngrok.com/components/overlays/dialog
  *
  * @example

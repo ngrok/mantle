@@ -40,6 +40,20 @@ export {
  * - `Popover`: the content is interactive, or the trigger only shows the content, such as an info icon that touch users must reach too (`openOnHover`).
  * - `HoverCard`: the content is a rich preview of a link.
  *
+ * @do Wrap a focusable element, such as a `Button` or an `IconButton`, in `Tooltip.Trigger asChild`,
+ * so keyboard users reach the tooltip too.
+ * @do Mount a `TooltipProvider` only to change `delayDuration` for the tooltips inside it. A tooltip
+ * works without one, unlike in Radix.
+ * @dont Pass the text in a `title` prop, as MUI and Ant Design `Tooltip` take. Put the text in
+ * `Tooltip.Content`.
+ * @dont Put a link, a button, or a field in `Tooltip.Content`. A tooltip never takes focus, so use
+ * `Popover`.
+ * @dont Put text that a person must read to finish a task in a tooltip, or put a tooltip on an info
+ * icon. A touch screen never shows a tooltip. Use `Popover` with `openOnHover` on
+ * `Popover.Trigger`.
+ * @dont Use a tooltip as the only name of an icon-only control. The tooltip only describes its
+ * trigger (`aria-describedby`), so keep the `label` on `IconButton`.
+ *
  * @see https://mantle.ngrok.com/components/overlays/tooltip
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/
  *
