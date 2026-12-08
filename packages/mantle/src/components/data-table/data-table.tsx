@@ -298,11 +298,26 @@ function slideRows(
 			// Start from where the row shows now, not by reversing a slide: a
 			// reversed ease-out plays as a slow ease-in. A row that covers a
 			// closing row holds its offset until the closing row is gone.
-			const animation = row.animate([{ translate: `0 ${from}px` }, { translate: `0 ${to}px` }], {
-				duration: from === to ? 0 : rowSlideMs,
-				easing: easeOutStrong,
-				fill: to === 0 ? "none" : "forwards",
-			});
+			// A row that covers a closing row holds its offset after the slide,
+			// but only for `collapseHoldMs`: a commit that comes late, or never,
+			// must not leave it moved.
+			const animation =
+				to === 0
+					? row.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], {
+							duration: from === to ? 0 : rowSlideMs,
+							easing: easeOutStrong,
+						})
+					: row.animate(
+							[
+								{ translate: `0 ${from}px`, easing: easeOutStrong },
+								{
+									translate: `0 ${to}px`,
+									offset: from === to ? 0 : rowSlideMs / (rowSlideMs + collapseHoldMs),
+								},
+								{ translate: `0 ${to}px` },
+							],
+							{ duration: (from === to ? 0 : rowSlideMs) + collapseHoldMs },
+						);
 			slides.set(row, { animation, to });
 		}
 		current?.animation.cancel();
@@ -393,8 +408,8 @@ function tableBox(body: Element): HTMLElement | null {
  *   under the rows that slide away.
  * - Collapse: mark the row as closing, so its sub-rows and detail panel fade
  *   out, and slide the rows below up over them by the height they leave. When
- *   the slide ends, collapse. The rows below hold their place with
- *   `fill: "forwards"` until the commit, so the layout change shows nothing.
+ *   the slide ends, collapse. The rows below hold their place for
+ *   `collapseHoldMs` until the commit, so the layout change shows nothing.
  *
  * The table's box resizes with the rows in both directions, so the content
  * after the table moves with them and no empty space shows (`resizeBox`). A
@@ -1266,6 +1281,26 @@ const expandMotionClassName = cx(
 /**
  * Whether a sub-row's ancestor is collapsing, so the sub-row fades out.
  */
+/**
+ * Whether the row is a sub-row from `getSubRows`, not a row in a group. A group
+ * row from `columnGroupingFeature` has a `groupingColumnId`.
+ */
+function isSubRow<TFeatures extends TableFeatures, TData extends RowData>(
+	row: TableRow<TFeatures, TData>,
+): boolean {
+	const parent = row.depth > 0 ? row.getParentRows().at(-1) : undefined;
+	return parent != null && !("groupingColumnId" in parent && parent.groupingColumnId != null);
+}
+
+/**
+ * Keeps a sub-row's cells out of the column sizing. A sub-row comes and goes as
+ * its parent expands, so a wider sub-row would move each column when it opens.
+ * The columns keep the widths of the top-level rows, and a sub-row's text wraps
+ * in them. It acts only in the grid layout (a table with a head): size
+ * containment does not apply to a native table cell.
+ */
+const subRowSizingClassName = "[&>*]:contain-inline-size";
+
 function isRowClosing<TFeatures extends TableFeatures, TData extends RowData>(
 	row: TableRow<TFeatures, TData>,
 	closingRowIds: ReadonlySet<string>,
@@ -1456,6 +1491,7 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 				data-clickable={onClick != null ? "" : undefined}
 				className={cx(
 					row.depth > 0 && expandMotionClassName,
+					isSubRow(row) && subRowSizingClassName,
 					onClick != null && "cursor-pointer",
 					className,
 				)}

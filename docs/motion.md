@@ -24,8 +24,11 @@ explains nothing is noise. Leave it out.
    with `translate` instead (FLIP): record their offsets, commit the change, then animate each moved row from its
    old offset to its new one. `translate` leaves the layout as it is, so also animate the height of the box that
    holds the rows, on the same curve and duration. Without it, an exit shows the space it leaves as an empty
-   area, and the content after the box jumps when the exit commits. Measure the end height with the exiting
-   content out of the layout, not as a sum of its heights: a sum misses `border-spacing` and shared borders.
+   area, and the content after the box jumps when the exit commits. Derive the box's end height and the rows'
+   targets from the same numbers (each row's unrounded height plus its `border-spacing`), so the box edge
+   and the last row move together. Never hide the exiting content to measure it: `display: none` ends its fade.
+   Content that enters must not resize the columns around it either: keep it out of the column sizing
+   (`contain: inline-size` on a grid cell), so no column moves sideways. No layout shift beats an animated one.
 7. **Mirror the exit.** An exit uses the same curve and the reverse path of its enter. Run the parts of an exit at
    the same time, not in sequence: a fade, then a gap, then a slide reads as a snap. Keep the element mounted
    until its exit ends. End the wait with a timer, not `transitionend`: a hidden tab or an interrupted

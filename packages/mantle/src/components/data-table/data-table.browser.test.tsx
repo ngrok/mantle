@@ -605,6 +605,57 @@ function VetoHarness() {
 	);
 }
 
+const headedColumns = treeColumnHelper.columns([
+	treeColumnHelper.display({
+		id: "expander",
+		header: () => <DataTable.ExpandHeader />,
+		cell: (props) => (
+			<DataTable.ControlCell>
+				<DataTable.RowExpandButton row={props.row} label={props.row.original.name} />
+			</DataTable.ControlCell>
+		),
+	}),
+	...(["name", "id"] as const).map((key) =>
+		treeColumnHelper.accessor(key, {
+			id: key,
+			header: () => <DataTable.Header>{key}</DataTable.Header>,
+			cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+		}),
+	),
+]);
+
+const wideChildRows: TreeRow[] = [
+	{
+		id: "a",
+		name: "a",
+		subRows: [{ id: "a-1", name: "a sub-row whose name is much wider than any top-level row" }],
+	},
+	{ id: "tail", name: "tail" },
+];
+
+/** A headed table whose sub-row is wider than each top-level row. */
+function WideSubRowHarness() {
+	const table = useTable({
+		features: treeFeatures,
+		data: wideChildRows,
+		columns: headedColumns,
+		getSubRows: (row) => row.subRows,
+		getRowId: (row) => row.id,
+	});
+	return (
+		<div style={{ width: 600 }}>
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row} />
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+		</div>
+	);
+}
+
 // Why the shipped CSS: `Table.Root` clips with `overflow-hidden`, and the head
 // selects the grid layout, so the geometry needs the real classes.
 describe("DataTable collapse (browser): the table resizes with its rows", () => {
@@ -734,6 +785,7 @@ describe("DataTable collapse (browser): the table resizes with its rows", () => 
 		invariant(box instanceof HTMLElement, "expected the table's box");
 		expect(screen.getByText("Panel")).toBeInTheDocument();
 		expect(box.getAnimations()).toHaveLength(0);
+		expect(rowOf("tail").getAnimations()).toHaveLength(0);
 		expect(rowOf("tail").getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			box.getBoundingClientRect().bottom,
 		);
@@ -757,6 +809,22 @@ describe("DataTable collapse (browser): the table resizes with its rows", () => 
 		// The page refilled: `c` and `d` took the slots of `a-1` and `a-2`.
 		expect(screen.getByText("d")).toBeInTheDocument();
 		expect(box.getBoundingClientRect().height).toBeCloseTo(openHeight, 0);
+	});
+
+	test("keeps each column in place when a wider sub-row opens", async () => {
+		render(<WideSubRowHarness />);
+		const columnEdges = () =>
+			screen.getAllByRole("columnheader").map((header) => header.getBoundingClientRect().left);
+		const closed = columnEdges();
+
+		await clickToggle("Expand a");
+		finishSlides();
+
+		expect(screen.getByText(/much wider/)).toBeInTheDocument();
+		const open = columnEdges();
+		for (const [index, left] of closed.entries()) {
+			expect(open[index]).toBeCloseTo(left, 0);
+		}
 	});
 
 	test("slides a later body with the rows, so the box does not clip it", async () => {
