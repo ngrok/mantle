@@ -82,7 +82,7 @@ const data = [
 
 /**
  * How many pixels match one color within a tolerance, over the whole canvas.
- * The tolerance absorbs the antialiasing along a bar's edge; a bar's
+ * The tolerance absorbs the antialiasing along a bar's rounded cap; a bar's
  * interior is the exact color.
  */
 const countPixels = (

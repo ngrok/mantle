@@ -283,6 +283,31 @@ class SvgRecorder implements PaintContext {
 		this.#hasCurrentPoint = true;
 	}
 
+	roundRect(x: number, y: number, width: number, height: number, radii: number[]): void {
+		const [topLeft = 0, topRight = 0, bottomRight = 0, bottomLeft = 0] = radii;
+		const right = x + width;
+		const bottom = y + height;
+		const corner = (radius: number, endX: number, endY: number): string =>
+			radius > 0
+				? `A${coordinate(radius)} ${coordinate(radius)} 0 0 1 ${coordinate(endX)} ${coordinate(endY)}`
+				: `L${coordinate(endX)} ${coordinate(endY)}`;
+		this.#path.push(
+			`M${coordinate(x + topLeft)} ${coordinate(y)}`,
+			`L${coordinate(right - topRight)} ${coordinate(y)}`,
+			corner(topRight, right, y + topRight),
+			`L${coordinate(right)} ${coordinate(bottom - bottomRight)}`,
+			corner(bottomRight, right - bottomRight, bottom),
+			`L${coordinate(x + bottomLeft)} ${coordinate(bottom)}`,
+			corner(bottomLeft, x, bottom - bottomLeft),
+			`L${coordinate(x)} ${coordinate(y + topLeft)}`,
+			corner(topLeft, x + topLeft, y),
+			"Z",
+		);
+		this.#pathSegments += 1;
+		this.#pathRect = null;
+		this.#hasCurrentPoint = true;
+	}
+
 	arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void {
 		const startX = x + radius * Math.cos(startAngle);
 		const startY = y + radius * Math.sin(startAngle);

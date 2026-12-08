@@ -66,6 +66,7 @@ const recordingContext = (): { context: PaintContext; calls: string[] } => {
 		lineTo: record("lineTo"),
 		bezierCurveTo: record("bezierCurveTo"),
 		rect: record("rect"),
+		roundRect: record("roundRect"),
 		arc: record("arc"),
 		fill: record("fill"),
 		stroke: record("stroke"),

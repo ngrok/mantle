@@ -12,8 +12,8 @@ import { traceArea, traceLine, traceLonePoints } from "./curve.js";
  *   {@link LINE_DASHES})
  * - bars: fill the band step except a 2px gap, which narrows to 1px and then
  *   to none as the step narrows; on a wide step, `barThickness` caps the bar
- *   (see ./bar-geometry.js); bar ends are square; the segments of a stack sit
- *   1px apart
+ *   (see ./bar-geometry.js); a bar or a whole stack rounds its data end at
+ *   2px and keeps a square baseline end; the segments of a stack sit 1px apart
  * - bar textures: marks in the full series color over a ground that mixes 25%
  *   of that color into the card surface (see ./texture.js)
  * - area fills: the series hue at 10% opacity with a 2px band-edge stroke
@@ -39,6 +39,7 @@ type PlotRect = {
 };
 
 const LINE_WIDTH = 2;
+const BAR_CORNER_RADIUS = 2;
 
 /**
  * The dash array of each line style. Why these numbers: a round cap adds half
@@ -159,7 +160,8 @@ const drawVerticalBaseline = (
 };
 
 /**
- * One bar rectangle in CSS pixels.
+ * One bar rectangle in CSS pixels. Only the data end can round; the baseline
+ * end is always square, so a column sits flat on the zero line.
  */
 type BarRect = {
 	x: number;
@@ -168,14 +170,26 @@ type BarRect = {
 	baselineY: number;
 	/** Pixel y of the segment edge nearer the data end. */
 	valueY: number;
+	/** Round the data-end corners (outermost segment of a stack only). */
+	rounded: boolean;
 };
+
+/**
+ * The corner radius one bar end takes: `radius` while the bar is at least
+ * twice that thick, else square, and never more than its length.
+ */
+const cornerRadius = (options: { radius: number; thickness: number; length: number }): number =>
+	options.thickness >= options.radius * 2
+		? Math.min(options.radius, options.thickness / 2, options.length)
+		: 0;
 
 /**
  * Fill one series' bars as a single batched path (one `fill()` per series).
  * `fill` is the series' solid color or its texture's `url(#…)` reference. The
  * `<pattern>` anchors to the SVG, so one pattern paints every bar of the
- * series in a continuous field. Width is clamped to a minimum of half a pixel so
- * ten-thousand-category charts degrade to a silhouette instead of vanishing.
+ * series in a continuous field. Corner radii collapse as bars get thin (< 4px:
+ * square; width is clamped to a minimum of half a pixel so ten-thousand-category
+ * charts degrade to a silhouette instead of vanishing).
  */
 const drawBars = (
 	ctx: PaintContext,
@@ -200,14 +214,23 @@ const drawBars = (
 		if (height === 0) {
 			continue;
 		}
-		ctx.rect(rect.x, top, width, height);
+		const end = rect.rounded
+			? cornerRadius({ radius: BAR_CORNER_RADIUS, thickness: width, length: height })
+			: 0;
+		if (end === 0) {
+			ctx.rect(rect.x, top, width, height);
+		} else if (rect.valueY <= rect.baselineY) {
+			ctx.roundRect(rect.x, top, width, height, [end, end, 0, 0]);
+		} else {
+			ctx.roundRect(rect.x, top, width, height, [0, 0, end, end]);
+		}
 	}
 	ctx.fill();
 };
 
 /**
- * One horizontal bar rectangle in CSS pixels: the mirror of {@link BarRect}
- * for `orientation="horizontal"`.
+ * One horizontal bar rectangle in CSS pixels, with a square baseline end: the
+ * mirror of {@link BarRect} for `orientation="horizontal"`.
  */
 type HorizontalBarRect = {
 	y: number;
@@ -216,12 +239,15 @@ type HorizontalBarRect = {
 	baselineX: number;
 	/** Pixel x of the segment edge nearer the data end. */
 	valueX: number;
+	/** Round the data-end corners (outermost segment of a stack only). */
+	rounded: boolean;
 };
 
 /**
  * Fill one series' horizontal bars as a single batched path, as
  * {@link drawBars} does for vertical bars. Bars grow rightward from the
- * baseline (leftward for negative values), with the same half-pixel minimum.
+ * baseline (leftward for negative values) and round the data end when their
+ * rect says so, with the same thin-bar corner collapse and half-pixel minimum.
  */
 const drawHorizontalBars = (
 	ctx: PaintContext,
@@ -246,7 +272,16 @@ const drawHorizontalBars = (
 		if (width === 0) {
 			continue;
 		}
-		ctx.rect(left, rect.y, width, height);
+		const end = rect.rounded
+			? cornerRadius({ radius: BAR_CORNER_RADIUS, thickness: height, length: width })
+			: 0;
+		if (end === 0) {
+			ctx.rect(left, rect.y, width, height);
+		} else if (rect.valueX >= rect.baselineX) {
+			ctx.roundRect(left, rect.y, width, height, [0, end, end, 0]);
+		} else {
+			ctx.roundRect(left, rect.y, width, height, [end, 0, 0, end]);
+		}
 	}
 	ctx.fill();
 };
@@ -764,7 +799,9 @@ export type {
 export {
 	//,
 	AXIS_FONT_SIZE,
+	BAR_CORNER_RADIUS,
 	BAR_GAP,
+	cornerRadius,
 	drawAreaPath,
 	drawAxisLabels,
 	drawBars,

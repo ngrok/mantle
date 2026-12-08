@@ -1,6 +1,13 @@
-import { barReveal, barThickness, revealStack, stackedSegmentEdges } from "./bar-geometry.js";
+import {
+	barReveal,
+	barThickness,
+	isStackedDataEnd,
+	revealStack,
+	stackedSegmentEdges,
+} from "./bar-geometry.js";
 import type { MarkHost, MarkPainter, YCoefficients } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
+import type { StackBoundaries } from "./stack.js";
 import type { BarRect, HorizontalBarRect } from "./renderer.js";
 import { BAR_GAP, drawBars, drawHorizontalBars } from "./renderer.js";
 import { levelIndex } from "./levels.js";
@@ -49,6 +56,7 @@ const emptyBarRect = (): BarRect => ({
 	width: 0,
 	baselineY: 0,
 	valueY: 0,
+	rounded: false,
 });
 
 const emptyHorizontalBarRect = (): HorizontalBarRect => ({
@@ -56,6 +64,7 @@ const emptyHorizontalBarRect = (): HorizontalBarRect => ({
 	height: 0,
 	baselineX: 0,
 	valueX: 0,
+	rounded: false,
 });
 
 /**
@@ -65,6 +74,39 @@ const emptyHorizontalBarRect = (): HorizontalBarRect => ({
  */
 const poolOf = (spec: SeriesSpec, column: Float64Array | undefined, index: number): number =>
 	spec.levels == null || column == null ? 0 : levelIndex(spec.levels, column[index] ?? 0);
+
+/**
+ * Whether this segment sits at the data end of its column's pile, and so
+ * wears the renderer's rounded cap. Every unstacked bar is its own data end.
+ *
+ * Stacked, the answer is per column and per pile. The last-registered series
+ * tops the stack only where it carries a value. Rounding it everywhere leaves
+ * a square cap on every column where it is zero. Boundaries come from the
+ * settled stack, which holds the cap still through a transition.
+ * The caller reads the stack once for each paint, not once for each bar.
+ */
+const isDataEnd = (
+	stack: StackBoundaries | null,
+	seriesIndex: number,
+	index: number,
+	toPixel: (value: number) => number,
+): boolean => {
+	if (stack == null) {
+		return true;
+	}
+	const lower = stack.lower[seriesIndex]?.[index] ?? Number.NaN;
+	const upper = stack.upper[seriesIndex]?.[index] ?? Number.NaN;
+	if (Number.isNaN(lower) || Number.isNaN(upper)) {
+		return false;
+	}
+	const negative = lower < 0;
+	const end = (negative ? stack.negativeEnd : stack.positiveEnd)[index] ?? -1;
+	if (end < 0) {
+		return false;
+	}
+	const pileOuter = (negative ? stack.lower : stack.upper)[end]?.[index] ?? Number.NaN;
+	return isStackedDataEnd({ lower, upper, pileOuter, toPixel });
+};
 
 /** Make the bar painter of one engine. */
 const createBarPainter = (host: MarkHost): MarkPainter => {
@@ -191,7 +233,8 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		if (layout == null || colors == null || rowCount === 0 || specs.length === 0) {
 			return;
 		}
-		const stacked = host.stack() != null;
+		const stack = host.stack();
+		const stacked = stack != null;
 		// A line or an area takes no group slot. A chart whose bars all left
 		// keeps one, so a composed empty slot still has a width.
 		const groupCount = stacked
@@ -255,6 +298,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.width = barWidth;
 				rect.baselineY = edges.baseline;
 				rect.valueY = edges.value;
+				rect.rounded = isDataEnd(stack, seriesIndex, index, toPixel);
 			}
 			// Textured series paint with their cached pattern; a missing pattern
 			// (solid texture, or tile rasterization unavailable) falls back to the
@@ -285,7 +329,8 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 			return;
 		}
 		const valueCo = host.valueCoefficients();
-		const stacked = host.stack() != null;
+		const stack = host.stack();
+		const stacked = stack != null;
 		const groupCount = stacked ? 1 : specs.length;
 		const gap = barGap({ bandwidth: layout.bandwidth, groupCount });
 		const slotHeight = (layout.bandwidth - gap * (groupCount - 1)) / groupCount;
@@ -333,6 +378,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.height = barHeight;
 				rect.baselineX = edges.baseline;
 				rect.valueX = edges.value;
+				rect.rounded = isDataEnd(stack, seriesIndex, index, toPixel);
 			}
 			for (let pool = 0; pool < poolCount; pool++) {
 				drawHorizontalBars(ctx, {

@@ -40,6 +40,7 @@ const recordingPaintContext = (): { context: PaintContext; calls: PaintCall[] } 
 		lineTo: record("lineTo"),
 		bezierCurveTo: record("bezierCurveTo"),
 		rect: record("rect"),
+		roundRect: record("roundRect"),
 		arc: record("arc"),
 		fill: record("fill"),
 		stroke: record("stroke"),
