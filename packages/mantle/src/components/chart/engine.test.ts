@@ -2154,6 +2154,49 @@ describe("ChartEngine category changes", () => {
 });
 
 describe("ChartEngine per-datum tweens", () => {
+	test.each([
+		{
+			stacked: false,
+			rows: [
+				{ x: "GET", a: 40 },
+				{ x: "POST", a: 80 },
+			],
+		},
+		{
+			stacked: true,
+			rows: [
+				{ x: "GET", a: 40, b: 10 },
+				{ x: "POST", a: 80, b: 10 },
+			],
+		},
+	])(
+		"bars of each level color keep one rounded far end (stacked: $stacked)",
+		({ stacked, rows }) => {
+			installFrameClock();
+			const levels = [
+				{ from: Number.NEGATIVE_INFINITY, label: "OK", color: "emerald" as const },
+				{ from: 50, label: "High", color: "red" as const },
+			];
+			const leveled = makeSeries("a", "bar", { levels });
+			const series = stacked ? [makeSeries("b", "bar", { color: "amber" }), leveled] : [leveled];
+			const mount = mountEngine({
+				kind: "bar",
+				backend: createSvgBackend,
+				series,
+				rows,
+				yDomain: [0, 100],
+				options: { xScale: "band", stacked },
+			});
+			mount.engine.commitNow();
+			// Why two arcs on each leveled path: each pool paints one bar here, and a
+			// bar rounds its two corners at the far end and none at the base.
+			const arcs = paintedPaths(mount)
+				.filter((path) => path.includes("A"))
+				.map((path) => path.match(/A/g)?.length);
+			expect(arcs).toEqual([2, 2]);
+		},
+	);
+
 	test("a stack whose top segment tweens to zero rounds only that segment until it stops painting", () => {
 		const frames = installFrameClock();
 		const mount = mountEngine({
