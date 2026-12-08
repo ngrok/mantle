@@ -37,7 +37,7 @@ Use author mode when you choose the words yourself. Examples include the labels,
 
 - Apply the rules as you write.
 - In your summary, list each user-facing string you added or changed, so the person can see the copy and change it.
-- If the user gave you exact wording, use it as given. If it breaks a rule, say so and suggest a fix. Don't apply the fix until they answer.
+- Exact wording the user gave you is theirs, so editor mode applies to it even inside copy you're writing. Use it as given, and if it breaks a rule, say so and suggest a fix. Don't apply the fix until they answer.
 - Don't change existing copy that your task doesn't require you to change. If it breaks a rule, mention it in your summary.
 - If a rule conflicts with a requirement, such as an exact label in a spec or a string that tests or other code match, keep the requirement and say so.
 
