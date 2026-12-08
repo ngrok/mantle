@@ -42,29 +42,6 @@ const hasAccessibleNaming = (props: NamedSvgProps) =>
 	hasTitleChild(props.children);
 
 /**
- * Accepts a single SVG icon element and decorates it with `shrink-0` class.
- * You probably want to use the `Icon` component instead.
- *
- * The icon is decorative by default: it renders `aria-hidden="true"` unless
- * the props or the svg element carry a name (`aria-label`, `aria-labelledby`,
- * a `<title>` child, or Phosphor's `alt`), a `role`, or an explicit
- * `aria-hidden`. A bare Phosphor icon sets none of these, so it is hidden from
- * assistive technology.
- *
- * @see https://mantle.ngrok.com/components/data-display/icon
- *
- * @example
- * ```tsx
- * import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
- *
- * // Decorative: renders aria-hidden="true".
- * <SvgOnly svg={<ShrimpIcon />} />
- *
- * // Meaningful: the name keeps it exposed.
- * <SvgOnly svg={<ShrimpIcon />} role="img" aria-label="Shrimp" />
- * ```
- */
-/**
  * Merges the SvgOnly props onto `svg`. Why a plain function: the React Compiler reads the
  * `ref` prop of a component that calls a hook as a ref read during render.
  */
@@ -97,6 +74,29 @@ function mergeIntoSvg(
 
 // Why `useSlotChild`: React Flight sends an icon from a server component as a lazy node when it
 // streams in its own row, as an async icon or a late dev row does.
+/**
+ * Accepts a single SVG icon element and decorates it with `shrink-0` class.
+ * You probably want to use the `Icon` component instead.
+ *
+ * The icon is decorative by default: it renders `aria-hidden="true"` unless
+ * the props or the svg element carry a name (`aria-label`, `aria-labelledby`,
+ * a `<title>` child, or Phosphor's `alt`), a `role`, or an explicit
+ * `aria-hidden`. A bare Phosphor icon sets none of these, so it is hidden from
+ * assistive technology.
+ *
+ * @see https://mantle.ngrok.com/components/data-display/icon
+ *
+ * @example
+ * ```tsx
+ * import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
+ *
+ * // Decorative: renders aria-hidden="true".
+ * <SvgOnly svg={<ShrimpIcon />} />
+ *
+ * // Meaningful: the name keeps it exposed.
+ * <SvgOnly svg={<ShrimpIcon />} role="img" aria-label="Shrimp" />
+ * ```
+ */
 const SvgOnly = (props: SvgOnlyProps) => mergeIntoSvg(useSlotChild(props.svg), props);
 
 export {

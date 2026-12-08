@@ -26,6 +26,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { AriaInvalid, WithValidation } from "../field/validation.js";
 import { Separator } from "../separator/separator.js";
 import { Slot } from "../slot/index.js";
+import { SlotLabel, useSlotChild } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 import invariant from "tiny-invariant";
@@ -869,9 +870,9 @@ const OpenContent = ({
  * `MediaObject`, whose root is a `<div>`, which a `<span>` may not contain.
  */
 const renderItemLabel = (label: ReactNode) => (
-	<div data-slot="multi-select-item-label" className="contents">
+	<SlotLabel as="div" data-slot="multi-select-item-label" className="contents">
 		{label}
-	</div>
+	</SlotLabel>
 );
 
 /**
@@ -970,10 +971,20 @@ const Item = ({
 	...props
 }: MultiSelectItemProps) => {
 	const { listbox } = useMultiSelectContext();
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const child = useSlotChild(
+		typeof children === "function" ? undefined : children,
+		asChild && typeof children !== "function",
+	);
 	const { selected, optionProps } = useOption(listbox, {
 		value,
 		disabled,
-		id: childId({ asChild, children, id: props.id }),
+		id: childId({
+			asChild,
+			children: typeof children === "function" ? children : child,
+			id: props.id,
+		}),
 	});
 
 	const check = selected && (
@@ -1029,13 +1040,11 @@ const Item = ({
 		// Why clone here: the consumer's element becomes the option, with the label
 		// div and the check inside it, so both keep their places.
 		invariant(
-			isValidElement<PropsWithChildren>(children),
+			isValidElement<PropsWithChildren>(child),
 			"When using `asChild`, MultiSelect.Item must be passed a single child as a JSX tag.",
 		);
 		return (
-			<Slot {...elementProps}>
-				{cloneElement(children, {}, renderContent(children.props.children))}
-			</Slot>
+			<Slot {...elementProps}>{cloneElement(child, {}, renderContent(child.props.children))}</Slot>
 		);
 	}
 	return <div {...elementProps}>{renderContent(children)}</div>;

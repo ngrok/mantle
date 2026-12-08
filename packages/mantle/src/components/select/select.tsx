@@ -30,7 +30,7 @@ import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
-import { Slot, slotContent } from "../slot/slot.js";
+import { Slot, SlotLabel, useSlotContent, useSlotHost } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 
@@ -67,8 +67,16 @@ type SelectContextType = SelectBehavior &
 		reset: () => void;
 	} & Pick<ComponentProps<"button">, "id">;
 
-/** The label that `Select.Value` shows for the selected item. */
-type ItemLabel = { value: string; label: ReactNode; translate?: "yes" | "no" };
+/**
+ * The label that `Select.Value` shows for the selected item. Under `asChild`, `host` is
+ * the item's child, and the children of the element it renders become the label.
+ */
+type ItemLabel = {
+	value: string;
+	label?: ReactNode;
+	host?: ReactNode;
+	translate?: "yes" | "no";
+};
 
 type ItemElementProps = {
 	asChild?: boolean;
@@ -82,13 +90,21 @@ type ItemElementProps = {
  * The label an item shows in `Select.Value`. A function child has no label to
  * read, so it shows `textValue`, else `value`.
  */
-const itemLabel = ({ asChild, children, textValue, value }: ItemElementProps): ReactNode => {
+const itemLabel = ({
+	asChild,
+	children,
+	textValue,
+	value,
+}: ItemElementProps): Pick<ItemLabel, "label" | "host"> => {
 	if (typeof children === "function") {
-		return textValue ?? String(value);
+		return { label: textValue ?? String(value) };
 	}
-	return asChild && isValidElement<{ children?: ReactNode }>(children)
-		? children.props.children
-		: children;
+	if (!asChild) {
+		return { label: children };
+	}
+	// Why the host's children: the label goes inside the trigger, and the host, such as
+	// a `<button>`, would nest in it.
+	return { host: children };
 };
 
 /**
@@ -114,7 +130,7 @@ const findItemLabel = (node: ReactNode, value: string): ItemLabel | null => {
 	}
 	const { children, translate } = node.props;
 	if (node.type === Item && node.props.value === value) {
-		return { value, label: itemLabel(node.props), translate };
+		return { value, ...itemLabel(node.props), translate };
 	}
 	return typeof children === "function" ? null : findItemLabel(children, value);
 };
@@ -549,12 +565,28 @@ const Value = ({
 	);
 };
 
-/** The selected item's text, in the span that `Select.Item` also renders. */
-const renderItemLabel = (label: ItemLabel) => (
-	<span data-slot="select-item-label" className="contents" translate={label.translate}>
-		{label.label}
-	</span>
-);
+/**
+ * The selected item's text, in the span that `Select.Item` also renders. Why one component
+ * for each delivery shape: it waits for a Flight row that is still pending, so the server
+ * and the client render the same text, and an unchanged label keeps its DOM node. Why the
+ * text as the span's only child: it survives a browser translation.
+ * docs/browser-translation.md
+ */
+const SelectedItemLabel = ({ label }: { label: ItemLabel }) => {
+	const host = useSlotHost(label.host, { enabled: label.host !== undefined });
+	let text = label.label;
+	if (label.host !== undefined) {
+		text = isValidElement<{ children?: ReactNode }>(host) ? host.props.children : host;
+	}
+	return (
+		<SlotLabel data-slot="select-item-label" className="contents" translate={label.translate}>
+			{text}
+		</SlotLabel>
+	);
+};
+
+// Why the key: a new selection replaces the span, not text in it that a translation moved.
+const renderItemLabel = (label: ItemLabel) => <SelectedItemLabel key={label.value} label={label} />;
 
 /**
  * The label that an open item reported for `value`. Only a value whose item
@@ -578,9 +610,9 @@ const ReportedLabel = ({
 const renderTriggerContent = (label: ReactNode) => (
 	<>
 		{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-		<span data-slot="select-trigger-label" className="contents">
+		<SlotLabel data-slot="select-trigger-label" className="contents">
 			{label}
-		</span>
+		</SlotLabel>
 		{/* Why an inline svg: one host element in place of four parts for each closed select. */}
 		<svg
 			aria-hidden
@@ -697,6 +729,7 @@ const Trigger = ({
 	const id = fieldControl ? fieldControl.id : (ctx.id ?? propId);
 	const Component = asChild ? Slot : "button";
 
+	const slotted = useSlotContent(children, renderTriggerContent, { enabled: asChild });
 	return (
 		<Component
 			{...triggerProps}
@@ -740,7 +773,7 @@ const Trigger = ({
 			aria-invalid={ariaInvalid}
 			aria-activedescendant={triggerProps["aria-activedescendant"]}
 		>
-			{asChild ? slotContent(children, renderTriggerContent) : renderTriggerContent(children)}
+			{asChild ? slotted : renderTriggerContent(children)}
 		</Component>
 	);
 };
@@ -1018,15 +1051,23 @@ const Item = ({
 	...props
 }: SelectItemProps) => {
 	const { listbox } = useSelectContext();
+	// Why resolve first: React Flight can send a server child lazy or keyed, and the
+	// option's id and label come from the element it holds.
+	// Why the end of the `asChild` chain: the element that renders, such as the button in
+	// `Button asChild`, is the option, and its children are the label.
+	const child = useSlotHost(typeof children === "function" ? undefined : children, {
+		enabled: asChild && typeof children !== "function",
+	});
+	const host = typeof children === "function" ? children : child;
 	const { selected, optionProps } = useOption(listbox, {
 		value,
 		disabled,
 		textValue,
-		id: childId({ asChild, children, id: props.id }),
+		id: childId({ asChild, children: host, id: props.id }),
 	});
-	const label = itemLabel({ asChild, children, textValue, value });
+	const label = itemLabel({ asChild, children: host, textValue, value });
 	const reportLabel = () => {
-		listbox.getStore().set({ itemLabel: { value, label, translate } });
+		listbox.getStore().set({ itemLabel: { value, ...label, translate } });
 	};
 	const composedRef = useComposedRefs(ref, (node: HTMLElement | null) => {
 		// Why a ref callback: the selected item hands its label to `Select.Value`
@@ -1039,9 +1080,9 @@ const Item = ({
 	const renderContent = (inner: ReactNode) => (
 		<>
 			<ItemIcon icon={icon} slot="select-item-icon" label={inner} />
-			<span data-slot="select-item-label" className="contents" translate={translate}>
+			<SlotLabel data-slot="select-item-label" className="contents" translate={translate}>
 				{inner}
-			</span>
+			</SlotLabel>
 			{selected && (
 				<span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
 					<svg
@@ -1083,6 +1124,14 @@ const Item = ({
 			className,
 		),
 	};
+	const slotted = useSlotContent(
+		typeof children === "function" ? undefined : children,
+		renderContent,
+		{
+			enabled: asChild && typeof children !== "function",
+			followAsChild: true,
+		},
+	);
 	if (typeof children === "function") {
 		return (
 			<OptionSlot
@@ -1094,11 +1143,7 @@ const Item = ({
 		);
 	}
 	const Component = asChild ? Slot : "div";
-	return (
-		<Component {...elementProps}>
-			{asChild ? slotContent(children, renderContent) : renderContent(children)}
-		</Component>
-	);
+	return <Component {...elementProps}>{asChild ? slotted : renderContent(children)}</Component>;
 };
 
 /**

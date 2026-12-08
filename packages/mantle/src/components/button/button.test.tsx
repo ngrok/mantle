@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { act, Fragment, useState } from "react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { streamed } from "../../test-utils/streamed.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "./button.js";
 
@@ -471,6 +472,38 @@ describe("Button", () => {
 			expect(window.location.hash).toBe("");
 		});
 
+		test("a disabled asChild anchor does not run the part's own onClickCapture", async () => {
+			const user = userEvent.setup();
+			const handleClickCapture = vi.fn<() => void>();
+			render(
+				<Button
+					appearance="filled"
+					intent="neutral"
+					asChild
+					disabled
+					onClickCapture={handleClickCapture}
+				>
+					<a href="#yolo">Open</a>
+				</Button>,
+			);
+
+			await user.click(screen.getByRole("link", { name: "Open" }));
+
+			expect(handleClickCapture).toHaveBeenCalledTimes(0);
+		});
+
+		test("a disabled asChild anchor replaces its own aria-disabled false", () => {
+			render(
+				<Button appearance="filled" intent="neutral" asChild disabled>
+					<a href="#yolo" aria-disabled="false">
+						Open
+					</a>
+				</Button>,
+			);
+
+			expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("aria-disabled", "true");
+		});
+
 		test("a disabled asChild anchor in a keyed fragment, as Flight sends it, is inert too", async () => {
 			const user = userEvent.setup();
 			const handleClickCapture = vi.fn<() => void>();
@@ -635,6 +668,36 @@ describe("Button", () => {
 	});
 
 	describe("on a browser-translated page", () => {
+		test("Button asChild keeps a translated inline label array that drops an item", () => {
+			const Link = ({ children }: { children: ReactNode }) => (
+				<Button asChild appearance="link" intent="neutral">
+					<a href="/docs">{children}</a>
+				</Button>
+			);
+			const { rerender } = render(<Link>{["Docs", <small key="badge">New</small>]}</Link>);
+			const link = screen.getByRole("link");
+			translateTextNodes(document.body);
+
+			rerender(<Link>{["Docs"]}</Link>);
+
+			expect(screen.getByRole("link")).toBe(link);
+			expect(link).toHaveTextContent("[Docs-es]");
+		});
+
+		test("Button asChild survives a refresh that sends its translated streamed label inline", () => {
+			const Link = ({ host }: { host: ReactNode }) => (
+				<Button asChild appearance="link" intent="neutral">
+					{host}
+				</Button>
+			);
+			const { rerender } = render(<Link host={streamed(<a href="/docs">{streamed("Docs")}</a>)} />);
+			translateTextNodes(document.body);
+
+			rerender(<Link host={<a href="/docs">Docs</a>} />);
+
+			expect(screen.getByRole("link")).toHaveTextContent("Docs");
+		});
+
 		test("keeps rendering when `isLoading` turns on", () => {
 			const { rerender } = render(
 				<Button appearance="filled" intent="neutral">

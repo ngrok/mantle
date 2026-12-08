@@ -1,6 +1,6 @@
 import { CircleNotchIcon } from "@ngrok/mantle-icons/CircleNotch";
 import type { ComponentProps, ReactNode } from "react";
-import { Children, isValidElement } from "react";
+import { isValidElement } from "react";
 import invariant from "tiny-invariant";
 import { parseBooleanish } from "../../types/index.js";
 import type { WithAsChild } from "../../types/index.js";
@@ -11,7 +11,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/index.js";
 import { IconSwap } from "../icon/icon-swap.js";
 import { Slot } from "../slot/index.js";
-import { overrideSlotChild, slotContent } from "../slot/slot.js";
+import { overrideSlotChild, SlotLabel, useSlotContent } from "../slot/slot.js";
 import { blockClick } from "./block-click.js";
 import type { ButtonIntent } from "./intents.js";
 import type { ButtonSize } from "./sizes.js";
@@ -377,25 +377,31 @@ const Button = ({
 		...props,
 	};
 
-	if (asChild) {
-		invariant(
-			isValidElement<{ children?: ReactNode } & Partial<typeof disabledChildProps>>(children) &&
-				Children.only(children),
-			"When using `asChild`, Button must be passed a single child as a JSX tag.",
-		);
-
-		// Why `slotContent`: a router link's render-function children stay a function that it calls.
-		const content = slotContent(children, (inner) => (
+	// Why `useSlotContent`: it resolves a lazy or keyed child from React Flight, and a
+	// router link's render-function children stay a function that it calls.
+	const content = useSlotContent(
+		children,
+		(inner) => (
 			<>
 				{icon}
 				{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-				<span data-slot="button-label" className="contents">
+				<SlotLabel data-slot="button-label" className="contents">
 					{inner}
-				</span>
+				</SlotLabel>
 			</>
-		));
+		),
+		{ enabled: asChild === true },
+	);
+
+	if (asChild) {
+		invariant(
+			isValidElement(content),
+			"When using `asChild`, Button must be passed a single child as a JSX tag.",
+		);
 		return (
-			<Slot {...buttonProps}>
+			// Why no capture handler of the part while disabled: `Slot` would run it on the
+			// child before the blocker in `disabledChildProps` cancels the click.
+			<Slot {...buttonProps} onClickCapture={disabled ? undefined : props.onClickCapture}>
 				{disabled ? overrideSlotChild(content, disabledChildProps) : content}
 			</Slot>
 		);
@@ -421,12 +427,14 @@ const Button = ({
  *
  * Why on the child through `cloneElement`, not on the `Slot`: `Slot` composes a
  * child handler ahead of a slot handler, so a child's own `onClickCapture`
- * would run before the blocker. Set on the child, these props replace it.
+ * would run before the blocker. Set on the child, these props replace it, also
+ * a child's own `aria-disabled="false"`.
  *
  * `blockClick` comes from a client module, so a server `Button` sends it as a
  * client reference and the button itself stays server code.
  */
 const disabledChildProps = {
+	"aria-disabled": true,
 	tabIndex: -1,
 	onClickCapture: blockClick,
 } as const;

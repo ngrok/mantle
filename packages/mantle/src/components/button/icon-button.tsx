@@ -9,6 +9,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
+import { useSlotChild } from "../slot/slot.js";
 import { disabledChildProps } from "./button.js";
 import type {
 	IconButtonAppearance,
@@ -166,7 +167,7 @@ const IconButton = ({
 	"data-slot": dataSlot,
 	appearance,
 	asChild = false,
-	children,
+	children: childrenProp,
 	className,
 	disabled: _disabled,
 	icon: propIcon,
@@ -178,6 +179,9 @@ const IconButton = ({
 	type,
 	...props
 }: IconButtonProps) => {
+	// Why resolve first: React Flight can send a server child lazy or keyed, and only
+	// the element it holds can be checked or cloned.
+	const children = useSlotChild(childrenProp, asChild);
 	// Why `??` then `||`: an explicit `disabled` wins over `isLoading`, so
 	// `disabled={false}` keeps a loading button enabled and focused (`Sandbar`
 	// relies on it), and `aria-disabled={false}` cannot re-enable a disabled button.
@@ -234,7 +238,9 @@ const IconButton = ({
 		);
 
 		return (
-			<Slot {...buttonProps}>
+			// Why no capture handler of the part while disabled: `Slot` would run it on the
+			// child before the blocker in `disabledChildProps` cancels the click.
+			<Slot {...buttonProps} onClickCapture={disabled ? undefined : props.onClickCapture}>
 				{cloneElement(children, disabled ? disabledChildProps : {}, innerChildren)}
 			</Slot>
 		);

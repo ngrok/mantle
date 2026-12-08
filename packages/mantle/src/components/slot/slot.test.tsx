@@ -10,7 +10,16 @@ import {
 	Suspense,
 } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Slot, slotContent } from "./slot.js";
+import { Slot, useSlotContent } from "./slot.js";
+
+/** A part that adds content under `asChild`, as `Select.Trigger` does. */
+const ContentPart = ({
+	children,
+	render,
+	...props
+}: ComponentProps<typeof Slot> & { render: (inner: ReactNode) => ReactNode }) => (
+	<Slot {...props}>{useSlotContent(children, render, { enabled: true })}</Slot>
+);
 
 // Why class assertions: the className merge is the value `Slot` returns, so each test
 // asserts the tailwind-merge outcome (the class that wins and the classes that stay).
@@ -282,15 +291,10 @@ describe("Slot with a child from a server component", () => {
 		});
 		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => "Loading" };
 		const view = render(
-			<Slot>
-				{slotContent(
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
-					<Fragment key="group">{lazy as unknown as ReactNode}</Fragment>,
-					(inner) => (
-						<span data-testid="label">{inner}</span>
-					),
-				)}
-			</Slot>,
+			<ContentPart render={(inner) => <span data-testid="label">{inner}</span>}>
+				{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+				<Fragment key="group">{lazy as unknown as ReactNode}</Fragment>
+			</ContentPart>,
 		);
 		expect(view.getByTestId("label")).toHaveTextContent("Loading");
 	});
@@ -310,34 +314,112 @@ describe("Slot with a child from a server component", () => {
 		expect(view.getByRole("textbox")).toHaveValue("B");
 	});
 
+	it("remounts the element when its own key changes inside a fixed fragment key", async () => {
+		const user = userEvent.setup();
+		const field = (record: string) => (
+			<Slot>
+				<Fragment key="row">
+					<input key={record} aria-label="Name" defaultValue={record} />
+				</Fragment>
+			</Slot>
+		);
+		const view = render(field("A"));
+		await user.type(view.getByRole("textbox"), " unsaved");
+		view.rerender(field("B"));
+		expect(view.getByRole("textbox")).toHaveValue("B");
+	});
+
+	it.each([
+		["a key that moves across the fragment boundary", ["a\u0000b", "c"], ["a", "b\u0000c"]],
+		["a fragment key that becomes the element's own key", ["row", "key"], [null, "row\u0000key"]],
+	] as const)("remounts the element for %s", async (_, before, after) => {
+		const user = userEvent.setup();
+		const field = ([fragmentKey, ownKey]: readonly [string | null, string]) => {
+			const input = <input key={ownKey} aria-label="Name" />;
+			return (
+				<Slot>{fragmentKey == null ? input : <Fragment key={fragmentKey}>{input}</Fragment>}</Slot>
+			);
+		};
+		const view = render(field(before));
+		await user.type(view.getByRole("textbox"), "draft");
+		view.rerender(field(after));
+		expect(view.getByRole("textbox")).toHaveValue("");
+	});
+
+	it("keeps an unchanged host mounted when it arrives in a lazy node on the next render", async () => {
+		const user = userEvent.setup();
+		const host = (
+			<div>
+				<input aria-label="Draft" defaultValue="initial" />
+			</div>
+		);
+		const payload = Object.assign(Promise.resolve(host), { status: "fulfilled", value: host });
+		const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => host };
+		const part = (child: ReactNode) => (
+			<ContentPart render={(inner) => <span>{inner}</span>}>{child}</ContentPart>
+		);
+		const view = render(part(host));
+		await user.clear(view.getByRole("textbox"));
+		await user.type(view.getByRole("textbox"), "draft");
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+		view.rerender(part(lazy as unknown as ReactNode));
+		expect(view.getByRole("textbox")).toHaveValue("draft");
+	});
+
+	it("merges onto the element in a keyed fragment around a nested one-item array", () => {
+		const { getByRole } = render(
+			<Slot className="slot-class">
+				<Fragment key="group">
+					{[
+						[
+							<button key="save" type="button">
+								Save
+							</button>,
+						],
+					]}
+				</Fragment>
+			</Slot>,
+		);
+		expect(getByRole("button", { name: "Save" })).toHaveClass("slot-class");
+	});
+
 	it("adds the content of each part in a nested asChild chain onto a keyed child", () => {
 		const Inner = ({ children }: { asChild: true; children: ReactNode }) => (
 			<Slot>
-				{slotContent(children, (inner) => (
-					<>
-						<span data-testid="inner-icon" />
-						{inner}
-					</>
-				))}
+				{useSlotContent(
+					children,
+					(inner) => (
+						<>
+							<span data-testid="inner-icon" />
+							{inner}
+						</>
+					),
+					{ enabled: true },
+				)}
 			</Slot>
 		);
-		const { getByRole } = render(
+		const Outer = ({ children }: { children: ReactNode }) => (
 			<Slot>
-				{slotContent(
-					<Inner asChild>
-						<Fragment key="plan">
-							<a href="#plan">Plan</a>
-						</Fragment>
-					</Inner>,
+				{useSlotContent(
+					children,
 					(inner) => (
 						<>
 							<span data-testid="outer-icon" />
 							{inner}
 						</>
 					),
-					true,
+					{ enabled: true, followAsChild: true },
 				)}
-			</Slot>,
+			</Slot>
+		);
+		const { getByRole } = render(
+			<Outer>
+				<Inner asChild>
+					<Fragment key="plan">
+						<a href="#plan">Plan</a>
+					</Fragment>
+				</Inner>
+			</Outer>,
 		);
 		const link = getByRole("link", { name: "Plan" });
 		expect(link.querySelector("[data-testid=inner-icon]")).not.toBeNull();
@@ -383,7 +465,9 @@ describe("Slot with a child from a server component", () => {
 			</Fragment>,
 		]) {
 			const { getByRole, unmount } = render(
-				<Slot className="slot-class">{slotContent(child, addCaret)}</Slot>,
+				<ContentPart className="slot-class" render={addCaret}>
+					{child}
+				</ContentPart>,
 			);
 			const button = getByRole("button", { name: "Plan" });
 			expect(button).toHaveClass("slot-class");

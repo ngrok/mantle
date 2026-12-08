@@ -1,9 +1,17 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import type { ComponentProps, ReactNode } from "react";
+import {
+	type ComponentProps,
+	createRef,
+	Fragment,
+	type FragmentInstance,
+	type ReactNode,
+	type Ref,
+} from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
+import { streamed } from "../../test-utils/streamed.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { Button } from "../button/button.js";
 import * as HeadlessTabs from "./headless-tabs-parts.js";
@@ -685,7 +693,121 @@ describe("Tabs", () => {
 			expect(screen.getByRole("tab", { name: "Billing", selected: true })).toHaveFocus();
 		});
 
-		// Red if the trigger follows a slotted host without `icon`: the link's render function then lands in Button's label.
+		test("a disabled asChild link keeps the trigger's own aria-label", () => {
+			render(
+				<HeadlessTabs.Root defaultValue="home">
+					<HeadlessTabs.List>
+						<HeadlessTabs.Trigger value="home">Home</HeadlessTabs.Trigger>
+						<HeadlessTabs.Trigger value="billing" asChild disabled aria-label="Billing">
+							<a href="#billing">
+								<svg aria-hidden />
+							</a>
+						</HeadlessTabs.Trigger>
+					</HeadlessTabs.List>
+				</HeadlessTabs.Root>,
+			);
+
+			expect(screen.getByRole("tab", { name: "Billing" })).toBeDisabled();
+		});
+
+		test.each([
+			["text", "Billing"],
+			["a bigint", 9007199254740993n],
+		])(
+			"an asChild tab survives a refresh that sends its translated streamed %s label inline",
+			(_, label) => {
+				const Bar = ({ children }: { children: ReactNode }) => (
+					<Tabs.Root defaultValue="billing">
+						<Tabs.List>
+							<Tabs.Trigger value="billing" asChild>
+								<a href="#billing">{children}</a>
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
+				);
+				const { rerender } = render(<Bar>{streamed(label)}</Bar>);
+				translateTextNodes(document.body);
+
+				rerender(<Bar>{label}</Bar>);
+
+				expect(screen.getByRole("tab")).toHaveTextContent(String(label));
+			},
+		);
+
+		test("a translated inline tab label array can drop an item", () => {
+			const Bar = ({ children }: { children: ReactNode }) => (
+				<Tabs.Root defaultValue="billing">
+					<Tabs.List>
+						<Tabs.Trigger value="billing">{children}</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			);
+			const { rerender } = render(<Bar>{["Billing", <small key="badge">New</small>]}</Bar>);
+			const tab = screen.getByRole("tab");
+			translateTextNodes(document.body);
+
+			rerender(<Bar>{["Billing"]}</Bar>);
+
+			expect(screen.getByRole("tab")).toBe(tab);
+			expect(tab).toHaveTextContent("[Billing-es]");
+		});
+
+		test("a translated tab label survives a refresh that clears its fragment's ref", () => {
+			const Bar = ({ fragmentRef }: { fragmentRef?: Ref<FragmentInstance> }) => (
+				<Tabs.Root defaultValue="billing">
+					<Tabs.List>
+						<Tabs.Trigger value="billing">
+							<Fragment key="label" ref={fragmentRef}>
+								Billing
+							</Fragment>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			);
+			const { rerender } = render(<Bar fragmentRef={createRef<FragmentInstance>()} />);
+			translateTextNodes(document.body);
+
+			rerender(<Bar />);
+
+			expect(screen.getByRole("tab")).toHaveTextContent("[Billing-es]");
+		});
+
+		test("a tab label in a fragment with a ref keeps the ref", () => {
+			const ref = createRef<FragmentInstance>();
+			render(
+				<Tabs.Root defaultValue="billing">
+					<Tabs.List>
+						<Tabs.Trigger value="billing">
+							<Fragment ref={ref}>Billing</Fragment>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			expect(screen.getByRole("tab")).toHaveTextContent("Billing");
+			expect(ref.current).not.toBeNull();
+		});
+
+		test("an inactive Button asChild link without icon is the tab and leaves the Tab order", () => {
+			render(
+				<Tabs.Root defaultValue="home">
+					<Tabs.List>
+						<Tabs.Trigger value="home">Home</Tabs.Trigger>
+						<Tabs.Trigger value="billing" asChild>
+							<Button asChild appearance="link" intent="neutral">
+								<a href="#billing">Billing</a>
+							</Button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>,
+			);
+
+			const tab = screen.getByRole("tab", { name: "Billing" });
+			expect(tab.tagName).toBe("A");
+			expect(tab).toHaveAttribute("tabindex", "-1");
+		});
+
+		// Red if the trigger calls a link's render function itself: the function must stay on the link that calls it.
 		test("a Button asChild router link without icon keeps its render-function label", () => {
 			const NavLink = ({
 				children,

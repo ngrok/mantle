@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ChangeEvent, ReactNode } from "react";
-import { createRef, useState } from "react";
+import { createRef, Fragment, useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Field from "../field/field-parts.js";
@@ -1211,6 +1211,46 @@ describe("MultiSelect.Item asChild", () => {
 			</MultiSelect.Root>
 		);
 	}
+
+	// Why these shapes: React Flight sends a server child to a client part as a lazy node when
+	// it streams in its own row, and in a keyed fragment when it has a key.
+	const host = (
+		<a href="#apple" id="apple-host">
+			Apple
+		</a>
+	);
+	const lazyHost = {
+		$$typeof: Symbol.for("react.lazy"),
+		_payload: Object.assign(Promise.resolve(host), { status: "fulfilled", value: host }),
+		_init: () => host,
+	};
+	test.each([
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name.
+		["a lazy node", lazyHost as unknown as ReactNode],
+		["a keyed fragment", <Fragment key="row">{host}</Fragment>],
+	])("slots onto a host that arrives in %s, keeps its id, and selects it", async (_, child) => {
+		const user = userEvent.setup();
+		render(
+			<MultiSelect.Root>
+				<MultiSelect.Trigger>
+					<MultiSelect.TagValues />
+					<MultiSelect.Input placeholder="Pick fruit" />
+				</MultiSelect.Trigger>
+				<MultiSelect.Content>
+					<MultiSelect.Item value="apple" asChild>
+						{child}
+					</MultiSelect.Item>
+				</MultiSelect.Content>
+			</MultiSelect.Root>,
+		);
+		await user.click(screen.getByRole("combobox"));
+
+		const option = screen.getByRole("option", { name: "Apple" });
+		expect(option.tagName).toBe("A");
+		expect(option).toHaveAttribute("id", "apple-host");
+		await user.click(option);
+		expect(screen.getByRole("option", { name: "Apple" })).toHaveAttribute("aria-selected", "true");
+	});
 
 	test("slots onto the anchor, merges class, data-*, and ref, and keeps the label div inside it", async () => {
 		const user = userEvent.setup();

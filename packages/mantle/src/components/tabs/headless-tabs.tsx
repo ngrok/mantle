@@ -1,6 +1,6 @@
 "use client";
 
-import { useSlotChild } from "../slot/slot.js";
+import { useSlotChild, useSlotHost } from "../slot/slot.js";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
 import { Children, createContext, isValidElement, useContext } from "react";
 import invariant from "tiny-invariant";
@@ -310,6 +310,10 @@ const Trigger = ({
 	const children = useSlotChild(childrenProp, asChild);
 	const tabs = useTabsBehavior(outsideRoot("Trigger"));
 	const disabled = parseBooleanish(_ariaDisabled ?? _disabled);
+	// Why the end of the `asChild` chain: a disabled tab puts the label of the element that
+	// renders, such as the link in `Button asChild`, in its own `<button>`, which must not
+	// hold another button. It waits for a Flight row that is still pending.
+	const host = useSlotHost(children, { enabled: asChild && disabled });
 	const tabProps = getTabProps(tabs, { value, disabled, loop: useContext(TabsLoopContext) });
 
 	const triggerProps = {
@@ -334,7 +338,14 @@ const Trigger = ({
 			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
 			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
-		const inner = singleChild.props.children;
+		const hostProps = isValidElement<{
+			children?: ReactNode | ((...args: never[]) => ReactNode);
+			"aria-label"?: string;
+			"aria-labelledby"?: string;
+		}>(host)
+			? host.props
+			: {};
+		const inner = hostProps.children;
 		return (
 			// Why `type`: a `<button>` child inside a form would submit it. The
 			// child's own `type` wins.
@@ -342,7 +353,16 @@ const Trigger = ({
 				{/* Why a button: `<a>` has no `disabled` attribute and would stay
 				    navigable. `pointer-events-none` would also block a tooltip. */}
 				{disabled ? (
-					<button type="button">
+					// Why the name: an icon-only link names itself with `aria-label`.
+					<button
+						type="button"
+						// Why only defined names: `Slot` lets a child prop win even when it is
+						// `undefined`, and the trigger's own name must stay.
+						{...(hostProps["aria-label"] != null && { "aria-label": hostProps["aria-label"] })}
+						{...(hostProps["aria-labelledby"] != null && {
+							"aria-labelledby": hostProps["aria-labelledby"],
+						})}
+					>
 						{/* Why drop a function: the button has no state from the link to call
 						    a render function with, and a guess can throw. */}
 						{typeof inner !== "function" && inner}

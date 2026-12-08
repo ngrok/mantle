@@ -2,11 +2,13 @@ import { CheckCircleIcon } from "@ngrok/mantle-icons/CheckCircle";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
-import { createRef, useState } from "react";
+import { createRef, Fragment, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { streamed } from "../../test-utils/streamed.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Button } from "../button/button.js";
 import * as Field from "../field/field-parts.js";
 import { Slot } from "../slot/slot.js";
 import * as Select from "./select-parts.js";
@@ -1006,6 +1008,158 @@ describe("Select", () => {
 			expect(findTranslatedFont(trigger)).toBeNull();
 		});
 
+		test("Select.Value keeps rendering when a translated label from a streamed item host re-renders", () => {
+			// Why a thenable that resolves on `then`: `use()` reads it in the same render, so the
+			// label for a pending Flight row commits, and the next render reads the row as resolved.
+			// oxlint-disable-next-line unicorn/no-thenable -- Why: a Flight row is a thenable, and this one resolves inside `then`.
+			const payload = { then: (done: (node: ReactNode) => void) => done(<div>Apple</div>) };
+			const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => null };
+			function Picker({ value }: { value: string }) {
+				return (
+					<Select.Root value={value}>
+						<Select.Trigger>
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="apple" asChild>
+								{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+								{lazy as unknown as ReactNode}
+							</Select.Item>
+							<Select.Item value="banana">Banana</Select.Item>
+						</Select.Content>
+					</Select.Root>
+				);
+			}
+			const { rerender } = render(<Picker value="apple" />);
+			const trigger = screen.getByRole("combobox");
+			translateTextNodes(trigger);
+			expect(trigger).toHaveTextContent("[Apple-es]");
+
+			rerender(<Picker value="apple" />);
+			rerender(<Picker value="banana" />);
+
+			expect(findTranslatedFont(trigger)).toBeNull();
+			expect(trigger).toHaveTextContent("Banana");
+		});
+
+		function StreamedPicker() {
+			return (
+				<Select.Root defaultValue="ada">
+					<Select.Trigger>
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="ada" asChild>
+							{streamed(<div>{streamed("Ada Lovelace")}</div>)}
+						</Select.Item>
+						<Select.Item value="second">Second option</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			);
+		}
+
+		test("Select.Value picks another option after a translation of a label that streamed in", async () => {
+			const user = userEvent.setup();
+			render(<StreamedPicker />);
+			const trigger = screen.getByRole("combobox");
+			translateTextNodes(trigger);
+			expect(trigger).toHaveTextContent("[Ada Lovelace-es]");
+
+			await user.click(trigger);
+			await user.click(screen.getByRole("option", { name: "Second option" }));
+
+			expect(screen.getByRole("combobox")).toHaveTextContent("Second option");
+		});
+
+		test("Select.Value keeps a translated label when its row resolves and it re-renders unchanged", () => {
+			const host = <div>Ada Lovelace</div>;
+			// Why a thenable that resolves in `then`: the first render reads a row that was
+			// pending, and the next render reads it as resolved.
+			// oxlint-disable-next-line unicorn/no-thenable -- Why: a Flight row is a thenable.
+			const payload = { then: (done: (node: ReactNode) => void) => done(host) };
+			const lazy = { $$typeof: Symbol.for("react.lazy"), _payload: payload, _init: () => host };
+			function Picker() {
+				return (
+					<Select.Root value="ada">
+						<Select.Trigger>
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="ada" asChild>
+								{/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: a lazy node is a React child that the public types do not name. */}
+								{lazy as unknown as ReactNode}
+							</Select.Item>
+						</Select.Content>
+					</Select.Root>
+				);
+			}
+			const { rerender } = render(<Picker />);
+			const trigger = screen.getByRole("combobox");
+			translateTextNodes(trigger);
+
+			rerender(<Picker />);
+
+			expect(trigger).toHaveTextContent("[Ada Lovelace-es]");
+		});
+
+		// Why these shapes: React Flight sends an async server label in its own row, as a string,
+		// a one-item array, or a keyed fragment around one.
+		test.each([
+			["a lazy string", () => streamed("Ada Lovelace")],
+			["a lazy one-item array", () => streamed(["Ada Lovelace"])],
+			["a lazy keyed fragment", () => streamed(<Fragment key="row">{["Ada Lovelace"]}</Fragment>)],
+		])("Select survives a refresh that sends a translated label in %s inline", (_, label) => {
+			function Picker({ host }: { host: ReactNode }) {
+				return (
+					<Select.Root value="ada" open>
+						<Select.Trigger>
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="ada" asChild>
+								{host}
+							</Select.Item>
+							<Select.Item value="other" asChild>
+								{streamed(<div>{label()}</div>)}
+							</Select.Item>
+						</Select.Content>
+					</Select.Root>
+				);
+			}
+			const { rerender } = render(<Picker host={streamed(<div>{label()}</div>)} />);
+			translateTextNodes(document.body);
+
+			rerender(<Picker host={<div>Ada Lovelace</div>} />);
+
+			expect(screen.getByRole("combobox")).toHaveTextContent("Ada Lovelace");
+			expect(screen.getAllByRole("option")).toHaveLength(2);
+		});
+
+		test("Select.Item asChild over Button asChild makes the inner button the option", async () => {
+			const user = userEvent.setup();
+			render(
+				<Select.Root defaultValue="second">
+					<Select.Trigger>
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="ada" asChild>
+							<Button appearance="ghost" intent="neutral" asChild>
+								<button type="button">Ada Lovelace</button>
+							</Button>
+						</Select.Item>
+						<Select.Item value="second">Second option</Select.Item>
+					</Select.Content>
+				</Select.Root>,
+			);
+			await user.click(screen.getByRole("combobox"));
+			await user.click(screen.getByRole("option", { name: "Ada Lovelace" }));
+
+			const trigger = screen.getByRole("combobox");
+			expect(trigger).toHaveTextContent("Ada Lovelace");
+			expect(trigger.querySelector("button")).toBeNull();
+		});
+
 		test("Select.Trigger asChild keeps rendering when a translated bare string child swaps to an element", () => {
 			function Picker({ label }: { label: ReactNode }) {
 				return (
@@ -1028,6 +1182,25 @@ describe("Select", () => {
 
 			expect(findTranslatedFont(trigger)).toBeNull();
 			expect(trigger.querySelector("strong")).toHaveTextContent("Pick a fruit");
+		});
+
+		test("Select.Trigger asChild survives a refresh that sends its translated streamed label inline", () => {
+			const Picker = ({ host }: { host: ReactNode }) => (
+				<Select.Root>
+					<Select.Trigger asChild>{host}</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="apple">Apple</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			);
+			const { rerender } = render(
+				<Picker host={streamed(<button type="button">{streamed("Pick a fruit")}</button>)} />,
+			);
+			translateTextNodes(document.body);
+
+			rerender(<Picker host={<button type="button">Pick a fruit</button>} />);
+
+			expect(screen.getByRole("combobox")).toHaveTextContent("Pick a fruit");
 		});
 	});
 
