@@ -46,7 +46,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * @dont Look for a `KbdGroup` part, as in shadcn/ui, or `Typography.Text keyboard`, as in
  * Ant Design. Compose the keys in a plain wrapper.
  * @dont Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a
- * screen reader does not read it reliably.
+ * screen reader does not read it reliably. Put a visually hidden label inside the `Kbd`.
  *
  * @see https://mantle.ngrok.com/components/data-display/kbd
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/translate

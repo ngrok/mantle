@@ -946,7 +946,8 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) 
  * `ellipsis`. They hide the end, the part that tells two values apart. `TruncatedText` keeps the
  * last `tail` graphemes, 8 by default.
  * @dont Wrap `TruncatedText` in a `Tooltip` to show the full value. It opens its own tooltip while
- * the value overflows. Add a `Tooltip` only when it sits inside a control, such as a button.
+ * the value overflows. Inside a control, such as a button, make that control the
+ * `Tooltip.Trigger` with `asChild`.
  * @dont Use it for prose or for a value that may wrap over several lines. Let the text wrap, or use
  * `CodeBlock`.
  *

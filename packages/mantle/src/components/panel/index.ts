@@ -24,7 +24,8 @@ import * as PanelParts from "./panel-parts.js";
  * `h-120` or as a flex item, so `Panel.Body` scrolls.
  * @do Render `Panel.Header` first, then `Panel.Body`, then `Panel.Footer` for a bar pinned to the
  * bottom, such as a composer.
- * @dont Pass `open`, `onClose`, or `anchor`, as MUI and Ant Design `Drawer` do. `Panel` has no open
+ * @dont Pass `open`, `onClose`, or a side, such as `anchor` in the MUI `Drawer` or `placement` in
+ * the Ant Design `Drawer`. `Panel` has no open
  * state and no placement: use `AppLayout.SidePanel` in an app shell, or `Sheet` for a modal
  * overlay.
  * @dont Add `overflow-y-auto` to `Panel.Root` or wrap the content in a scroll container of your own.

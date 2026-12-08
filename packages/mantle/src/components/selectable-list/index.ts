@@ -35,7 +35,8 @@ export {
  * - `List`: each row runs an action or navigates, with no selection.
  *
  * @do Map your data into `options` once, as a `value`, a `label`, an optional `description`, and
- * `disabled`. Look up the rest of a row's data by `option.value`.
+ * `disabled`, with `labelText` when the `label` is not a string. Look up the rest of a row's data
+ * by `option.value`.
  * @do Name `SelectableList.Viewport` with `aria-label`, bound its height with a class such as
  * `max-h-80`, and compose `SelectableList.Empty` so an empty list still shows a message.
  * @do For a row that the default shape cannot show, pass a function child to the viewport that

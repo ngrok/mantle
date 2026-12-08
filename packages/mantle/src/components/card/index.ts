@@ -22,8 +22,8 @@ import * as CardParts from "./card-parts.js";
  * `<h2>` child for a different level.
  * @dont Put content straight in `Card.Root`. The root draws only the border and the background,
  * with no padding.
- * @dont Look for `Card.Content`, `Card.Description`, or `Card.Action`, as in shadcn/ui or MUI
- * (`CardContent`, `CardActions`). The parts are `Card.Header`, `Card.Title`, `Card.Body`, and
+ * @dont Look for a content, description, or action part, such as `CardContent`, `CardDescription`,
+ * or `CardAction` in shadcn/ui, or `CardActions` in MUI. The parts are `Card.Header`, `Card.Title`, `Card.Body`, and
  * `Card.Footer`.
  * @dont Pass `title`, `extra`, or `actions` props, as Ant Design does. Compose `Card.Header` and
  * `Card.Footer` as children.

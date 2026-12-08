@@ -26,8 +26,8 @@ import * as QrCodeParts from "./qr-code-parts.js";
  * @dont Pass `size`, `level`, `imageSettings`, or `icon` props, as `qrcode.react` or Ant Design
  * `QRCode` do. Size `QrCode.Frame` with a class, set the level with `ecc`, and put the logo in
  * `QrCode.Overlay`.
- * @dont Put a logo in `QrCode.Overlay` and keep the default `ecc="L"`. Level `L` recovers about 7%
- * of the code, so a phone cannot scan a code with a covered center.
+ * @dont Put a logo in `QrCode.Overlay` and keep the default `ecc="L"`. Level `L` recovers only about
+ * 7% of the code, so a covered center can make the code fail to scan. Level `H` recovers about 30%.
  * @dont Change the colors for the dark theme, as `fgColor` and `bgColor` invite. The code stays
  * black on a white tile in every theme: many scanners cannot read an inverted code.
  * @dont Add padding around the code, or set `quietZone={0}`. The light margin is part of the

@@ -76,13 +76,13 @@ const sizingClasses = {
  * @do Pick `size="s"` beside a line of text and `size="m"` in a list row or a select option.
  * @do Pass `aria-hidden` when text beside the flag names the country.
  * @dont Cast a runtime string to `CountryCode`. A code that is not in the list, or a lower-case
- * code, loads no image.
+ * code, loads no image. Narrow the string with `isCountryCode`.
  * @dont Keep the default `size` everywhere. The default `"l"` is 32×24 and is too large for a line
  * of text.
  * @dont Show a flag for a language, such as in a locale picker. A language is not a country: show
  * a language label.
- * @dont Use a flag emoji, such as a pair of regional indicator letters. Windows shows them as two
- * letters, not a flag.
+ * @dont Use a flag emoji, such as a pair of regional indicator letters. Many Windows browsers show
+ * them as two letters, not a flag. `Flag` shows the same image in each browser.
  *
  * @see https://mantle.ngrok.com/components/data-display/flag
  *

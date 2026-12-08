@@ -38,7 +38,8 @@ import { Details, Summary } from "./details.js";
  * @do Use `Details` and `Summary` for a group of static sections, such as a marketing FAQ, and keep
  * `Accordion` parts out of that group. Give each `Details` the same `name` to keep at most one
  * section open.
- * @dont Expect opening one section to close the others, as a Bootstrap accordion does. `type`
+ * @dont Expect opening one section to close the others, as a Bootstrap accordion with
+ * `data-bs-parent` does. `type`
  * defaults to `"multiple"`, so each section opens on its own.
  * @dont Add `collapsible`, as in Radix and shadcn/ui. Mantle has no such prop: a second click
  * closes the open section in both modes.

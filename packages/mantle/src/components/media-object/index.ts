@@ -45,8 +45,8 @@ import * as MediaObjectParts from "./media-object-parts.js";
  * @do Change the gap with a `gap-*` class on `MediaObject.Root`, and center a one-line row with
  * `items-center`.
  * @do Pass `asChild` on `MediaObject.Root` with an `<a>` to make the whole row a link.
- * @dont Pass `avatar`, `title`, and `description` props, as Ant Design `List.Item.Meta` and MUI
- * `CardHeader` do. Compose your own elements in `MediaObject.Content`.
+ * @dont Pass `avatar`, `title`, and `description` props, as Ant Design `List.Item.Meta` does, or
+ * `avatar`, `title`, and `subheader`, as MUI `CardHeader` does. Compose your own elements in `MediaObject.Content`.
  * @dont Write the flex row yourself with `shrink-0` and `min-w-0`, or look for Bootstrap's
  * `media-body`. `MediaObject` is that row.
  * @dont Put a checkbox, a radio, or a switch in `MediaObject.Media`. Use `Choice`, which links the

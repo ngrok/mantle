@@ -13,7 +13,8 @@
  * @do Color the ngrok marks with a text color class. They fill with `currentColor` and take no
  * `color` or `fill` prop.
  * @do Tint an icon only when the color carries a status, with `text-success-600`,
- * `text-warning-600`, `text-danger-600`, or `text-info-600`, and put a text label beside it.
+ * `text-warning-600`, `text-danger-600`, or `text-info-600`. Add a second cue: a text label beside
+ * it, or a shape that states the status, such as a check, with `role="img"` and an `aria-label`.
  * @dont Draw the ngrok logo from an `<img>` or a copied SVG file. Use `NgrokWordmarkIcon` or
  * `NgrokLettermarkIcon`.
  * @dont Build a sort indicator from arrow icons, as MUI `TableSortLabel` does. Use `SortIcon` with

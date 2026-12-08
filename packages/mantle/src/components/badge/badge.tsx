@@ -84,7 +84,8 @@ type BadgeProps = ComponentProps<"span"> &
  * @do Pick a functional color for a status: `success`, `warning`, `danger`, `info`, `important`,
  * `accent`, or `neutral`. `color` defaults to `"neutral"`. Use a named hue, such as `pink`, only
  * for a category that no functional color covers.
- * @do Pair the color with a label or an `icon`, so the badge reads without color.
+ * @do Pair the color with a text label, so the badge reads without color. An `icon` alone needs
+ * `role="img"` and an `aria-label` on its SVG, or the badge has no name.
  * @dont Look for `color="primary"`, `"secondary"`, `"error"`, or `"default"`, as in MUI, or a
  * `variant` such as `"destructive"`, as in shadcn/ui. Use `color="danger"` for an error and
  * `color="neutral"` for a plain label.

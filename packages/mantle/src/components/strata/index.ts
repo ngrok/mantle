@@ -31,7 +31,8 @@ import * as StrataParts from "./strata-parts.js";
  * - `MediaObject`: the thing beside the text is an image or an icon.
  * - `DescriptionList`: the pairs are read-only label and value data, not headed sections.
  *
- * @do Render `Strata.Root` as the `<form>` with `asChild`, so one form holds every section.
+ * @do When the sections are one form, render `Strata.Root` as that `<form>` with `asChild`. Inside a
+ * form of your own, keep the default `<div>`: a form cannot hold a second form.
  * @do Match `Strata.Title` to the outline of the page. It renders an `<h2>`: pass `asChild` with an
  * `<h3>` child when the sections sit under a sub-heading.
  * @do Re-split the columns with `--strata-columns` on `Strata.Root`, or on one `Strata.Section`, in

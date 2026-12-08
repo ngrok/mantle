@@ -26,7 +26,7 @@ import * as TypographyParts from "./typography-parts.js";
  * @do Pass `text-paragraph-lg` to `Typography.P` for the lead paragraph under a page title.
  * @do Map the MDX `h1` to `h6` and `p` elements to the parts in your MDX `components`.
  * @dont Pass `variant="h1"` with `component="h2"`, as in MUI, or `level={2}`, as Ant Design
- * `Typography.Title` takes. Each part renders its own element: render `Typography.H2`.
+ * `Typography.Title` takes. Pick the part by its level: render `Typography.H2`.
  * @dont Look for `Typography.Text`, `Typography.Title`, or `Typography.Paragraph`, as in Ant Design.
  * The parts are `Typography.H1` to `Typography.H6` and `Typography.P`. Write a plain `<span>` for
  * inline text.

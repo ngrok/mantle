@@ -147,8 +147,8 @@ type AccordionMultipleProps = {
 	 * Allow any number of sections open at once. This is the **default** when
 	 * `type` is omitted. Opening one section never collapses the others. Switch to
 	 * `type="single"` for the accordion that auto-closes the previously open
-	 * section. A Bootstrap accordion closes the others by default; this one
-	 * does not.
+	 * section. A Bootstrap accordion closes the others when it sets
+	 * `data-bs-parent`; this one does not.
 	 *
 	 * @default "multiple"
 	 */

@@ -37,8 +37,8 @@ import * as TableParts from "./table-parts.js";
  *
  * @do Wrap `Table.Element`, the `<table>`, in `Table.Root`, the bordered container that scrolls
  * a wide table.
- * @do Pass the same `width`, `"fit"` or `"wrap"`, to the `Table.Header` of a column and to each of
- * its `Table.Cell`s. Put `min-w-*` on its cells for a least width.
+ * @do To change the default width, which keeps a value on one line and truncates it, pass the same
+ * `width`, `"fit"` or `"wrap"`, to the `Table.Header` of a column and to each of its `Table.Cell`s. Put `min-w-*` on its cells for a least width.
  * @do Paginate a list that can grow past 100 rows with `useOffsetPagination` and
  * `getOffsetPaginatedSlice`, and compose `CursorPagination` and `PaginationRange` under the table.
  * @dont Pass `columns` with `dataSource` or `rows`, as Ant Design `Table` and MUI `DataGrid` do.
