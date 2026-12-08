@@ -444,21 +444,96 @@ describe("DataTable row motion (browser)", () => {
 		expect(isSettled("tail")).toBe(true);
 		expect(shownTop("tail")).toBeCloseTo(endTop, 0);
 	});
+});
 
-	test("shrinks the table with the rows on a collapse, so no empty space shows below them", async () => {
+// Why module scope: new data on each render resets the expanded state.
+const panelRows: TreeRow[] = [
+	{ id: "a", name: "a" },
+	{ id: "tail", name: "tail" },
+];
+
+/** A headed table with one detail panel, and content after it. */
+function PanelHarness() {
+	const table = useTable({
+		features: treeFeatures,
+		data: panelRows,
+		columns: treeColumns,
+		getRowCanExpand: () => true,
+		getRowId: (row) => row.id,
+	});
+	return (
+		<>
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row
+							key={row.id}
+							row={row}
+							renderExpanded={() => <div style={{ height: 200 }}>Panel</div>}
+						/>
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+			<p>After</p>
+		</>
+	);
+}
+
+const manyRows: TreeRow[] = Array.from({ length: 15 }, (_, index) => ({
+	id: `p${index}`,
+	name: `p${index}`,
+}));
+
+/** A table that shows `panelRows` or, on page 1, `manyRows` in a new body. */
+function PagedHarness({ page, splitTail = false }: { page: 0 | 1; splitTail?: boolean }) {
+	const table = useTable({
+		features: treeFeatures,
+		data: page === 0 ? panelRows : manyRows,
+		columns: treeColumns,
+		getRowCanExpand: () => true,
+		getRowId: (row) => row.id,
+	});
+	const rows = table.getRowModel().rows;
+	const renderRow = (row: (typeof rows)[number]) => (
+		<DataTable.Row
+			key={row.id}
+			row={row}
+			renderExpanded={() => <div style={{ height: 200 }}>Panel</div>}
+		/>
+	);
+	return (
+		<DataTable.Root table={table}>
+			<DataTable.Head />
+			<DataTable.Body key={page}>
+				{rows.slice(0, splitTail ? 1 : undefined).map(renderRow)}
+			</DataTable.Body>
+			{splitTail && <DataTable.Body>{rows.slice(1).map(renderRow)}</DataTable.Body>}
+		</DataTable.Root>
+	);
+}
+
+// Why the shipped CSS: `Table.Root` clips with `overflow-hidden`, and the head
+// selects the grid layout, so the geometry needs the real classes.
+describe("DataTable collapse (browser): the table resizes with its rows", () => {
+	let styleElement: HTMLStyleElement;
+
+	beforeAll(async () => {
+		styleElement = document.createElement("style");
+		styleElement.textContent = [
+			"*, ::before, ::after { box-sizing: border-box; }",
+			await commands.tailwindCss(["./data-table.tsx", "../table/table.tsx"]),
+		].join("\n");
+		document.head.appendChild(styleElement);
+	});
+
+	afterAll(() => {
+		styleElement.remove();
+	});
+
+	test("shrinks the table with the rows, fades the panel, and moves nothing at the commit", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-		render(
-			<>
-				<TreeHarness
-					data={[
-						{ id: "a", name: "a" },
-						{ id: "tail", name: "tail" },
-					]}
-					withPanelsAndNoState
-				/>
-				<p>After</p>
-			</>,
-		);
+		render(<PanelHarness />);
 		const box = () => screen.getByRole("table").closest("[data-slot~='data-table']");
 		const emptyBelowRows = () =>
 			(box()?.getBoundingClientRect().bottom ?? 0) - rowOf("tail").getBoundingClientRect().bottom;
@@ -468,19 +543,24 @@ describe("DataTable row motion (browser)", () => {
 		await clickToggle("Show details for a");
 		finishSlides();
 		const openAfterTop = afterTop();
+		expect(openAfterTop).toBeGreaterThan(closedAfterTop + 150);
 
 		await clickToggle("Hide details for a");
+		const panel = screen.getByText("Panel").closest("tr");
+		invariant(panel, "expected the panel row");
 		pauseSlides();
 		for (const animation of document.getAnimations()) {
 			animation.currentTime = 30;
 		}
 
 		// Mid-collapse, the box ends at the last row, and the content after it moves up with it.
-		// Why 2px: the row slide rounds each row to a whole pixel, and this page keeps the
-		// default `border-spacing`. Without the resize, the space is the panel's height.
+		// Why 2px: the row slide rounds each row to a whole pixel. Without the resize, the
+		// space is the panel's height.
 		expect(Math.abs(emptyBelowRows() - restingSpace)).toBeLessThan(2);
 		expect(afterTop()).toBeLessThan(openAfterTop - 10);
 		expect(afterTop()).toBeGreaterThan(closedAfterTop);
+		// The panel fades; it does not vanish at once.
+		expect(Number(getComputedStyle(panel).opacity)).toBeGreaterThan(0);
 
 		finishSlides();
 		const shownAfterTop = afterTop();
@@ -489,6 +569,44 @@ describe("DataTable row motion (browser)", () => {
 		expect(screen.queryByText("Panel")).not.toBeInTheDocument();
 		expect(afterTop()).toBeCloseTo(shownAfterTop, 0);
 		expect(afterTop()).toBeCloseTo(closedAfterTop, 0);
+	});
+
+	test("releases the height when a new body replaces the collapsing one", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { rerender } = render(<PagedHarness page={0} />);
+		await clickToggle("Show details for a");
+		finishSlides();
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(50));
+		rerender(<PagedHarness page={1} />);
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		expect(box.getAnimations()).toHaveLength(0);
+		expect(rowOf("p14").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			box.getBoundingClientRect().bottom,
+		);
+	});
+
+	test("slides a later body with the rows, so the box does not clip it", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<PagedHarness page={0} splitTail />);
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		const restingSpace =
+			box.getBoundingClientRect().bottom - rowOf("tail").getBoundingClientRect().bottom;
+		await clickToggle("Show details for a");
+		finishSlides();
+
+		await clickToggle("Hide details for a");
+		pauseSlides();
+		for (const animation of document.getAnimations()) {
+			animation.currentTime = 100;
+		}
+		const space = box.getBoundingClientRect().bottom - rowOf("tail").getBoundingClientRect().bottom;
+		expect(Math.abs(space - restingSpace)).toBeLessThan(2);
 	});
 });
 
