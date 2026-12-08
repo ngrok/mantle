@@ -53,6 +53,19 @@ type InputProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
  * - `Combobox`: the user picks the value from a list of suggestions.
  * - `Query`: the field filters a list with free text and `key:value` qualifiers.
  *
+ * @do Read the text with the native `onChange` and `event.target.value`. `Input` is a native
+ * `<input>`, so it has no `onValueChange`.
+ * @do Put an icon or a button in `Input` as a child, beside an `InputCapture` that renders the
+ * `<input>`.
+ * @dont Pass `prefix`, `suffix`, or an adornment prop, as Ant Design's `Input` and MUI's
+ * `InputAdornment` teach. Put the icon in `Input` as a child, beside an `InputCapture`.
+ * @dont Pass children to `Input` without an `InputCapture`. With children, `Input` renders only its
+ * chrome, so the field has no `<input>`.
+ * @dont Set `type="password"`, `type="checkbox"`, or `type="radio"` on `Input`. Use
+ * `PasswordInput`, `Checkbox`, or `RadioGroup`.
+ * @dont Pass `error`, `status="error"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set
+ * `validation="error"`, or render `Field.Errors` in the `Field.Item`.
+ *
  * @see https://mantle.ngrok.com/components/forms/input
  *
  * @example

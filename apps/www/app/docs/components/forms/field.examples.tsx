@@ -135,22 +135,6 @@ export function OverviewExample() {
 	);
 }
 
-/** The "Common mistakes" example on the Field docs page. */
-export function CommonMistakesExample() {
-	return (
-		<PreviewCanvas className="w-full">
-			<Field.Item name="recoveryCode" className="max-w-80">
-				<Field.Label>Recovery code</Field.Label>
-				<Field.Control>
-					<Input />
-				</Field.Control>
-				<Field.Errors messages={["Enter a valid recovery code."]} />
-				<Field.Description>This renders below the input.</Field.Description>
-			</Field.Item>
-		</PreviewCanvas>
-	);
-}
-
 /** The "Error messages" example on the Field docs page. */
 export function ErrorMessagesExample() {
 	return (

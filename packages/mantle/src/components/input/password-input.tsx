@@ -83,6 +83,16 @@ type PasswordInputType = Extract<InputType, "text" | "password">;
  * - `Input`: the value is never sensitive.
  * - `OtpInput`: the value is a one-time passcode.
  *
+ * @do Import `PasswordInput` from `@ngrok/mantle/input`. There is no
+ * `@ngrok/mantle/password-input` subpath.
+ * @do Set `autoComplete="current-password"` on a sign-in form, and
+ * `autoComplete="new-password"` on a sign-up or reset form. `PasswordInput` sets no default.
+ * @do Control the visibility with `showValue` and `onValueVisibilityChange`, such as for one
+ * toggle that shows two fields.
+ * @dont Build the show and hide button yourself from an `Input` with `type="password"`, as the
+ * password recipe of MUI's `InputAdornment` does. `PasswordInput` has the toggle built in.
+ * @dont Use a `PasswordInput` for a one-time passcode. Use `OtpInput`.
+ *
  * @see https://mantle.ngrok.com/components/forms/password-input
  *
  * @example

@@ -15,30 +15,33 @@ A text input with autocomplete: the user types to filter a list of suggested val
 ```tsx
 import { Combobox } from "@ngrok/mantle/combobox";
 import { Field } from "@ngrok/mantle/field";
+import { useState } from "react";
 
-<Field.Item name="subdomain">
-	<Field.Label>Subdomain</Field.Label>
-	<Combobox.Root>
-		<Field.Control>
-			<Combobox.Input placeholder="Choose an ngrok subdomain..." />
-		</Field.Control>
-		<Combobox.Content>
-			<Combobox.Group>
-				<Combobox.GroupLabel>Available domains</Combobox.GroupLabel>
-				<Combobox.Item value="https://${random}.ngrok.app">
-					<Combobox.ItemValue />
-				</Combobox.Item>
-				<Combobox.Item value="https://${random}.ngrok.dev">
-					<Combobox.ItemValue />
-				</Combobox.Item>
-				<Combobox.Item value="https://${random}.ngrok.io">
-					<Combobox.ItemValue />
-				</Combobox.Item>
-			</Combobox.Group>
-		</Combobox.Content>
-	</Combobox.Root>
-	<Field.Description>Start typing to filter available domains.</Field.Description>
-</Field.Item>;
+const domains = ["acme.ngrok.app", "acme.ngrok.dev", "acme.ngrok.io"];
+
+function Example() {
+	const [query, setQuery] = useState("");
+	const matches = domains.filter((domain) => domain.includes(query.toLowerCase()));
+	return (
+		<Field.Item name="subdomain">
+			<Field.Label>Subdomain</Field.Label>
+			<Combobox.Root onInputValueChange={setQuery}>
+				<Field.Control>
+					<Combobox.Input placeholder="Choose an ngrok subdomain..." />
+				</Field.Control>
+				<Combobox.Content>
+					<Combobox.Group>
+						<Combobox.GroupLabel>Available domains</Combobox.GroupLabel>
+						{matches.map((domain) => (
+							<Combobox.Item key={domain} value={domain} />
+						))}
+					</Combobox.Group>
+				</Combobox.Content>
+			</Combobox.Root>
+			<Field.Description>Start typing to filter available domains.</Field.Description>
+		</Field.Item>
+	);
+}
 ```
 
 </Example>
@@ -51,6 +54,10 @@ import { Field } from "@ngrok/mantle/field";
 - Prefer [`MultiSelect`](/components/forms/multi-select) when the user picks several values, shown as tags.
 - Prefer [`Command`](/components/navigation/command) when the list runs actions or goes to pages, in a palette.
 - Prefer [`Query`](/components/forms/query) when the field filters a list with free text and `key:value` qualifiers.
+
+## Do and don't
+
+<DosAndDonts />
 
 ## Without helper text
 

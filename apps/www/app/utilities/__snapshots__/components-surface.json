@@ -1370,6 +1370,16 @@
       }
     ],
     "useWhen": "Turn one or more independent options on or off in a form, with an indeterminate state for a partial selection. `CheckboxGroup` shows the options as selectable cards where the user picks several, for a \"select all that apply\" question.",
+    "dos": [
+      "Put the `Checkbox` and its caption in a `Label`, or in a `Field.Label` with the `Checkbox` in `Field.Control`. For a title and a description, compose it in `Choice`.",
+      "Pass `checked=\"indeterminate\"` for a partial selection. For a \"select all\" box, compute `checked` with `selectAllChecked`.",
+      "Use `CheckboxGroup` for a \"select all that apply\" question shown as cards. It holds the checked values as a `string[]` in `value` or `defaultValue`."
+    ],
+    "donts": [
+      "Pass the caption as a child, as the `Checkbox` parts of Ant Design and Chakra UI v2 teach, or look for a `label` prop, as MUI's `FormControlLabel` teaches. `Checkbox` renders a bare native `<input type=\"checkbox\">`, which takes no children.",
+      "Use a `Checkbox` for one setting that turns on or off, such as a feature toggle in a settings list. Use `Switch`.",
+      "Use `CheckboxGroup` for a list of plain check boxes, as MUI's `FormGroup` and Ant Design's `Checkbox.Group` teach. `CheckboxGroup` draws cards. Put each `Checkbox` in its own `Label` inside a `Field.Set` with a `Field.Legend`."
+    ],
     "dataAttributes": [
       {
         "part": "Checkbox",
@@ -1452,6 +1462,16 @@
       }
     ],
     "useWhen": "Show a compact value, let a user remove it, or turn a choice on or off.",
+    "dos": [
+      "Pass the text as children. For a removable value, pass `onRemove` with a `removeLabel` that names the value, such as `\"Remove Write\"`.",
+      "Pass `selectable` for a choice that turns on or off, with `pressed` and `onPressedChange`, or with `defaultPressed`."
+    ],
+    "donts": [
+      "Pass the text in `label` and the remove handler in `onDelete`, as MUI's `Chip` teaches. Pass the text as children and the handler in `onRemove`.",
+      "Put `onClick` on a plain `Chip` to make a toggle, as MUI's `clickable` chip teaches. A plain chip is a `<span>` that the keyboard cannot reach. Pass `selectable`.",
+      "Show a status with a colored chip, as MUI's `Chip` with `color=\"success\"` teaches. Use `Badge`.",
+      "Use a selectable `Chip` for a choice that a form submits. It renders a toggle button with no form value. Use `Checkbox`."
+    ],
     "dataAttributes": [
       {
         "part": "Chip",
@@ -1538,7 +1558,16 @@
         "boundary": "the thing beside the text is an image or an icon, not a control."
       }
     ],
-    "useWhen": "Put a checkbox, a radio, or a toggle switch beside a title and an optional description, such as an explanation of one or more lines."
+    "useWhen": "Put a checkbox, a radio, or a toggle switch beside a title and an optional description, such as an explanation of one or more lines.",
+    "dos": [
+      "Put one control in `Choice.Indicator`. For a checkbox or a switch, set `name` on `Choice.Root`, which gives the control its `id`, its `name`, and the `aria-describedby` of `Choice.Description`. In a `RadioGroup` item, set `name` on `RadioGroup.Root` instead.",
+      "Use `Choice.Label` when the `Choice` names the control. Use `Choice.Title` when an ancestor names it, such as a clickable row `<label>` or a `RadioGroup` item. Use one of the two, not both."
+    ],
+    "donts": [
+      "Pass the control and the caption as props, as MUI's `FormControlLabel` (`control` and `label`) teaches. Compose `Choice.Indicator` and `Choice.Content` as parts.",
+      "Build the row by hand from a control, a `<label htmlFor>`, and helper text joined by `aria-describedby`. `Choice.Root` makes the ids and connects them.",
+      "Use `Choice` to put an image or an icon beside text. Use `MediaObject`."
+    ]
   },
   {
     "name": "Code",
@@ -1744,6 +1773,16 @@
       }
     ],
     "useWhen": "Pick one value from a long list of options, with a text field that filters the options as the user types.",
+    "dos": [
+      "Read the input text with `onInputValueChange` on `Combobox.Root`, and render only the `Combobox.Item` parts that match it. A pick also sets the text to the picked item's label.",
+      "Wrap `Combobox.Input` in `Field.Control`, not `Combobox.Root`.",
+      "Set the `value` of each `Combobox.Item` to the ID that the form stores, and put the text the user sees in its children. Set `name` on `Combobox.Root`: a form submits the picked `value`, not the typed text."
+    ],
+    "donts": [
+      "Expect `Combobox` to filter its items, as MUI's `Autocomplete` does. It shows every item that you render.",
+      "Build a combobox from a `Popover` and a `Command`, as the shadcn/ui v3 combobox recipe does. Use `Combobox`, and keep `Command` for a palette that runs actions.",
+      "Set `multiple`, as MUI's `Autocomplete` teaches. Use `MultiSelect`."
+    ],
     "dataAttributes": [
       {
         "part": "Combobox.Input",
@@ -2965,6 +3004,18 @@
       }
     ],
     "useWhen": "Group one form control with its label, its description, and its validation errors.",
+    "dos": [
+      "Put the parts of a `Field.Item` in this order: `Field.Label`, `Field.Control`, `Field.Errors`, then `Field.Description`.",
+      "Set `name` on `Field.Item`, and `id` when a test must find the control. Wrap the one focusable control in `Field.Control`, which gives the control both values.",
+      "Set `validation=\"error\"` on `Field.Item` when the errors come from the server. Without it, the control gets `aria-invalid=\"true\"` only after the page hydrates."
+    ],
+    "donts": [
+      "Look for `label`, `helperText`, or `error` props, as MUI's `TextField` and Ant Design's `Form.Item` teach. Compose `Field.Label`, `Field.Description`, and `Field.Errors` as parts.",
+      "Put `Field.Description` between the label and the control. `Field.Item` renders its children in source order, so the help text shows above the control and nothing warns you.",
+      "Set `id` or `name` on the control inside `Field.Control`, as on a bare `<input>`. `Field.Item` owns both and overwrites the values on the control.",
+      "Expect `Field` to validate, as the `rules` of Ant Design's `Form.Item` do. Validate with a form library, such as TanStack Form, and pass its errors to `Field.Errors` through `toErrorMessages`.",
+      "Wrap a stack of unrelated fields in `Field.Set`. Use `Field.Group`. A `Field.Set` with a `Field.Legend` names one question, such as a `RadioGroup`."
+    ],
     "dataAttributes": [
       {
         "part": "Field.Item",
@@ -3026,6 +3077,16 @@
       }
     ],
     "useWhen": "Let the slash key (`/`) focus the primary filter or text box on a page, and show a `/` hint beside it.",
+    "dos": [
+      "Inside `FocusShortcut.Root`, wrap the one element that takes focus in `FocusShortcut.Field`, such as the `InputCapture` in an `Input`. Put `FocusShortcut.Hint` where the design shows the key.",
+      "Inside a `Field.Item`, put `FocusShortcut.Root` outside `Field.Control` and `FocusShortcut.Field` inside it, around the field.",
+      "To let a user turn the shortcut off, render the field without `FocusShortcut.Root`, `FocusShortcut.Field`, and `FocusShortcut.Hint`. The parts throw outside the root."
+    ],
+    "donts": [
+      "Focus the field from your own `keydown` listener on `document`, or from a hotkey hook such as `useHotkeys(\"/\")`. `FocusShortcut.Field` leaves the slash to other text fields, skips a field that is disabled or behind a modal, and sets `aria-keyshortcuts`.",
+      "Show the hint with a static `Kbd`. `FocusShortcut.Hint` shows only while the field is empty, enabled, and not focused, on a device that can hover.",
+      "Give the shortcut to more than one field on a page. Use `Command` for a `⌘K` palette."
+    ],
     "dataAttributes": [
       {
         "part": "FocusShortcut.Field",
@@ -3266,6 +3327,16 @@
       }
     ],
     "useWhen": "Accept one line of text from the user, such as a name, an email address, a URL, or a search term.",
+    "dos": [
+      "Read the text with the native `onChange` and `event.target.value`. `Input` is a native `<input>`, so it has no `onValueChange`.",
+      "Put an icon or a button in `Input` as a child, beside an `InputCapture` that renders the `<input>`."
+    ],
+    "donts": [
+      "Pass `prefix`, `suffix`, or an adornment prop, as Ant Design's `Input` and MUI's `InputAdornment` teach. Put the icon in `Input` as a child, beside an `InputCapture`.",
+      "Pass children to `Input` without an `InputCapture`. With children, `Input` renders only its chrome, so the field has no `<input>`.",
+      "Set `type=\"password\"`, `type=\"checkbox\"`, or `type=\"radio\"` on `Input`. Use `PasswordInput`, `Checkbox`, or `RadioGroup`.",
+      "Pass `error`, `status=\"error\"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set `validation=\"error\"`, or render `Field.Errors` in the `Field.Item`."
+    ],
     "dataAttributes": [
       {
         "part": "Input",
@@ -3355,6 +3426,15 @@
       }
     ],
     "useWhen": "Give a form control a visible caption that names it and focuses it on a click.",
+    "dos": [
+      "Put the control inside the `Label`, or set `htmlFor` to the `id` of a control outside it.",
+      "Set `disabled` on the `Label` and on its control together."
+    ],
+    "donts": [
+      "Put a bare `Label` in a `Field.Item` and expect it to find the control, as Chakra UI's `Field.Label` and v2 `FormLabel` find theirs from context. `Label` reads no context. Use `Field.Label`, which points `htmlFor` at the control in `Field.Control`.",
+      "Expect `disabled` on a `Label` to disable the control. It only sets `data-disabled` and the default cursor.",
+      "Use a `Label` for a heading or for text that names no control. Use a heading or a `<p>`."
+    ],
     "dataAttributes": [
       {
         "part": "Label",
@@ -3891,6 +3971,16 @@
       }
     ],
     "useWhen": "Pick several values from a list with a typeahead filter, and show the picks as removable tags.",
+    "dos": [
+      "Read the typed text with `onInputValueChange` on `MultiSelect.Root`, and render only the `MultiSelect.Item` parts that match it. Render `MultiSelect.Empty` when none match.",
+      "In a `Field.Item`, wrap `MultiSelect.Root` in `Field.Control`. Outside a field, set `name` on `MultiSelect.Input`. A form then submits one entry for each picked value, not the typed text.",
+      "Pass `lockedValues` to `MultiSelect.TagValues` for the values that the user cannot remove."
+    ],
+    "donts": [
+      "Expect `MultiSelect` to filter its items, as MUI's `Autocomplete` with `multiple` and Ant Design's `Select` with `mode=\"multiple\"` do. It shows every item that you render.",
+      "Render the picked values outside `MultiSelect.TagValues`, as MUI's `renderTags` teaches. `TagValues` renders a removable tag for each picked value. For a label other than the value, pass `TagValues` a `children` function and spread its props onto your tag.",
+      "Use `MultiSelect` for a few options that fit on the screen. Show them as `Checkbox` parts in a `Field.Set`, or as `CheckboxGroup` cards."
+    ],
     "dataAttributes": [
       {
         "part": "MultiSelect.Trigger",
@@ -4038,6 +4128,16 @@
       }
     ],
     "useWhen": "Enter a one-time passcode, such as a two-factor code, with one box for each character.",
+    "dos": [
+      "Set `maxLength` on `OtpInput.Root`, and render one `OtpInput.Slot` for each character, with `index` from `0` to `maxLength - 1`.",
+      "Pass `pattern={REGEXP_ONLY_DIGITS}` for a numeric code. Without `pattern`, the input takes any character, and `inputMode=\"numeric\"` only picks the keyboard.",
+      "Read the code with `onChange`, which receives the string. `onComplete` runs only when the value grows to `maxLength`, so a replaced digit in a full code fires `onChange` alone. `OtpInput.Root` has no `onValueChange`."
+    ],
+    "donts": [
+      "Render one `Input` for each character, as Chakra UI's `PinInput` does. `OtpInput.Root` renders one native `<input>` that takes the paste, the SMS fill, and the password manager fill.",
+      "Add the ignore attribute of a password manager, such as `data-1p-ignore`, to hide its badge. It also stops the manager from filling the code. Keep the default `pushPasswordManagerStrategy`, which moves the badge past the last slot when the gutter fits.",
+      "Look for a `length` prop, as Ant Design's `Input.OTP` teaches. Set `maxLength`."
+    ],
     "dataAttributes": [
       {
         "part": "OtpInput.Root",
@@ -4280,6 +4380,15 @@
       }
     ],
     "useWhen": "Accept a password or another secret value, with a button that shows or hides it.",
+    "dos": [
+      "Import `PasswordInput` from `@ngrok/mantle/input`. There is no `@ngrok/mantle/password-input` subpath.",
+      "Set `autoComplete=\"current-password\"` on a sign-in form, and `autoComplete=\"new-password\"` on a sign-up or reset form. `PasswordInput` sets no default.",
+      "Control the visibility with `showValue` and `onValueVisibilityChange`, such as for one toggle that shows two fields."
+    ],
+    "donts": [
+      "Build the show and hide button yourself from an `Input` with `type=\"password\"`, as the password recipe of MUI's `InputAdornment` does. `PasswordInput` has the toggle built in.",
+      "Use a `PasswordInput` for a one-time passcode. Use `OtpInput`."
+    ],
     "dataAttributes": [
       {
         "part": "PasswordInput",
@@ -4794,6 +4903,16 @@
       }
     ],
     "useWhen": "Filter a list with a typed query of free text and `key:value` qualifiers.",
+    "dos": [
+      "For a list in memory, filter it with `filterItemsByQuery` and the same grammar that `Query.Root` takes, so the field and the list agree.",
+      "Keep the query in state or in the URL, and pass it through `value` and `onValueChange`. `Query.Root` has no uncontrolled form.",
+      "For a query that a server runs, declare the grammar with `defineRemoteFilterGrammar`, leave out `items`, and render the rows that the server returns. Do not pass them through `filterItemsByQuery`: a remote grammar matches no item."
+    ],
+    "donts": [
+      "Parse `key:value` qualifiers out of a plain `Input` by hand. `Query` reads them with the grammar, colors them, and suggests keys and values.",
+      "Declare the grammar inside a component. The engine caches its tables for each grammar object, so declare it once as a module constant.",
+      "Use `Query` to pick a value from a list, or to run commands. Use `Combobox`, `MultiSelect`, or `Command`."
+    ],
     "dataAttributes": [
       {
         "part": "Query.Root",
@@ -4949,6 +5068,16 @@
       }
     ],
     "useWhen": "Pick exactly one value from a few fixed options, with every option visible at once, such as a single choice between selectable cards.",
+    "dos": [
+      "Wrap `RadioGroup.Root` in a `Field.Set` with a `Field.Legend` that asks the question. The legend names only the fieldset, so also name `RadioGroup.Root` with `aria-label` or `aria-labelledby`. Set `name` on `RadioGroup.Root`: without it, a form submits nothing.",
+      "In a plain `RadioGroup.Item`, put a `RadioGroup.Indicator` and a `RadioGroup.ItemContent`. A click on the item checks its native radio, but a click on a link or a button in it does not.",
+      "Compose `Choice` in a `RadioGroup.Item` when an option needs a title and a description, with `Choice.Title` for the title."
+    ],
+    "donts": [
+      "Name a radio group with a `Field.Label`, as for one control. A `<label>` names one control, so name the group with `Field.Set` and `Field.Legend`. To connect `Field.Errors` to the radios, wrap `RadioGroup.Root` in `Field.Control` in a `Field.Item`.",
+      "Pass an `options` array or `optionType=\"button\"`, as Ant Design's `Radio.Group` teaches. Compose `RadioGroup.Item` parts, and use `SegmentedControl` for a row of button-like options.",
+      "Pair each radio with a label through MUI's `FormControlLabel`. Put the text in `RadioGroup.ItemContent`."
+    ],
     "dataAttributes": [
       {
         "part": "RadioGroup.Item",
@@ -5372,6 +5501,16 @@
       }
     ],
     "useWhen": "Switch between a few short options in one compact, inline row, such as a view, an environment, or a filter.",
+    "dos": [
+      "Name the control with `aria-label` on `SegmentedControl.Root`, or with `aria-labelledby` that points at a visible label.",
+      "Set `size` on `SegmentedControl.Root`. The items take no `size`, so all items share one height.",
+      "Name an icon-only `SegmentedControl.Item` with a `<span className=\"sr-only\">` beside the icon, and set `w-fit` on `SegmentedControl.Root`. The items are then square, like an `IconButton`."
+    ],
+    "donts": [
+      "Pass an `options` or `data` array, as Ant Design's `Segmented` and Mantine's `SegmentedControl` teach. Compose one `SegmentedControl.Item` for each option.",
+      "Expect a click on the checked item to clear the value, as MUI's `ToggleButtonGroup` allows. `SegmentedControl` is a radio group, so one item stays checked.",
+      "Use it when each option shows its own panel of content. Use `Tabs`."
+    ],
     "dataAttributes": [
       {
         "part": "SegmentedControl.Root",
@@ -5447,6 +5586,16 @@
       }
     ],
     "useWhen": "Pick one value from a short, fixed list of options that needs no filter, such as a region or an expiry duration.",
+    "dos": [
+      "Wrap `Select.Root` in `Field.Control` inside a `Field.Item`. The trigger gets the `id` and the ARIA props, and the root gets the `name`.",
+      "Outside a `Field`, set `name` on `Select.Root`, so a form submits the value through a hidden native select.",
+      "Pass `placeholder` to `Select.Value` for the text that shows while there is no value."
+    ],
+    "donts": [
+      "Render `<option>` children, as in a native `<select>`, or pass an `options` array, as Ant Design's `Select` teaches. `Select` is a button and a listbox, not a native `<select>`. Put each option in a `Select.Item` with a `value`.",
+      "Use `Select` when the user picks several values, as with MUI's `multiple` or Ant Design's `mode=\"multiple\"`, or types to filter, as with Ant Design's `showSearch`. Use `MultiSelect` or `Combobox`.",
+      "Pass `onChange`, as a native `<select>` and MUI's `Select` teach. It is a deprecated alias that receives the value, not an event. Use `onValueChange`."
+    ],
     "dataAttributes": [
       {
         "part": "Select.Trigger",
@@ -6210,6 +6359,16 @@
       }
     ],
     "useWhen": "Pick a number, or a range between two numbers, with a thumb that moves along a track.",
+    "dos": [
+      "Pass a number to `value` or `defaultValue` for one thumb, and an array for a range. Read the new value from the `number[]` that `onValueChange` receives, such as `value[0]`.",
+      "Pass `aria-label` to `Slider` for a range. It names each thumb, such as \"Minimum Price\" and \"Maximum Price\", while `aria-labelledby` gives every thumb the same name.",
+      "Pass `formatValue` for the text of a value, and render `SliderValue` as a child to show the value while the user drags. Use `onValueCommit` for work that must run once at the end of a drag."
+    ],
+    "donts": [
+      "Look for a `range` prop or a separate `RangeSlider`, as Ant Design and Chakra UI v2 teach. Pass an array of two numbers to `value` or `defaultValue`.",
+      "Pass `marks` or `valueLabelDisplay`, as MUI's `Slider` teaches. Set `showTicks` for tick marks, and render `SliderValue` for the value label.",
+      "Set `color` to a palette name such as `\"primary\"`, as MUI's `Slider` teaches. `color` takes a Tailwind `bg-*` class, such as `\"bg-danger-600\"`."
+    ],
     "dataAttributes": [
       {
         "part": "Slider",
@@ -6473,6 +6632,16 @@
       }
     ],
     "useWhen": "Turn one setting on or off, such as a feature toggle in a settings list.",
+    "dos": [
+      "Put the caption in a `Label`, or in a `Field.Label` with the `Switch` in `Field.Control`. When the switch has `name` or `required`, put the label beside it, not around it: the switch then also renders a hidden checkbox, and a `<label>` may hold only one control.",
+      "Read the state with `checked` and `onCheckedChange`, or start it with `defaultChecked`.",
+      "Set `name` so a form submits the value. Without `name` or `required`, the switch renders no hidden checkbox, and the form submits nothing for it."
+    ],
+    "donts": [
+      "Pass `onChange` and read `event.target.checked`, as with a native checkbox or MUI's `Switch`. `Switch` is a `<button role=\"switch\">`, so its `onChange` never runs on a toggle. Use `onCheckedChange`.",
+      "Pass the caption as a child, as Chakra UI v2's `Switch` teaches. `Switch` drops its children, so put the caption in a `Label`.",
+      "Use a `Switch` for an option that needs an indeterminate state, such as a \"select all\" box. Use `Checkbox`."
+    ],
     "dataAttributes": [
       {
         "part": "Switch",
@@ -6758,6 +6927,14 @@
       }
     ],
     "useWhen": "Accept several lines of free-form text, such as a comment or a description.",
+    "dos": [
+      "Set `rows` for the minimum height in lines, such as `rows={2}` for a short prompt. Set a `max-h-*` class to change the height where the field stops growing. A taller `rows` minimum wins.",
+      "Set `appearance=\"monospaced\"` for code, configuration, or other fixed-width text."
+    ],
+    "donts": [
+      "Add an autosize library, or look for `minRows` and `maxRows`, as MUI's `TextField multiline` and the `autoSize` of Ant Design's `Input.TextArea` teach. `TextArea` grows with its text up to `max-h-60` with no setup.",
+      "Expect `rows` to fix the height, as on a native `<textarea>`. On `TextArea`, `rows` is the minimum, and the field grows past it in a browser with `field-sizing`."
+    ],
     "dataAttributes": [
       {
         "part": "TextArea",
@@ -6851,6 +7028,15 @@
       }
     ],
     "useWhen": "Let the user switch between light and dark mode from a header, a toolbar, or an account menu.",
+    "dos": [
+      "Render `ThemeSwitcher` inside the `ThemeProvider` from `@ngrok/mantle/theme`, with `PreventWrongThemeFlashScript` in the `<head>`, in a site header, a toolbar, or the footer of a signed-out page.",
+      "In a signed-in app, put `ThemeDropdownMenuItem` in the account menu, and leave `ThemeSwitcher` out of the app chrome. Give each surface one theme control.",
+      "Pass `label` to localize the accessible name."
+    ],
+    "donts": [
+      "Build a Light, Dark, and System menu, as the shadcn/ui `ModeToggle` does, or bind a `Switch` to dark mode. `ThemeSwitcher` shows two states, stores three, and stores `system` when the next theme matches the OS setting.",
+      "Build your own `IconButton` with a sun or a moon from `useTheme`, or from the `useTheme` of next-themes. Its icon and name are wrong until hydration, while `ThemeSwitcher` draws them with CSS in the server HTML."
+    ],
     "dataAttributes": [
       {
         "part": "ThemeSwitcher",

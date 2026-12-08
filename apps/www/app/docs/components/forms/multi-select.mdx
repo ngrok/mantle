@@ -15,26 +15,51 @@ A typeahead multi-select combobox: the user picks several values with filtering,
 ```tsx
 import { Field } from "@ngrok/mantle/field";
 import { MultiSelect } from "@ngrok/mantle/multi-select";
+import { useState } from "react";
 
-<Field.Item name="fruits">
-	<Field.Label>Fruits</Field.Label>
-	<Field.Control>
-		<MultiSelect.Root>
-			<MultiSelect.Trigger>
-				<MultiSelect.TagValues />
-				<MultiSelect.Input placeholder="Select fruits..." />
-			</MultiSelect.Trigger>
-			<MultiSelect.Content>
-				{fruits.map((value) => (
-					<MultiSelect.Item key={value} value={value}>
-						{value}
-					</MultiSelect.Item>
-				))}
-			</MultiSelect.Content>
-		</MultiSelect.Root>
-	</Field.Control>
-	<Field.Description>Pick one or more.</Field.Description>
-</Field.Item>;
+const fruits = [
+	"Apple",
+	"Banana",
+	"Blueberry",
+	"Cherry",
+	"Grapes",
+	"Kiwi",
+	"Lemon",
+	"Mango",
+	"Orange",
+	"Peach",
+	"Pear",
+	"Pineapple",
+	"Strawberry",
+	"Watermelon",
+];
+
+function Example() {
+	const [query, setQuery] = useState("");
+	const matches = fruits.filter((fruit) => fruit.toLowerCase().includes(query.toLowerCase()));
+	return (
+		<Field.Item name="fruits">
+			<Field.Label>Fruits</Field.Label>
+			<Field.Control>
+				<MultiSelect.Root onInputValueChange={setQuery}>
+					<MultiSelect.Trigger>
+						<MultiSelect.TagValues />
+						<MultiSelect.Input placeholder="Select fruits..." />
+					</MultiSelect.Trigger>
+					<MultiSelect.Content>
+						{matches.map((value) => (
+							<MultiSelect.Item key={value} value={value}>
+								{value}
+							</MultiSelect.Item>
+						))}
+						{matches.length === 0 && <MultiSelect.Empty>No results found</MultiSelect.Empty>}
+					</MultiSelect.Content>
+				</MultiSelect.Root>
+			</Field.Control>
+			<Field.Description>Pick one or more.</Field.Description>
+		</Field.Item>
+	);
+}
 ```
 
 </Example>
@@ -45,6 +70,10 @@ import { MultiSelect } from "@ngrok/mantle/multi-select";
 - Prefer [`Combobox`](/components/forms/combobox) when the user picks one value with a filter.
 - Prefer [`Select`](/components/forms/select) when the user picks one value from a short list.
 - Prefer [`SelectableList`](/components/data-display/selectable-list) when the options show inline as checkbox rows, with no popover.
+
+## Do and don't
+
+<DosAndDonts />
 
 ## Without a Field
 
