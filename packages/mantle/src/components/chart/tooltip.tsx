@@ -338,7 +338,9 @@ const ChartTooltipReadout = ({
 									style={{ backgroundColor: point.color }}
 								/>
 							)}
-							<span className="text-muted">{point.label}</span>
+							<span className="text-muted">
+								{point.level == null ? point.label : `${point.label}: ${point.level}`}
+							</span>
 							<span className="text-strong ml-auto pl-3 font-medium tabular-nums">
 								{formatTooltipValue(point.value, point.dataKey, config?.valueFormat)}
 							</span>

@@ -8,6 +8,7 @@ import { datumValue, toEpochOrNumber } from "./datum.js";
 import type { XSummary } from "./describe.js";
 import { describeChartParts } from "./describe.js";
 import { formatNumber, formatXValue } from "./format.js";
+import { levelIndex } from "./levels.js";
 import type { ChartStore, TooltipConfig } from "./store.js";
 import type { ChartDatum, HoverSnapshot, SeriesMark, XScaleKind } from "./types.js";
 import type { ChartReadout } from "./context.js";
@@ -188,7 +189,7 @@ const announcementFor = (
 		...(hover.total == null ? [] : [`Total: ${valueText(hover.total, "total")}`]),
 		...hover.points.map(
 			(point) =>
-				`${point.label}: ${point.value == null ? "no data" : valueText(point.value, point.dataKey)}`,
+				`${point.label}: ${point.value == null ? "no data" : valueText(point.value, point.dataKey)}${point.level == null ? "" : ` (${point.level})`}`,
 		),
 	].join(", ");
 	const zPart =
@@ -459,9 +460,14 @@ const ChartDataTable = ({
 									series.map((column) => {
 										const value = datumValue(row, column.dataKey);
 										const isFinite = isFiniteNumber(value);
+										if (!isFinite) {
+											return <td key={column.dataKey}>—</td>;
+										}
+										// Why the level in the cell: color is not the only signal of a level.
+										const level = column.levels[levelIndex(column.levels, value)]?.label;
 										return (
-											<td key={column.dataKey} data-value={isFinite ? value : undefined}>
-												{isFinite ? formatNumber(value) : "—"}
+											<td key={column.dataKey} data-value={value}>
+												{level == null ? formatNumber(value) : `${formatNumber(value)} (${level})`}
 											</td>
 										);
 									})

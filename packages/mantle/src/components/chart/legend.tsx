@@ -232,6 +232,41 @@ const LegendSwatch = ({
 };
 
 /**
+ * The legend keys: each series, with a bar series that has levels listed as
+ * one key for each level. Levels that share a label and a color share one
+ * key, so a level used on two series, or on both sides of zero, shows once.
+ *
+ * @example
+ * ```ts
+ * legendKeys([{ dataKey: "count", levels: [{ label: "Good", … }, { label: "At limit", … }], … }]);
+ * // [{ dataKey: "level:Good:…", label: "Good", … }, { dataKey: "level:At limit:…", label: "At limit", … }]
+ * ```
+ */
+const legendKeys = (series: readonly SeriesMeta[]): SeriesMeta[] => {
+	const keys = new Map<string, SeriesMeta>();
+	for (const item of series) {
+		if (item.levels.length === 0) {
+			keys.set(item.dataKey, item);
+			continue;
+		}
+		for (const level of item.levels) {
+			const key = `level:${level.label}:${level.color}`;
+			if (!keys.has(key)) {
+				keys.set(key, {
+					...item,
+					dataKey: key,
+					label: level.label,
+					color: level.color,
+					texture: "solid",
+					levels: [],
+				});
+			}
+		}
+	}
+	return [...keys.values()];
+};
+
+/**
  * The legend: a real DOM flex row keyed by series color. Renders nothing for
  * a single series: one color needs no legend box; the chart's title already
  * names it. Swatches mirror the mark and its glyph: the shape riding a short
@@ -255,22 +290,23 @@ const ChartLegendPrimitive = ({
 	const context = useChartContext(partName);
 	// Selector subscriptions: a hover publish must not re-render the legend.
 	const series = useStoreSeries(context.store);
+	const keys = legendKeys(series);
 	const orientation = useStoreOrientation(context.store);
 	const legendRef = useRef<HTMLDivElement>(null);
 	const composedRef = useComposedRefs(legendRef, ref);
 	const [scrollable, setScrollable] = useState(false);
 	useEffect(() => {
 		const element = legendRef.current;
-		// Why `series` here: a legend at its height bound does not resize when it
+		// Why `keys` here: a legend at its height bound does not resize when it
 		// gets more entries. Each new `observe()` reads once after layout.
-		if (element == null || series.length < 2) {
+		if (element == null || keys.length < 2) {
 			return;
 		}
 		return observeResize(element, () => {
 			setScrollable(element.scrollHeight > element.clientHeight);
 		});
-	}, [series]);
-	if (series.length < 2) {
+	}, [keys]);
+	if (keys.length < 2) {
 		return null;
 	}
 	const renderKey = (item: SeriesMeta) => (
@@ -282,15 +318,15 @@ const ChartLegendPrimitive = ({
 	// One column has no edge for each axis, so an inset legend keeps the series order.
 	const defaultKeys =
 		placement === "inset" ? (
-			series.map(renderKey)
+			keys.map(renderKey)
 		) : (
 			<>
-				{series.filter((item) => item.yAxis === "left").map(renderKey)}
-				{series.some((item) => item.yAxis === "right") && (
+				{keys.filter((item) => item.yAxis === "left").map(renderKey)}
+				{keys.some((item) => item.yAxis === "right") && (
 					// Why a group: it sits at the far edge, over its axis, and a key that
 					// wraps inside it stays on that edge instead of the left one.
 					<div className="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-						{series.filter((item) => item.yAxis === "right").map(renderKey)}
+						{keys.filter((item) => item.yAxis === "right").map(renderKey)}
 					</div>
 				)}
 			</>

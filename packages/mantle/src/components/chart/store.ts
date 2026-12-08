@@ -6,6 +6,7 @@ import type {
 	HoverSnapshot,
 	PointShape,
 	ReferenceLineSpec,
+	SeriesLevel,
 	SeriesMark,
 	SeriesMeta,
 	SeriesSpec,
@@ -149,6 +150,8 @@ class ChartStore {
 	/** The painter of each mark that a series part brought. A part passes the same painter each time. */
 	#markPainters = new Map<SeriesMark, MarkPainterFactory>();
 	#nextSequence = 0;
+	/** The `BarChart.Level` parts of each bar series by part id, kept apart from the spec its `Bar` registers. */
+	#levelsByKey = new Map<string, Map<string, SeriesLevel>>();
 
 	#grid: { lines: GridLines | undefined } | null = null;
 	#decorative = false;
@@ -226,7 +229,10 @@ class ChartStore {
 	seriesSpecs(): readonly SeriesSpec[] {
 		this.#specs ??= [...this.#seriesByKey.values()]
 			.toSorted((a, b) => a.sequence - b.sequence)
-			.map((entry) => entry.spec);
+			.map((entry) => {
+				const levels = this.levelsOf(entry.spec.dataKey);
+				return levels.length === 0 ? entry.spec : { ...entry.spec, levels };
+			});
 		return this.#specs;
 	}
 
@@ -250,6 +256,37 @@ class ChartStore {
 			const current = this.#seriesByKey.get(spec.dataKey);
 			if (current?.spec === spec) {
 				this.#seriesByKey.delete(spec.dataKey);
+				this.#specs = null;
+				this.#publishRegistrations("series");
+			}
+		};
+	}
+
+	/** The levels of one bar series, base first and `from` ascending. */
+	levelsOf(dataKey: string): SeriesLevel[] {
+		const parts = this.#levelsByKey.get(dataKey);
+		return parts == null ? [] : [...parts.values()].toSorted((a, b) => a.from - b.from);
+	}
+
+	/**
+	 * Register one `BarChart.Level` of the bar series `dataKey`. Two levels of
+	 * one series with the same `from` throw: no value could tell them apart.
+	 */
+	registerLevel(dataKey: string, id: string, level: SeriesLevel): () => void {
+		const parts = this.#levelsByKey.get(dataKey) ?? new Map<string, SeriesLevel>();
+		this.#levelsByKey.set(dataKey, parts);
+		const clash = [...parts].find(([other, { from }]) => other !== id && from === level.from);
+		invariant(clash == null, () =>
+			level.from === Number.NEGATIVE_INFINITY
+				? `BarChart.Level: "${dataKey}" has two Levels with no \`from\`. Give only the base Level no \`from\`.`
+				: `BarChart.Level: "${dataKey}" has two Levels with \`from={${level.from}}\`. Give each Level its own \`from\`.`,
+		);
+		parts.set(id, level);
+		this.#specs = null;
+		this.#publishRegistrations("series");
+		return () => {
+			if (parts.get(id) === level) {
+				parts.delete(id);
 				this.#specs = null;
 				this.#publishRegistrations("series");
 			}
@@ -554,6 +591,11 @@ class ChartStore {
 				texture: spec.texture,
 				lineStyle: spec.lineStyle,
 				yAxis: spec.yAxis,
+				levels: (spec.levels ?? []).map((level) => ({
+					from: level.from,
+					label: level.label,
+					color: this.#decorative ? CHART_DECORATIVE_COLOR : cssSeriesColor(level.color),
+				})),
 			};
 		});
 	}

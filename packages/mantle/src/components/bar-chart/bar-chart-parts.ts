@@ -7,6 +7,7 @@ export {
 	//,
 	Root,
 	Bar,
+	Level,
 	Grid,
 	XAxis,
 	YAxis,

@@ -222,6 +222,44 @@ const renderChart = () =>
 	);
 
 describe("BarChart canvas painting", () => {
+	test("each bar paints the color of the level its value falls in", async () => {
+		const { container } = render(
+			<div style={{ width: 600, height: 300 }}>
+				<CanvasBarChartRoot
+					data={[
+						{ day: "Mon", count: 120 },
+						{ day: "Tue", count: 199 },
+						{ day: "Wed", count: 200 },
+						{ day: "Thu", count: 260 },
+					]}
+					xKey="day"
+					animate={false}
+					aria-label="Pool size by day"
+				>
+					<BarChart.YAxis />
+					<BarChart.Bar dataKey="count" label="Pool size">
+						<BarChart.Level from={200} label="At limit" color="emerald" />
+						<BarChart.Level label="Good" color="blue" />
+					</BarChart.Bar>
+				</CanvasBarChartRoot>
+			</div>,
+		);
+		const canvas = await findChartCanvas(container);
+		// Why the order: the Levels mount out of `from` order, and 199 against
+		// 200 sits on both sides of the inclusive boundary. The two left bars
+		// paint the base color and the two right bars the level at or above 200,
+		// so the blue ink centers left of the green ink.
+		await waitFor(() => {
+			const good = inkCenter(canvas, isChart1Ink);
+			const atLimit = inkCenter(canvas, isChart2Ink);
+			expect(good.count).toBeGreaterThan(1000);
+			expect(atLimit.count).toBeGreaterThan(1000);
+			const width = canvas.getBoundingClientRect().width;
+			expect(good.x).toBeLessThan(width / 2);
+			expect(atLimit.x).toBeGreaterThan(width / 2);
+		});
+	});
+
 	test("paints token-colored bars at device-pixel resolution", async () => {
 		const { container } = renderChart();
 		const canvas = await findChartCanvas(container);

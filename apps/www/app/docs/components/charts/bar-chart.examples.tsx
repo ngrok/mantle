@@ -263,7 +263,7 @@ type Grouping = {
 	label: string;
 	data: ReadonlyArray<Record<string, string | number>>;
 	series: ReadonlyArray<
-		readonly [dataKey: string, label: string, color: BarChartBarProps["color"]]
+		readonly [dataKey: string, label: string, color: NonNullable<BarChartBarProps["color"]>]
 	>;
 };
 
@@ -754,6 +754,39 @@ export function ReferenceLineBarChartExample() {
 	);
 }
 
+const poolSizes = [
+	{ day: "Nov 1", count: 108 },
+	{ day: "Nov 2", count: 118 },
+	{ day: "Nov 3", count: 131 },
+	{ day: "Nov 4", count: 152 },
+	{ day: "Nov 5", count: 172 },
+	{ day: "Nov 6", count: 181 },
+	{ day: "Nov 7", count: 186 },
+	{ day: "Nov 8", count: 200 },
+	{ day: "Nov 9", count: 190 },
+	{ day: "Nov 10", count: 191 },
+	{ day: "Nov 11", count: 200 },
+	{ day: "Nov 12", count: 200 },
+];
+
+export function LevelsBarChartExample() {
+	return (
+		<BarChart.Root data={poolSizes} xKey="day" aria-label="Largest pool, highest count each day">
+			<BarChart.Grid />
+			<BarChart.XAxis />
+			<BarChart.YAxis />
+			<BarChart.Bar dataKey="count" label="Pool size">
+				<BarChart.Level label="Good" color="success" />
+				<BarChart.Level from={160} label="Approaching limit" color="warning" />
+				<BarChart.Level from={200} label="At limit" color="danger" />
+			</BarChart.Bar>
+			<BarChart.ReferenceLine y={200} label="Limit 200" color="danger" />
+			<BarChart.Tooltip />
+			<BarChart.Legend />
+		</BarChart.Root>
+	);
+}
+
 export function CustomTooltipBarChartExample() {
 	return (
 		<BarChart.Root data={monthlyVisitors} xKey="month" aria-label="Visitors by month">
@@ -1082,6 +1115,15 @@ export function ReferenceLinesExample() {
 	return (
 		<PreviewCanvas>
 			<ReferenceLineBarChartExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Levels" example on the Bar Chart docs page. */
+export function LevelsExample() {
+	return (
+		<PreviewCanvas>
+			<LevelsBarChartExample />
 		</PreviewCanvas>
 	);
 }

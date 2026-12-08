@@ -303,6 +303,94 @@ describe("BarChart.Legend", () => {
 	});
 });
 
+describe("BarChart.Level", () => {
+	const net = [
+		{ day: "Mon", change: -210 },
+		{ day: "Tue", change: 199 },
+		{ day: "Wed", change: 200 },
+	];
+	const renderLevels = () =>
+		render(
+			<BarChart.Root data={net} xKey="day" aria-label="Net change by day">
+				<BarChart.Bar dataKey="change" label="Change">
+					<BarChart.Level label="At limit" color="danger" />
+					<BarChart.Level from={-200} label="OK" color="success" />
+					<BarChart.Level from={200} label="At limit" color="danger" />
+				</BarChart.Bar>
+				<BarChart.Tooltip />
+				<BarChart.Legend />
+			</BarChart.Root>,
+		);
+
+	test("the legend lists the levels in place of the series, one key for each label and color", () => {
+		const { container } = renderLevels();
+		const keys = [...container.querySelectorAll('[data-slot="bar-chart-legend"] > div')].map(
+			(key) => key.textContent,
+		);
+		expect(keys).toEqual(["At limit", "OK"]);
+	});
+
+	test("the data table names the level of each value, `from` included", () => {
+		renderLevels();
+		engageChart();
+		expect(screen.getByRole("cell", { name: "199 (OK)" })).toBeInTheDocument();
+		expect(screen.getByRole("cell", { name: "200 (At limit)" })).toBeInTheDocument();
+		expect(screen.getByRole("cell", { name: /^\S+210 \(At limit\)$/ })).toBeInTheDocument();
+	});
+
+	test("the tooltip and the announcement name the level of the active value", async () => {
+		const user = userEvent.setup();
+		renderLevels();
+		await user.tab();
+		await user.keyboard("{ArrowRight}{ArrowRight}");
+		const tooltip = document.querySelector('[data-slot="bar-chart-tooltip"]');
+		expect(tooltip?.textContent).toContain("Change: OK");
+		const status = await screen.findByRole("status");
+		await vi.waitFor(() => {
+			expect(status.textContent).toContain("Change: 199 (OK)");
+		});
+	});
+
+	test("a Bar with levels and no base level throws", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<BarChart.Root data={net} xKey="day" aria-label="Net change by day">
+					<BarChart.Bar dataKey="change" label="Change">
+						<BarChart.Level from={0} label="Gain" color="success" />
+					</BarChart.Bar>
+				</BarChart.Root>,
+			),
+		).toThrow(/has levels but no base level/);
+	});
+
+	test("two levels of one Bar with the same `from` throw", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<BarChart.Root data={net} xKey="day" aria-label="Net change by day">
+					<BarChart.Bar dataKey="change" label="Change">
+						<BarChart.Level label="OK" color="success" />
+						<BarChart.Level from={200} label="High" color="warning" />
+						<BarChart.Level from={200} label="At limit" color="danger" />
+					</BarChart.Bar>
+				</BarChart.Root>,
+			),
+		).toThrow(/two Levels with `from=\{200\}`/);
+	});
+
+	test("a Level outside a Bar throws", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<BarChart.Root data={net} xKey="day" aria-label="Net change by day">
+					<BarChart.Level label="OK" color="success" />
+				</BarChart.Root>,
+			),
+		).toThrow(/BarChart\.Level must be composed inside BarChart\.Bar/);
+	});
+});
+
 describe("BarChart keyboard interaction", () => {
 	test("arrow keys step the active datum and render the tooltip readout", async () => {
 		const user = userEvent.setup();
