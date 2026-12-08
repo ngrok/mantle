@@ -247,7 +247,7 @@ function renderChildren(token: Token, components: MarkdownComponents): ReactNode
 }
 
 function cellClassName(align: "center" | "left" | "right" | null | undefined): string {
-	// Why inherit: a `Table` cell is set in mono for data, and a cell of an answer is prose.
+	// Why inherit: a `Table` cell sets its own font and size, and a cell of an answer takes the answer's type.
 	return cx(
 		"font-[inherit] text-[length:inherit] leading-[inherit]",
 		align === "center" && "text-center",
