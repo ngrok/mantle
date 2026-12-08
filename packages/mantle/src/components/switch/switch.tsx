@@ -76,8 +76,9 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
  * - `Choice`: the switch needs a title and a description beside it.
  * - `ThemeSwitcher`: the setting is the light or dark theme.
  *
- * @do Put the `Switch` and its caption in a `Label`, or in a `Field.Label` with the `Switch` in
- * `Field.Control`.
+ * @do Put the caption in a `Label`, or in a `Field.Label` with the `Switch` in `Field.Control`.
+ * When the switch has `name` or `required`, put the label beside it, not around it: the switch then
+ * also renders a hidden checkbox, and a `<label>` may hold only one control.
  * @do Read the state with `checked` and `onCheckedChange`, or start it with `defaultChecked`.
  * @do Set `name` so a form submits the value. Without `name` or `required`, the switch renders no
  * hidden checkbox, and the form submits nothing for it.

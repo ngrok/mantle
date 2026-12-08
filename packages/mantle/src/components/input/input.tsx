@@ -63,7 +63,7 @@ type InputProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
  * chrome, so the field has no `<input>`.
  * @dont Set `type="password"`, `type="checkbox"`, or `type="radio"` on `Input`. Use
  * `PasswordInput`, `Checkbox`, or `RadioGroup`.
- * @dont Pass `error`, `status="error"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI teach. Set
+ * @dont Pass `error`, `status="error"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set
  * `validation="error"`, or render `Field.Errors` in the `Field.Item`.
  *
  * @see https://mantle.ngrok.com/components/forms/input

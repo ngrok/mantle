@@ -41,8 +41,9 @@ import * as ChoiceParts from "./choice-parts.js";
  * - `Label`: the control needs only a one-line caption.
  * - `MediaObject`: the thing beside the text is an image or an icon, not a control.
  *
- * @do Put one control in `Choice.Indicator`, and set `name` on `Choice.Root`. `Choice.Root` gives
- * the control its `id`, its `name`, and the `aria-describedby` of `Choice.Description`.
+ * @do Put one control in `Choice.Indicator`. For a checkbox or a switch, set `name` on
+ * `Choice.Root`, which gives the control its `id`, its `name`, and the `aria-describedby` of
+ * `Choice.Description`. In a `RadioGroup` item, set `name` on `RadioGroup.Root` instead.
  * @do Use `Choice.Label` when the `Choice` names the control. Use `Choice.Title` when an ancestor
  * names it, such as a clickable row `<label>` or a `RadioGroup` item. Use one of the two, not both.
  * @dont Pass the control and the caption as props, as MUI's `FormControlLabel` (`control` and

@@ -25,7 +25,7 @@ import * as SegmentedControlParts from "./segmented-control-parts.js";
  * @do Set `size` on `SegmentedControl.Root`. The items take no `size`, so all items share one
  * height.
  * @do Name an icon-only `SegmentedControl.Item` with a `<span className="sr-only">` beside the
- * icon. The item is then square, like an `IconButton`.
+ * icon, and set `w-fit` on `SegmentedControl.Root`. The items are then square, like an `IconButton`.
  * @dont Pass an `options` or `data` array, as Ant Design's `Segmented` and Mantine's
  * `SegmentedControl` teach. Compose one `SegmentedControl.Item` for each option.
  * @dont Expect a click on the checked item to clear the value, as MUI's `ToggleButtonGroup`

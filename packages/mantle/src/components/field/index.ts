@@ -25,7 +25,7 @@ import * as FieldParts from "./field-parts.js";
  * @do Set `name` on `Field.Item`, and `id` when a test must find the control. Wrap the one
  * focusable control in `Field.Control`, which gives the control both values.
  * @do Set `validation="error"` on `Field.Item` when the errors come from the server. Without it,
- * the control gets `aria-invalid` only after the page hydrates.
+ * the control gets `aria-invalid="true"` only after the page hydrates.
  * @dont Look for `label`, `helperText`, or `error` props, as MUI's `TextField` and Ant Design's
  * `Form.Item` teach. Compose `Field.Label`, `Field.Description`, and `Field.Errors` as parts.
  * @dont Put `Field.Description` between the label and the control. `Field.Item` renders its

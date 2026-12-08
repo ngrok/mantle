@@ -19,14 +19,16 @@ import * as RadioGroupParts from "./radio-group-parts.js";
  * - `Choice`: each radio needs a title and a description beside it.
  * - `SegmentedControl`: a few short options switch a view or a mode in one row.
  *
- * @do Wrap `RadioGroup.Root` in a `Field.Set` with a `Field.Legend` that asks the question. Set
- * `name` on `RadioGroup.Root`: without it, a form submits nothing for the group.
- * @do Put a `RadioGroup.Indicator` and a `RadioGroup.ItemContent` in each `RadioGroup.Item`. A click
- * anywhere on the item checks its native radio.
+ * @do Wrap `RadioGroup.Root` in a `Field.Set` with a `Field.Legend` that asks the question. The
+ * legend names only the fieldset, so also name `RadioGroup.Root` with `aria-label` or
+ * `aria-labelledby`. Set `name` on `RadioGroup.Root`: without it, a form submits nothing.
+ * @do In a plain `RadioGroup.Item`, put a `RadioGroup.Indicator` and a `RadioGroup.ItemContent`.
+ * A click on the item checks its native radio, but a click on a link or a button in it does not.
  * @do Compose `Choice` in a `RadioGroup.Item` when an option needs a title and a description, with
  * `Choice.Title` for the title.
- * @dont Wrap a radio group in `Field.Item` and `Field.Control`, as for one control. The group
- * answers one question, so name it with `Field.Set` and `Field.Legend`.
+ * @dont Name a radio group with a `Field.Label`, as for one control. A `<label>` names one
+ * control, so name the group with `Field.Set` and `Field.Legend`. To connect `Field.Errors` to the
+ * radios, wrap `RadioGroup.Root` in `Field.Control` in a `Field.Item`.
  * @dont Pass an `options` array or `optionType="button"`, as Ant Design's `Radio.Group` teaches.
  * Compose `RadioGroup.Item` parts, and use `SegmentedControl` for a row of button-like options.
  * @dont Pair each radio with a label through MUI's `FormControlLabel`. Put the text in

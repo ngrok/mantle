@@ -51,7 +51,7 @@ Mantle owns the theme system ([`ThemeProvider`, `useTheme`, and the light and da
 The stored preference has three values: `"system"`, `"light"`, and `"dark"`. A user who opens the page and finds it too bright (or too dark) has one goal, which is to flip it, so the toggle shows two states and stores all three. It follows the model in [Lea Verou's post on dark mode toggles](https://lea.verou.me/blog/2026/dark-mode-toggles/):
 
 - A click shows the opposite of the applied theme.
-- When that opposite matches the OS setting, the click stores `"system"` instead of a pin. A second click always gets the user back to the OS default, so a quick flip never turns into a permanent override.
+- When that opposite matches the OS setting, the click stores `"system"` instead of a pin. At most two clicks get the user back to the OS default, so a quick flip never turns into a permanent override.
 - A change to the OS setting never clears a stored override. Only a click does.
 
 | Stored theme | OS setting | Page shows | A click stores |

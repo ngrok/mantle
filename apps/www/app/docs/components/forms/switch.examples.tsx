@@ -38,8 +38,8 @@ export function FormExample() {
 			<form.Field name="airplaneMode">
 				{(field) => (
 					<Field.Item name={field.name}>
-						<Field.Label className="inline-flex items-center gap-2">
-							Airplane mode
+						<div className="flex items-center gap-2">
+							<Field.Label>Airplane mode</Field.Label>
 							<Field.Control>
 								<Switch
 									checked={field.state.value}
@@ -47,7 +47,7 @@ export function FormExample() {
 									onCheckedChange={(value) => field.handleChange(value)}
 								/>
 							</Field.Control>
-						</Field.Label>
+						</div>
 						<Field.Errors messages={toErrorMessages(field.state.meta.errors)} />
 					</Field.Item>
 				)}
@@ -64,12 +64,12 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas>
 			<Field.Item name="airplane-mode-field">
-				<Field.Label className="inline-flex items-center gap-2">
+				<div className="inline-flex items-center gap-2">
 					<Field.Control>
 						<Switch />
 					</Field.Control>
-					Airplane mode
-				</Field.Label>
+					<Field.Label>Airplane mode</Field.Label>
+				</div>
 				<Field.Description>Disables wireless radios while in flight.</Field.Description>
 			</Field.Item>
 		</PreviewCanvas>

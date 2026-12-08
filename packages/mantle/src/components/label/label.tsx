@@ -63,10 +63,11 @@ type LabelProps = ComponentProps<"label"> & {
  *
  * @do Put the control inside the `Label`, or set `htmlFor` to the `id` of a control outside it.
  * @do Set `disabled` on the `Label` and on its control together.
- * @dont Put a bare `Label` in a `Field.Item` and expect it to find the control, as MUI's
- * `InputLabel` and Chakra UI's `FormLabel` find theirs from context. `Label` reads no context. Use
+ * @dont Put a bare `Label` in a `Field.Item` and expect it to find the control, as Chakra UI's
+ * `Field.Label` and v2 `FormLabel` find theirs from context. `Label` reads no context. Use
  * `Field.Label`, which points `htmlFor` at the control in `Field.Control`.
- * @dont Expect `disabled` on a `Label` to disable the control. It only dims the caption.
+ * @dont Expect `disabled` on a `Label` to disable the control. It only sets `data-disabled` and
+ * the default cursor.
  * @dont Use a `Label` for a heading or for text that names no control. Use a heading or a `<p>`.
  *
  * @see https://mantle.ngrok.com/components/forms/label

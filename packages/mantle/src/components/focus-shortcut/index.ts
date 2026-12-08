@@ -26,7 +26,8 @@ import * as FocusShortcutParts from "./focus-shortcut-parts.js";
  * such as the `InputCapture` in an `Input`. Put `FocusShortcut.Hint` where the design shows the key.
  * @do Inside a `Field.Item`, put `FocusShortcut.Root` outside `Field.Control` and
  * `FocusShortcut.Field` inside it, around the field.
- * @do To let a user turn the shortcut off, render the field without `FocusShortcut.Root`.
+ * @do To let a user turn the shortcut off, render the field without `FocusShortcut.Root`,
+ * `FocusShortcut.Field`, and `FocusShortcut.Hint`. The parts throw outside the root.
  * @dont Focus the field from your own `keydown` listener on `document`, or from a hotkey hook such
  * as `useHotkeys("/")`. `FocusShortcut.Field` leaves the slash to other text fields, skips a field
  * that is disabled or behind a modal, and sets `aria-keyshortcuts`.

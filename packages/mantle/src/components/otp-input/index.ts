@@ -28,12 +28,14 @@ export {
  * `index` from `0` to `maxLength - 1`.
  * @do Pass `pattern={REGEXP_ONLY_DIGITS}` for a numeric code. Without `pattern`, the input
  * takes any character, and `inputMode="numeric"` only picks the keyboard.
- * @do Read the code with `onChange`, which receives the string, and act on the full code in
- * `onComplete`. `OtpInput.Root` has no `onValueChange`.
+ * @do Read the code with `onChange`, which receives the string. `onComplete` runs only when the
+ * value grows to `maxLength`, so a replaced digit in a full code fires `onChange` alone.
+ * `OtpInput.Root` has no `onValueChange`.
  * @dont Render one `Input` for each character, as Chakra UI's `PinInput` does. `OtpInput.Root`
  * renders one native `<input>` that takes the paste, the SMS fill, and the password manager fill.
- * @dont Add the ignore attribute of a password manager, such as `data-1p-ignore`. It also stops the
- * manager from filling the code.
+ * @dont Add the ignore attribute of a password manager, such as `data-1p-ignore`, to hide its
+ * badge. It also stops the manager from filling the code. Keep the default
+ * `pushPasswordManagerStrategy`, which moves the badge past the last slot when the gutter fits.
  * @dont Look for a `length` prop, as Ant Design's `Input.OTP` teaches. Set `maxLength`.
  *
  * @see https://mantle.ngrok.com/components/forms/otp-input
