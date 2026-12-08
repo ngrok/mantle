@@ -19,6 +19,19 @@ import * as RadioGroupParts from "./radio-group-parts.js";
  * - `Choice`: each radio needs a title and a description beside it.
  * - `SegmentedControl`: a few short options switch a view or a mode in one row.
  *
+ * @do Wrap `RadioGroup.Root` in a `Field.Set` with a `Field.Legend` that asks the question. Set
+ * `name` on `RadioGroup.Root`: without it, a form submits nothing for the group.
+ * @do Put a `RadioGroup.Indicator` and a `RadioGroup.ItemContent` in each `RadioGroup.Item`. A click
+ * anywhere on the item checks its native radio.
+ * @do Compose `Choice` in a `RadioGroup.Item` when an option needs a title and a description, with
+ * `Choice.Title` for the title.
+ * @dont Wrap a radio group in `Field.Item` and `Field.Control`, as for one control. The group
+ * answers one question, so name it with `Field.Set` and `Field.Legend`.
+ * @dont Pass an `options` array or `optionType="button"`, as Ant Design's `Radio.Group` teaches.
+ * Compose `RadioGroup.Item` parts, and use `SegmentedControl` for a row of button-like options.
+ * @dont Pair each radio with a label through MUI's `FormControlLabel`. Put the text in
+ * `RadioGroup.ItemContent`.
+ *
  * @see https://mantle.ngrok.com/components/forms/radio-group#radiogrouproot
  *
  * @example

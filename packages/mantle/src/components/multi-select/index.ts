@@ -30,6 +30,18 @@ import * as MultiSelectParts from "./multi-select-parts.js";
  * - `Select`: the user picks one value from a short list.
  * - `SelectableList`: the options show inline as checkbox rows, with no popover.
  *
+ * @do Read the typed text with `onInputValueChange` on `MultiSelect.Root`, and render only the
+ * `MultiSelect.Item` parts that match it. Render `MultiSelect.Empty` when none match.
+ * @do Wrap `MultiSelect.Root` in `Field.Control`. A form then submits one entry for each picked
+ * value, not the typed text.
+ * @do Pass `lockedValues` to `MultiSelect.TagValues` for the values that the user cannot remove.
+ * @dont Expect `MultiSelect` to filter its items, as MUI's `Autocomplete` with `multiple` and Ant
+ * Design's `Select` with `mode="multiple"` do. It shows every item that you render.
+ * @dont Render the picked values yourself, as MUI's `renderTags` teaches.
+ * `MultiSelect.TagValues` renders a removable tag for each picked value.
+ * @dont Use `MultiSelect` for a few options that fit on the screen. Show them as `Checkbox` parts
+ * in a `Field.Set`, or as `CheckboxGroup` cards.
+ *
  * @see https://mantle.ngrok.com/components/forms/multi-select
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
  *

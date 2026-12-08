@@ -24,6 +24,18 @@ export {
  * - `Input`: the value is free-form text.
  * - `PasswordInput`: the value is a password or another long-lived secret.
  *
+ * @do Set `maxLength` on `OtpInput.Root`, and render one `OtpInput.Slot` for each character, with
+ * `index` from `0` to `maxLength - 1`.
+ * @do Pass `pattern={REGEXP_ONLY_DIGITS}` for a numeric code. Without `pattern`, the input
+ * takes any character, and `inputMode="numeric"` only picks the keyboard.
+ * @do Read the code with `onChange`, which receives the string, and act on the full code in
+ * `onComplete`. `OtpInput.Root` has no `onValueChange`.
+ * @dont Render one `Input` for each character, as Chakra UI's `PinInput` does. `OtpInput.Root`
+ * renders one native `<input>` that takes the paste, the SMS fill, and the password manager fill.
+ * @dont Add the ignore attribute of a password manager, such as `data-1p-ignore`. It also stops the
+ * manager from filling the code.
+ * @dont Look for a `length` prop, as Ant Design's `Input.OTP` teaches. Set `maxLength`.
+ *
  * @see https://mantle.ngrok.com/components/forms/otp-input
  *
  * @example

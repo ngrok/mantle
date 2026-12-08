@@ -20,6 +20,24 @@ import * as FieldParts from "./field-parts.js";
  * - `Label`: the control needs only a caption, with no description or errors.
  * - `Choice`: a checkbox, a radio, or a switch sits beside a title and a description.
  *
+ * @do Put the parts of a `Field.Item` in this order: `Field.Label`, `Field.Control`,
+ * `Field.Errors`, then `Field.Description`.
+ * @do Set `name` on `Field.Item`, and `id` when a test must find the control. Wrap the one
+ * focusable control in `Field.Control`, which gives the control both values.
+ * @do Set `validation="error"` on `Field.Item` when the errors come from the server. Without it,
+ * the control gets `aria-invalid` only after the page hydrates.
+ * @dont Look for `label`, `helperText`, or `error` props, as MUI's `TextField` and Ant Design's
+ * `Form.Item` teach. Compose `Field.Label`, `Field.Description`, and `Field.Errors` as parts.
+ * @dont Put `Field.Description` between the label and the control. `Field.Item` renders its
+ * children in source order, so the help text shows above the control and nothing warns you.
+ * @dont Set `id` or `name` on the control inside `Field.Control`, as on a bare `<input>`.
+ * `Field.Item` owns both and overwrites the values on the control.
+ * @dont Expect `Field` to validate, as the `rules` of Ant Design's `Form.Item` do. Validate with a
+ * form library, such as TanStack Form, and pass its errors to `Field.Errors` through
+ * `toErrorMessages`.
+ * @dont Wrap a stack of unrelated fields in `Field.Set`. Use `Field.Group`. A `Field.Set` with a
+ * `Field.Legend` names one question, such as a `RadioGroup`.
+ *
  * @see https://mantle.ngrok.com/components/forms/field
  *
  * @example

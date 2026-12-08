@@ -104,6 +104,7 @@ type OtpInputRootProps = Omit<
 		noScriptCSSFallback?: string | null;
 		/**
 		 * The new value, after each change.
+		 * It receives the string, not an event. `OtpInput.Root` has no `onValueChange`.
 		 */
 		onChange?: (value: string) => void; // oxlint-disable-line mantle/prop-vocabulary -- Why: the rename to `onValueChange` is a breaking change that waits for a migration.
 		/**

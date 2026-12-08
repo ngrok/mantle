@@ -15,6 +15,7 @@ type Props = ComponentProps<"textarea"> &
 	WithValidation & {
 		/**
 		 * The visual style of the textarea.
+		 * Use `"monospaced"` for code or configuration, not a `font-mono` class: it also sets a text size that fits the font.
 		 */
 		appearance?: "monospaced";
 	} & WithDataSlot;
@@ -40,6 +41,15 @@ type Props = ComponentProps<"textarea"> &
  *
  * @siblings
  * - `Input`: the text fits on one line.
+ *
+ * @do Set `rows` for the minimum height in lines, such as `rows={2}` for a short prompt. Set a
+ * `max-h-*` class to change the height where the field stops growing.
+ * @do Set `appearance="monospaced"` for code, configuration, or other fixed-width text.
+ * @dont Add an autosize library, or look for `minRows` and `maxRows`, as MUI's
+ * `TextField multiline` and the `autoSize` of Ant Design's `Input.TextArea` teach. `TextArea`
+ * grows with its text up to `max-h-60` with no setup.
+ * @dont Expect `rows` to fix the height, as on a native `<textarea>`. On `TextArea`, `rows` is the
+ * minimum, and the field grows past it.
  *
  * @see https://mantle.ngrok.com/components/forms/text-area
  *

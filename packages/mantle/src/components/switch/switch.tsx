@@ -36,6 +36,7 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
 		name?: string;
 		/**
 		 * Event handler called when the checked state changes.
+		 * Use it in place of `onChange`: the switch is a `<button>`, so its `onChange` never runs on a toggle.
 		 */
 		onCheckedChange?: (checked: boolean) => void;
 		/**
@@ -74,6 +75,19 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
  * - `Checkbox`: the option needs an indeterminate state.
  * - `Choice`: the switch needs a title and a description beside it.
  * - `ThemeSwitcher`: the setting is the light or dark theme.
+ *
+ * @do Put the `Switch` and its caption in a `Label`, or in a `Field.Label` with the `Switch` in
+ * `Field.Control`.
+ * @do Read the state with `checked` and `onCheckedChange`, or start it with `defaultChecked`.
+ * @do Set `name` so a form submits the value. Without `name` or `required`, the switch renders no
+ * hidden checkbox, and the form submits nothing for it.
+ * @dont Pass `onChange` and read `event.target.checked`, as with a native checkbox or MUI's
+ * `Switch`. `Switch` is a `<button role="switch">`, so its `onChange` never runs on a toggle. Use
+ * `onCheckedChange`.
+ * @dont Pass the caption as a child, as Chakra UI v2's `Switch` teaches. `Switch` drops its
+ * children, so put the caption in a `Label`.
+ * @dont Use a `Switch` for an option that needs an indeterminate state, such as a "select all" box.
+ * Use `Checkbox`.
  *
  * @see https://mantle.ngrok.com/components/forms/switch
  *

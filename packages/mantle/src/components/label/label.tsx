@@ -8,6 +8,7 @@ import { LabelElement } from "./label-element.js";
 type LabelProps = ComponentProps<"label"> & {
 	/**
 	 * If set, the label will appear disabled.
+	 * It only styles the caption: set `disabled` on the control too.
 	 */
 	disabled?: boolean;
 } & WithDataSlot;
@@ -59,6 +60,14 @@ type LabelProps = ComponentProps<"label"> & {
  * @siblings
  * - `Field`: the control also needs a description or validation errors.
  * - `Choice`: the control needs a title and a description beside it.
+ *
+ * @do Put the control inside the `Label`, or set `htmlFor` to the `id` of a control outside it.
+ * @do Set `disabled` on the `Label` and on its control together.
+ * @dont Put a bare `Label` in a `Field.Item` and expect it to find the control, as MUI's
+ * `InputLabel` and Chakra UI's `FormLabel` find theirs from context. `Label` reads no context. Use
+ * `Field.Label`, which points `htmlFor` at the control in `Field.Control`.
+ * @dont Expect `disabled` on a `Label` to disable the control. It only dims the caption.
+ * @dont Use a `Label` for a heading or for text that names no control. Use a heading or a `<p>`.
  *
  * @see https://mantle.ngrok.com/components/forms/label
  *

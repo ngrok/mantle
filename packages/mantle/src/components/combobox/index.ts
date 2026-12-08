@@ -29,6 +29,18 @@ import * as ComboboxParts from "./combobox-parts.js";
  * - `Command`: the list runs actions or goes to pages, in a palette.
  * - `Query`: the field filters a list with free text and `key:value` qualifiers.
  *
+ * @do Read the typed text with `onInputValueChange` on `Combobox.Root`, and render only the
+ * `Combobox.Item` parts that match it.
+ * @do Wrap `Combobox.Input` in `Field.Control`, not `Combobox.Root`.
+ * @do Set the `value` of each `Combobox.Item` to the ID that the form stores, and put the text the
+ * user sees in its children. Set `name` on `Combobox.Root`: a form submits the picked `value`, not
+ * the typed text.
+ * @dont Expect `Combobox` to filter its items, as MUI's `Autocomplete` and Ant Design's
+ * `AutoComplete` do. It shows every item that you render.
+ * @dont Build a combobox from a `Popover` and a `Command`, as the shadcn/ui combobox recipe does. Use
+ * `Combobox`, and keep `Command` for a palette that runs actions.
+ * @dont Set `multiple`, as MUI's `Autocomplete` teaches. Use `MultiSelect`.
+ *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
  *
  * @see https://mantle.ngrok.com/components/forms/combobox

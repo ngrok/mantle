@@ -24,6 +24,19 @@ import * as QueryParts from "./query-parts.js";
  * - `Command`: a `⌘K` palette that runs an action or navigates.
  * - `FocusShortcut`: the slash key (`/`) focuses the field from anywhere on the page.
  *
+ * @do Filter the list with `filterItemsByQuery` and the same grammar that `Query.Root` takes, so
+ * the field and the list agree.
+ * @do Keep the query in state or in the URL, and pass it through `value` and `onValueChange`.
+ * `Query.Root` has no uncontrolled form.
+ * @do For a query that a server runs, declare the grammar with `defineRemoteFilterGrammar` and leave
+ * out `items`.
+ * @dont Parse `key:value` qualifiers out of a plain `Input` by hand. `Query` reads them with the
+ * grammar, colors them, and suggests keys and values.
+ * @dont Declare the grammar inside a component. The engine caches its tables for each grammar
+ * object, so declare it once as a module constant.
+ * @dont Use `Query` to pick a value from a list, or to run commands. Use `Combobox`, `MultiSelect`,
+ * or `Command`.
+ *
  * @see https://mantle.ngrok.com/components/forms/query
  *
  * @example

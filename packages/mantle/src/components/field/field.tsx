@@ -888,6 +888,8 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
  * Helper / hint text. Renders a `<p>` in the muted body color so it reads
  * as secondary to the bolder content above it. Use inside `Field.Item`, below
  * the control, to clarify expected format or constraints for that single field.
+ * `Field.Item` renders its children in source order, so put the description
+ * after `Field.Control` and `Field.Errors`, not between the label and the control.
  *
  * **At most one per `Field.Item`.** `Field.Item` owns a single description
  * slot ID and applies it via context, so a second `Field.Description` would

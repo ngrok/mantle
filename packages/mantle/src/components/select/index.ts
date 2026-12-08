@@ -29,6 +29,20 @@ import * as SelectParts from "./select-parts.js";
  * - `RadioGroup`: the options are few and must all show at once.
  * - `DropdownMenu`: the list runs actions and sets no value.
  *
+ * @do Wrap `Select.Root` in `Field.Control` inside a `Field.Item`. The trigger gets the `id` and
+ * the ARIA props, and the root gets the `name`.
+ * @do Outside a `Field`, set `name` on `Select.Root`, so a form submits the value through a hidden
+ * native select.
+ * @do Pass `placeholder` to `Select.Value` for the text that shows while there is no value.
+ * @dont Render `<option>` children, as in a native `<select>`, or pass an `options` array, as
+ * Ant Design's `Select` teaches. `Select` is a button and a listbox, not a native `<select>`. Put
+ * each option in a `Select.Item` with a `value`.
+ * @dont Use `Select` when the user picks several values, as with MUI's `multiple` or Ant Design's
+ * `mode="multiple"`, or types to filter, as with Ant Design's `showSearch`. Use `MultiSelect` or
+ * `Combobox`.
+ * @dont Pass `onChange`, as a native `<select>` and MUI's `Select` teach. It is a deprecated alias
+ * that receives the value, not an event. Use `onValueChange`.
+ *
  * @see https://mantle.ngrok.com/components/forms/select
  *
  * @example
