@@ -303,6 +303,7 @@ const VALUE_ROOTS: Record<string, ((value: string) => string | undefined) | unde
 		divide: (value: string) =>
 			/^(solid|dashed|dotted|double|hidden|none)$/.test(value) ? "divide-style" : "divide-color",
 		transform: (value: string) => (arbitraryKind(value) == null ? undefined : "transform"),
+		contain: (value: string) => (arbitraryKind(value) == null ? undefined : "contain"),
 		object: (value: string) =>
 			/^(contain|cover|fill|none|scale-down)$/.test(value) ? "object-fit" : "object-position",
 		list: (value: string) => (value.startsWith("image-") ? "list-image" : "list-style-type"),

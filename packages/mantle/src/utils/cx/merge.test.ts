@@ -106,6 +106,7 @@ test("merges the arbitrary values that mantle and its apps use like tailwind-mer
 		w: ["[2px]", "[calc(100%-2rem)]", "(--x)"],
 		p: ["[2px]", "(--x)"],
 		row: ["[1/span_2]"],
+		contain: ["[size]", "(--x)"],
 	};
 	const groups = [
 		...Object.entries(values).map(([root, rootValues]) => {
