@@ -2191,7 +2191,7 @@ function ExpandedRow<TFeatures extends TableFeatures, TData extends RowData>({
 				id={expandedRowId(row)}
 				colSpan={numberOfColumns}
 				// Opaque card surface (so scrolled content never shows through a sticky
-				// column) with neutral body typography (Table.Cell defaults to mono).
+				// column) with neutral body typography.
 				className="bg-card font-sans text-body"
 				width="wrap"
 			>

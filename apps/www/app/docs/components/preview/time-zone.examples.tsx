@@ -25,7 +25,7 @@ export function OverviewExample() {
 						<Table.Body>
 							{endpoints.map((endpoint) => (
 								<Table.Row key={endpoint.url}>
-									<Table.Cell className="font-mono">{endpoint.url}</Table.Cell>
+									<Table.Cell className="font-mono text-mono">{endpoint.url}</Table.Cell>
 									<Table.Cell>
 										<LocalTime date={endpoint.createdAt} />
 									</Table.Cell>
