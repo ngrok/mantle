@@ -899,6 +899,10 @@ Components, hooks, functions, and prop types each need:
    - **Keep each rule in one place.** A rule that holds for every component is a house rule in `houseDonts`
      (`packages/mantle/scripts/agent-manifest.ts`), not a tag. A rule for one prop also goes in that prop's
      JSDoc, at the point an agent reads the type: `ButtonIntent` says that there is no `primary` intent.
+   - **A family page has no primary export.** When a page documents several exports with no namespace
+     that owns them, such as Pagination, Theme, or Icons, its tags go in the module JSDoc at the top of
+     the module's `index.ts`. The page, the manifest, and the MCP read that block. A rule that holds for
+     one export also goes in that export's JSDoc, so the editor shows it on hover.
 
 3. A `@see` link:
    - Component or compound namespace: `https://mantle.ngrok.com/components/<category>/<component-name>`.

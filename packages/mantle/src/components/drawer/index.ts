@@ -27,8 +27,9 @@ import * as DrawerParts from "./drawer-parts.js";
  *
  * @do Set `dismissible={false}` on `Drawer.Root` while the drawer holds unsaved work. A swipe then
  * springs back, and Escape and the scrim do nothing.
- * @do Put the actions in `Drawer.Footer`, and wrap each `Button` that ends the task in
- * `Drawer.Close asChild`.
+ * @do Put the actions in `Drawer.Footer`, and wrap each `Button` that always ends the task, such as
+ * Cancel or Done, in `Drawer.Close asChild`. For a submit, control `open` on `Drawer.Root`, and set
+ * it to `false` after the save succeeds.
  * @dont Use `Drawer` for a panel from the left or right edge, as MUI `Drawer` (`anchor`), Ant Design
  * `Drawer` (`placement`), and Chakra UI `Drawer` teach. Mantle's `Drawer` rises from the bottom edge
  * only. Use `Sheet` for a side panel.

@@ -43,12 +43,13 @@ import * as DialogParts from "./dialog-parts.js";
  * and `onCancel` props, as Ant Design `Modal` does. Compose `Dialog.Header`, `Dialog.Title`,
  * `Dialog.Body`, and `Dialog.Footer`, and close with `Dialog.Close`.
  * @dont Wrap `Dialog.Content` in `Dialog.Portal` or add `Dialog.Overlay`, as shadcn/ui and Radix do.
- * Both are deprecated: `Dialog.Content` is a native modal `<dialog>` in the top layer, and it draws
- * its own backdrop.
+ * Both are deprecated: `Dialog.Content` is a native `<dialog>` that needs neither. By default, it
+ * opens as a modal in the top layer and draws its own backdrop.
  * @dont Confirm a delete in a `Dialog` with a danger button. Use `AlertDialog`: a press on its
  * backdrop does not close it.
  * @dont Add a focus trap that wraps Tab from the last control to the first, as Radix and the APG
- * pattern do. The native `<dialog>` makes the page inert, and Tab reaches the browser UI on purpose.
+ * pattern do. The modal `<dialog>` makes the page inert, and Tab reaches the browser UI on purpose.
+ * With `modal={false}`, the page stays live, so the frame of a third-party script takes focus.
  *
  * @see https://mantle.ngrok.com/components/overlays/dialog
  *

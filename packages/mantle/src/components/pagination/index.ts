@@ -12,7 +12,8 @@
  * @dont Look for a numbered pager, such as MUI `<Pagination count page>` or Ant Design
  * `<Pagination total current>`. Use `CursorPagination` for cursor data, and `useOffsetPagination`
  * with your own `Button` parts for offset data.
- * @dont Show a page count or a `PaginationRange` beside cursor data. Cursor data has no total.
+ * @dont Invent a page count or a total for cursor data, as a numbered pager needs. A cursor gives no
+ * total or offset. Show a `PaginationRange` only when the response also returns both.
  * @dont Set a page size that is not in `pageSizes`, such as `defaultPageSize={25}` with the default
  * list. `CursorPagination.PageSizeSelect` throws, so pass `pageSizes` that hold it.
  * @dont Add a second `role="status"` element for the load. Pass `total={null}` and a

@@ -54,9 +54,7 @@ import * as HoverCardParts from "./hover-card-parts.js";
  * ```tsx
  * <HoverCard.Root>
  *   <HoverCard.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Hover me
- *     </Button>
+ *     <Anchor href="https://github.com/ngrok/mantle">@ngrok/mantle</Anchor>
  *   </HoverCard.Trigger>
  *   <HoverCard.Content>
  *     <p>This is the hover card content.</p>

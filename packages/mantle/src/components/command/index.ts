@@ -34,15 +34,17 @@ export {
  *
  * @do Set `shouldFilter={false}` on `Command.DialogContent` when you match the items yourself, such
  * as from a server search, and render only the matches.
- * @do Wrap an `<a>` or a router `Link` in `Command.Item asChild` for an item that navigates.
- * @dont Bind `⌘K` yourself with a `keydown` listener or a hotkey library, as the shadcn/ui
- * `CommandDialog` example does. `Command.DialogRoot` binds it. To own the chord, set
+ * @do Call your router's `navigate()` in the `onSelect` of a `Command.Item` that navigates. A click
+ * and `Enter` both run `onSelect`, and `Enter` does not click a link that you wrap with `asChild`.
+ * @dont Open the palette from your own `keydown` listener or hotkey library, as the shadcn/ui
+ * `CommandDialog` demo does. `Command.DialogRoot` binds `⌘K`. To own the chord, set
  * `keyboardShortcut={false}` on `Command.DialogRoot`.
  * @dont Make the trigger a real text field, such as an `<input readOnly>` or an element with
  * `role="combobox"`. Wrap a `<button>` in `Command.SearchTrigger`. For a field that filters options
  * in place, use `Combobox`.
- * @dont Pass `value` to `Command.Input` to read the query. Call `useCommandDialog()`: a `value`
- * takes the query over, and you must then apply the seed text yourself.
+ * @dont Pass `value` to `Command.Input` to read the query. In `Command.DialogRoot`, a `value` takes
+ * the query over, and you must then apply the seed text yourself. Call `useCommandDialog()` there,
+ * or `useCommandState((state) => state.search)` in an inline `Command.Root`.
  *
  * @see https://mantle.ngrok.com/components/navigation/command
  *

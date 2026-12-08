@@ -41,9 +41,10 @@ import * as PopoverParts from "./popover-parts.js";
  * `size="xs"` or larger and a `label`, and set `openOnHover` on `Popover.Trigger`.
  * @do Set `presentation="auto"` on `Popover.Root` for a small form. On a phone, the content opens in
  * a `Drawer` from the bottom edge.
- * @dont Expect a `Popover` to block the page, as MUI `Popover` does with its backdrop. It is a
- * non-modal dialog: the page stays live and scrolls, and a press outside closes it. Use `Dialog` for
- * a task that must block the page.
+ * @dont Expect a floating `Popover` to block the page, as MUI `Popover` does with its backdrop. It
+ * is a non-modal dialog: the page stays live and scrolls, and a press outside closes it. Only the
+ * `Drawer` of `presentation="auto"` on a phone is modal. Use `Dialog` for a task that must block the
+ * page.
  * @dont Pass `content`, `title`, or `trigger="hover"`, as Ant Design `Popover` takes. Compose
  * `Popover.Trigger` and `Popover.Content`, and set `openOnHover` on `Popover.Trigger`, not on the
  * root, to open on hover too.

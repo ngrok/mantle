@@ -276,9 +276,24 @@ What it deliberately does:
 Pass `keyboardShortcut={false}` to bind the chord yourself with [`useCommandDialog()`](#usecommanddialog). `Command.SearchTrigger` then adds no `aria-keyshortcuts`, and the hook reports the same flag as `keyboardShortcut` so your trigger can drop its visible `⌘K` hint too. The UI never advertises a binding mantle does not own.
 
 ```tsx
-// One owner for the chord: mantle's binding is off.
-useHotkeys("mod+k", () => setOpen(true), { preventDefault: true });
-<Command.DialogRoot keyboardShortcut={false} open={open} onOpenChange={setOpen}>
+import { Command, useCommandDialog } from "@ngrok/mantle/command";
+import { useHotkeys } from "react-hotkeys-hook";
+
+// One owner for the chord: mantle's binding is off. `toggle` opens with an empty query.
+function PaletteHotkey() {
+	const { toggle } = useCommandDialog();
+	useHotkeys("mod+k", toggle, { preventDefault: true });
+	return null;
+}
+
+function SearchPalette() {
+	return (
+		<Command.DialogRoot keyboardShortcut={false}>
+			<PaletteHotkey />
+			<Command.DialogContent>…</Command.DialogContent>
+		</Command.DialogRoot>
+	);
+}
 ```
 
 ## Who owns the query

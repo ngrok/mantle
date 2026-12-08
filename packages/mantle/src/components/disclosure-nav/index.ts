@@ -27,9 +27,9 @@ import * as DisclosureNavParts from "./disclosure-nav-parts.js";
  * `NavLink` with `asChild`, which sets `aria-current="page"` itself.
  * @do Put `DisclosureNav.ListTrigger` right before the top-level `DisclosureNav.List` for a header
  * that must fit a phone. Without it, the list stays in one row at each width.
- * @dont Build site navigation from a `DropdownMenu`, as Bootstrap navbar dropdowns and MUI `Menu`
- * do. A `role="menu"` moves focus between its items with the arrow keys only. `DisclosureNav` keeps
- * each link in the Tab order.
+ * @dont Build site navigation from a `DropdownMenu`, as MUI `Menu` apps do. A `role="menu"` takes
+ * its items out of the Tab order, so Tab skips its links. `DisclosureNav` keeps each link in the
+ * Tab order.
  * @dont Put a `DisclosureNav.Content` anywhere but right after its `DisclosureNav.Trigger`, in the
  * same `DisclosureNav.Item`. That order puts the links of the panel after the trigger in the Tab
  * order.

@@ -21,7 +21,7 @@ import { Button } from "@ngrok/mantle/button";
 import { cx } from "@ngrok/mantle/cx";
 import { Dialog } from "@ngrok/mantle/dialog";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
-import { Sidebar, useSidebar } from "@ngrok/mantle/sidebar";
+import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { ThemeDropdownMenuItem } from "@ngrok/mantle/theme-switcher";
 import { ArrowLeftIcon } from "@ngrok/mantle-icons/ArrowLeft";
@@ -286,9 +286,7 @@ function SectionNav({
 	onNavigate: (path: string) => void;
 	sections: Array<NavSection>;
 }) {
-	// Inside Sidebar.Root, useSidebar closes the mobile sheet on navigation.
-	const { setOpenMobile } = useSidebar();
-
+	// Sidebar.ItemButton closes the mobile sheet on a link press.
 	return (
 		<>
 			{sections.map((section) => (
@@ -303,7 +301,6 @@ function SectionNav({
 										onClick={(event) => {
 											event.preventDefault();
 											onNavigate(item.path);
-											setOpenMobile(false);
 										}}
 									>
 										{item.icon}

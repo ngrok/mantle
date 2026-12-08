@@ -100,11 +100,11 @@ type AnchorProps = Omit<ComponentProps<"a">, "rel"> &
  * @do Write link text that names the destination, not "click here".
  * @dont Render an `Anchor` with `href="#"`, or with no `href`, for an action. A control that does not
  * navigate is a `Button`; set `appearance="link"` on it to look like a link.
- * @dont Look for an `isExternal` or `external` prop, as Chakra UI `Link` has. Set `target="_blank"`,
- * and `Anchor` adds `rel="noopener noreferrer"`.
+ * @dont Look for an `isExternal` prop, as Chakra UI v2 `Link` has. Set `target="_blank"`, and
+ * `Anchor` adds `rel="noopener noreferrer"`.
  * @dont Pass a `rel` such as `"nofollow"` with `target="_blank"` and expect the safe default too. A
  * `rel` you pass replaces it, so add the tokens yourself: `rel={["nofollow", "noopener", "noreferrer"]}`.
- * @dont Pass `to` or `component={RouterLink}`, as MUI `Link` takes. Wrap the router `Link` with
+ * @dont Pass `component={RouterLink}` and `to`, as MUI `Link` takes. Wrap the router `Link` with
  * `asChild`.
  *
  * @see https://mantle.ngrok.com/components/navigation/anchor

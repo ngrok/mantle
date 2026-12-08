@@ -30,7 +30,7 @@ import * as BreadcrumbParts from "./breadcrumb-parts.js";
  * @dont Link a section prefix whose URL only redirects to a child page. Render it as
  * `Breadcrumb.Label`.
  * @dont Look for `maxItems` or an ellipsis part, as MUI and shadcn/ui have. A long trail scrolls
- * sideways and starts at the current page.
+ * sideways. In a left-to-right page, it starts at the current page.
  *
  * @see https://mantle.ngrok.com/components/navigation/breadcrumb
  *

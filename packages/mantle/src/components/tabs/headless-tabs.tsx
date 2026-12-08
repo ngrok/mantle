@@ -48,7 +48,8 @@ type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "dir"> &
 		defaultValue?: string;
 		/**
 		 * The value of the active tab. Pass it with `onValueChange` to control the root.
-		 * It is the string `value` of a trigger, not a number index as in MUI `Tabs`.
+		 * It is the string `value` of a trigger, not the number index that MUI `Tabs` uses for a
+		 * `Tab` with no `value`.
 		 */
 		value?: string;
 		/** Called with the tab's value when a tab activates. Fires once per activation. */
