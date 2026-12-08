@@ -25,9 +25,9 @@ import * as AttachmentParts from "./attachment-parts.js";
  * @do Pass the size in bytes to `Attachment.Size`, such as `bytes={file.size}`. It formats the text,
  * such as "1.5 KB".
  * @do Set `busy` on `Attachment.Root` while the app still reads the file.
- * @dont Pass a `data` object or a file part to one attachment component, as the `PromptInputAttachment`
- * of the Vercel AI SDK Elements teaches. Compose `Attachment.Preview`, `Attachment.Name`,
- * `Attachment.Size`, and `Attachment.Remove` in `Attachment.Root`.
+ * @dont Pass a `data` object or a file part to one attachment component, as the `Attachment` of the
+ * Vercel AI SDK Elements teaches with `data={attachment}`. Compose `Attachment.Preview`,
+ * `Attachment.Name`, `Attachment.Size`, and `Attachment.Remove` in `Attachment.Root`.
  * @dont Give `Attachment.Preview` an `alt`. The preview is decorative, and `Attachment.Name` names the
  * file.
  * @dont Render `Attachment.Remove` on a message that is sent. Leave it out where the file cannot be

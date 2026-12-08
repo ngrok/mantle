@@ -27,7 +27,7 @@ import * as ToolCallParts from "./tool-call-parts.js";
  * what came back, such as two `CodeBlock`s, in `ToolCall.Content`.
  * @dont Pass the AI SDK states, such as `"input-streaming"`, `"output-available"`, or
  * `"output-error"`, as the Vercel AI SDK Elements `ToolHeader` teaches. Map them to `"running"`,
- * `"done"`, and `"failed"`.
+ * `"done"`, and `"failed"`. An `"output-available"` part with `preliminary: true` is still `"running"`.
  * @dont Pass `type`, `state`, `input`, or `output` props, as the Vercel AI SDK Elements `Tool` parts
  * teach. Compose the name and the content as children.
  *

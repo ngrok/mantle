@@ -265,8 +265,6 @@ const PAGES_WITHOUT_DOS_AND_DONTS: ReadonlySet<string> = new Set([
 	"components/structure/separator.mdx",
 	"components/structure/strata.mdx",
 	"components/structure/well.mdx",
-	"layouts/app-layout.mdx",
-	"layouts/centered-layout.mdx",
 ]);
 
 /** The text of a heading node. */

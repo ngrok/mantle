@@ -703,6 +703,12 @@ export function Shell() {
 
 </Example>
 
+## When to use
+
+- Frame a signed-in app whose sidebar and header persist across routes, around one scrolling content card.
+- Open an assistant or a details pane beside the page with [`AppLayout.SidePanel`](#side-panel).
+- Prefer [Centered Layout](/layouts/centered-layout) for one focused flow with no sidebar, such as sign-in, onboarding, or a 404 page.
+
 > [!NOTE]
 > The full-shell demos on this page render inside framed previews: each is a separate document, exactly
 > like a real app owning the viewport. That is why they can pin `AppLayout.Root` with
@@ -710,6 +716,10 @@ export function Shell() {
 > compose a real [Main](/components/primitives/main) landmark (see [Landmarks](#landmarks)). When you embed
 > the shell inside an existing page instead (as the inline [Polymorphism](#polymorphism) example below
 > does), drop both: `AppLayout.Root` fills its nearest sized ancestor by default.
+
+## Do and don't
+
+<DosAndDonts />
 
 ## Composition
 

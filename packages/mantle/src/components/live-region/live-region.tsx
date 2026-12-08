@@ -61,7 +61,7 @@ type LiveRegionProps = ComponentProps<"span"> &
  * @do Keep the default `politeness="polite"`. Use `"assertive"` only for a message that must interrupt
  * the reader, such as a failure.
  * @dont Mount the region together with its message, such as `{saved && <LiveRegion>Saved</LiveRegion>}`.
- * A live region that mounts with text is often not announced.
+ * A live region that mounts with text is often not announced. Mount it empty, then set its children.
  * @dont Pass `aria-live="assertive"` with `role="alert"`, as many examples do. Set
  * `politeness="assertive"`, which renders `role="alert"` alone, because VoiceOver on iOS reads both
  * twice.

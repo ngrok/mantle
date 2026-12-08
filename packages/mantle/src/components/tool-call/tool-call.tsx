@@ -25,7 +25,8 @@ import { Slot } from "../slot/index.js";
  *
  * The Vercel AI SDK names the states of a tool part differently. Map
  * `"input-streaming"` and `"input-available"` to `"running"`, `"output-available"`
- * to `"done"`, and `"output-error"` to `"failed"`.
+ * to `"done"`, and `"output-error"` to `"failed"`. An `"output-available"` part
+ * with `preliminary: true` holds a partial result, so it is still `"running"`.
  */
 type ToolCallStatus = "running" | "done" | "failed" | "interrupted" | "requested";
 

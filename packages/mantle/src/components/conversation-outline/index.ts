@@ -24,7 +24,8 @@ import * as ConversationOutlineParts from "./conversation-outline-parts.js";
  * its child.
  * @do Put `ConversationOutline.Trigger` in the header of the chat, at every width.
  * @dont Jump with `href="#message-id"` links or with your own `scrollIntoView` call. An item scrolls
- * the message to the top of the transcript, moves focus to it, and stops the follow of the end.
+ * the message toward the top of the transcript and moves focus to it. It stops the follow of the end
+ * unless the message lands at the end, such as in a short chat.
  * @dont List the answers of the assistant too, as a table of contents of the whole transcript would.
  * The outline lists only what the person asked.
  *

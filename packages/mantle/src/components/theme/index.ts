@@ -14,9 +14,9 @@
  * it as `ssrCookie` to `ThemeProvider` and to `getInitialHtmlThemeProps`.
  * @do Pass the same `forceTheme` to `ThemeProvider`, `PreventWrongThemeFlashScript`, and
  * `getInitialHtmlThemeProps` to lock a page to one theme.
- * @dont Pass a theme object, as MUI's `createTheme` and Chakra's `extendTheme` teach. `mantle.css`
- * holds both themes, and the class on `<html>` picks one. Change a color by overriding its CSS
- * variable.
+ * @dont Pass a theme object, as MUI's `createTheme` and Chakra's `createSystem` (`extendTheme` in v2)
+ * teach. `mantle.css` holds both themes, and the class on `<html>` picks one. Change a color by
+ * overriding its CSS variable.
  * @dont Read `prefers-color-scheme` or `localStorage` in a `useEffect` to set the theme, as a
  * hand-written dark-mode hook does. The page then paints the wrong theme first. The flash script sets
  * the class before the first paint.

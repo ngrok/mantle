@@ -26,7 +26,8 @@ import * as EmptyParts from "./empty-parts.js";
  * @do Set the heading level with `asChild` on `Empty.Title`, which renders an `h3`.
  * @dont Pass `image` and `description` props, as Ant Design's `Empty` teaches, or wrap the parts in the
  * `EmptyHeader` and `EmptyMedia` parts of shadcn/ui. Compose the parts in `Empty.Root`.
- * @dont Show `Empty` while the data loads. Show a `Skeleton` until the request settles.
+ * @dont Show `Empty` while the data loads. Render it only when the result is known to be empty, and
+ * show a `Skeleton` only for a load that is long enough to notice.
  * @dont Center it yourself in a `<td>` with a `colSpan`. Use `DataTable.EmptyRow`.
  *
  * @see https://mantle.ngrok.com/components/feedback/empty

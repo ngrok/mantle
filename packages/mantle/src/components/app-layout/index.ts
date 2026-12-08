@@ -44,17 +44,19 @@ export {
  * @siblings
  * - `CenteredLayout`: the page is one focused flow with no sidebar, such as sign-in, onboarding, or a 404 page.
  *
- * @do Wrap `AppLayout.Root` in `Sidebar.Root`, pin it with `className="fixed inset-0"`, and render a
- * `SkipToMainLink` as its first child.
- * @do Render one `AppLayout.Header` on every page, with `Sidebar.Trigger` in `AppLayout.HeaderStart`
- * and the breadcrumb trail in `AppLayout.HeaderContent`.
+ * @do When the shell owns the document, pin `AppLayout.Root` with `className="fixed inset-0"` and
+ * render a `SkipToMainLink` as its first child. An embedded shell fills its nearest sized ancestor.
+ * @do Wrap a shell that has a sidebar in `Sidebar.Root`. Render one `AppLayout.Header` on every page,
+ * with `Sidebar.Trigger` in `AppLayout.HeaderStart` and the breadcrumb trail in
+ * `AppLayout.HeaderContent`.
  * @do Make the root of a page `flex h-full flex-col` when it must fill the card, such as an editor.
  * @dont Scroll the document, or expect `window.scrollTo` and React Router's `ScrollRestoration` to
- * restore the place, as a document layout teaches. `AppLayout.Body` is the only element that scrolls.
+ * restore the place, as a document layout teaches. `AppLayout.Body` scrolls the page, and
+ * `AppLayout.SidePanelBody` scrolls the side panel.
  * @dont Look for an `AppLayout.Footer`. Pin a bottom bar of a page inside `AppLayout.Body`.
  * @dont Render your own `<main>` or `Main` in the shell. `AppLayout.Body` renders the landmark.
- * @dont Leave out `Sidebar.Trigger` on a page. It is the only way back from a collapsed sidebar or a
- * closed sheet on a phone.
+ * @dont Leave out `Sidebar.Trigger` on a page of a shell with a sidebar. It is the only way back from a
+ * collapsed sidebar or a closed sheet on a phone.
  *
  * @see https://mantle.ngrok.com/layouts/app-layout
  *

@@ -37,9 +37,9 @@ import * as ScatterPlotParts from "./scatter-plot-parts.js";
  * - `LineChart`: one measure trends across an ordered x axis, such as time.
  * - `BarChart`: values compare across categories.
  *
- * @do Pass `data` and the x measure as `xKey` on `ScatterPlot.Root`, and name the chart with
- * `aria-label` or `aria-labelledby`. Compose one `ScatterPlot.Point` for each series, with the y
- * measure as its `dataKey`.
+ * @do Pass `data` and the x measure as `xKey` on `ScatterPlot.Root`. Unless `mode="decorative"`,
+ * name the chart with `aria-label` or `aria-labelledby`. Compose one `ScatterPlot.Point` for each
+ * series, with the y measure as its `dataKey`.
  * @do Set `shape` on each `ScatterPlot.Point` beside its `color`, so the series read apart without
  * color.
  * @do Set `zKey` on `ScatterPlot.Root` to plot a third measure in a 3D cube that the reader rotates.
@@ -51,8 +51,8 @@ import * as ScatterPlotParts from "./scatter-plot-parts.js";
  * `className="aspect-auto h-52"`.
  * @dont Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each
  * `ScatterPlot.Point` requires a `color`.
- * @dont Use string x values. A scatter plot takes a number or a `Date` for x. Use a `BarChart` for
- * categories.
+ * @dont Use category strings for x. A scatter plot takes a number or a `Date` for x, or an ISO date
+ * string with `xScale="time"`. Use a `BarChart` for categories.
  *
  * @see https://mantle.ngrok.com/components/charts/scatter-plot
  *

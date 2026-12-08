@@ -39,9 +39,9 @@ import * as WorldMapParts from "./world-map-parts.js";
  * - `ScatterPlot`: the two values are measures, not a place on Earth.
  * - `DataTable`: a reader needs to sort, filter, or act on each place more than see where it is.
  *
- * @do Pass `data`, `longitudeKey`, and `labelKey` on `WorldMap.Root`, and name the map with
- * `aria-label` or `aria-labelledby`. Compose one `WorldMap.Point` for each series, with its
- * `latitudeKey` and `color`.
+ * @do Pass `data`, `longitudeKey`, and `labelKey` on `WorldMap.Root`. Unless `mode="decorative"`,
+ * name the map with `aria-label` or `aria-labelledby`. Compose one `WorldMap.Point` for each
+ * series, with its `latitudeKey` and `color`.
  * @do Set `sizeKey` when many points share one place, such as agents in one city.
  * @do Set `bounds` to zoom to a region, and compose `WorldMap.Callout` and `WorldMap.Connector` to
  * show one request and the edge that received it.

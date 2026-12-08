@@ -43,7 +43,8 @@ type Props = {
  * @dont Pass the children as JSX, as MUI's `NoSsr` allows. `children` is a function, so the server
  * never evaluates the browser-only code.
  * @dont Wrap a timestamp in it to show the visitor's time zone. Use `LocalTime` from
- * `@ngrok/mantle/time-zone`, which renders the right zone on the server.
+ * `@ngrok/mantle/time-zone`, which renders the zone from the time zone cookie on the server. Without
+ * a current cookie, its text updates once after hydration, with no mismatch.
  *
  * @see https://mantle.ngrok.com/components/primitives/browser-only
  *

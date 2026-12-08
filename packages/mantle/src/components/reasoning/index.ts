@@ -25,11 +25,12 @@ import * as ReasoningParts from "./reasoning-parts.js";
  * With no children it reads "Reasoning".
  * @do Put each `Reasoning` and each `ToolCall` of one answer in `Work.Content` when the answer has
  * more than one step.
- * @dont Pass `isStreaming`, or a `title` or a `duration` prop, as the Vercel AI SDK Elements
- * `Reasoning` teaches. Pass `streaming` on the root and the label as the children of the trigger.
+ * @dont Pass `isStreaming` or `duration` on the root, or `getThinkingMessage` on the trigger, as the
+ * Vercel AI SDK Elements `Reasoning` teaches. Pass `streaming` on the root and the label as the
+ * children of the trigger.
  * @dont Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does.
- * It starts closed, so the answer stays what the reader sees first. Wrap it in `Work` to show the
- * steps while the answer streams.
+ * It starts closed, so the answer stays what the reader sees first. To show the steps of a multi-step
+ * answer while it streams, put them in `Work.Content` and set `streaming` on `Work.Root`.
  *
  * @see https://mantle.ngrok.com/components/ai/reasoning
  *

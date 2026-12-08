@@ -483,15 +483,15 @@
     ],
     "useWhen": "Frame a signed-in app with navigation that persists across routes: a sidebar, a header that holds the page heading and its actions, and one scrolling content card.",
     "dos": [
-      "Wrap `AppLayout.Root` in `Sidebar.Root`, pin it with `className=\"fixed inset-0\"`, and render a `SkipToMainLink` as its first child.",
-      "Render one `AppLayout.Header` on every page, with `Sidebar.Trigger` in `AppLayout.HeaderStart` and the breadcrumb trail in `AppLayout.HeaderContent`.",
+      "When the shell owns the document, pin `AppLayout.Root` with `className=\"fixed inset-0\"` and render a `SkipToMainLink` as its first child. An embedded shell fills its nearest sized ancestor.",
+      "Wrap a shell that has a sidebar in `Sidebar.Root`. Render one `AppLayout.Header` on every page, with `Sidebar.Trigger` in `AppLayout.HeaderStart` and the breadcrumb trail in `AppLayout.HeaderContent`.",
       "Make the root of a page `flex h-full flex-col` when it must fill the card, such as an editor."
     ],
     "donts": [
-      "Scroll the document, or expect `window.scrollTo` and React Router's `ScrollRestoration` to restore the place, as a document layout teaches. `AppLayout.Body` is the only element that scrolls.",
+      "Scroll the document, or expect `window.scrollTo` and React Router's `ScrollRestoration` to restore the place, as a document layout teaches. `AppLayout.Body` scrolls the page, and `AppLayout.SidePanelBody` scrolls the side panel.",
       "Look for an `AppLayout.Footer`. Pin a bottom bar of a page inside `AppLayout.Body`.",
       "Render your own `<main>` or `Main` in the shell. `AppLayout.Body` renders the landmark.",
-      "Leave out `Sidebar.Trigger` on a page. It is the only way back from a collapsed sidebar or a closed sheet on a phone."
+      "Leave out `Sidebar.Trigger` on a page of a shell with a sidebar. It is the only way back from a collapsed sidebar or a closed sheet on a phone."
     ],
     "dataAttributes": [
       {
@@ -579,13 +579,13 @@
     ],
     "useWhen": "Show how a volume, or a total and its parts, changes across an ordered x axis, such as time.",
     "dos": [
-      "Pass `data` and `xKey` on `AreaChart.Root`, and name the chart with `aria-label` or `aria-labelledby`. Compose one `AreaChart.Area` for each series, with its `dataKey`, `label`, and `color`.",
+      "Pass `data` and `xKey` on `AreaChart.Root`. Unless `mode=\"decorative\"`, name the chart with `aria-label` or `aria-labelledby`. Compose one `AreaChart.Area` for each series, with its `dataKey`, `label`, and `color`.",
       "Set `stacked` on `AreaChart.Root` to show a total and its parts. The first series that registers sits at the baseline.",
-      "Compose `AreaChart.Legend` on a chart with more than one series, and keep a chart to eight series: sum the rest into one \"Other\" series with `color=\"neutral\"`.",
+      "Compose `AreaChart.Legend` on a chart with more than one series, and keep a chart to eight series. Sum the rest into one \"Other\" series with `color=\"neutral\"` only when the values add up, such as counts. Do not sum percentiles, averages, or rates.",
       "Keep `data` and each `tickFormat` function stable between renders. The chart compares them by identity, so a new array or a new function paints the chart again."
     ],
     "donts": [
-      "Give each `AreaChart.Area` a `stackId`, as Recharts teaches. `stacked` on the root stacks every series.",
+      "Give each `AreaChart.Area` a `stackId`, as Recharts teaches. `stacked` on the root stacks every area on the left axis. A stacked chart throws on a right-axis area.",
       "Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches. `AreaChart.Root` fills its width at 16:9. Set another size in `className`, such as `className=\"aspect-auto h-52\"`.",
       "Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each `AreaChart.Area` requires a `color`, such as `color=\"blue\"`.",
       "Overlap many filled series to compare trends. Use a `LineChart`, where the fills cannot hide where the series cross."
@@ -781,7 +781,7 @@
       "Set `busy` on `Attachment.Root` while the app still reads the file."
     ],
     "donts": [
-      "Pass a `data` object or a file part to one attachment component, as the `PromptInputAttachment` of the Vercel AI SDK Elements teaches. Compose `Attachment.Preview`, `Attachment.Name`, `Attachment.Size`, and `Attachment.Remove` in `Attachment.Root`.",
+      "Pass a `data` object or a file part to one attachment component, as the `Attachment` of the Vercel AI SDK Elements teaches with `data={attachment}`. Compose `Attachment.Preview`, `Attachment.Name`, `Attachment.Size`, and `Attachment.Remove` in `Attachment.Root`.",
       "Give `Attachment.Preview` an `alt`. The preview is decorative, and `Attachment.Name` names the file.",
       "Render `Attachment.Remove` on a message that is sent. Leave it out where the file cannot be removed."
     ],
@@ -982,16 +982,16 @@
     ],
     "useWhen": "Compare values across categories, with grouped or stacked bars.",
     "dos": [
-      "Pass `data` and `xKey` on `BarChart.Root`, and name the chart with `aria-label` or `aria-labelledby`. Compose one `BarChart.Bar` for each series, with its `dataKey`, `label`, and `color`.",
-      "Set `stacked` on `BarChart.Root` to stack every series. Grouped bars are the default.",
-      "Compose `BarChart.Legend` on a chart with more than one series, and keep a chart to eight series: sum the rest into one \"Other\" series.",
+      "Pass `data` and `xKey` on `BarChart.Root`. Unless `mode=\"decorative\"`, name the chart with `aria-label` or `aria-labelledby`. Compose one `BarChart.Bar` for each series, with its `dataKey`, `label`, and `color`, or with `BarChart.Level` parts in place of `color`.",
+      "Set `stacked` on `BarChart.Root` to stack every bar on the left axis. Grouped bars are the default.",
+      "Compose `BarChart.Legend` on a chart with more than one series, and keep a chart to eight series. Sum the rest into one \"Other\" series only when the values add up, such as counts. Do not sum percentiles, averages, or rates.",
       "Keep `data` and each `tickFormat` function stable between renders. The chart compares them by identity, so a new array or a new function paints the chart again."
     ],
     "donts": [
       "Set `layout=\"vertical\"` for horizontal bars, as Recharts teaches. Set `orientation=\"horizontal\"` on `BarChart.Root`: `orientation` names the direction the bars point.",
-      "Give each `BarChart.Bar` a `stackId`, as Recharts teaches. `stacked` on the root stacks the series in the order they register.",
+      "Give each `BarChart.Bar` a `stackId`, as Recharts teaches. `stacked` on the root stacks the left-axis bars in the order they register.",
       "Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches. `BarChart.Root` fills its width at 16:9. Set another size in `className`, such as `className=\"aspect-auto h-52\"`.",
-      "Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each `BarChart.Bar` requires a `color`, unless it composes `BarChart.Level` parts."
+      "Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each `BarChart.Bar` requires a `color`, unless it composes `BarChart.Level` parts with one base level that has no `from`."
     ],
     "dataAttributes": [
       {
@@ -1202,7 +1202,7 @@
     "donts": [
       "Branch on `typeof window !== \"undefined\"` in render, as many React examples do. The server and the first client render then differ, and React reports a hydration mismatch.",
       "Pass the children as JSX, as MUI's `NoSsr` allows. `children` is a function, so the server never evaluates the browser-only code.",
-      "Wrap a timestamp in it to show the visitor's time zone. Use `LocalTime` from `@ngrok/mantle/time-zone`, which renders the right zone on the server."
+      "Wrap a timestamp in it to show the visitor's time zone. Use `LocalTime` from `@ngrok/mantle/time-zone`, which renders the zone from the time zone cookie on the server. Without a current cookie, its text updates once after hydration, with no mismatch."
     ]
   },
   {
@@ -1319,7 +1319,7 @@
     "useWhen": "Pick one date or a range of dates from a month grid.",
     "dos": [
       "Set `mode=\"single\"` or `mode=\"range\"`, and control the choice with `selected` and `onSelect`. `Calendar` takes every `DayPicker` prop of react-day-picker.",
-      "On a server-rendered page, pass `today` and `defaultMonth`, or `month`, from one date for each request. The server and the browser then agree on the day.",
+      "On a server-rendered page, pass `today` and `defaultMonth`, or `month`, from one date for each request, and the same `timeZone` on the server and in the browser. Then the two agree on the day.",
       "Compose it in a `Popover` to show it from a trigger."
     ],
     "donts": [
@@ -2152,7 +2152,7 @@
       "Put `ConversationOutline.Trigger` in the header of the chat, at every width."
     ],
     "donts": [
-      "Jump with `href=\"#message-id\"` links or with your own `scrollIntoView` call. An item scrolls the message to the top of the transcript, moves focus to it, and stops the follow of the end.",
+      "Jump with `href=\"#message-id\"` links or with your own `scrollIntoView` call. An item scrolls the message toward the top of the transcript and moves focus to it. It stops the follow of the end unless the message lands at the end, such as in a short chat.",
       "List the answers of the assistant too, as a table of contents of the whole transcript would. The outline lists only what the person asked."
     ],
     "dataAttributes": [
@@ -2983,7 +2983,7 @@
     ],
     "donts": [
       "Pass `image` and `description` props, as Ant Design's `Empty` teaches, or wrap the parts in the `EmptyHeader` and `EmptyMedia` parts of shadcn/ui. Compose the parts in `Empty.Root`.",
-      "Show `Empty` while the data loads. Show a `Skeleton` until the request settles.",
+      "Show `Empty` while the data loads. Render it only when the result is known to be empty, and show a `Skeleton` only for a load that is long enough to notice.",
       "Center it yourself in a `<td>` with a `colSpan`. Use `DataTable.EmptyRow`."
     ]
   },
@@ -3447,16 +3447,16 @@
     ],
     "useWhen": "Show how one or more values trend across an ordered x axis, such as time, including long series with many points.",
     "dos": [
-      "Pass `data` and `xKey` on `LineChart.Root`, and name the chart with `aria-label` or `aria-labelledby`. Compose one `LineChart.Line` for each series, with its `dataKey`, `label`, and `color`.",
-      "Compose `LineChart.Legend` on a chart with more than one series, and keep a chart to eight series: sum the rest into one \"Other\" series.",
+      "Pass `data` and `xKey` on `LineChart.Root`. Unless `mode=\"decorative\"`, name the chart with `aria-label` or `aria-labelledby`. Compose one `LineChart.Line` for each series, with its `dataKey`, `label`, and `color`.",
+      "Compose `LineChart.Legend` on a chart with more than one series, and keep a chart to eight series. Sum the rest into one \"Other\" series only when the values add up, such as counts. Do not sum percentiles, averages, or rates: show fewer series or split the chart.",
       "Keep `data` and each `tickFormat` function stable between renders. The chart compares them by identity, so a new array or a new function paints the chart again.",
-      "Pass `pending` while fresh data loads, and `mode=\"static\"` for a sparkline whose values show beside it."
+      "Pass `pending` and keep the last `data` while fresh data loads. Pass `mode=\"static\"` for a sparkline whose values show beside it."
     ],
     "donts": [
       "Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches. `LineChart.Root` fills its width at 16:9. Set another size in `className`, such as `className=\"aspect-auto h-52\"`.",
       "Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each `LineChart.Line` requires a `color`, such as `color=\"blue\"`.",
       "Put `dataKey` on `LineChart.XAxis`, as Recharts teaches. The x key is `xKey` on the root.",
-      "Swap a chart that has rendered for a `Skeleton` while it reloads. Pass `pending`, which holds the last render at lower opacity."
+      "Swap a chart that has rendered for a `Skeleton` while it reloads. Keep the last `data` and pass `pending`, which dims the chart. An empty `data` clears the lines."
     ],
     "dataAttributes": [
       {
@@ -3709,7 +3709,7 @@
       "Keep the default `politeness=\"polite\"`. Use `\"assertive\"` only for a message that must interrupt the reader, such as a failure."
     ],
     "donts": [
-      "Mount the region together with its message, such as `{saved && <LiveRegion>Saved</LiveRegion>}`. A live region that mounts with text is often not announced.",
+      "Mount the region together with its message, such as `{saved && <LiveRegion>Saved</LiveRegion>}`. A live region that mounts with text is often not announced. Mount it empty, then set its children.",
       "Pass `aria-live=\"assertive\"` with `role=\"alert\"`, as many examples do. Set `politeness=\"assertive\"`, which renders `role=\"alert\"` alone, because VoiceOver on iOS reads both twice.",
       "Use it for a message that sighted users must also see. Use a `Toast`, which announces its message."
     ],
@@ -4556,9 +4556,9 @@
       "Set the color with a background class on `ProgressBar.Indicator`, such as `className=\"bg-success-600\"`. The default is `bg-accent-600`."
     ],
     "donts": [
-      "Expect `value=\"indeterminate\"` to animate, as MUI's `LinearProgress` does. The bar draws as empty and only tells assistive technology that the amount is unknown. Use a `ProgressDonut` or a `Skeleton` for work with no known amount.",
+      "Expect `value=\"indeterminate\"` to animate, as MUI's `LinearProgress` does with its default `variant=\"indeterminate\"`. The bar draws as empty and only tells assistive technology that the amount is unknown. Use a `ProgressDonut` or a `Skeleton` for work with no known amount.",
       "Leave out `value` to show indeterminate progress, as MUI's `LinearProgress` teaches. With no `value`, the bar shows 0.",
-      "Look for a `color`, `colorScheme`, or `intent` prop, as MUI and Chakra teach. Put a background class on `ProgressBar.Indicator`."
+      "Look for a `color`, `colorPalette`, `colorScheme`, or `intent` prop, as MUI and Chakra teach. Put a background class on `ProgressBar.Indicator`."
     ],
     "dataAttributes": [
       {
@@ -4658,15 +4658,15 @@
     ],
     "useWhen": "Let a person write and send a message to an assistant or a model, and stop the answer while it streams.",
     "dos": [
-      "Handle the message in `onSubmit` on `PromptInput.Root`, a native `<form>`: call `event.preventDefault()`, then send the text from your own state or from `FormData`.",
+      "Handle the message in `onSubmit` on `PromptInput.Root`, a native `<form>`: call `event.preventDefault()`, then send the text from your own state, or from `FormData` with `name=\"message\"` on `PromptInput.TextArea`.",
       "Set `streaming` and `onStop` on `PromptInput.Root` while an answer streams. `PromptInput.Submit` then stops the answer.",
       "Name `PromptInput.TextArea` with `aria-label` or a `Label`.",
       "Pass `onFilesAdd` to `PromptInput.Root` to take files from `PromptInput.AttachButton`, a drop, or a paste, and show them with `Attachment` parts."
     ],
     "donts": [
       "Pass `status` to the submit button, or expect `onSubmit` to receive a message object, as the Vercel AI SDK Elements `PromptInput` teaches. `onSubmit` receives the form event, and `streaming` goes on `PromptInput.Root`.",
-      "Disable `PromptInput.Submit` while the field is empty. A gray button reads as a broken message box, so ignore a blank message in `onSubmit`.",
-      "Build the message box from a `TextArea` and a `Button` with your own Enter handler. Use `PromptInput.TextArea`, which sends on Enter, adds a line on Shift+Enter, and skips the Enter that confirms an IME candidate."
+      "Disable `PromptInput.Submit` while the field is empty. A gray button reads as a broken message box, so in `onSubmit` ignore a message with no text and no files.",
+      "Build the message box from a `TextArea` and a `Button` with your own Enter handler. Use `PromptInput.TextArea`, which sends on Enter, adds a line on Shift+Enter, and skips the Enter that confirms an IME candidate. On a touch keyboard, Return adds a line, so keep `PromptInput.Submit`."
     ],
     "dataAttributes": [
       {
@@ -5115,8 +5115,8 @@
       "Put each `Reasoning` and each `ToolCall` of one answer in `Work.Content` when the answer has more than one step."
     ],
     "donts": [
-      "Pass `isStreaming`, or a `title` or a `duration` prop, as the Vercel AI SDK Elements `Reasoning` teaches. Pass `streaming` on the root and the label as the children of the trigger.",
-      "Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does. It starts closed, so the answer stays what the reader sees first. Wrap it in `Work` to show the steps while the answer streams."
+      "Pass `isStreaming` or `duration` on the root, or `getThinkingMessage` on the trigger, as the Vercel AI SDK Elements `Reasoning` teaches. Pass `streaming` on the root and the label as the children of the trigger.",
+      "Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does. It starts closed, so the answer stays what the reader sees first. To show the steps of a multi-step answer while it streams, put them in `Work.Content` and set `streaming` on `Work.Root`."
     ],
     "dataAttributes": [
       {
@@ -5299,7 +5299,7 @@
     ],
     "donts": [
       "Call `event.stopPropagation()` in each child's `onClick`. Wrap the region once in `SandboxedOnClick`.",
-      "Expect a link inside it to navigate by default. The default `allowClickEventDefault={false}` cancels the click, so set `allowClickEventDefault`."
+      "Expect a native `<a>` inside it to navigate by default. The default `allowClickEventDefault={false}` cancels the browser's default action, so set `allowClickEventDefault`. A router `Link` navigates in its own click handler, before the wrapper runs."
     ]
   },
   {
@@ -5331,7 +5331,7 @@
     ],
     "useWhen": "Show how two measures correlate across many points, or three measures in a rotatable 3D view.",
     "dos": [
-      "Pass `data` and the x measure as `xKey` on `ScatterPlot.Root`, and name the chart with `aria-label` or `aria-labelledby`. Compose one `ScatterPlot.Point` for each series, with the y measure as its `dataKey`.",
+      "Pass `data` and the x measure as `xKey` on `ScatterPlot.Root`. Unless `mode=\"decorative\"`, name the chart with `aria-label` or `aria-labelledby`. Compose one `ScatterPlot.Point` for each series, with the y measure as its `dataKey`.",
       "Set `shape` on each `ScatterPlot.Point` beside its `color`, so the series read apart without color.",
       "Set `zKey` on `ScatterPlot.Root` to plot a third measure in a 3D cube that the reader rotates."
     ],
@@ -5339,7 +5339,7 @@
       "Pass each point as `{ x, y }` in a separate `data` array for each series, as Recharts' `Scatter` and Chart.js teach. Each row of the one `data` array holds the x value and one y value for each series.",
       "Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches. `ScatterPlot.Root` fills its width at 16:9. Set another size in `className`, such as `className=\"aspect-auto h-52\"`.",
       "Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each `ScatterPlot.Point` requires a `color`.",
-      "Use string x values. A scatter plot takes a number or a `Date` for x. Use a `BarChart` for categories."
+      "Use category strings for x. A scatter plot takes a number or a `Date` for x, or an ISO date string with `xScale=\"time\"`. Use a `BarChart` for categories."
     ],
     "dataAttributes": [
       {
@@ -6279,7 +6279,7 @@
     ],
     "donts": [
       "Pass `variant=\"circular\"`, `width`, or `height`, as MUI's `Skeleton` teaches. Use classes, such as `className=\"size-12 rounded-full\"`.",
-      "Wrap the real content in it with a `loading` or `isLoaded` prop, as Ant Design and Chakra teach. `Skeleton` takes no children: render it in place of the content, then render the content.",
+      "Wrap the real content in it with a `loading` or `isLoaded` prop, as Ant Design and Chakra teach. Render `Skeleton` in place of the content, then render the content. With `asChild`, its one child is the placeholder element, not the content.",
       "Show it for a fetch under about 200 ms. A flash of skeleton distracts more than it helps.",
       "Use it for an error state, an empty state, or a permanent decorative shape. Use `Empty` for an error or an empty state."
     ]
@@ -6317,7 +6317,7 @@
       "Set `targetId` to the `id` of another focusable landmark, which needs `tabIndex={-1}`."
     ],
     "donts": [
-      "Write a plain `<a href=\"#main\">` with your own `sr-only` and focus classes, as most guides teach. `SkipToMainLink` hides until focus, moves focus to the target, and replaces the history entry.",
+      "Write a plain `<a href=\"#main\">` with your own `sr-only` and focus classes, as most guides teach. `SkipToMainLink` hides until focus and moves focus to the target. After hydration, it also replaces the history entry instead of adding one.",
       "Pass `href`, or wrap a router `Link`. The link derives `href` from `targetId`, and it needs no router."
     ],
     "dataAttributes": [
@@ -6407,7 +6407,7 @@
     "dos": [
       "Render `Slot` in place of the default element when `asChild` is true: `const Comp = asChild ? Slot : \"div\";`.",
       "Give it exactly one element child. Text, two children, or no child throws.",
-      "Expect the child to win a conflict: a child prop replaces the slot's prop, while `className` merges with `cx`, and event handlers, `style`, `ref`, and `data-slot` compose."
+      "Expect the child to win a conflict: a child prop replaces the slot's prop, while `className` merges with `cx`, `aria-describedby` joins both ID lists, and event handlers, `style`, `ref`, and `data-slot` compose."
     ],
     "donts": [
       "Import `Slot` from `@radix-ui/react-slot` in mantle code, as shadcn/ui does. Mantle's `Slot` merges `className` with Tailwind's merge rules and joins `data-slot` chains.",
@@ -6948,7 +6948,7 @@
       "Pass the same `forceTheme` to `ThemeProvider`, `PreventWrongThemeFlashScript`, and `getInitialHtmlThemeProps` to lock a page to one theme."
     ],
     "donts": [
-      "Pass a theme object, as MUI's `createTheme` and Chakra's `extendTheme` teach. `mantle.css` holds both themes, and the class on `<html>` picks one. Change a color by overriding its CSS variable.",
+      "Pass a theme object, as MUI's `createTheme` and Chakra's `createSystem` (`extendTheme` in v2) teach. `mantle.css` holds both themes, and the class on `<html>` picks one. Change a color by overriding its CSS variable.",
       "Read `prefers-color-scheme` or `localStorage` in a `useEffect` to set the theme, as a hand-written dark-mode hook does. The page then paints the wrong theme first. The flash script sets the class before the first paint.",
       "Add a `dark` class to an element to show one region in the other theme. Add `invert-theme`, which also flips the semantic tokens.",
       "Look for a high-contrast theme. Mantle ships `\"light\"` and `\"dark\"`, and the stored preference is `\"system\"`, `\"light\"`, or `\"dark\"`."
@@ -7092,11 +7092,11 @@
     "dos": [
       "Render `TimeZoneScript` in `<head>`, read the zone with `readTimeZoneCookie` in the root loader, and pass it to `TimeZoneProvider` as `timeZone`.",
       "Render each timestamp with `LocalTime`, such as `<LocalTime date={endpoint.createdAt} />`, and set `format` with `Intl.DateTimeFormat` options.",
-      "Call `formatDateTime` with the zone from `readTimeZoneCookie` to format a date in a loader or an action, such as for a CSV export."
+      "Call `formatDateTime` with the zone from `readTimeZoneCookie` and a fallback, such as `readTimeZoneCookie(cookie) ?? \"UTC\"`, to format a date in a loader or an action, such as for a CSV export. The cookie is missing on a first visit."
     ],
     "donts": [
       "Call `toLocaleString()` or a date library such as date-fns or Day.js in render. The server formats in its own zone, usually UTC, and React reports a hydration mismatch.",
-      "Hide the mismatch with `suppressHydrationWarning`, or render the date only in the browser with `BrowserOnly`. The text then changes after the first paint. `LocalTime` renders the visitor's zone on the server.",
+      "Hide the mismatch with `suppressHydrationWarning`, or render the date only in the browser with `BrowserOnly`. The text then changes after the first paint on every visit. `LocalTime` renders the cookie's zone on the server, so its text changes only on a visit with no current cookie.",
       "Read the cookie on a page that a CDN caches for every visitor. Pass `timeZone={undefined}` there, or render a fixed zone with a label."
     ],
     "dataAttributes": [
@@ -7238,7 +7238,7 @@
       "Put the tool's name in `ToolCall.Name` inside `ToolCall.Trigger`, and what the model sent and what came back, such as two `CodeBlock`s, in `ToolCall.Content`."
     ],
     "donts": [
-      "Pass the AI SDK states, such as `\"input-streaming\"`, `\"output-available\"`, or `\"output-error\"`, as the Vercel AI SDK Elements `ToolHeader` teaches. Map them to `\"running\"`, `\"done\"`, and `\"failed\"`.",
+      "Pass the AI SDK states, such as `\"input-streaming\"`, `\"output-available\"`, or `\"output-error\"`, as the Vercel AI SDK Elements `ToolHeader` teaches. Map them to `\"running\"`, `\"done\"`, and `\"failed\"`. An `\"output-available\"` part with `preliminary: true` is still `\"running\"`.",
       "Pass `type`, `state`, `input`, or `output` props, as the Vercel AI SDK Elements `Tool` parts teach. Compose the name and the content as children."
     ],
     "dataAttributes": [
@@ -7578,7 +7578,7 @@
     ],
     "useWhen": "Show where things are in the world: agents, endpoints, or edge locations placed by longitude and latitude, or one request's client and the ngrok edge that received it.",
     "dos": [
-      "Pass `data`, `longitudeKey`, and `labelKey` on `WorldMap.Root`, and name the map with `aria-label` or `aria-labelledby`. Compose one `WorldMap.Point` for each series, with its `latitudeKey` and `color`.",
+      "Pass `data`, `longitudeKey`, and `labelKey` on `WorldMap.Root`. Unless `mode=\"decorative\"`, name the map with `aria-label` or `aria-labelledby`. Compose one `WorldMap.Point` for each series, with its `latitudeKey` and `color`.",
       "Set `sizeKey` when many points share one place, such as agents in one city.",
       "Set `bounds` to zoom to a region, and compose `WorldMap.Callout` and `WorldMap.Connector` to show one request and the edge that received it."
     ],

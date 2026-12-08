@@ -94,7 +94,7 @@ const calendarClassNames = {
  * @do Set `mode="single"` or `mode="range"`, and control the choice with `selected` and `onSelect`.
  * `Calendar` takes every `DayPicker` prop of react-day-picker.
  * @do On a server-rendered page, pass `today` and `defaultMonth`, or `month`, from one date for each
- * request. The server and the browser then agree on the day.
+ * request, and the same `timeZone` on the server and in the browser. Then the two agree on the day.
  * @do Compose it in a `Popover` to show it from a trigger.
  * @dont Look for `value` and `onValueChange`, as other mantle inputs use. `Calendar` keeps the
  * react-day-picker names: `selected` and `onSelect`.

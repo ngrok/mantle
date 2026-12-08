@@ -73,13 +73,13 @@ export {
  * @do Pass `value` as a number from 0 to `max`, which is 100 by default.
  * @do Set the color with a background class on `ProgressBar.Indicator`, such as
  * `className="bg-success-600"`. The default is `bg-accent-600`.
- * @dont Expect `value="indeterminate"` to animate, as MUI's `LinearProgress` does. The bar draws as
- * empty and only tells assistive technology that the amount is unknown. Use a `ProgressDonut` or a
- * `Skeleton` for work with no known amount.
+ * @dont Expect `value="indeterminate"` to animate, as MUI's `LinearProgress` does with its default
+ * `variant="indeterminate"`. The bar draws as empty and only tells assistive technology that the
+ * amount is unknown. Use a `ProgressDonut` or a `Skeleton` for work with no known amount.
  * @dont Leave out `value` to show indeterminate progress, as MUI's `LinearProgress` teaches. With no
  * `value`, the bar shows 0.
- * @dont Look for a `color`, `colorScheme`, or `intent` prop, as MUI and Chakra teach. Put a background
- * class on `ProgressBar.Indicator`.
+ * @dont Look for a `color`, `colorPalette`, `colorScheme`, or `intent` prop, as MUI and Chakra teach.
+ * Put a background class on `ProgressBar.Indicator`.
  *
  * @see https://mantle.ngrok.com/components/feedback/progress-bar
  *

@@ -47,7 +47,8 @@ type Props = Omit<ComponentProps<"div">, "children"> & SelfClosingWithAsChild & 
  * @dont Pass `variant="circular"`, `width`, or `height`, as MUI's `Skeleton` teaches. Use classes,
  * such as `className="size-12 rounded-full"`.
  * @dont Wrap the real content in it with a `loading` or `isLoaded` prop, as Ant Design and Chakra
- * teach. `Skeleton` takes no children: render it in place of the content, then render the content.
+ * teach. Render `Skeleton` in place of the content, then render the content. With `asChild`, its one
+ * child is the placeholder element, not the content.
  * @dont Show it for a fetch under about 200 ms. A flash of skeleton distracts more than it helps.
  * @dont Use it for an error state, an empty state, or a permanent decorative shape. Use `Empty` for an
  * error or an empty state.

@@ -25,8 +25,9 @@ type Props = ComponentProps<"div"> & WithAsChild & BaseProps;
  * when the element already has a role, such as a `<td>`.
  * @dont Call `event.stopPropagation()` in each child's `onClick`. Wrap the region once in
  * `SandboxedOnClick`.
- * @dont Expect a link inside it to navigate by default. The default `allowClickEventDefault={false}`
- * cancels the click, so set `allowClickEventDefault`.
+ * @dont Expect a native `<a>` inside it to navigate by default. The default
+ * `allowClickEventDefault={false}` cancels the browser's default action, so set
+ * `allowClickEventDefault`. A router `Link` navigates in its own click handler, before the wrapper runs.
  *
  * @see https://mantle.ngrok.com/components/primitives/sandboxed-on-click
  *
