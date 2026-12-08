@@ -39,24 +39,24 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
-    "@changesets/changelog-github": "2.0.0",
+    "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "@tailwindcss/node": "catalog:",
     "@tailwindcss/oxide": "catalog:",
     "@types/node": "catalog:",
     "husky": "9.1.7",
-    "lint-staged": "17.6.3",
+    "lint-staged": "17.7.0",
     "oxc-parser": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "7.0.2009",
-    "tsrs": "7.1.0-beta.tsrs7",
-    "turbo": "2.11.13",
+    "tsrs": "7.1.0-rc.2",
+    "turbo": "2.11.14",
     "typescript": "catalog:",
     "vitest": "5.1.2"
   },
   "engines": {
     "node": "^26.0.0"
   },
-  "packageManager": "pnpm@12.25.1"
+  "packageManager": "pnpm@12.28.0"
 }
