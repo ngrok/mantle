@@ -486,7 +486,16 @@ const manyRows: TreeRow[] = Array.from({ length: 15 }, (_, index) => ({
 }));
 
 /** A table that shows `panelRows` or, on page 1, `manyRows` in a new body. */
-function PagedHarness({ page, splitTail = false }: { page: 0 | 1; splitTail?: boolean }) {
+function PagedHarness({
+	page,
+	splitTail = false,
+	keyByOpen = false,
+}: {
+	page: 0 | 1;
+	splitTail?: boolean;
+	/** Give the first body a new key when row `a` opens or closes. */
+	keyByOpen?: boolean;
+}) {
 	const table = useTable({
 		features: treeFeatures,
 		data: page === 0 ? panelRows : manyRows,
@@ -505,7 +514,7 @@ function PagedHarness({ page, splitTail = false }: { page: 0 | 1; splitTail?: bo
 	return (
 		<DataTable.Root table={table}>
 			<DataTable.Head />
-			<DataTable.Body key={page}>
+			<DataTable.Body key={keyByOpen ? String(table.getRow("a", true)?.getIsExpanded()) : page}>
 				{rows.slice(0, splitTail ? 1 : undefined).map(renderRow)}
 			</DataTable.Body>
 			{splitTail && <DataTable.Body>{rows.slice(1).map(renderRow)}</DataTable.Body>}
@@ -587,6 +596,44 @@ describe("DataTable collapse (browser): the table resizes with its rows", () => 
 		expect(box.getAnimations()).toHaveLength(0);
 		expect(rowOf("p14").getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			box.getBoundingClientRect().bottom,
+		);
+	});
+
+	test("releases the height when the collapse commit itself replaces the body", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(<PagedHarness page={0} keyByOpen />);
+		await clickToggle("Show details for a");
+		finishSlides();
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+		await clickToggle("Show details for a");
+		finishSlides();
+
+		const box = screen.getByRole("table").closest("[data-slot~='data-table']");
+		invariant(box instanceof HTMLElement, "expected the table's box");
+		expect(box.getAnimations()).toHaveLength(0);
+		expect(rowOf("tail").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			box.getBoundingClientRect().bottom,
+		);
+	});
+
+	test("releases the slide of a later body when a new body replaces the collapsing one", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { rerender } = render(<PagedHarness page={0} splitTail />);
+		await clickToggle("Show details for a");
+		finishSlides();
+		await clickToggle("Hide details for a");
+		await act(() => vi.advanceTimersByTimeAsync(50));
+		rerender(<PagedHarness page={1} splitTail />);
+		await act(() => vi.advanceTimersByTimeAsync(300));
+		finishSlides();
+
+		const [first, second] = screen.getByRole("table").querySelectorAll("tbody");
+		invariant(first && second, "expected two bodies");
+		expect(second.getAnimations()).toHaveLength(0);
+		expect(second.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			first.getBoundingClientRect().bottom - 1,
 		);
 	});
 
