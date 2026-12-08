@@ -107,6 +107,14 @@ describe("the mantle MCP server", () => {
 		expect(text).not.toContain("Dialog");
 	});
 
+	it("lists the Don'ts of the top result", async () => {
+		const { text } = await callTool(dependencies(), "find", { query: "button" });
+
+		expect(text).toMatch(
+			/^- Button \(component\)[\s\S]*?\n {2}Don't: Look for a `primary` intent/m,
+		);
+	});
+
 	it("finds a docs page next to the API records", async () => {
 		const { text } = await callTool(dependencies(), "find", { query: "colors" });
 

@@ -21,6 +21,12 @@ for the installed version, and dist/llms.txt is its one-line index.
 When your client supports MCP, use the server at https://mantle.ngrok.com/mcp.
 ```
 
+## Where mantle differs from other UI libraries
+
+Mantle breaks some habits that Bootstrap, MUI, shadcn/ui, Chakra, and Ant Design teach, on purpose. These rules hold for every component. Each component page opens with its own "Do and don't" section, and the MCP `get` tool, `agent.json`, and the type declarations carry the same rules.
+
+<DosAndDonts house />
+
 ## Connect over MCP
 
 mantle runs a hosted [MCP](https://modelcontextprotocol.io) server at `https://mantle.ngrok.com/mcp`. Connect your agent to it, and the agent reads the API of the mantle version you installed instead of guessing from its training data. The server has no sign-in, and it never stores your code.
@@ -129,6 +135,11 @@ design system. Conventions:
   @ngrok/mantle/color.
 - Compose class names with `cx` from @ngrok/mantle/cx. Never use string
   interpolation inside className.
+- mantle breaks habits from other UI libraries on purpose. There is no
+  `primary` intent: a primary action is
+  `appearance="filled" intent="neutral"`, and `intent="accent"` is for
+  deliberate brand emphasis only. Follow each component's Do and Don't
+  rules (MCP `get`, `donts` in agent.json, or `@dont` in its types).
 - Many components support `asChild` to swap the rendered element while
   keeping the styling and behavior. Prefer this over wrapping.
 - Never render a conditional element immediately before bare text

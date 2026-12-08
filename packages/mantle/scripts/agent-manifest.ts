@@ -11,6 +11,27 @@
 
 import { createHash } from "node:crypto";
 
+/**
+ * Where mantle differs from other UI libraries (Bootstrap, MUI, shadcn/ui,
+ * Radix, Chakra, Ant Design) for every component. Each rule names the habit
+ * that those libraries teach, then what mantle wants instead. A rule for one
+ * component goes in that component's `@dont` JSDoc tag, not here.
+ *
+ * `dist/llms.txt`, `dist/agent.json`, the site's `llms.txt`, the agent skill,
+ * and the "For AI agents" docs page all render this list.
+ */
+const houseDonts = [
+	'Import from `@ngrok/mantle`: it has no root entry. Import each part from its own subpath, such as `import { Button } from "@ngrok/mantle/button";`.',
+	'Look for a `primary` or `secondary` color, or a `variant` or `color` prop on an action, as Bootstrap and MUI teach. `appearance` sets the visual weight and `intent` sets the tone. The primary action is `appearance="filled" intent="neutral"`, and `intent="accent"` is for deliberate brand emphasis only.',
+	"Reach an inner element through a prop bag (`slotProps`, `contentProps`, `classNames={{…}}`). Render that part of the compound, such as `Dialog.Content`, and pass it props.",
+	"Change the rendered element with an `as`, `component`, or `render` prop. Pass `asChild` and one element child, such as a router `Link`.",
+	"Style with `sx`, style props, or a theme object. Pass Tailwind classes in `className`, composed with `cx` from `@ngrok/mantle/cx`. The consumer's `className` wins.",
+	"Use `isOpen`, `onClose`, `visible`, or an `onChange` that receives an event for component state. State props are `open`, `defaultOpen`, and `onOpenChange`; `value`, `defaultValue`, and `onValueChange`; `checked`, `defaultChecked`, and `onCheckedChange`. Each callback receives the new value.",
+	"Skip `X.Root`, or nest the parts of a compound in a shape of your own. Start at `X.Root` and follow the tree in the compound's composition example.",
+	"Pass an icon as a child of a part that takes an `icon` prop, such as `Button` or `Badge`, or set a `weight` prop on an icon. Pass it through `icon`, and import one weight per module, such as `@ngrok/mantle-icons/FireFill`.",
+	"Use a `1`–`12` color scale (Radix Colors) or palette keys such as `primary.main` (MUI). Colors use Tailwind's `50`–`950` steps, such as `text-accent-600`, and text tokens such as `text-strong`, `text-body`, and `text-muted`.",
+] as const;
+
 /** The docs sidebar categories, in the order the site lists them. */
 const componentCategories = [
 	"Actions",
@@ -108,6 +129,17 @@ type AgentManifestComponent = {
 	siblings?: AgentManifestSibling[];
 	/** The situation this component is for, from the `@useWhen` JSDoc tag. */
 	useWhen?: string;
+	/**
+	 * What a consumer does to use the component as mantle intends, one rule
+	 * per `@do` JSDoc tag. Omitted when the JSDoc carries no tag.
+	 */
+	dos?: string[];
+	/**
+	 * What a consumer must not do, one rule per `@dont` JSDoc tag. Each names
+	 * the habit that other UI libraries teach and what mantle wants instead.
+	 * Omitted when the JSDoc carries no tag.
+	 */
+	donts?: string[];
 	/**
 	 * Every attribute the parts render for styling or coordination, from the
 	 * "Data attributes" tables in the docs page's API reference, in page order.
@@ -212,6 +244,11 @@ type AgentManifest = {
 	utilities: AgentManifestUtility[];
 	/** Recipes, sorted by name. Older versions do not ship them. */
 	recipes?: AgentManifestRecipe[];
+	/**
+	 * The {@link houseDonts}: where mantle differs from other UI libraries for
+	 * every component. Older versions do not ship them.
+	 */
+	donts?: string[];
 	/**
 	 * The {@link sourceHash} of the package source the records come from.
 	 * Older versions do not ship it.
@@ -646,6 +683,18 @@ function whenToUseFromJsDoc(jsdoc: string): string | undefined {
 	return first.replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Read each `@do` or `@dont` rule from a JSDoc comment, whitespace collapsed,
+ * in source order. Returns an empty array when the comment carries no such tag.
+ *
+ * @example
+ * rulesFromJsDoc("/**\n * @dont Look for a `primary`\n * intent.\n *\/", "dont");
+ * // => ["Look for a `primary` intent."]
+ */
+function rulesFromJsDoc(jsdoc: string, tag: "do" | "dont"): string[] {
+	return blocksForTag(jsdoc, tag).map((block) => block.replace(/\s+/g, " ").trim());
+}
+
 /** Escape a string for use inside a `RegExp`. */
 function escapeRegex(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -748,6 +797,8 @@ type JsDocFields = {
 	examples?: string[];
 	siblings?: AgentManifestSibling[];
 	useWhen?: string;
+	dos?: string[];
+	donts?: string[];
 };
 
 /** Read every manifest field from one JSDoc block. Empty fields are omitted. */
@@ -755,11 +806,15 @@ function fieldsFromJsDoc(jsdoc: string): JsDocFields {
 	const examples = examplesFromJsDoc(jsdoc);
 	const siblings = siblingsFromJsDoc(jsdoc);
 	const useWhen = whenToUseFromJsDoc(jsdoc);
+	const dos = rulesFromJsDoc(jsdoc, "do");
+	const donts = rulesFromJsDoc(jsdoc, "dont");
 	return {
 		jsdoc: firstSentenceFromJsDoc(jsdoc),
 		...(examples.length > 0 ? { examples } : {}),
 		...(siblings.length > 0 ? { siblings } : {}),
 		...(useWhen == null ? {} : { useWhen }),
+		...(dos.length > 0 ? { dos } : {}),
+		...(donts.length > 0 ? { donts } : {}),
 	};
 }
 
@@ -865,6 +920,45 @@ function componentPages(docs: DocPage[]): DocPage[] {
 	});
 }
 
+/**
+ * Read the manifest fields from the JSDoc on the primary export of a
+ * component or layout docs page: the compound namespace, else the component.
+ * The docs build calls it too, so a page's "Do and don't" section and the
+ * manifest read one JSDoc block.
+ *
+ * @example
+ * primaryJsDocFields({ slug: "components/actions/button", name: "Button", readSource }).donts;
+ * // => ["Look for a `primary` intent: …"]
+ */
+function primaryJsDocFields({
+	slug,
+	name,
+	readSource,
+}: {
+	/** The docs page slug, such as `components/actions/button`. */
+	slug: string;
+	/** The page's frontmatter title, such as "Data Table". */
+	name: string;
+	readSource: AgentManifestInputs["readSource"];
+}): JsDocFields {
+	const leaf = slug.split("/").at(-1) ?? "";
+	const importPath = importPathOverrides[slug] ?? `@ngrok/mantle/${leaf}`;
+	const dir = importPath.replace(/^@ngrok\/mantle\//, "");
+	const candidates = new Set([leafToPascal(leaf), name.replace(/\s+/g, "")]);
+	for (const basePath of [
+		joinPath("components", dir, leaf),
+		joinPath("components", dir, "index"),
+	]) {
+		for (const candidate of candidates) {
+			const fields = fieldsForName(readSource, basePath, candidate);
+			if (fields.jsdoc != null) {
+				return fields;
+			}
+		}
+	}
+	return {};
+}
+
 /** Build one component or layout entry from its docs page and source JSDoc. */
 function componentEntry(
 	doc: DocPage,
@@ -902,24 +996,7 @@ function componentEntry(
 		);
 	}
 
-	const dir = importPath.replace(/^@ngrok\/mantle\//, "");
-	const candidates = [leafToPascal(leaf), name.replace(/\s+/g, "")];
-	let fields: JsDocFields = {};
-	for (const basePath of [
-		joinPath("components", dir, leaf),
-		joinPath("components", dir, "index"),
-	]) {
-		for (const candidate of new Set(candidates)) {
-			fields = fieldsForName(inputs.readSource, basePath, candidate);
-			if (fields.jsdoc != null) {
-				break;
-			}
-		}
-		if (fields.jsdoc != null) {
-			break;
-		}
-	}
-
+	const fields = primaryJsDocFields({ slug, name, readSource: inputs.readSource });
 	const summary = stringField(frontmatter, "description");
 	const aliases = stringListField(frontmatter, "aliases", slug);
 	const dataAttributes = dataAttributesFromMdx(doc.mdx ?? "", leafToPascal(leaf));
@@ -1179,6 +1256,7 @@ function buildAgentManifest(inputs: AgentManifestInputs): AgentManifest {
 		hooks,
 		utilities,
 		recipes: recipeEntries(inputs, partNames),
+		donts: [...houseDonts],
 		sourceHash: inputs.sourceHash,
 	};
 }
@@ -1215,6 +1293,12 @@ function renderLlmsTxt(manifest: AgentManifest): string {
 		`# ${manifest.name} (${manifest.version})`,
 		"",
 		`> Offline index shipped inside the ${manifest.name} npm package. The full records, with examples and sibling boundaries, are in agent.json beside this file. Neither file lists props: read the type declarations that \`package.json#exports\` names for each subpath (for example \`button.d.ts\` beside this file), and follow their imports, for every prop and its JSDoc. Live docs: ${endpoints.forAiAgents}.`,
+		"",
+		"## Where mantle differs from other UI libraries",
+		"",
+		"Do not carry these habits over from other UI libraries. Each component's `donts` in agent.json, and the `@dont` tags in its type declarations, add the rules for that component.",
+		"",
+		...(manifest.donts ?? []).map((rule) => `- ${rule}`),
 		"",
 		`Docs: ${endpoints.docs}`,
 		`Agent guide: ${endpoints.forAiAgents}`,
@@ -1269,9 +1353,12 @@ export {
 	dataAttributesFromMdx,
 	examplesFromJsDoc,
 	firstSentenceFromJsDoc,
+	houseDonts,
 	importableSubpaths,
 	parseFrontmatter,
+	primaryJsDocFields,
 	renderLlmsTxt,
+	rulesFromJsDoc,
 	siblingsFromJsDoc,
 	sourceHash,
 	whenToUseFromJsDoc,

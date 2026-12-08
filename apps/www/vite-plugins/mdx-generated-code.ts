@@ -1,5 +1,7 @@
+import path from "node:path";
 import { format } from "oxfmt";
 import type { Plugin } from "vite";
+import { fillDosAndDonts } from "./mdx-dos-and-donts.ts";
 
 /** Returns the raw script string that one marker inlines. */
 type GeneratedCodeSource = () => Promise<string>;
@@ -97,8 +99,8 @@ export async function fillGeneratedCode(
 }
 
 /**
- * Vite plugin that fills `@mantle-generated` markers in the docs MDX before
- * `@mdx-js/rollup` parses the file. The rehype highlighter then sees the
+ * Vite plugin that fills `@mantle-generated` markers and the `<DosAndDonts />`
+ * line in the docs MDX before `@mdx-js/rollup` parses the file. The rehype highlighter then sees the
  * script, not the marker, so the fence renders highlighted and the copy
  * button copies the script.
  *
@@ -118,7 +120,8 @@ export function mdxGeneratedCode(docsDir: string): Plugin {
 			if (!(id.startsWith(docsDir) && id.endsWith(".mdx"))) {
 				return;
 			}
-			const filled = await fillGeneratedCode(code);
+			const slug = path.relative(docsDir, id).replace(/\.mdx$/, "");
+			const filled = fillDosAndDonts(await fillGeneratedCode(code), slug);
 			if (filled === code) {
 				return;
 			}

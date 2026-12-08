@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { globSync } from "tinyglobby";
 import type { Plugin } from "vite";
+import { fillDosAndDonts } from "./mdx-dos-and-donts.ts";
 import { fillGeneratedCode } from "./mdx-generated-code.ts";
 
 /**
@@ -32,8 +33,11 @@ function rawMdxDocs(docsDir: string): Plugin {
 			for (const file of files) {
 				// Why fill here too: `.md`, `llms-full.txt`, and the `Accept: text/markdown`
 				// twin all read this module, and a reader of those has no other way to
-				// get the script.
-				const content = await fillGeneratedCode(readFileSync(path.join(docsDir, file), "utf-8"));
+				// get the script or the rules.
+				const content = fillDosAndDonts(
+					await fillGeneratedCode(readFileSync(path.join(docsDir, file), "utf-8")),
+					file.replace(/\.mdx$/, ""),
+				);
 				// Use the same key format as docModules ("../docs/...")
 				entries[`../docs/${file}`] = content;
 			}

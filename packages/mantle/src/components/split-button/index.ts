@@ -17,6 +17,15 @@ import * as SplitButtonParts from "./split-button-parts.js";
  * - `Button`: the control runs one action, with no alternatives.
  * - `DropdownMenu`: the button only opens a menu and runs no default action.
  *
+ * @do Set `size` on `SplitButton.Root`. Both halves share it, and the parts take no `size`.
+ * @do Name the menu in the `label` of `SplitButton.MenuTrigger`, such as `"More copy options"`.
+ * @dont Look for `appearance`, `intent`, or a `variant` on the parts, as MUI's `ButtonGroup` and Ant
+ * Design's `Dropdown.Button` teach. A split button always draws outlined neutral, so it never
+ * competes with the filled primary action of the view.
+ * @dont Build one from a `ButtonGroup`, a `Button`, and a `DropdownMenu`. `SplitButton` joins the two
+ * halves, gives them one size, and names the menu trigger.
+ * @dont Use it for a menu with no default action. Use a `DropdownMenu` with a `Button` trigger.
+ *
  * @see https://mantle.ngrok.com/components/actions/split-button
  *
  * @example

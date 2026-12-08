@@ -9,7 +9,7 @@ import { buildManifest, type ManifestComponent } from "./manifest.server";
  *
  * The committed `__snapshots__/components-surface.json` file is *generated*
  * from each component's docs page and source JSDoc (summary, every `@example`
- * block, the `@siblings` and `@useWhen` tags, and the rows of the API
+ * block, the `@siblings`, `@useWhen`, `@do`, and `@dont` tags, and the rows of the API
  * reference's data-attribute tables), never hand-edited.
  * It is the source-of-truth shape of the structured surface agents consume,
  * so a change to a component's docs, summary, or tags that isn't reflected
@@ -42,6 +42,8 @@ type SurfaceEntry = Pick<
 	| "aliases"
 	| "siblings"
 	| "useWhen"
+	| "dos"
+	| "donts"
 	| "dataAttributes"
 >;
 
@@ -60,6 +62,8 @@ function toSurface(component: ManifestComponent): SurfaceEntry {
 		aliases: component.aliases,
 		siblings: component.siblings,
 		useWhen: component.useWhen,
+		dos: component.dos,
+		donts: component.donts,
 		dataAttributes: component.dataAttributes,
 	};
 }

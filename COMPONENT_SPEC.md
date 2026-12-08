@@ -877,14 +877,37 @@ Components, hooks, functions, and prop types each need:
    the package test fails. The `find` tool of the docs-site Model Context Protocol (MCP) server ranks intent
    queries by `useWhen`.
 
-2. A `@see` link:
+2. On the primary export, the **`@do` and `@dont` tags**: one rule per tag, in at least one of each, and at
+   most five of each. They are the one source of the "Do and don't" section that opens the docs page
+   ([§7.2](#72-required-structure-in-order) item 6). The manifest extracts them into `dos` and `donts`, and
+   the MCP `get` and `find` tools print them, so an agent reads them before it writes the component:
+
+   ```
+    * @do Use `appearance="filled" intent="neutral"` for the one primary action in a view.
+    * @dont Look for a `primary` intent, as in Bootstrap (`btn-primary`) or MUI (`color="primary"`).
+    * Mantle has none. `intent="accent"` is for deliberate brand emphasis only.
+   ```
+
+   - **Write the `@dont` rules first.** Each one names a habit that another UI library teaches (Bootstrap,
+     MUI, shadcn/ui, Chakra, Ant Design) or that the native element suggests, and says what mantle
+     wants instead. Name the library when the habit comes from one. Agents and people carry these habits
+     over, and the types do not stop them.
+   - **Prefer a mistake that type-checks.** A wrong default, a missing opt-in such as `type="submit"`, the
+     wrong sibling, or a child where a prop belongs compiles and ships. A prop name that the types reject
+     needs a rule only when an agent reaches for it first, such as `primary`.
+   - **A `@do` states the mantle way** in one or two sentences, with the exact props or parts.
+   - **Keep each rule in one place.** A rule that holds for every component is a house rule in `houseDonts`
+     (`packages/mantle/scripts/agent-manifest.ts`), not a tag. A rule for one prop also goes in that prop's
+     JSDoc, at the point an agent reads the type: `ButtonIntent` says that there is no `primary` intent.
+
+3. A `@see` link:
    - Component or compound namespace: `https://mantle.ngrok.com/components/<category>/<component-name>`.
    - A compound part: append that part's API-reference anchor:
      `…/components/feedback/alert#alertroot` for `### Alert.Root`, as `alert.tsx` does.
    - Layout: `https://mantle.ngrok.com/layouts/<layout-name>`.
-3. At least one `@example` with realistic props and the key expected behavior.
-4. A CSS-variable table when the symbol reads or sets a public variable ([§5](#5-css-variables-are-api)).
-5. A data-attribute table for any documented `data-*` it stamps ([§6](#6-data-attributes-are-api)).
+4. At least one `@example` with realistic props and the key expected behavior.
+5. A CSS-variable table when the symbol reads or sets a public variable ([§5](#5-css-variables-are-api)).
+6. A data-attribute table for any documented `data-*` it stamps ([§6](#6-data-attributes-are-api)).
 
 Every prop in a props type gets its own doc comment, including its `@default` where one exists, and a note
 when the prop is required-with-no-default on purpose.
@@ -1053,6 +1076,13 @@ plain-markdown twin (`/api/…`, `llms-full.txt`) generated from it.
 6. **`## When to use`**, directly after the primary example's code block. A few bullets: the jobs the component
    does, and the sibling to use for each job it does not do. It agrees with the `@useWhen` and `@siblings` JSDoc
    tags. Longer guidance (a series limit, density rules, how the parts compose) gets its own section under item 10.
+
+   Then **`## Do and don't`**, the next `##` section, with `<DosAndDonts />` as its only content. The docs build
+   writes two lists, Do and Don't, from the `@do` and `@dont` tags of the primary export
+   ([§4.1](#41-every-exported-symbol)), into the page and its markdown twin. Never write the rules in the MDX,
+   and never add a "Common mistakes" section: a rule goes in a tag, and an example that shows the right way
+   goes in the section of the variant it belongs to.
+
 7. **One section for each variant and use case.** A variant is a layout, a part set, or a mode that a reader
    picks for a job: `RadioGroup` has plain radios, a list, and cards, and `SegmentedControl` has text and icon
    segments. Each section has, in order:
@@ -1062,8 +1092,8 @@ plain-markdown twin (`/api/…`, `llms-full.txt`) generated from it.
    - a code block with only that variant
 
    A section holds one live example. Never show two variants in one example or in one section: a reader cannot
-   tell which code makes which shape, and the TOC cannot link to one of them. A do/don't pair is two `###`
-   sections. A prop scale that changes only the look (every `size`, every `intent`) is one variant: one section
+   tell which code makes which shape, and the TOC cannot link to one of them. A do/don't pair of examples is two `###`
+   sections; its rule goes in the `@do` and `@dont` tags. A prop scale that changes only the look (every `size`, every `intent`) is one variant: one section
    named for the prop, with every value in one example.
 
 8. **`## Composition`:** compound components only. The ASCII tree in a ` ```text showLineNumbers=false `
@@ -1137,6 +1167,7 @@ change its check in the same PR.
 | Rule                                                      | Check                                                                                    |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Title, lead, primary example, `## When to use` (§7.2 4–6) | `apps/www/app/utilities/docs-example-fences.test.ts` ("opens with the title, a lead, …") |
+| `## Do and don't` from the JSDoc tags (§7.2 6, §4.1)      | `docs-example-fences.test.ts` ("opens its guidance with Do and don't, …")                |
 | One live example per section (§7.2 item 7)                | `docs-example-fences.test.ts` ("holds one live example in each section")                 |
 | Code inside each `<Example>` (§7.3)                       | `docs-example-fences.test.ts` ("puts each example's code inside its <Example>")          |
 | Each example framed, and its key resolves (§7.3)          | `apps/www/app/features/page-examples.test.tsx`                                           |
@@ -1288,6 +1319,9 @@ beside it, because a wrapper makes the consumer's element a grandchild and break
   variant ([§7.2](#72-required-structure-in-order) item 7).
 - A missing `## When to use` → write it from the `@useWhen` and `@siblings` JSDoc tags, and place it after the
   primary example's code block.
+- A missing `## Do and don't`, or a "Common mistakes" section → write the `@do` and `@dont` tags on the primary
+  export ([§4.1](#41-every-exported-symbol)), and put `<DosAndDonts />` in a `## Do and don't` section after
+  `## When to use`. Move each example of the right way into the section of its variant.
 - A usage code block with nothing live above it, or written as a fragment → add a live example and rewrite the
   block to be complete, modeled on the page's existing complete examples.
 - Missing route in `routes.ts`, missing nav entry in `navigation-data.ts`, or a missing
@@ -1397,6 +1431,9 @@ Run this against the diff before calling a component done. Each line is a defect
       live and self-contained.
 - [ ] The page opens with the title, a lead of one or two sentences, and the primary example above the fold;
       `## When to use` follows that example's code block ([§7.2](#72-required-structure-in-order) items 4–6).
+- [ ] The primary export carries `@do` and `@dont` tags, each `@dont` names the habit from another library or
+      the native element, and `## Do and don't` with `<DosAndDonts />` follows `## When to use`
+      ([§4.1](#41-every-exported-symbol)).
 - [ ] Every example builds its surround from existing mantle components, with no hand-rolled list, table, or
       card ([§7.3](#73-examples-must-be-live-and-complete)).
 - [ ] Trees in the JSDoc and the docs page match.

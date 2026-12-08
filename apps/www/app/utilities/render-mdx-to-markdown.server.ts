@@ -80,7 +80,25 @@ function stringAttribute(node: MdxJsxElement, name: string): string | undefined 
 	return undefined;
 }
 
+/** A `**Do**` or `**Don't**` paragraph, then the rule list the element wraps. */
+function labeledRules(label: string): Handler {
+	return (node) => ({
+		kind: "replace",
+		nodes: [
+			{
+				type: "paragraph",
+				children: [{ type: "strong", children: [{ type: "text", value: label }] }],
+			},
+			...node.children,
+		],
+	});
+}
+
 const handlers: Record<string, Handler> = {
+	// The docs build writes the rules from the JSDoc, so the lists are the content.
+	DosAndDonts: () => ({ kind: "unwrap" }),
+	DoList: labeledRules("Do"),
+	DontList: labeledRules("Don't"),
 	// `<Example>` runs a live example in a sandboxed frame, and its children are
 	// the example's code fence. Keep the fence: it carries the example's code.
 	Example: (node) => {

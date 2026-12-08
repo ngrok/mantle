@@ -9,6 +9,7 @@ import {
 	firstSentenceFromJsDoc,
 	importableSubpaths,
 	parseFrontmatter,
+	houseDonts,
 	renderLlmsTxt,
 	siblingsFromJsDoc,
 	sourceHash,
@@ -312,6 +313,11 @@ const sources: Record<string, string> = {
 		" * @siblings",
 		" * - `Anchor`: the control navigates.",
 		" *",
+		' * @do Use `appearance="filled" intent="neutral"` for the',
+		" * primary action.",
+		" * @dont Look for a `primary` intent.",
+		" * @dont Pass an icon as a child.",
+		" *",
 		" * @example",
 		" * ```tsx",
 		' * <Button appearance="filled" intent="neutral">Save</Button>',
@@ -408,6 +414,8 @@ describe("buildAgentManifest", () => {
 			examples: ['```tsx\n<Button appearance="filled" intent="neutral">Save</Button>\n```'],
 			siblings: [{ name: "Anchor", boundary: "the control navigates." }],
 			useWhen: "The user triggers an action.",
+			dos: ['Use `appearance="filled" intent="neutral"` for the primary action.'],
+			donts: ["Look for a `primary` intent.", "Pass an icon as a child."],
 		});
 	});
 
@@ -577,6 +585,15 @@ describe("renderLlmsTxt", () => {
 		);
 	});
 
+	it("lists the house rules above the index", () => {
+		const text = renderLlmsTxt(buildAgentManifest(inputs()));
+		const section = text.indexOf("## Where mantle differs from other UI libraries");
+
+		expect(section).toBeGreaterThan(-1);
+		expect(section).toBeLessThan(text.indexOf("## Components"));
+		expect(text).toContain(`- ${houseDonts[1]}`);
+	});
+
 	it("points agents at the bundled type declarations for props", () => {
 		const text = renderLlmsTxt(buildAgentManifest(inputs()));
 
@@ -609,6 +626,8 @@ describe("buildAgentManifestFromFilesystem", () => {
 			aliases: component.aliases,
 			siblings: component.siblings,
 			useWhen: component.useWhen,
+			dos: component.dos,
+			donts: component.donts,
 			dataAttributes: component.dataAttributes,
 		}));
 

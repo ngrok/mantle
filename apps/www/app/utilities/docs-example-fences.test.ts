@@ -7,6 +7,7 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, expect, it } from "vitest";
+import { fillDosAndDonts } from "../../vite-plugins/mdx-dos-and-donts";
 
 /**
  * Every live example on a docs page is one `<Example>` that holds its code
@@ -191,6 +192,81 @@ describe("component docs pages", () => {
 	it("accepts a page in the expected shape", () => {
 		const source = `---\ntitle: Button\n---\n\n# Button\n\nLead.\n\n${codeExample}\n\n## When to use`;
 		expect(pageTopProblem("components/forms/button.mdx", source)).toBeUndefined();
+	});
+});
+
+/** Each component and layout page that documents one export: what `<DosAndDonts />` reads. */
+function apiPages(): ReadonlyArray<string> {
+	return docsPages().filter((page) => /^(components\/[^/]+|layouts)\/[^/]+\.mdx$/.test(page));
+}
+
+/**
+ * The pages that do not open with a "Do and don't" section yet. Remove a page
+ * when its component gets `@do` and `@dont` tags; remove the set when it is empty.
+ */
+const PAGES_WITHOUT_DOS_AND_DONTS: ReadonlySet<string> = new Set(
+	apiPages().filter((page) => !page.startsWith("components/actions/")),
+);
+
+/** The text of a heading node. */
+function headingText(node: Nodes): string {
+	return node.type === "heading"
+		? node.children.map((child) => ("value" in child ? child.value : "")).join("")
+		: "";
+}
+
+/**
+ * What is wrong with the "Do and don't" section of a page (COMPONENT_SPEC.md
+ * §7.2 item 6), or `undefined` when it is correct: the next `##` heading after
+ * `## When to use` is `## Do and don't`, and it holds only `<DosAndDonts />`.
+ */
+function dosAndDontsProblem(source: string): string | undefined {
+	const nodes = parser.parse(source).children;
+	const whenToUse = nodes.findIndex(
+		(node) => node.type === "heading" && node.depth === 2 && headingText(node) === "When to use",
+	);
+	const offset = nodes
+		.slice(whenToUse + 1)
+		.findIndex((node) => node.type === "heading" && node.depth <= 2);
+	const heading = offset === -1 ? undefined : nodes[whenToUse + 1 + offset];
+	if (whenToUse === -1 || heading === undefined || headingText(heading) !== "Do and don't") {
+		return "no `## Do and don't` directly after `## When to use`";
+	}
+	const body = nodes[whenToUse + 2 + offset];
+	const after = nodes[whenToUse + 3 + offset];
+	if (!isElement(body, "DosAndDonts") || (after !== undefined && after.type !== "heading")) {
+		return "`## Do and don't` holds something other than `<DosAndDonts />`";
+	}
+	return undefined;
+}
+
+describe("Do and don't sections", () => {
+	it.for(apiPages().filter((page) => !PAGES_WITHOUT_DOS_AND_DONTS.has(page)))(
+		"%s opens its guidance with Do and don't, filled from the JSDoc",
+		(page) => {
+			const source = readFileSync(fileURLToPath(new URL(page, DOCS_ROOT)), "utf8");
+			expect(dosAndDontsProblem(source)).toBeUndefined();
+			// Why: the fill throws when the component's JSDoc has no `@do` or no `@dont` tag.
+			expect(fillDosAndDonts(source, page.replace(/\.mdx$/, ""))).toContain("<DontList>");
+		},
+	);
+
+	it.each([
+		["no section", "## When to use\n\n- A.\n\n## Size"],
+		[
+			"a section later on the page",
+			"## When to use\n\n- A.\n\n## Size\n\n## Do and don't\n\n<DosAndDonts />",
+		],
+		["hand-written rules", "## When to use\n\n- A.\n\n## Do and don't\n\n- Do this."],
+		["extra content", "## When to use\n\n- A.\n\n## Do and don't\n\n<DosAndDonts />\n\nMore."],
+	])("rejects a page with %s", (_, source) => {
+		expect(dosAndDontsProblem(source)).toBeDefined();
+	});
+
+	it("accepts the section after When to use", () => {
+		expect(
+			dosAndDontsProblem("## When to use\n\n- A.\n\n## Do and don't\n\n<DosAndDonts />\n\n## Size"),
+		).toBeUndefined();
 	});
 });
 

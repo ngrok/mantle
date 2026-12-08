@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
+import { houseDonts } from "../../../../packages/mantle/scripts/agent-manifest";
 import { canonicalOrigin } from "~/utilities/canonical-origin";
-import skillBody from "~/utilities/mantle-skill.md?raw";
+import skillSource from "~/utilities/mantle-skill.md?raw";
+
+/** The skill body, with the house rules from the agent manifest in place of their marker. */
+const skillBody = skillSource.replace(
+	"<!-- @mantle-generated houseDonts -->",
+	houseDonts.map((rule) => `- ${rule}`).join("\n"),
+);
 
 /** The skill's name. It is also its directory under `/.well-known/skills/`. */
 const SKILL_NAME = "mantle";

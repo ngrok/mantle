@@ -60,6 +60,18 @@ const ComponentEntry = {
 			type: "string",
 			description: "The situation the component is for, from the `@useWhen` JSDoc tag.",
 		},
+		dos: {
+			type: "array",
+			items: { type: "string" },
+			description:
+				"How to use the component as mantle intends, one rule per `@do` JSDoc tag. Omitted when the JSDoc carries none.",
+		},
+		donts: {
+			type: "array",
+			items: { type: "string" },
+			description:
+				"What not to do, one rule per `@dont` JSDoc tag. Each names a habit from other UI libraries and what mantle wants instead. Omitted when the JSDoc carries none.",
+		},
 	},
 } as const;
 

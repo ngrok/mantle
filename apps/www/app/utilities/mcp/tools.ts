@@ -29,6 +29,10 @@ export type ApiRecord = {
 	jsdoc?: string;
 	useWhen?: string;
 	siblings?: AgentManifestSibling[];
+	/** The `@do` rules of the component's JSDoc. */
+	dos?: string[];
+	/** The `@dont` rules of the component's JSDoc: habits from other UI libraries that mantle does not follow. */
+	donts?: string[];
 	aliases?: string[];
 	examples?: string[];
 	docsUrl: string;
@@ -53,6 +57,8 @@ export function recordsOf(data: Pick<VersionData, "manifest">): ApiRecord[] {
 			jsdoc: component.jsdoc,
 			useWhen: component.useWhen,
 			siblings: component.siblings,
+			dos: component.dos,
+			donts: component.donts,
 			aliases: component.aliases,
 			examples: component.examples,
 			docsUrl: component.docsUrl,
@@ -742,6 +748,8 @@ export function getRecordText({
 		...(record.siblings ?? []).map(
 			(sibling) => `- Sibling \`${sibling.name}\`: ${sibling.boundary}`,
 		),
+		...(record.dos ?? []).map((rule) => `- Do: ${rule}`),
+		...(record.donts ?? []).map((rule) => `- Don't: ${rule}`),
 	]
 		.filter((line) => line != null)
 		.join("\n");

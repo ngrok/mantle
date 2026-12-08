@@ -20,6 +20,8 @@ export type Manifest = {
 	version: string;
 	/** Canonical docs origin. */
 	origin: string;
+	/** Where mantle differs from other UI libraries for every component. */
+	donts: string[];
 	/** Stable and preview components plus layouts, sorted by display name. */
 	components: ManifestComponent[];
 };
@@ -33,6 +35,7 @@ export async function buildManifest(): Promise<Manifest> {
 	return {
 		version: manifest.version,
 		origin: manifest.origin,
+		donts: manifest.donts ?? [],
 		components: manifest.components,
 	};
 }

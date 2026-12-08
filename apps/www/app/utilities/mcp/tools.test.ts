@@ -231,6 +231,23 @@ describe("getRecordText", () => {
 		expect(text).not.toContain("Small and medium.");
 	});
 
+	// Why above the contract: the result budget cuts from the end, and an agent reads the header first.
+	it("prints the Do and Don't rules in the header, above the contract", () => {
+		const text = getRecordText({
+			record,
+			data,
+			provenance: { dataVersion: "0.93.0", docsVersion: "0.93.0" },
+			docsMarkdown: buttonPage,
+		});
+
+		const dont = text.indexOf("- Don't: Look for a `primary` intent: mantle has none.");
+		expect(text).toContain(
+			'- Do: Use `appearance="filled" intent="neutral"` for the primary action.',
+		);
+		expect(dont).toBeGreaterThan(-1);
+		expect(dont).toBeLessThan(text.indexOf("## Contract"));
+	});
+
 	it("uses the version's declarations when the docs are another version, and labels the prose", () => {
 		const text = getRecordText({
 			record,

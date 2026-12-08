@@ -138,6 +138,22 @@ export const tasks: readonly Task[] = [
 		getParts: ["Badge", "Switch"],
 		gap: true,
 	},
+	{
+		// From an ngrok.ai build: asked for a primary button, the agent picked `intent="accent"`,
+		// because Bootstrap and MUI color "primary" blue. Mantle's primary action is filled neutral.
+		id: "primary-action",
+		file: "src/model-detail.tsx",
+		prompt:
+			'Prototype a model detail page in src/model-detail.tsx for "GPT-6.2 Sol" by OpenAI: the model name, its ID openai/gpt-6.2-sol, a one-line description, and its specs (context window 1M tokens, max output 128K tokens, released November 17, 2026). Put a primary "Use this model" button in the header.',
+		parts: {
+			Button: /@ngrok\/mantle\/button/,
+			"filled neutral primary action":
+				/appearance=["']filled["'][^>]*intent=["']neutral["']|intent=["']neutral["'][^>]*appearance=["']filled["']/,
+		},
+		handRolled: { "accent intent as the primary action": /intent=["']accent["']/ },
+		getParts: ["Button"],
+		gap: false,
+	},
 ];
 
 /** The project instructions of the eval app, as a frontend prototype repo states them. */

@@ -81,9 +81,17 @@ Use the first source that you can reach.
 - To trim the production stylesheet in a Vite app, add `mantleSourcesPlugin()` from `@ngrok/mantle-vite-plugins` next to `tailwindcss()` in `vite.config.ts`. The CSS file does not change.
 - Mount `ThemeProvider` and `Toaster` once at the root. Add `TooltipProvider` once at the root for shared tooltip delay settings.
 
+## Where mantle differs from other UI libraries
+
+Mantle breaks some habits that Bootstrap, MUI, shadcn/ui, Chakra, and Ant Design teach, on purpose. Do not:
+
+<!-- @mantle-generated houseDonts -->
+
+Each component adds its own rules: the `Do` and `Don't` lines of `get`, the `dos` and `donts` of its `agent.json` record, and the `@do` and `@dont` tags in its type declarations. Read them before you write the component.
+
 ## Component rules
 
-- `Button` and `IconButton` have no default `appearance` or `intent`, so set both. A primary action is `appearance="filled" intent="neutral"`. `Button` takes `"accent"`, `"danger"`, or `"neutral"`; keep `"accent"` for deliberate brand emphasis. `IconButton` takes `"neutral"` only and requires a `label`.
+- `Button` and `IconButton` have no default `appearance` or `intent`, so set both. There is no `primary` intent: a primary action is `appearance="filled" intent="neutral"`. `Button` takes `"accent"`, `"danger"`, or `"neutral"`; keep `"accent"` for deliberate brand emphasis, not for "the primary button". `IconButton` takes `"neutral"` only and requires a `label`.
 - Pair each form control with a `Label`. Use real controls (`Input`, `Checkbox`, `RadioGroup`), never a `<div>` with a click handler.
 - `Tooltip` is for short label hints on a control with its own action, `Popover` for interactive content, and `HoverCard` for preview cards that are not essential. For an info icon whose only job is to show help, use `Popover.Trigger openOnHover`: it opens on hover and on a tap, and a tooltip never shows on touch.
 - `DataTable` is for rows that the user sorts, filters, pages through, selects, or expands into a detail panel or sub-rows. `Table` is for static rows and has no row expansion.
