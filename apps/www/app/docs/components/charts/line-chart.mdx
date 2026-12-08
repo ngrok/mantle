@@ -967,13 +967,13 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit, or a vertical marker at an x value, such as zero or a deploy (renderless; the chart paints it). Pass `y` or `x`, not both.
 
-| Prop     | Type                | Default           | Description                                                                                                           |
-| -------- | ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `y`      | `number`            |                   | The y value a horizontal line marks.                                                                                  |
-| `x`      | `number \| Date`    |                   | The x value a vertical line marks, on a linear or time scale. See [X domain](/components/charts/line-chart#x-domain). |
-| `label?` | `string`            |                   | A short label painted above the line's right end, or beside the top end of an `x` line.                               |
-| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                              |
-| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`. A `y` line only.                                                                   |
+| Prop     | Type                | Default           | Description                                                                                                                                                                            |
+| -------- | ------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `y`      | `number`            |                   | The y value a horizontal line marks.                                                                                                                                                   |
+| `x`      | `number \| Date`    |                   | The x value a vertical line marks, on a linear or time scale. See [X domain](/components/charts/line-chart#x-domain).                                                                  |
+| `label?` | `string`            |                   | A short label. A horizontal line paints it above its right end, or below it when there is no room above, such as at the top of the axis. A vertical line paints it beside its top end. |
+| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                                                                                               |
+| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`. A `y` line only.                                                                                                                                    |
 
 ### LineChart.ValueLabels
 

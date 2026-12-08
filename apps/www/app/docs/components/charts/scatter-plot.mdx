@@ -700,12 +700,12 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed horizontal marker at a y value, such as a target, a budget, or an SLO threshold. Renderless (painted on canvas); 2D only (ignored in the 3D projection).
 
-| Prop     | Type                | Default           | Description                                                              |
-| -------- | ------------------- | ----------------- | ------------------------------------------------------------------------ |
-| `y`      | `number`            |                   | The y value the line marks.                                              |
-| `label?` | `string`            |                   | A short label painted above the line's right end.                        |
-| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme. |
-| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`.                                       |
+| Prop     | Type                | Default           | Description                                                                                                                |
+| -------- | ------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `y`      | `number`            |                   | The y value the line marks.                                                                                                |
+| `label?` | `string`            |                   | A short label painted above the line's right end, or below it when there is no room above, such as at the top of the axis. |
+| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                                   |
+| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`.                                                                                         |
 
 ### ScatterPlot.Tooltip
 

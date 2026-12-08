@@ -638,7 +638,8 @@ const drawMarkers = (
 };
 
 /**
- * A dashed reference line with an optional right-aligned label above it.
+ * A dashed reference line with an optional right-aligned label above it, or
+ * below it when the line is too near the top of the surface.
  * Why it reads as a marker and not a series: it is 1px, neutral, and
  * labeled, where a dashed series is 2px in its own color with a legend key.
  */
@@ -666,8 +667,11 @@ const drawReferenceLine = (
 		ctx.font = `${AXIS_FONT_SIZE}px ${fontFamily}`;
 		ctx.fillStyle = textColor;
 		ctx.textAlign = "right";
-		ctx.textBaseline = "bottom";
-		ctx.fillText(label, plot.left + plot.width - 4, y - 3);
+		// Above the line, flipping below it when the surface has no room above,
+		// as a limit at the top of the axis does, so the label never clips.
+		const fitsAbove = y - 3 - AXIS_FONT_SIZE >= 0;
+		ctx.textBaseline = fitsAbove ? "bottom" : "top";
+		ctx.fillText(label, plot.left + plot.width - 4, fitsAbove ? y - 3 : y + 3);
 	}
 };
 

@@ -3,7 +3,13 @@ import type { PointShape } from "./types.js";
 import { POINT_SHAPE_CLIP_PATHS } from "./engine.js";
 import { CUBE_CORNERS, CUBE_EDGES, projectionMatrix, projectPoint } from "./projection.js";
 import type { PaintContext } from "./paint-backend.js";
-import { drawAreaPath, drawLinePath, drawMarkers, tracePointShape } from "./renderer.js";
+import {
+	drawAreaPath,
+	drawLinePath,
+	drawMarkers,
+	drawReferenceLine,
+	tracePointShape,
+} from "./renderer.js";
 import { drawCubeFrame } from "./scatter-3d-renderer.js";
 import { SvgRecorder } from "./svg-backend.js";
 
@@ -494,6 +500,40 @@ describe("drawLinePath", () => {
 		expect(paths).toEqual([["stroke", "M0 0C10 15 20 30 30 30C40 30 50 15 60 0"]]);
 	});
 });
+
+test.each([
+	// Why 14: the label is 11px tall and sits 3px off the line, so a line at
+	// 14px has just room above it, and a line at 13px does not.
+	{ y: 14, baseline: "bottom", textY: 11 },
+	{ y: 13, baseline: "top", textY: 16 },
+	{ y: 8, baseline: "top", textY: 11 },
+])(
+	"a reference line at $y px paints its label with baseline $baseline at $textY px",
+	({ y, baseline, textY }) => {
+		const texts: Array<{ baseline: string; y: number }> = [];
+		const noop = () => {};
+		const context = {
+			textBaseline: "alphabetic",
+			setLineDash: noop,
+			beginPath: noop,
+			moveTo: noop,
+			lineTo: noop,
+			stroke: noop,
+			fillText(this: PaintContext, _text: string, _x: number, textY: number) {
+				texts.push({ baseline: this.textBaseline, y: textY });
+			},
+		} as unknown as PaintContext;
+		drawReferenceLine(context, {
+			plot: { left: 0, top: 8, width: 200, height: 100 },
+			color: "red",
+			textColor: "gray",
+			y,
+			label: "Limit 200",
+			fontFamily: "sans-serif",
+		});
+		expect(texts).toEqual([{ baseline, y: textY }]);
+	},
+);
 
 test("drawAreaPath fills the band between y0 and y1 and strokes the y1 edge alone, both along the curve", () => {
 	// Why the step curve: a fill or a stroke that drops the curve draws straight
