@@ -173,6 +173,8 @@ type BodyMotion = {
 	observer: MutationObserver;
 	/** The offset each row showed at before a change that this hook made. */
 	before: ReadonlyMap<HTMLTableRowElement, number> | null;
+	/** The height the table's box showed at before that change. */
+	boxBefore: number | null;
 	/** The offset each row rests at after its slide. */
 	rest: ReadonlyMap<HTMLTableRowElement, number>;
 	/** The collapse that owns the rows that the next commit marks as closing. */
@@ -268,6 +270,55 @@ function slideRows(
 }
 
 /**
+ * Resize the table's box from the height it showed at to its height without
+ * its closing rows, on the curve and duration of the row slide.
+ *
+ * `translate` does not change the layout, so without this the box keeps the
+ * height of the closing rows until they unmount. The space they leave shows
+ * empty, and the content after the table jumps when the collapse commits.
+ * While rows close, the box holds its end height with `fill: "forwards"`.
+ */
+function resizeBox(box: HTMLElement, shown: number, resizes: WeakMap<HTMLElement, Animation>) {
+	resizes.get(box)?.cancel();
+	resizes.delete(box);
+	// Only this table's rows: a detail panel can hold a table of its own.
+	const closing = [...box.querySelectorAll<HTMLElement>("tbody > tr[data-closing]")].filter(
+		(row) => row.parentElement != null && tableBox(row.parentElement) === box,
+	);
+	// Why measure with the closing rows out of the layout: a sum of their
+	// heights misses `border-spacing` and shared borders. No paint runs
+	// between the two writes.
+	const displays = closing.map((row) => row.style.display);
+	for (const row of closing) {
+		row.style.display = "none";
+	}
+	const to = boxHeight(box);
+	closing.forEach((row, index) => {
+		row.style.display = displays[index] ?? "";
+	});
+	// Under half a pixel is rounding in the layout, not a move.
+	if (Math.abs(shown - to) < 0.5 && closing.length === 0) {
+		return;
+	}
+	const animation = box.animate([{ height: `${shown}px` }, { height: `${to}px` }], {
+		duration: Math.abs(shown - to) < 0.5 ? 0 : rowSlideMs,
+		easing: easeOutStrong,
+		fill: closing.length === 0 ? "none" : "forwards",
+	});
+	resizes.set(box, animation);
+}
+
+/** The height of a box, unrounded: `offsetHeight` rounds to a whole pixel. */
+function boxHeight(box: HTMLElement): number {
+	return box.getBoundingClientRect().height;
+}
+
+/** The box of the `DataTable.Root` that holds `body`. */
+function tableBox(body: Element): HTMLElement | null {
+	return body.closest<HTMLElement>("[data-slot~='data-table']");
+}
+
+/**
  * The expand and collapse motion for `DataTable.Root`. A `<tr>` cannot
  * animate its height, so the rows below move with `translate` instead.
  *
@@ -278,6 +329,9 @@ function slideRows(
  *   out, and slide the rows below up over them by the height they leave. When
  *   the slide ends, collapse. The rows below hold their place with
  *   `fill: "forwards"` until the commit, so the layout change shows nothing.
+ *
+ * The table's box resizes with the rows in both directions, so the content
+ * after the table moves with them and no empty space shows (`resizeBox`).
  *
  * A `MutationObserver` on the `<tbody>` runs each slide after the commit that
  * changes the rows, before the paint. The rows can commit without a render of
@@ -296,6 +350,7 @@ function useRowCollapse(): RowCollapse {
 	const collapses = useRef(new Map<string, PendingCollapse>());
 	const bodies = useRef(new Map<Element, BodyMotion>());
 	const slides = useRef(new WeakMap<HTMLTableRowElement, RowSlide>());
+	const resizes = useRef(new WeakMap<HTMLElement, Animation>());
 
 	useEffect(() => {
 		const pendingCollapses = collapses.current;
@@ -381,8 +436,14 @@ function useRowCollapse(): RowCollapse {
 			// A change that this hook did not start (an outside collapse) has no
 			// recorded offsets, so the rows start from where they rest.
 			const before = motion.before ?? motion.rest;
+			const box = tableBox(body);
+			const boxShown = motion.boxBefore ?? (box == null ? null : boxHeight(box));
 			motion.before = null;
+			motion.boxBefore = null;
 			motion.rest = slideRows(body, before, slides.current);
+			if (box != null && boxShown != null) {
+				resizeBox(box, boxShown, resizes.current);
+			}
 			releaseBody(body);
 		},
 		[releaseBody, removeClosingRowId],
@@ -402,18 +463,21 @@ function useRowCollapse(): RowCollapse {
 					childList: true,
 					subtree: true,
 				});
-				motion = { observer, before: null, rest: new Map(), awaiting: null };
+				motion = { observer, before: null, boxBefore: null, rest: new Map(), awaiting: null };
 				bodies.current.set(body, motion);
 			}
 			if (motion.before == null) {
 				const before = new Map(bodyRows(body).map((row) => [row, visualOffset(row)]));
 				motion.before = before;
+				const box = tableBox(body);
+				motion.boxBefore = box == null ? null : boxHeight(box);
 				// A change that never commits (a vetoed toggle) must not leave offsets
 				// for a later, unrelated commit to slide from.
 				const pending = motion;
 				requestAnimationFrame(() => {
 					if (pending.before === before) {
 						pending.before = null;
+						pending.boxBefore = null;
 						releaseBody(body);
 					}
 				});

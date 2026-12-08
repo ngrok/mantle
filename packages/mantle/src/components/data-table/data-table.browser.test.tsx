@@ -444,6 +444,52 @@ describe("DataTable row motion (browser)", () => {
 		expect(isSettled("tail")).toBe(true);
 		expect(shownTop("tail")).toBeCloseTo(endTop, 0);
 	});
+
+	test("shrinks the table with the rows on a collapse, so no empty space shows below them", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		render(
+			<>
+				<TreeHarness
+					data={[
+						{ id: "a", name: "a" },
+						{ id: "tail", name: "tail" },
+					]}
+					withPanelsAndNoState
+				/>
+				<p>After</p>
+			</>,
+		);
+		const box = () => screen.getByRole("table").closest("[data-slot~='data-table']");
+		const emptyBelowRows = () =>
+			(box()?.getBoundingClientRect().bottom ?? 0) - rowOf("tail").getBoundingClientRect().bottom;
+		const afterTop = () => screen.getByText("After").getBoundingClientRect().top;
+		const closedAfterTop = afterTop();
+		const restingSpace = emptyBelowRows();
+		await clickToggle("Show details for a");
+		finishSlides();
+		const openAfterTop = afterTop();
+
+		await clickToggle("Hide details for a");
+		pauseSlides();
+		for (const animation of document.getAnimations()) {
+			animation.currentTime = 30;
+		}
+
+		// Mid-collapse, the box ends at the last row, and the content after it moves up with it.
+		// Why 2px: the row slide rounds each row to a whole pixel, and this page keeps the
+		// default `border-spacing`. Without the resize, the space is the panel's height.
+		expect(Math.abs(emptyBelowRows() - restingSpace)).toBeLessThan(2);
+		expect(afterTop()).toBeLessThan(openAfterTop - 10);
+		expect(afterTop()).toBeGreaterThan(closedAfterTop);
+
+		finishSlides();
+		const shownAfterTop = afterTop();
+		await act(() => vi.advanceTimersByTimeAsync(200));
+		// The commit moves nothing.
+		expect(screen.queryByText("Panel")).not.toBeInTheDocument();
+		expect(afterTop()).toBeCloseTo(shownAfterTop, 0);
+		expect(afterTop()).toBeCloseTo(closedAfterTop, 0);
+	});
 });
 
 const wideColumns = columnHelper.columns(

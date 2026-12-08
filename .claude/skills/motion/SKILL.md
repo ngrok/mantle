@@ -31,6 +31,8 @@ Answer each question. Each answer maps to a rule in docs/motion.md.
   box cannot reach zero height.
 - **FLIP slide:** record `offsetTop` for each sibling, commit, then in a layout effect call
   `row.animate([{ translate: \`0 ${old - new}px\` }, { translate: "0 0" }], { duration: 200, easing })`.
+  Animate the container's `height` from its old value to its new one in the same frame, or the content after
+  it jumps.
 - **Retarget in JavaScript:** read `getComputedStyle(el).translate`, cancel the running animations, and animate
   from that value.
 
@@ -61,6 +63,10 @@ Check each of these:
 - With `reducedMotion: "reduce"` on the page, `transitionDuration` is `0s` and the end state shows at once.
 - Measure positions relative to the element's own container: scroll anchoring moves an element that is far
   outside the viewport.
+- For an exit, sample the space between the last visible child and the container's bottom edge, and the top of
+  the content after the container. The space stays the same in each frame, and the content after moves with
+  the exit, not in one jump when it commits. A fade that hides content before its box shrinks reads as an empty
+  flash.
 
 In unit tests, assert the behavior around the motion: the state attribute, `inert`, the accessible name, the
 delayed unmount (with `waitFor` or fake timers), and the immediate path under `mockMatchMedia` for reduced motion.
