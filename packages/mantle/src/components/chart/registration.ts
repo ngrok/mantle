@@ -338,8 +338,9 @@ type ReferenceLinePrimitiveProps = {
 	/** The y value the line marks (an SLO threshold, a budget, a limit). */
 	y: number;
 	/**
-	 * A short label painted above the line's right end, or below it when the
-	 * line is at the top of the chart. An `x` line paints it beside its top end.
+	 * A short label. A horizontal line paints it above its right end, or below
+	 * it when there is no room above, such as at the top of the axis. A
+	 * vertical line paints it beside its top end.
 	 */
 	label?: string;
 	/** Line color; defaults to the neutral reference color. */
