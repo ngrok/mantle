@@ -23,12 +23,12 @@ import { createHash } from "node:crypto";
 const houseDonts = [
 	'Import from `@ngrok/mantle`: it has no root entry. Import each part from its own subpath, such as `import { Button } from "@ngrok/mantle/button";`.',
 	'Look for a `primary` or `secondary` color, or a `variant` or `color` prop on an action, as Bootstrap and MUI teach. `appearance` sets the visual weight and `intent` sets the tone. The primary action is `appearance="filled" intent="neutral"`, and `intent="accent"` is for deliberate brand emphasis only.',
-	"Reach an inner element through a prop bag (`slotProps`, `contentProps`, `classNames={{…}}`). Render that part of the compound, such as `Dialog.Content`, and pass it props.",
+	"Look for a prop bag that reaches an inner element, such as MUI's `slotProps` or a `contentProps` object. Render that part of the compound, such as `Dialog.Content`, and pass it props.",
 	"Change the rendered element with an `as`, `component`, or `render` prop. Pass `asChild` and one element child, such as a router `Link`.",
 	"Style with `sx`, style props, or a theme object. Pass Tailwind classes in `className`, composed with `cx` from `@ngrok/mantle/cx`. The consumer's `className` wins.",
-	"Use `isOpen`, `onClose`, `visible`, or an `onChange` that receives an event for component state. State props are `open`, `defaultOpen`, and `onOpenChange`; `value`, `defaultValue`, and `onValueChange`; `checked`, `defaultChecked`, and `onCheckedChange`. Each callback receives the new value.",
-	"Skip `X.Root`, or nest the parts of a compound in a shape of your own. Start at `X.Root` and follow the tree in the compound's composition example.",
-	"Pass an icon as a child of a part that takes an `icon` prop, such as `Button` or `Badge`, or set a `weight` prop on an icon. Pass it through `icon`, and import one weight per module, such as `@ngrok/mantle-icons/FireFill`.",
+	"Use `isOpen`, `onClose`, or `visible` for open state, or expect `onChange` to receive a chosen value. A part with open, chosen, or checked state takes `open`, `defaultOpen`, and `onOpenChange`; `value`, `defaultValue`, and `onValueChange`; or `checked`, `defaultChecked`, and `onCheckedChange`, and each callback receives the new value. `onChange` stays the native DOM event, as on `Input`.",
+	"Skip the root part of a compound, or nest its parts in a shape of your own. Follow the tree in the compound's composition example. When the compound has a root part, start from it: `X.Root`, or a variant root such as `Command.DialogRoot`.",
+	"Pass the icon of a part that takes an `icon` prop, such as `Button` or `Badge`, as a child, or set a `weight` prop on an icon. Pass it through `icon`, and import one weight per module, such as `@ngrok/mantle-icons/FireFill`. A second icon, such as a trailing caret, is the one icon that goes in `children`.",
 	"Use a `1`–`12` color scale (Radix Colors) or palette keys such as `primary.main` (MUI). Colors use Tailwind's `50`–`950` steps, such as `text-accent-600`, and text tokens such as `text-strong`, `text-body`, and `text-muted`.",
 ] as const;
 
@@ -597,13 +597,13 @@ function blocksForTag(jsdoc: string, tag: string): string[] {
 			blocks.push(text);
 		}
 		current = null;
-		inFence = false;
 	};
 
 	for (const line of jsDocLines(jsdoc)) {
-		if (current != null && /^[ \t]*```/.test(line)) {
+		// Why track fences outside a block too: a fence in another tag can show a literal `@do`.
+		if (/^[ \t]*```/.test(line)) {
 			inFence = !inFence;
-			current.push(line);
+			current?.push(line);
 			continue;
 		}
 		const tagMatch = inFence ? null : line.match(/^[ \t]*@(\w+)/);
@@ -684,15 +684,23 @@ function whenToUseFromJsDoc(jsdoc: string): string | undefined {
 }
 
 /**
- * Read each `@do` or `@dont` rule from a JSDoc comment, whitespace collapsed,
- * in source order. Returns an empty array when the comment carries no such tag.
+ * Read each `@do` or `@dont` rule from a JSDoc comment, in source order.
+ * Whitespace in prose collapses to one space. A code span keeps its inner
+ * spaces, and a line break in it becomes one space, as Markdown reads it.
+ * Returns an empty array when the comment carries no such tag.
  *
  * @example
  * rulesFromJsDoc("/**\n * @dont Look for a `primary`\n * intent.\n *\/", "dont");
  * // => ["Look for a `primary` intent."]
  */
 function rulesFromJsDoc(jsdoc: string, tag: "do" | "dont"): string[] {
-	return blocksForTag(jsdoc, tag).map((block) => block.replace(/\s+/g, " ").trim());
+	return blocksForTag(jsdoc, tag).map((block) =>
+		block
+			.replace(/(`+)[\s\S]*?\1|\s+/g, (match, ticks?: string) =>
+				ticks == null ? " " : match.replace(/\n/g, " "),
+			)
+			.trim(),
+	);
 }
 
 /** Escape a string for use inside a `RegExp`. */
@@ -945,6 +953,8 @@ function primaryJsDocFields({
 	const importPath = importPathOverrides[slug] ?? `@ngrok/mantle/${leaf}`;
 	const dir = importPath.replace(/^@ngrok\/mantle\//, "");
 	const candidates = new Set([leafToPascal(leaf), name.replace(/\s+/g, "")]);
+	// Why a fallback: a tag-only block has no summary sentence, but its tags still count.
+	let tagOnly: JsDocFields | undefined;
 	for (const basePath of [
 		joinPath("components", dir, leaf),
 		joinPath("components", dir, "index"),
@@ -954,9 +964,12 @@ function primaryJsDocFields({
 			if (fields.jsdoc != null) {
 				return fields;
 			}
+			if (tagOnly == null && Object.keys(fields).length > 0) {
+				tagOnly = fields;
+			}
 		}
 	}
-	return {};
+	return tagOnly ?? {};
 }
 
 /** Build one component or layout entry from its docs page and source JSDoc. */

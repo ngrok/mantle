@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { globSync } from "tinyglobby";
-import type { Plugin } from "vite";
-import { fillDosAndDonts } from "./mdx-dos-and-donts.ts";
+import { normalizePath, type Plugin } from "vite";
+import { fillDosAndDonts, mantleSourceDir } from "./mdx-dos-and-donts.ts";
 import { fillGeneratedCode } from "./mdx-generated-code.ts";
 
 /**
@@ -45,7 +45,12 @@ function rawMdxDocs(docsDir: string): Plugin {
 			return `export default ${JSON.stringify(entries)};`;
 		},
 		hotUpdate({ file }) {
-			if (!(file.startsWith(docsDir) && file.endsWith(".mdx"))) {
+			// Why the mantle source: the `@do` and `@dont` tags there fill the pages.
+			// Why normalize: Vite reports `file` with `/` on every OS.
+			const isDoc = file.startsWith(normalizePath(docsDir)) && file.endsWith(".mdx");
+			const isMantleSource =
+				file.startsWith(normalizePath(mantleSourceDir)) && /\.tsx?$/.test(file);
+			if (!(isDoc || isMantleSource)) {
 				return;
 			}
 			// Only the SSR graph imports the virtual module (docs.ts is loader and

@@ -259,8 +259,8 @@ type ButtonProps = ComponentProps<"button"> &
  * - `Anchor`: the control goes to another address and runs no action.
  *
  * @do Use `appearance="filled" intent="neutral"` for the one primary action in a view. Use
- * `appearance="outlined"` or `appearance="ghost"` with `intent="neutral"` for every other action,
- * such as Cancel.
+ * `appearance="outlined"` or `appearance="ghost"` with `intent="neutral"` for the routine actions
+ * beside it, such as Cancel. Use `intent="danger"` for a destructive action.
  * @do Set `type="submit"` on a button that submits a form. `Button` defaults to `type="button"`, so
  * a `Button` without it in a `<form>` submits nothing.
  * @do Pass an icon through `icon`, with `iconPlacement="end"` for a trailing icon.
@@ -271,7 +271,8 @@ type ButtonProps = ComponentProps<"button"> &
  * upgrade prompt.
  * @dont Put two filled buttons side by side. One filled button carries the primary action of a view.
  * @dont Render a `Button` with only an icon. Use `IconButton`, which requires a `label`.
- * @dont Pass an icon as a child. A child icon gets no size, and `isLoading` draws a spinner beside it.
+ * @dont Pass the button's icon as a child. A child icon gets no size, and `isLoading` draws a spinner
+ * beside it. A second icon, such as a trailing caret, is the one icon that goes in `children`.
  * @dont Wrap `Anchor` with `asChild`: the icon stacks above the text. Wrap a plain `<a>` or a router
  * `Link`.
  *

@@ -443,9 +443,9 @@ function provenanceLine(provenance: Provenance): string {
 }
 
 /**
- * One `find` result as markdown. The top result also lists its Don'ts, the
- * habits from other UI libraries that its contract rejects, so an agent that
- * skips `get` still reads them.
+ * One `find` result as markdown. The top result also lists its Dos and Don'ts:
+ * the right use, and the habits from other UI libraries that its contract
+ * rejects, so an agent that skips `get` still reads them.
  */
 function findResultText(record: FindRecord, { isTop }: { isTop: boolean }): string {
 	if (isDocPage(record)) {
@@ -468,6 +468,7 @@ function findResultText(record: FindRecord, { isTop }: { isTop: boolean }): stri
 		...(record.siblings ?? []).map(
 			(sibling) => `  Instead \`${sibling.name}\`: ${sibling.boundary}`,
 		),
+		...(isTop ? (record.dos ?? []) : []).map((rule) => `  Do: ${rule}`),
 		...(isTop ? (record.donts ?? []) : []).map((rule) => `  Don't: ${rule}`),
 		`  Docs: ${record.docsUrl}`,
 	]
@@ -698,12 +699,16 @@ export function createMantleMcpServer(dependencies: McpDependencies, request?: R
 					structuredContent: {
 						dataVersion: data.version,
 						strongMatch,
-						results: found.map(({ record, score }) => ({
+						// Why the rules here too: a client that reads only structured content must still get them.
+						results: found.map(({ record, score }, index) => ({
 							name: record.name,
 							kind: record.kind,
 							importPath: isDocPage(record) ? undefined : record.importPath,
 							docsUrl: record.docsUrl,
 							score,
+							...(index === 0 && !isDocPage(record)
+								? { dos: record.dos, donts: record.donts }
+								: {}),
 						})),
 					},
 				},

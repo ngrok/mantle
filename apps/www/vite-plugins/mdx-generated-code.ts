@@ -1,6 +1,6 @@
 import path from "node:path";
 import { format } from "oxfmt";
-import type { Plugin } from "vite";
+import { normalizePath, type Plugin } from "vite";
 import { fillDosAndDonts } from "./mdx-dos-and-donts.ts";
 
 /** Returns the raw script string that one marker inlines. */
@@ -111,17 +111,22 @@ export async function fillGeneratedCode(
  * ```
  */
 export function mdxGeneratedCode(docsDir: string): Plugin {
+	// Why normalize: Vite module IDs use `/` on every OS, and the slug must too.
+	const root = normalizePath(docsDir);
 	return {
 		name: "mdx-generated-code",
 		// Why pre: `@mdx-js/rollup` compiles the fence into pre-rendered HTML in
 		// its own transform, so the marker must be gone before that runs.
 		enforce: "pre",
 		async transform(code, id) {
-			if (!(id.startsWith(docsDir) && id.endsWith(".mdx"))) {
+			if (!(id.startsWith(`${root}/`) && id.endsWith(".mdx"))) {
 				return;
 			}
-			const slug = path.relative(docsDir, id).replace(/\.mdx$/, "");
-			const filled = fillDosAndDonts(await fillGeneratedCode(code), slug);
+			const slug = path.posix.relative(root, id).replace(/\.mdx$/, "");
+			// Why watch: a `@do` or `@dont` edit in the mantle source must refresh the page in dev.
+			const filled = fillDosAndDonts(await fillGeneratedCode(code), slug, {
+				onRead: (filePath) => this.addWatchFile(filePath),
+			});
 			if (filled === code) {
 				return;
 			}

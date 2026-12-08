@@ -107,12 +107,25 @@ describe("the mantle MCP server", () => {
 		expect(text).not.toContain("Dialog");
 	});
 
-	it("lists the Don'ts of the top result", async () => {
-		const { text } = await callTool(dependencies(), "find", { query: "button" });
+	it("lists the Dos and Don'ts of the top result in text and structured content", async () => {
+		const { result } = await rpc(dependencies(), "tools/call", {
+			name: "find",
+			arguments: { query: "button" },
+		});
+		const text = ((result?.content ?? []) as { text: string }[])
+			.map((block) => block.text)
+			.join("");
+		const structured = result?.structuredContent as { results: Record<string, unknown>[] };
 
+		expect(text).toMatch(/^- Button \(component\)[\s\S]*?\n {2}Do: Use `appearance="filled"/m);
 		expect(text).toMatch(
 			/^- Button \(component\)[\s\S]*?\n {2}Don't: Look for a `primary` intent/m,
 		);
+		expect(structured.results[0]).toMatchObject({
+			name: "Button",
+			dos: ['Use `appearance="filled" intent="neutral"` for the primary action.'],
+			donts: ["Look for a `primary` intent: mantle has none."],
+		});
 	});
 
 	it("finds a docs page next to the API records", async () => {

@@ -11,6 +11,7 @@ import {
 	parseFrontmatter,
 	houseDonts,
 	renderLlmsTxt,
+	rulesFromJsDoc,
 	siblingsFromJsDoc,
 	sourceHash,
 	whenToUseFromJsDoc,
@@ -227,6 +228,24 @@ describe("whenToUseFromJsDoc", () => {
 	});
 });
 
+describe("rulesFromJsDoc", () => {
+	it("ignores a tag shown in an example fence and keeps spaces in a code span", () => {
+		const jsdoc = [
+			"/**",
+			" * @example",
+			" * ```text",
+			" * @do A sample tag.",
+			" * ```",
+			' * @dont Match `"a  b"`',
+			" * exactly.",
+			" */",
+		].join("\n");
+
+		expect(rulesFromJsDoc(jsdoc, "do")).toEqual([]);
+		expect(rulesFromJsDoc(jsdoc, "dont")).toEqual(['Match `"a  b"` exactly.']);
+	});
+});
+
 describe("parseFrontmatter", () => {
 	it("reads plain, quoted, inline-list, and block-list values", () => {
 		const source = [
@@ -437,6 +456,22 @@ describe("buildAgentManifest", () => {
 		const calendar = manifest.components.find((entry) => entry.name === "Calendar");
 
 		expect(calendar).toMatchObject({ status: "preview", category: "Forms" });
+	});
+
+	it("keeps the tags of a JSDoc block that has no summary sentence", () => {
+		const tagOnly =
+			"/**\n * @useWhen Pick a date.\n * @do Pass a `Date`.\n */\nconst Calendar = () => null;";
+		const manifest = buildAgentManifest(
+			inputs({
+				readSource: (basePath) =>
+					basePath === "components/calendar/calendar"
+						? tagOnly
+						: (sources[`${basePath}.tsx`] ?? sources[`${basePath}.ts`]),
+			}),
+		);
+		const calendar = manifest.components.find((entry) => entry.name === "Calendar");
+
+		expect(calendar).toMatchObject({ useWhen: "Pick a date.", dos: ["Pass a `Date`."] });
 	});
 
 	it("reads a layout from the module's index barrel JSDoc and gives it no category", () => {

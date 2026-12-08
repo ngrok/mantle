@@ -15,8 +15,18 @@ Initiates an action, such as completing a task or submitting information. Every 
 ```tsx
 import { Button } from "@ngrok/mantle/button";
 
-<Button appearance="outlined" intent="neutral">Cancel</Button>
-<Button appearance="filled" intent="neutral">Save</Button>
+export function FormActions() {
+	return (
+		<div className="flex gap-2">
+			<Button appearance="outlined" intent="neutral">
+				Cancel
+			</Button>
+			<Button appearance="filled" intent="neutral">
+				Save
+			</Button>
+		</div>
+	);
+}
 ```
 
 </Example>
@@ -41,20 +51,54 @@ import { Button } from "@ngrok/mantle/button";
 ```tsx
 import { Button } from "@ngrok/mantle/button";
 
-<Button appearance="ghost" intent="neutral">Ghost</Button>
-<Button appearance="filled" intent="neutral">Filled</Button>
-<Button appearance="outlined" intent="neutral">Outlined</Button>
-<Button appearance="link" intent="neutral">Link</Button>
-
-<Button appearance="ghost" intent="accent">Ghost</Button>
-<Button appearance="filled" intent="accent">Filled</Button>
-<Button appearance="outlined" intent="accent">Outlined</Button>
-<Button appearance="link" intent="accent">Link</Button>
-
-<Button appearance="ghost" intent="danger">Ghost</Button>
-<Button appearance="filled" intent="danger">Filled</Button>
-<Button appearance="outlined" intent="danger">Outlined</Button>
-<Button appearance="link" intent="danger">Link</Button>
+export function AppearanceAndIntent() {
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-wrap gap-2">
+				<Button appearance="ghost" intent="neutral">
+					Ghost
+				</Button>
+				<Button appearance="filled" intent="neutral">
+					Filled
+				</Button>
+				<Button appearance="outlined" intent="neutral">
+					Outlined
+				</Button>
+				<Button appearance="link" intent="neutral">
+					Link
+				</Button>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				<Button appearance="ghost" intent="accent">
+					Ghost
+				</Button>
+				<Button appearance="filled" intent="accent">
+					Filled
+				</Button>
+				<Button appearance="outlined" intent="accent">
+					Outlined
+				</Button>
+				<Button appearance="link" intent="accent">
+					Link
+				</Button>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				<Button appearance="ghost" intent="danger">
+					Ghost
+				</Button>
+				<Button appearance="filled" intent="danger">
+					Filled
+				</Button>
+				<Button appearance="outlined" intent="danger">
+					Outlined
+				</Button>
+				<Button appearance="link" intent="danger">
+					Link
+				</Button>
+			</div>
+		</div>
+	);
+}
 ```
 
 </Example>

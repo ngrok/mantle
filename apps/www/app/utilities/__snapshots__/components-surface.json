@@ -1164,7 +1164,7 @@
     ],
     "useWhen": "Run an action on a click: submit a form, save a change, or open a dialog.",
     "dos": [
-      "Use `appearance=\"filled\" intent=\"neutral\"` for the one primary action in a view. Use `appearance=\"outlined\"` or `appearance=\"ghost\"` with `intent=\"neutral\"` for every other action, such as Cancel.",
+      "Use `appearance=\"filled\" intent=\"neutral\"` for the one primary action in a view. Use `appearance=\"outlined\"` or `appearance=\"ghost\"` with `intent=\"neutral\"` for the routine actions beside it, such as Cancel. Use `intent=\"danger\"` for a destructive action.",
       "Set `type=\"submit\"` on a button that submits a form. `Button` defaults to `type=\"button\"`, so a `Button` without it in a `<form>` submits nothing.",
       "Pass an icon through `icon`, with `iconPlacement=\"end\"` for a trailing icon.",
       "Wrap a router `Link` or a plain `<a>` with `asChild` for a link that looks like a button."
@@ -1173,7 +1173,7 @@
       "Look for a `primary` or `secondary` intent, or a `variant` or `color` prop, as in Bootstrap (`btn-primary`), MUI (`color=\"primary\"`), or shadcn/ui (`variant=\"default\"`). Mantle has none. `intent=\"accent\"` is not the primary action: it is for deliberate brand emphasis, such as an upgrade prompt.",
       "Put two filled buttons side by side. One filled button carries the primary action of a view.",
       "Render a `Button` with only an icon. Use `IconButton`, which requires a `label`.",
-      "Pass an icon as a child. A child icon gets no size, and `isLoading` draws a spinner beside it.",
+      "Pass the button's icon as a child. A child icon gets no size, and `isLoading` draws a spinner beside it. A second icon, such as a trailing caret, is the one icon that goes in `children`.",
       "Wrap `Anchor` with `asChild`: the icon stacks above the text. Wrap a plain `<a>` or a router `Link`."
     ],
     "dataAttributes": [

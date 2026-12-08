@@ -4,39 +4,53 @@ import {
 	houseDonts,
 	parseFrontmatter,
 	primaryJsDocFields,
-	type AgentManifestInputs,
 } from "../../../packages/mantle/scripts/agent-manifest.ts";
 
 /** The mantle package source that the `@do` and `@dont` JSDoc tags live in. */
 const mantleSourceDir = path.resolve(import.meta.dirname, "../../../packages/mantle/src");
 
 /** Matches the one marker line a docs page writes: `<DosAndDonts />`, or `<DosAndDonts house />`. */
-const markerPattern = /^<DosAndDonts( house)? \/>[ \t]*$/m;
+const markerPattern = /^<DosAndDonts( house)? \/>[ \t]*$/gm;
+
+/** The first marker outside a code fence, so a page can show the marker in a code sample. */
+function findMarker(source: string): RegExpExecArray | undefined {
+	for (const match of source.matchAll(markerPattern)) {
+		const fences = source.slice(0, match.index).match(/^[ \t]*(```|~~~)/gm)?.length ?? 0;
+		if (fences % 2 === 0) {
+			return match;
+		}
+	}
+	return undefined;
+}
 
 /**
  * Reads one mantle source file from disk, the way the manifest builder asks
  * for it: a `packages/mantle/src`-relative path with or without its extension.
  */
-const readMantleSource: AgentManifestInputs["readSource"] = (basePath) => {
+function readMantleSource(
+	basePath: string,
+	onRead?: (filePath: string) => void,
+): string | undefined {
 	for (const candidate of [basePath, `${basePath}.ts`, `${basePath}.tsx`]) {
 		const filePath = path.join(mantleSourceDir, candidate);
 		if (existsSync(filePath)) {
+			onRead?.(filePath);
 			return readFileSync(filePath, "utf8");
 		}
 	}
 	return undefined;
-};
+}
 
 /**
  * Escapes the characters that MDX reads as JSX or an expression, outside the
- * backtick code spans of a rule. A rule writes code in backticks, so a brace
- * or an angle bracket in prose is text.
+ * code spans of a rule. A rule writes code in backticks, so a brace or an
+ * angle bracket in prose is text. A code span of any backtick run and a
+ * character that the author escaped already stay as written.
  */
 function escapeMdx(rule: string): string {
-	return rule
-		.split(/(`[^`]*`)/)
-		.map((part) => (part.startsWith("`") ? part : part.replace(/([{}<>])/g, "\\$1")))
-		.join("");
+	return rule.replace(/(`+)[\s\S]*?\1|\\.|[{}<>]/g, (match) =>
+		match.startsWith("`") || match.startsWith("\\") ? match : `\\${match}`,
+	);
 }
 
 /** One list of rules as the children of a `DoList` or `DontList` element. */
@@ -57,7 +71,9 @@ function ruleList(tag: "DoList" | "DontList", rules: readonly string[]): string 
  * all read the result, so the page and the JSDoc never drift.
  *
  * Throws when the marker is on a page whose component has no `@do` or no
- * `@dont` tag, so a page never ships an empty section.
+ * `@dont` tag, or more than five of either, so a page never ships an empty
+ * or overlong section. `onRead` gets each
+ * source file that the rules come from, so a dev server can watch it.
  *
  * @example
  * fillDosAndDonts("---\ntitle: Button\n---\n\n<DosAndDonts />\n", "components/actions/button");
@@ -66,9 +82,15 @@ function ruleList(tag: "DoList" | "DontList", rules: readonly string[]): string 
 function fillDosAndDonts(
 	source: string,
 	slug: string,
-	readSource: AgentManifestInputs["readSource"] = readMantleSource,
+	{
+		readSource = readMantleSource,
+		onRead,
+	}: {
+		readSource?: (basePath: string, onRead?: (filePath: string) => void) => string | undefined;
+		onRead?: (filePath: string) => void;
+	} = {},
 ): string {
-	const match = markerPattern.exec(source);
+	const match = findMarker(source);
 	if (match == null) {
 		return source;
 	}
@@ -79,7 +101,7 @@ function fillDosAndDonts(
 		: primaryJsDocFields({
 				slug,
 				name: typeof title === "string" ? title : "",
-				readSource,
+				readSource: (basePath) => readSource(basePath, onRead),
 			});
 	const dos = fields.dos ?? [];
 	const donts = fields.donts ?? [];
@@ -88,10 +110,19 @@ function fillDosAndDonts(
 			`The docs page ${slug} renders <DosAndDonts />, but the JSDoc on its primary export needs at least one @do and one @dont tag.`,
 		);
 	}
+	// Why a cap: a long list hides the rule that matters (COMPONENT_SPEC.md §4.1).
+	if (!isHouse && (dos.length > 5 || donts.length > 5)) {
+		throw new Error(
+			`The JSDoc for ${slug} has ${dos.length} @do and ${donts.length} @dont tags. Keep at most five of each.`,
+		);
+	}
 	const lists = [ruleList("DoList", dos), ruleList("DontList", donts)].filter(Boolean);
-	return source.replace(markerPattern, () =>
-		["<DosAndDonts>", ...lists, "</DosAndDonts>"].join("\n"),
-	);
+	const block = ["<DosAndDonts>", ...lists, "</DosAndDonts>"].join("\n");
+	return `${source.slice(0, match.index)}${block}${source.slice(match.index + match[0].length)}`;
 }
 
-export { fillDosAndDonts };
+export {
+	//,
+	fillDosAndDonts,
+	mantleSourceDir,
+};

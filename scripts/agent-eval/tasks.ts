@@ -147,10 +147,11 @@ export const tasks: readonly Task[] = [
 			'Prototype a model detail page in src/model-detail.tsx for "GPT-6.2 Sol" by OpenAI: the model name, its ID openai/gpt-6.2-sol, a one-line description, and its specs (context window 1M tokens, max output 128K tokens, released November 17, 2026). Put a primary "Use this model" button in the header.',
 		parts: {
 			Button: /@ngrok\/mantle\/button/,
+			// Why one element: a filled neutral Cancel must not pass for an accent "Use this model".
 			"filled neutral primary action":
-				/appearance=["']filled["'][^>]*intent=["']neutral["']|intent=["']neutral["'][^>]*appearance=["']filled["']/,
+				/<Button\b(?=(?:(?!<\/?Button\b)[\s\S])*?appearance=\{?["']filled["'])(?=(?:(?!<\/?Button\b)[\s\S])*?intent=\{?["']neutral["'])(?:(?!<\/?Button\b)[\s\S])*?Use this model/,
 		},
-		handRolled: { "accent intent as the primary action": /intent=["']accent["']/ },
+		handRolled: { "accent intent as the primary action": /intent=\{?["']accent["']/ },
 		getParts: ["Button"],
 		gap: false,
 	},

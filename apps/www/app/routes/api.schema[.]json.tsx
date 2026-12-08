@@ -167,6 +167,12 @@ const ComponentsManifest = {
 	properties: {
 		version: { type: "string" },
 		origin: { type: "string", format: "uri" },
+		donts: {
+			type: "array",
+			items: { type: "string" },
+			description:
+				"Where mantle differs from other UI libraries for every component. Each names a habit and what mantle wants instead.",
+		},
 		components: { type: "array", items: { $ref: "#/definitions/ComponentEntry" } },
 	},
 } as const;
