@@ -52,7 +52,6 @@ const Well = ({ "data-slot": dataSlot, asChild = false, className, ref, ...props
 
 	return (
 		<Comp
-			key="well"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "well")}
 			className={cx("border-card-muted bg-base relative rounded-xl border shadow-inner", className)}

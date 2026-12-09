@@ -49,7 +49,6 @@ const HorizontalSeparatorGroup = ({
 
 	return (
 		<Comp
-			key="horizontal-separator-group"
 			data-slot={joinDataSlot(dataSlot, "horizontal-separator-group")}
 			data-horizontal-separator-group
 			className={cx(
@@ -159,7 +158,6 @@ const Separator = ({
 
 	return (
 		<Component
-			key="separator"
 			data-slot={joinDataSlot(dataSlot, "separator")}
 			className={cx(
 				"separator",

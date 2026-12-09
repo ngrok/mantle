@@ -53,7 +53,6 @@ const ButtonGroup = ({
 	const Comp = asChild ? Slot : "div";
 	return (
 		<Comp
-			key="button-group"
 			data-slot={joinDataSlot(dataSlot, "button-group")}
 			className={cx(
 				"border-form inline-flex items-center rounded-md",

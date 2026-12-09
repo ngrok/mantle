@@ -114,7 +114,6 @@ const Root = ({
 }: AlertProps) => {
 	return (
 		<div
-			key="alert"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "alert")}
 			className={cx(
@@ -253,7 +252,6 @@ const defaultIcon = (
 const Icon = ({ "data-slot": dataSlot, className, ref, svg, ...props }: AlertIconProps) => {
 	return (
 		<SvgOnly
-			key="alert-icon"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "alert-icon")}
 			className={cx("size-5", className)}
@@ -291,7 +289,6 @@ const Content = ({
 	...props
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
-		key="alert-content"
 		ref={ref}
 		data-slot={joinDataSlot(dataSlot, "alert-content")}
 		className={cx("min-w-0 flex-1 has-data-alert-dismiss:pr-6", className)}
@@ -332,7 +329,6 @@ const Title = ({
 
 	return (
 		<Component
-			key="alert-title"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "alert-title")}
 			className={cx("font-medium", className)}
@@ -376,7 +372,6 @@ const Description = ({
 
 	return (
 		<Component
-			key="alert-description"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "alert-description")}
 			className={cx("text-sm", className)}
@@ -444,7 +439,6 @@ const ExpandButton = ({
 }: AlertExpandButtonProps) => {
 	return (
 		<Button
-			key="alert-expand-button"
 			type="button"
 			appearance="ghost"
 			intent="neutral"

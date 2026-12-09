@@ -11,8 +11,12 @@ export {
 	Label,
 	Page,
 	Separator,
-	BreadcrumbSkeleton as Skeleton,
 } from "./breadcrumb.js";
+
+export {
+	//,
+	BreadcrumbSkeleton as Skeleton,
+} from "./breadcrumb-skeleton.js";
 
 export {
 	//,

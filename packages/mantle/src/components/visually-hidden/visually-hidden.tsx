@@ -68,7 +68,6 @@ const VisuallyHidden = ({
 	const Comp = asChild ? Slot : "span";
 	return (
 		<Comp
-			key="visually-hidden"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "visually-hidden")}
 			className={cx("sr-only", className)}

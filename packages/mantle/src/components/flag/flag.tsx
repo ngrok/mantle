@@ -115,7 +115,6 @@ function Flag({
 
 	return (
 		<div
-			key="flag"
 			data-slot={joinDataSlot(dataSlot, "flag")}
 			className={cx("flag relative overflow-hidden", borderRadius, sizing, className)}
 			{...props}

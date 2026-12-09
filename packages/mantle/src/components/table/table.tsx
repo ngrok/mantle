@@ -83,7 +83,6 @@ const Element = ({
 }: ComponentProps<"table"> & WithDataSlot) => {
 	return (
 		<table
-			key="table-element"
 			data-slot={joinDataSlot(dataSlot, "table-element")}
 			// oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Why: the grid layout changes `display`, and a browser can drop the table semantics of such an element; an explicit role keeps them.
 			role="table"
@@ -156,7 +155,6 @@ const Head = ({
 	...props
 }: ComponentProps<"thead"> & WithDataSlot) => (
 	<thead
-		key="table-head"
 		data-slot={joinDataSlot(dataSlot, "table-head")}
 		// oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Why: the grid layout changes `display`, and a browser can drop the table semantics of such an element; an explicit role keeps them.
 		role="rowgroup"
@@ -236,7 +234,6 @@ const Body = ({
 	...props
 }: ComponentProps<"tbody"> & WithDataSlot) => (
 	<tbody
-		key="table-body"
 		data-slot={joinDataSlot(dataSlot, "table-body")}
 		// oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Why: the grid layout changes `display`, and a browser can drop the table semantics of such an element; an explicit role keeps them.
 		role="rowgroup"
@@ -324,7 +321,6 @@ const Foot = ({
 	...props
 }: ComponentProps<"tfoot"> & WithDataSlot) => (
 	<tfoot
-		key="table-foot"
 		data-slot={joinDataSlot(dataSlot, "table-foot")}
 		// oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Why: the grid layout changes `display`, and a browser can drop the table semantics of such an element; an explicit role keeps them.
 		role="rowgroup"
@@ -398,7 +394,6 @@ const Row = ({
 	...props
 }: ComponentProps<"tr"> & WithDataSlot) => (
 	<tr
-		key="table-row"
 		data-slot={joinDataSlot(dataSlot, "table-row")}
 		ref={ref}
 		// oxlint-disable-next-line jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- Why: the grid layout changes `display`, and a browser can drop the table semantics of such an element; an explicit role keeps them.
@@ -481,7 +476,6 @@ const Header = ({
 	...props
 }: Omit<ComponentProps<"th">, "width"> & WithDataSlot & WithColumnWidth) => (
 	<th
-		key="table-header"
 		data-slot={joinDataSlot(dataSlot, "table-header")}
 		data-column-width={width}
 		ref={ref}
@@ -567,7 +561,6 @@ const Cell = ({
 	...props
 }: Omit<ComponentProps<"td">, "width"> & WithDataSlot & WithColumnWidth) => (
 	<td
-		key="table-cell"
 		data-slot={joinDataSlot(dataSlot, "table-cell")}
 		data-column-width={width}
 		ref={ref}
@@ -650,7 +643,6 @@ const Caption = ({
 	...props
 }: ComponentProps<"caption"> & WithDataSlot) => (
 	<caption
-		key="table-caption"
 		data-slot={joinDataSlot(dataSlot, "table-caption")}
 		ref={ref}
 		className={cx(

@@ -164,7 +164,6 @@ const Header = ({
 	...props
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
-		key="dialog-header"
 		data-slot={joinDataSlot(dataSlot, "dialog-header")}
 		className={cx(
 			"border-dialog-muted text-strong relative flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-6 py-4",
@@ -225,7 +224,6 @@ const CloseIconButtonView = ({
 	...props
 }: CloseIconButtonProps) => (
 	<IconButton
-		key="dialog-close-icon-button"
 		appearance={appearance}
 		data-slot={joinDataSlot(dataSlot, "dialog-close-icon-button")}
 		icon={<XIcon />}
@@ -273,7 +271,6 @@ const Body = ({
 	...props
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<ScrollBody
-		key="dialog-body"
 		data-slot={joinDataSlot(dataSlot, "dialog-body")}
 		className={cx(
 			"scrollbar scrollbar-gutter-stable text-body flex-1 overflow-y-auto overscroll-none p-6 focus-visible:focus-ring focus-visible:ring-inset",
@@ -319,7 +316,6 @@ const Footer = ({
 	...props
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
-		key="dialog-footer"
 		data-slot={joinDataSlot(dataSlot, "dialog-footer")}
 		className={cx(
 			"border-dialog-muted flex shrink-0 justify-end gap-2 border-t px-6 py-4",

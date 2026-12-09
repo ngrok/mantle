@@ -19,7 +19,6 @@ import preferCanUseDom from "./oxlint-rules/prefer-can-use-dom.js";
 import preferTypeAlias from "./oxlint-rules/prefer-type-alias.js";
 import propVocabulary from "./oxlint-rules/prop-vocabulary.js";
 import requireSuppressionReason from "./oxlint-rules/require-suppression-reason.js";
-import serverPartKey from "./oxlint-rules/server-part-key.js";
 import testAssertions from "./oxlint-rules/test-assertions.js";
 
 /** Whether a node is the literal `null`. */
@@ -328,7 +327,6 @@ export default {
 		...preferTypeAlias.rules,
 		...propVocabulary.rules,
 		...requireSuppressionReason.rules,
-		...serverPartKey.rules,
 		...testAssertions.rules,
 	},
 };

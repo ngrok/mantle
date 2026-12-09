@@ -16,7 +16,7 @@
   "avatar.js": ["Avatar"],
   "badge.js": ["Badge"],
   "bar-chart.js": ["BarChart", "logScale"],
-  "breadcrumb-parts.js": ["Item", "Label", "Link", "Page", "Root", "Separator", "Skeleton"],
+  "breadcrumb-parts.js": ["Item", "Label", "Link", "Page", "Root", "Separator"],
   "breadcrumb.js": ["Breadcrumb", "buildCrumbs", "hasBreadcrumb", "routeBreadcrumb"],
   "browser-only.js": ["canUseDOM"],
   "button.js": ["Button", "ButtonGroup", "IconButton"],

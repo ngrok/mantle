@@ -102,46 +102,6 @@ describe("no-jsx-null-ternary", () => {
 	});
 });
 
-describe("server-part-key", () => {
-	const fileName = "packages/mantle/src/components/x/x.tsx";
-
-	it("reports a server part root with no key", () => {
-		const source =
-			'export const Item = (props: object) => <li data-slot={joinDataSlot(undefined, "x-item")} {...props} />;\n';
-
-		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
-	});
-
-	it("reports a key that differs from a data-slot in spread props", () => {
-		const source = `export const Root = ({ asChild, ...props }: { asChild?: boolean }) => {
-	const rootProps = { "data-slot": joinDataSlot(undefined, "x"), ...props };
-	if (asChild) {
-		return <Slot key="x" {...rootProps} />;
-	}
-	return <span key="x-label" {...rootProps} />;
-};
-`;
-
-		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
-	});
-
-	it("reports a key that a call computes", () => {
-		const source =
-			'export const Item = (props: object) => <li key={sharedKey("x-item")} data-slot="x-item" {...props} />;\n';
-
-		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
-	});
-
-	it("skips client modules and exports with no data-slot", () => {
-		const client =
-			'"use client";\nexport const Item = () => <li data-slot="x-item" onClick={() => {}} />;\n';
-		const primitive = "export const XIcon = (props: object) => <svg {...props} />;\n";
-
-		expect(lint({ rule: "server-part-key", fileName, source: client })).toEqual([]);
-		expect(lint({ rule: "server-part-key", fileName, source: primitive })).toEqual([]);
-	});
-});
-
 describe("no-server-part-identity", () => {
 	const fileName = "packages/mantle/src/components/x/root.tsx";
 	const source = `"use client";

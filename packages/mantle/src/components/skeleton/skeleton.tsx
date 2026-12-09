@@ -77,7 +77,6 @@ const Skeleton = ({ "data-slot": dataSlot, asChild = false, className, ref, ...p
 
 	return (
 		<Component
-			key="skeleton"
 			data-slot={joinDataSlot(dataSlot, "skeleton")}
 			// Why before the spread: a consumer `aria-hidden={false}` must win.
 			aria-hidden

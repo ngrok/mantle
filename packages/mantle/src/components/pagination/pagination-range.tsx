@@ -191,11 +191,7 @@ function PaginationRange({
 	};
 
 	if (!asChild) {
-		return (
-			<span key="pagination-range" {...rootProps}>
-				{text}
-			</span>
-		);
+		return <span {...rootProps}>{text}</span>;
 	}
 
 	const child = Children.only(children);
@@ -207,11 +203,7 @@ function PaginationRange({
 		child.props.children == null,
 		"When using `asChild`, the child of PaginationRange must have no children of its own. The part renders the text.",
 	);
-	return (
-		<Slot key="pagination-range" {...rootProps}>
-			{cloneElement(child, {}, text)}
-		</Slot>
-	);
+	return <Slot {...rootProps}>{cloneElement(child, {}, text)}</Slot>;
 }
 
 export {

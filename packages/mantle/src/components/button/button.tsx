@@ -427,11 +427,7 @@ const Button = ({
 		return (
 			// Why no capture handler of the part while disabled: `Slot` would run it on the
 			// child before the blocker in `disabledChildProps` cancels the click.
-			<Slot
-				key="button"
-				{...buttonProps}
-				onClickCapture={disabled ? undefined : props.onClickCapture}
-			>
+			<Slot {...buttonProps} onClickCapture={disabled ? undefined : props.onClickCapture}>
 				{disabled ? overrideSlotChild(content, disabledChildProps) : content}
 			</Slot>
 		);
@@ -439,7 +435,7 @@ const Button = ({
 
 	return (
 		// oxlint-disable-next-line react/button-has-type -- `type` defaults to "button" at runtime via the `?? "button"` fallback; the static analyzer can't resolve that expression.
-		<button key="button" {...buttonProps} disabled={disabled} type={type ?? "button"}>
+		<button {...buttonProps} disabled={disabled} type={type ?? "button"}>
 			{icon}
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot="button-label" className="contents">

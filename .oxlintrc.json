@@ -222,7 +222,6 @@
         "mantle/no-structural-combinator": "error",
         "mantle/no-unanchored-child-variant": "error",
         "mantle/prop-vocabulary": "error",
-        "mantle/server-part-key": "error",
         "no-restricted-imports": [
           "error",
           {

@@ -147,7 +147,7 @@ function Root({
 	if (asChild) {
 		// Why clone: `Slot` lets the child's props win, and the root owns its role and its name.
 		return (
-			<Slot key="status-strip" {...rootProps}>
+			<Slot {...rootProps}>
 				{isValidElement<HTMLAttributes<HTMLElement>>(children)
 					? cloneElement(children, semantics)
 					: children}
@@ -155,11 +155,7 @@ function Root({
 		);
 	}
 
-	return (
-		<span key="status-strip" {...rootProps}>
-			{children}
-		</span>
-	);
+	return <span {...rootProps}>{children}</span>;
 }
 
 /**
@@ -258,7 +254,6 @@ function Segment({
 
 	return (
 		<Component
-			key="status-strip-segment"
 			{...props}
 			// Why after the spread: `data-share` drives the paint, so a forwarded value must not replace the reading.
 			data-share={share}

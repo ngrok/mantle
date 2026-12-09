@@ -45,7 +45,6 @@ const Root = ({
 
 	return (
 		<Comp
-			key="centered-layout"
 			data-slot={joinDataSlot(dataSlot, "centered-layout")}
 			className={cx("flex min-h-full flex-col", className)}
 			{...props}
@@ -101,7 +100,6 @@ const Notice = ({
 
 	return (
 		<Comp
-			key="centered-layout-notice"
 			data-slot={joinDataSlot(dataSlot, "centered-layout-notice")}
 			className={cx("w-full shrink-0", className)}
 			{...props}
@@ -153,7 +151,6 @@ const Header = ({
 
 	return (
 		<Comp
-			key="centered-layout-header"
 			data-slot={joinDataSlot(dataSlot, "centered-layout-header")}
 			className={cx("flex shrink-0 items-center px-4 py-4", className)}
 			{...props}
@@ -207,7 +204,6 @@ const Body = ({
 
 	return (
 		<Comp
-			key="centered-layout-body"
 			data-slot={joinDataSlot(dataSlot, "centered-layout-body")}
 			className={cx("flex flex-1 flex-col items-center justify-center gap-6 py-4", className)}
 			{...props}
@@ -256,7 +252,6 @@ const Footer = ({
 
 	return (
 		<Comp
-			key="centered-layout-footer"
 			data-slot={joinDataSlot(dataSlot, "centered-layout-footer")}
 			className={cx("flex shrink-0 items-center px-4 py-4", className)}
 			{...props}

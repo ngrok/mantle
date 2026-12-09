@@ -554,11 +554,13 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
   `table-root.tsx`. A part that needs a value from another part reads it from a data attribute or a CSS custom
   property that the other part sets, not from context, so the value crosses a server boundary. CSS reaches only
   DOM descendants, so a portal must target a node inside the part that sets the value. Why:
-  a page that renders only the static parts ships no JavaScript for them. Give the root element of each
-  server part `key` equal to its part name, so a different part in the same place remounts, as a client part
-  does. A Client Component that needs a part as a prop imports it itself; React throws if a server page passes
-  one. No client part may read a server part's props or type. The `mantle/server-part-key` and
-  `mantle/no-server-part-identity` lint rules check these.
+  a page that renders only the static parts ships no JavaScript for them. If two parts render the same root
+  tag and can take each other's place in one slot, at most one of them is a server part. Why: Flight sends a
+  server part as the element it renders, not as its type, so two such server parts reuse one DOM node, and a
+  swap on a translated page throws `NotFoundError`. The Flight swap test in `mantle-vite-plugins` checks each
+  same-tag pair. A Client Component that needs a part as a prop imports it itself; React throws if a server
+  page passes one. No client part may read a server part's props or type; the
+  `mantle/no-server-part-identity` lint rule checks this.
 - Nothing ships compiled unless it opts in with `"use memo"`, and only a measured INP gain justifies that. See
   [CONVENTIONS.md § React Compiler](./CONVENTIONS.md#react-compiler).
 - Keep every public name and every rendered pixel the same when you split a part. A split that changes the API or
