@@ -980,15 +980,7 @@ function useHorizontalOverflowObserver<T extends HTMLElement>() {
 		}
 		tablesRef.current.add(content);
 		observerRef.current?.observe(content);
-		// Why ask for a frame: the resize observer reports only in a rendering step,
-		// and WebKit can skip that step after a change outside the visible area. The
-		// frame reads no layout, so an edit that keeps the table's size stays free.
-		const mutations = new MutationObserver(() => {
-			requestAnimationFrame(() => {});
-		});
-		mutations.observe(content, { childList: true, subtree: true });
 		return () => {
-			mutations.disconnect();
 			tablesRef.current.delete(content);
 			observerRef.current?.unobserve(content);
 		};
@@ -1041,10 +1033,34 @@ function useHorizontalOverflowObserver<T extends HTMLElement>() {
 		}
 		observerRef.current = resizeObserver;
 
+		// Why watch for added elements and `hidden`: WebKit can skip the rendering
+		// step after a change outside the visible area, so the resize observer does
+		// not report it. A fixed-layout table can also grow its scroll width and keep
+		// its size. A text edit adds only a text node, so it costs no layout read.
+		const mutations =
+			typeof MutationObserver === "function" && typeof requestAnimationFrame === "function"
+				? new MutationObserver((records) => {
+						const changed = records.some(
+							(record) =>
+								record.type === "attributes" ||
+								Array.from(record.addedNodes).some((node) => node.nodeType === Node.ELEMENT_NODE),
+						);
+						if (changed) {
+							scheduleCheck();
+						}
+					})
+				: undefined;
+		mutations?.observe(element, {
+			attributeFilter: ["hidden"],
+			childList: true,
+			subtree: true,
+		});
+
 		element.addEventListener("scroll", scheduleCheck, { passive: true });
 
 		return () => {
 			cancelAnimationFrame(frameId);
+			mutations?.disconnect();
 			observerRef.current = null;
 			resizeObserver.disconnect();
 			element.removeEventListener("scroll", scheduleCheck);
