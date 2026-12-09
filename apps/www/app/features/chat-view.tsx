@@ -1,4 +1,5 @@
 import { Alert } from "@ngrok/mantle/alert";
+import { Anchor } from "@ngrok/mantle/anchor";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
@@ -671,16 +672,30 @@ function countsMessages(plan: ChatPlan): boolean {
 	return plan === "free" || plan === "hobbyist";
 }
 
-/** What each plan can do at the daily limit, after DXP-362. */
-function dailyLimitAdvice(plan: ChatPlan, when: string): string {
+/** What each plan can do at the daily limit, after DXP-362, with the action as a link in the sentence. */
+function dailyLimitAdvice(plan: ChatPlan, when: string): ReactNode {
 	switch (plan) {
 		case "free":
 		case "hobbyist":
-			return `They reset ${when}. Upgrade your plan for more.`;
+			return (
+				<>
+					<span>{`They reset ${when}. `}</span>
+					<Anchor href="https://ngrok.com/pricing" target="_blank">
+						Upgrade your plan
+					</Anchor>
+					<span> for more.</span>
+				</>
+			);
 		case "paygo":
-			return `It resets ${when}. Try again after the reset, or contact us.`;
+			return (
+				<>
+					<span>{`It resets ${when}. Try again after the reset, or `}</span>
+					<Anchor href="mailto:support@ngrok.com">contact us</Anchor>
+					<span>.</span>
+				</>
+			);
 		case "contract":
-			return `It resets ${when}. To raise the limit, ask your account team.`;
+			return `It resets ${when}. To raise your limit, contact your ngrok account manager.`;
 	}
 }
 
@@ -701,18 +716,6 @@ function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily"
 				</Alert.Title>
 				<Alert.Description>
 					<p>{dailyLimitAdvice(limit.plan, formatReset(limit.resetsAt))}</p>
-					{countsMessages(limit.plan) && (
-						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-							<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
-								Upgrade plan
-							</a>
-						</Button>
-					)}
-					{limit.plan === "paygo" && (
-						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-							<a href="mailto:support@ngrok.com">Contact us</a>
-						</Button>
-					)}
 				</Alert.Description>
 			</Alert.Content>
 		</Alert.Root>

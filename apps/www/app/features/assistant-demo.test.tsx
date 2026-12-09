@@ -169,7 +169,7 @@ describe("AssistantDemo", () => {
 		});
 
 		expect(screen.queryByText("You've used today's assistant messages")).not.toBeNull();
-		expect(screen.getByRole("link", { name: "Upgrade plan" })).toHaveProperty(
+		expect(screen.getByRole("link", { name: "Upgrade your plan" })).toHaveProperty(
 			"href",
 			"https://ngrok.com/pricing",
 		);

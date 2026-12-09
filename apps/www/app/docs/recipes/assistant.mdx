@@ -68,7 +68,7 @@ To see every state without typing, press the flask button in the header. Its **S
 - **One answer, one shape.** An answer is reasoning, tool calls, text, and at its end an optional change request, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
 - **The work is one line.** The reasoning and the tool calls stay folded under `Work.Trigger`, and only the reader opens them. While a step runs, the line names it, such as "Running get_traffic_policy…", and shimmers. Once no step runs, the line sums up the work, such as "Thought for 2 seconds, ran 1 tool". Each step's caret shows on hover, focus, or open, and always on a touch screen.
 - **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
-- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: upgrade on Free and Hobbyist, contact support on Pay-as-you-go, or ask the account team on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person.
+- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: a link to upgrade on Free and Hobbyist, a link to contact support on Pay-as-you-go, or the ngrok account manager on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
 - **A change waits for the person.** The server ends an answer with an `approval` event when the level asks first, or with a `blocked` event when Read only forbids the change. The answer then shows the change, its risk, and **Approve** and **Deny** in a [Card](/components/structure/card). `decide` records the choice. An approval streams a new answer that makes the change, so the write shows as its own tool call. A denial changes nothing, and so does a new message that skips the decision. Focus moves to the field when the buttons leave.
 - **One panel look at every size.** The page and the side panel render the same `AssistantChat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Chat.Viewport` scrolls, so it can follow the answer as it streams.
@@ -239,6 +239,7 @@ Match `mobileBreakpoint` to `Sidebar.Root`'s, so the sidebar and the panel chang
 
 ````tsx
 import { Alert } from "@ngrok/mantle/alert";
+import { Anchor } from "@ngrok/mantle/anchor";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
@@ -911,16 +912,30 @@ function countsMessages(plan: ChatPlan): boolean {
 	return plan === "free" || plan === "hobbyist";
 }
 
-/** What each plan can do at the daily limit, after DXP-362. */
-function dailyLimitAdvice(plan: ChatPlan, when: string): string {
+/** What each plan can do at the daily limit, after DXP-362, with the action as a link in the sentence. */
+function dailyLimitAdvice(plan: ChatPlan, when: string): ReactNode {
 	switch (plan) {
 		case "free":
 		case "hobbyist":
-			return `They reset ${when}. Upgrade your plan for more.`;
+			return (
+				<>
+					<span>{`They reset ${when}. `}</span>
+					<Anchor href="https://ngrok.com/pricing" target="_blank">
+						Upgrade your plan
+					</Anchor>
+					<span> for more.</span>
+				</>
+			);
 		case "paygo":
-			return `It resets ${when}. Try again after the reset, or contact us.`;
+			return (
+				<>
+					<span>{`It resets ${when}. Try again after the reset, or `}</span>
+					<Anchor href="mailto:support@ngrok.com">contact us</Anchor>
+					<span>.</span>
+				</>
+			);
 		case "contract":
-			return `It resets ${when}. To raise the limit, ask your account team.`;
+			return `It resets ${when}. To raise your limit, contact your ngrok account manager.`;
 	}
 }
 
@@ -941,18 +956,6 @@ function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily"
 				</Alert.Title>
 				<Alert.Description>
 					<p>{dailyLimitAdvice(limit.plan, formatReset(limit.resetsAt))}</p>
-					{countsMessages(limit.plan) && (
-						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-							<a href="https://ngrok.com/pricing" target="_blank" rel="noreferrer">
-								Upgrade plan
-							</a>
-						</Button>
-					)}
-					{limit.plan === "paygo" && (
-						<Button appearance="outlined" intent="neutral" size="sm" className="mt-3" asChild>
-							<a href="mailto:support@ngrok.com">Contact us</a>
-						</Button>
-					)}
 				</Alert.Description>
 			</Alert.Content>
 		</Alert.Root>
