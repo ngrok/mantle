@@ -15,29 +15,38 @@ A modal dialog that interrupts the user with important content and expects a res
 ```tsx
 import { AlertDialog } from "@ngrok/mantle/alert-dialog";
 import { Button } from "@ngrok/mantle/button";
+import { useState } from "react";
 
-<AlertDialog.Root intent="info">
-	<AlertDialog.Trigger asChild>
-		<Button type="button" appearance="outlined" intent="neutral">
-			Show info alert dialog
-		</Button>
-	</AlertDialog.Trigger>
-	<AlertDialog.Content>
-		<AlertDialog.Icon />
-		<AlertDialog.Body>
-			<AlertDialog.Header>
-				<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
-				<AlertDialog.Description>
-					Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
-				</AlertDialog.Description>
-			</AlertDialog.Header>
-			<AlertDialog.Footer>
-				<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
-				<AlertDialog.Action type="button">Continue</AlertDialog.Action>
-			</AlertDialog.Footer>
-		</AlertDialog.Body>
-	</AlertDialog.Content>
-</AlertDialog.Root>;
+function Example() {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<AlertDialog.Root intent="info" open={open} onOpenChange={setOpen}>
+			<AlertDialog.Trigger asChild>
+				<Button type="button" appearance="outlined" intent="neutral">
+					Show info alert dialog
+				</Button>
+			</AlertDialog.Trigger>
+			<AlertDialog.Content>
+				<AlertDialog.Icon />
+				<AlertDialog.Body>
+					<AlertDialog.Header>
+						<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
+						<AlertDialog.Description>
+							Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
+						</AlertDialog.Description>
+					</AlertDialog.Header>
+					<AlertDialog.Footer>
+						<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+						<AlertDialog.Action type="button" onClick={() => setOpen(false)}>
+							Continue
+						</AlertDialog.Action>
+					</AlertDialog.Footer>
+				</AlertDialog.Body>
+			</AlertDialog.Content>
+		</AlertDialog.Root>
+	);
+}
 ```
 
 </Example>
@@ -49,6 +58,10 @@ import { Button } from "@ngrok/mantle/button";
 - Prefer [`Sheet`](/components/overlays/sheet) for content that slides in from the edge of the screen, such as a filter panel or a detail view.
 - Prefer [`Sandbar`](/components/feedback/sandbar) for unsaved changes on the page, with a bar that waits for the user to save or discard them.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Intent
 
 Set `intent="danger"` when the action destroys data or cannot be undone. Use `intent="info"` for every other confirmation.
@@ -58,53 +71,65 @@ Set `intent="danger"` when the action destroys data or cannot be undone. Use `in
 ```tsx
 import { AlertDialog } from "@ngrok/mantle/alert-dialog";
 import { Button } from "@ngrok/mantle/button";
+import { useState } from "react";
 
-<>
-	<AlertDialog.Root intent="info">
-		<AlertDialog.Trigger asChild>
-			<Button type="button" appearance="outlined" intent="neutral">
-				Show info alert dialog
-			</Button>
-		</AlertDialog.Trigger>
-		<AlertDialog.Content>
-			<AlertDialog.Icon />
-			<AlertDialog.Body>
-				<AlertDialog.Header>
-					<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
-					<AlertDialog.Description>
-						Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
-					</AlertDialog.Description>
-				</AlertDialog.Header>
-				<AlertDialog.Footer>
-					<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
-					<AlertDialog.Action type="button">Continue</AlertDialog.Action>
-				</AlertDialog.Footer>
-			</AlertDialog.Body>
-		</AlertDialog.Content>
-	</AlertDialog.Root>
-	<AlertDialog.Root intent="danger">
-		<AlertDialog.Trigger asChild>
-			<Button type="button" appearance="outlined" intent="neutral">
-				Show danger alert dialog
-			</Button>
-		</AlertDialog.Trigger>
-		<AlertDialog.Content>
-			<AlertDialog.Icon />
-			<AlertDialog.Body>
-				<AlertDialog.Header>
-					<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
-					<AlertDialog.Description>
-						Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
-					</AlertDialog.Description>
-				</AlertDialog.Header>
-				<AlertDialog.Footer>
-					<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
-					<AlertDialog.Action type="button">Continue</AlertDialog.Action>
-				</AlertDialog.Footer>
-			</AlertDialog.Body>
-		</AlertDialog.Content>
-	</AlertDialog.Root>
-</>;
+function Example() {
+	const [infoOpen, setInfoOpen] = useState(false);
+	const [dangerOpen, setDangerOpen] = useState(false);
+
+	return (
+		<>
+			<AlertDialog.Root intent="info" open={infoOpen} onOpenChange={setInfoOpen}>
+				<AlertDialog.Trigger asChild>
+					<Button type="button" appearance="outlined" intent="neutral">
+						Show info alert dialog
+					</Button>
+				</AlertDialog.Trigger>
+				<AlertDialog.Content>
+					<AlertDialog.Icon />
+					<AlertDialog.Body>
+						<AlertDialog.Header>
+							<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
+							<AlertDialog.Description>
+								Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
+							</AlertDialog.Description>
+						</AlertDialog.Header>
+						<AlertDialog.Footer>
+							<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+							<AlertDialog.Action type="button" onClick={() => setInfoOpen(false)}>
+								Continue
+							</AlertDialog.Action>
+						</AlertDialog.Footer>
+					</AlertDialog.Body>
+				</AlertDialog.Content>
+			</AlertDialog.Root>
+			<AlertDialog.Root intent="danger" open={dangerOpen} onOpenChange={setDangerOpen}>
+				<AlertDialog.Trigger asChild>
+					<Button type="button" appearance="outlined" intent="neutral">
+						Show danger alert dialog
+					</Button>
+				</AlertDialog.Trigger>
+				<AlertDialog.Content>
+					<AlertDialog.Icon />
+					<AlertDialog.Body>
+						<AlertDialog.Header>
+							<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
+							<AlertDialog.Description>
+								Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
+							</AlertDialog.Description>
+						</AlertDialog.Header>
+						<AlertDialog.Footer>
+							<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+							<AlertDialog.Action type="button" onClick={() => setDangerOpen(false)}>
+								Continue
+							</AlertDialog.Action>
+						</AlertDialog.Footer>
+					</AlertDialog.Body>
+				</AlertDialog.Content>
+			</AlertDialog.Root>
+		</>
+	);
+}
 ```
 
 </Example>

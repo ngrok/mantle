@@ -701,6 +701,10 @@ const CommandInput = ({
 	WithDataSlot & {
 		/**
 		 * The controlled query text. Pair with `onValueChange`.
+		 *
+		 * In `Command.DialogRoot`, a `value` takes the query over: `useCommandDialog()`
+		 * stops tracking the field, and you apply the seed text yourself. To read
+		 * the query, call `useCommandDialog()` instead.
 		 */
 		value?: string;
 		/**

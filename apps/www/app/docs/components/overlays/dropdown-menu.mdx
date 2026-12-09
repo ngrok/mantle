@@ -113,6 +113,10 @@ function Example() {
 - Prefer [`Command`](/components/navigation/command) when the user searches many actions or pages from the keyboard.
 - Prefer [`Popover`](/components/overlays/popover) when the floating content is a small form or other content, not a menu.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Layering and z-index
 
 `DropdownMenu.Content` and `DropdownMenu.SubContent` are native [`popover`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover) elements in the browser's top layer, so they paint above the page with no `z-index`. They portal into the content of the open `Dialog`, `AlertDialog`, `Sheet`, or `Popover` that holds them, else into `document.body`. A `Popover`, `Select`, or other float that an item opens portals into the menu, so it takes focus and input. The menu closes when an overlay that does not hold it opens. See [Stacking layers](/base/stacking-layers).

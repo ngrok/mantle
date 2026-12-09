@@ -18,6 +18,20 @@ import * as TabsParts from "./tabs-parts.js";
  * - `Accordion`: several sections stack, and each one expands in place.
  * - `RadioGroup`: the user picks a form value, not a view.
  *
+ * @do For tabs that change the route, wrap a router `Link` in `Tabs.Trigger asChild`, set
+ * `activationMode="manual"`, and pass `value` from the current location. An arrow key or Space
+ * does not follow a link, so only the location selects a tab.
+ * @do Set `hiddenUntilFound` on each `Tabs.Content` of a page that search engines and AI crawlers
+ * read. By default, only the active panel renders its children.
+ * @dont Pass an `items` array, as Ant Design `Tabs` takes, or a `label` on each tab, as MUI `Tab`
+ * takes. Put one `Tabs.Trigger` for each tab in `Tabs.List`, and one `Tabs.Content` with the same
+ * `value` for each panel.
+ * @dont Use a number index, as Chakra UI v2 `Tabs` (`index`) does, and as MUI `Tabs` does for a
+ * `Tab` with no `value`. Each `value` is a string, and `onValueChange` receives it.
+ * @dont Use `Tabs` as a toggle that shows no panel of its own, such as a filter or an environment
+ * switch. Use `SegmentedControl`.
+ * @dont Put `disabled` on the router `Link` of a link tab. Put it on `Tabs.Trigger`.
+ *
  * @see https://mantle.ngrok.com/components/navigation/tabs
  *
  * @example

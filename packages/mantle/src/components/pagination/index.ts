@@ -5,6 +5,20 @@
  *
  * @useWhen Move through paged data one page at a time, with a cursor or an offset.
  *
+ * @do Pass `pageSize` and `onChangePageSize` to `CursorPagination.Root` when the page size lives in
+ * the URL or must survive a refetch. Else pass `defaultPageSize`. Never pass both.
+ * @do Put a `PaginationRange` beside offset controls, with the `offset` of the page, the `pageSize`,
+ * and the `total` of the filtered list.
+ * @dont Look for a numbered pager, such as MUI `<Pagination count page>` or Ant Design
+ * `<Pagination total current>`. Use `CursorPagination` for cursor data, and `useOffsetPagination`
+ * with your own `Button` parts for offset data.
+ * @dont Invent a page count or a total for cursor data, as a numbered pager needs. A cursor gives no
+ * total or offset. Show a `PaginationRange` only when the response also returns both.
+ * @dont Set a page size that is not in `pageSizes`, such as `defaultPageSize={25}` with the default
+ * list. `CursorPagination.PageSizeSelect` throws, so pass `pageSizes` that hold it.
+ * @dont Add a second `role="status"` element for the load. Pass `total={null}` and a
+ * `loadingLabel` to the one `PaginationRange`, and keep it mounted.
+ *
  * @see https://mantle.ngrok.com/components/navigation/pagination
  */
 

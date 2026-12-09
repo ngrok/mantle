@@ -1,4 +1,4 @@
-import { Button } from "@ngrok/mantle/button";
+import { Anchor } from "@ngrok/mantle/anchor";
 import { HoverCard } from "@ngrok/mantle/hover-card";
 import { Icon } from "@ngrok/mantle/icon";
 import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
@@ -12,9 +12,9 @@ export function OverviewExample() {
 		<PreviewCanvas className="min-h-160 gap-2">
 			<HoverCard.Root>
 				<HoverCard.Trigger asChild>
-					<Button type="button" appearance="link" intent="accent">
+					<Anchor href="https://github.com/ngrok/mantle" target="_top">
 						Open hover card
-					</Button>
+					</Anchor>
 				</HoverCard.Trigger>
 				<HoverCard.Content className="w-80">
 					<div className="flex justify-between space-x-4">
@@ -42,9 +42,9 @@ export function ArrowExample() {
 		<PreviewCanvas className="min-h-160 gap-2">
 			<HoverCard.Root>
 				<HoverCard.Trigger asChild>
-					<Button type="button" appearance="link" intent="accent">
+					<Anchor href="https://github.com/ngrok/mantle" target="_top">
 						@ngrok/mantle
-					</Button>
+					</Anchor>
 				</HoverCard.Trigger>
 				<HoverCard.Content className="w-64">
 					<HoverCard.Arrow />

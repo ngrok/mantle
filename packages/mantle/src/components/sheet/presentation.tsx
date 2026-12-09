@@ -17,7 +17,11 @@ import {
 } from "../button/icon-button.js";
 import { ScrollBody } from "../dialog/scroll-body.js";
 
-/** The side of the screen a sheet slides in from. */
+/**
+ * The side of the screen a sheet slides in from. There is no `"top"` or
+ * `"bottom"` side, as in shadcn/ui `Sheet`. Use `Drawer` for a panel from the
+ * bottom edge.
+ */
 type SheetSide = "left" | "right";
 
 /**

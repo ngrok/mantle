@@ -41,6 +41,23 @@ export {
  * - `Sheet`: a panel opens over the page for a task, not for navigation.
  * - `Breadcrumb`: the page shows where it sits in a hierarchy.
  *
+ * @do Wrap a router `Link` in `Sidebar.ItemButton asChild`, and wrap the row in `Sidebar.Tooltip`
+ * with a `label`, so the collapsed sidebar still shows its label. Keep the row's text: the tooltip
+ * only describes the row, and the text stays its accessible name.
+ * @do Render one `Sidebar.Nav` in each `Sidebar.Root`, and keep a `Sidebar.Trigger` visible at each
+ * width where the sidebar can collapse.
+ * @dont Close the mobile sheet with your own effect, or call `setOpenMobile(false)` in the `onClick`
+ * of each link, as shadcn/ui `Sidebar` apps do. `Sidebar.Root` closes it on each navigation but a
+ * hash jump. For a push from code in a browser without the Navigation API, pass `navigationKey`,
+ * such as React Router's `useLocation().key`.
+ * @dont Look for an `isActive` prop, as shadcn/ui `SidebarMenuButton` has. Pass `current` to
+ * `Sidebar.ItemButton`, or compose React Router's `NavLink`, which sets `aria-current="page"`
+ * itself.
+ * @dont Build the app navigation from a `Sheet` or from MUI `Drawer` (`variant="permanent"`). Use
+ * `Sidebar`: `Sidebar.Nav` is a column on desktop and a sheet below `mobileBreakpoint`.
+ * @dont Leave a top-level row without an icon. It is a blank chip in the collapsed sidebar. Rows in
+ * a `Sidebar.Disclosure` need none.
+ *
  * @see https://mantle.ngrok.com/components/navigation/sidebar
  *
  * @example
