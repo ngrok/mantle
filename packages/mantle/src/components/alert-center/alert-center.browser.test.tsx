@@ -195,4 +195,31 @@ describe("AlertCenter server render (browser)", () => {
 		} while (document.getAnimations().some((animation) => animation.playState === "running"));
 		expect(main.getBoundingClientRect().top).toBe(serverTop);
 	});
+
+	// Fails if hydration, which swaps the server copy of a focused dismiss button for its
+	// portaled copy, runs the standalone-alert focus redirect: nothing was dismissed.
+	test("hydration keeps focus on an item's dismiss button", async () => {
+		const page = (
+			<AlertCenter.Root>
+				<AlertCenter.Bar />
+				<AlertCenter.Item id="payment" intent="danger">
+					<Alert.Content>
+						<Alert.Title>Payment failed</Alert.Title>
+					</Alert.Content>
+					<Alert.DismissIconButton onClick={() => {}} />
+				</AlertCenter.Item>
+				<button type="button">After</button>
+			</AlertCenter.Root>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(page);
+		document.body.append(container);
+		onTestFinished(() => container.remove());
+		container.querySelector<HTMLElement>("[data-alert-dismiss]")?.focus();
+
+		const root = await act(async () => hydrateRoot(container, page));
+		onTestFinished(() => act(() => root.unmount()));
+
+		expect(screen.queryByRole("button", { name: "After" })).not.toHaveFocus();
+	});
 });

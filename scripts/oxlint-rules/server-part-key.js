@@ -42,6 +42,15 @@ function stringValue(value) {
 	return null;
 }
 
+/**
+ * The string value of `"x"` or `{"x"}`, else `null`. Why not a call, as for `data-slot`: a
+ * call such as `key={sharedKey("x")}` can return one key for two parts.
+ */
+function literalValue(value) {
+	const literal = value?.type === "JSXExpressionContainer" ? value.expression : value;
+	return literal?.type === "Literal" && typeof literal.value === "string" ? literal.value : null;
+}
+
 function attribute(element, name) {
 	return element.openingElement.attributes.find(
 		(item) => item.type === "JSXAttribute" && item.name.name === name,
@@ -177,7 +186,7 @@ const serverPartKey = {
 					continue;
 				}
 				const slot = slotName(root, fn.body.type === "BlockStatement" ? fn.body : { body: [] });
-				const key = stringValue(attribute(root, "key")?.value);
+				const key = literalValue(attribute(root, "key")?.value);
 				if (key == null) {
 					if (slot != null) {
 						context.report({

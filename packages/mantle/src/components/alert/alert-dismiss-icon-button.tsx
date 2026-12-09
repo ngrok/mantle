@@ -68,12 +68,14 @@ function useDismissFocusRedirect(buttonRef: RefObject<HTMLButtonElement | null>)
 			if (button == null || document.activeElement !== button) {
 				return;
 			}
-			// `~=` matches the token inside an `asChild` slot chain. Why the item host:
+			// `~=` matches the token inside an `asChild` slot chain. Why the item label:
 			// when the nearest owner is an `AlertCenter.Item`, the bar's focus redirect
 			// owns focus after the dismissal and lands it on the next alert's control.
+			// The label wraps the item's children in its server copy and in its portal,
+			// so hydration, which swaps one for the other, moves no focus either.
 			// A standalone alert nested in an item finds its own root first.
-			const owner = button.closest('[data-slot~="alert"], [data-slot~="alert-center-item-host"]');
-			if (owner?.matches('[data-slot~="alert-center-item-host"]')) {
+			const owner = button.closest('[data-slot~="alert"], [data-slot~="alert-center-item-label"]');
+			if (owner?.matches('[data-slot~="alert-center-item-label"]')) {
 				return;
 			}
 			const anchor = owner ?? button;

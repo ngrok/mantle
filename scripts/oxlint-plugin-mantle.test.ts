@@ -125,6 +125,13 @@ describe("server-part-key", () => {
 		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
 	});
 
+	it("reports a key that a call computes", () => {
+		const source =
+			'export const Item = (props: object) => <li key={sharedKey("x-item")} data-slot="x-item" {...props} />;\n';
+
+		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
+	});
+
 	it("skips client modules and exports with no data-slot", () => {
 		const client =
 			'"use client";\nexport const Item = () => <li data-slot="x-item" onClick={() => {}} />;\n';
@@ -161,6 +168,38 @@ export const Root = ({ children }) => Children.toArray(children).filter((child) 
 		writeItem('"use client";\n');
 
 		expect(lint({ rule: "no-server-part-identity", fileName, source })).toEqual([]);
+	});
+
+	it("follows a parts barrel to the module of each export", () => {
+		const dir = path.join(rootDir, "packages/mantle/src/components/x");
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, "item.tsx"), "export const Item = () => <li />;\n");
+		fs.writeFileSync(
+			path.join(dir, "list.tsx"),
+			'"use client";\nexport const List = () => <ul />;\n',
+		);
+		fs.writeFileSync(
+			path.join(dir, "parts.ts"),
+			'export { Item } from "./item.js";\nexport { List as Root } from "./list.js";\n',
+		);
+		const compare = (part: string) => `"use client";
+import * as X from "./parts.js";
+export const isPart = (child: { type: unknown }) => child.type === X.${part};
+`;
+
+		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("Root") })).toEqual(
+			[],
+		);
+		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("Item") })).toEqual([
+			"no-server-part-identity",
+		]);
+		expect(
+			lint({
+				rule: "no-server-part-identity",
+				fileName,
+				source: compare("Item").replace("child.type", "child?.type"),
+			}),
+		).toEqual(["no-server-part-identity"]);
 	});
 });
 

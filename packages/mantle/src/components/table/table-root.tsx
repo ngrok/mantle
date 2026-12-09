@@ -171,11 +171,12 @@ const Root = ({
 	);
 };
 
-const isElement = (node: Node) => node.nodeType === Node.ELEMENT_NODE;
+const isElement = (node: Node): node is Element => node.nodeType === Node.ELEMENT_NODE;
 
 /** Whether an added or removed node is a table or holds one. */
 const holdsTable = (node: Node) =>
-	node instanceof Element && (node.localName === "table" || node.querySelector("table") != null);
+	// Why `isElement` and not `instanceof Element`: a node in an iframe comes from another realm.
+	isElement(node) && (node.localName === "table" || node.querySelector("table") != null);
 
 /**
  * A custom hook that observes the horizontal overflow of an element and determines

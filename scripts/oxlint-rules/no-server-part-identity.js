@@ -7,7 +7,8 @@
  * that finds a part this way, then clones it or reads its props, works in a client-only app and
  * fails silently under RSC. An element that the client module renders itself is safe to clone.
  *
- * A server part is any value imported from a relative module that has no `"use client"`.
+ * A server part is a value that a relative import resolves, through re-exports, to a module
+ * with no `"use client"`.
  *
  * @example
  * // ❌ Incorrect, in a "use client" module, when `./item.js` is a server module
@@ -22,33 +23,47 @@ import path from "node:path";
 
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 
-/** Whether the relative import `source` from `filename` resolves to a server module. */
-function isServerModule(filename, source) {
+/** The file a relative import `source` from `filename` resolves to, else `null`. */
+function resolveModule(filename, source) {
 	if (!source.startsWith(".")) {
-		return false;
+		return null;
 	}
 	const base = path.resolve(path.dirname(filename), source).replace(/\.js$/, "");
-	for (const candidate of [`${base}.tsx`, `${base}.ts`, `${base}/index.tsx`, `${base}/index.ts`]) {
-		if (fs.existsSync(candidate)) {
-			return !USE_CLIENT.test(fs.readFileSync(candidate, "utf8"));
+	const candidates = [`${base}.tsx`, `${base}.ts`, `${base}/index.tsx`, `${base}/index.ts`];
+	return candidates.find((candidate) => fs.existsSync(candidate)) ?? null;
+}
+
+const RE_EXPORT = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+
+/**
+ * Whether export `name` of `file` is server code. Why follow re-exports: a parts barrel
+ * such as `table-parts.ts` has no `"use client"` but re-exports the client `Root`.
+ */
+function isServerExport(file, name) {
+	const text = fs.readFileSync(file, "utf8");
+	if (USE_CLIENT.test(text)) {
+		return false;
+	}
+	for (const [, list, source] of text.matchAll(RE_EXPORT)) {
+		for (const item of list.split(",")) {
+			const [local, exported = local] = item
+				.replace(/^\s*type\s+/, "")
+				.trim()
+				.split(/\s+as\s+/);
+			const target = resolveModule(file, source);
+			if (exported === name && target != null) {
+				return isServerExport(target, local);
+			}
 		}
 	}
-	return false;
+	return true;
 }
 
-/** The local name a reference starts from: `Item`, or `Alert` in `Alert.Root`. */
-function rootName(node) {
-	if (node?.type === "Identifier" || node?.type === "JSXIdentifier") {
-		return node.name;
-	}
-	if (node?.type === "MemberExpression" || node?.type === "JSXMemberExpression") {
-		return rootName(node.object);
-	}
-	return null;
-}
-
-const isTypeRead = (node) =>
-	node?.type === "MemberExpression" && !node.computed && node.property.name === "type";
+/** Whether `node` reads `.type`, also as `child?.type`, which oxc wraps in a `ChainExpression`. */
+const isTypeRead = (node) => {
+	const read = node?.type === "ChainExpression" ? node.expression : node;
+	return read?.type === "MemberExpression" && !read.computed && read.property.name === "type";
+};
 
 const noServerPartIdentity = {
 	meta: {
@@ -63,21 +78,45 @@ const noServerPartIdentity = {
 		if (!USE_CLIENT.test(context.sourceCode.text)) {
 			return {};
 		}
-		const serverNames = new Set();
+		/** Each imported local name: its module file, and its export name or `null` for `* as`. */
+		const imports = new Map();
 		const isServerPart = (node) => {
-			const name = rootName(node);
-			return name != null && serverNames.has(name);
+			if (node?.type === "Identifier") {
+				const binding = imports.get(node.name);
+				return binding?.name != null && isServerExport(binding.file, binding.name);
+			}
+			if (
+				node?.type === "MemberExpression" &&
+				!node.computed &&
+				node.object.type === "Identifier"
+			) {
+				const binding = imports.get(node.object.name);
+				return (
+					binding != null &&
+					binding.name == null &&
+					isServerExport(binding.file, node.property.name)
+				);
+			}
+			return false;
 		};
 
 		return {
 			ImportDeclaration(node) {
-				if (node.importKind === "type" || !isServerModule(context.filename, node.source.value)) {
+				const file =
+					node.importKind === "type" ? null : resolveModule(context.filename, node.source.value);
+				if (file == null) {
 					return;
 				}
 				for (const specifier of node.specifiers) {
-					if (specifier.importKind !== "type") {
-						serverNames.add(specifier.local.name);
+					if (specifier.importKind === "type") {
+						continue;
 					}
+					const names = {
+						ImportNamespaceSpecifier: null,
+						ImportDefaultSpecifier: "default",
+						ImportSpecifier: specifier.imported?.name ?? specifier.imported?.value,
+					};
+					imports.set(specifier.local.name, { file, name: names[specifier.type] });
 				}
 			},
 			BinaryExpression(node) {

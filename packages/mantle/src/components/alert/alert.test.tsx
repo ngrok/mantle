@@ -352,7 +352,9 @@ describe("Alert", () => {
 					return (
 						<div data-slot="alert">
 							<div data-slot="alert-center-item-host">
-								{!dismissed && <Alert.DismissIconButton onClick={() => setDismissed(true)} />}
+								<div data-slot="alert-center-item-label">
+									{!dismissed && <Alert.DismissIconButton onClick={() => setDismissed(true)} />}
+								</div>
 							</div>
 						</div>
 					);
@@ -377,11 +379,13 @@ describe("Alert", () => {
 					return (
 						<div data-slot="alert">
 							<div data-slot="alert-center-item-host">
-								{!dismissed && (
-									<Alert.Root intent="info">
-										<Alert.DismissIconButton onClick={() => setDismissed(true)} />
-									</Alert.Root>
-								)}
+								<div data-slot="alert-center-item-label">
+									{!dismissed && (
+										<Alert.Root intent="info">
+											<Alert.DismissIconButton onClick={() => setDismissed(true)} />
+										</Alert.Root>
+									)}
+								</div>
 							</div>
 						</div>
 					);
