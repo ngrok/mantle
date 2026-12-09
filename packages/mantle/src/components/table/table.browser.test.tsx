@@ -180,6 +180,43 @@ describe("Table.Root overflow observer", () => {
 		expect(scroller.scrollWidth - scroller.clientWidth).toBeGreaterThan(scrollLeftAtEdge);
 	});
 
+	test("a fixed-layout table that keeps its size but grows its scroll width re-evaluates the end", async () => {
+		// Why: a cell wider than its fixed-layout column overflows the table, so the
+		// scroll width grows while no observed box changes size.
+		const FixedTable = ({ columns }: { columns: number }) => (
+			<Table.Root data-testid="root" style={{ width: 200 }}>
+				<Table.Element style={{ tableLayout: "fixed", width: 600 }}>
+					<Table.Body>
+						<Table.Row>
+							{Array.from({ length: columns }, (_, index) => (
+								<Table.Cell key={index} width="fit">
+									{index === 3 ? "W".repeat(80) : `Value ${index + 1}`}
+								</Table.Cell>
+							))}
+						</Table.Row>
+					</Table.Body>
+				</Table.Element>
+			</Table.Root>
+		);
+		const { rerender } = render(<FixedTable columns={3} />);
+		const root = screen.getByTestId("root");
+		const scroller = requireScroller();
+		await waitFor(() => {
+			expect(root).toHaveAttribute("data-sticky-active", "");
+		});
+		scroller.scrollLeft = scroller.scrollWidth;
+		await waitFor(() => {
+			expect(root).toHaveAttribute("data-x-scroll-end", "");
+		});
+
+		rerender(<FixedTable columns={4} />);
+
+		await waitFor(() => {
+			expect(root).not.toHaveAttribute("data-x-scroll-end");
+		});
+		expect(scroller.scrollWidth - scroller.clientWidth).toBeGreaterThan(scroller.scrollLeft + 1);
+	});
+
 	test("a table that replaces another one keeps the overflow state current as it grows", async () => {
 		// Why grow the new table: the root starts to observe before the new table
 		// mounts, and a wider table at the same height leaves the scroll container
