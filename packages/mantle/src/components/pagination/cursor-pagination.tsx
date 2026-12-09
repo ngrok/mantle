@@ -253,7 +253,9 @@ const defaultPageSizes = [5, 10, 20, 50, 100] as const;
 
 type CursorPageSizeSelectProps = Omit<ComponentProps<typeof Select.Trigger>, "children"> & {
 	/**
-	 * The page sizes to choose from. The current page size must be in this list.
+	 * The page sizes to choose from. The current page size must be in this list,
+	 * or `PageSizeSelect` throws: a `defaultPageSize={25}` needs a list that holds
+	 * `25`.
 	 *
 	 * @default [5, 10, 20, 50, 100]
 	 */

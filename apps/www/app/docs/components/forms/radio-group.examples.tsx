@@ -39,6 +39,7 @@ export function TanStackFormExample() {
 					<Field.Set>
 						<Field.Legend>Density</Field.Legend>
 						<RadioGroup.Root
+							aria-label="Density"
 							name={field.name}
 							value={field.state.value}
 							onValueChange={field.handleChange}
@@ -73,7 +74,7 @@ export function OverviewExample() {
 		<PreviewCanvas>
 			<Field.Set>
 				<Field.Legend>Density</Field.Legend>
-				<RadioGroup.Root name="density" defaultValue="compact">
+				<RadioGroup.Root aria-label="Density" name="density" defaultValue="compact">
 					<RadioGroup.Item value="default">
 						<RadioGroup.Indicator />
 						<RadioGroup.ItemContent>Default</RadioGroup.ItemContent>

@@ -580,6 +580,10 @@ type PopoverTriggerProps = ComponentProps<"button"> &
 		 * the content, keeps it open and makes it a normal open. A tap, `Enter`,
 		 * and `Space` open it as they do without this prop. Use it for a trigger
 		 * whose only job is to show the content, such as an info icon.
+		 *
+		 * A popover opens on a press by default. Ant Design `Popover` opens on
+		 * hover by default; here hover is this opt-in on the trigger, not a prop
+		 * of `Popover.Root`.
 		 * @default false
 		 */
 		openOnHover?: boolean;

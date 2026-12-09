@@ -373,6 +373,15 @@
       }
     ],
     "useWhen": "The user must confirm a destructive or irreversible action, such as a delete or a sign-out, before it runs.",
+    "dos": [
+      "Set `intent=\"danger\"` on `AlertDialog.Root` for an action that deletes data or cannot be undone, and `intent=\"info\"` for one that does not. `AlertDialog.Icon` and `AlertDialog.Action` take their color from it.",
+      "For an action that validates or waits on a request, control the dialog with `open` and `onOpenChange` on `AlertDialog.Root`, and set `open` to `false` when the action finishes. In a form, make `AlertDialog.Action` the `type=\"submit\"` button and close the dialog from `onSubmit`."
+    ],
+    "donts": [
+      "Expect `AlertDialog.Action` to close the dialog, as it does in Radix and in the Radix build of shadcn/ui. It runs your `onClick` and leaves the dialog open. `AlertDialog.Cancel`, `AlertDialog.Close`, Escape, and a submit of a `<form method=\"dialog\">` close it. A press on the backdrop does nothing.",
+      "Put a `Button` inside `AlertDialog.Action` or `AlertDialog.Cancel`. Each one already renders a mantle `Button`, so pass the label as its child.",
+      "Call an imperative `confirm()` function, as Ant Design `Modal.confirm` teaches, or `window.confirm`. Render `AlertDialog.Root` and its parts."
+    ],
     "dataAttributes": [
       {
         "part": "AlertDialog.Content",
@@ -433,6 +442,16 @@
       }
     ],
     "useWhen": "Link to an address outside the app, such as an external site, a file, or a `mailto:` address.",
+    "dos": [
+      "Wrap a router `Link` in `Anchor asChild` for a route inside the app, so the router navigates on the client and the link keeps mantle's styling.",
+      "Write link text that names the destination, not \"click here\"."
+    ],
+    "donts": [
+      "Render an `Anchor` with `href=\"#\"`, or with no `href`, for an action. A control that does not navigate is a `Button`; set `appearance=\"link\"` on it to look like a link.",
+      "Look for an `isExternal` prop, as Chakra UI v2 `Link` has. Set `target=\"_blank\"`, and `Anchor` adds `rel=\"noopener noreferrer\"`.",
+      "Pass a `rel` such as `\"nofollow\"` with `target=\"_blank\"` and expect the safe default too. A `rel` you pass replaces it, so add the tokens yourself: `rel={[\"nofollow\", \"noopener\", \"noreferrer\"]}`.",
+      "Pass `component={RouterLink}` and `to`, as MUI `Link` takes. Wrap the router `Link` with `asChild`."
+    ],
     "dataAttributes": [
       {
         "part": "Anchor",
@@ -1134,6 +1153,16 @@
       }
     ],
     "useWhen": "Show where the current page sits in a hierarchy, as a trail of links from a root page.",
+    "dos": [
+      "Wrap your router's `Link` in `Breadcrumb.Link asChild` for client navigation. `Breadcrumb` imports no router.",
+      "Use a `Breadcrumb.Skeleton` with a `w-*` class for a segment whose label is still loading."
+    ],
+    "donts": [
+      "Pass an `items` array, as Ant Design `Breadcrumb` takes, or expect separators between the children, as MUI `Breadcrumbs` adds. Put a `Breadcrumb.Separator` between each pair of `Breadcrumb.Item` parts in `Breadcrumb.List`.",
+      "Link the last crumb. Render the current page as `Breadcrumb.Page`, which is not a link and sets `aria-current=\"page\"`.",
+      "Link a section prefix whose URL only redirects to a child page. Render it as `Breadcrumb.Label`.",
+      "Look for `maxItems` or an ellipsis part, as MUI and shadcn/ui have. A long trail scrolls sideways. In a left-to-right page, it starts at the current page."
+    ],
     "dataAttributes": [
       {
         "part": "Breadcrumb",
@@ -1385,6 +1414,16 @@
       }
     ],
     "useWhen": "Turn one or more independent options on or off in a form, with an indeterminate state for a partial selection. `CheckboxGroup` shows the options as selectable cards where the user picks several, for a \"select all that apply\" question.",
+    "dos": [
+      "Put the `Checkbox` and its caption in a `Label`, or in a `Field.Label` with the `Checkbox` in `Field.Control`. For a title and a description, compose it in `Choice`.",
+      "Pass `checked=\"indeterminate\"` for a partial selection. For a \"select all\" box, compute `checked` with `selectAllChecked`.",
+      "Use `CheckboxGroup` for a \"select all that apply\" question shown as cards. It holds the checked values as a `string[]` in `value` or `defaultValue`."
+    ],
+    "donts": [
+      "Pass the caption as a child, as the `Checkbox` parts of Ant Design and Chakra UI v2 teach, or look for a `label` prop, as MUI's `FormControlLabel` teaches. `Checkbox` renders a bare native `<input type=\"checkbox\">`, which takes no children.",
+      "Use a `Checkbox` for one setting that turns on or off, such as a feature toggle in a settings list. Use `Switch`.",
+      "Use `CheckboxGroup` for a list of plain check boxes, as MUI's `FormGroup` and Ant Design's `Checkbox.Group` teach. `CheckboxGroup` draws cards. Put each `Checkbox` in its own `Label` inside a `Field.Set` with a `Field.Legend`."
+    ],
     "dataAttributes": [
       {
         "part": "Checkbox",
@@ -1467,6 +1506,16 @@
       }
     ],
     "useWhen": "Show a compact value, let a user remove it, or turn a choice on or off.",
+    "dos": [
+      "Pass the text as children. For a removable value, pass `onRemove` with a `removeLabel` that names the value, such as `\"Remove Write\"`.",
+      "Pass `selectable` for a choice that turns on or off, with `pressed` and `onPressedChange`, or with `defaultPressed`."
+    ],
+    "donts": [
+      "Pass the text in `label` and the remove handler in `onDelete`, as MUI's `Chip` teaches. Pass the text as children and the handler in `onRemove`.",
+      "Put `onClick` on a plain `Chip` to make a toggle, as MUI's `clickable` chip teaches. A plain chip is a `<span>` that the keyboard cannot reach. Pass `selectable`.",
+      "Show a status with a colored chip, as MUI's `Chip` with `color=\"success\"` teaches. Use `Badge`.",
+      "Use a selectable `Chip` for a choice that a form submits. It renders a toggle button with no form value. Use `Checkbox`."
+    ],
     "dataAttributes": [
       {
         "part": "Chip",
@@ -1553,7 +1602,16 @@
         "boundary": "the thing beside the text is an image or an icon, not a control."
       }
     ],
-    "useWhen": "Put a checkbox, a radio, or a toggle switch beside a title and an optional description, such as an explanation of one or more lines."
+    "useWhen": "Put a checkbox, a radio, or a toggle switch beside a title and an optional description, such as an explanation of one or more lines.",
+    "dos": [
+      "Put one control in `Choice.Indicator`. For a checkbox or a switch, set `name` on `Choice.Root`, which gives the control its `id`, its `name`, and the `aria-describedby` of `Choice.Description`. In a `RadioGroup` item, set `name` on `RadioGroup.Root` instead.",
+      "Use `Choice.Label` when the `Choice` names the control. Use `Choice.Title` when an ancestor names it, such as a clickable row `<label>` or a `RadioGroup` item. Use one of the two, not both."
+    ],
+    "donts": [
+      "Pass the control and the caption as props, as MUI's `FormControlLabel` (`control` and `label`) teaches. Compose `Choice.Indicator` and `Choice.Content` as parts.",
+      "Build the row by hand from a control, a `<label htmlFor>`, and helper text joined by `aria-describedby`. `Choice.Root` makes the ids and connects them.",
+      "Use `Choice` to put an image or an icon beside text. Use `MediaObject`."
+    ]
   },
   {
     "name": "Code",
@@ -1781,6 +1839,16 @@
       }
     ],
     "useWhen": "Pick one value from a long list of options, with a text field that filters the options as the user types.",
+    "dos": [
+      "Read the input text with `onInputValueChange` on `Combobox.Root`, and render only the `Combobox.Item` parts that match it. A pick also sets the text to the picked item's label.",
+      "Wrap `Combobox.Input` in `Field.Control`, not `Combobox.Root`.",
+      "Set the `value` of each `Combobox.Item` to the ID that the form stores, and put the text the user sees in its children. Set `name` on `Combobox.Root`: a form submits the picked `value`, not the typed text."
+    ],
+    "donts": [
+      "Expect `Combobox` to filter its items, as MUI's `Autocomplete` does. It shows every item that you render.",
+      "Build a combobox from a `Popover` and a `Command`, as the shadcn/ui v3 combobox recipe does. Use `Combobox`, and keep `Command` for a palette that runs actions.",
+      "Set `multiple`, as MUI's `Autocomplete` teaches. Use `MultiSelect`."
+    ],
     "dataAttributes": [
       {
         "part": "Combobox.Input",
@@ -1934,6 +2002,15 @@
       }
     ],
     "useWhen": "Search for an action or a page and run it from a keyboard-first palette, such as a `⌘K` menu. The Cmd+K shortcut on Apple platforms and Ctrl+K elsewhere open it and focus its search field.",
+    "dos": [
+      "Set `shouldFilter={false}` on `Command.DialogContent` when you match the items yourself, such as from a server search, and render only the matches.",
+      "Call your router's `navigate()` in the `onSelect` of a `Command.Item` that navigates. A click and `Enter` both run `onSelect`, and `Enter` does not click a link that you wrap with `asChild`."
+    ],
+    "donts": [
+      "Open the palette from your own `keydown` listener or hotkey library, as the shadcn/ui `CommandDialog` demo does. `Command.DialogRoot` binds `⌘K`. To own the chord, set `keyboardShortcut={false}` on `Command.DialogRoot`.",
+      "Make the trigger a real text field, such as an `<input readOnly>` or an element with `role=\"combobox\"`. Wrap a `<button>` in `Command.SearchTrigger`. For a field that filters options in place, use `Combobox`.",
+      "Pass `value` to `Command.Input` to read the query. In `Command.DialogRoot`, a `value` takes the query over, and you must then apply the seed text yourself. Call `useCommandDialog()` there, or `useCommandState((state) => state.search)` in an inline `Command.Root`."
+    ],
     "dataAttributes": [
       {
         "part": "Command.SearchTrigger",
@@ -2390,6 +2467,18 @@
       }
     ],
     "useWhen": "Gather input or confirm a choice that is not destructive, in a modal window that blocks the page.",
+    "dos": [
+      "Wrap your `Button` in `Dialog.Trigger asChild`, and give each dialog a `Dialog.Title`. The dialog takes its accessible name from the title.",
+      "Wrap `Dialog.Body` and `Dialog.Footer` in one `<form className=\"contents\">`, so the submit button in the footer submits the form and the body keeps its scroll layout.",
+      "Set `closedby=\"closerequest\"` on `Dialog.Content` for a form that must not lose its input to a stray press outside. Escape and `Dialog.Close` still close it.",
+      "Set `modal={false}` on `Dialog.Root` only for a flow whose frame a third-party script puts on `<body>`, such as a 3-D Secure challenge or a captcha."
+    ],
+    "donts": [
+      "Look for a `Modal` component, as Bootstrap and MUI teach, or pass `title`, `footer`, `onOk`, and `onCancel` props, as Ant Design `Modal` does. Compose `Dialog.Header`, `Dialog.Title`, `Dialog.Body`, and `Dialog.Footer`, and close with `Dialog.Close`.",
+      "Wrap `Dialog.Content` in `Dialog.Portal` or add `Dialog.Overlay`, as shadcn/ui and Radix do. Both are deprecated: `Dialog.Content` is a native `<dialog>` that needs neither. By default, it opens as a modal in the top layer and draws its own backdrop.",
+      "Confirm a delete in a `Dialog` with a danger button. Use `AlertDialog`: a press on its backdrop does not close it.",
+      "Add a focus trap that wraps Tab from the last control to the first, as Radix and the APG pattern do. The modal `<dialog>` makes the page inert, and Tab reaches the browser UI on purpose. With `modal={false}`, the page stays live, so the frame of a third-party script takes focus."
+    ],
     "dataAttributes": [
       {
         "part": "Dialog.Content",
@@ -2466,6 +2555,14 @@
       }
     ],
     "useWhen": "Show a site or app header with links and panels of more links, such as a marketing mega menu.",
+    "dos": [
+      "Pass `current` to the `DisclosureNav.Link` of the current page, or compose React Router's `NavLink` with `asChild`, which sets `aria-current=\"page\"` itself.",
+      "Put `DisclosureNav.ListTrigger` right before the top-level `DisclosureNav.List` for a header that must fit a phone. Without it, the list stays in one row at each width."
+    ],
+    "donts": [
+      "Build site navigation from a `DropdownMenu`, as MUI `Menu` apps do. A `role=\"menu\"` takes its items out of the Tab order, so Tab skips its links. `DisclosureNav` keeps each link in the Tab order.",
+      "Put a `DisclosureNav.Content` anywhere but right after its `DisclosureNav.Trigger`, in the same `DisclosureNav.Item`. That order puts the links of the panel after the trigger in the Tab order."
+    ],
     "dataAttributes": [
       {
         "part": "DisclosureNav.Root",
@@ -2604,6 +2701,15 @@
       }
     ],
     "useWhen": "Show a short task or a set of choices from the bottom of a phone screen, such as filters, a share sheet, or a quick form, with a swipe down to close.",
+    "dos": [
+      "Set `dismissible={false}` on `Drawer.Root` while the drawer holds unsaved work. A swipe then springs back, and Escape and the scrim do nothing.",
+      "Put the actions in `Drawer.Footer`, and wrap each `Button` that always ends the task, such as Cancel or Done, in `Drawer.Close asChild`. For a submit, control `open` on `Drawer.Root`, and set it to `false` after the save succeeds."
+    ],
+    "donts": [
+      "Use `Drawer` for a panel from the left or right edge, as MUI `Drawer` (`anchor`), Ant Design `Drawer` (`placement`), and Chakra UI `Drawer` teach. Mantle's `Drawer` rises from the bottom edge only. Use `Sheet` for a side panel.",
+      "Look for vaul props such as `direction` or `snapPoints`, as shadcn/ui `Drawer` takes. The drawer has one position on the bottom edge, and it closes on a swipe down.",
+      "Switch between a `Dialog` and a `Drawer` with a media query hook, as the shadcn/ui responsive dialog example does. For a small task that opens from a trigger, set `presentation=\"auto\"` on `Popover.Root`: it is a drawer on a phone and a popover elsewhere."
+    ],
     "dataAttributes": [
       {
         "part": "Drawer.Trigger",
@@ -2742,6 +2848,16 @@
       }
     ],
     "useWhen": "Show a menu of actions or options when the user clicks a button.",
+    "dos": [
+      "Wrap an `<a>` or a router `Link` in `DropdownMenu.Item asChild` for an item that navigates.",
+      "Use `DropdownMenu.CheckboxItem` for a toggle, and `DropdownMenu.RadioGroup` with `DropdownMenu.RadioItem` for one choice of a set. Call `event.preventDefault()` in `onSelect` to keep the menu open after a selection."
+    ],
+    "donts": [
+      "Expect the open menu to make the page inert, as Radix and shadcn/ui `DropdownMenu` do by default. The page stays live, as with a native popover. Set `modal` on `DropdownMenu.Root` to opt in.",
+      "Pass a `menu={{ items }}` object, as Ant Design `Dropdown` takes. Render one `DropdownMenu.Item` for each action in `DropdownMenu.Content`.",
+      "Navigate from an item's `onSelect` with `navigate()` or `window.location`. Render the item as a real link with `asChild`.",
+      "Use a `DropdownMenu` to pick the value of a form field. Use `Select`."
+    ],
     "dataAttributes": [
       {
         "part": "DropdownMenu.Content",
@@ -2978,6 +3094,18 @@
       }
     ],
     "useWhen": "Group one form control with its label, its description, and its validation errors.",
+    "dos": [
+      "Put the parts of a `Field.Item` in this order: `Field.Label`, `Field.Control`, `Field.Errors`, then `Field.Description`.",
+      "Set `name` on `Field.Item`, and `id` when a test must find the control. Wrap the one focusable control in `Field.Control`, which gives the control both values.",
+      "Set `validation=\"error\"` on `Field.Item` when the errors come from the server. Without it, the control gets `aria-invalid=\"true\"` only after the page hydrates."
+    ],
+    "donts": [
+      "Look for `label`, `helperText`, or `error` props, as MUI's `TextField` and Ant Design's `Form.Item` teach. Compose `Field.Label`, `Field.Description`, and `Field.Errors` as parts.",
+      "Put `Field.Description` between the label and the control. `Field.Item` renders its children in source order, so the help text shows above the control and nothing warns you.",
+      "Set `id` or `name` on the control inside `Field.Control`, as on a bare `<input>`. `Field.Item` owns both and overwrites the values on the control.",
+      "Expect `Field` to validate, as the `rules` of Ant Design's `Form.Item` do. Validate with a form library, such as TanStack Form, and pass its errors to `Field.Errors` through `toErrorMessages`.",
+      "Wrap a stack of unrelated fields in `Field.Set`. Use `Field.Group`. A `Field.Set` with a `Field.Legend` names one question, such as a `RadioGroup`."
+    ],
     "dataAttributes": [
       {
         "part": "Field.Item",
@@ -3050,6 +3178,16 @@
       }
     ],
     "useWhen": "Let the slash key (`/`) focus the primary filter or text box on a page, and show a `/` hint beside it.",
+    "dos": [
+      "Inside `FocusShortcut.Root`, wrap the one element that takes focus in `FocusShortcut.Field`, such as the `InputCapture` in an `Input`. Put `FocusShortcut.Hint` where the design shows the key.",
+      "Inside a `Field.Item`, put `FocusShortcut.Root` outside `Field.Control` and `FocusShortcut.Field` inside it, around the field.",
+      "To let a user turn the shortcut off, render the field without `FocusShortcut.Root`, `FocusShortcut.Field`, and `FocusShortcut.Hint`. The parts throw outside the root."
+    ],
+    "donts": [
+      "Focus the field from your own `keydown` listener on `document`, or from a hotkey hook such as `useHotkeys(\"/\")`. `FocusShortcut.Field` leaves the slash to other text fields, skips a field that is disabled or behind a modal, and sets `aria-keyshortcuts`.",
+      "Show the hint with a static `Kbd`. `FocusShortcut.Hint` shows only while the field is empty, enabled, and not focused, on a device that can hover.",
+      "Give the shortcut to more than one field on a page. Use `Command` for a `⌘K` palette."
+    ],
     "dataAttributes": [
       {
         "part": "FocusShortcut.Field",
@@ -3076,7 +3214,7 @@
     "jsdoc": "A floating card that appears when a user hovers over a trigger element.",
     "examples": [
       "Composition:\n```\nHoverCard.Root\n├── HoverCard.Trigger\n└── HoverCard.Content\n    └── HoverCard.Arrow\n```",
-      "```tsx\n<HoverCard.Root>\n  <HoverCard.Trigger asChild>\n    <Button type=\"button\" appearance=\"outlined\" intent=\"neutral\">\n      Hover me\n    </Button>\n  </HoverCard.Trigger>\n  <HoverCard.Content>\n    <p>This is the hover card content.</p>\n  </HoverCard.Content>\n</HoverCard.Root>\n```"
+      "```tsx\n<HoverCard.Root>\n  <HoverCard.Trigger asChild>\n    <Anchor href=\"https://github.com/ngrok/mantle\">@ngrok/mantle</Anchor>\n  </HoverCard.Trigger>\n  <HoverCard.Content>\n    <p>This is the hover card content.</p>\n  </HoverCard.Content>\n</HoverCard.Root>\n```"
     ],
     "aliases": [
       "hovercard",
@@ -3094,6 +3232,14 @@
       }
     ],
     "useWhen": "Preview the content behind a link on hover, such as a user card or a repository preview.",
+    "dos": [
+      "Wrap an `Anchor` or a router `Link` in `HoverCard.Trigger asChild`, and preview the page that the link leads to."
+    ],
+    "donts": [
+      "Put a `HoverCard` on a control that does not navigate, such as an info icon. Use `Popover` with `openOnHover` for an info icon, and `Tooltip` for a short label.",
+      "Put links, buttons, or fields in the card for keyboard users. They leave the Tab order, and focus stays on the trigger. Use `Popover` for interactive content.",
+      "Put information only in the card. A touch never opens it, so the same content must also be behind the link."
+    ],
     "dataAttributes": [
       {
         "part": "HoverCard.Content",
@@ -3301,6 +3447,16 @@
       }
     ],
     "useWhen": "Accept one line of text from the user, such as a name, an email address, a URL, or a search term.",
+    "dos": [
+      "Read the text with the native `onChange` and `event.target.value`. `Input` is a native `<input>`, so it has no `onValueChange`.",
+      "Put an icon or a button in `Input` as a child, beside an `InputCapture` that renders the `<input>`."
+    ],
+    "donts": [
+      "Pass `prefix`, `suffix`, or an adornment prop, as Ant Design's `Input` and MUI's `InputAdornment` teach. Put the icon in `Input` as a child, beside an `InputCapture`.",
+      "Pass children to `Input` without an `InputCapture`. With children, `Input` renders only its chrome, so the field has no `<input>`.",
+      "Set `type=\"password\"`, `type=\"checkbox\"`, or `type=\"radio\"` on `Input`. Use `PasswordInput`, `Checkbox`, or `RadioGroup`.",
+      "Pass `error`, `status=\"error\"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set `validation=\"error\"`, or render `Field.Errors` in the `Field.Item`."
+    ],
     "dataAttributes": [
       {
         "part": "Input",
@@ -3399,6 +3555,15 @@
       }
     ],
     "useWhen": "Give a form control a visible caption that names it and focuses it on a click.",
+    "dos": [
+      "Put the control inside the `Label`, or set `htmlFor` to the `id` of a control outside it.",
+      "Set `disabled` on the `Label` and on its control together."
+    ],
+    "donts": [
+      "Put a bare `Label` in a `Field.Item` and expect it to find the control, as Chakra UI's `Field.Label` and v2 `FormLabel` find theirs from context. `Label` reads no context. Use `Field.Label`, which points `htmlFor` at the control in `Field.Control`.",
+      "Expect `disabled` on a `Label` to disable the control. It only sets `data-disabled` and the default cursor.",
+      "Use a `Label` for a heading or for text that names no control. Use a heading or a `<p>`."
+    ],
     "dataAttributes": [
       {
         "part": "Label",
@@ -3968,6 +4133,16 @@
       }
     ],
     "useWhen": "Pick several values from a list with a typeahead filter, and show the picks as removable tags.",
+    "dos": [
+      "Read the typed text with `onInputValueChange` on `MultiSelect.Root`, and render only the `MultiSelect.Item` parts that match it. Render `MultiSelect.Empty` when none match.",
+      "In a `Field.Item`, wrap `MultiSelect.Root` in `Field.Control`. Outside a field, set `name` on `MultiSelect.Input`. A form then submits one entry for each picked value, not the typed text.",
+      "Pass `lockedValues` to `MultiSelect.TagValues` for the values that the user cannot remove."
+    ],
+    "donts": [
+      "Expect `MultiSelect` to filter its items, as MUI's `Autocomplete` with `multiple` and Ant Design's `Select` with `mode=\"multiple\"` do. It shows every item that you render.",
+      "Render the picked values outside `MultiSelect.TagValues`, as MUI's `renderTags` teaches. `TagValues` renders a removable tag for each picked value. For a label other than the value, pass `TagValues` a `children` function and spread its props onto your tag.",
+      "Use `MultiSelect` for a few options that fit on the screen. Show them as `Checkbox` parts in a `Field.Set`, or as `CheckboxGroup` cards."
+    ],
     "dataAttributes": [
       {
         "part": "MultiSelect.Trigger",
@@ -4115,6 +4290,16 @@
       }
     ],
     "useWhen": "Enter a one-time passcode, such as a two-factor code, with one box for each character.",
+    "dos": [
+      "Set `maxLength` on `OtpInput.Root`, and render one `OtpInput.Slot` for each character, with `index` from `0` to `maxLength - 1`.",
+      "Pass `pattern={REGEXP_ONLY_DIGITS}` for a numeric code. Without `pattern`, the input takes any character, and `inputMode=\"numeric\"` only picks the keyboard.",
+      "Read the code with `onChange`, which receives the string. `onComplete` runs only when the value grows to `maxLength`, so a replaced digit in a full code fires `onChange` alone. `OtpInput.Root` has no `onValueChange`."
+    ],
+    "donts": [
+      "Render one `Input` for each character, as Chakra UI's `PinInput` does. `OtpInput.Root` renders one native `<input>` that takes the paste, the SMS fill, and the password manager fill.",
+      "Add the ignore attribute of a password manager, such as `data-1p-ignore`, to hide its badge. It also stops the manager from filling the code. Keep the default `pushPasswordManagerStrategy`, which moves the badge past the last slot when the gutter fits.",
+      "Look for a `length` prop, as Ant Design's `Input.OTP` teaches. Set `maxLength`."
+    ],
     "dataAttributes": [
       {
         "part": "OtpInput.Root",
@@ -4252,6 +4437,16 @@
       "paginator"
     ],
     "useWhen": "Move through paged data one page at a time, with a cursor or an offset.",
+    "dos": [
+      "Pass `pageSize` and `onChangePageSize` to `CursorPagination.Root` when the page size lives in the URL or must survive a refetch. Else pass `defaultPageSize`. Never pass both.",
+      "Put a `PaginationRange` beside offset controls, with the `offset` of the page, the `pageSize`, and the `total` of the filtered list."
+    ],
+    "donts": [
+      "Look for a numbered pager, such as MUI `<Pagination count page>` or Ant Design `<Pagination total current>`. Use `CursorPagination` for cursor data, and `useOffsetPagination` with your own `Button` parts for offset data.",
+      "Invent a page count or a total for cursor data, as a numbered pager needs. A cursor gives no total or offset. Show a `PaginationRange` only when the response also returns both.",
+      "Set a page size that is not in `pageSizes`, such as `defaultPageSize={25}` with the default list. `CursorPagination.PageSizeSelect` throws, so pass `pageSizes` that hold it.",
+      "Add a second `role=\"status\"` element for the load. Pass `total={null}` and a `loadingLabel` to the one `PaginationRange`, and keep it mounted."
+    ],
     "dataAttributes": [
       {
         "part": "PaginationRange",
@@ -4356,6 +4551,15 @@
       }
     ],
     "useWhen": "Accept a password or another secret value, with a button that shows or hides it.",
+    "dos": [
+      "Import `PasswordInput` from `@ngrok/mantle/input`. There is no `@ngrok/mantle/password-input` subpath.",
+      "Set `autoComplete=\"current-password\"` on a sign-in form, and `autoComplete=\"new-password\"` on a sign-up or reset form. `PasswordInput` sets no default.",
+      "Control the visibility with `showValue` and `onValueVisibilityChange`, such as for one toggle that shows two fields."
+    ],
+    "donts": [
+      "Build the show and hide button yourself from an `Input` with `type=\"password\"`, as the password recipe of MUI's `InputAdornment` does. `PasswordInput` has the toggle built in.",
+      "Use a `PasswordInput` for a one-time passcode. Use `OtpInput`."
+    ],
     "dataAttributes": [
       {
         "part": "PasswordInput",
@@ -4427,6 +4631,15 @@
       }
     ],
     "useWhen": "Show interactive content, such as a small form, a settings menu, or a color picker, that the user opens from a button. With `openOnHover` on the trigger, show help behind an info icon that opens on hover and on a tap (a toggletip).",
+    "dos": [
+      "Wrap your `Button` in `Popover.Trigger asChild`. For an info icon, wrap an `IconButton` with `size=\"xs\"` or larger and a `label`, and set `openOnHover` on `Popover.Trigger`.",
+      "Set `presentation=\"auto\"` on `Popover.Root` for a small form. On a phone, the content opens in a `Drawer` from the bottom edge."
+    ],
+    "donts": [
+      "Expect a floating `Popover` to block the page, as MUI `Popover` does with its backdrop. It is a non-modal dialog: the page stays live and scrolls, and a press outside closes it. Only the `Drawer` of `presentation=\"auto\"` on a phone is modal. Use `Dialog` for a task that must block the page.",
+      "Pass `content`, `title`, or `trigger=\"hover\"`, as Ant Design `Popover` takes. Compose `Popover.Trigger` and `Popover.Content`, and set `openOnHover` on `Popover.Trigger`, not on the root, to open on hover too.",
+      "Put a list of actions in a `Popover`. Use `DropdownMenu`, which has the menu keyboard contract."
+    ],
     "dataAttributes": [
       {
         "part": "Popover.Trigger",
@@ -4872,6 +5085,16 @@
       }
     ],
     "useWhen": "Filter a list with a typed query of free text and `key:value` qualifiers.",
+    "dos": [
+      "For a list in memory, filter it with `filterItemsByQuery` and the same grammar that `Query.Root` takes, so the field and the list agree.",
+      "Keep the query in state or in the URL, and pass it through `value` and `onValueChange`. `Query.Root` has no uncontrolled form.",
+      "For a query that a server runs, declare the grammar with `defineRemoteFilterGrammar`, leave out `items`, and render the rows that the server returns. Do not pass them through `filterItemsByQuery`: a remote grammar matches no item."
+    ],
+    "donts": [
+      "Parse `key:value` qualifiers out of a plain `Input` by hand. `Query` reads them with the grammar, colors them, and suggests keys and values.",
+      "Declare the grammar inside a component. The engine caches its tables for each grammar object, so declare it once as a module constant.",
+      "Use `Query` to pick a value from a list, or to run commands. Use `Combobox`, `MultiSelect`, or `Command`."
+    ],
     "dataAttributes": [
       {
         "part": "Query.Root",
@@ -5027,6 +5250,16 @@
       }
     ],
     "useWhen": "Pick exactly one value from a few fixed options, with every option visible at once, such as a single choice between selectable cards.",
+    "dos": [
+      "Wrap `RadioGroup.Root` in a `Field.Set` with a `Field.Legend` that asks the question. The legend names only the fieldset, so also name `RadioGroup.Root` with `aria-label` or `aria-labelledby`. Set `name` on `RadioGroup.Root`: without it, a form submits nothing.",
+      "In a plain `RadioGroup.Item`, put a `RadioGroup.Indicator` and a `RadioGroup.ItemContent`. A click on the item checks its native radio, but a click on a link or a button in it does not.",
+      "Compose `Choice` in a `RadioGroup.Item` when an option needs a title and a description, with `Choice.Title` for the title."
+    ],
+    "donts": [
+      "Name a radio group with a `Field.Label`, as for one control. A `<label>` names one control, so name the group with `Field.Set` and `Field.Legend`. To connect `Field.Errors` to the radios, wrap `RadioGroup.Root` in `Field.Control` in a `Field.Item`.",
+      "Pass an `options` array or `optionType=\"button\"`, as Ant Design's `Radio.Group` teaches. Compose `RadioGroup.Item` parts, and use `SegmentedControl` for a row of button-like options.",
+      "Pair each radio with a label through MUI's `FormControlLabel`. Put the text in `RadioGroup.ItemContent`."
+    ],
     "dataAttributes": [
       {
         "part": "RadioGroup.Item",
@@ -5450,6 +5683,16 @@
       }
     ],
     "useWhen": "Switch between a few short options in one compact, inline row, such as a view, an environment, or a filter.",
+    "dos": [
+      "Name the control with `aria-label` on `SegmentedControl.Root`, or with `aria-labelledby` that points at a visible label.",
+      "Set `size` on `SegmentedControl.Root`. The items take no `size`, so all items share one height.",
+      "Name an icon-only `SegmentedControl.Item` with a `<span className=\"sr-only\">` beside the icon, and set `w-fit` on `SegmentedControl.Root`. The items are then square, like an `IconButton`."
+    ],
+    "donts": [
+      "Pass an `options` or `data` array, as Ant Design's `Segmented` and Mantine's `SegmentedControl` teach. Compose one `SegmentedControl.Item` for each option.",
+      "Expect a click on the checked item to clear the value, as MUI's `ToggleButtonGroup` allows. `SegmentedControl` is a radio group, so one item stays checked.",
+      "Use it when each option shows its own panel of content. Use `Tabs`."
+    ],
     "dataAttributes": [
       {
         "part": "SegmentedControl.Root",
@@ -5525,6 +5768,16 @@
       }
     ],
     "useWhen": "Pick one value from a short, fixed list of options that needs no filter, such as a region or an expiry duration.",
+    "dos": [
+      "Wrap `Select.Root` in `Field.Control` inside a `Field.Item`. The trigger gets the `id` and the ARIA props, and the root gets the `name`.",
+      "Outside a `Field`, set `name` on `Select.Root`, so a form submits the value through a hidden native select.",
+      "Pass `placeholder` to `Select.Value` for the text that shows while there is no value."
+    ],
+    "donts": [
+      "Render `<option>` children, as in a native `<select>`, or pass an `options` array, as Ant Design's `Select` teaches. `Select` is a button and a listbox, not a native `<select>`. Put each option in a `Select.Item` with a `value`.",
+      "Use `Select` when the user picks several values, as with MUI's `multiple` or Ant Design's `mode=\"multiple\"`, or types to filter, as with Ant Design's `showSearch`. Use `MultiSelect` or `Combobox`.",
+      "Pass `onChange`, as a native `<select>` and MUI's `Select` teach. It is a deprecated alias that receives the value, not an event. Use `onValueChange`."
+    ],
     "dataAttributes": [
       {
         "part": "Select.Trigger",
@@ -5853,6 +6106,15 @@
       }
     ],
     "useWhen": "Open a panel from the edge of the screen for a task beside the current view, such as a filter panel, a detail view, or a mobile menu.",
+    "dos": [
+      "Put `Sheet.Title` and `Sheet.Actions` in a `Sheet.TitleGroup` inside `Sheet.Header`, with `Sheet.CloseIconButton` in `Sheet.Actions` and `Sheet.Description` under the group.",
+      "Set `modal={false}` on `Sheet.Root` and `closedby=\"closerequest\"` on `Sheet.Content` for a third-party payment or captcha flow. The frame on `<body>` stays live, and a stray press outside does not lose the input."
+    ],
+    "donts": [
+      "Look for `side=\"top\"` or `side=\"bottom\"`, as shadcn/ui `Sheet` has, or reach for MUI `Drawer` for a side panel. `Sheet` slides in from `\"left\"` or `\"right\"` only. Use `Drawer` for a panel from the bottom edge.",
+      "Open or close a sheet with `Dialog.Trigger` or `Dialog.Close`. Each `Sheet` part binds to the nearest `Sheet.Root` only, so use `Sheet.Trigger` and `Sheet.Close`.",
+      "Build the main navigation of an app from a `Sheet`. Use `Sidebar`: `Sidebar.Nav` turns into a sheet below the `mobileBreakpoint` of `Sidebar.Root`."
+    ],
     "dataAttributes": [
       {
         "part": "Sheet.Content",
@@ -5921,6 +6183,16 @@
       }
     ],
     "useWhen": "Show the main navigation of an app, with its app and account switchers, in a column that collapses to its icons, and to a sheet on small screens.",
+    "dos": [
+      "Wrap a router `Link` in `Sidebar.ItemButton asChild`, and wrap the row in `Sidebar.Tooltip` with a `label`, so the collapsed sidebar still shows its label. Keep the row's text: the tooltip only describes the row, and the text stays its accessible name.",
+      "Render one `Sidebar.Nav` in each `Sidebar.Root`, and keep a `Sidebar.Trigger` visible at each width where the sidebar can collapse."
+    ],
+    "donts": [
+      "Close the mobile sheet with your own effect, or call `setOpenMobile(false)` in the `onClick` of each link, as shadcn/ui `Sidebar` apps do. `Sidebar.Root` closes it on each navigation but a hash jump. For a push from code in a browser without the Navigation API, pass `navigationKey`, such as React Router's `useLocation().key`.",
+      "Look for an `isActive` prop, as shadcn/ui `SidebarMenuButton` has. Pass `current` to `Sidebar.ItemButton`, or compose React Router's `NavLink`, which sets `aria-current=\"page\"` itself.",
+      "Build the app navigation from a `Sheet` or from MUI `Drawer` (`variant=\"permanent\"`). Use `Sidebar`: `Sidebar.Nav` is a column on desktop and a sheet below `mobileBreakpoint`.",
+      "Leave a top-level row without an icon. It is a blank chip in the collapsed sidebar. Rows in a `Sidebar.Disclosure` need none."
+    ],
     "dataAttributes": [
       {
         "part": "Sidebar.Nav",
@@ -6290,6 +6562,16 @@
       }
     ],
     "useWhen": "Pick a number, or a range between two numbers, with a thumb that moves along a track.",
+    "dos": [
+      "Pass a number to `value` or `defaultValue` for one thumb, and an array for a range. Read the new value from the `number[]` that `onValueChange` receives, such as `value[0]`.",
+      "Pass `aria-label` to `Slider` for a range. It names each thumb, such as \"Minimum Price\" and \"Maximum Price\", while `aria-labelledby` gives every thumb the same name.",
+      "Pass `formatValue` for the text of a value, and render `SliderValue` as a child to show the value while the user drags. Use `onValueCommit` for work that must run once at the end of a drag."
+    ],
+    "donts": [
+      "Look for a `range` prop or a separate `RangeSlider`, as Ant Design and Chakra UI v2 teach. Pass an array of two numbers to `value` or `defaultValue`.",
+      "Pass `marks` or `valueLabelDisplay`, as MUI's `Slider` teaches. Set `showTicks` for tick marks, and render `SliderValue` for the value label.",
+      "Set `color` to a palette name such as `\"primary\"`, as MUI's `Slider` teaches. `color` takes a Tailwind `bg-*` class, such as `\"bg-danger-600\"`."
+    ],
     "dataAttributes": [
       {
         "part": "Slider",
@@ -6575,6 +6857,16 @@
       }
     ],
     "useWhen": "Turn one setting on or off, such as a feature toggle in a settings list.",
+    "dos": [
+      "Put the caption in a `Label`, or in a `Field.Label` with the `Switch` in `Field.Control`. When the switch has `name` or `required`, put the label beside it, not around it: the switch then also renders a hidden checkbox, and a `<label>` may hold only one control.",
+      "Read the state with `checked` and `onCheckedChange`, or start it with `defaultChecked`.",
+      "Set `name` so a form submits the value. Without `name` or `required`, the switch renders no hidden checkbox, and the form submits nothing for it."
+    ],
+    "donts": [
+      "Pass `onChange` and read `event.target.checked`, as with a native checkbox or MUI's `Switch`. `Switch` is a `<button role=\"switch\">`, so its `onChange` never runs on a toggle. Use `onCheckedChange`.",
+      "Pass the caption as a child, as Chakra UI v2's `Switch` teaches. `Switch` drops its children, so put the caption in a `Label`.",
+      "Use a `Switch` for an option that needs an indeterminate state, such as a \"select all\" box. Use `Checkbox`."
+    ],
     "dataAttributes": [
       {
         "part": "Switch",
@@ -6703,6 +6995,16 @@
       }
     ],
     "useWhen": "Switch between peer views of related content in one place, with one view visible at a time. Use `HeadlessTabs` to keep the tab state and behavior under your own custom markup and styling.",
+    "dos": [
+      "For tabs that change the route, wrap a router `Link` in `Tabs.Trigger asChild`, set `activationMode=\"manual\"`, and pass `value` from the current location. An arrow key or Space does not follow a link, so only the location selects a tab.",
+      "Set `hiddenUntilFound` on each `Tabs.Content` of a page that search engines and AI crawlers read. By default, only the active panel renders its children."
+    ],
+    "donts": [
+      "Pass an `items` array, as Ant Design `Tabs` takes, or a `label` on each tab, as MUI `Tab` takes. Put one `Tabs.Trigger` for each tab in `Tabs.List`, and one `Tabs.Content` with the same `value` for each panel.",
+      "Use a number index, as Chakra UI v2 `Tabs` (`index`) does, and as MUI `Tabs` does for a `Tab` with no `value`. Each `value` is a string, and `onValueChange` receives it.",
+      "Use `Tabs` as a toggle that shows no panel of its own, such as a filter or an environment switch. Use `SegmentedControl`.",
+      "Put `disabled` on the router `Link` of a link tab. Put it on `Tabs.Trigger`."
+    ],
     "dataAttributes": [
       {
         "part": "Tabs.Root",
@@ -6861,6 +7163,14 @@
       }
     ],
     "useWhen": "Accept several lines of free-form text, such as a comment or a description.",
+    "dos": [
+      "Set `rows` for the minimum height in lines, such as `rows={2}` for a short prompt. Set a `max-h-*` class to change the height where the field stops growing. A taller `rows` minimum wins.",
+      "Set `appearance=\"monospaced\"` for code, configuration, or other fixed-width text."
+    ],
+    "donts": [
+      "Add an autosize library, or look for `minRows` and `maxRows`, as MUI's `TextField multiline` and the `autoSize` of Ant Design's `Input.TextArea` teach. `TextArea` grows with its text up to `max-h-60` with no setup.",
+      "Expect `rows` to fix the height, as on a native `<textarea>`. On `TextArea`, `rows` is the minimum, and the field grows past it in a browser with `field-sizing`."
+    ],
     "dataAttributes": [
       {
         "part": "TextArea",
@@ -6954,6 +7264,15 @@
       }
     ],
     "useWhen": "Let the user switch between light and dark mode from a header, a toolbar, or an account menu.",
+    "dos": [
+      "Render `ThemeSwitcher` inside the `ThemeProvider` from `@ngrok/mantle/theme`, with `PreventWrongThemeFlashScript` in the `<head>`, in a site header, a toolbar, or the footer of a signed-out page.",
+      "In a signed-in app, put `ThemeDropdownMenuItem` in the account menu, and leave `ThemeSwitcher` out of the app chrome. Give each surface one theme control.",
+      "Pass `label` to localize the accessible name."
+    ],
+    "donts": [
+      "Build a Light, Dark, and System menu, as the shadcn/ui `ModeToggle` does, or bind a `Switch` to dark mode. `ThemeSwitcher` shows two states, stores three, and stores `system` when the next theme matches the OS setting.",
+      "Build your own `IconButton` with a sun or a moon from `useTheme`, or from the `useTheme` of next-themes. Its icon and name are wrong until hydration, while `ThemeSwitcher` draws them with CSS in the server HTML."
+    ],
     "dataAttributes": [
       {
         "part": "ThemeSwitcher",
@@ -7203,6 +7522,16 @@
       }
     ],
     "useWhen": "Show a short, non-interactive hint for an element on hover or focus, such as the meaning of an icon button.",
+    "dos": [
+      "Wrap a focusable element, such as a `Button` or an `IconButton`, in `Tooltip.Trigger asChild`, so keyboard users reach the tooltip too.",
+      "Mount a `TooltipProvider` only to change the timing of the tooltips inside it: `delayDuration`, `skipDelayDuration`, or `disableHoverableContent`. A tooltip works without one, unlike in Radix."
+    ],
+    "donts": [
+      "Pass the text in a `title` prop, as MUI and Ant Design `Tooltip` take. Put the text in `Tooltip.Content`.",
+      "Put a link, a button, or a field in `Tooltip.Content`. A tooltip never takes focus, so use `Popover`.",
+      "Put text that a person must read to finish a task in a tooltip, or put a tooltip on an info icon. A tap never opens a tooltip. Use `Popover` with `openOnHover` on `Popover.Trigger`.",
+      "Use a tooltip as the only name of an icon-only control. The tooltip only describes its trigger (`aria-describedby`), so keep the `label` on `IconButton`."
+    ],
     "dataAttributes": [
       {
         "part": "Tooltip.Content",

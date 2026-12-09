@@ -13,7 +13,7 @@ For sighted users to preview content available behind a link.
 <Example name="components/overlays/hover-card/overview" title="Hover Card example">
 
 ```tsx
-import { Button } from "@ngrok/mantle/button";
+import { Anchor } from "@ngrok/mantle/anchor";
 import { HoverCard } from "@ngrok/mantle/hover-card";
 import { Icon } from "@ngrok/mantle/icon";
 import { CalendarIcon } from "@ngrok/mantle-icons/Calendar";
@@ -21,9 +21,9 @@ import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
 
 <HoverCard.Root>
 	<HoverCard.Trigger asChild>
-		<Button type="button" appearance="link" intent="accent">
+		<Anchor href="https://github.com/ngrok/mantle" target="_top">
 			Open hover card
-		</Button>
+		</Anchor>
 	</HoverCard.Trigger>
 	<HoverCard.Content className="w-80">
 		<div className="flex justify-between space-x-4">
@@ -51,6 +51,10 @@ import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
 - Prefer [`Tooltip`](/components/overlays/tooltip) for short, non-interactive labels on controls.
 - Prefer [`Popover`](/components/overlays/popover) when the content must be reachable by all users and may contain interactive elements. With `openOnHover`, a popover also opens on hover. See [Choose Tooltip, HoverCard, or a hover Popover](/components/overlays/popover#choose-tooltip-hovercard-or-a-hover-popover).
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Arrow
 
 Render `HoverCard.Arrow` as a child of `HoverCard.Content` when the card previews one specific link and needs a tip pointing at it. The arrow moves to the edge that faces the trigger, so it stays centered on the trigger when the content shifts or flips. The arrow's fill and border repaint `HoverCard.Content`'s own edge across its base, so the two edges read as one line. The tip also casts its own shadow, because `shadow-md` on `HoverCard.Content` stops at that content's border and an unshadowed tip reads as pasted on. That shadow is clipped at the base, so it never darkens the content's interior.
@@ -60,14 +64,14 @@ Render `HoverCard.Arrow` as a child of `HoverCard.Content` when the card preview
 <Example name="components/overlays/hover-card/arrow" title="Hover Card arrow example">
 
 ```tsx
-import { Button } from "@ngrok/mantle/button";
+import { Anchor } from "@ngrok/mantle/anchor";
 import { HoverCard } from "@ngrok/mantle/hover-card";
 
 <HoverCard.Root>
 	<HoverCard.Trigger asChild>
-		<Button type="button" appearance="link" intent="accent">
+		<Anchor href="https://github.com/ngrok/mantle" target="_top">
 			@ngrok/mantle
-		</Button>
+		</Anchor>
 	</HoverCard.Trigger>
 	<HoverCard.Content className="w-64">
 		<HoverCard.Arrow />

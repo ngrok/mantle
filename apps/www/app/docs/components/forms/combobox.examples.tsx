@@ -66,28 +66,26 @@ export function TanStackFormExample() {
 	);
 }
 
+const domains = ["acme.ngrok.app", "acme.ngrok.dev", "acme.ngrok.io"];
+
 /** The first example on the Combobox docs page. */
 export function OverviewExample() {
+	const [query, setQuery] = useState("");
+	const matches = domains.filter((domain) => domain.includes(query.toLowerCase()));
 	return (
 		<PreviewCanvas className="min-h-160">
 			<Field.Item name="subdomain" className="max-w-96">
 				<Field.Label>Subdomain</Field.Label>
-				<Combobox.Root>
+				<Combobox.Root onInputValueChange={setQuery}>
 					<Field.Control>
 						<Combobox.Input placeholder="Choose an ngrok subdomain..." />
 					</Field.Control>
 					<Combobox.Content>
 						<Combobox.Group>
 							<Combobox.GroupLabel>Available domains</Combobox.GroupLabel>
-							<Combobox.Item value="https://${random}.ngrok.app">
-								<Combobox.ItemValue />
-							</Combobox.Item>
-							<Combobox.Item value="https://${random}.ngrok.dev">
-								<Combobox.ItemValue />
-							</Combobox.Item>
-							<Combobox.Item value="https://${random}.ngrok.io">
-								<Combobox.ItemValue />
-							</Combobox.Item>
+							{matches.map((domain) => (
+								<Combobox.Item key={domain} value={domain} />
+							))}
 						</Combobox.Group>
 					</Combobox.Content>
 				</Combobox.Root>

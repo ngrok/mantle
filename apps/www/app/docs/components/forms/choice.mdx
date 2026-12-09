@@ -43,6 +43,10 @@ import { Choice } from "@ngrok/mantle/choice";
 - Prefer [`MediaObject`](/components/structure/media-object), or a plain flex or grid layout, when the thing beside the text is an image or an icon, not a control.
 - Prefer [`Field.LabelText`](/components/forms/field) for a field row with no focusable control, such as a read-only value.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Inside a `Field`
 
 Drop `Choice.Root` inside a `Field.Control` and the field's `id` / `name` / `aria-invalid` and description/error `aria-describedby` flow onto the control automatically: the field's `aria-describedby` is **merged** with the `Choice`'s own description rather than replaced. Because the control adopts the field's `id`, `Choice.Label`'s `htmlFor` resolves to that same control, so the title stays a real, clickable label (clicking **Email** below toggles the checkbox), sharing the control with `Field.Label`. Reach for `Choice.Title` only when you specifically want the title to _not_ be a label (e.g. a clickable row that owns the click itself).

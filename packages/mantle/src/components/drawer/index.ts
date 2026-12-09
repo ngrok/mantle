@@ -25,6 +25,20 @@ import * as DrawerParts from "./drawer-parts.js";
  * - `Sheet`: the panel comes in from the left or right edge, such as a detail view.
  * - `Dialog`: the task needs a centered modal window.
  *
+ * @do Set `dismissible={false}` on `Drawer.Root` while the drawer holds unsaved work. A swipe then
+ * springs back, and Escape and the scrim do nothing.
+ * @do Put the actions in `Drawer.Footer`, and wrap each `Button` that always ends the task, such as
+ * Cancel or Done, in `Drawer.Close asChild`. For a submit, control `open` on `Drawer.Root`, and set
+ * it to `false` after the save succeeds.
+ * @dont Use `Drawer` for a panel from the left or right edge, as MUI `Drawer` (`anchor`), Ant Design
+ * `Drawer` (`placement`), and Chakra UI `Drawer` teach. Mantle's `Drawer` rises from the bottom edge
+ * only. Use `Sheet` for a side panel.
+ * @dont Look for vaul props such as `direction` or `snapPoints`, as shadcn/ui `Drawer` takes. The
+ * drawer has one position on the bottom edge, and it closes on a swipe down.
+ * @dont Switch between a `Dialog` and a `Drawer` with a media query hook, as the shadcn/ui responsive
+ * dialog example does. For a small task that opens from a trigger, set `presentation="auto"` on
+ * `Popover.Root`: it is a drawer on a phone and a popover elsewhere.
+ *
  * @see https://mantle.ngrok.com/components/overlays/drawer
  *
  * @example

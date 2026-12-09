@@ -208,6 +208,7 @@ type SelectProps = PropsWithChildren & {
 	onBlur?: (event: FocusEvent<HTMLButtonElement>) => void;
 	/**
 	 * Event handler called when the value changes.
+	 * Unlike the `onChange` of a native `<select>`, it receives the value, not an event.
 	 * @deprecated Use `onValueChange` instead.
 	 */
 	onChange?: (value: string) => void; // oxlint-disable-line mantle/prop-vocabulary -- Why: a deprecated alias of `onValueChange`; its removal is a breaking change.
