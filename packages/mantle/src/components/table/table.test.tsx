@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
 import * as Table from "./table-parts.js";
@@ -187,7 +187,7 @@ describe("Table", () => {
 		expect(removeListener).toHaveBeenCalledWith("scroll", scrollListener);
 	});
 
-	test("a replaced Table.Element leaves the observer", () => {
+	test("a replaced Table.Element leaves the observer", async () => {
 		const unobserve = vi.spyOn(ResizeObserver.prototype, "unobserve");
 		function SwappedTable({ generation }: { generation: number }) {
 			return (
@@ -207,8 +207,9 @@ describe("Table", () => {
 
 		rerender(<SwappedTable generation={2} />);
 
+		// Why wait: `Table.Root` learns of the swap from a mutation record, which arrives in a microtask.
+		await waitFor(() => expect(unobserve).toHaveBeenLastCalledWith(firstTable));
 		expect(unobserve).toHaveBeenCalledTimes(1);
-		expect(unobserve).toHaveBeenLastCalledWith(firstTable);
 	});
 
 	test("a consumer className beats each part's defaults", () => {

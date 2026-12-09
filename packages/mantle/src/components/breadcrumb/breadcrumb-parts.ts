@@ -6,7 +6,6 @@
 export {
 	//,
 	Root,
-	List,
 	Item,
 	Link,
 	Label,
@@ -14,3 +13,8 @@ export {
 	Separator,
 	BreadcrumbSkeleton as Skeleton,
 } from "./breadcrumb.js";
+
+export {
+	//,
+	List,
+} from "./breadcrumb-list.js";

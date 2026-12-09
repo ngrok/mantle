@@ -12,6 +12,10 @@ export {
 	Foot,
 	Head,
 	Header,
-	Root,
 	Row,
 } from "./table.js";
+
+export {
+	//,
+	Root,
+} from "./table-root.js";

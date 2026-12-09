@@ -9,7 +9,11 @@ export {
 	Content,
 	ExpandButton,
 	Description,
-	DismissIconButton,
 	Icon,
 	Title,
 } from "./alert.js";
+
+export {
+	//,
+	DismissIconButton,
+} from "./alert-dismiss-icon-button.js";

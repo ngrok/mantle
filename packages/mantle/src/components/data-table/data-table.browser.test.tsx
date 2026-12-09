@@ -665,7 +665,11 @@ describe("DataTable collapse (browser): the table resizes with its rows", () => 
 		styleElement = document.createElement("style");
 		styleElement.textContent = [
 			"*, ::before, ::after { box-sizing: border-box; }",
-			await commands.tailwindCss(["./data-table.tsx", "../table/table.tsx"]),
+			await commands.tailwindCss([
+				"./data-table.tsx",
+				"../table/table.tsx",
+				"../table/table-root.tsx",
+			]),
 		].join("\n");
 		document.head.appendChild(styleElement);
 	});
@@ -921,7 +925,12 @@ describe("DataTable.EmptyRow (browser): a table wider than its container", () =>
 		styleElement.textContent = [
 			"*, ::before, ::after { box-sizing: border-box; }",
 			".no-cell-padding > td { padding: 0; }",
-			await commands.tailwindCss(["./data-table.tsx", "../table/table.tsx", "../empty/empty.tsx"]),
+			await commands.tailwindCss([
+				"./data-table.tsx",
+				"../table/table.tsx",
+				"../table/table-root.tsx",
+				"../empty/empty.tsx",
+			]),
 		].join("\n");
 		document.head.appendChild(styleElement);
 	});
