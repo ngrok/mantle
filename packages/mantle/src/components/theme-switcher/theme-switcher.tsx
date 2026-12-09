@@ -418,6 +418,19 @@ type ThemeSwitcherProps = Omit<
  * @siblings
  * - `Switch`: the toggle controls a setting other than the theme.
  *
+ * @do Render `ThemeSwitcher` inside the `ThemeProvider` from `@ngrok/mantle/theme`, with
+ * `PreventWrongThemeFlashScript` in the `<head>`, in a site header, a toolbar, or the footer of a
+ * signed-out page.
+ * @do In a signed-in app, put `ThemeDropdownMenuItem` in the account menu, and leave
+ * `ThemeSwitcher` out of the app chrome. Give each surface one theme control.
+ * @do Pass `label` to localize the accessible name.
+ * @dont Build a Light, Dark, and System menu, as the shadcn/ui `ModeToggle` does, or bind a `Switch`
+ * to dark mode. `ThemeSwitcher` shows two states, stores three, and stores `system` when the next
+ * theme matches the OS setting.
+ * @dont Build your own `IconButton` with a sun or a moon from `useTheme`, or from the `useTheme` of
+ * next-themes. Its icon and name are wrong until hydration, while `ThemeSwitcher` draws them with
+ * CSS in the server HTML.
+ *
  * @see https://mantle.ngrok.com/components/forms/theme-switcher
  * @see https://lea.verou.me/blog/2026/dark-mode-toggles/
  *

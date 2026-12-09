@@ -23,6 +23,17 @@ import * as DisclosureNavParts from "./disclosure-nav-parts.js";
  * - `DropdownMenu`: the user picks an action from a menu, not a page to go to.
  * - `Tabs`: the user switches between peer views of one page.
  *
+ * @do Pass `current` to the `DisclosureNav.Link` of the current page, or compose React Router's
+ * `NavLink` with `asChild`, which sets `aria-current="page"` itself.
+ * @do Put `DisclosureNav.ListTrigger` right before the top-level `DisclosureNav.List` for a header
+ * that must fit a phone. Without it, the list stays in one row at each width.
+ * @dont Build site navigation from a `DropdownMenu`, as MUI `Menu` apps do. A `role="menu"` takes
+ * its items out of the Tab order, so Tab skips its links. `DisclosureNav` keeps each link in the
+ * Tab order.
+ * @dont Put a `DisclosureNav.Content` anywhere but right after its `DisclosureNav.Trigger`, in the
+ * same `DisclosureNav.Item`. That order puts the links of the panel after the trigger in the Tab
+ * order.
+ *
  * @see https://mantle.ngrok.com/components/navigation/disclosure-nav
  *
  * @example

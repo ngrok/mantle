@@ -19,6 +19,19 @@ import * as BreadcrumbParts from "./breadcrumb-parts.js";
  * - `Tabs`: the user switches between peer views of one page.
  * - `Sidebar`: the app needs persistent navigation to its top-level pages.
  *
+ * @do Wrap your router's `Link` in `Breadcrumb.Link asChild` for client navigation. `Breadcrumb`
+ * imports no router.
+ * @do Use a `Breadcrumb.Skeleton` with a `w-*` class for a segment whose label is still loading.
+ * @dont Pass an `items` array, as Ant Design `Breadcrumb` takes, or expect separators between the
+ * children, as MUI `Breadcrumbs` adds. Put a `Breadcrumb.Separator` between each pair of
+ * `Breadcrumb.Item` parts in `Breadcrumb.List`.
+ * @dont Link the last crumb. Render the current page as `Breadcrumb.Page`, which is not a link and
+ * sets `aria-current="page"`.
+ * @dont Link a section prefix whose URL only redirects to a child page. Render it as
+ * `Breadcrumb.Label`.
+ * @dont Look for `maxItems` or an ellipsis part, as MUI and shadcn/ui have. A long trail scrolls
+ * sideways. In a left-to-right page, it starts at the current page.
+ *
  * @see https://mantle.ngrok.com/components/navigation/breadcrumb
  *
  * @example

@@ -25,6 +25,19 @@ import * as DropdownMenuParts from "./dropdown-menu-parts.js";
  * - `Command`: the user searches many actions or pages from the keyboard.
  * - `Popover`: the floating content is a small form or other content, not a menu.
  *
+ * @do Wrap an `<a>` or a router `Link` in `DropdownMenu.Item asChild` for an item that navigates.
+ * @do Use `DropdownMenu.CheckboxItem` for a toggle, and `DropdownMenu.RadioGroup` with
+ * `DropdownMenu.RadioItem` for one choice of a set. Call `event.preventDefault()` in `onSelect` to
+ * keep the menu open after a selection.
+ * @dont Expect the open menu to make the page inert, as Radix and shadcn/ui `DropdownMenu` do by
+ * default. The page stays live, as with a native popover. Set `modal` on `DropdownMenu.Root` to opt
+ * in.
+ * @dont Pass a `menu={{ items }}` object, as Ant Design `Dropdown` takes. Render one
+ * `DropdownMenu.Item` for each action in `DropdownMenu.Content`.
+ * @dont Navigate from an item's `onSelect` with `navigate()` or `window.location`. Render the item as
+ * a real link with `asChild`.
+ * @dont Use a `DropdownMenu` to pick the value of a form field. Use `Select`.
+ *
  * @see https://mantle.ngrok.com/components/overlays/dropdown-menu
  *
  * @example

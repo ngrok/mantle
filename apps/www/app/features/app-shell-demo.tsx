@@ -559,9 +559,8 @@ function DemoSearch({
 
 /**
  * The navigation for whichever section is showing: a product's pages or the
- * settings pages, with the search row above them. Lives inside `Sidebar.Root`,
- * so it can use `useSidebar` to close the mobile sheet when a nav item
- * "navigates", the same shape a real app uses with its router.
+ * settings pages, with the search row above them. `Sidebar.ItemButton` closes
+ * the mobile sheet when a nav link is pressed, so the app adds no close of its own.
  */
 function DemoNav({
 	onNavigate,
@@ -572,13 +571,6 @@ function DemoNav({
 	pathname: string;
 	sections: ReadonlyArray<DemoNavSection>;
 }) {
-	const { setOpenMobile } = useSidebar();
-
-	function navigate(path: string) {
-		onNavigate(path);
-		setOpenMobile(false);
-	}
-
 	return (
 		<>
 			{sections.map((section) => (
@@ -593,7 +585,7 @@ function DemoNav({
 											href={item.path}
 											onClick={(event) => {
 												event.preventDefault();
-												navigate(item.path);
+												onNavigate(item.path);
 											}}
 										>
 											{item.icon}

@@ -33,6 +33,19 @@ import * as SheetParts from "./sheet-parts.js";
  * - `AlertDialog`: the user must confirm a destructive or irreversible action.
  * - `Sidebar`: the panel holds the persistent navigation of the app.
  *
+ * @do Put `Sheet.Title` and `Sheet.Actions` in a `Sheet.TitleGroup` inside `Sheet.Header`, with
+ * `Sheet.CloseIconButton` in `Sheet.Actions` and `Sheet.Description` under the group.
+ * @do Set `modal={false}` on `Sheet.Root` and `closedby="closerequest"` on `Sheet.Content` for a
+ * third-party payment or captcha flow. The frame on `<body>` stays live, and a stray press outside
+ * does not lose the input.
+ * @dont Look for `side="top"` or `side="bottom"`, as shadcn/ui `Sheet` has, or reach for MUI `Drawer`
+ * for a side panel. `Sheet` slides in from `"left"` or `"right"` only. Use `Drawer` for a panel from
+ * the bottom edge.
+ * @dont Open or close a sheet with `Dialog.Trigger` or `Dialog.Close`. Each `Sheet` part binds to
+ * the nearest `Sheet.Root` only, so use `Sheet.Trigger` and `Sheet.Close`.
+ * @dont Build the main navigation of an app from a `Sheet`. Use `Sidebar`: `Sidebar.Nav` turns into
+ * a sheet below the `mobileBreakpoint` of `Sidebar.Root`.
+ *
  * @see https://mantle.ngrok.com/components/overlays/sheet
  *
  * @example

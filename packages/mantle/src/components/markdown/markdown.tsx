@@ -878,6 +878,22 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * - `CodeBlock`: the content is one block of code.
  * - `Typography`: you write the prose in the source.
  *
+ * @do Pass the Markdown so far as the `children` string, and set `streaming` while more can arrive.
+ * Read a `fetch` body with `useMarkdownStream`.
+ * @do Set `truncated` from the stored status of an answer that the reader stopped or whose stream
+ * failed, so it renders the same after a reload.
+ * @do Define `components` and `extensions`, such as `[markdownMath()]`, at module scope. A new
+ * array parses the whole answer again, and a new object renders each block again.
+ * @dont Reach for `react-markdown` with `remarkPlugins` and `rehypePlugins`, or for `marked` with
+ * `dangerouslySetInnerHTML`. `Markdown` reads GitHub Markdown and footnotes with no setup, and
+ * `extensions` adds the rest.
+ * @dont Expect raw HTML to render, as `rehype-raw` does. Raw HTML shows as text, except inline tags
+ * such as `<sub>`, `<kbd>`, and `<br>`.
+ * @dont Leave `streaming` on after the answer ends, or turn it on for an answer from a chat history.
+ * A complete answer renders with `streaming` off.
+ * @dont Make the answer a live region with `aria-live`. Announce the start and the end of an answer
+ * from one status region that the chat owns.
+ *
  * @see https://mantle.ngrok.com/components/data-display/markdown
  *
  * @example

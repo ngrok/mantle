@@ -43,6 +43,36 @@ export { expandedRowId } from "./expanded-row-id.js";
  * - `Table`: the data is static, with no sorting, filtering, pagination, selection, or row expansion.
  * - `DescriptionList`: one record shows as label and value pairs.
  *
+ * @do Register the features in `tableFeatures`, once at module scope, with the row model of each
+ * feature that has one and runs on the client, such as `sortedRowModel` for `rowSortingFeature`.
+ * Type the columns with `createColumnHelper<typeof features, Row>()`, and wrap the list in
+ * `columnHelper.columns([...])`.
+ * @do Wrap each body cell in `DataTable.Cell` and each header in `DataTable.Header`, except where
+ * `DataTable.ActionCell`, `ControlCell`, `ActionHeader`, or `ExpandHeader` is already the cell. For
+ * a sortable column, put `DataTable.HeaderSortButton` with a `sortingMode` inside the header, and
+ * pass both the same `column`.
+ * @do Key each `DataTable.Row` with `row.id`. When `rows.length` is `0`, render a
+ * `DataTable.EmptyRow` in `DataTable.Body`.
+ * @do Pass `onClick` to `DataTable.Row` for a row that opens a record. It adds `cursor-pointer`
+ * itself. Put a `Link` in the primary cell, wrapped in `SandboxedOnClick asChild
+ * allowClickEventDefault`, as the keyboard path.
+ * @do Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and
+ * `DataTable.ActionCell`.
+ * @dont Pass `columns` with `dataSource` or `rows` and let the table render the rows, as Ant Design
+ * `Table` and MUI `DataGrid` do. Pass a `useTable` instance to `DataTable.Root` as `table`, and
+ * render one `DataTable.Row` for each row.
+ * @dont Write TanStack Table v8 code, such as `useReactTable`, `getCoreRowModel()`, or
+ * `table.getState()`, or add `@tanstack/react-table` yourself. `@ngrok/mantle/data-table`
+ * re-exports v9: `useTable`, `tableFeatures`, the `create*RowModel` factories, and `table.state`.
+ * @dont Register a sorting, filtering, or paging feature without its row model when the table does
+ * that work on the client, such as `rowSortingFeature` alone. The sort icon toggles and the rows
+ * never reorder. Add `sortedRowModel: createSortedRowModel()` and `sortFns`.
+ * @dont Render a raw `<td>` or `<th>`, or a plain `<button>` that calls `column.toggleSorting()` in a
+ * header. A raw cell skips the mantle styling, a raw `<th>` skips `aria-sort`, and a plain button
+ * skips the sort icon.
+ * @dont Add `tabIndex` or `role="button"` to a clickable row. The row keeps `role="row"`, so the
+ * link inside it is not nested interactive content.
+ *
  * @see https://mantle.ngrok.com/components/data-display/data-table
  *
  * @example

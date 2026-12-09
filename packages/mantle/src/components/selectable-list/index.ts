@@ -34,6 +34,24 @@ export {
  * - `MultiSelect`: the options open in a popover, and the picks show as tags.
  * - `List`: each row runs an action or navigates, with no selection.
  *
+ * @do Map your data into `options` once, as a `value`, a `label`, an optional `description`, and
+ * `disabled`, with `labelText` when the `label` is not a string. Look up the rest of a row's data
+ * by `option.value`.
+ * @do Name `SelectableList.Viewport` with `aria-label`, bound its height with a class such as
+ * `max-h-80`, and compose `SelectableList.Empty` so an empty list still shows a message.
+ * @do For a row that the default shape cannot show, pass a function child to the viewport that
+ * returns a `SelectableList.Item` with `value={option.value}`, and keep `SelectableList.ItemTitle`
+ * in it.
+ * @dont Build the list from `Checkbox` rows in a `List`, an MUI `List`, or an Ant Design
+ * `Checkbox.Group`. `SelectableList` owns the filter, the selection, select all, and the keyboard
+ * grid.
+ * @dont Map `SelectableList.Item` elements into the viewport, as `List` takes its items. The
+ * viewport renders a default row for each option, or calls a function child for each one.
+ * @dont Nest a `Choice.Root` in a `SelectableList.Item`, or leave out `SelectableList.ItemTitle`.
+ * The row already renders a `Choice`, and its title is the label of the checkbox.
+ * @dont Expect `SelectableList.SelectAll` to select every option. It selects the options that the
+ * filter shows, and skips disabled ones.
+ *
  * @see https://mantle.ngrok.com/components/data-display/selectable-list
  *
  * @example

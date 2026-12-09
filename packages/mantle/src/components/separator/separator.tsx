@@ -90,6 +90,8 @@ type SeparatorProps = ComponentProps<"div"> &
 		 * If `true`, the separator renders with all accessibility-related attributes and role="separator".
 		 * If `false`, the separator is purely decorative and all accessibility-related attributes
 		 * are updated so that the rendered element is removed from the accessibility tree.
+		 * This is the opposite of Radix's `decorative` prop: a mantle separator is decorative
+		 * unless you set `semantic`.
 		 *
 		 * @default false
 		 */
@@ -122,6 +124,18 @@ type SeparatorProps = ComponentProps<"div"> &
  * - `Card`: the content needs a border on every side.
  * - `Well`: the content needs a recessed background, not a line.
  * - `DescriptionList`: the content is key and value pairs, which carry their own rows.
+ *
+ * @do Set `semantic` when the line marks a real boundary between two groups of content. It then
+ * renders `role="separator"`.
+ * @do Wrap a label and one or two separators in a `HorizontalSeparatorGroup` for a labeled divider.
+ * @do Give the parent of `orientation="vertical"` a height, such as `flex h-5 items-center`.
+ * @dont Pass `decorative`, as in Radix and shadcn/ui, or expect the line to be read by default.
+ * Mantle turns it around: a `Separator` is decorative by default, and `semantic` exposes it.
+ * @dont Put the label inside the separator, as MUI and Ant Design `Divider` do with
+ * `<Divider>OR</Divider>`. A `Separator` renders no text: put the label beside it in a
+ * `HorizontalSeparatorGroup`.
+ * @dont Draw a divider with `<hr>` or a hard-coded gray border. Use `Separator`, or the `separator`
+ * color token, such as `border-separator` or `divide-separator`, on your own lines.
  *
  * @see https://mantle.ngrok.com/components/structure/separator
  *

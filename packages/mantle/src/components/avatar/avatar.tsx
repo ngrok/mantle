@@ -140,7 +140,9 @@ type AvatarRootProps = ComponentProps<"span"> &
 	WithDataSlot & {
 		/**
 		 * The shape to render. `"circle"` for a person, `"square"` for a rounded
-		 * square representing an account, workspace, or team.
+		 * square representing an account, workspace, or team. MUI's
+		 * `variant="rounded"` is `"square"` here. There is no `size` prop: set a
+		 * Tailwind size, such as `size-10`, in `className`.
 		 *
 		 * @default "circle"
 		 */

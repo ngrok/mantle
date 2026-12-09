@@ -16,6 +16,10 @@ type BadgeProps = ComponentProps<"span"> &
 	WithAsChild & {
 		/**
 		 * The color variant of the badge. Accepts named colors and functional colors from the mantle color palette.
+		 * There is no `primary`, `secondary`, `error`, or `default` color, as in MUI: use `"danger"`
+		 * for an error and `"neutral"` for a plain label.
+		 *
+		 * @default "neutral"
 		 */
 		color?: Color;
 		/**
@@ -25,7 +29,8 @@ type BadgeProps = ComponentProps<"span"> &
 		 */
 		icon?: ReactNode;
 		/**
-		 * The visual style of the badge.
+		 * The visual style of the badge. Required, with `"muted"` as its only
+		 * value.
 		 */
 		appearance: Appearance;
 	} & WithDataSlot;
@@ -74,6 +79,22 @@ type BadgeProps = ComponentProps<"span"> &
  * - `Button`: the label must respond to a click.
  * - `Kbd`: the label is a keyboard key or a shortcut.
  * - `MultiSelect`: the tags are values that the user picks and removes.
+ *
+ * @do Set `appearance="muted"` on every badge. It is required, and `"muted"` is its only value.
+ * @do Pick a functional color for a status: `success`, `warning`, `danger`, `info`, `important`,
+ * `accent`, or `neutral`. `color` defaults to `"neutral"`. Use a named hue, such as `pink`, only
+ * for a category that no functional color covers.
+ * @do Pair the color with a text label, so the badge reads without color. An `icon` alone needs
+ * `role="img"` and an `aria-label` on its SVG, or the badge has no name.
+ * @dont Look for `color="primary"`, `"secondary"`, `"error"`, or `"default"`, as in MUI, or a
+ * `variant` such as `"destructive"`, as in shadcn/ui. Use `color="danger"` for an error and
+ * `color="neutral"` for a plain label.
+ * @dont Use `Badge` as a count bubble pinned over an icon, as the MUI (`badgeContent`) and
+ * Ant Design (`count`) `Badge` do. A mantle `Badge` is an inline label, such as `12 new`.
+ * @dont Make a removable chip with `onDelete` or `closable`, as MUI `Chip` or Ant Design `Tag`
+ * do. Use `MultiSelect` for tags that the user picks and removes.
+ * @dont Put an `onClick` on a `Badge`. It is not interactive: use a `Button`, or wrap a router
+ * `Link` with `asChild` for a link that looks like a badge.
  *
  * @see https://mantle.ngrok.com/components/data-display/badge
  *

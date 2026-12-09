@@ -165,6 +165,9 @@ const Root = ({
 	 * stays live, as with a native popover and the WAI-ARIA menu button pattern.
 	 * A press that ends outside still closes the menu, and its primary click
 	 * (left button, no Ctrl) does not activate what is under it.
+	 *
+	 * Radix and shadcn/ui default to a modal menu. Mantle does not: pass `modal`
+	 * only when the page must not take input while the menu is open.
 	 * @default false
 	 */
 	modal?: boolean;

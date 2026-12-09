@@ -57,6 +57,7 @@ type SliderBaseProps = Omit<ComponentProps<"span">, "defaultValue" | "dir" | "va
 	name?: string;
 	/**
 	 * Event handler called when the value changes.
+	 * It receives an array even for one thumb, so read `value[0]` for a single value.
 	 */
 	onValueChange?: (value: number[]) => void;
 	/**
@@ -119,6 +120,7 @@ type SliderProps = SliderBaseProps &
 	SliderStateProps & {
 		/**
 		 * The color of the slider range. Accepts any Tailwind `bg-*` class.
+		 * Unlike MUI's `Slider`, it takes no palette name such as `"primary"`.
 		 * @default "bg-accent-600"
 		 */
 		color?: `bg-${string}`;
@@ -175,6 +177,19 @@ type SliderProps = SliderBaseProps &
  *
  * @siblings
  * - `Input`: the user types an exact number.
+ *
+ * @do Pass a number to `value` or `defaultValue` for one thumb, and an array for a range. Read the
+ * new value from the `number[]` that `onValueChange` receives, such as `value[0]`.
+ * @do Pass `aria-label` to `Slider` for a range. It names each thumb, such as "Minimum Price" and
+ * "Maximum Price", while `aria-labelledby` gives every thumb the same name.
+ * @do Pass `formatValue` for the text of a value, and render `SliderValue` as a child to show the
+ * value while the user drags. Use `onValueCommit` for work that must run once at the end of a drag.
+ * @dont Look for a `range` prop or a separate `RangeSlider`, as Ant Design and Chakra UI v2 teach.
+ * Pass an array of two numbers to `value` or `defaultValue`.
+ * @dont Pass `marks` or `valueLabelDisplay`, as MUI's `Slider` teaches. Set `showTicks` for tick
+ * marks, and render `SliderValue` for the value label.
+ * @dont Set `color` to a palette name such as `"primary"`, as MUI's `Slider` teaches. `color` takes a
+ * Tailwind `bg-*` class, such as `"bg-danger-600"`.
  *
  * @see https://mantle.ngrok.com/components/forms/slider
  *

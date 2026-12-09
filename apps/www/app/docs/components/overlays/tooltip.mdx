@@ -39,6 +39,10 @@ import { Tooltip } from "@ngrok/mantle/tooltip";
 - Prefer [`HoverCard`](/components/overlays/hover-card) for a sighted-only preview of content that already lives behind a link.
 - Prefer [`Popover`](/components/overlays/popover#open-on-hover) with `openOnHover` when the trigger exists only to show the content, such as an info icon. A tooltip never shows on a touch screen, and a hover popover opens on a tap. See [Choose Tooltip, HoverCard, or a hover Popover](/components/overlays/popover#choose-tooltip-hovercard-or-a-hover-popover).
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Layering and z-index
 
 `Tooltip.Content` is a native [`popover="hint"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover) in the browser's top layer, so it paints above the page with no `z-index`. It portals into the content of the open `Dialog`, `AlertDialog`, `Sheet`, or `Popover` that holds it, else into `document.body`. It closes while an overlay that does not hold it is open. See [Stacking layers](/base/stacking-layers).

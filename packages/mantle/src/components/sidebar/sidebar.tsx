@@ -2275,6 +2275,8 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
 		 * A composed child that sets `aria-current="page"` itself (react-router's
 		 * `NavLink` does) already gets the current-row treatment, so it needs no
 		 * `current`. This prop is for the rows whose parent knows.
+		 *
+		 * There is no `isActive` prop, as on shadcn/ui `SidebarMenuButton`.
 		 */
 		current?: boolean;
 		/**

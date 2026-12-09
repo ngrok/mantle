@@ -47,6 +47,10 @@ function Example() {
 - Prefer [`MultiSelect`](/components/forms/multi-select) or [`Combobox`](/components/forms/combobox) when the options open in a popover. `SelectableList` is their inline counterpart.
 - Prefer [`List`](/components/data-display/list) when each row runs an action or navigates, with no selection.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Composition
 
 `SelectableList` is a compound. `Root` owns selection + filter state and the derived filtered options; the parts below it read from that shared state.
