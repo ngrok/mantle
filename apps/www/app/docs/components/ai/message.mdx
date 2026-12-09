@@ -67,6 +67,10 @@ function AssistantAnswer() {
 - Show a marker while the answer is on its way.
 - Use [Conversation](/components/ai/conversation) for the transcript that holds the messages.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## An answer on its way
 
 Render `Message.Pending` under the part of the answer that arrived, until the answer ends. A first sentence such as "Let me check your endpoints." can come before seconds of tool calls, so keep the marker after the first text. It is not a live region: `Conversation.Root` announces the start and the end of the answer once.

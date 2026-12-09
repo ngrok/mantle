@@ -73,6 +73,9 @@ type BarChartRootProps<
 		 * labels or many categories. The value axis, baseline, reference lines, and
 		 * the two rung textures (`"perpendicular"` and `"parallel"`) all flip to
 		 * match.
+		 *
+		 * Recharts names the axis instead: its `layout="vertical"` draws
+		 * horizontal bars. Here, horizontal bars are `orientation="horizontal"`.
 		 */
 		orientation?: BarOrientation;
 	};

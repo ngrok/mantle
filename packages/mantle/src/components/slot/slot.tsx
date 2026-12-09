@@ -286,6 +286,16 @@ function composeStyle(
  *
  * @useWhen Merge the props of a part onto its one child element, to build an `asChild` prop.
  *
+ * @do Render `Slot` in place of the default element when `asChild` is true:
+ * `const Comp = asChild ? Slot : "div";`.
+ * @do Give it exactly one element child. Text, two children, or no child throws.
+ * @do Expect the child to win a conflict: a child prop replaces the slot's prop, while `className`
+ * merges with `cx`, `aria-describedby` joins both ID lists, and event handlers, `style`, `ref`, and
+ * `data-slot` compose.
+ * @dont Import `Slot` from `@radix-ui/react-slot` in mantle code, as shadcn/ui does. Mantle's `Slot`
+ * merges `className` with Tailwind's merge rules and joins `data-slot` chains.
+ * @dont Reach for `Slot` to change what a mantle part renders. Pass `asChild` to the part.
+ *
  * @see https://mantle.ngrok.com/components/primitives/slot
  *
  * @example

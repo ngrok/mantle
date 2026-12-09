@@ -35,6 +35,16 @@ import { Slot } from "../slot/index.js";
  * - `IconButton`: the text names an icon-only button; pass it as the `label` prop.
  * - `SkipToMainLink`: the hidden content is a skip link that shows on focus.
  *
+ * @do Put text that the visual design already carries in it, such as " (opens in a new tab)" after an
+ * external link.
+ * @do Pass `asChild` to hide a more semantic element, such as a `<caption>` or a `<legend>`.
+ * @dont Name an icon-only button with hidden text, as Bootstrap's `visually-hidden` examples teach.
+ * Voice-control software skips a control whose only name is hidden text, so use `IconButton` and its
+ * required `label`.
+ * @dont Hide content with `display: none` or the `hidden` attribute and expect a screen reader to read
+ * it. Those hide it from everyone. `VisuallyHidden` keeps it in the accessibility tree.
+ * @dont Use it for text that changes and must be announced. Use `LiveRegion`.
+ *
  * @see https://mantle.ngrok.com/components/primitives/visually-hidden
  * @see https://webaim.org/techniques/css/invisiblecontent/
  *

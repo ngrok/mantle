@@ -52,6 +52,10 @@ function ListEndpointsCall() {
 - Use [Work](/components/ai/work) to fold every step of one answer under one "Show work" toggle.
 - Prefer [Accordion](/components/data-display/accordion) for titled sections that are not part of a chat answer.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## States
 
 `status` takes five values, and the row shows an icon and a word for each. The word is part of the trigger's accessible name, so a screen reader reads the state with the tool's name. A call is `running` until its result arrives, then `done`, or `failed` when the tool returned an error. Set `interrupted` when the answer ended, by a stop or a failure, before the result arrived. Set `requested` when the view shows the call but will never get its result: for example, a captured request whose response ended with `finish_reason: "tool_calls"`. Use `running` while the view still waits for a live result. The `requested` icon and word are neutral, because the view cannot say how the call ended.

@@ -57,6 +57,10 @@ function AnswerWork() {
 - Use [Reasoning](/components/ai/reasoning) or [Tool Call](/components/ai/tool-call) alone when an answer has one step.
 - Prefer [Accordion](/components/data-display/accordion) for titled sections that are not part of a chat answer.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## While it streams
 
 Set `streaming` on `Work.Root` while the model works on the answer. The work shows, so the reader sees each step arrive, and the trigger reads "Hide work". When `streaming` turns off, the work folds away and the trigger reads "Show work".

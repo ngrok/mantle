@@ -57,6 +57,10 @@ function DailyBarChartExample() {
 - Prefer [`LineChart`](/components/charts/line-chart) for a trend over continuous time: samples at each timestamp read as a stream, not as buckets.
 - Prefer [`AreaChart`](/components/charts/area-chart) for a total and its parts over continuous time.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Grouped bars
 
 The default layout draws one bar per series side by side within each category: the head-to-head comparison. Always compose `BarChart.Legend` on multi-series charts: series identity must never rely on color-matching alone.

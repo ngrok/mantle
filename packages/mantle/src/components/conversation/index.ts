@@ -18,6 +18,19 @@ import * as ConversationParts from "./conversation-parts.js";
  * - `Message`: one message inside the conversation.
  * - `List`: a list of items that does not grow at its end while the reader watches.
  *
+ * @do Give `Conversation.Root` a height, such as `className="flex-1"` in a flex column, and set
+ * `streaming` while an answer streams.
+ * @do Name `Conversation.Content` with `aria-label`, and set the measure and padding there, such as
+ * `className="mx-auto max-w-3xl p-4"`.
+ * @do Set `stopped` when the reader stopped the answer, so the announcement says "Answer stopped."
+ * @dont Put `aria-live` or `role="log"` on the transcript, as many chat examples do. A screen reader
+ * then reads each streamed word. `Conversation.Root` announces only the start and the end of an
+ * answer.
+ * @dont Write your own stick-to-bottom effect with `scrollIntoView` or a library such as
+ * `use-stick-to-bottom`. `Conversation.Viewport` follows the end and stops when the reader scrolls up.
+ * @dont Render messages straight in `Conversation.Viewport`. Put each `Message.Root` in
+ * `Conversation.Content`, the feed that moves focus between messages.
+ *
  * @see https://mantle.ngrok.com/components/ai/conversation
  *
  * @example

@@ -56,6 +56,10 @@ function AssistantComposer() {
 - Prefer [Text Area](/components/forms/text-area) for free-form text that a form submits with its other fields.
 - Prefer [Input](/components/forms/input) for a single-line field, such as a search box.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Stop a streaming answer
 
 Set `streaming` on `PromptInput.Root` while an answer streams, and pass `onStop`. `PromptInput.Submit` then stops the answer. It stays the same button, so focus does not move when the answer starts or ends. The field stays editable, so the person can write the next message, but Enter does not submit until the answer ends.

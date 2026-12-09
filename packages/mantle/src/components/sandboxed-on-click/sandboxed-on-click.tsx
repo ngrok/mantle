@@ -18,6 +18,17 @@ type Props = ComponentProps<"div"> & WithAsChild & BaseProps;
  * @useWhen Stop a click inside a region, such as a menu in a clickable table row, from reaching a
  * click handler on an ancestor.
  *
+ * @do Set `allowClickEventDefault` when the content is a link that must navigate or a submit button
+ * that must submit. Without it, the click also calls `preventDefault()`.
+ * @do Pass `asChild` to put the handler on the one child, such as an `<a>`, with no extra `<div>`.
+ * @do Spread `sandboxedOnClickProps()` on an element that you render yourself. Take only its `onClick`
+ * when the element already has a role, such as a `<td>`.
+ * @dont Call `event.stopPropagation()` in each child's `onClick`. Wrap the region once in
+ * `SandboxedOnClick`.
+ * @dont Expect a native `<a>` inside it to navigate by default. The default
+ * `allowClickEventDefault={false}` cancels the browser's default action, so set
+ * `allowClickEventDefault`. A router `Link` navigates in its own click handler, before the wrapper runs.
+ *
  * @see https://mantle.ngrok.com/components/primitives/sandboxed-on-click
  *
  * @example

@@ -34,6 +34,27 @@ import * as BarChartParts from "./bar-chart-parts.js";
  * - `LineChart`: the chart shows a trend across an ordered x axis, such as time.
  * - `AreaChart`: a total and its parts change across an ordered x axis, such as time.
  *
+ * @do Pass `data` and `xKey` on `BarChart.Root`. Unless `mode="decorative"`, name the chart with
+ * `aria-label` or `aria-labelledby`. Compose one `BarChart.Bar` for each series, with its `dataKey`,
+ * `label`, and `color`, or with `BarChart.Level` parts in place of `color`.
+ * @do Set `stacked` on `BarChart.Root` to stack every bar on the left axis. Grouped bars are the
+ * default.
+ * @do Compose `BarChart.Legend` on a chart with more than one series, and keep a chart to eight
+ * series. Sum the rest into one "Other" series only when the values add up, such as counts. Do not
+ * sum percentiles, averages, or rates.
+ * @do Keep `data` and each `tickFormat` function stable between renders. The chart compares them by
+ * identity, so a new array or a new function paints the chart again.
+ * @dont Set `layout="vertical"` for horizontal bars, as Recharts teaches. Set
+ * `orientation="horizontal"` on `BarChart.Root`: `orientation` names the direction the bars point.
+ * @dont Give each `BarChart.Bar` a `stackId`, as Recharts teaches. `stacked` on the root stacks the
+ * left-axis bars in the order they register.
+ * @dont Wrap the chart in a `ResponsiveContainer` or set `width` and `height`, as Recharts teaches.
+ * `BarChart.Root` fills its width at 16:9. Set another size in `className`, such as
+ * `className="aspect-auto h-52"`.
+ * @dont Leave out `color` and expect a palette, as Tremor's `colors` and Chart.js defaults teach. Each
+ * `BarChart.Bar` requires a `color`, unless it composes `BarChart.Level` parts with one base level
+ * that has no `from`.
+ *
  * @see https://mantle.ngrok.com/components/charts/bar-chart
  *
  * @example

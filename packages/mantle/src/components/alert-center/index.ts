@@ -43,6 +43,21 @@ import * as AlertCenterParts from "./alert-center-parts.js";
  * - `Alert`: one message sits inline, and you place and control it yourself.
  * - `Toast`: the message is brief and goes away on its own.
  *
+ * @do Compose `AlertCenter.Bar` and `AlertCenter.Content` inside `AppLayout.Notice`, and author each
+ * alert as an `AlertCenter.Item` with an `id` and an `intent`.
+ * @do Key each item on the stable id of its condition, such as `"transfer-limit"`, and dismiss it by
+ * unmounting the item.
+ * @do Compose `AlertCenter.DismissIconButton` in an alert that the user can acknowledge, such as a
+ * usage `warning`. Leave it out of a `danger` alert that only a fix clears.
+ * @dont Wrap the children of an `AlertCenter.Item` in `Alert.Root`. The center renders that chrome
+ * with the item's `intent`, so compose `Alert.Icon` and `Alert.Content` directly.
+ * @dont Add alerts through a function call or an array prop, as notification APIs such as Ant Design's
+ * `notification.open` teach. Mount one `AlertCenter.Item` for each alert.
+ * @dont Key an item on an id that each fetch makes new, such as a UUID for each occurrence. Every
+ * refetch then mints a new alert, and a dismissal never sticks.
+ * @dont Stack several `Alert` banners at the top of the app. One `AlertCenter.Bar` shows the alert with
+ * the highest severity and folds the rest under one count.
+ *
  * @see https://mantle.ngrok.com/components/feedback/alert-center
  *
  * @example

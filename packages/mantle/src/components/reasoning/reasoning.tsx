@@ -26,7 +26,8 @@ type ReasoningRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
 	WithDataSlot & {
 		/**
 		 * True while the model still writes its reasoning. `Reasoning.Trigger`
-		 * then reads "Thinking…" and pulses.
+		 * then reads "Thinking…" and pulses. The Vercel AI SDK Elements call it
+		 * `isStreaming`. It does not open the reasoning, which starts closed.
 		 *
 		 * @default false
 		 */

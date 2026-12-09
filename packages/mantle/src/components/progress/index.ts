@@ -19,6 +19,16 @@ import * as ProgressDonutParts from "./progress-donut-parts.js";
  * @siblings
  * - `ProgressBar`: the indicator is a horizontal bar.
  *
+ * @do Name the donut with `aria-label`, or with `aria-labelledby` that points at a visible label.
+ * Its `role="progressbar"` needs a name.
+ * @do Pass `value="indeterminate"` when the amount of work is unknown. The donut then spins.
+ * @do Set the color with a text color class on `ProgressDonut.Indicator`, such as
+ * `className="text-danger-600"`. The default is `text-accent-600`.
+ * @dont Look for a `variant="indeterminate"` prop, as MUI's `CircularProgress` teaches, or pass
+ * `value={null}`, as Radix teaches. Pass `value="indeterminate"`. With no `value`, the donut shows 0.
+ * @dont Look for a `color`, `colorScheme`, or `intent` prop, as MUI and Chakra teach. Put a text
+ * color class on `ProgressDonut.Indicator`.
+ *
  * @see https://mantle.ngrok.com/components/feedback/progress-donut
  *
  * @example
@@ -57,6 +67,19 @@ export {
  * @siblings
  * - `ProgressDonut`: the indicator must be a small circle.
  * - `Skeleton`: the content still loads, and its progress is unknown.
+ *
+ * @do Name the bar with `aria-label`, or with `aria-labelledby` that points at a visible label.
+ * Its `role="progressbar"` needs a name.
+ * @do Pass `value` as a number from 0 to `max`, which is 100 by default.
+ * @do Set the color with a background class on `ProgressBar.Indicator`, such as
+ * `className="bg-success-600"`. The default is `bg-accent-600`.
+ * @dont Expect `value="indeterminate"` to animate, as MUI's `LinearProgress` does with its default
+ * `variant="indeterminate"`. The bar draws as empty and only tells assistive technology that the
+ * amount is unknown. Use a `ProgressDonut` or a `Skeleton` for work with no known amount.
+ * @dont Leave out `value` to show indeterminate progress, as MUI's `LinearProgress` teaches. With no
+ * `value`, the bar shows 0.
+ * @dont Look for a `color`, `colorPalette`, `colorScheme`, or `intent` prop, as MUI and Chakra teach.
+ * Put a background class on `ProgressBar.Indicator`.
  *
  * @see https://mantle.ngrok.com/components/feedback/progress-bar
  *

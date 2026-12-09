@@ -138,7 +138,8 @@ type ThemeProviderProps = PropsWithChildren<{
 	 * `getInitialHtmlThemeProps`: each one writes the `<html>` class. Leaving them
 	 * out of sync makes a page paint in a theme nobody asked for, because `mantle.css`
 	 * holds both themes and a stale `.dark` on the root takes over a
-	 * `forceTheme="light"` page.
+	 * `forceTheme="light"` page. Setting it on `ThemeProvider` alone does not
+	 * lock the page.
 	 *
 	 * The stored preference is still read and still written by `setTheme`, so
 	 * unforced pages honor the user's choice. `useAppliedTheme` returns the forced

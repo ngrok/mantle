@@ -37,6 +37,10 @@ import { VisuallyHidden } from "@ngrok/mantle/visually-hidden";
 - Prefer the `hidden` attribute or `aria-hidden` to hide content from assistive technology too.
 - Prefer [`SkipToMainLink`](/components/primitives/skip-to-main-link) for a link that appears on focus.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Polymorphism
 
 `VisuallyHidden` accepts an `asChild` prop. When `true`, it renders its single child instead of its default `<span>`, forwarding its class names, `data-*` attributes, and ref onto that child. When the hidden content should be a more semantic element (a `<caption>`, a `<legend>`, a heading), reach for `asChild`.

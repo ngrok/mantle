@@ -26,6 +26,21 @@ import * as SandbarParts from "./sandbar-parts.js";
  * - `Alert`: the message needs no decision and stays in the page.
  * - `AlertDialog`: one destructive action needs a confirmation before it runs.
  *
+ * @do Keep `Sandbar.Root` mounted at the end of the form it saves, and show it with `open`, such as
+ * `open={isDirty}`.
+ * @do Pass `type="submit"` to `Sandbar.SaveButton` inside the form, and `isLoading` while the save
+ * runs. It defaults to `type="button"`.
+ * @do Call `shake()` on the handle from `handleRef` when your navigation guard blocks a navigation.
+ * @do Report the result of the save yourself, such as with a `Toast`. The bar closes with no
+ * announcement.
+ * @dont Mount it only while changes are pending, such as `{isDirty && <Sandbar.Root open />}`, as with
+ * a toast. Its live regions must exist before the message appears, and the exit animation needs the
+ * panel.
+ * @dont Show unsaved changes in a `Toast` or in a MUI `Snackbar` that hides on its own. A `Sandbar`
+ * stays until the user saves or discards.
+ * @dont Look for `defaultOpen`, `onOpenChange`, or a close on Escape. `open` is controlled only, and
+ * Escape does nothing, because one key press must not discard data.
+ *
  * @see https://mantle.ngrok.com/components/feedback/sandbar
  *
  * @example

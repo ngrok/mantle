@@ -12,6 +12,8 @@ import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
 
 /**
  * Who wrote a message: the person at the screen, or the assistant.
+ * There is no `"system"` or `"tool"` value, as in the roles of the Vercel AI
+ * SDK and OpenAI: map such a message to one of the two, and name it with `speaker`.
  */
 type MessageFrom = "user" | "assistant";
 

@@ -187,6 +187,9 @@ type SandbarRootProps = ComponentProps<"div"> &
 		 * exist in the tree before the message appears. The exit animation needs
 		 * the panel alive to play. A Root that mounts with `open` already true
 		 * does not announce (mounting is not a live-region change).
+		 *
+		 * There is no `defaultOpen` and no `onOpenChange`: the bar closes only
+		 * when your pending state clears.
 		 */
 		open: boolean;
 		/**

@@ -43,6 +43,16 @@ type SkipToMainLinkProps = Omit<ComponentProps<"a">, "href"> &
  * - `Main`: the page needs the focusable `<main>` landmark that the link targets.
  * - `VisuallyHidden`: the hidden content is text for screen readers, not a link.
  *
+ * @do Render it as the first child of the document or of the layout root, before the navigation it
+ * skips.
+ * @do Pair it with `Main`. The default `targetId` is `"main"`, the `id` that `Main` renders.
+ * @do Set `targetId` to the `id` of another focusable landmark, which needs `tabIndex={-1}`.
+ * @dont Write a plain `<a href="#main">` with your own `sr-only` and focus classes, as most guides
+ * teach. `SkipToMainLink` hides until focus and moves focus to the target. After hydration, it also
+ * replaces the history entry instead of adding one.
+ * @dont Pass `href`, or wrap a router `Link`. The link derives `href` from `targetId`, and it needs no
+ * router.
+ *
  * @see https://mantle.ngrok.com/components/primitives/skip-to-main-link
  *
  * @example

@@ -55,6 +55,15 @@ function createHost(): HTMLDivElement {
  * - `Sandbar`: show a save bar for unsaved changes; it already stays above dialogs.
  * - `Dialog`: put a control that belongs to the task inside the dialog content instead.
  *
+ * @do Give it one child that positions itself, such as a `fixed` banner.
+ * @do Give a submit button in the content a `form` attribute with the form's `id`, or submit from its
+ * click handler. While a dialog is open, the button sits outside its form.
+ * @dont Raise the `z-index` or portal the element to `<body>` to show it above an open dialog. An open
+ * modal makes the rest of the page inert, so no click or focus reaches it. Wrap it in `OverlayPrompt`.
+ * @dont Wrap a `Toaster` or a `Sandbar` in it. Both already use it.
+ * @dont Use it for a control that belongs to the task of the dialog. Put that control in the dialog
+ * content.
+ *
  * @see https://mantle.ngrok.com/components/primitives/overlay-prompt
  *
  * @example

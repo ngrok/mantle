@@ -55,6 +55,19 @@ type LiveRegionProps = ComponentProps<"span"> &
  * - `Alert`: the message stays visible in the page. It announces only when you pass it a `role`.
  * - `VisuallyHidden`: the hidden text is static and needs no announcement.
  *
+ * @do Mount `LiveRegion` from the first paint, and change only its children.
+ * @do Clear the children before you repeat the same message. A screen reader does not announce a
+ * message that is equal to the last one.
+ * @do Keep the default `politeness="polite"`. Use `"assertive"` only for a message that must interrupt
+ * the reader, such as a failure.
+ * @dont Mount the region together with its message, such as `{saved && <LiveRegion>Saved</LiveRegion>}`.
+ * A live region that mounts with text is often not announced. Mount it empty, then set its children.
+ * @dont Pass `aria-live="assertive"` with `role="alert"`, as many examples do. Set
+ * `politeness="assertive"`, which renders `role="alert"` alone, because VoiceOver on iOS reads both
+ * twice.
+ * @dont Use it for a message that sighted users must also see. Use a `Toast`, which announces its
+ * message.
+ *
  * @see https://mantle.ngrok.com/components/primitives/live-region
  * @see https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions
  *

@@ -41,6 +41,10 @@ function AnswerReasoning() {
 - Use [Work](/components/ai/work) to fold every step of one answer under one "Show work" toggle.
 - Prefer [Accordion](/components/data-display/accordion) for titled sections that are not part of a chat answer.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## While it streams
 
 Set `streaming` on `Reasoning.Root` while the model writes its reasoning. `Reasoning.Trigger` then reads "Thinking…" and pulses, with no motion when the reader prefers reduced motion. After that it shows its children, such as "Thought for 4 seconds", or "Reasoning" when it has none.
