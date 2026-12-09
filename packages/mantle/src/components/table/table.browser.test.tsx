@@ -169,6 +169,10 @@ describe("Table.Root overflow observer", () => {
 		const scrollLeftAtEdge = scroller.scrollLeft;
 
 		rerender(<ColumnsTable columns={4} />);
+		// Why the frames: the observer reports only in a rendering step, and headless
+		// WebKit runs none for this change unless the page asks for a frame.
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
 
 		await waitFor(() => {
 			expect(root).not.toHaveAttribute("data-x-scroll-end");
@@ -202,6 +206,8 @@ describe("Table.Root overflow observer", () => {
 		const firstTable = screen.getByRole("table");
 		const scrollWidth = vi.spyOn(Element.prototype, "scrollWidth", "get");
 		rerender(<SwappedTable generation={2} width={200} />);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
 		expect(screen.getByRole("table")).not.toBe(firstTable);
 		await waitFor(() => {
 			// oxlint-disable-next-line mantle/no-bare-to-have-been-called -- Why: the first read of the new table is a readiness signal, so the count does not matter.
@@ -210,6 +216,8 @@ describe("Table.Root overflow observer", () => {
 		expect(root).not.toHaveAttribute("data-x-overflow");
 
 		rerender(<SwappedTable generation={2} width={800} />);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
 
 		await waitFor(() => {
 			expect(root).toHaveAttribute("data-x-overflow", "");
@@ -243,6 +251,8 @@ describe("Table.Root overflow observer", () => {
 		expect(root).not.toHaveAttribute("data-x-overflow");
 
 		rerender(<WrappedTable width={800} />);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
 
 		await waitFor(() => {
 			expect(root).toHaveAttribute("data-x-overflow", "");
@@ -263,6 +273,8 @@ describe("Table.Root overflow observer", () => {
 		// Resized outside React, as a style change on an ancestor, so only the
 		// scroll container's own resize can show it.
 		root.style.width = "200px";
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
 
 		await waitFor(() => {
 			expect(root).toHaveAttribute("data-x-overflow", "");
