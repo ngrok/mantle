@@ -78,10 +78,10 @@ const barThickness = (options: { step: number; slot: number }): number => {
 
 /**
  * The shortest extent that covers a device pixel at a device-pixel ratio of
- * `1`. Anything below it paints nothing, so it cannot push its neighbor off the
- * zero baseline. Value equality cannot stand in for this: a sub-cent
- * contribution against a dollar-scale axis is a nonzero value that rounds to
- * no ink.
+ * `1`. Anything below it paints nothing, so it can neither own a column's cap
+ * nor push its neighbor off the zero baseline. Value equality cannot stand in
+ * for this: a sub-cent contribution against a dollar-scale axis is a nonzero
+ * value that rounds to no ink.
  */
 const MIN_VISIBLE_EXTENT = 0.5;
 
@@ -96,8 +96,8 @@ const dataEndOf = (lower: number, upper: number): number => (lower < 0 ? lower :
  * surface gap carved from its baseline side.
  *
  * `lower` and `upper` are the segment's cumulative boundaries. Pick the two
- * ends by pile, or the reveal and the gap land on the wrong edge of a
- * diverging stack. Pass `lower: 0` for an unstacked bar.
+ * ends by pile, or the cap, the reveal, and the gap all land on the wrong edge
+ * of a diverging stack. Pass `lower: 0` for an unstacked bar.
  *
  * Two rules keep the gap from damaging the segment it separates:
  *
@@ -242,6 +242,7 @@ export {
 	BAR_STEP_FILL,
 	barReveal,
 	barThickness,
+	MIN_VISIBLE_EXTENT,
 	revealStack,
 	stackedSegmentEdges,
 };

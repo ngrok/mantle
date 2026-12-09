@@ -1,7 +1,7 @@
 import type { PaintContext } from "./paint-backend.js";
 import type { PlotRect } from "./renderer.js";
 import type { BandLayout } from "./scales.js";
-import { hairline } from "./renderer.js";
+import { BAR_CORNER_RADIUS, cornerRadius, hairline } from "./renderer.js";
 import { bandStart } from "./scales.js";
 
 /**
@@ -51,13 +51,25 @@ const paintEmptySlots = (ctx: PaintContext, input: EmptySlotPaintInput): void =>
 	const positive =
 		positiveRoom + 0.5 >= EMPTY_SLOT_SHARE * span || positiveRoom >= span - positiveRoom;
 	const length = Math.min(EMPTY_SLOT_SHARE * span, positive ? positiveRoom : span - positiveRoom);
-	// Every slot of a paint has one size, so the size comes once for each paint,
-	// not once for each row. Why the 1px trim: a stroke centers on its path, so
-	// the path sits half a pixel inside the slot.
+	// Every slot of a paint has one size, so the corner radius and its radii
+	// list come once for each paint, not once for each row. Why the 1px trim: a
+	// stroke centers on its path, so the path sits half a pixel inside the slot.
 	// A slot that grows right or down starts at the baseline.
 	const valueStart = positive === horizontal ? baseline : baseline - length;
 	const width = Math.max(0, Math.round(horizontal ? length : across) - 1);
 	const height = Math.max(0, Math.round(horizontal ? across : length) - 1);
+	// Why one end: a slot outlines a bar, so it rounds only its data end, which
+	// faces away from the baseline. Why `across`: a slot rounds where a bar of
+	// the same thickness rounds. Both backends fit the radius to the trimmed path.
+	const radius = cornerRadius({
+		radius: BAR_CORNER_RADIUS,
+		thickness: across,
+		length: horizontal ? width : height,
+	});
+	// Corner order is top-left, top-right, bottom-right, bottom-left.
+	const far = positive ? radius : 0;
+	const near = radius - far;
+	const radii = horizontal ? [near, far, far, near] : [far, far, near, near];
 	let painted = false;
 	for (let index = 0; index < rowCount; index++) {
 		let empty = true;
@@ -85,12 +97,14 @@ const paintEmptySlots = (ctx: PaintContext, input: EmptySlotPaintInput): void =>
 		const yEnd = y + (horizontal ? across : length) - 0.5;
 		const left = Math.min(hairline(x), xEnd);
 		const top = Math.min(hairline(y), yEnd);
-		ctx.rect(
-			left,
-			top,
-			Math.max(0, Math.min(width, xEnd - left)),
-			Math.max(0, Math.min(height, yEnd - top)),
-		);
+		const slotWidth = Math.max(0, Math.min(width, xEnd - left));
+		const slotHeight = Math.max(0, Math.min(height, yEnd - top));
+		// Why `rect` for a square slot: the SVG path of a `rect` is a fifth of the size.
+		if (radius === 0) {
+			ctx.rect(left, top, slotWidth, slotHeight);
+		} else {
+			ctx.roundRect(left, top, slotWidth, slotHeight, radii);
+		}
 	}
 	if (painted) {
 		ctx.stroke();

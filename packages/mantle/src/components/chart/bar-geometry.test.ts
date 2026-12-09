@@ -159,8 +159,8 @@ describe("stackedSegmentEdges", () => {
 
 	test("a negative segment runs away from zero, so the data end is its lower boundary", () => {
 		// stack.ts stores a negative segment inverted: `upper` is the edge nearer
-		// zero. Reading them in array order would put the reveal and the gap on the
-		// wrong end.
+		// zero. Reading them in array order would put the cap, the reveal, and the
+		// gap on the wrong end.
 		expect(stackedSegmentEdges({ lower: -0.5, upper: 0, toPixel, reveal: 1, gap: GAP })).toEqual({
 			baseline: 200,
 			value: 300,
