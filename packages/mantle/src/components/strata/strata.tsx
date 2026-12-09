@@ -55,6 +55,7 @@ const Root = ({
 
 	return (
 		<Comp
+			key="strata"
 			data-slot={joinDataSlot(dataSlot, "strata")}
 			className={cx("between:border-card-muted between:border-b", className)}
 			{...props}
@@ -128,6 +129,7 @@ const Section = ({
 
 	return (
 		<Comp
+			key="strata-section"
 			data-slot={joinDataSlot(dataSlot, "strata-section")}
 			className={cx(
 				// Why minmax in both layouts: a bare `1fr` track and an implicit track
@@ -197,6 +199,7 @@ const Header = ({
 
 	return (
 		<Comp
+			key="strata-header"
 			data-slot={joinDataSlot(dataSlot, "strata-header")}
 			className={cx("flex flex-col gap-2", className)}
 			{...props}
@@ -253,6 +256,7 @@ const Title = ({
 
 	return (
 		<Comp
+			key="strata-title"
 			data-slot={joinDataSlot(dataSlot, "strata-title")}
 			className={cx("text-strong text-base font-medium", className)}
 			{...props}
@@ -308,6 +312,7 @@ const Description = ({
 
 	return (
 		<Comp
+			key="strata-description"
 			data-slot={joinDataSlot(dataSlot, "strata-description")}
 			className={cx("text-body text-sm", className)}
 			{...props}
@@ -365,6 +370,7 @@ const Body = ({
 
 	return (
 		<Comp
+			key="strata-body"
 			data-slot={joinDataSlot(dataSlot, "strata-body")}
 			className={cx("flex flex-col gap-4", className)}
 			{...props}

@@ -47,6 +47,7 @@ const hasLabel = (label: ReactNode): boolean =>
 const ItemIcon = ({ icon, slot, label }: ItemIconProps) =>
 	icon ? (
 		<span
+			key="item-icon"
 			// Why `item-icon` too: `shownText` skips the box, so an svg `<title>` is not label text.
 			data-slot={joinDataSlot(slot, "item-icon")}
 			className={cx(

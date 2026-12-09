@@ -46,6 +46,7 @@ const Root = ({
 
 	return (
 		<Component
+			key="card"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "card")}
 			className={cx("border-card bg-card relative rounded-xl border", className)}
@@ -94,6 +95,7 @@ const Body = ({
 
 	return (
 		<Component
+			key="card-body"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "card-body")}
 			className={cx("p-6 border-t border-card-muted first:border-t-0", className)}
@@ -137,6 +139,7 @@ const Footer = ({
 
 	return (
 		<Component
+			key="card-footer"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "card-footer")}
 			className={cx("px-6 py-3 border-t border-card-muted first:border-t-0", className)}
@@ -180,6 +183,7 @@ const Header = ({
 
 	return (
 		<Component
+			key="card-header"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "card-header")}
 			className={cx("px-6 py-3 border-t border-card-muted first:border-t-0", className)}
@@ -218,6 +222,7 @@ const Title = ({ "data-slot": dataSlot, className, asChild, ref, ...props }: Car
 	const Comp = asChild ? Slot : "h3";
 	return (
 		<Comp
+			key="card-title"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "card-title")}
 			className={cx("text-strong text-base font-medium", className)}

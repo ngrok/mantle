@@ -135,6 +135,7 @@ const CloseIconButtonView = ({
 	...props
 }: CloseIconButtonProps) => (
 	<IconButton
+		key="sheet-close-icon-button"
 		data-slot={joinDataSlot(dataSlot, "sheet-close-icon-button")}
 		appearance={appearance}
 		icon={<XIcon />}
@@ -202,6 +203,7 @@ const Body = ({
 	...props
 }: HTMLAttributes<HTMLDivElement> & WithDataSlot) => (
 	<ScrollBody
+		key="sheet-body"
 		data-slot={joinDataSlot(dataSlot, "sheet-body")}
 		className={cx(
 			"scrollbar scrollbar-gutter-stable text-body flex-1 overflow-y-auto overscroll-none p-6 focus-visible:focus-ring focus-visible:ring-inset",
@@ -267,6 +269,7 @@ const Header = ({
 	...props
 }: HTMLAttributes<HTMLDivElement> & WithDataSlot) => (
 	<div
+		key="sheet-header"
 		data-slot={joinDataSlot(dataSlot, "sheet-header")}
 		className={cx(
 			"border-dialog-muted flex shrink-0 flex-col gap-2 border-b py-4 pl-6 pr-4",
@@ -333,6 +336,7 @@ const Footer = ({
 	...props
 }: HTMLAttributes<HTMLDivElement> & WithDataSlot) => (
 	<div
+		key="sheet-footer"
 		data-slot={joinDataSlot(dataSlot, "sheet-footer")}
 		className={cx(
 			"border-dialog-muted flex shrink-0 justify-end gap-2 border-t px-6 py-2.5",
@@ -399,6 +403,7 @@ const TitleGroup = ({
 	...props
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
+		key="sheet-title-group"
 		data-slot={joinDataSlot(dataSlot, "sheet-title-group")}
 		className={cx("flex items-center justify-between gap-2", className)}
 		{...props}
@@ -465,6 +470,7 @@ const Actions = ({
 	...props
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
+		key="sheet-actions"
 		data-slot={joinDataSlot(dataSlot, "sheet-actions")}
 		className={cx("flex h-full items-center gap-2", className)}
 		{...props}

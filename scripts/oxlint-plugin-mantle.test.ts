@@ -32,6 +32,7 @@ function lint({
 			rules: { [`mantle/${rule}`]: "error" },
 		}),
 	);
+	fs.mkdirSync(path.dirname(path.join(rootDir, fileName)), { recursive: true });
 	fs.writeFileSync(path.join(rootDir, fileName), source);
 	const result = spawnSync(oxlintPath, ["--format=unix", fileName], {
 		cwd: rootDir,
@@ -98,6 +99,68 @@ describe("no-jsx-null-ternary", () => {
 		const source = "export const pick = (on: boolean) => (on ? 1 : null);\n";
 
 		expect(lint({ rule: "no-jsx-null-ternary", fileName: "a.tsx", source })).toEqual([]);
+	});
+});
+
+describe("server-part-key", () => {
+	const fileName = "packages/mantle/src/components/x/x.tsx";
+
+	it("reports a server part root with no key", () => {
+		const source =
+			'export const Item = (props: object) => <li data-slot={joinDataSlot(undefined, "x-item")} {...props} />;\n';
+
+		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
+	});
+
+	it("reports a key that differs from a data-slot in spread props", () => {
+		const source = `export const Root = ({ asChild, ...props }: { asChild?: boolean }) => {
+	const rootProps = { "data-slot": joinDataSlot(undefined, "x"), ...props };
+	if (asChild) {
+		return <Slot key="x" {...rootProps} />;
+	}
+	return <span key="x-label" {...rootProps} />;
+};
+`;
+
+		expect(lint({ rule: "server-part-key", fileName, source })).toEqual(["server-part-key"]);
+	});
+
+	it("skips client modules and exports with no data-slot", () => {
+		const client =
+			'"use client";\nexport const Item = () => <li data-slot="x-item" onClick={() => {}} />;\n';
+		const primitive = "export const XIcon = (props: object) => <svg {...props} />;\n";
+
+		expect(lint({ rule: "server-part-key", fileName, source: client })).toEqual([]);
+		expect(lint({ rule: "server-part-key", fileName, source: primitive })).toEqual([]);
+	});
+});
+
+describe("no-server-part-identity", () => {
+	const fileName = "packages/mantle/src/components/x/root.tsx";
+	const source = `"use client";
+import { Children, isValidElement } from "react";
+import { Item } from "./item.js";
+export const Root = ({ children }) => Children.toArray(children).filter((child) => isValidElement(child) && child.type === Item);
+`;
+
+	function writeItem(directive: string) {
+		const dir = path.join(rootDir, "packages/mantle/src/components/x");
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, "item.tsx"), `${directive}export const Item = () => <li />;\n`);
+	}
+
+	it("reports a client module that compares type to a server part", () => {
+		writeItem("");
+
+		expect(lint({ rule: "no-server-part-identity", fileName, source })).toEqual([
+			"no-server-part-identity",
+		]);
+	});
+
+	it("allows the same comparison to a client part", () => {
+		writeItem('"use client";\n');
+
+		expect(lint({ rule: "no-server-part-identity", fileName, source })).toEqual([]);
 	});
 });
 

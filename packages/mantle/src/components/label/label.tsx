@@ -105,6 +105,7 @@ const Label = ({
 	...props
 }: LabelProps) => (
 	<LabelElement
+		key="label"
 		// Why data-disabled: `aria-disabled` is not valid on a `<label>`, so it
 		// conveyed nothing to assistive technology and only fed the cursor style.
 		data-disabled={parseBooleanish(disabled ?? _ariaDisabled) ? "" : undefined}

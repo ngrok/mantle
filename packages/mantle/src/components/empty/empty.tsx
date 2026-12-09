@@ -36,6 +36,7 @@ const Root = ({
 
 	return (
 		<Comp
+			key="empty"
 			data-slot={joinDataSlot(dataSlot, "empty")}
 			className={cx("mx-auto flex max-w-lg flex-col items-center p-6 text-center", className)}
 			{...props}
@@ -73,6 +74,7 @@ type EmptyIconProps = Omit<SvgAttributes, "children"> & {
 const Icon = ({ "data-slot": dataSlot, className, svg, ...props }: EmptyIconProps) => {
 	return (
 		<SvgOnly
+			key="empty-icon"
 			data-slot={joinDataSlot(dataSlot, "empty-icon")}
 			className={cx("mb-1 size-10 text-neutral-400", className)}
 			svg={svg}
@@ -114,6 +116,7 @@ const Title = ({
 
 	return (
 		<Comp
+			key="empty-title"
 			data-slot={joinDataSlot(dataSlot, "empty-title")}
 			className={cx("text-strong text-pretty text-sm font-medium font-sans", className)}
 			{...props}
@@ -158,6 +161,7 @@ const Description = ({
 
 	return (
 		<Comp
+			key="empty-description"
 			data-slot={joinDataSlot(dataSlot, "empty-description")}
 			className={cx("text-muted between:mbe-4 text-pretty text-sm font-sans", className)}
 			{...props}
@@ -196,6 +200,7 @@ const Actions = ({
 
 	return (
 		<Comp
+			key="empty-actions"
 			data-slot={joinDataSlot(dataSlot, "empty-actions")}
 			className={cx("mt-4 flex items-center gap-2", className)}
 			{...props}

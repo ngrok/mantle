@@ -65,7 +65,13 @@ const Heading = ({
  * ```
  */
 const H1 = (props: TypographyHeadingProps) => (
-	<Heading element="h1" slotName="typography-h1" roleClassName="text-heading-5xl" {...props} />
+	<Heading
+		key="typography-h1"
+		element="h1"
+		slotName="typography-h1"
+		roleClassName="text-heading-5xl"
+		{...props}
+	/>
 );
 
 /**
@@ -88,7 +94,13 @@ const H1 = (props: TypographyHeadingProps) => (
  * ```
  */
 const H2 = (props: TypographyHeadingProps) => (
-	<Heading element="h2" slotName="typography-h2" roleClassName="text-heading-3xl" {...props} />
+	<Heading
+		key="typography-h2"
+		element="h2"
+		slotName="typography-h2"
+		roleClassName="text-heading-3xl"
+		{...props}
+	/>
 );
 
 /**
@@ -111,7 +123,13 @@ const H2 = (props: TypographyHeadingProps) => (
  * ```
  */
 const H3 = (props: TypographyHeadingProps) => (
-	<Heading element="h3" slotName="typography-h3" roleClassName="text-heading-2xl" {...props} />
+	<Heading
+		key="typography-h3"
+		element="h3"
+		slotName="typography-h3"
+		roleClassName="text-heading-2xl"
+		{...props}
+	/>
 );
 
 /**
@@ -134,7 +152,13 @@ const H3 = (props: TypographyHeadingProps) => (
  * ```
  */
 const H4 = (props: TypographyHeadingProps) => (
-	<Heading element="h4" slotName="typography-h4" roleClassName="text-heading-xl" {...props} />
+	<Heading
+		key="typography-h4"
+		element="h4"
+		slotName="typography-h4"
+		roleClassName="text-heading-xl"
+		{...props}
+	/>
 );
 
 /**
@@ -157,7 +181,13 @@ const H4 = (props: TypographyHeadingProps) => (
  * ```
  */
 const H5 = (props: TypographyHeadingProps) => (
-	<Heading element="h5" slotName="typography-h5" roleClassName="text-heading-base" {...props} />
+	<Heading
+		key="typography-h5"
+		element="h5"
+		slotName="typography-h5"
+		roleClassName="text-heading-base"
+		{...props}
+	/>
 );
 
 /**
@@ -181,6 +211,7 @@ const H5 = (props: TypographyHeadingProps) => (
  */
 const H6 = (props: TypographyHeadingProps) => (
 	<Heading
+		key="typography-h6"
 		element="h6"
 		slotName="typography-h6"
 		roleClassName="text-heading-xs uppercase tracking-widest"
@@ -220,6 +251,7 @@ const P = ({
 
 	return (
 		<Component
+			key="typography-p"
 			data-slot={joinDataSlot(dataSlot, "typography-p")}
 			className={cx("text-paragraph-base text-body text-pretty wrap-anywhere", className)}
 			{...props}

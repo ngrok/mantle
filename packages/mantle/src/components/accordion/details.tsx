@@ -45,6 +45,7 @@ const Details = ({
 	...props
 }: ComponentProps<"details"> & WithDataSlot) => (
 	<details
+		key="details"
 		{...props}
 		data-slot={joinDataSlot(dataSlot, "details")}
 		className={cx(
@@ -98,6 +99,7 @@ const Summary = ({
 	...props
 }: ComponentProps<"summary"> & WithDataSlot) => (
 	<summary
+		key="summary"
 		{...props}
 		data-slot={joinDataSlot(dataSlot, "summary")}
 		className={cx(

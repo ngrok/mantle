@@ -77,6 +77,7 @@ const Main = ({
 }: Omit<ComponentProps<"main">, "id" | "tabIndex"> & WithDataSlot) => {
 	return (
 		<main
+			key="main"
 			{...props}
 			data-slot={joinDataSlot(dataSlot, "main")}
 			// Why after the spread: `SkipToMainLink` targets `#main` and focuses it,

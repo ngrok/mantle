@@ -83,6 +83,7 @@ function Kbd({
 }: Omit<ComponentProps<"kbd">, "translate"> & WithDataSlot) {
 	return (
 		<kbd
+			key="kbd"
 			data-slot={joinDataSlot(dataSlot, "kbd")}
 			className={cx(
 				"[font-kerning:normal] [font-variant-ligatures:common-ligatures_contextual]",

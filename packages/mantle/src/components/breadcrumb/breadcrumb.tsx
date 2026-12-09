@@ -51,6 +51,7 @@ const Root = ({
 
 	return (
 		<Comp
+			key="breadcrumb"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb")}
 			aria-label="Breadcrumb"
@@ -104,6 +105,7 @@ const Item = ({
 
 	return (
 		<Comp
+			key="breadcrumb-item"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb-item")}
 			className={cx("inline-flex shrink-0 items-center gap-1.5", className)}
@@ -160,6 +162,7 @@ const Link = ({
 
 	return (
 		<Comp
+			key="breadcrumb-link"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb-link")}
 			className={cx("hover:text-strong transition-colors", className)}
@@ -207,6 +210,7 @@ const Label = ({
 
 	return (
 		<Comp
+			key="breadcrumb-label"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb-label")}
 			className={cx("text-muted", className)}
@@ -262,6 +266,7 @@ const Page = ({
 
 	return (
 		<Comp
+			key="breadcrumb-page"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb-page")}
 			className={cx("text-muted", className)}
@@ -345,6 +350,7 @@ const Separator = ({
 
 	return (
 		<Comp
+			key="breadcrumb-separator"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb-separator")}
 			className={cx("shrink-0", className)}
@@ -405,7 +411,7 @@ const BreadcrumbSkeleton = ({
 }: BreadcrumbSkeletonProps & WithDataSlot) => (
 	// Why aria-hidden={false}: `Skeleton` hides itself by default, and the
 	// `role="status"` announcer lives inside this bar.
-	<Skeleton asChild aria-hidden={false}>
+	<Skeleton key="breadcrumb-skeleton" asChild aria-hidden={false}>
 		<li
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "breadcrumb-skeleton")}

@@ -218,9 +218,11 @@
         "mantle/no-default-export": "error",
         "mantle/no-display-name": "error",
         "mantle/no-namespace-object": "error",
+        "mantle/no-server-part-identity": "error",
         "mantle/no-structural-combinator": "error",
         "mantle/no-unanchored-child-variant": "error",
         "mantle/prop-vocabulary": "error",
+        "mantle/server-part-key": "error",
         "no-restricted-imports": [
           "error",
           {

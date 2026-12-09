@@ -101,6 +101,7 @@ const LiveRegion = ({
 	const Comp = asChild ? Slot : "span";
 	return (
 		<Comp
+			key="live-region"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "live-region")}
 			// Why a redundant aria-live next to role="status" only: some screen

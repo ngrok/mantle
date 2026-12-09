@@ -250,7 +250,11 @@ const IconButton = ({
 		return (
 			// Why no capture handler of the part while disabled: `Slot` would run it on the
 			// child before the blocker in `disabledChildProps` cancels the click.
-			<Slot {...buttonProps} onClickCapture={disabled ? undefined : props.onClickCapture}>
+			<Slot
+				key="icon-button"
+				{...buttonProps}
+				onClickCapture={disabled ? undefined : props.onClickCapture}
+			>
 				{cloneElement(children, disabled ? disabledChildProps : {}, innerChildren)}
 			</Slot>
 		);
@@ -258,7 +262,7 @@ const IconButton = ({
 
 	return (
 		// oxlint-disable-next-line react/button-has-type -- `type` defaults to "button" at runtime via the `?? "button"` fallback; the static analyzer can't resolve that expression.
-		<button {...buttonProps} disabled={disabled} type={type ?? "button"}>
+		<button key="icon-button" {...buttonProps} disabled={disabled} type={type ?? "button"}>
 			{innerChildren}
 		</button>
 	);

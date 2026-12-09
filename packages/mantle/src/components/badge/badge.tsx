@@ -146,7 +146,12 @@ const Badge = ({
 		const grandchildren = singleChild.props?.children;
 
 		return (
-			<Slot data-slot={joinDataSlot(dataSlot, "badge")} className={badgeClasses} {...props}>
+			<Slot
+				key="badge"
+				data-slot={joinDataSlot(dataSlot, "badge")}
+				className={badgeClasses}
+				{...props}
+			>
 				{cloneElement(
 					singleChild,
 					{},
@@ -163,7 +168,12 @@ const Badge = ({
 	}
 
 	return (
-		<span data-slot={joinDataSlot(dataSlot, "badge")} className={badgeClasses} {...props}>
+		<span
+			key="badge"
+			data-slot={joinDataSlot(dataSlot, "badge")}
+			className={badgeClasses}
+			{...props}
+		>
 			{icon && <SvgOnly className="size-4" svg={icon} />}
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
 			<span data-slot="badge-label" className="contents">

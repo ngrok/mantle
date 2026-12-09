@@ -12,12 +12,14 @@ import noClassnameConstruction from "./oxlint-rules/no-classname-construction.js
 import noClsxClassnames from "./oxlint-rules/no-clsx-classnames.js";
 import noEmDashComment from "./oxlint-rules/no-em-dash-comment.js";
 import noReactHooksSuppression from "./oxlint-rules/no-react-hooks-suppression.js";
+import noServerPartIdentity from "./oxlint-rules/no-server-part-identity.js";
 import noStructuralCombinator from "./oxlint-rules/no-structural-combinator.js";
 import noUnanchoredChildVariant from "./oxlint-rules/no-unanchored-child-variant.js";
 import preferCanUseDom from "./oxlint-rules/prefer-can-use-dom.js";
 import preferTypeAlias from "./oxlint-rules/prefer-type-alias.js";
 import propVocabulary from "./oxlint-rules/prop-vocabulary.js";
 import requireSuppressionReason from "./oxlint-rules/require-suppression-reason.js";
+import serverPartKey from "./oxlint-rules/server-part-key.js";
 import testAssertions from "./oxlint-rules/test-assertions.js";
 
 /** Whether a node is the literal `null`. */
@@ -322,9 +324,11 @@ export default {
 		...noStructuralCombinator.rules,
 		...noUnanchoredChildVariant.rules,
 		...preferCanUseDom.rules,
+		...noServerPartIdentity.rules,
 		...preferTypeAlias.rules,
 		...propVocabulary.rules,
 		...requireSuppressionReason.rules,
+		...serverPartKey.rules,
 		...testAssertions.rules,
 	},
 };

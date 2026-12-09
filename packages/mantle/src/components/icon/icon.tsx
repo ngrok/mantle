@@ -55,6 +55,7 @@ type IconProps = Omit<SvgAttributes, "children"> & {
  */
 const Icon = ({ "data-slot": dataSlot, className, style, svg, ref, ...props }: IconProps) => (
 	<SvgOnly
+		key="icon"
 		ref={ref}
 		data-slot={joinDataSlot(dataSlot, "icon")}
 		className={cx("size-5", className)}

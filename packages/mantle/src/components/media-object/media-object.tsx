@@ -38,6 +38,7 @@ const Root = ({
 
 	return (
 		<Component
+			key="media-object"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "media-object")}
 			className={cx("flex gap-4", className)}
@@ -77,6 +78,7 @@ const Media = ({
 
 	return (
 		<Component
+			key="media-object-media"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "media-object-media")}
 			className={cx("shrink-0 leading-none", className)}
@@ -116,6 +118,7 @@ const Content = ({
 
 	return (
 		<Component
+			key="media-object-content"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "media-object-content")}
 			className={cx("min-w-0 flex-1", className)}

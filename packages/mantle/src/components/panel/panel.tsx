@@ -111,6 +111,7 @@ const Root = ({
 
 	return (
 		<Comp
+			key="panel"
 			data-slot={joinDataSlot(dataSlot, "panel")}
 			className={cx(
 				"bg-card border-card-muted relative flex min-h-0 min-w-0 flex-col rounded-xl border shadow-sm",
@@ -177,6 +178,7 @@ const Header = ({
 
 	return (
 		<Comp
+			key="panel-header"
 			data-slot={joinDataSlot(dataSlot, "panel-header")}
 			className={cx(
 				"border-separator flex shrink-0 items-center gap-2 border-b px-4",
@@ -225,6 +227,7 @@ const Body = ({
 
 	return (
 		<Comp
+			key="panel-body"
 			data-slot={joinDataSlot(dataSlot, "panel-body")}
 			className={cx(
 				"scrollbar scrollbar-gutter-stable relative min-h-0 w-full flex-1 overflow-y-auto overscroll-none",
@@ -273,6 +276,7 @@ const Footer = ({
 
 	return (
 		<Comp
+			key="panel-footer"
 			data-slot={joinDataSlot(dataSlot, "panel-footer")}
 			className={cx("flex shrink-0 flex-col gap-2 px-3 pb-3", className)}
 			{...props}

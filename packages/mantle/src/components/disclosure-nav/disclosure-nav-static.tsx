@@ -48,6 +48,7 @@ const List = ({
 
 	return (
 		<Comp
+			key="disclosure-nav-list"
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-list")}
 			className={cx(
 				"flex items-center gap-1 in-data-[slot~=disclosure-nav-content]:flex-col in-data-[slot~=disclosure-nav-content]:items-stretch",
@@ -122,6 +123,7 @@ const Link = ({
 
 	return (
 		<Comp
+			key="disclosure-nav-link"
 			aria-current={current ? "page" : undefined}
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-link")}
 			className={cx(
@@ -181,6 +183,7 @@ const Viewport = ({
 
 	return (
 		<Comp
+			key="disclosure-nav-viewport"
 			aria-hidden
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-viewport")}
 			className={cx(
@@ -262,14 +265,14 @@ const ListTrigger = ({
 
 	if (asChild) {
 		// Why `type` also under `asChild`: a slotted `<button>` in a form would submit it.
-		return <Slot type="button" {...triggerProps} />;
+		return <Slot key="disclosure-nav-list-trigger" type="button" {...triggerProps} />;
 	}
 
 	// Why two icons in one grid cell: they cross-fade on `aria-expanded`, with no render.
 	const icon =
 		"col-start-1 row-start-1 ease-out-strong duration-150 motion-safe:transition-[opacity,scale] motion-reduce:transition-opacity";
 	return (
-		<button type="button" {...triggerProps}>
+		<button key="disclosure-nav-list-trigger" type="button" {...triggerProps}>
 			<span aria-hidden className="grid size-5">
 				<span className={cx(icon, "in-aria-expanded:scale-75 in-aria-expanded:opacity-0")}>
 					<ListIcon className="size-full" />

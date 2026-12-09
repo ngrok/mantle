@@ -160,6 +160,7 @@ const Anchor = ({
 
 		return (
 			<Slot
+				key="anchor"
 				data-slot={joinDataSlot(dataSlot, "anchor")}
 				className={anchorClassNames(className)}
 				ref={ref}
@@ -184,6 +185,7 @@ const Anchor = ({
 
 	return (
 		<a
+			key="anchor"
 			data-slot={joinDataSlot(dataSlot, "anchor")}
 			className={anchorClassNames(className)}
 			ref={ref}

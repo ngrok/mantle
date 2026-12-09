@@ -46,6 +46,7 @@ const Root = ({
 
 	return (
 		<Component
+			key="description-list"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "description-list")}
 			className={cx(
@@ -97,6 +98,7 @@ const Item = ({
 
 	return (
 		<Component
+			key="description-list-item"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "description-list-item")}
 			className={cx("rounded-sm col-span-full grid grid-cols-subgrid items-center", className)}
@@ -143,6 +145,7 @@ const Label = ({
 
 	return (
 		<Component
+			key="description-list-label"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "description-list-label")}
 			className={cx("text-muted text-sm font-sans font-medium min-w-36 p-2", className)}
@@ -191,6 +194,7 @@ const Value = ({
 
 	return (
 		<Component
+			key="description-list-value"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "description-list-value")}
 			className={cx("text-body font-mono text-mono py-2 px-3", className)}

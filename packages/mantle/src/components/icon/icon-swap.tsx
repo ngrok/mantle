@@ -42,6 +42,7 @@ const IconSwap = <Key extends string>({
 	...props
 }: IconSwapProps<Key>) => (
 	<span
+		key="icon-swap"
 		data-slot={joinDataSlot(dataSlot, "icon-swap")}
 		className={cx("inline-grid shrink-0 place-items-center", className)}
 		{...props}

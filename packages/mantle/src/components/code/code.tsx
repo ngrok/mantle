@@ -75,6 +75,7 @@ const Code = ({
 	const Comp = asChild ? Slot : "code";
 	return (
 		<Comp
+			key="code"
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "code")}
 			className={cx(

@@ -554,11 +554,11 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
   `table-root.tsx`. A part that needs a value from another part reads it from a data attribute or a CSS custom
   property that the other part sets, not from context, so the value crosses a server boundary. CSS reaches only
   DOM descendants, so a portal must target a node inside the part that sets the value. Why:
-  a page that renders only the static parts ships no JavaScript for them. Known costs: Flight cannot send a
-  server part's function to a Client Component as a prop, such as `components={{ cell: Table.Cell }}`, so a
-  Client Component that needs one imports it itself. And a server part renders once on the server, so a client
-  parent that sets its props with `Slot` or `cloneElement` changes only the rendered element. Where a part must
-  take props from a client parent, keep it in the client module and say why in a comment.
+  a page that renders only the static parts ships no JavaScript for them. Give the root element of each
+  server part `key` equal to its part name, so a different part in the same place remounts, as a client part
+  does. A Client Component that needs a part as a prop imports it itself; React throws if a server page passes
+  one. No client part may read a server part's props or type. The `mantle/server-part-key` and
+  `mantle/no-server-part-identity` lint rules check these.
 - Nothing ships compiled unless it opts in with `"use memo"`, and only a measured INP gain justifies that. See
   [CONVENTIONS.md § React Compiler](./CONVENTIONS.md#react-compiler).
 - Keep every public name and every rendered pixel the same when you split a part. A split that changes the API or
