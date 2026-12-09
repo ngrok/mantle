@@ -119,6 +119,7 @@ const Root = ({
 			className={cx(
 				"relative flex w-full gap-1.5 rounded-xl border p-2.5 text-sm font-sans",
 				intentClasses[intent],
+				iconShownClasses[intent],
 				appearanceClasses[appearance],
 				// Each trailing control reserves its own space: the root's right
 				// padding makes room for dismiss, and the content's padding makes
@@ -143,7 +144,6 @@ const Root = ({
 				"--alert-control-color": alertControlTextColor(intent),
 				"--alert-control-hover-color": alertControlHoverColor(intent),
 				"--alert-control-hover-bg": alertControlHoverBgColor(intent),
-				...alertIconDisplay(intent),
 				...style,
 			})}
 			{...props}
@@ -161,35 +161,55 @@ type AlertIconProps = Omit<SvgAttributes, "children"> & {
 /**
  * The default icon of each intent. Each one draws at the full 256-unit box of the
  * `<svg>` that holds all five, and `important` turns the megaphone to face right.
+ * Why `color="inherit"`: the fill comes from the outer `<svg>`, so a `fill` prop or
+ * class on `Alert.Icon` still colors the default icon.
  */
 const defaultIcons = {
-	danger: <WarningIcon width={256} height={256} />,
+	danger: <WarningIcon width={256} height={256} color="inherit" />,
 	important: (
 		<g transform="matrix(-1 0 0 1 256 0)">
-			<MegaphoneIcon width={256} height={256} />
+			<MegaphoneIcon width={256} height={256} color="inherit" />
 		</g>
 	),
-	info: <InfoIcon width={256} height={256} />,
+	info: <InfoIcon width={256} height={256} color="inherit" />,
 	// neutral: <BellRinging />,
-	success: <CheckCircleIcon width={256} height={256} />,
-	warning: <WarningDiamondIcon width={256} height={256} />,
+	success: <CheckCircleIcon width={256} height={256} color="inherit" />,
+	warning: <WarningDiamondIcon width={256} height={256} color="inherit" />,
 } as const satisfies Record<AlertIntent, ReactNode>;
 
 /**
- * The `--_alert-icon-<intent>` display values for one alert: `inline` for its intent, `none`
- * for the others. Why every intent: a custom property inherits, so an alert inside
- * another alert must hide the outer alert's icon too.
+ * The `--_alert-icon-<intent>` values that `Alert.Root` sets: `inline` for its intent and
+ * `none` for the others. Why every intent: a custom property inherits, so an alert inside
+ * another alert must hide the outer alert's icon too. Why classes and not a `style`
+ * attribute: a page whose CSP blocks inline styles still shows one icon.
  */
-const alertIconDisplay = (intent: AlertIntent) =>
-	Object.fromEntries(
-		intents.map((each) => [`--_alert-icon-${each}`, each === intent ? "inline" : "none"]),
-	);
+const iconShownClasses = {
+	danger:
+		"[--_alert-icon-danger:inline] [--_alert-icon-important:none] [--_alert-icon-info:none] [--_alert-icon-success:none] [--_alert-icon-warning:none]",
+	important:
+		"[--_alert-icon-danger:none] [--_alert-icon-important:inline] [--_alert-icon-info:none] [--_alert-icon-success:none] [--_alert-icon-warning:none]",
+	info: "[--_alert-icon-danger:none] [--_alert-icon-important:none] [--_alert-icon-info:inline] [--_alert-icon-success:none] [--_alert-icon-warning:none]",
+	success:
+		"[--_alert-icon-danger:none] [--_alert-icon-important:none] [--_alert-icon-info:none] [--_alert-icon-success:inline] [--_alert-icon-warning:none]",
+	warning:
+		"[--_alert-icon-danger:none] [--_alert-icon-important:none] [--_alert-icon-info:none] [--_alert-icon-success:none] [--_alert-icon-warning:inline]",
+} as const satisfies Record<AlertIntent, string>;
+
+/** The class that shows each intent's group of the default icon when its root says so. */
+const iconGroupClasses = {
+	danger: "[display:var(--_alert-icon-danger,none)]",
+	important: "[display:var(--_alert-icon-important,none)]",
+	info: "[display:var(--_alert-icon-info,none)]",
+	success: "[display:var(--_alert-icon-success,none)]",
+	warning: "[display:var(--_alert-icon-warning,none)]",
+} as const satisfies Record<AlertIntent, string>;
 
 /**
  * The default icon: one `<svg>` that holds the icon of each intent. `Alert.Root` sets
- * which one shows, so the icon needs no React context and renders on the server. Why
- * CSS and not context: CSS also crosses the portal of `AlertCenter.Item`. Outside an
- * alert, no icon shows.
+ * which one shows, so the icon needs no React context and renders on the server. The
+ * value reaches the icon through the DOM, so the icon must stay inside its `Alert.Root`
+ * element; `AlertCenter.Item` portals into a host inside its chrome. Outside an alert,
+ * no icon shows.
  */
 const defaultIcon = (
 	<svg
@@ -200,7 +220,7 @@ const defaultIcon = (
 		fill="currentColor"
 	>
 		{intents.map((intent) => (
-			<g key={intent} style={{ display: `var(--_alert-icon-${intent}, none)` }}>
+			<g key={intent} className={iconGroupClasses[intent]}>
 				{defaultIcons[intent]}
 			</g>
 		))}

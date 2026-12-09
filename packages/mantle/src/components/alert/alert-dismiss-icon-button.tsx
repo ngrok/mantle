@@ -2,7 +2,7 @@
 
 import { XIcon } from "@ngrok/mantle-icons/X";
 import type { ReactNode, RefObject } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -16,49 +16,7 @@ import {
 } from "../button/icon-button.js";
 import { findTabbableNeighbors, isTabbable } from "./tabbable-neighbors.js";
 
-type AlertContextValue = {
-	/**
-	 * Whether `Alert.DismissIconButton` moves focus to a tabbable neighbor when
-	 * it unmounts while it holds focus. `AlertCenter` sets `false`: its bar
-	 * owns focus after a dismissal and lands it on the next alert's control.
-	 */
-	redirectDismissFocus: boolean;
-};
-
-const AlertContext = createContext<AlertContextValue | null>(null);
-
 const defaultDismissIcon = <XIcon />;
-
-/**
- * Tells each `Alert.DismissIconButton` below it whether to move focus after a
- * dismissal. `AlertCenter` renders it with `false` around its items: the bar
- * owns focus after a dismissal. `index.ts` does not re-export it.
- *
- * @example
- * ```tsx
- * <AlertContextProvider redirectDismissFocus={false}>{children}</AlertContextProvider>
- * ```
- */
-const AlertContextProvider = ({
-	children,
-	redirectDismissFocus = true,
-}: {
-	children?: ReactNode;
-	/**
-	 * Whether `Alert.DismissIconButton` moves focus to a tabbable neighbor when
-	 * it unmounts while it holds focus. Pass `false` when the composing
-	 * component owns focus after a dismissal, as `AlertCenter` does.
-	 *
-	 * @default true
-	 */
-	redirectDismissFocus?: boolean;
-}) => {
-	const context: AlertContextValue = useMemo(
-		() => ({ redirectDismissFocus }),
-		[redirectDismissFocus],
-	);
-	return <AlertContext.Provider value={context}>{children}</AlertContext.Provider>;
-};
 
 type AlertDismissIconButtonProps = Partial<
 	Omit<IconButtonProps, "appearance" | "asChild" | "children" | "icon" | "intent">
@@ -97,39 +55,33 @@ type AlertDismissIconButtonProps = Partial<
  * @example
  * ```tsx
  * const buttonRef = useRef<HTMLButtonElement | null>(null);
- * useDismissFocusRedirect({ buttonRef, enabled: true });
+ * useDismissFocusRedirect(buttonRef);
  * return <IconButton ref={buttonRef} … />;
  * ```
  */
-function useDismissFocusRedirect({
-	buttonRef,
-	enabled,
-}: {
-	buttonRef: RefObject<HTMLButtonElement | null>;
-	/** `false` when the composing component owns focus after a dismissal. */
-	enabled: boolean;
-}): void {
+function useDismissFocusRedirect(buttonRef: RefObject<HTMLButtonElement | null>): void {
 	const neighborsRef = useRef<HTMLElement[]>([]);
 
 	useIsomorphicLayoutEffect(() => {
-		if (!enabled) {
-			return;
-		}
 		return () => {
 			const button = buttonRef.current;
 			if (button == null || document.activeElement !== button) {
 				return;
 			}
-			// `~=` matches the token inside an `asChild` slot chain.
-			const anchor = button.closest('[data-slot~="alert"]') ?? button;
+			// `~=` matches the token inside an `asChild` slot chain. Why the item host:
+			// when the nearest owner is an `AlertCenter.Item`, the bar's focus redirect
+			// owns focus after the dismissal and lands it on the next alert's control.
+			// A standalone alert nested in an item finds its own root first.
+			const owner = button.closest('[data-slot~="alert"], [data-slot~="alert-center-item-host"]');
+			if (owner?.matches('[data-slot~="alert-center-item-host"]')) {
+				return;
+			}
+			const anchor = owner ?? button;
 			neighborsRef.current = findTabbableNeighbors(anchor);
 		};
-	}, [buttonRef, enabled]);
+	}, [buttonRef]);
 
 	useEffect(() => {
-		if (!enabled) {
-			return;
-		}
 		return () => {
 			const neighbors = neighborsRef.current;
 			neighborsRef.current = [];
@@ -153,7 +105,7 @@ function useDismissFocusRedirect({
 				}
 			}
 		};
-	}, [enabled]);
+	}, []);
 }
 
 /**
@@ -200,15 +152,9 @@ const DismissIconButton = ({
 	ref,
 	...props
 }: AlertDismissIconButtonProps) => {
-	// Read without the invariant: the button has no other need for the
-	// context, so a standalone render keeps working and takes the default.
-	const context = useContext(AlertContext);
 	const buttonRef = useRef<HTMLButtonElement | null>(null);
 	const composedRef = useComposedRefs(buttonRef, ref);
-	useDismissFocusRedirect({
-		buttonRef,
-		enabled: context?.redirectDismissFocus ?? true,
-	});
+	useDismissFocusRedirect(buttonRef);
 
 	return (
 		<IconButton
@@ -238,6 +184,5 @@ const DismissIconButton = ({
 
 export {
 	//,
-	AlertContextProvider,
 	DismissIconButton,
 };

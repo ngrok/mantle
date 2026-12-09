@@ -6298,7 +6298,7 @@
         "part": "Separator",
         "name": "data-orientation",
         "value": "`\"horizontal\"` \\| `\"vertical\"`",
-        "description": "The resolved orientation, after a `HorizontalSeparatorGroup` wins."
+        "description": "The orientation."
       },
       {
         "part": "Separator",

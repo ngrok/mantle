@@ -552,7 +552,8 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
 - A compound component follows the same rule: each part that holds no state, effect, handler, or context is
   server code, and only the interactive part goes in its own client module, such as `Table.Root` in
   `table-root.tsx`. A part that needs a value from another part reads it from a data attribute or a CSS custom
-  property that the other part sets, not from context, so the value crosses a portal and a server boundary. Why:
+  property that the other part sets, not from context, so the value crosses a server boundary. CSS reaches only
+  DOM descendants, so a portal must target a node inside the part that sets the value. Why:
   a page that renders only the static parts ships no JavaScript for them. Known costs: Flight cannot send a
   server part's function to a Client Component as a prop, such as `components={{ cell: Table.Cell }}`, so a
   Client Component that needs one imports it itself. And a server part renders once on the server, so a client

@@ -152,9 +152,6 @@ const List = ({
 				// tabs to only as far as the scroll padding asks for. 40px matches the
 				// two, so a focused crumb lands clear of the fade instead of under it.
 				"scroll-px-10",
-				// Why: a browser that supports it shows the server HTML pinned to the
-				// current page before React runs. Only Chromium does, so the effects stay.
-				"[&>:last-child]:[scroll-initial-target:nearest]",
 				className,
 			)}
 			{...props}

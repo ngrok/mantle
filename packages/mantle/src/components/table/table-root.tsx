@@ -173,6 +173,10 @@ const Root = ({
 
 const isElement = (node: Node) => node.nodeType === Node.ELEMENT_NODE;
 
+/** Whether an added or removed node is a table or holds one. */
+const holdsTable = (node: Node) =>
+	node instanceof Element && (node.localName === "table" || node.querySelector("table") != null);
+
 /**
  * A custom hook that observes the horizontal overflow of an element and determines
  * if it has overflow and if it is scrolled to the end.
@@ -251,9 +255,11 @@ function useHorizontalOverflowObserver<T extends HTMLElement>() {
 			typeof MutationObserver === "function" && typeof requestAnimationFrame === "function"
 				? new MutationObserver((records) => {
 						const added = records.some((record) => Array.from(record.addedNodes).some(isElement));
+						// Why only a table change: a row update must not scan every row again.
 						if (
-							added ||
-							records.some((record) => Array.from(record.removedNodes).some(isElement))
+							records.some((record) =>
+								[...record.addedNodes, ...record.removedNodes].some(holdsTable),
+							)
 						) {
 							syncTables();
 						}
