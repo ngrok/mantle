@@ -980,7 +980,15 @@ function useHorizontalOverflowObserver<T extends HTMLElement>() {
 		}
 		tablesRef.current.add(content);
 		observerRef.current?.observe(content);
+		// Why ask for a frame: the resize observer reports only in a rendering step,
+		// and WebKit can skip that step after a change outside the visible area. The
+		// frame reads no layout, so an edit that keeps the table's size stays free.
+		const mutations = new MutationObserver(() => {
+			requestAnimationFrame(() => {});
+		});
+		mutations.observe(content, { childList: true, subtree: true });
 		return () => {
+			mutations.disconnect();
 			tablesRef.current.delete(content);
 			observerRef.current?.unobserve(content);
 		};
