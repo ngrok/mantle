@@ -278,7 +278,8 @@ type QrCodeRootProps = ComponentProps<"div"> &
 		value: string;
 		/**
 		 * The error correction level. Defaults to `"L"`. Use `"H"` when an
-		 * `Overlay` covers center modules so the code stays scannable.
+		 * `Overlay` covers center modules so the code stays scannable. This is
+		 * `level` in `qrcode.react` and `errorLevel` in Ant Design.
 		 */
 		ecc?: QrCodeErrorCorrection;
 		/** The pixel size of each module, affecting internal resolution. */

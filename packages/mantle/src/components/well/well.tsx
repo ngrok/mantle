@@ -23,6 +23,14 @@ type WellProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * - `Empty`: the block is a zero-data state; compose `Empty.Root` inside a `Well` to inset it.
  * - `CodeBlock`: the content is code and needs highlighting and a copy button.
  *
+ * @do Add the padding you need with a class, such as `className="p-4"`.
+ * @do Compose `Empty.Root` inside a `Well` for a zero-data state that needs an inset panel.
+ * @do Pass `asChild` with a labeled `<section>` when the block is a region of its own.
+ * @dont Expect padding, as the Bootstrap 3 `.well` had, or look for a `Well.Body` part. `Well` is
+ * one `<div>` with a border, an inset shadow, and no padding.
+ * @dont Put the primary content of a page in a `Well`, or give it a header and a footer. A `Well`
+ * pushes its content back: use `Card` for content that leads.
+ *
  * @see https://mantle.ngrok.com/components/structure/well
  *
  * @example

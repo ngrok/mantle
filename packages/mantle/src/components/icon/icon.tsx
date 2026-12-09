@@ -7,7 +7,9 @@ import type { SvgAttributes } from "./types.js";
 
 type IconProps = Omit<SvgAttributes, "children"> & {
 	/**
-	 * A single SVG icon element.
+	 * A single SVG icon element, such as `<FireIcon />`, not a component as in
+	 * Chakra's `as`. Size it with a `size-*` class on `Icon`: the default
+	 * `size-5` wins over the svg's own `size` prop.
 	 */
 	svg: ReactNode;
 } & WithDataSlot;
@@ -26,6 +28,17 @@ type IconProps = Omit<SvgAttributes, "children"> & {
  * @siblings
  * - `IconButton`: the icon is the only content of a button.
  * - `Avatar`: the image represents a person or an account.
+ *
+ * @do Pass the icon element through `svg`, such as `svg={<FireIcon />}` with `FireIcon` from
+ * `@ngrok/mantle-icons/Fire`.
+ * @do Size the icon with a Tailwind class on `Icon`, such as `className="size-4"`. The default is
+ * `size-5`.
+ * @do Pass `role="img"` and `aria-label` when the icon alone carries its meaning. `Icon` is
+ * `aria-hidden` by default.
+ * @dont Pass a component through `as`, as Chakra `Icon` does, or an icon name as a string child, as
+ * MUI `Icon` does with a ligature font. Pass the element to `svg`.
+ * @dont Size the icon with a `size` prop on the svg, as Phosphor and lucide teach, or with
+ * `fontSize`, as in MUI. The `size-5` class of `Icon` wins over a `size` attribute.
  *
  * @see https://mantle.ngrok.com/components/data-display/icon
  *

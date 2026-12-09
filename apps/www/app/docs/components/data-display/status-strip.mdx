@@ -40,6 +40,10 @@ function hourTitle(hour: number, inStock: number | null) {
 - Prefer [`ProgressBar`](/components/feedback/progress-bar) to show one value, such as how much of a task is complete.
 - Prefer [`BarChart`](/components/charts/bar-chart) when a reader must read exact values over time from axes and a tooltip.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Shares between 0 and 1
 
 A segment can cover more than one reading, such as six hours of a 30-day range. Pass the share of those readings in the state as `value`. The fill starts at 35% strength above 0, so one hour in six still shows, and grows to full strength at 1.

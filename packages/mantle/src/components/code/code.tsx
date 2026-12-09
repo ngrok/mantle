@@ -37,6 +37,17 @@ import { Slot } from "../slot/index.js";
  * - `Kbd`: the text is a keyboard key or a shortcut.
  * - `TruncatedText`: the value is long and opaque, such as a URL or an ID, and can overflow its row.
  *
+ * @do Use `Code` for a short fragment inside a sentence, such as a flag, a file path, or an
+ * environment variable.
+ * @do Pass `translate="yes"` when the content is prose that only looks like a term. `Code` sets
+ * `translate="no"` by default, so a browser translation engine skips it.
+ * @do Wrap an `Anchor` with `asChild` for code that is also a link.
+ * @dont Write a raw `<code>` element, or reach for `Typography.Text code` as in Ant Design. A raw
+ * `<code>` gets no mantle style and no `translate="no"`.
+ * @dont Put `Code` in a `<pre>`, or give it several lines. Use `CodeBlock` for a block of code.
+ * @dont Mark a keyboard key with `Code`. Use `Kbd`.
+ * @dont Put a long URL or ID in `Code` where it can overflow its row. Use `TruncatedText`.
+ *
  * @see https://mantle.ngrok.com/components/data-display/code
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/translate
  *

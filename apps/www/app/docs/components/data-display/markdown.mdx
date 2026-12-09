@@ -65,6 +65,10 @@ function StreamingAnswer() {
 - Prefer [`CodeBlock`](/components/data-display/code-block) when the content is one block of code.
 - Prefer [`Typography`](/components/data-display/typography) for prose that you write in the source, not prose that arrives at runtime.
 
+## Do and don't
+
+<DosAndDonts />
+
 ## Text that arrives in bursts
 
 Some models send their whole answer at the end of a turn, or in a few large chunks. `Markdown` shows text that arrives faster than a steady pace a word at a time, at 350 characters a second, or faster so that a backlog shows within 2.5 s. A 1,600-character answer that arrives at once shows in 2.5 s. The answer stays `aria-busy` after `streaming` turns `false`, until all of its text shows, at most 3 s later, and `onStreamEnd` fires then. Text that comes word by word shows as it comes.

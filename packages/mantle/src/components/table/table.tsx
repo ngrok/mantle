@@ -931,6 +931,9 @@ type WithColumnWidth = {
 	 * - `"fit"`: one line, never truncated. Use for a short value, such as a
 	 *   date, a status, or a control.
 	 * - `"wrap"`: the text wraps onto more lines. Use for prose.
+	 *
+	 * It is not a length, as the native `<th width>` is. A `w-*` class on a cell
+	 * does nothing: put `min-w-*` on the cells for a least width.
 	 */
 	width?: ColumnWidth;
 };
