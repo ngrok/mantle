@@ -9,16 +9,16 @@ import * as BarChart from "../bar-chart/bar-chart-parts.js";
 import { CanvasAreaChartRoot, CanvasBarChartRoot } from "../../test-utils/canvas-chart-roots.js";
 
 /**
- * Real-browser geometry tests for stacked `BarChart` segments: that every
- * segment ends square, where the 1px surface gap is carved, how wide the
+ * Real-browser geometry tests for stacked `BarChart` segments: which segment
+ * wears the rounded cap, where the 2px surface gap is carved, how wide the
  * hover band is drawn, and which segment a pointer resolves to. All four read
  * the painted canvas or a positioned overlay, so they need real layout and a
  * real 2d context.
  *
  * Regression suite for sparse stacks: series that are zero on most columns,
  * which is the shape a "usage by access key" chart produces. Those columns used
- * to float 2px off the baseline, because the gap was decided per series
- * instead of per column.
+ * to render square-topped and floating 2px off the baseline, because the cap
+ * and the gap were decided per series instead of per column.
  *
  * The zero-anchored value axis rides along here because it surfaces on the same
  * "no usage yet" card, and `AreaChart` shares the anchor with `BarChart`.
@@ -144,14 +144,28 @@ const waitForPlot = async (canvas: HTMLCanvasElement): Promise<void> => {
  * Whether the pixel at `offset` is fully covered and within `tolerance` of `color`.
  * The threshold excludes antialiased edge pixels, so a measured edge is the
  * fill's own edge rather than its fringe. Why near 255: WebKit paints the
- * outer pixel of a 2px corner at alpha 212, so a lower bar would hide a
- * rounded corner from the square-end checks.
+ * outer pixel of a 2px corner at alpha 212, and a lower bar counts it as fill.
  */
 const isColor = (painted: Painted, offset: number, color: Rgb, tolerance = 20): boolean =>
 	(painted.data[offset + 3] ?? 0) >= 250 &&
 	Math.abs((painted.data[offset] ?? 0) - color[0]) <= tolerance &&
 	Math.abs((painted.data[offset + 1] ?? 0) - color[1]) <= tolerance &&
 	Math.abs((painted.data[offset + 2] ?? 0) - color[2]) <= tolerance;
+
+/**
+ * Assert one bar's edge row (or column) is cut in from its body by a rounded
+ * cap. Measured in pixels against the shipped corner radius, never as a share
+ * of the body: a bar's thickness tracks the category spacing (see
+ * ./bar-geometry.js) while the radius stays fixed, so a share drifts with the
+ * bar count and a fat bar reads as square-topped to a ratio gate.
+ */
+const expectRoundedCap = (painted: Painted, { cap, body }: { cap: number; body: number }): void => {
+	expect(body).toBeGreaterThan(0);
+	// Why a literal, not the renderer's radius: a radius of 0 must fail here. Each
+	// corner of the shipped 2px radius leaves at least one partly covered pixel in
+	// the edge row, in every engine's rasterizer.
+	expect(body - cap).toBeGreaterThanOrEqual(2 * painted.scale);
+};
 
 /** How many pixels of `color` row `y` carries between `from` and `to`. */
 const rowRunLength = (painted: Painted, y: number, color: Rgb, from = 0, to = painted.width) => {
@@ -252,31 +266,6 @@ const horizontalExtent = (painted: Painted, color: Rgb, bar: Span): Span => {
 };
 
 /**
- * Assert a vertical segment's first and last rows are as wide as its middle
- * row, so both ends are square. A rounded corner of any radius leaves at least
- * one partly covered pixel in the edge row, in every engine's rasterizer, so
- * the edge comes up short of the body.
- */
-const expectSquareColumn = (painted: Painted, color: Rgb, bar: Span): void => {
-	const { start, end } = verticalExtent(painted, color, bar);
-	const widthAt = (y: number) => rowRunLength(painted, y, color, bar.start, bar.end + 1);
-	const body = widthAt(Math.round((start + end) / 2));
-	expect(body).toBeGreaterThan(0);
-	expect(widthAt(start)).toBe(body);
-	expect(widthAt(end)).toBe(body);
-};
-
-/** The horizontal twin of {@link expectSquareColumn}. */
-const expectSquareRow = (painted: Painted, color: Rgb, bar: Span): void => {
-	const { start, end } = horizontalExtent(painted, color, bar);
-	const heightAt = (x: number) => columnRunLength(painted, x, color, bar.start, bar.end + 1);
-	const body = heightAt(Math.round((start + end) / 2));
-	expect(body).toBeGreaterThan(0);
-	expect(heightAt(start)).toBe(body);
-	expect(heightAt(end)).toBe(body);
-};
-
-/**
  * The row carrying the zero-baseline rule. The chart draws it across the plot
  * in a color no other chrome wears, so the widest run of that color names it.
  */
@@ -307,8 +296,8 @@ const baselineColumnOf = (painted: Painted): number => {
 
 /**
  * Two columns of equal total, each carrying its value on a different series.
- * The last-registered series ("second") is zero on the first column, so the
- * columns differ only in which series painted them.
+ * The last-registered series ("second") is zero on the first column, which is
+ * exactly the case a per-series cap flag renders square.
  */
 const sparseStack = [
 	{ day: "Mon", first: 100, second: 0 },
@@ -320,16 +309,17 @@ const threeEqualSegments = [{ day: "Mon", bottom: 1, middle: 1, top: 1 }];
 
 /**
  * A top series that is nonzero but paints under a pixel (sub-cent line items on
- * a dollar-scale axis) beside the same column with an exact zero. The two
- * columns must paint the same silhouette.
+ * a dollar-scale axis) beside the same column with an exact zero. Value equality
+ * with `0` catches only the second, so the cap used to land on a rect with no ink
+ * and Monday rendered square while Tuesday rendered capped.
  */
 const subPixelTopSegment = [
 	{ day: "Mon", body: 100, sliver: 0.002 },
 	{ day: "Tue", body: 100, sliver: 0 },
 ];
 
-describe("stacked bar ends and baselines", () => {
-	test("every column paints square at its data end and at its baseline end", async () => {
+describe("stacked bar caps and baselines", () => {
+	test("every column's topmost painted segment wears the rounded cap, and its base stays square", async () => {
 		// Both series paint blue, so the scan measures silhouette alone: the two
 		// bars are pixel-identical apart from which series drew them.
 		const { container } = render(
@@ -353,14 +343,23 @@ describe("stacked bar ends and baselines", () => {
 			const bars = columnRunsOf(painted, CHART_1);
 			expect(bars).toHaveLength(2);
 			for (const bar of bars) {
-				expectSquareColumn(painted, CHART_1, bar);
+				const extent = verticalExtent(painted, CHART_1, bar);
+				const capWidth = rowRunLength(painted, extent.start, CHART_1, bar.start, bar.end + 1);
+				// 5 CSS px below the top clears the 2px corner radius entirely.
+				const bodyRow = extent.start + Math.round(5 * painted.scale);
+				const bodyWidth = rowRunLength(painted, bodyRow, CHART_1, bar.start, bar.end + 1);
+				expectRoundedCap(painted, { cap: capWidth, body: bodyWidth });
+				// The baseline end is square: its edge row is as wide as the body.
+				const baseWidth = rowRunLength(painted, extent.end, CHART_1, bar.start, bar.end + 1);
+				expect(baseWidth).toBe(bodyWidth);
 			}
 		});
 	});
 
-	test("a segment the column cannot show leaves the visible column square and unchanged", async () => {
-		// `sliver` is nonzero but rasterizes to nothing, so Monday must paint the
-		// same square silhouette as Tuesday, whose top series is an exact zero.
+	test("a segment the column cannot show never takes the cap from the one it can", async () => {
+		// The pixel half of the cap rule. `sliver` is nonzero, so a value-equality
+		// check hands it the cap, and it rasterizes to nothing, which leaves the visible
+		// `body` segment square-topped. Only pixel distance gets this right.
 		const { container } = render(
 			<div style={{ width: 600, height: 300 }}>
 				<CanvasBarChartRoot
@@ -383,17 +382,26 @@ describe("stacked bar ends and baselines", () => {
 			expect(bars).toHaveLength(2);
 			// The sliver paints no ink at all, so `body` is the column a reader sees.
 			expect(columnRunsOf(painted, CHART_2)).toHaveLength(0);
-			const [monday, tuesday] = bars;
+			const silhouettes = bars.map((bar) => {
+				const extent = verticalExtent(painted, CHART_1, bar);
+				const capWidth = rowRunLength(painted, extent.start, CHART_1, bar.start, bar.end + 1);
+				const bodyRow = extent.start + Math.round(5 * painted.scale);
+				const bodyWidth = rowRunLength(painted, bodyRow, CHART_1, bar.start, bar.end + 1);
+				expect(bodyWidth).toBeGreaterThan(0);
+				// Capped, so the top row is cut in from the body's full width.
+				expect(capWidth).toBeLessThan(bodyWidth);
+				return { top: extent.start, capWidth, bodyWidth };
+			});
+			// The two columns carry the same total, so they must render the same. A
+			// sliver that claimed the cap left Monday square: same body width, but a
+			// full-width top row.
+			const [monday, tuesday] = silhouettes;
 			if (monday == null || tuesday == null) {
 				throw new Error("expected both columns to paint");
 			}
-			expectSquareColumn(painted, CHART_1, monday);
-			expectSquareColumn(painted, CHART_1, tuesday);
-			// The two columns carry the same total, so they must span the same rows.
-			const mondayExtent = verticalExtent(painted, CHART_1, monday);
-			const tuesdayExtent = verticalExtent(painted, CHART_1, tuesday);
-			expect(Math.abs(mondayExtent.start - tuesdayExtent.start)).toBeLessThanOrEqual(painted.scale);
-			expect(mondayExtent.end).toBe(tuesdayExtent.end);
+			expect(monday.capWidth).toBe(tuesday.capWidth);
+			expect(monday.bodyWidth).toBe(tuesday.bodyWidth);
+			expect(Math.abs(monday.top - tuesday.top)).toBeLessThanOrEqual(painted.scale);
 		});
 	});
 
@@ -435,9 +443,9 @@ describe("stacked bar ends and baselines", () => {
 		});
 	});
 
-	test("every segment of a stack paints square at both ends", async () => {
-		// Three equal segments in one column: the bottom one sits on the baseline,
-		// the middle one is interior, and the top one is the data end. None rounds.
+	test("a segment below the top of its column never wears the cap", async () => {
+		// Three equal segments in one column: only the top one is the data end, so
+		// rounding every segment would render the column as a stack of pills.
 		const { container } = render(
 			<div style={{ width: 600, height: 400 }}>
 				<CanvasBarChartRoot
@@ -445,7 +453,7 @@ describe("stacked bar ends and baselines", () => {
 					xKey="day"
 					stacked
 					animate={false}
-					aria-label="Three square segments"
+					aria-label="Three segments capping"
 				>
 					<BarChart.Bar dataKey="bottom" label="Bottom" color="blue" />
 					<BarChart.Bar dataKey="middle" label="Middle" color="emerald" />
@@ -457,19 +465,48 @@ describe("stacked bar ends and baselines", () => {
 		await waitForPlot(canvas);
 		await waitFor(() => {
 			const painted = readCanvas(canvas);
-			for (const color of [CHART_1, CHART_2, CHART_3]) {
-				const segment = columnRunsOf(painted, color)[0];
-				if (segment == null) {
-					throw new Error("expected every segment to paint");
-				}
-				expectSquareColumn(painted, color, segment);
+			const middle = columnRunsOf(painted, CHART_2)[0];
+			const top = columnRunsOf(painted, CHART_3)[0];
+			if (middle == null || top == null) {
+				throw new Error("expected the middle and top segments to paint");
 			}
+			const middleExtent = verticalExtent(painted, CHART_2, middle);
+			const topExtent = verticalExtent(painted, CHART_3, top);
+			const bodyOffset = Math.round(5 * painted.scale);
+			// The top segment narrows at its own top row; the middle segment, which
+			// is interior, keeps its full width there.
+			const topCap = rowRunLength(painted, topExtent.start, CHART_3, top.start, top.end + 1);
+			const topBody = rowRunLength(
+				painted,
+				topExtent.start + bodyOffset,
+				CHART_3,
+				top.start,
+				top.end + 1,
+			);
+			const middleCap = rowRunLength(
+				painted,
+				middleExtent.start,
+				CHART_2,
+				middle.start,
+				middle.end + 1,
+			);
+			const middleBody = rowRunLength(
+				painted,
+				middleExtent.start + bodyOffset,
+				CHART_2,
+				middle.start,
+				middle.end + 1,
+			);
+			expectRoundedCap(painted, { cap: topCap, body: topBody });
+			expect(middleBody).toBeGreaterThan(0);
+			expect(middleCap).toBe(middleBody);
 		});
 	});
 
-	test("a diverging column paints both piles square, away from zero and at it", async () => {
-		// The negative pile grows downward, so its data end is its bottom row. Both
-		// ends of both piles must be square.
+	test("a diverging column caps both piles at the end facing away from zero", async () => {
+		// The negative pile grows downward, so its cap belongs on its bottom row.
+		// Reading the segment's boundaries in array order, or looking a negative
+		// segment up in the positive pile, puts it on the edge facing zero instead.
 		const { container } = render(
 			<div style={{ width: 600, height: 400 }}>
 				<CanvasBarChartRoot
@@ -493,12 +530,34 @@ describe("stacked bar ends and baselines", () => {
 			if (up == null || down == null) {
 				throw new Error("expected both piles to paint");
 			}
-			expectSquareColumn(painted, CHART_1, up);
-			expectSquareColumn(painted, CHART_2, down);
-			// The negative pile really is below the axis.
-			expect(verticalExtent(painted, CHART_2, down).start).toBeGreaterThan(
-				verticalExtent(painted, CHART_1, up).end,
+			const upExtent = verticalExtent(painted, CHART_1, up);
+			const downExtent = verticalExtent(painted, CHART_2, down);
+			const bodyOffset = Math.round(5 * painted.scale);
+			const upCap = rowRunLength(painted, upExtent.start, CHART_1, up.start, up.end + 1);
+			const upBody = rowRunLength(
+				painted,
+				upExtent.start + bodyOffset,
+				CHART_1,
+				up.start,
+				up.end + 1,
 			);
+			const downCap = rowRunLength(painted, downExtent.end, CHART_2, down.start, down.end + 1);
+			const downBody = rowRunLength(
+				painted,
+				downExtent.end - bodyOffset,
+				CHART_2,
+				down.start,
+				down.end + 1,
+			);
+			expectRoundedCap(painted, { cap: upCap, body: upBody });
+			expectRoundedCap(painted, { cap: downCap, body: downBody });
+			// Both piles stay square at the end that faces zero.
+			expect(rowRunLength(painted, upExtent.end, CHART_1, up.start, up.end + 1)).toBe(upBody);
+			expect(rowRunLength(painted, downExtent.start, CHART_2, down.start, down.end + 1)).toBe(
+				downBody,
+			);
+			// The negative pile really is below the axis.
+			expect(downExtent.start).toBeGreaterThan(upExtent.end);
 		});
 	});
 
@@ -535,7 +594,7 @@ describe("stacked bar ends and baselines", () => {
 		});
 	});
 
-	test("horizontal bars paint square ends and weld to the baseline per row", async () => {
+	test("horizontal bars round the data end and weld a square end to the baseline per row", async () => {
 		const { container } = render(
 			<div style={{ width: 600, height: 300 }}>
 				<CanvasBarChartRoot
@@ -561,8 +620,14 @@ describe("stacked bar ends and baselines", () => {
 			expect(bars).toHaveLength(2);
 			const lefts: number[] = [];
 			for (const bar of bars) {
-				lefts.push(horizontalExtent(painted, CHART_1, bar).start);
-				expectSquareRow(painted, CHART_1, bar);
+				const extent = horizontalExtent(painted, CHART_1, bar);
+				lefts.push(extent.start);
+				const capHeight = columnRunLength(painted, extent.end, CHART_1, bar.start, bar.end + 1);
+				const bodyColumn = extent.end - Math.round(5 * painted.scale);
+				const bodyHeight = columnRunLength(painted, bodyColumn, CHART_1, bar.start, bar.end + 1);
+				expectRoundedCap(painted, { cap: capHeight, body: bodyHeight });
+				const baseHeight = columnRunLength(painted, extent.start, CHART_1, bar.start, bar.end + 1);
+				expect(baseHeight).toBe(bodyHeight);
 			}
 			// Against the painted axis, not against each other: comparing the two
 			// rows passes when a carve lifts both by the same 2px, which is exactly

@@ -135,6 +135,13 @@ const intersect = (a: ClipRect | null, b: ClipRect): ClipRect => {
 };
 
 /**
+ * The factor that fits two corner radii on one side of a rounded rectangle,
+ * as canvas `roundRect` computes it: `1` when they fit.
+ */
+const fitScale = (side: number, a: number, b: number): number =>
+	a + b > side ? side / (a + b) : 1;
+
+/**
  * Records 2D drawing calls as SVG marks. It holds no DOM: {@link SvgSurface}
  * writes what it recorded.
  */
@@ -280,6 +287,44 @@ class SvgRecorder implements PaintContext {
 		);
 		this.#pathSegments += 1;
 		this.#pathRect = this.#pathSegments === 1 ? { x, y, width, height } : null;
+		this.#hasCurrentPoint = true;
+	}
+
+	roundRect(x: number, y: number, width: number, height: number, radii: number[]): void {
+		const [rawTopLeft = 0, rawTopRight = 0, rawBottomRight = 0, rawBottomLeft = 0] = radii;
+		// Why the scale: canvas `roundRect` shrinks every radius by one factor
+		// when two corners on a side overlap. Without it the arcs cross and an
+		// edge runs backward, so the SVG paint differs from the canvas paint.
+		const scale = Math.min(
+			fitScale(width, rawTopLeft, rawTopRight),
+			fitScale(width, rawBottomLeft, rawBottomRight),
+			fitScale(height, rawTopLeft, rawBottomLeft),
+			fitScale(height, rawTopRight, rawBottomRight),
+		);
+		const topLeft = rawTopLeft * scale;
+		const topRight = rawTopRight * scale;
+		const bottomRight = rawBottomRight * scale;
+		const bottomLeft = rawBottomLeft * scale;
+		const right = x + width;
+		const bottom = y + height;
+		const corner = (radius: number, endX: number, endY: number): string =>
+			radius > 0
+				? `A${coordinate(radius)} ${coordinate(radius)} 0 0 1 ${coordinate(endX)} ${coordinate(endY)}`
+				: `L${coordinate(endX)} ${coordinate(endY)}`;
+		this.#path.push(
+			`M${coordinate(x + topLeft)} ${coordinate(y)}`,
+			`L${coordinate(right - topRight)} ${coordinate(y)}`,
+			corner(topRight, right, y + topRight),
+			`L${coordinate(right)} ${coordinate(bottom - bottomRight)}`,
+			corner(bottomRight, right - bottomRight, bottom),
+			`L${coordinate(x + bottomLeft)} ${coordinate(bottom)}`,
+			corner(bottomLeft, x, bottom - bottomLeft),
+			`L${coordinate(x)} ${coordinate(y + topLeft)}`,
+			corner(topLeft, x + topLeft, y),
+			"Z",
+		);
+		this.#pathSegments += 1;
+		this.#pathRect = null;
 		this.#hasCurrentPoint = true;
 	}
 

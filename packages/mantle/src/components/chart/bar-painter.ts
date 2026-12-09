@@ -1,4 +1,10 @@
-import { barReveal, barThickness, revealStack, stackedSegmentEdges } from "./bar-geometry.js";
+import {
+	barReveal,
+	barThickness,
+	MIN_VISIBLE_EXTENT,
+	revealStack,
+	stackedSegmentEdges,
+} from "./bar-geometry.js";
 import type { MarkHost, MarkPainter, YCoefficients } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
 import type { BarRect, HorizontalBarRect } from "./renderer.js";
@@ -49,6 +55,7 @@ const emptyBarRect = (): BarRect => ({
 	width: 0,
 	baselineY: 0,
 	valueY: 0,
+	rounded: false,
 });
 
 const emptyHorizontalBarRect = (): HorizontalBarRect => ({
@@ -56,6 +63,7 @@ const emptyHorizontalBarRect = (): HorizontalBarRect => ({
 	height: 0,
 	baselineX: 0,
 	valueX: 0,
+	rounded: false,
 });
 
 /**
@@ -143,6 +151,52 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 	};
 
 	/**
+	 * The series that wears each column's rounded cap, for each pile of a
+	 * stack: the outermost segment that paints at least `MIN_VISIBLE_EXTENT`,
+	 * or `-1`. Why this frame's boundaries: a tween that takes the top segment
+	 * to zero moves the cap only once that segment stops painting, and a
+	 * sliver too thin to see never takes it. The buffers live across frames.
+	 */
+	let positiveCaps = new Int32Array(0);
+	let negativeCaps = new Int32Array(0);
+	const findCaps = (
+		specs: readonly SeriesSpec[],
+		segments: ReadonlyArray<{ lower: Float64Array | null; upper: Float64Array }>,
+		rowCount: number,
+		toPixelOf: (spec: SeriesSpec) => (value: number) => number,
+	): void => {
+		if (positiveCaps.length < rowCount) {
+			positiveCaps = new Int32Array(rowCount);
+			negativeCaps = new Int32Array(rowCount);
+		}
+		positiveCaps.fill(-1, 0, rowCount);
+		negativeCaps.fill(-1, 0, rowCount);
+		specs.forEach((spec, seriesIndex) => {
+			if (spec.mark !== "bar") {
+				return;
+			}
+			const { lower, upper } = segments[seriesIndex] ?? EMPTY_SEGMENTS;
+			const toPixel = toPixelOf(spec);
+			for (let index = 0; index < rowCount; index++) {
+				const upperValue = upper[index] ?? Number.NaN;
+				const lowerValue = segmentLower(lower, index);
+				// Series ascend, so the last visible writer is the outermost segment.
+				if (Math.abs(toPixel(upperValue) - toPixel(lowerValue)) >= MIN_VISIBLE_EXTENT) {
+					(lowerValue < 0 ? negativeCaps : positiveCaps)[index] = seriesIndex;
+				}
+			}
+		});
+	};
+
+	/** Whether a painted segment wears its column's rounded cap. */
+	const wearsCap = (
+		stacked: boolean,
+		seriesIndex: number,
+		index: number,
+		lowerValue: number,
+	): boolean => !stacked || (lowerValue < 0 ? negativeCaps : positiveCaps)[index] === seriesIndex;
+
+	/**
 	 * Paint the slots of a composed `BarChart.EmptySlot` through the paint it
 	 * registered, so a chart without the part ships none of that code.
 	 */
@@ -209,6 +263,9 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		const barSide: YAxisSide = specs.find((spec) => spec.mark === "bar")?.yAxis ?? "left";
 
 		const segments = barSegments(specs);
+		if (stacked) {
+			findCaps(specs, segments, rowCount, (spec) => toPixels[spec.yAxis]);
+		}
 		paintEmptySlots(ctx, specs, segments, {
 			across: (groupCount - 1) * (slotWidth + gap) + barWidth,
 			baseline: toPixels[barSide](0),
@@ -255,6 +312,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.width = barWidth;
 				rect.baselineY = edges.baseline;
 				rect.valueY = edges.value;
+				rect.rounded = wearsCap(stacked, seriesIndex, index, lowerValue);
 			}
 			// Textured series paint with their cached pattern; a missing pattern
 			// (solid texture, or tile rasterization unavailable) falls back to the
@@ -294,6 +352,9 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 		const stackGap = stacked ? STACK_GAP : 0;
 
 		const segments = barSegments(specs);
+		if (stacked) {
+			findCaps(specs, segments, rowCount, () => toPixel);
+		}
 		paintEmptySlots(ctx, specs, segments, {
 			across: (groupCount - 1) * (slotHeight + gap) + barHeight,
 			baseline: toPixel(0),
@@ -333,6 +394,7 @@ const createBarPainter = (host: MarkHost): MarkPainter => {
 				rect.height = barHeight;
 				rect.baselineX = edges.baseline;
 				rect.valueX = edges.value;
+				rect.rounded = wearsCap(stacked, seriesIndex, index, lowerValue);
 			}
 			for (let pool = 0; pool < poolCount; pool++) {
 				drawHorizontalBars(ctx, {

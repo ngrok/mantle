@@ -114,3 +114,19 @@ test("a backend at rest holds no mark of its last frame", () => {
 	backend.destroy();
 	root.remove();
 });
+
+test("a rounded rect whose corners overlap scales them down as canvas does", () => {
+	// Why 1.8: canvas `roundRect` scales every radius by side / (sum of the two
+	// radii on that side), and 3.6 / (2 + 2) is 0.9.
+	const path = (radii: number[]): string => {
+		const recorder = new SvgRecorder(document);
+		recorder.layer = "marks";
+		recorder.beginPath();
+		recorder.roundRect(10.6, 10, 3.6, 20, radii);
+		recorder.fill();
+		const [mark] = recorder.marks.marks;
+		return mark?.type === "path" ? mark.data : "";
+	};
+	expect(path([2, 2, 0, 0])).toBe(path([1.8, 1.8, 0, 0]));
+	expect(path([2, 2, 0, 0])).not.toBe("");
+});
