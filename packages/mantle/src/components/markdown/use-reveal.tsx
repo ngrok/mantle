@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useInsertionEffect, useRef, useState, useSyncExternalStore } from "react";
+import { use, useEffect, useInsertionEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { usePrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { startsWith } from "./markdown-parser.js";
+import { RevealTrackerContext } from "./reveal-tracker.js";
 
 /**
  * The steady pace of the reveal, in characters per second: about 60 words.
@@ -505,6 +506,15 @@ function useRevealedText(
 	});
 
 	const { revealing, stream } = next;
+	// Why a layout effect: a chat's "Answer ended." must change in the commit that shows the last text.
+	const trackReveal = use(RevealTrackerContext);
+	useIsomorphicLayoutEffect(() => {
+		if (revealing && trackReveal != null) {
+			return trackReveal();
+		}
+		return undefined;
+	}, [revealing, trackReveal]);
+
 	// Why a ref: the time of the last reveal outlives the loop, which stops each time the reveal catches up.
 	const lastRevealRef = useRef(Number.NEGATIVE_INFINITY);
 	// Why: the frame loop runs only while there is text to show, and a new chunk does not restart it.

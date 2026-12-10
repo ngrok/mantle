@@ -241,6 +241,34 @@ const [status, setStatus] = useState("");
 
 A task-list checkbox takes its item's text as its name. The footnote list is a `section` named by a visually hidden "Footnotes" heading, each reference has that heading as its description, and each back link has a name such as "Back to reference 1". The fade-ins show only when the reader allows motion.
 
+## Testing
+
+A test that renders a streaming answer sees the reveal. A client mount while `streaming` starts empty, and a burst shows a phrase at a time for up to 2.5 s. To show each update at once, as for a reader who prefers reduced motion, stub `matchMedia` in the test. Mantle reads `(prefers-reduced-motion: no-preference)`, so the stub must not match it. A stub that matches each query with "reduce" in it matches this one too, and the reveal stays on.
+
+```ts
+vi.stubGlobal("matchMedia", (query: string) => ({
+	matches: false,
+	media: query,
+	onchange: null,
+	addListener() {},
+	removeListener() {},
+	addEventListener() {},
+	removeEventListener() {},
+	dispatchEvent: () => false,
+}));
+```
+
+With the stub, `Markdown`, `Reasoning.Content`, and `useReveal` show all of the text in the render that receives it, and `Chat.Root` announces the end when `streaming` turns `false`. The stub makes each media query report `false`, so match only the reduced-motion query in a test that also reads a breakpoint.
+
+`Markdown` puts the text beside an inline element, such as bold text or a link, in its own `<span>`, so a browser translation cannot break the page. A string for `getByText` finds no single element that holds such a paragraph. Match the paragraph by its `textContent`:
+
+```ts
+screen.getByText(
+	(_content, element) =>
+		element?.tagName === "P" && element.textContent === "Looking at three endpoints.",
+);
+```
+
 ## API Reference
 
 ### Markdown

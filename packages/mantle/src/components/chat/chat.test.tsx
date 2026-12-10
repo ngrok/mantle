@@ -1,7 +1,60 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import { Markdown } from "../markdown/markdown.js";
+import * as Reasoning from "../reasoning/reasoning-parts.js";
 import * as Chat from "./chat-parts.js";
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+/** The end of an answer, about 1,000 characters, that arrives in one chunk. */
+const burst = `Here is ${Array.from({ length: 150 }, (_, index) => `word${index}`).join(" ")}`;
+
+/** Fakes the frames and timers that pace a reveal. */
+function fakeFrames() {
+	vi.useFakeTimers({
+		toFake: [
+			"requestAnimationFrame",
+			"cancelAnimationFrame",
+			"performance",
+			"setTimeout",
+			"clearTimeout",
+		],
+	});
+}
+
+type AnswerProps = {
+	streaming: boolean;
+	stopped?: boolean;
+	truncated?: boolean;
+	children: string;
+};
+
+/** A chat that sets `streaming` on `Chat.Root` and its `Markdown` from the network. */
+function MarkdownAnswer({ streaming, stopped, truncated, children }: AnswerProps) {
+	return (
+		<Chat.Root streaming={streaming} stopped={stopped}>
+			<Markdown streaming={streaming} truncated={truncated}>
+				{children}
+			</Markdown>
+		</Chat.Root>
+	);
+}
+
+/** A chat whose streamed text is a reasoning summary. */
+function ReasoningAnswer({ streaming, children }: AnswerProps) {
+	return (
+		<Chat.Root streaming={streaming}>
+			<Reasoning.Root streaming={streaming}>
+				<Reasoning.Trigger />
+				<Reasoning.Content>{children}</Reasoning.Content>
+			</Reasoning.Root>
+		</Chat.Root>
+	);
+}
 
 function Transcript({ streaming, stopped }: { streaming?: boolean; stopped?: boolean }) {
 	return (
@@ -56,6 +109,76 @@ describe("Chat", () => {
 		rerender(<Transcript streaming />);
 		rerender(<Transcript />);
 		expect(status).toHaveTextContent("Answer ended.");
+	});
+
+	test.each([
+		{ name: "Markdown", Answer: MarkdownAnswer },
+		{ name: "Reasoning.Content", Answer: ReasoningAnswer },
+	])(
+		"holds the end of an answer whose last chunk is a burst until $name shows all of it",
+		({ Answer }) => {
+			mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
+			fakeFrames();
+			const { container, rerender } = render(<Answer streaming>{"Here is"}</Answer>);
+			const status = screen.getByRole("status");
+			const root = container.querySelector('[data-slot="chat"]');
+			const body = container.querySelector('[aria-busy="true"]');
+			act(() => {
+				vi.advanceTimersToNextFrame();
+			});
+
+			// Why `streaming` turns `false` with the burst: the network delivers the end of an answer at once.
+			rerender(<Answer streaming={false}>{burst}</Answer>);
+			expect(root).not.toHaveAttribute("data-streaming");
+
+			let frames = 0;
+			let shown = body?.textContent;
+			while (shown !== burst && frames < 600) {
+				expect(status).toHaveTextContent("Answering…");
+				act(() => {
+					vi.advanceTimersToNextFrame();
+				});
+				shown = body?.textContent;
+				frames += 1;
+			}
+			expect(body).toHaveTextContent(burst);
+			expect(status).toHaveTextContent("Answer ended.");
+			// Why: a hold of one frame or two would pass with a reveal that shows the burst at once.
+			expect(frames).toBeGreaterThan(30);
+		},
+	);
+
+	test.each([
+		{ name: "an answer with no text", text: "", truncated: false, setup: () => {} },
+		{ name: "a stopped answer", text: burst, truncated: true, setup: () => {} },
+		{ name: "reduced motion", text: burst, truncated: false, setup: () => mockMatchMedia({}) },
+		{
+			name: "a hidden tab",
+			text: burst,
+			truncated: false,
+			setup: () => {
+				vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+			},
+		},
+	])("announces the end of $name when streaming turns false", ({ text, truncated, setup }) => {
+		mockMatchMedia({ "(prefers-reduced-motion: no-preference)": true });
+		fakeFrames();
+		setup();
+		const { container, rerender } = render(<MarkdownAnswer streaming>{""}</MarkdownAnswer>);
+		act(() => {
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+
+		rerender(
+			<MarkdownAnswer streaming={false} stopped={truncated} truncated={truncated}>
+				{text}
+			</MarkdownAnswer>,
+		);
+
+		expect(container.querySelector('[data-slot~="markdown"]')).toHaveTextContent(text);
+		expect(screen.getByRole("status")).toHaveTextContent(
+			truncated ? "Answer stopped." : "Answer ended.",
+		);
 	});
 
 	test("Root stamps data-streaming only while streaming", () => {

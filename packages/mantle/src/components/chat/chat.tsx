@@ -14,6 +14,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { findTabbableNeighbors } from "../alert/tabbable-neighbors.js";
 import { IconButton } from "../button/icon-button.js";
 import { LiveRegion } from "../live-region/live-region.js";
+import { RevealTrackerContext } from "../markdown/reveal-tracker.js";
 import { Slot } from "../slot/index.js";
 import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
 
@@ -53,8 +54,9 @@ type ChatRootProps = ComponentProps<"div"> &
 	WithDataSlot & {
 		/**
 		 * True while an answer streams. `Chat.Root` announces "Answering…"
-		 * to screen readers when it turns true, and "Answer ended." when it turns
-		 * false. It never reads the answer aloud.
+		 * to screen readers when it turns true, and "Answer ended." when it is
+		 * false and each `Markdown` or `Reasoning.Content` in it shows all of its
+		 * text. It never reads the answer aloud.
 		 *
 		 * @default false
 		 */
@@ -140,52 +142,76 @@ function Root({
 		scrollButtonRef,
 		hintId,
 	}));
-	const announcement = useStreamAnnouncement({ streaming, stopped });
+	const [revealCount, setRevealCount] = useState(0);
+	const trackReveal = useCallback(() => {
+		setRevealCount((count) => count + 1);
+		return () => {
+			setRevealCount((count) => count - 1);
+		};
+	}, []);
+	const announcement = useStreamAnnouncement({ streaming, stopped, revealing: revealCount > 0 });
 
 	return (
 		<ChatContext value={context}>
-			<div
-				ref={ref}
-				data-slot={joinDataSlot(dataSlot, "chat")}
-				data-streaming={streaming ? "" : undefined}
-				className={cx("group/chat relative flex min-h-0 flex-col", className)}
-				{...props}
-			>
-				<div data-slot="chat-label" className="contents">
-					{children}
+			<RevealTrackerContext value={trackReveal}>
+				<div
+					ref={ref}
+					data-slot={joinDataSlot(dataSlot, "chat")}
+					data-streaming={streaming ? "" : undefined}
+					className={cx("group/chat relative flex min-h-0 flex-col", className)}
+					{...props}
+				>
+					<div data-slot="chat-label" className="contents">
+						{children}
+					</div>
+					<LiveRegion data-slot="chat-status">{announcement}</LiveRegion>
+					<VisuallyHidden id={hintId} data-slot="chat-hint">
+						{keyboardHint}
+					</VisuallyHidden>
 				</div>
-				<LiveRegion data-slot="chat-status">{announcement}</LiveRegion>
-				<VisuallyHidden id={hintId} data-slot="chat-hint">
-					{keyboardHint}
-				</VisuallyHidden>
-			</div>
+			</RevealTrackerContext>
 		</ChatContext>
 	);
 }
 
+/** Where the chat's status region is: before the first answer, in an answer, or after one. */
+type AnswerPhase = "none" | "answering" | "ended";
+
 /**
- * The text for the conversation's status region: "Answering…" while an answer
+ * The text for the chat's status region: "Answering…" while an answer
  * streams, "Answer ended." or "Answer stopped." after one, and nothing before
  * the first. A region announces a change, so the next answer announces again.
+ *
+ * The answer ends when `streaming` is `false` and no reveal in the chat runs,
+ * so the end is not announced while text still shows.
  */
 function useStreamAnnouncement({
 	streaming,
 	stopped,
+	revealing,
 }: {
 	streaming: boolean;
 	stopped: boolean;
+	revealing: boolean;
 }): string {
-	const [hasStreamed, setHasStreamed] = useState(streaming);
-	if (streaming && !hasStreamed) {
-		setHasStreamed(true);
-	}
+	const [phase, setPhase] = useState<AnswerPhase>(streaming ? "answering" : "none");
+	let next = phase;
 	if (streaming) {
-		return "Answering…";
+		next = "answering";
+	} else if (phase === "answering" && !revealing) {
+		next = "ended";
 	}
-	if (!hasStreamed) {
-		return "";
+	if (next !== phase) {
+		setPhase(next);
 	}
-	return stopped ? "Answer stopped." : "Answer ended.";
+	switch (next) {
+		case "none":
+			return "";
+		case "answering":
+			return "Answering…";
+		case "ended":
+			return stopped ? "Answer stopped." : "Answer ended.";
+	}
 }
 
 /**
