@@ -26,7 +26,17 @@ In a project that installs `@ngrok/mantle`:
 npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/mantle-icons.yml --update-all <path>
 ```
 
-The rules apply steps 2 to 4. They move each icon import and each `import type` from the barrel. On an icon with a literal `weight` (`"bold"`, `'bold'`, or `{"bold"}`), they rename the element to the weight component, add its import, and delete the prop. They delete `weight="regular"`. The rules read an icon through its import, under its own `*Icon` name. An aliased import (`import { CheckIcon as Check }`), a computed `weight`, an icon passed as a value with a `weight`, a value import from the barrel, and `IconContext` stay manual: steps 5 to 7. The rules keep the import of an icon whose every element took a weight, so step 8 removes the imports the linter reports unused. The codemod can run again: a migrated icon has no `weight` to match. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.
+The rules apply steps 2 to 4 in `.ts` and `.tsx` files. They move each icon import and each `import type` from the barrel. On an icon with a literal `weight` (`"bold"`, `'bold'`, or `{"bold"}`), they rename the element to the weight component, add its import, and delete the prop. They delete `weight="regular"`. The rules read an icon through its import, under its own `*Icon` name. The codemod can run again: a migrated icon has no `weight` to match. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.
+
+The rules leave these for steps 5 to 7:
+
+- An aliased import (`import { CheckIcon as Check }`), a computed `weight`, a value import from the barrel, and `IconContext`.
+- An icon that a local variable or an object field holds, such as `<item.icon weight="regular" />` or `const { Icon } = STATUS[kind]`, with any `weight`.
+- A component of your own that takes a `weight` and passes it to an icon.
+
+The rules also leave `.js`, `.jsx`, and `.mdx` files and JSDoc examples for step 10. They keep the import of an icon whose every element took a weight, so step 11 removes the imports left unused.
+
+Before you run the codemod, rename each parameter or variable that has the same name as an imported icon, such as `function Row({ icon: CheckIcon })` in a file that imports `CheckIcon`. The rules match the JSX name to the import, so `<CheckIcon weight="fill" />` in that function would render `CheckFillIcon` in place of the caller's icon. Also run the codemod only after step 7 in a file with an `IconContext.Provider` that sets a `weight`: the codemod deletes `weight="regular"`, and the icon then looks as if the provider's weight applies to it.
 
 ---
 
@@ -36,14 +46,16 @@ The rules apply steps 2 to 4. They move each icon import and each `import type` 
 2. Change each icon import to the same name under `@ngrok/mantle-icons`: `import { CheckIcon } from "@phosphor-icons/react/Check"` becomes `import { CheckIcon } from "@ngrok/mantle-icons/Check"`. The `ssr` and `dist/csr` paths become the same `@ngrok/mantle-icons/<Name>` path.
 3. Change each `import type { Icon, IconProps, IconWeight } from "@phosphor-icons/react"` to `@ngrok/mantle-icons`. The names stay.
 4. For each icon element with a literal `weight`, render the weight component: `<CheckIcon weight="bold" />` becomes `<CheckBoldIcon />`, imported from `@ngrok/mantle-icons/CheckBold`. The suffixes are `Thin`, `Light`, `Bold`, `Fill`, and `Duotone`. Delete `weight="regular"`: the component without a suffix is the regular weight.
-5. For a computed `weight`, render one component for each weight: `<MicrophoneIcon weight={on ? "fill" : "regular"} />` becomes `{on ? <MicrophoneFillIcon /> : <MicrophoneIcon />}`. For an icon passed as a value and rendered with a `weight` (`<item.icon weight="fill" />`), pass the weight component as the value and delete the prop.
+5. For a computed `weight`, render one component for each weight: `<MicrophoneIcon weight={on ? "fill" : "regular"} />` becomes `{on ? <MicrophoneFillIcon /> : <MicrophoneIcon />}`. For an icon passed as a value and rendered with a `weight` (`<item.icon weight="fill" />`, `<StepIcon weight="duotone" />`), pass the weight component as the value and delete the prop. Delete `weight="regular"` on such an element too. For a component of your own that takes a `weight` and passes it to an icon, remove its `weight` prop and have each caller pass the weight component.
 6. Rename an aliased import by hand, the same as steps 2 and 4: `import { WarningIcon as Warning }` with `<Warning weight="fill" />` becomes `import { WarningFillIcon as Warning } from "@ngrok/mantle-icons/WarningFill"` with `<Warning />`.
-7. Delete each `IconContext.Provider`, and set its `weight` on each icon inside it (step 4), its `size` and `color` with `className` (`size-4`, `text-muted`) or the `size` and `color` props, and its `mirrored` with the `mirrored` prop. Replace a value import from the barrel (`import { CheckIcon } from "@phosphor-icons/react"`) with the icon's own module, as in step 2.
+7. Delete each `IconContext.Provider`, and set its `weight` on each icon inside it that has no `weight` of its own (step 4). An icon with its own `weight`, `"regular"` too, keeps that weight: do steps 4 and 5 for it before you delete the provider. Set the provider's `size` and `color` with `className` (`size-4`, `text-muted`) or the `size` and `color` props, and its `mirrored` with the `mirrored` prop. Replace a value import from the barrel (`import { CheckIcon } from "@phosphor-icons/react"`) with the icon's own module, as in step 2.
 8. Replace `@phosphor-icons/react` with `@ngrok/mantle-icons` in `package.json` (`pnpm add -E @ngrok/mantle-icons`). Remove `@phosphor-icons/react` from `package.json`, and from any bundler setting that names it, such as Vite's `ssr.noExternal` or `optimizeDeps`. Remove `mantlePhosphorPrunePlugin()` from the Vite config: each weight is its own module, so a bundle holds only the weights it renders.
 9. In tests:
    - A test that renders an icon with `weight` renders the weight component, the same as step 4: `<CheckIcon weight="bold" />` becomes `<CheckBoldIcon />`.
    - A test that reads the rendered `<svg>` reads the same markup: the paths, `viewBox`, `width`, `height`, and `fill` are the same as `@phosphor-icons/react` rendered.
-10. After editing, run the project's formatter, linter (which removes the imports left unused by step 4), type checker, and tests.
+10. Search `.js`, `.jsx`, and `.mdx` files and JSDoc `@example` blocks for `@phosphor-icons/react` and `weight=`, and apply steps 2 to 7 by hand. The rules do not read them.
+11. Remove the icon imports that step 4 left unused, and only those. To list them, run `tsc --noEmit --noUnusedLocals` (TS6133 or TS6192 for each), or read your linter's unused-variable report. A linter fix such as `oxlint --fix --fix-suggestions` also removes other unused imports, and an import kept only for its side effect can stop running, so review its diff and keep only the removed `@ngrok/mantle-icons` lines.
+12. Run the project's formatter, linter, type checker, and tests. The formatter removes the extra space that a deleted `weight` leaves.
 
 > **Why a component for each weight?** Each `@phosphor-icons/react` icon holds the paths of all six weights and reads `IconContext`, a React context, so a bundle ships every weight and the icon can only render as client code. A component for each weight holds one set of paths and reads no context, so a bundle holds only what a page renders, and the icon renders in a React Server Component with no client JavaScript.
 
@@ -130,4 +142,4 @@ const items: NavItem[] = [{ label: "Settings", icon: GearIcon }];
 
 ## How to verify
 
-Search the codebase for `@phosphor-icons/react` and `weight=` on icons: nothing should remain. Run the formatter, the linter, the type checker, and the tests (see step 9).
+Search the codebase for `@phosphor-icons/react` and `weight=` on icons: nothing should remain. Run the formatter, the linter, the type checker, and the tests (see steps 9 to 12).
