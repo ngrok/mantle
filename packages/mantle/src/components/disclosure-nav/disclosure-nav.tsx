@@ -319,7 +319,9 @@ type ContentProps = Omit<ComponentProps<"div">, "id"> &
 		/**
 		 * Which edge of its item the panel lines up with: its left edge
 		 * (`"start"`), its center (`"center"`), or its right edge (`"end"`). The
-		 * same names as `Popover.Content`. A panel in the mobile overlay ignores it.
+		 * same names as `Popover.Content`. A panel that would run past the window
+		 * moves back inside it, 8px from the edge, as a `Popover` does. A panel in
+		 * the mobile overlay ignores it.
 		 * @default "start"
 		 */
 		align?: "start" | "center" | "end";
@@ -366,15 +368,20 @@ const Content = ({
 			className={cx(
 				// Why no anchor positioning: the item is the panel's containing block, and an anchor costs a layout pass.
 				"absolute top-full z-20 mt-2",
-				align === "start" && "left-0",
-				// Why auto margins in a wide box and not a translate: an anchored viewport reads the box without its transforms, and each supported browser centers this way.
-				align === "center" && "inset-x-[-100vw] mx-auto w-max",
-				align === "end" && "right-0",
+				// Why the shift in `left` and `right`, not a translate: an anchored viewport reads the box without its transforms.
+				// The behavior sets `--disclosure-nav-content-shift` when the panel would run past the window.
+				align === "start" && "left-(--disclosure-nav-content-shift,0px)",
+				// Why auto margins in a wide box: each supported browser centers this way.
+				align === "center" &&
+					"right-[calc(-100vw-var(--disclosure-nav-content-shift,0px))] left-[calc(var(--disclosure-nav-content-shift,0px)-100vw)] mx-auto w-max",
+				align === "end" && "-right-(--disclosure-nav-content-shift,0px)",
 				// In the mobile overlay, the panel opens inline under its trigger.
-				"basis-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:static max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mx-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mt-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:w-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:border-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:bg-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:shadow-none max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:py-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:ps-3 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:pe-0",
+				"basis-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:static max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mx-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mt-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:w-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:border-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:bg-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:shadow-none max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--disclosure-nav-content-py:0px] max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--disclosure-nav-content-ps:--spacing(3)] max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--disclosure-nav-content-pe:0px]",
 				// Only a viewport reads the open panel's box, through this anchor.
 				"group-data-viewport/disclosure-nav:data-closing:[anchor-name:--disclosure-nav-content] group-data-viewport/disclosure-nav:data-open:[anchor-name:--disclosure-nav-content]",
-				"border-popover bg-popover rounded-lg border p-2 shadow-md",
+				"border-popover bg-popover rounded-lg border shadow-md",
+				// Why padding through variables: the overlay changes the defaults, and a padding class in `className` replaces them in both places.
+				"ps-(--disclosure-nav-content-ps,--spacing(2)) pe-(--disclosure-nav-content-pe,--spacing(2)) py-(--disclosure-nav-content-py,--spacing(2))",
 				// Why the support check: without anchor positioning the viewport cannot take the panel's box, so the panel keeps its own surface.
 				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:border-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:bg-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:shadow-none",
 				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why no size: a closed box adds no scroll width to the page, also where a transform holds the nav.

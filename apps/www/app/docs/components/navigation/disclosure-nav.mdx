@@ -222,7 +222,7 @@ import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
 
 ## Alignment
 
-A panel lines up with the left edge of its item. Set `align="center"` on `DisclosureNav.Content` to center it under its item, or `align="end"` to line it up with the right edge, such as for the last item of a bar. A centered panel that is wider than its item reaches out on both sides.
+A panel lines up with the left edge of its item. Set `align="center"` on `DisclosureNav.Content` to center it under its item, or `align="end"` to line it up with the right edge, such as for the last item of a bar. A centered panel that is wider than its item reaches out on both sides. A panel that would run past the window, such as a wide panel near the end of the bar, moves back inside it and keeps 8px from the edge, as a `Popover` does. So a wide panel needs no `static` item to line up with the nav.
 
 ## Composition
 
@@ -413,10 +413,10 @@ The disclosure button of an item. Renders a `<button>` with `aria-expanded`, `ar
 
 The panel of an item. Renders a `<div>` right after its trigger. All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div).
 
-| Prop      | Type                               | Default   | Description                                                                                         |
-| --------- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
-| `align`   | `"start"` \| `"center"` \| `"end"` | `"start"` | Which edge of its item the panel lines up with. A panel in the mobile overlay opens inline instead. |
-| `asChild` | `boolean`                          | `false`   | Render the child element instead of a `<div>`.                                                      |
+| Prop      | Type                               | Default   | Description                                                                                                                                                      |
+| --------- | ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `align`   | `"start"` \| `"center"` \| `"end"` | `"start"` | Which edge of its item the panel lines up with. A panel that would run past the window moves back inside it. A panel in the mobile overlay opens inline instead. |
+| `asChild` | `boolean`                          | `false`   | Render the child element instead of a `<div>`.                                                                                                                   |
 
 | Data Attribute   | Value                        | Description                                                                                                                      |
 | ---------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

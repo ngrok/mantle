@@ -15,9 +15,13 @@ beforeAll(async () => {
 	styleElement = document.createElement("style");
 	styleElement.textContent = [
 		"*, ::before, ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }",
-		await commands.tailwindCss(["./disclosure-nav.tsx", "./disclosure-nav-static.tsx"], {
-			theme: true,
-		}),
+		// Why this file too: a test sets a padding class on a panel.
+		await commands.tailwindCss(
+			["./disclosure-nav.tsx", "./disclosure-nav-static.tsx", "./disclosure-nav.browser.test.tsx"],
+			{
+				theme: true,
+			},
+		),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });
@@ -584,6 +588,31 @@ describe("mobile overlay", () => {
 		);
 	});
 
+	test("a padding class on a panel applies in the overlay too", async () => {
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.ListTrigger aria-label="Site navigation" />
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content className="py-4">
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(menu());
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		const style = panel == null ? null : getComputedStyle(panel);
+		expect([style?.paddingTop, style?.paddingInlineStart, style?.paddingInlineEnd]).toEqual([
+			"16px",
+			"12px",
+			"0px",
+		]);
+	});
+
 	test("Escape closes the open panel, then a second Escape closes the overlay and focuses the menu button", async () => {
 		render(<MobileNav />);
 		await userEvent.click(menu());
@@ -678,6 +707,57 @@ describe("align", () => {
 		// Why: the shared viewport reads the panel's box through its anchor, so it must follow too.
 		const viewport = document.querySelector("[data-slot~=disclosure-nav-viewport]");
 		await expect.poll(() => viewport?.getBoundingClientRect().left).toBe(panel?.left);
+	});
+
+	test.each(["start", "center", "end"] as const)(
+		"%s moves a panel that would run past the window back inside it, 8px from the edge",
+		async (align) => {
+			await page.viewport(1100, 800);
+			render(
+				<DisclosureNav.Root
+					aria-label="Main"
+					style={{ display: "flex", justifyContent: "flex-end" }}
+				>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content align={align} style={{ width: 960 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+					<DisclosureNav.Viewport />
+				</DisclosureNav.Root>,
+			);
+			await userEvent.click(trigger("Products"));
+			const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+			// Why within 1px: the behavior reads whole-pixel layout boxes.
+			await expect
+				.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+				.toBeLessThan(1);
+			expect(panel?.getBoundingClientRect().width).toBe(960);
+		},
+	);
+
+	test("a panel wider than the window keeps its start edge 8px inside", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<DisclosureNav.Root aria-label="Wide" style={{ marginInlineStart: 200 }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Wide</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 2000 }}>
+							<DisclosureNav.Link href="#wide">Wide link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Wide"));
+		const panel = link("Wide link").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().left ?? 0) - 8))
+			.toBeLessThan(1);
 	});
 
 	test("end lines the panel up with the item's right edge", async () => {

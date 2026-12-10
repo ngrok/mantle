@@ -44,6 +44,10 @@ const isElement = (value: unknown): value is HTMLElement => isNode(value) && val
 const OPEN_DELAY = 100;
 /** How long a panel that a hover opened stays after the mouse leaves the nav, in milliseconds. */
 const CLOSE_DELAY = 300;
+/** The least space, in px, between an open panel and the window's edge: the same as `Popover`. */
+const EDGE = 8;
+/** The custom property that moves an open panel back into the window. */
+const SHIFT = "--disclosure-nav-content-shift";
 /** The exit fade of a panel, in milliseconds. It matches `duration-150` on the panel. */
 const EXIT_DURATION = 150;
 
@@ -221,7 +225,34 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	// Why on each open and not once: a `DisclosureNav.Viewport` can mount or unmount after the nav.
 	const markViewport = () =>
 		nav.toggleAttribute("data-viewport", Array.from(nav.querySelectorAll(VIEWPORT)).some(topLevel));
+	/**
+	 * Moves an open panel back into the window, as `Popover` does: by the least
+	 * that fits it, with its start edge first when it is wider than the window.
+	 * Why layout boxes and not the client rect: the rect holds the open transition's translate.
+	 */
+	const fit = (panel: HTMLElement) => {
+		panel.style.removeProperty(SHIFT);
+		const parent = panel.offsetParent;
+		if (inline() || parent == null) {
+			return;
+		}
+		const left = parent.getBoundingClientRect().left + panel.offsetLeft;
+		const right = left + panel.offsetWidth;
+		const width = ownerDocument.documentElement.clientWidth;
+		const shift = Math.max(EDGE - left, Math.min(0, width - EDGE - right));
+		if (shift !== 0) {
+			panel.style.setProperty(SHIFT, `${shift}px`);
+		}
+	};
+	const fitOpen = () => {
+		for (const panel of nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-open]`)) {
+			fit(panel);
+		}
+	};
+
 	const listenOnDocument = () => {
+		// Why on a resize: a narrower window can push the open panel past its edge.
+		view?.addEventListener("resize", fitOpen);
 		// Why on the document: `Escape` dismisses a panel that a hover opened
 		// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
 		// Why the capture phase: it runs before the document listener of a
@@ -232,6 +263,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		ownerDocument.addEventListener("focusin", onDocumentFocusIn);
 	};
 	const unlistenOnDocument = () => {
+		view?.removeEventListener("resize", fitOpen);
 		ownerDocument.removeEventListener("keydown", onOutsideEscape, true);
 		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
@@ -335,6 +367,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (content != null) {
 			content.removeAttribute("hidden");
 			content.setAttribute("data-open", "");
+			fit(content);
 		}
 		// Why each closed panel gets its direction now: a panel slides in from the side
 		// that its direction sets, so the side must be in its style before it opens.
