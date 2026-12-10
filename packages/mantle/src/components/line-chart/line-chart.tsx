@@ -576,6 +576,7 @@ export type {
 	//,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 	LineChartAxisTitleProps,
 	LineChartCopyButtonProps,
 	LineChartGridProps,

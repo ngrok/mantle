@@ -690,6 +690,7 @@ export type {
 	BarChartYAxisProps,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 };
 export {
 	//,

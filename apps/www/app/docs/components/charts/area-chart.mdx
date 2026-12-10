@@ -659,6 +659,8 @@ The Bar Chart page lists the [accessibility limits](/components/charts/bar-chart
 
 ## API Reference
 
+Each `color` prop takes a `SeriesColor`: a mantle color name, the `Color` from `@ngrok/mantle/color`, or any CSS color. To pass a color through your own props, import the type: `import type { SeriesColor } from "@ngrok/mantle/area-chart";`.
+
 `AreaChart.Area`, `AreaChart.Grid`, `AreaChart.XAxis`, `AreaChart.YAxis`, and `AreaChart.ReferenceLine` are renderless: they register configuration with the Root, which paints everything onto one surface: an `<svg>`. They accept no `className`, `style`, or other DOM props. `AreaChart.Tooltip` and `AreaChart.Legend` accept `div` props: the legend renders a real DOM element in flow, and the tooltip forwards its `div` props onto the tooltip element the Root renders. `AreaChart.CopyButton` also renders real DOM: an icon button that accepts `button` props. `AreaChart.List` renders a `div` around a list of Roots.
 
 ### AreaChart.Root

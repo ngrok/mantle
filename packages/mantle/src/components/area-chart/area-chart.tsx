@@ -533,6 +533,7 @@ export type {
 	AreaChartYAxisProps,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 };
 export {
 	//,

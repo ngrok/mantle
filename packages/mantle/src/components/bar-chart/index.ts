@@ -124,4 +124,5 @@ export type {
 	BarChartYAxisProps,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 } from "./bar-chart.js";
