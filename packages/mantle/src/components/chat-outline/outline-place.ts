@@ -1,7 +1,7 @@
 /** The vertical edges of a box, as `getBoundingClientRect` returns them. */
 type Edges = { top: number; bottom: number };
 
-/** Where the reader is in a conversation, for `ConversationOutline`. */
+/** Where the reader is in a conversation, for `ChatOutline`. */
 type OutlinePlace = {
 	/** For each message, whether any of it shows in the viewport. */
 	inView: boolean[];

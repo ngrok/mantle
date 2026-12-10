@@ -48,6 +48,18 @@ describe("legacyRedirectFor", () => {
 		expect(legacyRedirectFor("/components/preview/calendar")).toBeNull();
 	});
 
+	it("redirects the Conversation URLs to Chat", () => {
+		expect(legacyRedirectFor("/components/ai/conversation")).toBe("/components/ai/chat");
+		expect(legacyRedirectFor("/components/ai/conversation-outline.md")).toBe(
+			"/components/ai/chat-outline.md",
+		);
+		expect(legacyRedirectFor("/components/conversation")).toBe("/components/ai/chat");
+		expect(legacyRedirectFor("/components/preview/conversation")).toBe("/components/ai/chat");
+		expect(legacyPreviewRedirectFor("components/ai/conversation/overview")).toBe(
+			"/preview/components/ai/chat/overview",
+		);
+	});
+
 	it("preserves the .md suffix so raw-markdown URLs keep serving markdown", () => {
 		expect(legacyRedirectFor("/components/button.md")).toBe("/components/actions/button.md");
 		expect(legacyRedirectFor("/blocks/sheet-async.md")).toBe("/recipes/overlay-async.md");

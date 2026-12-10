@@ -1,6 +1,6 @@
 import { Button } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
-import { Conversation } from "@ngrok/mantle/conversation";
+import { Chat } from "@ngrok/mantle/chat";
 import { Markdown } from "@ngrok/mantle/markdown";
 import { Message } from "@ngrok/mantle/message";
 import { useEffect, useState } from "react";
@@ -28,7 +28,7 @@ const firstTurns: Turn[] = [
 	},
 ];
 
-/** The first example on the Conversation docs page: each press streams a pretend answer, word by word. */
+/** The first example on the Chat docs page: each press streams a pretend answer, word by word. */
 export function OverviewExample() {
 	const [turns, setTurns] = useState(firstTurns);
 	const [streaming, setStreaming] = useState(false);
@@ -57,9 +57,9 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas className="flex-col gap-4">
 			<Card.Root className="h-80 w-full max-w-2xl overflow-hidden p-0">
-				<Conversation.Root streaming={answering} className="h-full">
-					<Conversation.Viewport>
-						<Conversation.Content aria-label="Conversation with the assistant" className="p-4">
+				<Chat.Root streaming={answering} className="h-full">
+					<Chat.Viewport>
+						<Chat.Content aria-label="Chat with the assistant" className="p-4">
 							{turns.map((turn) => (
 								<Message.Root key={turn.id} from={turn.from}>
 									<Message.Content className="flex flex-col gap-3">
@@ -76,10 +76,10 @@ export function OverviewExample() {
 									</Message.Content>
 								</Message.Root>
 							))}
-						</Conversation.Content>
-					</Conversation.Viewport>
-					<Conversation.ScrollButton />
-				</Conversation.Root>
+						</Chat.Content>
+					</Chat.Viewport>
+					<Chat.ScrollButton />
+				</Chat.Root>
 			</Card.Root>
 			<Button
 				type="button"

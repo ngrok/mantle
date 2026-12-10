@@ -9,77 +9,74 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { IconButton } from "../button/icon-button.js";
-import { releaseFollow } from "../conversation/conversation.js";
+import { releaseFollow } from "../chat/chat.js";
 import { Popover } from "../popover/index.js";
 import { outlinePlace } from "./outline-place.js";
 
-/** The attribute on `ConversationOutline.Item` while its message is in view. */
+/** The attribute on `ChatOutline.Item` while its message is in view. */
 const IN_VIEW_ATTRIBUTE = "data-in-view";
 
-type ConversationOutlineContextValue = {
+type ChatOutlineContextValue = {
 	/** The message that an item press jumps to. Focus moves to it when the outline closes. */
 	jumpTargetRef: RefObject<HTMLElement | null>;
 };
 
-const ConversationOutlineContext = createContext<ConversationOutlineContextValue | null>(null);
+const ChatOutlineContext = createContext<ChatOutlineContextValue | null>(null);
 
-function useConversationOutlineContext(part: string): ConversationOutlineContextValue {
-	const context = use(ConversationOutlineContext);
-	invariant(
-		context != null,
-		`ConversationOutline.${part} must be rendered inside ConversationOutline.Root.`,
-	);
+function useChatOutlineContext(part: string): ChatOutlineContextValue {
+	const context = use(ChatOutlineContext);
+	invariant(context != null, `ChatOutline.${part} must be rendered inside ChatOutline.Root.`);
 	return context;
 }
 
 /**
- * The props for `ConversationOutline.Root`.
+ * The props for `ChatOutline.Root`.
  */
-type ConversationOutlineRootProps = ComponentProps<typeof Popover.Root>;
+type ChatOutlineRootProps = ComponentProps<typeof Popover.Root>;
 
 /**
  * A list of the person's messages in a long chat, as Amp's conversation outline
  * does. A press on one jumps to that message. This is the root, stateful part
  * that owns the open state. It renders no element.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation-outline#conversationoutlineroot
+ * @see https://mantle.ngrok.com/components/ai/chat-outline#chatoutlineroot
  *
  * @example
  * ```tsx
- * <ConversationOutline.Root>
- *   <ConversationOutline.Trigger />
- *   <ConversationOutline.Content>
+ * <ChatOutline.Root>
+ *   <ChatOutline.Trigger />
+ *   <ChatOutline.Content>
  *     {userMessages.map((message) => (
- *       <ConversationOutline.Item key={message.id} target={`message-${message.id}`}>
+ *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
  *         {message.text}
- *       </ConversationOutline.Item>
+ *       </ChatOutline.Item>
  *     ))}
- *   </ConversationOutline.Content>
- * </ConversationOutline.Root>
+ *   </ChatOutline.Content>
+ * </ChatOutline.Root>
  * ```
  */
-function Root(props: ConversationOutlineRootProps) {
+function Root(props: ChatOutlineRootProps) {
 	const jumpTargetRef = useRef<HTMLElement>(null);
-	const [context] = useState<ConversationOutlineContextValue>(() => ({ jumpTargetRef }));
+	const [context] = useState<ChatOutlineContextValue>(() => ({ jumpTargetRef }));
 
 	return (
-		<ConversationOutlineContext value={context}>
+		<ChatOutlineContext value={context}>
 			<Popover.Root {...props} />
-		</ConversationOutlineContext>
+		</ChatOutlineContext>
 	);
 }
 
 /**
- * The props for `ConversationOutline.Trigger`.
+ * The props for `ChatOutline.Trigger`.
  */
-type ConversationOutlineTriggerProps = Omit<
+type ChatOutlineTriggerProps = Omit<
 	ComponentProps<typeof IconButton>,
 	"appearance" | "asChild" | "children" | "icon" | "intent" | "label" | "type"
 > & {
 	/**
 	 * The accessible name of the button. It also names the outline.
 	 *
-	 * @default "Conversation outline"
+	 * @default "Chat outline"
 	 */
 	label?: string;
 };
@@ -88,32 +85,32 @@ type ConversationOutlineTriggerProps = Omit<
  * The icon button that opens and closes the outline. Put it where the layout
  * is the chat's header, at every width. The outline is not a frequent
  * action, so it stays clear of the message box and
- * `Conversation.ScrollButton`. Render it once the person has sent a few
+ * `Chat.ScrollButton`. Render it once the person has sent a few
  * messages: with one or two, a scroll is faster.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation-outline#conversationoutlinetrigger
+ * @see https://mantle.ngrok.com/components/ai/chat-outline#chatoutlinetrigger
  *
  * @example
  * ```tsx
- * <ConversationOutline.Root>
- *   <ConversationOutline.Trigger />
- *   <ConversationOutline.Content>
+ * <ChatOutline.Root>
+ *   <ChatOutline.Trigger />
+ *   <ChatOutline.Content>
  *     {userMessages.map((message) => (
- *       <ConversationOutline.Item key={message.id} target={`message-${message.id}`}>
+ *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
  *         {message.text}
- *       </ConversationOutline.Item>
+ *       </ChatOutline.Item>
  *     ))}
- *   </ConversationOutline.Content>
- * </ConversationOutline.Root>
+ *   </ChatOutline.Content>
+ * </ChatOutline.Root>
  * ```
  */
 // Why no asChild: the part owns its icon and its label.
 function Trigger({
 	"data-slot": dataSlot,
-	label = "Conversation outline",
+	label = "Chat outline",
 	size = "sm",
 	...props
-}: ConversationOutlineTriggerProps) {
+}: ChatOutlineTriggerProps) {
 	return (
 		<Popover.Trigger asChild>
 			<IconButton
@@ -121,7 +118,7 @@ function Trigger({
 				intent="neutral"
 				size={size}
 				type="button"
-				data-slot={joinDataSlot(dataSlot, "conversation-outline-trigger")}
+				data-slot={joinDataSlot(dataSlot, "chat-outline-trigger")}
 				icon={<ListBulletsIcon />}
 				label={label}
 				{...props}
@@ -131,15 +128,12 @@ function Trigger({
 }
 
 /**
- * The props for `ConversationOutline.Content`.
+ * The props for `ChatOutline.Content`.
  */
-type ConversationOutlineContentProps = Omit<
-	ComponentProps<typeof Popover.Content>,
-	"preferredWidth"
->;
+type ChatOutlineContentProps = Omit<ComponentProps<typeof Popover.Content>, "preferredWidth">;
 
 /**
- * The floating panel that lists the messages, one `ConversationOutline.Item`
+ * The floating panel that lists the messages, one `ChatOutline.Item`
  * each. It is a `Popover.Content`: it flips above the trigger when there is
  * no room below, and closes on Escape or a press outside.
  *
@@ -147,20 +141,20 @@ type ConversationOutlineContentProps = Omit<
  * current one with `aria-current="location"`, and moves focus to it. It keeps
  * both marks up to date while the transcript scrolls.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation-outline#conversationoutlinecontent
+ * @see https://mantle.ngrok.com/components/ai/chat-outline#chatoutlinecontent
  *
  * @example
  * ```tsx
- * <ConversationOutline.Root>
- *   <ConversationOutline.Trigger />
- *   <ConversationOutline.Content>
+ * <ChatOutline.Root>
+ *   <ChatOutline.Trigger />
+ *   <ChatOutline.Content>
  *     {userMessages.map((message) => (
- *       <ConversationOutline.Item key={message.id} target={`message-${message.id}`}>
+ *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
  *         {message.text}
- *       </ConversationOutline.Item>
+ *       </ChatOutline.Item>
  *     ))}
- *   </ConversationOutline.Content>
- * </ConversationOutline.Root>
+ *   </ChatOutline.Content>
+ * </ChatOutline.Root>
  * ```
  */
 // Why no asChild: the content portals into the top layer as a popover.
@@ -172,8 +166,8 @@ function Content({
 	onOpenAutoFocus,
 	ref,
 	...props
-}: ConversationOutlineContentProps) {
-	const { jumpTargetRef } = useConversationOutlineContext("Content");
+}: ChatOutlineContentProps) {
+	const { jumpTargetRef } = useChatOutlineContext("Content");
 	const contentRef = useRef<HTMLDivElement>(null);
 	const markItems = useCallback((content: HTMLDivElement | null) => {
 		contentRef.current = content;
@@ -207,7 +201,7 @@ function Content({
 		});
 		// Why: a viewport that changes height can show or hide a message with no scroll.
 		const resizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-		for (const viewport of document.querySelectorAll('[data-slot~="conversation-viewport"]')) {
+		for (const viewport of document.querySelectorAll('[data-slot~="chat-viewport"]')) {
 			resizes?.observe(viewport);
 		}
 		return () => {
@@ -224,7 +218,7 @@ function Content({
 	return (
 		<Popover.Content
 			ref={composedRef}
-			data-slot={joinDataSlot(dataSlot, "conversation-outline-content")}
+			data-slot={joinDataSlot(dataSlot, "chat-outline-content")}
 			// Why the viewport cap: a 320px screen is narrower than 22rem.
 			preferredWidth="max-w-[min(22rem,calc(100vw-1rem))]"
 			className={cx(
@@ -234,7 +228,7 @@ function Content({
 			onOpenAutoFocus={(event) => {
 				onOpenAutoFocus?.(event);
 				const current = contentRef.current?.querySelector<HTMLElement>(
-					'[data-slot~="conversation-outline-item"][aria-current]:not(:disabled)',
+					'[data-slot~="chat-outline-item"][aria-current]:not(:disabled)',
 				);
 				if (event.defaultPrevented || current == null) {
 					return;
@@ -275,9 +269,7 @@ function Content({
  * directly, so a scroll renders nothing.
  */
 function markPlaces(content: HTMLElement) {
-	const items = [
-		...content.querySelectorAll<HTMLElement>('[data-slot~="conversation-outline-item"]'),
-	];
+	const items = [...content.querySelectorAll<HTMLElement>('[data-slot~="chat-outline-item"]')];
 	const document = content.ownerDocument;
 	const targets = items.map((item) => {
 		const id = item.dataset.target;
@@ -306,9 +298,9 @@ function markPlaces(content: HTMLElement) {
 	});
 }
 
-/** The visible edges of the area that scrolls `message`: its `Conversation.Viewport`, else the window. */
+/** The visible edges of the area that scrolls `message`: its `Chat.Viewport`, else the window. */
 function visibleEdges(message: HTMLElement): { top: number; bottom: number } {
-	const viewport = message.closest<HTMLElement>('[data-slot~="conversation-viewport"]');
+	const viewport = message.closest<HTMLElement>('[data-slot~="chat-viewport"]');
 	if (viewport != null) {
 		return viewport.getBoundingClientRect();
 	}
@@ -319,11 +311,11 @@ function visibleEdges(message: HTMLElement): { top: number; bottom: number } {
 /**
  * Scrolls `message` to the top of its viewport, less its `scroll-margin-top`,
  * as `scrollIntoView` would. Set `scroll-mt-*` on the message for room above it.
- * A `Conversation.Viewport` stops following the end first, so a streamed
+ * A `Chat.Viewport` stops following the end first, so a streamed
  * answer cannot pull the view back down before the scroll starts.
  */
 function jumpTo(message: HTMLElement, behavior: ScrollBehavior) {
-	const viewport = message.closest<HTMLElement>('[data-slot~="conversation-viewport"]');
+	const viewport = message.closest<HTMLElement>('[data-slot~="chat-viewport"]');
 	if (viewport == null) {
 		// Why `?.`: jsdom has no element scroll APIs, and a consumer's tests click items there.
 		message.scrollIntoView?.({ block: "start", behavior });
@@ -337,7 +329,7 @@ function jumpTo(message: HTMLElement, behavior: ScrollBehavior) {
 		viewport.getBoundingClientRect().top -
 		margin;
 	const max = viewport.scrollHeight - viewport.clientHeight;
-	// Why 8: it is how close to the end `Conversation.Viewport` counts as the end.
+	// Why 8: it is how close to the end `Chat.Viewport` counts as the end.
 	// A jump that lands there, such as in a short chat, keeps following the end.
 	if (max - Math.min(Math.max(top, 0), max) > 8) {
 		releaseFollow(viewport);
@@ -346,9 +338,9 @@ function jumpTo(message: HTMLElement, behavior: ScrollBehavior) {
 }
 
 /**
- * The props for `ConversationOutline.Item`.
+ * The props for `ChatOutline.Item`.
  */
-type ConversationOutlineItemProps = Omit<ComponentProps<typeof Popover.Close>, "type"> & {
+type ChatOutlineItemProps = Omit<ComponentProps<typeof Popover.Close>, "type"> & {
 	/**
 	 * The `id` of the message this item jumps to, such as the `id` of its
 	 * `Message.Root`.
@@ -367,20 +359,20 @@ type ConversationOutlineItemProps = Omit<ComponentProps<typeof Popover.Close>, "
  * | `aria-current` | `"location"` on the current message    | The message the reader is at: the first in view, else the last above the view. |
  * | `data-target` | the `target` prop | The `id` of the message the item jumps to. The outline watches it to update `data-in-view`. |
  *
- * @see https://mantle.ngrok.com/components/ai/conversation-outline#conversationoutlineitem
+ * @see https://mantle.ngrok.com/components/ai/chat-outline#chatoutlineitem
  *
  * @example
  * ```tsx
- * <ConversationOutline.Root>
- *   <ConversationOutline.Trigger />
- *   <ConversationOutline.Content>
+ * <ChatOutline.Root>
+ *   <ChatOutline.Trigger />
+ *   <ChatOutline.Content>
  *     {userMessages.map((message) => (
- *       <ConversationOutline.Item key={message.id} target={`message-${message.id}`}>
+ *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
  *         {message.text}
- *       </ConversationOutline.Item>
+ *       </ChatOutline.Item>
  *     ))}
- *   </ConversationOutline.Content>
- * </ConversationOutline.Root>
+ *   </ChatOutline.Content>
+ * </ChatOutline.Root>
  * ```
  */
 function Item({
@@ -389,13 +381,13 @@ function Item({
 	onClick,
 	target,
 	...props
-}: ConversationOutlineItemProps) {
-	const { jumpTargetRef } = useConversationOutlineContext("Item");
+}: ChatOutlineItemProps) {
+	const { jumpTargetRef } = useChatOutlineContext("Item");
 	const scrollBehavior = useScrollBehavior();
 
 	return (
 		<Popover.Close
-			data-slot={joinDataSlot(dataSlot, "conversation-outline-item")}
+			data-slot={joinDataSlot(dataSlot, "chat-outline-item")}
 			data-target={target}
 			className={cx(
 				"text-muted data-in-view:text-strong block w-full shrink-0 cursor-pointer truncate rounded-md px-2 py-1.5 text-start text-sm",
@@ -426,8 +418,8 @@ export {
 
 export type {
 	//,
-	ConversationOutlineRootProps,
-	ConversationOutlineTriggerProps,
-	ConversationOutlineContentProps,
-	ConversationOutlineItemProps,
+	ChatOutlineRootProps,
+	ChatOutlineTriggerProps,
+	ChatOutlineContentProps,
+	ChatOutlineItemProps,
 };

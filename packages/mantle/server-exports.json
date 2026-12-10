@@ -24,6 +24,8 @@
   "card.js": ["Card"],
   "centered-layout-parts.js": ["Body", "Footer", "Header", "Notice", "Root"],
   "centered-layout.js": ["CenteredLayout"],
+  "chat-outline.js": ["ChatOutline"],
+  "chat.js": ["Chat"],
   "checkbox.js": ["CheckboxGroup", "selectAllChecked"],
   "choice.js": ["Choice"],
   "code-block.js": [
@@ -87,8 +89,6 @@
   ],
   "combobox.js": ["Combobox"],
   "command.js": ["Command", "searchActionFromKeyDown", "searchActionFromPaste"],
-  "conversation-outline.js": ["ConversationOutline"],
-  "conversation.js": ["Conversation"],
   "cx.js": ["clsx", "cx"],
   "data-table.js": ["DataTable", "expandedRowId"],
   "description-list-parts.js": ["Item", "Label", "Root", "Value"],

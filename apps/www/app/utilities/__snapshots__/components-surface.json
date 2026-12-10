@@ -499,7 +499,7 @@
     "jsdoc": "A viewport-locked application shell: an optional full-width `AppLayout.Notice` strip on top, then an `AppLayout.Workspace` row holding the app's columns, typically a `Sidebar.Nav` beside an `AppLayout.Content` card whose `AppLayout.Body` is the only thing that scrolls, and an optional `AppLayout.SidePanel` that opens beside the card.",
     "examples": [
       "Composition:\n```\nAppLayout.Root\n├── AppLayout.Notice\n└── AppLayout.SidePanelRoot\n    └── AppLayout.Workspace\n        ├── AppLayout.Content\n        │   ├── AppLayout.Header\n        │   │   ├── AppLayout.HeaderStart\n        │   │   ├── AppLayout.HeaderContent\n        │   │   └── AppLayout.HeaderActions\n        │   │       └── AppLayout.SidePanelTrigger\n        │   └── AppLayout.Body\n        └── AppLayout.SidePanel\n            ├── AppLayout.SidePanelHeader\n            ├── AppLayout.SidePanelBody\n            └── AppLayout.SidePanelFooter\n```",
-      "```tsx\n<Sidebar.Root>\n  <AppLayout.Root className=\"fixed inset-0\">\n    <SkipToMainLink />\n    <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>\n    <AppLayout.SidePanelRoot>\n      <AppLayout.Workspace>\n        <Sidebar.Nav aria-label=\"Main\">…</Sidebar.Nav>\n        <AppLayout.Content>\n          <AppLayout.Header>\n            <AppLayout.HeaderStart>\n              <Sidebar.Trigger />\n            </AppLayout.HeaderStart>\n            <AppLayout.HeaderContent>\n              <Breadcrumbs />\n            </AppLayout.HeaderContent>\n            <AppLayout.HeaderActions>\n              <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label=\"Toggle the assistant\" />\n            </AppLayout.HeaderActions>\n          </AppLayout.Header>\n          <AppLayout.Body>\n            <Outlet />\n          </AppLayout.Body>\n        </AppLayout.Content>\n        <AppLayout.SidePanel aria-label=\"Assistant\">\n          <AppLayout.SidePanelHeader>\n            <p className=\"text-strong min-w-0 flex-1 truncate text-sm font-medium\">Assistant</p>\n            <AppLayout.SidePanelTrigger icon={<XIcon />} label=\"Close the assistant\" />\n          </AppLayout.SidePanelHeader>\n          <AppLayout.SidePanelBody>\n            <AssistantConversation />\n          </AppLayout.SidePanelBody>\n          <AppLayout.SidePanelFooter>\n            <AssistantComposer />\n          </AppLayout.SidePanelFooter>\n        </AppLayout.SidePanel>\n      </AppLayout.Workspace>\n    </AppLayout.SidePanelRoot>\n  </AppLayout.Root>\n</Sidebar.Root>\n```"
+      "```tsx\n<Sidebar.Root>\n  <AppLayout.Root className=\"fixed inset-0\">\n    <SkipToMainLink />\n    <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>\n    <AppLayout.SidePanelRoot>\n      <AppLayout.Workspace>\n        <Sidebar.Nav aria-label=\"Main\">…</Sidebar.Nav>\n        <AppLayout.Content>\n          <AppLayout.Header>\n            <AppLayout.HeaderStart>\n              <Sidebar.Trigger />\n            </AppLayout.HeaderStart>\n            <AppLayout.HeaderContent>\n              <Breadcrumbs />\n            </AppLayout.HeaderContent>\n            <AppLayout.HeaderActions>\n              <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label=\"Toggle the assistant\" />\n            </AppLayout.HeaderActions>\n          </AppLayout.Header>\n          <AppLayout.Body>\n            <Outlet />\n          </AppLayout.Body>\n        </AppLayout.Content>\n        <AppLayout.SidePanel aria-label=\"Assistant\">\n          <AppLayout.SidePanelHeader>\n            <p className=\"text-strong min-w-0 flex-1 truncate text-sm font-medium\">Assistant</p>\n            <AppLayout.SidePanelTrigger icon={<XIcon />} label=\"Close the assistant\" />\n          </AppLayout.SidePanelHeader>\n          <AppLayout.SidePanelBody>\n            <AssistantChat />\n          </AppLayout.SidePanelBody>\n          <AppLayout.SidePanelFooter>\n            <AssistantComposer />\n          </AppLayout.SidePanelFooter>\n        </AppLayout.SidePanel>\n      </AppLayout.Workspace>\n    </AppLayout.SidePanelRoot>\n  </AppLayout.Root>\n</Sidebar.Root>\n```"
     ],
     "aliases": [
       "app shell",
@@ -1478,6 +1478,122 @@
     ]
   },
   {
+    "name": "Chat",
+    "slug": "components/ai/chat",
+    "kind": "component",
+    "category": "AI",
+    "status": "stable",
+    "importPath": "@ngrok/mantle/chat",
+    "summary": "A chat transcript that follows the newest message while an answer streams, with a button back to the end.",
+    "jsdoc": "A chat transcript that follows the newest message while an answer streams, as Amp does.",
+    "examples": [
+      "Composition:\n```\nChat.Root\n├── Chat.Viewport\n│   └── Chat.Content\n│       └── Message.Root\n└── Chat.ScrollButton\n```",
+      "```tsx\n<Chat.Root streaming={isAnswering} className=\"flex-1\">\n  <Chat.Viewport>\n    <Chat.Content\n      aria-label=\"Chat with the assistant\"\n      className=\"mx-auto max-w-3xl p-4\"\n    >\n      {messages.map((message) => (\n        <Message.Root key={message.id} from={message.role}>\n          <Message.Content>{message.text}</Message.Content>\n        </Message.Root>\n      ))}\n    </Chat.Content>\n  </Chat.Viewport>\n  <Chat.ScrollButton />\n</Chat.Root>\n```"
+    ],
+    "aliases": [
+      "conversation",
+      "transcript",
+      "message list",
+      "thread",
+      "stick to bottom",
+      "scroll to bottom"
+    ],
+    "siblings": [
+      {
+        "name": "Message",
+        "boundary": "one message inside the conversation."
+      },
+      {
+        "name": "List",
+        "boundary": "a list of items that does not grow at its end while the reader watches."
+      }
+    ],
+    "useWhen": "Show the messages of a chat with an assistant or a model, and keep the newest text in view while an answer streams.",
+    "dos": [
+      "Give `Chat.Root` a height, such as `className=\"flex-1\"` in a flex column, and set `streaming` while an answer streams.",
+      "Name `Chat.Content` with `aria-label`, and set the measure and padding there, such as `className=\"mx-auto max-w-3xl p-4\"`.",
+      "Set `stopped` when the reader stopped the answer, so the announcement says \"Answer stopped.\""
+    ],
+    "donts": [
+      "Put `aria-live` or `role=\"log\"` on the transcript, as many chat examples do. A screen reader then reads each streamed word. `Chat.Root` announces only the start and the end of an answer.",
+      "Write your own stick-to-bottom effect with `scrollIntoView` or a library such as `use-stick-to-bottom`. `Chat.Viewport` follows the end and stops when the reader scrolls up.",
+      "Render messages straight in `Chat.Viewport`. Put each `Message.Root` in `Chat.Content`, the feed that moves focus between messages."
+    ],
+    "dataAttributes": [
+      {
+        "part": "Chat.Root",
+        "name": "data-scrolled-up",
+        "value": "present while the end is out of view",
+        "description": "Presence-only. Shows `Chat.ScrollButton`."
+      },
+      {
+        "part": "Chat.Root",
+        "name": "data-streaming",
+        "value": "present while `streaming`",
+        "description": "Presence-only. Style with `data-streaming:`."
+      }
+    ]
+  },
+  {
+    "name": "Chat Outline",
+    "slug": "components/ai/chat-outline",
+    "kind": "component",
+    "category": "AI",
+    "status": "stable",
+    "importPath": "@ngrok/mantle/chat-outline",
+    "summary": "A list of the person's messages in a long chat. A press on one jumps to that message.",
+    "jsdoc": "A list of the person's messages in a long chat, as Amp's conversation outline does.",
+    "examples": [
+      "Composition:\n```\nChatOutline.Root\n├── ChatOutline.Trigger\n└── ChatOutline.Content\n    └── ChatOutline.Item\n```",
+      "```tsx\n<ChatOutline.Root>\n  <ChatOutline.Trigger />\n  <ChatOutline.Content>\n    {userMessages.map((message) => (\n      <ChatOutline.Item key={message.id} target={`message-${message.id}`}>\n        {message.text}\n      </ChatOutline.Item>\n    ))}\n  </ChatOutline.Content>\n</ChatOutline.Root>\n```"
+    ],
+    "aliases": [
+      "conversation outline",
+      "chat navigator",
+      "jump to message",
+      "message outline",
+      "thread outline"
+    ],
+    "siblings": [
+      {
+        "name": "Chat",
+        "boundary": "the transcript the outline jumps in."
+      },
+      {
+        "name": "Message",
+        "boundary": "give each `Message.Root` an `id` for an item's `target`."
+      },
+      {
+        "name": "Popover",
+        "boundary": "a floating panel with other content."
+      }
+    ],
+    "useWhen": "Let the person find and jump back to one of their own messages in a long chat.",
+    "dos": [
+      "Give each `Message.Root` an `id`, and pass it as the `target` of its `ChatOutline.Item`.",
+      "List only the person's messages, one `ChatOutline.Item` each, with the message text as its child.",
+      "Put `ChatOutline.Trigger` in the header of the chat, at every width."
+    ],
+    "donts": [
+      "Jump with `href=\"#message-id\"` links or with your own `scrollIntoView` call. An item scrolls the message toward the top of the transcript and moves focus to it. It stops the follow of the end unless the message lands at the end, such as in a short chat.",
+      "List the answers of the assistant too, as a table of contents of the whole transcript would. The outline lists only what the person asked."
+    ],
+    "dataAttributes": [
+      {
+        "part": "ChatOutline.Item",
+        "name": "data-in-view",
+        "value": "present while its message is in view",
+        "description": "Presence-only. The item shows in the strong color."
+      },
+      {
+        "part": "ChatOutline.Item",
+        "name": "data-target",
+        "value": "the `target` prop",
+        "description": "The `id` of the message the item jumps to. The outline watches it to update `data-in-view`."
+      }
+    ]
+  },
+  {
     "name": "Checkbox",
     "slug": "components/forms/checkbox",
     "kind": "component",
@@ -2193,123 +2309,6 @@
         "name": "data-highlighted",
         "value": "present when active",
         "description": "The active item. Presence-only. Style it with `data-highlighted:`."
-      }
-    ]
-  },
-  {
-    "name": "Conversation",
-    "slug": "components/ai/conversation",
-    "kind": "component",
-    "category": "AI",
-    "status": "stable",
-    "importPath": "@ngrok/mantle/conversation",
-    "summary": "A chat transcript that follows the newest message while an answer streams, with a button back to the end.",
-    "jsdoc": "A chat transcript that follows the newest message while an answer streams, as Amp does.",
-    "examples": [
-      "Composition:\n```\nConversation.Root\n├── Conversation.Viewport\n│   └── Conversation.Content\n│       └── Message.Root\n└── Conversation.ScrollButton\n```",
-      "```tsx\n<Conversation.Root streaming={isAnswering} className=\"flex-1\">\n  <Conversation.Viewport>\n    <Conversation.Content\n      aria-label=\"Conversation with the assistant\"\n      className=\"mx-auto max-w-3xl p-4\"\n    >\n      {messages.map((message) => (\n        <Message.Root key={message.id} from={message.role}>\n          <Message.Content>{message.text}</Message.Content>\n        </Message.Root>\n      ))}\n    </Conversation.Content>\n  </Conversation.Viewport>\n  <Conversation.ScrollButton />\n</Conversation.Root>\n```"
-    ],
-    "aliases": [
-      "chat",
-      "transcript",
-      "message list",
-      "thread",
-      "stick to bottom",
-      "scroll to bottom",
-      "ai chat"
-    ],
-    "siblings": [
-      {
-        "name": "Message",
-        "boundary": "one message inside the conversation."
-      },
-      {
-        "name": "List",
-        "boundary": "a list of items that does not grow at its end while the reader watches."
-      }
-    ],
-    "useWhen": "Show the messages of a chat with an assistant or a model, and keep the newest text in view while an answer streams.",
-    "dos": [
-      "Give `Conversation.Root` a height, such as `className=\"flex-1\"` in a flex column, and set `streaming` while an answer streams.",
-      "Name `Conversation.Content` with `aria-label`, and set the measure and padding there, such as `className=\"mx-auto max-w-3xl p-4\"`.",
-      "Set `stopped` when the reader stopped the answer, so the announcement says \"Answer stopped.\""
-    ],
-    "donts": [
-      "Put `aria-live` or `role=\"log\"` on the transcript, as many chat examples do. A screen reader then reads each streamed word. `Conversation.Root` announces only the start and the end of an answer.",
-      "Write your own stick-to-bottom effect with `scrollIntoView` or a library such as `use-stick-to-bottom`. `Conversation.Viewport` follows the end and stops when the reader scrolls up.",
-      "Render messages straight in `Conversation.Viewport`. Put each `Message.Root` in `Conversation.Content`, the feed that moves focus between messages."
-    ],
-    "dataAttributes": [
-      {
-        "part": "Conversation.Root",
-        "name": "data-scrolled-up",
-        "value": "present while the end is out of view",
-        "description": "Presence-only. Shows `Conversation.ScrollButton`."
-      },
-      {
-        "part": "Conversation.Root",
-        "name": "data-streaming",
-        "value": "present while `streaming`",
-        "description": "Presence-only. Style with `data-streaming:`."
-      }
-    ]
-  },
-  {
-    "name": "Conversation Outline",
-    "slug": "components/ai/conversation-outline",
-    "kind": "component",
-    "category": "AI",
-    "status": "stable",
-    "importPath": "@ngrok/mantle/conversation-outline",
-    "summary": "A list of the person's messages in a long chat. A press on one jumps to that message.",
-    "jsdoc": "A list of the person's messages in a long chat, as Amp's conversation outline does.",
-    "examples": [
-      "Composition:\n```\nConversationOutline.Root\n├── ConversationOutline.Trigger\n└── ConversationOutline.Content\n    └── ConversationOutline.Item\n```",
-      "```tsx\n<ConversationOutline.Root>\n  <ConversationOutline.Trigger />\n  <ConversationOutline.Content>\n    {userMessages.map((message) => (\n      <ConversationOutline.Item key={message.id} target={`message-${message.id}`}>\n        {message.text}\n      </ConversationOutline.Item>\n    ))}\n  </ConversationOutline.Content>\n</ConversationOutline.Root>\n```"
-    ],
-    "aliases": [
-      "chat navigator",
-      "jump to message",
-      "message outline",
-      "thread outline",
-      "ai chat"
-    ],
-    "siblings": [
-      {
-        "name": "Conversation",
-        "boundary": "the transcript the outline jumps in."
-      },
-      {
-        "name": "Message",
-        "boundary": "give each `Message.Root` an `id` for an item's `target`."
-      },
-      {
-        "name": "Popover",
-        "boundary": "a floating panel with other content."
-      }
-    ],
-    "useWhen": "Let the person find and jump back to one of their own messages in a long chat.",
-    "dos": [
-      "Give each `Message.Root` an `id`, and pass it as the `target` of its `ConversationOutline.Item`.",
-      "List only the person's messages, one `ConversationOutline.Item` each, with the message text as its child.",
-      "Put `ConversationOutline.Trigger` in the header of the chat, at every width."
-    ],
-    "donts": [
-      "Jump with `href=\"#message-id\"` links or with your own `scrollIntoView` call. An item scrolls the message toward the top of the transcript and moves focus to it. It stops the follow of the end unless the message lands at the end, such as in a short chat.",
-      "List the answers of the assistant too, as a table of contents of the whole transcript would. The outline lists only what the person asked."
-    ],
-    "dataAttributes": [
-      {
-        "part": "ConversationOutline.Item",
-        "name": "data-in-view",
-        "value": "present while its message is in view",
-        "description": "Presence-only. The item shows in the strong color."
-      },
-      {
-        "part": "ConversationOutline.Item",
-        "name": "data-target",
-        "value": "the `target` prop",
-        "description": "The `id` of the message the item jumps to. The outline watches it to update `data-in-view`."
       }
     ]
   },
@@ -4216,7 +4215,7 @@
     "jsdoc": "One message of a chat: a person's message in a bubble at the end of the row, or the assistant's answer as full-width prose.",
     "examples": [
       "Composition:\n```\nMessage.Root\n├── Message.Content\n├── Message.Pending\n└── Message.Actions\n```",
-      "```tsx\n<Conversation.Content>\n  <Message.Root from=\"user\">\n    <Message.Content>Which endpoints have no traffic policy?</Message.Content>\n  </Message.Root>\n  <Message.Root from=\"assistant\">\n    <Message.Content>{answer}</Message.Content>\n    {isAnswering && <Message.Pending>Thinking…</Message.Pending>}\n    <Message.Actions>\n      <IconButton\n        appearance=\"ghost\"\n        intent=\"neutral\"\n        size=\"sm\"\n        label=\"Copy the answer\"\n        icon={<CopyIcon />}\n        onClick={() => copyToClipboard(answer)}\n      />\n    </Message.Actions>\n  </Message.Root>\n</Conversation.Content>\n```"
+      "```tsx\n<Chat.Content>\n  <Message.Root from=\"user\">\n    <Message.Content>Which endpoints have no traffic policy?</Message.Content>\n  </Message.Root>\n  <Message.Root from=\"assistant\">\n    <Message.Content>{answer}</Message.Content>\n    {isAnswering && <Message.Pending>Thinking…</Message.Pending>}\n    <Message.Actions>\n      <IconButton\n        appearance=\"ghost\"\n        intent=\"neutral\"\n        size=\"sm\"\n        label=\"Copy the answer\"\n        icon={<CopyIcon />}\n        onClick={() => copyToClipboard(answer)}\n      />\n    </Message.Actions>\n  </Message.Root>\n</Chat.Content>\n```"
     ],
     "aliases": [
       "chat message",
@@ -4228,7 +4227,7 @@
     ],
     "siblings": [
       {
-        "name": "Conversation",
+        "name": "Chat",
         "boundary": "the transcript that holds the messages and follows the newest one."
       },
       {
@@ -4238,14 +4237,14 @@
     ],
     "useWhen": "Show one message of a chat with an assistant or a model, with its actions and a marker while the answer is on its way.",
     "dos": [
-      "Set `from=\"user\"` or `from=\"assistant\"` on `Message.Root`, and render it inside `Conversation.Content`.",
+      "Set `from=\"user\"` or `from=\"assistant\"` on `Message.Root`, and render it inside `Chat.Content`.",
       "Set `speaker` on a message that is not plain speech, such as `\"Error\"` or `\"Tool result\"`, and on a message with no `Message.Content`.",
       "Space the children of `Message.Content` with `flex flex-col gap-3`. A child selector such as `space-y-3` does not reach them.",
       "Keep `Message.Pending` under the part of the answer that arrived until the answer ends."
     ],
     "donts": [
       "Pass `from=\"system\"` or a `role` prop, as message objects from the Vercel AI SDK and OpenAI carry. `from` takes `\"user\"` or `\"assistant\"` only. Map each other role to one of them and name it with `speaker`.",
-      "Make `Message.Pending` a live region, or add `aria-live` to a message. `Conversation.Root` announces the start and the end of an answer one time each."
+      "Make `Message.Pending` a live region, or add `aria-live` to a message. `Chat.Root` announces the start and the end of an answer one time each."
     ],
     "dataAttributes": [
       {
@@ -4645,7 +4644,7 @@
     "jsdoc": "The look of `AppLayout.SidePanel` as a part of its own: a card with a header row, a scroll region, and a bar pinned to the bottom.",
     "examples": [
       "Composition:\n```\nPanel.Root\n├── Panel.Header\n├── Panel.Body\n└── Panel.Footer\n```",
-      "```tsx\n<Panel.Root aria-label=\"Assistant\" className=\"h-120\">\n  <Panel.Header>\n    <p className=\"text-strong min-w-0 flex-1 truncate text-sm font-medium\">Assistant</p>\n    <IconButton type=\"button\" appearance=\"ghost\" intent=\"neutral\" icon={<XIcon />} label=\"Close\" />\n  </Panel.Header>\n  <Panel.Body>\n    <AssistantConversation />\n  </Panel.Body>\n  <Panel.Footer>\n    <AssistantComposer />\n  </Panel.Footer>\n</Panel.Root>\n```"
+      "```tsx\n<Panel.Root aria-label=\"Assistant\" className=\"h-120\">\n  <Panel.Header>\n    <p className=\"text-strong min-w-0 flex-1 truncate text-sm font-medium\">Assistant</p>\n    <IconButton type=\"button\" appearance=\"ghost\" intent=\"neutral\" icon={<XIcon />} label=\"Close\" />\n  </Panel.Header>\n  <Panel.Body>\n    <AssistantChat />\n  </Panel.Body>\n  <Panel.Footer>\n    <AssistantComposer />\n  </Panel.Footer>\n</Panel.Root>\n```"
     ],
     "aliases": [
       "assistant panel",

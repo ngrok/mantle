@@ -1,0 +1,391 @@
+# `Conversation` is now `Chat`, and `ConversationOutline` is now `ChatOutline`.
+# The entry points move from `@ngrok/mantle/conversation` and
+# `@ngrok/mantle/conversation-outline` to `@ngrok/mantle/chat` and
+# `@ngrok/mantle/chat-outline`, and each `Conversation*Props` type is now
+# `Chat*Props`. The rules move the module path, rename each import or re-export
+# specifier, and rename each reference that reads an import under its own name.
+# An aliased import keeps its alias, so its references need no change. Each rule
+# ships a second copy for `.ts` files, because a rule reaches only its own language.
+id: chat-rename-source
+language: tsx
+message: Conversation is now Chat; import it from @ngrok/mantle/chat
+rule:
+  kind: string_fragment
+  regex: ^@ngrok/mantle/conversation(?:-outline)?$
+  pattern: $SRC
+  inside:
+    kind: string
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+        # Why: a lazy `import("@ngrok/mantle/conversation")` reads the same entry.
+        - kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: import
+transform:
+  NEW:
+    replace:
+      source: $SRC
+      replace: conversation
+      by: chat
+fix: $NEW
+---
+id: chat-rename-specifier
+language: tsx
+message: Conversation is now Chat; import Chat
+rule:
+  kind: identifier
+  regex: ^Conversation(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+  pattern: $NAME
+  inside:
+    field: name
+    any:
+      - kind: import_specifier
+      - kind: export_specifier
+    inside:
+      stopBy: end
+      any:
+        - kind: import_statement
+        - kind: export_statement
+      has:
+        field: source
+        regex: ^["']@ngrok/mantle/conversation(?:-outline)?["']$
+transform:
+  NEW:
+    replace:
+      source: $NAME
+      replace: ^Conversation
+      by: Chat
+fix: $NEW
+---
+id: chat-rename-reference
+language: tsx
+message: Conversation is now Chat; read Chat
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # A scope that a `var` leaves: the `var` binds in the enclosing function.
+  block-scope:
+    any:
+      - kind: statement_block
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        regex: ^for\s*(await\s*)?\(\s*var\b
+rule:
+  any:
+    - kind: identifier
+    - kind: type_identifier
+  regex: ^Conversation(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+  all:
+    # Why: bind the name before the import search reads it.
+    - pattern: $NAME
+    # Why any reference, not only JSX: `typeof Conversation.Root` and a type
+    # annotation read the import too. The specifier rule owns the import.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: import_statement
+            - kind: export_specifier
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          kind: import_statement
+          all:
+            - has:
+                field: source
+                regex: ^["']@ngrok/mantle/conversation(?:-outline)?["']$
+            - has:
+                stopBy: end
+                kind: import_specifier
+                has:
+                  field: name
+                  pattern: $NAME
+                not:
+                  has:
+                    field: alias
+                    kind: identifier
+    # Why: a parameter or a local under the import's name shadows it, and the
+    # rules cannot tell which binding the code reads.
+    - not:
+        inside:
+          stopBy: end
+          matches: scope
+          has:
+            stopBy:
+              matches: scope
+            any:
+              - matches: binding-name
+                pattern: $NAME
+              - matches: function-declaration
+                has:
+                  field: name
+                  pattern: $NAME
+              # Why: a `var` in a nested block binds in the enclosing function.
+              - matches: block-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: binding-name
+                  pattern: $NAME
+                  inside:
+                    stopBy: end
+                    matches: var-declaration
+transform:
+  NEW:
+    replace:
+      source: $NAME
+      replace: ^Conversation
+      by: Chat
+fix: $NEW
+---
+id: chat-rename-source-ts
+language: typescript
+message: Conversation is now Chat; import it from @ngrok/mantle/chat
+rule:
+  kind: string_fragment
+  regex: ^@ngrok/mantle/conversation(?:-outline)?$
+  pattern: $SRC
+  inside:
+    kind: string
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+        # Why: a lazy `import("@ngrok/mantle/conversation")` reads the same entry.
+        - kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: import
+transform:
+  NEW:
+    replace:
+      source: $SRC
+      replace: conversation
+      by: chat
+fix: $NEW
+---
+id: chat-rename-specifier-ts
+language: typescript
+message: Conversation is now Chat; import Chat
+rule:
+  kind: identifier
+  regex: ^Conversation(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+  pattern: $NAME
+  inside:
+    field: name
+    any:
+      - kind: import_specifier
+      - kind: export_specifier
+    inside:
+      stopBy: end
+      any:
+        - kind: import_statement
+        - kind: export_statement
+      has:
+        field: source
+        regex: ^["']@ngrok/mantle/conversation(?:-outline)?["']$
+transform:
+  NEW:
+    replace:
+      source: $NAME
+      replace: ^Conversation
+      by: Chat
+fix: $NEW
+---
+id: chat-rename-reference-ts
+language: typescript
+message: Conversation is now Chat; read Chat
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # A scope that a `var` leaves: the `var` binds in the enclosing function.
+  block-scope:
+    any:
+      - kind: statement_block
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        regex: ^for\s*(await\s*)?\(\s*var\b
+rule:
+  any:
+    - kind: identifier
+    - kind: type_identifier
+  regex: ^Conversation(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+  all:
+    # Why: bind the name before the import search reads it.
+    - pattern: $NAME
+    # Why any reference, not only JSX: `typeof Conversation.Root` and a type
+    # annotation read the import too. The specifier rule owns the import.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: import_statement
+            - kind: export_specifier
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          kind: import_statement
+          all:
+            - has:
+                field: source
+                regex: ^["']@ngrok/mantle/conversation(?:-outline)?["']$
+            - has:
+                stopBy: end
+                kind: import_specifier
+                has:
+                  field: name
+                  pattern: $NAME
+                not:
+                  has:
+                    field: alias
+                    kind: identifier
+    # Why: a parameter or a local under the import's name shadows it, and the
+    # rules cannot tell which binding the code reads.
+    - not:
+        inside:
+          stopBy: end
+          matches: scope
+          has:
+            stopBy:
+              matches: scope
+            any:
+              - matches: binding-name
+                pattern: $NAME
+              - matches: function-declaration
+                has:
+                  field: name
+                  pattern: $NAME
+              # Why: a `var` in a nested block binds in the enclosing function.
+              - matches: block-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: binding-name
+                  pattern: $NAME
+                  inside:
+                    stopBy: end
+                    matches: var-declaration
+transform:
+  NEW:
+    replace:
+      source: $NAME
+      replace: ^Conversation
+      by: Chat
+fix: $NEW

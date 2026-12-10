@@ -34,7 +34,7 @@ const headerBandClassName =
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />
@@ -58,7 +58,7 @@ type PanelRootProps = ComponentProps<"aside"> & WithAsChild & WithDataSlot;
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />
@@ -92,7 +92,7 @@ type PanelPartProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />
@@ -158,7 +158,7 @@ const Root = ({
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />
@@ -206,7 +206,7 @@ const Header = ({
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />
@@ -254,7 +254,7 @@ const Body = ({
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />

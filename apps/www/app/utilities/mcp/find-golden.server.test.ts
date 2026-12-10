@@ -194,11 +194,11 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		"type a question to build a filter": "Natural Language Query",
 	},
 	"AI chat": {
-		"chat transcript scroll to bottom button": "Conversation",
-		"keep newest streamed text in view": "Conversation",
+		"chat transcript scroll to bottom button": "Chat",
+		"keep newest streamed text in view": "Chat",
 		"show work hide work toggle": "Work",
 		"fold an answer's reasoning and tool calls": "Work",
-		"jump to one of my earlier messages in a long chat": "Conversation Outline",
+		"jump to one of my earlier messages in a long chat": "Chat Outline",
 	},
 };
 

@@ -51,8 +51,8 @@ const docsPages = [
 	"components/actions/split-button",
 	// ai
 	"components/ai/attachment",
-	"components/ai/conversation",
-	"components/ai/conversation-outline",
+	"components/ai/chat",
+	"components/ai/chat-outline",
 	"components/ai/message",
 	"components/ai/prompt-input",
 	"components/ai/reasoning",

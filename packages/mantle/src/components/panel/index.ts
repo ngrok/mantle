@@ -51,7 +51,7 @@ import * as PanelParts from "./panel-parts.js";
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
  *   <Panel.Body>
- *     <AssistantConversation />
+ *     <AssistantChat />
  *   </Panel.Body>
  *   <Panel.Footer>
  *     <AssistantComposer />

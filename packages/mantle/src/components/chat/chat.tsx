@@ -20,7 +20,7 @@ import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
 /** How close to the end, in pixels, a scroll position counts as the end. */
 const END_THRESHOLD = 8;
 
-/** The attribute `Conversation.Root` carries while the end of the conversation is out of view. */
+/** The attribute `Chat.Root` carries while the end of the conversation is out of view. */
 const SCROLLED_UP_ATTRIBUTE = "data-scrolled-up";
 
 /** A new person's message re-pins the view to the end: they sent it, and the answer lands there. */
@@ -29,7 +29,7 @@ const USER_MESSAGE_SELECTOR = '[data-from="user"]';
 /** Each `Message.Root`: one article of the feed. */
 const MESSAGE_SELECTOR = '[data-slot~="message"]';
 
-type ConversationContextValue = {
+type ChatContextValue = {
 	/** Scrolls the viewport to its end and follows it again. Set while a viewport is mounted. */
 	scrollToEndRef: RefObject<((behavior: ScrollBehavior) => void) | null>;
 	viewportRef: RefObject<HTMLDivElement | null>;
@@ -38,21 +38,21 @@ type ConversationContextValue = {
 	hintId: string;
 };
 
-const ConversationContext = createContext<ConversationContextValue | null>(null);
+const ChatContext = createContext<ChatContextValue | null>(null);
 
-function useConversationContext(part: string): ConversationContextValue {
-	const context = use(ConversationContext);
-	invariant(context != null, `Conversation.${part} must be rendered inside Conversation.Root.`);
+function useChatContext(part: string): ChatContextValue {
+	const context = use(ChatContext);
+	invariant(context != null, `Chat.${part} must be rendered inside Chat.Root.`);
 	return context;
 }
 
 /**
- * The props for `Conversation.Root`.
+ * The props for `Chat.Root`.
  */
-type ConversationRootProps = ComponentProps<"div"> &
+type ChatRootProps = ComponentProps<"div"> &
 	WithDataSlot & {
 		/**
-		 * True while an answer streams. `Conversation.Root` announces "Answering…"
+		 * True while an answer streams. `Chat.Root` announces "Answering…"
 		 * to screen readers when it turns true, and "Answer ended." when it turns
 		 * false. It never reads the answer aloud.
 		 *
@@ -78,8 +78,8 @@ type ConversationRootProps = ComponentProps<"div"> &
 
 /**
  * A chat transcript that keeps the newest message in view, as Amp does. It
- * holds `Conversation.Viewport`, the region that scrolls, and
- * `Conversation.ScrollButton`, which floats at the viewport's bottom right.
+ * holds `Chat.Viewport`, the region that scrolls, and
+ * `Chat.ScrollButton`, which floats at the viewport's bottom right.
  * Give it a height, such as `flex-1` in a flex column.
  *
  * It owns the chat's one screen-reader announcement: when an answer starts and
@@ -87,25 +87,25 @@ type ConversationRootProps = ComponentProps<"div"> &
  * the reader.
  *
  * It also holds the feed's visually hidden keyboard hint, "Use the up and
- * down arrow keys to move between messages.", which `Conversation.Content`
+ * down arrow keys to move between messages.", which `Chat.Content`
  * names with `aria-describedby`.
  *
- * The children sit in a `display: contents` wrapper, `data-slot="conversation-label"`,
+ * The children sit in a `display: contents` wrapper, `data-slot="chat-label"`,
  * so a translated loading message can change to a transcript.
  *
  * | Data Attribute     | Value                                 | Description                                    |
  * | ------------------ | ------------------------------------- | ---------------------------------------------- |
- * | `data-scrolled-up` | present while the end is out of view  | Presence-only. Shows `Conversation.ScrollButton`. |
+ * | `data-scrolled-up` | present while the end is out of view  | Presence-only. Shows `Chat.ScrollButton`. |
  * | `data-streaming`   | present while `streaming`             | Presence-only. Style with `data-streaming:`.   |
  *
- * @see https://mantle.ngrok.com/components/ai/conversation#conversationroot
+ * @see https://mantle.ngrok.com/components/ai/chat#chatroot
  *
  * @example
  * ```tsx
- * <Conversation.Root streaming={isAnswering} className="flex-1">
- *   <Conversation.Viewport>
- *     <Conversation.Content
- *       aria-label="Conversation with the assistant"
+ * <Chat.Root streaming={isAnswering} className="flex-1">
+ *   <Chat.Viewport>
+ *     <Chat.Content
+ *       aria-label="Chat with the assistant"
  *       className="mx-auto max-w-3xl p-4"
  *     >
  *       {messages.map((message) => (
@@ -113,10 +113,10 @@ type ConversationRootProps = ComponentProps<"div"> &
  *           <Message.Content>{message.text}</Message.Content>
  *         </Message.Root>
  *       ))}
- *     </Conversation.Content>
- *   </Conversation.Viewport>
- *   <Conversation.ScrollButton />
- * </Conversation.Root>
+ *     </Chat.Content>
+ *   </Chat.Viewport>
+ *   <Chat.ScrollButton />
+ * </Chat.Root>
  * ```
  */
 // Why no asChild: Root renders its status region beside the children, and `Slot` takes one child.
@@ -129,12 +129,12 @@ function Root({
 	stopped = false,
 	streaming = false,
 	...props
-}: ConversationRootProps) {
+}: ChatRootProps) {
 	const scrollToEndRef = useRef<((behavior: ScrollBehavior) => void) | null>(null);
 	const viewportRef = useRef<HTMLDivElement>(null);
 	const scrollButtonRef = useRef<HTMLButtonElement>(null);
 	const hintId = useId();
-	const [context] = useState<ConversationContextValue>(() => ({
+	const [context] = useState<ChatContextValue>(() => ({
 		scrollToEndRef,
 		viewportRef,
 		scrollButtonRef,
@@ -143,23 +143,23 @@ function Root({
 	const announcement = useStreamAnnouncement({ streaming, stopped });
 
 	return (
-		<ConversationContext value={context}>
+		<ChatContext value={context}>
 			<div
 				ref={ref}
-				data-slot={joinDataSlot(dataSlot, "conversation")}
+				data-slot={joinDataSlot(dataSlot, "chat")}
 				data-streaming={streaming ? "" : undefined}
-				className={cx("group/conversation relative flex min-h-0 flex-col", className)}
+				className={cx("group/chat relative flex min-h-0 flex-col", className)}
 				{...props}
 			>
-				<div data-slot="conversation-label" className="contents">
+				<div data-slot="chat-label" className="contents">
 					{children}
 				</div>
-				<LiveRegion data-slot="conversation-status">{announcement}</LiveRegion>
-				<VisuallyHidden id={hintId} data-slot="conversation-hint">
+				<LiveRegion data-slot="chat-status">{announcement}</LiveRegion>
+				<VisuallyHidden id={hintId} data-slot="chat-hint">
 					{keyboardHint}
 				</VisuallyHidden>
 			</div>
-		</ConversationContext>
+		</ChatContext>
 	);
 }
 
@@ -189,15 +189,15 @@ function useStreamAnnouncement({
 }
 
 /**
- * The props for `Conversation.Viewport`.
+ * The props for `Chat.Viewport`.
  */
-type ConversationViewportProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
+type ChatViewportProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
 
 /**
  * The region that scrolls. It follows the end while the reader is at the end,
  * so streamed text never lands below the fold. When the reader scrolls up by
  * any means, it stays where they put it. It follows again when they scroll
- * back to the end, press `Conversation.ScrollButton`, or send a message.
+ * back to the end, press `Chat.ScrollButton`, or send a message.
  *
  * The bottom edge fades when newer text is below the view, with mantle's
  * `scroll-fade-b`, as in Amp. The top does not fade: a chat nearly always has
@@ -207,19 +207,19 @@ type ConversationViewportProps = ComponentProps<"div"> & WithAsChild & WithDataS
  *
  * The viewport is no tab stop and draws no focus ring while it holds a
  * message: one message at a time does, as in Claude's chat. Focus in a message scrolls the viewport by
- * keyboard, and Up and Down move between messages. See `Conversation.Content`.
+ * keyboard, and Up and Down move between messages. See `Chat.Content`.
  *
  * On mount it starts at the end, unless something already moved it, such as
  * `useScrollAnchor` restoring the reader's place.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation#conversationviewport
+ * @see https://mantle.ngrok.com/components/ai/chat#chatviewport
  *
  * @example
  * ```tsx
- * <Conversation.Root streaming={isAnswering} className="flex-1">
- *   <Conversation.Viewport>
- *     <Conversation.Content
- *       aria-label="Conversation with the assistant"
+ * <Chat.Root streaming={isAnswering} className="flex-1">
+ *   <Chat.Viewport>
+ *     <Chat.Content
+ *       aria-label="Chat with the assistant"
  *       className="mx-auto max-w-3xl p-4"
  *     >
  *       {messages.map((message) => (
@@ -227,10 +227,10 @@ type ConversationViewportProps = ComponentProps<"div"> & WithAsChild & WithDataS
  *           <Message.Content>{message.text}</Message.Content>
  *         </Message.Root>
  *       ))}
- *     </Conversation.Content>
- *   </Conversation.Viewport>
- *   <Conversation.ScrollButton />
- * </Conversation.Root>
+ *     </Chat.Content>
+ *   </Chat.Viewport>
+ *   <Chat.ScrollButton />
+ * </Chat.Root>
  * ```
  */
 function Viewport({
@@ -239,9 +239,9 @@ function Viewport({
 	className,
 	ref,
 	...props
-}: ConversationViewportProps) {
+}: ChatViewportProps) {
 	const Component = asChild ? Slot : "div";
-	const { scrollToEndRef, viewportRef, scrollButtonRef } = useConversationContext("Viewport");
+	const { scrollToEndRef, viewportRef, scrollButtonRef } = useChatContext("Viewport");
 	const [element, setElement] = useState<HTMLDivElement | null>(null);
 	const initializedRef = useRef<HTMLDivElement | null>(null);
 	const attachViewport = useCallback((viewport: HTMLDivElement | null) => {
@@ -278,7 +278,7 @@ function Viewport({
 		) {
 			return;
 		}
-		const root = element.closest('[data-slot~="conversation"]');
+		const root = element.closest('[data-slot~="chat"]');
 		const onScrolledUpChange = (scrolledUp: boolean) => {
 			root?.toggleAttribute(SCROLLED_UP_ATTRIBUTE, scrolledUp);
 			const button = scrollButtonRef.current;
@@ -307,7 +307,7 @@ function Viewport({
 			ref={composedRef}
 			// Why: Firefox puts a scroller in the tab order, and a message is the transcript's one tab stop.
 			tabIndex={-1}
-			data-slot={joinDataSlot(dataSlot, "conversation-viewport")}
+			data-slot={joinDataSlot(dataSlot, "chat-viewport")}
 			className={cx(
 				// Why both gutters: centered content lines up with a centered composer below the viewport.
 				// Why no outline: a click in the blank space focuses the viewport, and the next key press
@@ -336,7 +336,7 @@ const follows = new WeakMap<HTMLElement, FollowEnd>();
  * Stops `viewport` from following its end before a scroll up that the script
  * starts, such as a jump to an earlier message. Without it, a streamed chunk
  * that lands before the first scroll frame pulls the view back to the end.
- * Following resumes as usual: at the end, on `Conversation.ScrollButton`, or
+ * Following resumes as usual: at the end, on `Chat.ScrollButton`, or
  * when the person sends a message. Internal to mantle.
  */
 function releaseFollow(viewport: HTMLElement) {
@@ -778,13 +778,12 @@ function rovingMessages(
 				!isEditable(target) &&
 				!insideScroller(target, viewport)
 			) {
-				const conversation = viewport.closest('[data-slot~="conversation"]') ?? viewport;
+				const chat = viewport.closest('[data-slot~="chat"]') ?? viewport;
 				const after = event.key === "End";
 				// The neighbors come nearest first: those after, then those before.
-				const neighbor = findTabbableNeighbors(conversation).find(
+				const neighbor = findTabbableNeighbors(chat).find(
 					(element) =>
-						((conversation.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !==
-							0) ===
+						((chat.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) ===
 						after,
 				);
 				if (neighbor != null) {
@@ -854,9 +853,9 @@ function setAttribute(element: Element, name: string, value: string) {
 }
 
 /**
- * The props for `Conversation.Content`.
+ * The props for `Chat.Content`.
  */
-type ConversationContentProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
+type ChatContentProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
 
 /**
  * The messages, as an ARIA feed: `role="feed"`, with each `Message.Root` an
@@ -866,7 +865,7 @@ type ConversationContentProps = ComponentProps<"div"> & WithAsChild & WithDataSl
  * One message at a time is in the tab order, so Tab enters the transcript at
  * one message and the ring goes around that message, as in Claude's chat.
  * It is the newest message until the reader focuses another one, and the
- * newest again when they send a message or press `Conversation.ScrollButton`.
+ * newest again when they send a message or press `Chat.ScrollButton`.
  *
  * | Key                | Action                                                          |
  * | ------------------ | --------------------------------------------------------------- |
@@ -878,16 +877,16 @@ type ConversationContentProps = ComponentProps<"div"> & WithAsChild & WithDataSl
  *
  * Page Up, Page Down, Space, Home, and End scroll the viewport, as do Up and
  * Down at the first and newest message. The feed's `aria-describedby` names
- * the hint in `Conversation.Root`.
+ * the hint in `Chat.Root`.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation#conversationcontent
+ * @see https://mantle.ngrok.com/components/ai/chat#chatcontent
  *
  * @example
  * ```tsx
- * <Conversation.Root streaming={isAnswering} className="flex-1">
- *   <Conversation.Viewport>
- *     <Conversation.Content
- *       aria-label="Conversation with the assistant"
+ * <Chat.Root streaming={isAnswering} className="flex-1">
+ *   <Chat.Viewport>
+ *     <Chat.Content
+ *       aria-label="Chat with the assistant"
  *       className="mx-auto max-w-3xl p-4"
  *     >
  *       {messages.map((message) => (
@@ -895,10 +894,10 @@ type ConversationContentProps = ComponentProps<"div"> & WithAsChild & WithDataSl
  *           <Message.Content>{message.text}</Message.Content>
  *         </Message.Root>
  *       ))}
- *     </Conversation.Content>
- *   </Conversation.Viewport>
- *   <Conversation.ScrollButton />
- * </Conversation.Root>
+ *     </Chat.Content>
+ *   </Chat.Viewport>
+ *   <Chat.ScrollButton />
+ * </Chat.Root>
  * ```
  */
 function Content({
@@ -907,17 +906,17 @@ function Content({
 	asChild = false,
 	className,
 	...props
-}: ConversationContentProps) {
+}: ChatContentProps) {
 	const Component = asChild ? Slot : "div";
 	// Why no invariant: a feed outside Root still works, with no keyboard hint.
-	const hintId = use(ConversationContext)?.hintId;
+	const hintId = use(ChatContext)?.hintId;
 
 	return (
 		<Component
 			role="feed"
 			// Why not `cx`: it merges Tailwind classes and can drop an id that looks like one.
 			aria-describedby={[hintId, describedBy].filter(Boolean).join(" ") || undefined}
-			data-slot={joinDataSlot(dataSlot, "conversation-content")}
+			data-slot={joinDataSlot(dataSlot, "chat-content")}
 			className={cx("flex flex-col gap-6", className)}
 			{...props}
 		/>
@@ -925,9 +924,9 @@ function Content({
 }
 
 /**
- * The props for `Conversation.ScrollButton`.
+ * The props for `Chat.ScrollButton`.
  */
-type ConversationScrollButtonProps = Omit<
+type ChatScrollButtonProps = Omit<
 	ComponentProps<typeof IconButton>,
 	"appearance" | "asChild" | "children" | "icon" | "intent" | "label" | "type"
 > & {
@@ -946,14 +945,14 @@ type ConversationScrollButtonProps = Omit<
  * hidden. A press scrolls to the end, follows the end again, and moves focus
  * to the newest message, because the button hides.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation#conversationscrollbutton
+ * @see https://mantle.ngrok.com/components/ai/chat#chatscrollbutton
  *
  * @example
  * ```tsx
- * <Conversation.Root streaming={isAnswering} className="flex-1">
- *   <Conversation.Viewport>
- *     <Conversation.Content
- *       aria-label="Conversation with the assistant"
+ * <Chat.Root streaming={isAnswering} className="flex-1">
+ *   <Chat.Viewport>
+ *     <Chat.Content
+ *       aria-label="Chat with the assistant"
  *       className="mx-auto max-w-3xl p-4"
  *     >
  *       {messages.map((message) => (
@@ -961,10 +960,10 @@ type ConversationScrollButtonProps = Omit<
  *           <Message.Content>{message.text}</Message.Content>
  *         </Message.Root>
  *       ))}
- *     </Conversation.Content>
- *   </Conversation.Viewport>
- *   <Conversation.ScrollButton />
- * </Conversation.Root>
+ *     </Chat.Content>
+ *   </Chat.Viewport>
+ *   <Chat.ScrollButton />
+ * </Chat.Root>
  * ```
  */
 // Why no asChild: the part owns its icon, label, and position over the viewport.
@@ -975,14 +974,12 @@ function ScrollButton({
 	onClick,
 	ref,
 	...props
-}: ConversationScrollButtonProps) {
-	const { scrollToEndRef, viewportRef, scrollButtonRef } = useConversationContext("ScrollButton");
+}: ChatScrollButtonProps) {
+	const { scrollToEndRef, viewportRef, scrollButtonRef } = useChatContext("ScrollButton");
 	const scrollBehavior = useScrollBehavior();
 	const setButton = useCallback((element: HTMLButtonElement | null) => {
 		if (element != null) {
-			element.inert = !element
-				.closest('[data-slot~="conversation"]')
-				?.hasAttribute(SCROLLED_UP_ATTRIBUTE);
+			element.inert = !element.closest('[data-slot~="chat"]')?.hasAttribute(SCROLLED_UP_ATTRIBUTE);
 		}
 	}, []);
 	const composedRef = useComposedRefs(scrollButtonRef, setButton, ref);
@@ -995,7 +992,7 @@ function ScrollButton({
 			intent="neutral"
 			size="sm"
 			type="button"
-			data-slot={joinDataSlot(dataSlot, "conversation-scroll-button")}
+			data-slot={joinDataSlot(dataSlot, "chat-scroll-button")}
 			className={cx(
 				// Why right-5: it clears even a 15px classic scrollbar, wider than a thin one, so a press on the thumb never hits the button.
 				"bg-popover absolute right-5 bottom-3 size-8 rounded-full shadow-md",
@@ -1004,7 +1001,7 @@ function ScrollButton({
 				// Inert ends interaction at once; visibility lets the exit finish.
 				// It morphs in from a little smaller and lower, and leaves on the reverse path.
 				"invisible translate-y-1 scale-90 opacity-0 transition-[opacity,scale,translate,visibility] transition-discrete duration-150 ease-out-strong motion-reduce:transition-none",
-				"group-data-scrolled-up/conversation:visible group-data-scrolled-up/conversation:translate-y-0 group-data-scrolled-up/conversation:scale-100 group-data-scrolled-up/conversation:opacity-100 group-data-scrolled-up/conversation:duration-200",
+				"group-data-scrolled-up/chat:visible group-data-scrolled-up/chat:translate-y-0 group-data-scrolled-up/chat:scale-100 group-data-scrolled-up/chat:opacity-100 group-data-scrolled-up/chat:duration-200",
 				className,
 			)}
 			icon={<ArrowDownIcon />}
@@ -1033,8 +1030,8 @@ export {
 
 export type {
 	//,
-	ConversationRootProps,
-	ConversationViewportProps,
-	ConversationContentProps,
-	ConversationScrollButtonProps,
+	ChatRootProps,
+	ChatViewportProps,
+	ChatContentProps,
+	ChatScrollButtonProps,
 };

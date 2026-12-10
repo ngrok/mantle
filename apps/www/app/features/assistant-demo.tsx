@@ -13,7 +13,12 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import { startTransition, useState, type ReactNode } from "react";
-import { Chat, ChatOutline, ChatSessionProvider, useChatSession } from "~/features/chat-view";
+import {
+	AssistantChat,
+	AssistantChatOutline,
+	ChatSessionProvider,
+	useChatSession,
+} from "~/features/chat-view";
 
 /*
  * Navigation in this demo is a FAKE ROUTER, because a preview renders inside
@@ -279,11 +284,11 @@ function DemoNav({
 }
 
 /** The control that starts a new conversation, in both headers. */
-function NewConversationButton() {
+function NewChatButton() {
 	const { reset } = useChatSession();
 
 	return (
-		<AppLayout.SharedPart name="new-conversation">
+		<AppLayout.SharedPart name="new-chat">
 			<Tooltip.Root>
 				<Tooltip.Trigger asChild>
 					<IconButton
@@ -292,11 +297,11 @@ function NewConversationButton() {
 						intent="neutral"
 						size="sm"
 						icon={<PencilSimpleLineIcon />}
-						label="New conversation"
+						label="New chat"
 						onClick={reset}
 					/>
 				</Tooltip.Trigger>
-				<Tooltip.Content>New conversation</Tooltip.Content>
+				<Tooltip.Content>New chat</Tooltip.Content>
 			</Tooltip.Root>
 		</AppLayout.SharedPart>
 	);
@@ -330,13 +335,13 @@ function AssistantPage() {
 					</AppLayout.SharedPart>
 				</AppLayout.HeaderContent>
 				<AppLayout.HeaderActions>
-					<ChatOutline />
-					<NewConversationButton />
+					<AssistantChatOutline />
+					<NewChatButton />
 				</AppLayout.HeaderActions>
 			</AppLayout.Header>
-			{/* Why no scroll here: `Conversation.Viewport` scrolls, so it can follow the answer as it streams. */}
+			{/* Why no scroll here: `Chat.Viewport` scrolls, so it can follow the answer as it streams. */}
 			<AppLayout.Body className="flex flex-col overflow-y-hidden">
-				<Chat onSend={() => setOpen(true)} />
+				<AssistantChat onSend={() => setOpen(true)} />
 			</AppLayout.Body>
 		</>
 	);
@@ -368,11 +373,11 @@ function AssistantPanel() {
 				<AppLayout.SharedPart name="title">
 					<h2 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h2>
 				</AppLayout.SharedPart>
-				<ChatOutline />
-				<NewConversationButton />
+				<AssistantChatOutline />
+				<NewChatButton />
 				<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
 			</AppLayout.SidePanelHeader>
-			<Chat />
+			<AssistantChat />
 		</AppLayout.SidePanel>
 	);
 }

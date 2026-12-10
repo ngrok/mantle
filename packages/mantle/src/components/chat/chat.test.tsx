@@ -1,33 +1,33 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
-import * as Conversation from "./conversation-parts.js";
+import * as Chat from "./chat-parts.js";
 
 function Transcript({ streaming, stopped }: { streaming?: boolean; stopped?: boolean }) {
 	return (
-		<Conversation.Root streaming={streaming} stopped={stopped}>
-			<Conversation.Viewport>
-				<Conversation.Content aria-label="Messages" />
-			</Conversation.Viewport>
-			<Conversation.ScrollButton />
-		</Conversation.Root>
+		<Chat.Root streaming={streaming} stopped={stopped}>
+			<Chat.Viewport>
+				<Chat.Content aria-label="Messages" />
+			</Chat.Viewport>
+			<Chat.ScrollButton />
+		</Chat.Root>
 	);
 }
 
-describe("Conversation", () => {
+describe("Chat", () => {
 	test("Root survives a translated loading message changing to a transcript", () => {
-		const { container, rerender } = render(<Conversation.Root>Loading messages</Conversation.Root>);
+		const { container, rerender } = render(<Chat.Root>Loading messages</Chat.Root>);
 		translateTextNodes(container);
 
 		rerender(
-			<Conversation.Root streaming>
-				<Conversation.Viewport>
-					<Conversation.Content aria-label="Conversation" />
-				</Conversation.Viewport>
-			</Conversation.Root>,
+			<Chat.Root streaming>
+				<Chat.Viewport>
+					<Chat.Content aria-label="Chat" />
+				</Chat.Viewport>
+			</Chat.Root>,
 		);
 
-		expect(screen.getByRole("feed", { name: "Conversation" })).toBeInTheDocument();
+		expect(screen.getByRole("feed", { name: "Chat" })).toBeInTheDocument();
 		expect(screen.getByRole("status")).toHaveTextContent("Answering…");
 	});
 
@@ -60,7 +60,7 @@ describe("Conversation", () => {
 
 	test("Root stamps data-streaming only while streaming", () => {
 		const { container, rerender } = render(<Transcript streaming />);
-		const root = container.querySelector('[data-slot="conversation"]');
+		const root = container.querySelector('[data-slot="chat"]');
 		expect(root).toHaveAttribute("data-streaming", "");
 
 		rerender(<Transcript />);
@@ -71,25 +71,25 @@ describe("Conversation", () => {
 		const rootRef = vi.fn<(node: HTMLDivElement | null) => void>();
 		const viewportRef = vi.fn<(node: HTMLDivElement | null) => void>();
 		const { container } = render(
-			<Conversation.Root ref={rootRef} className="root-class" data-testid="root">
-				<Conversation.Viewport ref={viewportRef} className="viewport-class" data-slot="outer">
-					<Conversation.Content aria-label="Messages" className="content-class" />
-				</Conversation.Viewport>
-				<Conversation.ScrollButton className="button-class" />
-			</Conversation.Root>,
+			<Chat.Root ref={rootRef} className="root-class" data-testid="root">
+				<Chat.Viewport ref={viewportRef} className="viewport-class" data-slot="outer">
+					<Chat.Content aria-label="Messages" className="content-class" />
+				</Chat.Viewport>
+				<Chat.ScrollButton className="button-class" />
+			</Chat.Root>,
 		);
 
-		const root = container.querySelector('[data-slot="conversation"]');
+		const root = container.querySelector('[data-slot="chat"]');
 		expect(rootRef).toHaveBeenLastCalledWith(root);
 		expect(root).toHaveClass("root-class");
 		expect(root).toHaveAttribute("data-testid", "root");
 		const viewport = screen.getByRole("feed", { name: "Messages" }).parentElement;
 		expect(viewportRef).toHaveBeenLastCalledWith(viewport);
-		expect(viewport).toHaveAttribute("data-slot", "outer conversation-viewport");
+		expect(viewport).toHaveAttribute("data-slot", "outer chat-viewport");
 		expect(viewport).toHaveAttribute("tabindex", "-1");
 		expect(screen.getByRole("feed", { name: "Messages" })).toHaveAttribute(
 			"data-slot",
-			"conversation-content",
+			"chat-content",
 		);
 		expect(screen.getByRole("button", { name: "Scroll to the latest message" })).toHaveClass(
 			"button-class",
@@ -99,29 +99,29 @@ describe("Conversation", () => {
 	test("Content with asChild renders the child and merges props", () => {
 		const ref = vi.fn<(node: HTMLDivElement | null) => void>();
 		render(
-			<Conversation.Root>
-				<Conversation.Viewport>
-					<Conversation.Content asChild ref={ref} className="content-class" data-testid="content">
+			<Chat.Root>
+				<Chat.Viewport>
+					<Chat.Content asChild ref={ref} className="content-class" data-testid="content">
 						<section aria-label="Messages" className="child-class" />
-					</Conversation.Content>
-				</Conversation.Viewport>
-			</Conversation.Root>,
+					</Chat.Content>
+				</Chat.Viewport>
+			</Chat.Root>,
 		);
 
 		const list = screen.getByRole("feed", { name: "Messages" });
 		expect(list).toHaveClass("content-class", "child-class");
 		expect(list).toHaveAttribute("data-testid", "content");
-		expect(list).toHaveAttribute("data-slot", "conversation-content");
+		expect(list).toHaveAttribute("data-slot", "chat-content");
 		expect(ref).toHaveBeenLastCalledWith(list);
 	});
 
 	test("Content keeps a consumer's description ids beside the hint, even ones that look like classes", () => {
 		render(
-			<Conversation.Root>
-				<Conversation.Viewport>
-					<Conversation.Content aria-label="Messages" aria-describedby="hidden block" />
-				</Conversation.Viewport>
-			</Conversation.Root>,
+			<Chat.Root>
+				<Chat.Viewport>
+					<Chat.Content aria-label="Messages" aria-describedby="hidden block" />
+				</Chat.Viewport>
+			</Chat.Root>,
 		);
 		const ids = screen
 			.getByRole("feed", { name: "Messages" })
@@ -132,8 +132,8 @@ describe("Conversation", () => {
 
 	test("a part outside Root throws", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
-		expect(() => render(<Conversation.ScrollButton />)).toThrow(
-			"Conversation.ScrollButton must be rendered inside Conversation.Root.",
+		expect(() => render(<Chat.ScrollButton />)).toThrow(
+			"Chat.ScrollButton must be rendered inside Chat.Root.",
 		);
 	});
 });

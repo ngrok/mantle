@@ -434,7 +434,7 @@ home already in place. The [Assistant](/recipes/assistant) recipe uses it this w
 import { type ScrollAnchor, useScrollAnchor } from "@ngrok/mantle/hooks";
 
 function Transcript() {
-	const { messages, scrollAnchorRef } = useConversation(); // the ref lives above both homes
+	const { messages, scrollAnchorRef } = useChat(); // the ref lives above both homes
 	const anchorContent = useScrollAnchor({ anchorRef: scrollAnchorRef, key: messages.at(-1)?.id });
 
 	return (

@@ -75,14 +75,14 @@ type MessageRootProps = ComponentProps<"article"> &
 	};
 
 /**
- * One message in a `Conversation.Content` feed: an `<article>` that lays out
+ * One message in a `Chat.Content` feed: an `<article>` that lays out
  * the message's content, its actions, and any pending marker.
  *
  * It takes keyboard focus, and the focus ring goes around it.
- * `Conversation.Viewport` keeps one message in the tab order and sets
+ * `Chat.Viewport` keeps one message in the tab order and sets
  * `tabIndex`, `aria-posinset`, and `aria-setsize`, so do not set them.
  *
- * A new person's message makes `Conversation.Viewport` follow the end again,
+ * A new person's message makes `Chat.Viewport` follow the end again,
  * because the answer lands there.
  *
  * Set `speaker` when the default speaker label is wrong, such as for an error
@@ -96,7 +96,7 @@ type MessageRootProps = ComponentProps<"article"> &
  *
  * @example
  * ```tsx
- * <Conversation.Content>
+ * <Chat.Content>
  *   <Message.Root from="user">
  *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
  *   </Message.Root>
@@ -114,7 +114,7 @@ type MessageRootProps = ComponentProps<"article"> &
  *       />
  *     </Message.Actions>
  *   </Message.Root>
- * </Conversation.Content>
+ * </Chat.Content>
  * ```
  */
 function Root({
@@ -177,7 +177,7 @@ type MessageContentProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Conversation.Content>
+ * <Chat.Content>
  *   <Message.Root from="user">
  *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
  *   </Message.Root>
@@ -195,7 +195,7 @@ type MessageContentProps = ComponentProps<"div"> & WithDataSlot;
  *       />
  *     </Message.Actions>
  *   </Message.Root>
- * </Conversation.Content>
+ * </Chat.Content>
  * ```
  */
 // Why no asChild: the part renders its speaker label beside the children, and `Slot` takes one child.
@@ -230,7 +230,7 @@ type MessageActionsProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Conversation.Content>
+ * <Chat.Content>
  *   <Message.Root from="user">
  *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
  *   </Message.Root>
@@ -248,7 +248,7 @@ type MessageActionsProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *       />
  *     </Message.Actions>
  *   </Message.Root>
- * </Conversation.Content>
+ * </Chat.Content>
  * ```
  */
 function Actions({
@@ -278,7 +278,7 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
  * "Thinking…". Keep it under the part of the answer that arrived until the
  * answer ends: a first sentence can come before seconds of tool calls.
  *
- * It is not a live region. `Conversation.Root` announces the answer's start
+ * It is not a live region. `Chat.Root` announces the answer's start
  * and end once. The children sit in a `display: contents` wrapper,
  * `data-slot="message-pending-label"`, so a translated page survives a change
  * to them.
@@ -287,7 +287,7 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Conversation.Content>
+ * <Chat.Content>
  *   <Message.Root from="user">
  *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
  *   </Message.Root>
@@ -305,7 +305,7 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
  *       />
  *     </Message.Actions>
  *   </Message.Root>
- * </Conversation.Content>
+ * </Chat.Content>
  * ```
  */
 // Why no asChild: the part renders its dot beside the children, and `Slot` takes one child.

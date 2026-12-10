@@ -1,5 +1,5 @@
 import { IconButton } from "@ngrok/mantle/button";
-import { Conversation } from "@ngrok/mantle/conversation";
+import { Chat } from "@ngrok/mantle/chat";
 import { useCopyToClipboard } from "@ngrok/mantle/hooks";
 import { Message } from "@ngrok/mantle/message";
 import { CopyIcon } from "@ngrok/mantle-icons/Copy";
@@ -15,9 +15,9 @@ export function OverviewExample() {
 
 	return (
 		<PreviewCanvas>
-			<Conversation.Root className="w-full max-w-2xl">
-				<Conversation.Viewport>
-					<Conversation.Content aria-label="Conversation with the assistant" className="p-4">
+			<Chat.Root className="w-full max-w-2xl">
+				<Chat.Viewport>
+					<Chat.Content aria-label="Chat with the assistant" className="p-4">
 						<Message.Root from="user">
 							<Message.Content>What&apos;s live right now?</Message.Content>
 						</Message.Root>
@@ -37,9 +37,9 @@ export function OverviewExample() {
 								/>
 							</Message.Actions>
 						</Message.Root>
-					</Conversation.Content>
-				</Conversation.Viewport>
-			</Conversation.Root>
+					</Chat.Content>
+				</Chat.Viewport>
+			</Chat.Root>
 		</PreviewCanvas>
 	);
 }
@@ -48,9 +48,9 @@ export function OverviewExample() {
 export function PendingExample() {
 	return (
 		<PreviewCanvas>
-			<Conversation.Root streaming className="w-full max-w-2xl">
-				<Conversation.Viewport>
-					<Conversation.Content aria-label="Conversation with the assistant" className="p-4">
+			<Chat.Root streaming className="w-full max-w-2xl">
+				<Chat.Viewport>
+					<Chat.Content aria-label="Chat with the assistant" className="p-4">
 						<Message.Root from="user">
 							<Message.Content>Which endpoints have no traffic policy?</Message.Content>
 						</Message.Root>
@@ -58,9 +58,9 @@ export function PendingExample() {
 							<Message.Content>Let me check your endpoints.</Message.Content>
 							<Message.Pending>Thinking…</Message.Pending>
 						</Message.Root>
-					</Conversation.Content>
-				</Conversation.Viewport>
-			</Conversation.Root>
+					</Chat.Content>
+				</Chat.Viewport>
+			</Chat.Root>
 		</PreviewCanvas>
 	);
 }
@@ -69,18 +69,18 @@ export function PendingExample() {
 export function SpeakerExample() {
 	return (
 		<PreviewCanvas>
-			<Conversation.Root className="w-full max-w-2xl">
-				<Conversation.Viewport>
-					<Conversation.Content aria-label="Captured conversation" className="p-4">
+			<Chat.Root className="w-full max-w-2xl">
+				<Chat.Viewport>
+					<Chat.Content aria-label="Captured conversation" className="p-4">
 						<Message.Root from="user" speaker="The caller said:">
 							<Message.Content>Summarize the last hour of traffic.</Message.Content>
 						</Message.Root>
 						<Message.Root from="assistant" speaker="Error">
 							<Message.Content>Quota exceeded for this API key.</Message.Content>
 						</Message.Root>
-					</Conversation.Content>
-				</Conversation.Viewport>
-			</Conversation.Root>
+					</Chat.Content>
+				</Chat.Viewport>
+			</Chat.Root>
 		</PreviewCanvas>
 	);
 }

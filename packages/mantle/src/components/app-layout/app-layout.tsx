@@ -1268,7 +1268,7 @@ type AppLayoutSidePanelRootProps = {
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />
@@ -1894,7 +1894,7 @@ const SidePanelBox = ({
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />
@@ -2058,7 +2058,7 @@ const defaultSidePanelTriggerIcon = <SidebarSimpleIcon mirrored />;
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />
@@ -2199,7 +2199,7 @@ const SidePanelTrigger = ({
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />
@@ -2297,7 +2297,7 @@ const SidePanelHeader = ({
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />
@@ -2373,7 +2373,7 @@ const SidePanelBody = ({
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />
