@@ -3953,6 +3953,72 @@ describe("ChartEngine sparkline", () => {
 		},
 	);
 
+	test.each([
+		{ name: 'markers="last"', markers: "last" as const },
+		{ name: "markers={true}", markers: true },
+	])("$name on a chart with a y axis keeps the end dot whole", ({ markers }) => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers })],
+			rows: [20, 60].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [0, 100],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.commitNow();
+
+		// Why the ring's own clip: the line paints under a tighter clip. The ring's
+		// arc starts at the dot's right edge, and its 2px stroke reaches 1px past it.
+		// The plot ends at 192, so the last dot's arc starts at 196.
+		const ring = [...mount.elements.plot.querySelectorAll("svg path")]
+			.filter((path) => path.getAttribute("d")?.includes("A"))
+			.at(-1);
+		const clipID = ring?.getAttribute("clip-path")?.match(/#([^)]+)/)?.[1] ?? "";
+		const clip = mount.elements.plot.querySelector(`[id="${clipID}"] rect`);
+		const clipRight = Number(clip?.getAttribute("x")) + Number(clip?.getAttribute("width"));
+		// Why the largest x: `markers={true}` traces every dot in one path.
+		const right = Math.max(...vertices(ring?.getAttribute("d") ?? undefined).map(([x]) => x));
+		expect(right).toBe(196);
+		expect(clipRight).toBeGreaterThanOrEqual(right + 1);
+	});
+
+	test("markers={true} paints no dot past a fixed maximum in the padding of a chart with a y axis", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: true })],
+			// Why 104: the dot's center sits 3px above the plot, inside the clip's inset.
+			rows: [104, 104].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [0, 100],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.commitNow();
+
+		expect(markerPaths(mount)).toEqual([]);
+	});
+
+	test("a scatter plot with a y axis clips its points to the plot", () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "scatter")],
+			rows: [0, 10].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [0, 10],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.commitNow();
+
+		// Why the top: a framed plot starts below the padding, and a scatter clip has no inset.
+		const clip = mount.elements.plot.querySelector("clipPath rect");
+		expect(Number(clip?.getAttribute("y"))).toBeGreaterThan(0);
+	});
+
 	test("a scatter plot with no axis clips its marks to the whole surface, so an edge point stays whole", () => {
 		const mount = mountEngine({
 			kind: "scatter",

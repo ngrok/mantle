@@ -1154,6 +1154,22 @@ test("an AreaChart.Area composes inside LineChart.Root, and the readout lists bo
 });
 
 describe("LineChart.AxisTitle", () => {
+	test("a hidden YAxis that overrides a titled YAxis on its side throws, as the server would render the title", () => {
+		// Why the client: the server cannot see the override, which is why it throws.
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(() =>
+			render(
+				<LineChart.Root data={data} xKey="time" aria-label="Request latency">
+					<LineChart.Line dataKey="p50" label="p50" color="blue" />
+					<LineChart.YAxis>
+						<LineChart.AxisTitle>Latency</LineChart.AxisTitle>
+					</LineChart.YAxis>
+					<LineChart.YAxis hidden />
+				</LineChart.Root>,
+			),
+		).toThrow(/Set `hidden` on the titled YAxis/);
+	});
+
 	test("the x title heads the data table's x column, and a y title heads nothing", () => {
 		render(
 			<LineChart.Root data={data} xKey="time" aria-label="Request latency">

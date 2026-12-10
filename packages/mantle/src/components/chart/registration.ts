@@ -231,7 +231,9 @@ type YAxisBaseProps = {
 	 * Draw nothing: no tick labels and no gutter. The axis keeps its `domain`
 	 * and `scale`, so a sparkline can fix its range, such as `0` to a limit,
 	 * with no room for labels. A hidden axis ignores `tickFormat`,
-	 * `tickCount`, and an `AxisTitle`.
+	 * `tickCount`, and an `AxisTitle`. A hidden axis that overrides an
+	 * earlier `YAxis` with an `AxisTitle` on the same side throws: set
+	 * `hidden` on the titled axis.
 	 *
 	 * @example
 	 * ```tsx

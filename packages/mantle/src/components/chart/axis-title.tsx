@@ -101,14 +101,21 @@ const ChartAxisTitlePrimitive = ({
 		},
 		() => true,
 	);
-	// Why the store: a later `YAxis` on the same side can hide the axis this title sits in.
-	const hidden = useSyncExternalStore(
+	// Why an error and no hiding: a hidden axis renders no title of its own, so
+	// a title that sees its side hidden sits under an axis a later `YAxis`
+	// overrides. The server cannot see that override, so it would render the title.
+	const overridden = useSyncExternalStore(
 		store.subscribe,
 		() => axis !== "x" && store.getSnapshot().yAxes[axis]?.hidden === true,
 		() => false,
 	);
+	invariant(
+		!overridden,
+		() =>
+			`A hidden ${context.componentName}.YAxis cannot override a ${context.componentName}.YAxis with a ${partName} on the same side, because the server would render the title. Set \`hidden\` on the titled YAxis instead.`,
+	);
 	// A 3D plot labels its own frame from the data keys, so it shows no title.
-	if (threeD || hidden) {
+	if (threeD) {
 		return null;
 	}
 	const edge = edgeOf(axis, horizontal);

@@ -207,11 +207,24 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					ctx.rect(0, 0, plot.left + plot.width * reveal + reach, host.cssHeight());
 					ctx.clip();
 				}
+				// Why the plot test: the clip lets a marker into the padding, so a row past a fixed end must not paint one there.
+				const { xAt: markerX, yAt: markerY, definedAt: defined } = points;
 				drawMarkers(ctx, {
 					color,
 					surface: colors.chrome.surface,
 					shape: spec.shape,
 					...points,
+					definedAt: (index) => {
+						const x = markerX(index);
+						const y = markerY(index);
+						return (
+							defined(index) &&
+							x >= plot.left - 0.5 &&
+							x <= plot.left + plot.width + 0.5 &&
+							y >= plot.top - 0.5 &&
+							y <= plot.top + plot.height + 1.5
+						);
+					},
 				});
 				ctx.restore();
 			};
