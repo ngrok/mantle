@@ -1388,6 +1388,17 @@ MARK: CUSTOM VARIANTS
 	}
 }
 
+/*
+ * The width of the page scrollbar that the scroll lock hides. Why a rule with
+ * an initial value: the lock writes the width only when it changes, so a page
+ * with no scrollbar, such as on a phone, reads `0px` with no write.
+ */
+@property --mantle-scrollbar-width {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
 @layer base {
 	/*
 	 * A border with no color class draws in the separator color. Tailwind v4
