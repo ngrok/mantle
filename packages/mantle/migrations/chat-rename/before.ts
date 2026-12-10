@@ -55,3 +55,45 @@ export function nestedTypes() {
 	type ChatOutlineItemProps = number;
 	return (props: ConversationOutlineItemProps): ChatOutlineItemProps => (props ? 1 : 0);
 }
+
+// A class expression's own name and a local enum keep their reads.
+export const Named = class Conversation {
+	label = "local";
+	static Root = 3;
+	static pick() {
+		return Conversation.Root;
+	}
+};
+export function withEnum() {
+	enum Chat {
+		Root = 73,
+	}
+	return [Chat.Root, Conversation.Root];
+}
+
+// Type variables named like the new props type keep the reference.
+export class Options<ChatOutlineItemProps> {
+	props!: ConversationOutlineItemProps;
+	extra?: ChatOutlineItemProps;
+	pick(value: ChatOutlineItemProps) {
+		return value;
+	}
+}
+export type Mapped<K extends string> = {
+	[ChatOutlineItemProps in K]: ConversationOutlineItemProps;
+};
+export type Inferred<T> = T extends infer ChatOutlineItemProps
+	? [ChatOutlineItemProps, ConversationOutlineItemProps]
+	: never;
+
+// A comment in a loop header does not hide a hoisted `var Chat`.
+export function last(values: unknown[]) {
+	// oxlint-disable-next-line no-var -- the case under test is a hoisted var
+	for (/* last value */ var Chat of values) {
+	}
+	// oxlint-disable-next-line block-scoped-var -- reads the hoisted var on purpose
+	return [Chat, Conversation];
+}
+
+// A type-only export reads the local `type Conversation`, so it stays.
+export type { Conversation as Model };

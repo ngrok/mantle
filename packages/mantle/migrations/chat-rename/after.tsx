@@ -19,7 +19,7 @@ export function Thread({ streaming, ...props }: ChatRootProps) {
 	);
 }
 
-export type ViewportProps = ComponentProps<typeof Chat.Viewport>;
+export type ViewportProps = ComponentProps<typeof Conversation.Viewport>;
 
 // An aliased import keeps its alias.
 export const aliased = <Transcript.Root />;
