@@ -459,10 +459,18 @@ function contentInto(host: ReactNode, render: (inner: ReactNode) => ReactNode): 
 
 /**
  * Sets `props` on the element that `useSlotContent` or `useSlotChild` returned, so
- * they replace the element's own props instead of composing with them.
+ * they replace the element's own props instead of composing with them. Why through a
+ * `Slot`: its child's props win the merge, so a server part, which gets the `Slot`
+ * before it renders, must set them on that child.
  */
-const overrideSlotChild = (content: ReactNode, props: object): ReactNode =>
-	isValidElement(content) ? cloneElement(content, props) : content;
+const overrideSlotChild = (content: ReactNode, props: object): ReactNode => {
+	if (!isValidElement<{ children?: ReactNode }>(content)) {
+		return content;
+	}
+	return content.type === Slot
+		? cloneElement(content, undefined, overrideSlotChild(content.props.children, props))
+		: cloneElement(content, props);
+};
 
 const isText = (node: unknown): node is string | number | bigint =>
 	typeof node === "string" || typeof node === "number" || typeof node === "bigint";

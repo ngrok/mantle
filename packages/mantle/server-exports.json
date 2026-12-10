@@ -2,6 +2,7 @@
   "accordion.js": ["Accordion", "Details", "Summary"],
   "alert-center.js": ["AlertCenter"],
   "alert-dialog.js": ["AlertDialog"],
+  "alert-parts.js": ["Content", "Description", "ExpandButton", "Icon", "Root", "Title"],
   "alert.js": ["Alert"],
   "anchor.js": ["Anchor", "anchorClassNames", "resolveRel"],
   "app-layout.js": [
@@ -15,6 +16,7 @@
   "avatar.js": ["Avatar"],
   "badge.js": ["Badge"],
   "bar-chart.js": ["BarChart", "logScale"],
+  "breadcrumb-parts.js": ["Item", "Label", "Page", "Root", "Separator", "Skeleton"],
   "breadcrumb.js": ["Breadcrumb", "buildCrumbs", "hasBreadcrumb", "routeBreadcrumb"],
   "browser-only.js": ["canUseDOM"],
   "button.js": ["Button", "ButtonGroup", "IconButton"],
@@ -176,6 +178,7 @@
     "summarizeSelection",
     "toggleSelectionValue"
   ],
+  "separator.js": ["HorizontalSeparatorGroup", "Separator"],
   "sheet-parts.js": ["Actions", "Body", "Footer", "Header", "TitleGroup"],
   "sheet.js": ["Sheet"],
   "sidebar.js": [
@@ -191,6 +194,7 @@
   "status-strip.js": ["StatusStrip"],
   "strata-parts.js": ["Body", "Description", "Header", "Root", "Section", "Title"],
   "strata.js": ["Strata"],
+  "table-parts.js": ["Body", "Caption", "Cell", "Element", "Foot", "Head", "Header", "Row"],
   "table.js": ["Table"],
   "tabs.js": ["HeadlessTabs", "Tabs"],
   "theme.js": [

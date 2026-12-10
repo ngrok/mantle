@@ -22,7 +22,6 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Alert from "../alert/alert-parts.js";
-import { AlertContextProvider } from "../alert/alert.js";
 
 /**
  * The tone an alert's color communicates, identical to `Alert`'s intent axis,
@@ -882,28 +881,21 @@ const Item = ({ children, className, id, intent, order }: AlertCenterItemProps) 
 	useIsomorphicLayoutEffect(() => {
 		store.captureHostSnapshot(id);
 	});
-	// The chrome `Alert.Root` is only a DOM ancestor of the portaled children.
-	// React context can't cross a portal from the DOM side, so the item
-	// provides the same Alert context (same `intent`) the chrome renders with.
-	// Why `redirectDismissFocus={false}`: the bar's focus redirect owns focus
-	// after a dismissal and lands it on the next alert's control, or on the
-	// main landmark when none is left. `Alert.DismissIconButton`'s own move
-	// would run first and land on the bar's expand control; the focus tracker
-	// would read that as a deliberate move and skip the redirect.
+	// Why the host's `data-slot`: `Alert.DismissIconButton` finds it and leaves
+	// focus to the bar's redirect, which lands it on the next alert's control, or
+	// on the main landmark when none is left.
 	const content = (
-		<AlertContextProvider intent={intent} redirectDismissFocus={false}>
-			<AlertCenterItemContext.Provider value={true}>
-				{/* Why the wrapper: a portal owns no node of its own, so React removes
+		<AlertCenterItemContext.Provider value={true}>
+			{/* Why the wrapper: a portal owns no node of its own, so React removes
 				    each portal child from the host by itself. A browser translation
 				    engine reparents a bare text child first. That removal then raises
 				    `NotFoundError`, which tears down the React root. `display: contents`
 				    keeps the authored children direct flex items of the chrome.
 				    decisions/2026-08-04-translation-safe-label-wrappers.md */}
-				<div className="contents" data-slot="alert-center-item-label">
-					{children}
-				</div>
-			</AlertCenterItemContext.Provider>
-		</AlertContextProvider>
+			<div className="contents" data-slot="alert-center-item-label">
+				{children}
+			</div>
+		</AlertCenterItemContext.Provider>
 	);
 	if (host != null) {
 		return createPortal(content, host);

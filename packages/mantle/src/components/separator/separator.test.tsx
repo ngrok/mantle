@@ -80,23 +80,6 @@ describe("Separator", () => {
 		expect(separator.parentElement).toBe(group);
 	});
 
-	test("a HorizontalSeparatorGroup forces every child separator horizontal", () => {
-		render(
-			<HorizontalSeparatorGroup data-testid="group">
-				<Separator semantic orientation="vertical" />
-				<h3>ngrok mantle</h3>
-				<Separator semantic orientation="vertical" />
-			</HorizontalSeparatorGroup>,
-		);
-		const group = screen.getByTestId("group");
-		expect(group).toHaveAttribute("data-slot", "horizontal-separator-group");
-		expect(group).toHaveAttribute("data-horizontal-separator-group");
-		for (const separator of screen.getAllByRole("separator")) {
-			expect(separator).toHaveAttribute("data-orientation", "horizontal");
-			expect(separator).not.toHaveAttribute("aria-orientation");
-		}
-	});
-
 	// Why a class assertion: a cross-element spelling pin. The group emits
 	// `data-horizontal-separator-group` plus the `group` class, and a horizontal separator
 	// stretches with `group-data-horizontal-separator-group:flex-1`; a rename of one side alone
@@ -121,12 +104,10 @@ describe("Separator", () => {
 		expect(ref.current).toBe(screen.getByTestId("group"));
 	});
 
-	test("HorizontalSeparatorGroup asChild renders the child element with the group attributes and still forces horizontal", () => {
+	test("HorizontalSeparatorGroup asChild renders the child element with the group attributes", () => {
 		render(
 			<HorizontalSeparatorGroup asChild>
-				<section data-testid="group">
-					<Separator semantic orientation="vertical" />
-				</section>
+				<section data-testid="group" />
 			</HorizontalSeparatorGroup>,
 		);
 		const group = screen.getByTestId("group");
@@ -134,7 +115,6 @@ describe("Separator", () => {
 		expect(group.tagName).toBe("SECTION");
 		expect(group).toHaveAttribute("data-slot", "horizontal-separator-group");
 		expect(group).toHaveAttribute("data-horizontal-separator-group");
-		expect(screen.getByRole("separator")).toHaveAttribute("data-orientation", "horizontal");
 	});
 
 	test("asChild keeps the role, data attributes, and children on the child element", () => {

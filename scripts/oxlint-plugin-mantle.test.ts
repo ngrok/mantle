@@ -32,6 +32,7 @@ function lint({
 			rules: { [`mantle/${rule}`]: "error" },
 		}),
 	);
+	fs.mkdirSync(path.dirname(path.join(rootDir, fileName)), { recursive: true });
 	fs.writeFileSync(path.join(rootDir, fileName), source);
 	const result = spawnSync(oxlintPath, ["--format=unix", fileName], {
 		cwd: rootDir,
@@ -98,6 +99,70 @@ describe("no-jsx-null-ternary", () => {
 		const source = "export const pick = (on: boolean) => (on ? 1 : null);\n";
 
 		expect(lint({ rule: "no-jsx-null-ternary", fileName: "a.tsx", source })).toEqual([]);
+	});
+});
+
+describe("no-server-part-identity", () => {
+	const fileName = "packages/mantle/src/components/x/root.tsx";
+	const source = `"use client";
+import { Children, isValidElement } from "react";
+import { Item } from "./item.js";
+export const Root = ({ children }) => Children.toArray(children).filter((child) => isValidElement(child) && child.type === Item);
+`;
+
+	function writeItem(directive: string) {
+		const dir = path.join(rootDir, "packages/mantle/src/components/x");
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, "item.tsx"), `${directive}export const Item = () => <li />;\n`);
+	}
+
+	it("reports a client module that compares type to a server part", () => {
+		writeItem("");
+
+		expect(lint({ rule: "no-server-part-identity", fileName, source })).toEqual([
+			"no-server-part-identity",
+		]);
+	});
+
+	it("allows the same comparison to a client part", () => {
+		writeItem('"use client";\n');
+
+		expect(lint({ rule: "no-server-part-identity", fileName, source })).toEqual([]);
+	});
+
+	it("follows a parts barrel to the module of each export", () => {
+		const dir = path.join(rootDir, "packages/mantle/src/components/x");
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, "item.tsx"), "export const Item = () => <li />;\n");
+		fs.writeFileSync(
+			path.join(dir, "list.tsx"),
+			'"use client";\nexport const List = () => <ul />;\n',
+		);
+		fs.writeFileSync(
+			path.join(dir, "parts.ts"),
+			'export { Item } from "./item.js";\nexport {\n\t/** @deprecated */\n\tList,\n\tList as Root,\n} from "./list.js";\n',
+		);
+		const compare = (part: string) => `"use client";
+import * as X from "./parts.js";
+export const isPart = (child: { type: unknown }) => child.type === X.${part};
+`;
+
+		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("Root") })).toEqual(
+			[],
+		);
+		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("List") })).toEqual(
+			[],
+		);
+		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("Item") })).toEqual([
+			"no-server-part-identity",
+		]);
+		expect(
+			lint({
+				rule: "no-server-part-identity",
+				fileName,
+				source: compare("Item").replace("child.type", "child?.type"),
+			}),
+		).toEqual(["no-server-part-identity"]);
 	});
 });
 

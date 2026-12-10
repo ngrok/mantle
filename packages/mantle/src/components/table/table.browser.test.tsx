@@ -349,7 +349,9 @@ describe("Table.Root edge fade", () => {
 	beforeAll(async () => {
 		// Why all of mantle.css: the fade is the `scroll-fade-x` utility there.
 		fadeStyle = document.createElement("style");
-		fadeStyle.textContent = await commands.tailwindCss("./table.tsx", { mantleCss: true });
+		fadeStyle.textContent = await commands.tailwindCss(["./table.tsx", "./table-root.tsx"], {
+			mantleCss: true,
+		});
 		document.head.append(fadeStyle);
 	});
 

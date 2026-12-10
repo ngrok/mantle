@@ -1,7 +1,4 @@
-"use client";
-
 import type { ComponentProps } from "react";
-import { createContext, useContext } from "react";
 import type { WithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
@@ -11,20 +8,9 @@ import { Slot } from "../slot/index.js";
 const orientations = ["horizontal", "vertical"] as const;
 type Orientation = (typeof orientations)[number];
 
-type SeparatorGroupContextShape = {
-	orientation?: Orientation;
-};
-
-const SeparatorGroupContext = createContext<SeparatorGroupContextShape>({});
-
-// Module-level constant so the Provider value identity is stable across renders.
-const horizontalSeparatorGroupContextValue: SeparatorGroupContextShape = {
-	orientation: "horizontal",
-};
-
 /**
- * A container to layout a group of horizontal separators and other children.
- * Overrides all children `Separator`s to be `orientation="horizontal"`.
+ * A container to lay out horizontal separators beside other children, such as a
+ * label. Each horizontal `Separator` in it grows to fill the row.
  *
  * | Data Attribute                     | Value                            | Description                                       |
  * | ---------------------------------- | -------------------------------- | ------------------------------------------------- |
@@ -62,19 +48,17 @@ const HorizontalSeparatorGroup = ({
 	const Comp = asChild ? Slot : "div";
 
 	return (
-		<SeparatorGroupContext.Provider value={horizontalSeparatorGroupContextValue}>
-			<Comp
-				data-slot={joinDataSlot(dataSlot, "horizontal-separator-group")}
-				data-horizontal-separator-group
-				className={cx(
-					"group flex items-center gap-2 [&>*:not([data-separator])]:shrink-0",
-					className,
-				)}
-				{...props}
-			>
-				{children}
-			</Comp>
-		</SeparatorGroupContext.Provider>
+		<Comp
+			data-slot={joinDataSlot(dataSlot, "horizontal-separator-group")}
+			data-horizontal-separator-group
+			className={cx(
+				"group flex items-center gap-2 [&>*:not([data-separator])]:shrink-0",
+				className,
+			)}
+			{...props}
+		>
+			{children}
+		</Comp>
 	);
 };
 
@@ -113,7 +97,7 @@ type SeparatorProps = ComponentProps<"div"> &
  * | Data Attribute     | Value                          | Description                                                        |
  * | ------------------ | ------------------------------ | ------------------------------------------------------------------ |
  * | `data-slot`        | `"separator"`                  | Names the part.                                                    |
- * | `data-orientation` | `"horizontal"` \| `"vertical"` | The resolved orientation, after a `HorizontalSeparatorGroup` wins. |
+ * | `data-orientation` | `"horizontal"` \| `"vertical"` | The orientation.                                                    |
  * | `data-separator`   | present                        | Presence-only. Lets a group exempt separators from `shrink-0`.     |
  *
  * @useWhen Divide adjacent content without a box, in a row or in a column. To put a text
@@ -165,10 +149,7 @@ const Separator = ({
 	...props
 }: SeparatorProps) => {
 	const Component = asChild ? Slot : "div";
-	const ctx = useContext(SeparatorGroupContext);
-	// Prefer the orientation from the context if it's set, else fallback to the prop and then to "horizontal".
-	const orientation =
-		ctx.orientation ?? (isOrientation(propOrientation) ? propOrientation : "horizontal");
+	const orientation = isOrientation(propOrientation) ? propOrientation : "horizontal";
 	// `aria-orientation` defaults to `horizontal` so we only need it if `orientation` is vertical
 	const ariaOrientation = orientation === "vertical" ? orientation : undefined;
 	const semanticProps = semantic

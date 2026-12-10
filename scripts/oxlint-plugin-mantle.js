@@ -12,6 +12,7 @@ import noClassnameConstruction from "./oxlint-rules/no-classname-construction.js
 import noClsxClassnames from "./oxlint-rules/no-clsx-classnames.js";
 import noEmDashComment from "./oxlint-rules/no-em-dash-comment.js";
 import noReactHooksSuppression from "./oxlint-rules/no-react-hooks-suppression.js";
+import noServerPartIdentity from "./oxlint-rules/no-server-part-identity.js";
 import noStructuralCombinator from "./oxlint-rules/no-structural-combinator.js";
 import noUnanchoredChildVariant from "./oxlint-rules/no-unanchored-child-variant.js";
 import preferCanUseDom from "./oxlint-rules/prefer-can-use-dom.js";
@@ -322,6 +323,7 @@ export default {
 		...noStructuralCombinator.rules,
 		...noUnanchoredChildVariant.rules,
 		...preferCanUseDom.rules,
+		...noServerPartIdentity.rules,
 		...preferTypeAlias.rules,
 		...propVocabulary.rules,
 		...requireSuppressionReason.rules,

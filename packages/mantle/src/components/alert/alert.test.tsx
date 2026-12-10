@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { $cssProperties } from "../../types/index.js";
 import * as Alert from "./alert-parts.js";
-import { AlertContextProvider } from "./alert.js";
 
 function getAlertRoot(container: HTMLElement) {
 	return container.querySelector('[data-slot="alert"]');
@@ -346,20 +345,18 @@ describe("Alert", () => {
 				expect(screen.getByRole("button", { name: "After" })).not.toHaveFocus();
 			});
 
-			test("stays put when the composing context opts out", async () => {
-				// `AlertCenter` projects the button under its own `AlertContextProvider`
-				// and owns focus after a dismissal, so the button must not move it.
+			test("stays put when an AlertCenter item owns it", async () => {
+				// `AlertCenter` owns focus after a dismissal, so the button must not move it.
 				function Projected() {
 					const [dismissed, setDismissed] = useState(false);
-					if (dismissed) {
-						return null;
-					}
 					return (
-						<AlertContextProvider intent="info" redirectDismissFocus={false}>
-							<div data-slot="alert">
-								<Alert.DismissIconButton onClick={() => setDismissed(true)} />
+						<div data-slot="alert">
+							<div data-slot="alert-center-item-host">
+								<div data-slot="alert-center-item-label">
+									{!dismissed && <Alert.DismissIconButton onClick={() => setDismissed(true)} />}
+								</div>
 							</div>
-						</AlertContextProvider>
+						</div>
 					);
 				}
 				const user = userEvent.setup();
@@ -374,6 +371,36 @@ describe("Alert", () => {
 
 				expect(screen.queryByRole("button", { name: "Dismiss Alert" })).not.toBeInTheDocument();
 				expect(document.body).toHaveFocus();
+			});
+
+			test("an alert nested in an AlertCenter item still moves focus", async () => {
+				function Nested() {
+					const [dismissed, setDismissed] = useState(false);
+					return (
+						<div data-slot="alert">
+							<div data-slot="alert-center-item-host">
+								<div data-slot="alert-center-item-label">
+									{!dismissed && (
+										<Alert.Root intent="info">
+											<Alert.DismissIconButton onClick={() => setDismissed(true)} />
+										</Alert.Root>
+									)}
+								</div>
+							</div>
+						</div>
+					);
+				}
+				const user = userEvent.setup();
+				render(
+					<>
+						<Nested />
+						<button type="button">After</button>
+					</>,
+				);
+
+				await user.click(screen.getByRole("button", { name: "Dismiss Alert" }));
+
+				expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
 			});
 		});
 	});
