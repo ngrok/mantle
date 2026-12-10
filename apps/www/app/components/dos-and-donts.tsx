@@ -3,7 +3,7 @@ import { cx } from "@ngrok/mantle/cx";
 import { Toast, makeToast } from "@ngrok/mantle/toast";
 import { $cssProperties } from "@ngrok/mantle/types";
 import { CopyIcon } from "@ngrok/mantle-icons/Copy";
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { copyMarkdown } from "./doc-actions";
 
@@ -27,10 +27,12 @@ function selectRules(markdown: string): string {
 	return title == null ? section : section.replace("## Do and don't", `## ${title}: do and don't`);
 }
 
-/** The number of rules in a list: the items of the one `ul` the docs build writes. */
-function countRules(children: ReactNode): number {
-	const [list] = Children.toArray(children).filter(isValidElement<{ children?: ReactNode }>);
-	return Children.toArray(list?.props.children).filter(isValidElement).length;
+/** The one `ul` the docs build writes as the children of a rule list. */
+function findList(children: ReactNode) {
+	const [list] = Children.toArray(children).filter(
+		isValidElement<{ children?: ReactNode; role?: string }>,
+	);
+	return list;
 }
 
 /**
@@ -107,7 +109,8 @@ function RuleList({
 	glyph: string;
 	title: string;
 }) {
-	const count = countRules(children);
+	const list = findList(children);
+	const count = Children.toArray(list?.props.children).filter(isValidElement).length;
 	return (
 		<section
 			style={$cssProperties({ "--rule-glyph": glyph })}
@@ -126,7 +129,8 @@ function RuleList({
 					{`${count} ${count === 1 ? "rule" : "rules"}`}
 				</span>
 			</h3>
-			{children}
+			{/* Why: Safari drops the list role from a `ul` with no markers, so VoiceOver reads the rules as loose text. */}
+			{list && cloneElement(list, { role: "list" })}
 		</section>
 	);
 }
@@ -135,7 +139,7 @@ function RuleList({
 function DoList({ children }: { children: ReactNode }) {
 	return (
 		<RuleList
-			className="[&_h3]:border-success-600 [&_h3]:text-success-600 [&_li]:before:bg-success-500/15 [&_li]:after:bg-success-600"
+			className="[&_h3]:border-success-600 [&_h3]:text-success-700 [&_li]:before:bg-success-500/15 [&_li]:after:bg-success-600"
 			glyph={checkGlyph}
 			title="Do"
 		>
@@ -148,7 +152,7 @@ function DoList({ children }: { children: ReactNode }) {
 function DontList({ children }: { children: ReactNode }) {
 	return (
 		<RuleList
-			className="[&_h3]:border-danger-600 [&_h3]:text-danger-600 [&_li]:before:bg-danger-500/15 [&_li]:after:bg-danger-600"
+			className="[&_h3]:border-danger-600 [&_h3]:text-danger-700 [&_li]:before:bg-danger-500/15 [&_li]:after:bg-danger-600"
 			glyph={crossGlyph}
 			title="Don't"
 		>
