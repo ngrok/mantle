@@ -117,7 +117,11 @@ function fillDosAndDonts(
 		);
 	}
 	const lists = [ruleList("DoList", dos), ruleList("DontList", donts)].filter(Boolean);
-	const block = ["<DosAndDonts>", ...lists, "</DosAndDonts>"].join("\n");
+	const block = [
+		isHouse ? "<DosAndDonts house>" : "<DosAndDonts>",
+		...lists,
+		"</DosAndDonts>",
+	].join("\n");
 	return `${source.slice(0, match.index)}${block}${source.slice(match.index + match[0].length)}`;
 }
 
