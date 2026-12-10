@@ -1391,10 +1391,12 @@ MARK: CUSTOM VARIANTS
 /*
  * The width of the page scrollbar that the scroll lock hides. Why a rule with
  * an initial value: the lock writes the width only when it changes, so a page
- * with no scrollbar, such as on a phone, reads `0px` with no write.
+ * with no scrollbar, such as on a phone, reads `0px` with no write. Why any
+ * syntax and not `<length>`: a length animates, so a root with `transition:
+ * all` would slide the page's padding in.
  */
 @property --mantle-scrollbar-width {
-	syntax: "<length>";
+	syntax: "*";
 	inherits: true;
 	initial-value: 0px;
 }

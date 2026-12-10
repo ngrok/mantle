@@ -28,13 +28,18 @@ function lockPageScroll({ owner, lock }: { owner: Element; lock: boolean }): voi
 			scrollLockers.set(document, owners);
 		}
 		if (owners.size === 0) {
-			const width = `${Math.max((document.defaultView?.innerWidth ?? 0) - root.clientWidth, 0)}px`;
-			// Why only a new width: the property inherits, so a write restyles each element of the page,
-			// about 85 ms at 4× CPU slowdown on a phone. An unset property is `0px` through its `@property` rule.
-			if (width !== (root.style.getPropertyValue("--mantle-scrollbar-width") || "0px")) {
-				root.style.setProperty("--mantle-scrollbar-width", width);
-			}
+			// Why both reads before the writes: a read after a write makes the browser style and lay out the page again.
+			const view = document.defaultView;
+			const width = Math.max((view?.innerWidth ?? 0) - root.clientWidth, 0);
+			// Why the computed value: a rule in a stylesheet can set the width too.
+			const current = view?.getComputedStyle(root).getPropertyValue("--mantle-scrollbar-width");
 			root.setAttribute("data-mantle-scroll-lock", "");
+			// Why only a new width: the property inherits, so a new value restyles each element of the page.
+			// The first lock on a phone wrote `0px` over the `@property` default of `0px`, a recalc of
+			// about 85ms at 4× CPU slowdown.
+			if (Number.parseFloat(current ?? "") !== width) {
+				root.style.setProperty("--mantle-scrollbar-width", `${width}px`);
+			}
 		}
 		owners.add(owner);
 		return;

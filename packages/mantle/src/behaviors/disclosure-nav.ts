@@ -386,13 +386,15 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			unlistenOnDocument();
 			return;
 		}
-		button.setAttribute("aria-expanded", "true");
+		// Why the place and the lock before the button: each reads layout, and a read after the button's
+		// write makes the browser style and lay out the page twice in one tap.
+		placeList();
 		if (lockedList == null) {
 			lockedList = list;
 			lockPageScroll({ owner: list, lock: true });
 			listObserver?.observe(nav, { childList: true, subtree: true });
 		}
-		placeList();
+		button.setAttribute("aria-expanded", "true");
 		// Why on a resize: a turn of the phone moves the nav, and the overlay must follow it.
 		view?.addEventListener("resize", placeList);
 		listenOnDocument();

@@ -1,8 +1,23 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { commands } from "vitest/browser";
 import { lockPageScroll } from "./scroll-lock.js";
 
 const root = document.documentElement;
 const width = () => root.style.getPropertyValue("--mantle-scrollbar-width");
+// Why a child: a consumer reads the variable in a part of the page, where it inherits.
+const read = () => getComputedStyle(document.body).getPropertyValue("--mantle-scrollbar-width");
+const styleElement = document.createElement("style");
+
+beforeAll(async () => {
+	styleElement.textContent = await commands.tailwindCss("./scroll-lock.browser.test.ts", {
+		mantleCss: true,
+	});
+	document.head.appendChild(styleElement);
+});
+
+afterAll(() => {
+	styleElement.remove();
+});
 
 afterEach(() => {
 	lockPageScroll({ owner: document.body, lock: false });
@@ -11,17 +26,34 @@ afterEach(() => {
 
 describe("lockPageScroll", () => {
 	// Why: the property inherits, so each write restyles the whole page. A phone has no scrollbar to measure.
-	test("a page with no scrollbar locks with no write to the scrollbar width", () => {
-		const owner = document.body;
-		lockPageScroll({ owner, lock: true });
+	test("a page with no scrollbar locks with no write, and reads a width of 0px", () => {
+		expect(read()).toBe("0px");
+		lockPageScroll({ owner: document.body, lock: true });
 		expect(root).toHaveAttribute("data-mantle-scroll-lock");
 		expect(width()).toBe("");
+		expect(read()).toBe("0px");
 	});
 
 	test("a lock writes a scrollbar width that changed", () => {
 		root.style.setProperty("--mantle-scrollbar-width", "15px");
-		const owner = document.body;
-		lockPageScroll({ owner, lock: true });
+		expect(read()).toBe("15px");
+		lockPageScroll({ owner: document.body, lock: true });
 		expect(width()).toBe("0px");
+		expect(read()).toBe("0px");
+	});
+
+	test("a lock gives the body the width of the scrollbar it hides", () => {
+		// Why a styled scrollbar: it takes room in each engine that supports it, also where scrollbars overlay.
+		// Why the variable and not the padding: the test page's own `body` rule is not in a layer, so it wins.
+		const gutter = document.createElement("style");
+		gutter.textContent = "html { overflow-y: scroll } html::-webkit-scrollbar { width: 15px }";
+		document.head.appendChild(gutter);
+		try {
+			const expected = window.innerWidth - root.clientWidth;
+			lockPageScroll({ owner: document.body, lock: true });
+			expect(read()).toBe(`${expected}px`);
+		} finally {
+			gutter.remove();
+		}
 	});
 });
