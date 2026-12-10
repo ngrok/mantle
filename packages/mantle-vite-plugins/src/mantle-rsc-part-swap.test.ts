@@ -7,37 +7,36 @@ import { createServer, isRunnableDevEnvironment, type ViteDevServer } from "vite
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 // Why a real Flight round trip: Flight sends a server part as the element it renders, not as its
-// component type. Two server parts that render the same root tag then reuse one DOM node when one
-// takes the other's place, and a browser translation engine that wrapped the text in `<font>`
-// makes that update throw `NotFoundError`. COMPONENT_SPEC.md §3.1 allows at most one server part
-// in such a pair. This test swaps each pair of server parts with the same root tag in each
-// `*-parts.js` entry of server-exports.json, on a translated page, and expects no error.
+// component type. Two server parts with the same root tag then arrive as the same element type,
+// and React reuses one DOM node when one takes the other's place. On a page that a browser
+// translation engine rewrote, that update can throw `NotFoundError`. docs/browser-translation.md
+// tells the consumer to key a slot whose part changes (COMPONENT_SPEC.md §3.1). This test swaps
+// each pair of server components with the same root tag in each entry of server-exports.json, with
+// a key on each, on a translated page, and expects the swap to replace the node with no error.
 const packageRoot = path.resolve(import.meta.dirname, "..");
 const serverExports: Record<string, string[]> = JSON.parse(
 	readFileSync(path.join(packageRoot, "../mantle/server-exports.json"), "utf8"),
 );
-const groups = Object.entries(serverExports).flatMap(([file, parts]) => {
-	const name = file.match(/^(.+)-parts\.js$/)?.[1];
-	return name == null ? [] : [{ name, parts }];
+// A `*-parts.js` entry lists the parts of one compound component. Another entry can export
+// several standalone components, such as `Separator` and `HorizontalSeparatorGroup`.
+const groups = Object.entries(serverExports).flatMap(([file, names]) => {
+	const parts = names.filter((name) => /^[A-Z][a-z]/.test(name));
+	const name = file.replace(/(-parts)?\.js$/, "");
+	return parts.length < 2 ? [] : [{ name, compound: file.endsWith("-parts.js"), parts }];
 });
 
-/**
- * Same-tag pairs that cannot take each other's place in one slot, each with why. The swap test
- * skips them in both directions.
- */
-const notInOneSlot = new Set([
-	// A segment only renders inside the strip root.
-	"status-strip.Root status-strip.Segment",
+/** Parts that render nothing in place, each with why. */
+const hoisted = new Set([
+	// React hoists a `<link rel="preload">` into `<head>`.
+	"PreloadFont:none",
 ]);
 
 type Swap = { from: string; to: string; issues: string[] };
+type Result = { errors: string[]; tags: string[]; swaps: Swap[] };
 
 let root: string;
 let server: ViteDevServer;
-let swapGroup: (
-	name: string,
-	parts: string[],
-) => Promise<{ errors: string[]; tags: string[]; swaps: Swap[] }>;
+let swapGroup: (name: string, compound: boolean, parts: string[]) => Promise<Result>;
 
 const rscEntry = `
 import { renderToReadableStream } from "@vitejs/plugin-rsc/rsc";
@@ -46,28 +45,43 @@ ${groups.map(({ name }, index) => `import * as m${index} from "@ngrok/mantle/${n
 
 const modules = { ${groups.map(({ name }, index) => `"${name}": m${index}`).join(", ")} };
 
-/** The compound object that holds every listed part, such as \`Alert\` for \`Alert.Root\`. */
-const compound = (name, parts) =>
-	Object.values(modules[name]).find((value) => value != null && typeof value === "object" && parts.every((part) => part in value));
+/**
+ * The object that holds each listed export: the compound object, such as \`Alert\` for
+ * \`Alert.Root\`, or the module itself for standalone components.
+ */
+const owner = (name, compound, parts) =>
+	compound
+		? Object.values(modules[name]).find((value) => value != null && typeof value === "object" && parts.every((part) => part in value))
+		: modules[name];
 
 /** The props a part requires to render. */
 const required = {
+	"button.IconButton": { icon: h("svg"), label: "Edit" },
 	"empty.Icon": { svg: h("svg") },
+	"icon.Icon": { svg: h("svg") },
+	"icon.SvgOnly": { svg: h("svg") },
+	"icons.SortIcon": { mode: "alphanumeric", direction: "asc" },
+	"pagination.PaginationRange": { offset: 0, pageSize: 10, total: 25 },
+	"theme.PreloadFont": { name: "roobert" },
 	"status-strip.Root": { "aria-label": "Uptime" },
 	"status-strip.Segment": { value: 0.5, children: undefined },
 };
 
-export function encode(name, parts) {
-	const object = compound(name, parts);
-	return parts.map((part) => {
-		const errors = [];
-		// Why two strings: React keeps one string child as \`textContent\`, but makes a text node for each of two.
-		const props = { children: ["Text", " more"], ...required[name + "." + part] };
-		const stream = renderToReadableStream(h(object[part], props), {
-			onError: (error) => { errors.push(String(error?.message ?? error)); },
-		});
-		return { part, errors, stream };
-	});
+/**
+ * Each part twice, keyed with its name: with two text nodes, the shape a translation engine wraps,
+ * and with one element child. A swap goes from the first to the second, so a reused node would
+ * have to replace the translated text.
+ */
+export function encode(name, compound, parts) {
+	const object = owner(name, compound, parts);
+	const errors = [];
+	const onError = (error) => { errors.push(String(error?.message ?? error)); };
+	const render = (part, children) =>
+		renderToReadableStream(h(object[part], { key: part, children, ...required[name + "." + part] }), { onError });
+	const flights = parts
+		.filter((part) => typeof object[part] === "function")
+		.map((part) => ({ part, text: render(part, ["Text", " more"]), element: render(part, h("b", null, "Other")) }));
+	return { errors, flights };
 }
 `;
 
@@ -100,23 +114,27 @@ function translate(container) {
 	}
 }
 
-/** Render \`element\` into \`root\`, and wait for its client chunks, so the container holds its DOM. */
-async function show(root, container, element) {
+/**
+ * Render \`element\` into \`root\`, and wait until \`done\` holds, so a client chunk can load.
+ * Returns whether it did, so a slow commit fails the swap instead of passing it.
+ */
+async function show(root, element, done) {
 	await act(async () => root.render(element));
-	for (let attempt = 0; attempt < 50 && container.firstElementChild == null; attempt++) {
-		await act(() => new Promise((done) => setTimeout(done, 0)));
+	for (let attempt = 0; attempt < 200 && !done(); attempt++) {
+		await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
 	}
+	return done();
 }
 
-export async function swapGroup(flights) {
-	const errors = flights.flatMap(({ part, errors }) => errors.map((error) => part + ": " + error));
-	const elements = await Promise.all(flights.map(({ stream }) => createFromReadableStream(stream)));
+export async function swapGroup({ errors, flights }) {
 	const parts = flights.map(({ part }) => part);
+	const text = await Promise.all(flights.map((flight) => createFromReadableStream(flight.text)));
+	const element = await Promise.all(flights.map((flight) => createFromReadableStream(flight.element)));
 	const tags = [];
-	for (const element of elements) {
+	for (const node of text) {
 		const container = document.body.appendChild(document.createElement("div"));
 		const root = createRoot(container);
-		await show(root, container, element);
+		await show(root, node, () => container.firstElementChild != null);
 		tags.push(container.firstElementChild?.localName ?? "none");
 		await act(async () => root.unmount());
 		container.remove();
@@ -133,10 +151,15 @@ export async function swapGroup(flights) {
 				onUncaughtError: (error) => { issues.push(describeError(error)); },
 				onRecoverableError: (error) => { issues.push(describeError(error)); },
 			});
-			await show(root, container, elements[a]);
+			await show(root, text[a], () => container.firstElementChild != null);
+			const before = container.firstElementChild;
 			translate(container);
 			try {
-				await show(root, container, elements[b]);
+				// Why wait for a new node: the old one stays mounted while the update suspends.
+				const replaced = () => container.firstElementChild != null && container.firstElementChild !== before;
+				if (!(await show(root, element[b], replaced))) {
+					issues.push("the swap kept the node of " + parts[a]);
+				}
 			} catch (error) {
 				issues.push(describeError(error));
 			}
@@ -147,7 +170,8 @@ export async function swapGroup(flights) {
 			swaps.push({ from: parts[a], to: parts[b], issues });
 		}
 	}
-	return { errors, tags: parts.map((part, index) => part + ":" + tags[index]), swaps };
+	// Why last: Flight reports a render error while the client reads the stream.
+	return { errors: [...errors], tags: parts.map((part, index) => part + ":" + tags[index]), swaps };
 }
 `;
 
@@ -187,14 +211,12 @@ beforeAll(async () => {
 		throw new Error("plugin-rsc did not create runnable rsc and ssr environments");
 	}
 	const { encode } = await rscEnvironment.runner.import<{
-		encode: (name: string, parts: string[]) => unknown[];
+		encode: (name: string, compound: boolean, parts: string[]) => unknown;
 	}>(path.join(root, "src/entry.rsc.js"));
 	const ssr = await ssrEnvironment.runner.import<{
-		swapGroup: (flights: unknown[]) => Promise<{ errors: string[]; tags: string[]; swaps: Swap[] }>;
+		swapGroup: (group: unknown) => Promise<Result>;
 	}>(path.join(root, "src/entry.ssr.js"));
-	swapGroup = async (name, parts) => {
-		return ssr.swapGroup(encode(name, parts));
-	};
+	swapGroup = async (name, compound, parts) => ssr.swapGroup(encode(name, compound, parts));
 }, 60_000);
 
 afterAll(async () => {
@@ -203,18 +225,12 @@ afterAll(async () => {
 });
 
 test.each(groups)(
-	"server parts of $name with the same root tag swap on a translated page",
-	async ({ name, parts }) => {
-		const { errors, tags, swaps } = await swapGroup(name, parts);
+	"keyed server parts of $name with the same root tag swap on a translated page",
+	async ({ name, compound, parts }) => {
+		const { errors, tags, swaps } = await swapGroup(name, compound, parts);
 		expect(errors).toEqual([]);
-		expect(tags.filter((tag) => tag.endsWith(":none"))).toEqual([]);
+		expect(tags.filter((tag) => tag.endsWith(":none") && !hoisted.has(tag))).toEqual([]);
 		const failed = swaps
-			.filter(
-				({ from, to }) =>
-					![`${from} ${to}`, `${to} ${from}`].some((pair) =>
-						notInOneSlot.has(pair.replace(/(\w+) (\w+)/, `${name}.$1 ${name}.$2`)),
-					),
-			)
 			.filter(({ issues }) => issues.length > 0)
 			.map(({ from, to, issues }) => `${from} -> ${to}: ${issues[0]}`);
 		expect(failed).toEqual([]);

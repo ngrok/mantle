@@ -1,0 +1,68 @@
+---
+title: Server-Safe Static Parts Migration
+description: Most parts of Table, Alert, and Breadcrumb, and Separator, now render as server code. Import a part in a Client Component instead of passing it as a prop, and update selectors for the Alert icon and a vertical Separator in a group.
+---
+
+# Mantle Server-Safe Static Parts Migration Guide
+
+`Separator`, `HorizontalSeparatorGroup`, and every part of `Table`, `Alert`, and `Breadcrumb` except `Table.Root`, `Alert.DismissIconButton`, `Breadcrumb.List`, and `Breadcrumb.Link` now render as server code. In a React Server Components app, a page that renders them sends no JavaScript for them. The names and props stay the same.
+
+**TL;DR:** In a React Server Components app, a Server Component can no longer pass a moved part, such as `Table.Cell`, to a Client Component as a prop: import the part in the Client Component. In every app, a selector that reads the default `Alert.Icon` path changes, and a `Separator orientation="vertical"` in a `HorizontalSeparatorGroup` now stays vertical. Most apps change nothing.
+
+## Codemod
+
+Codemod: manual: each step moves an import between modules, changes a CSS selector, or picks a separator's orientation per call site, and the rules read component syntax only.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. In a React Server Components app, search Server Components (files without `"use client"`) for a mantle part passed as a prop value, such as `cell={Table.Cell}` or `components={{ td: Table.Cell }}`. React cannot send a server function to a Client Component, so the page throws. Import the part in the Client Component, and remove the prop. Leave a part rendered as JSX, such as `<Table.Cell>`, as it is.
+2. In a React Server Components app, search Client Components for `cloneElement` or a `.type` comparison on an element that a Server Component passed in, where the element is a moved part, such as `child.type === Table.Row`. The client gets the rendered element, so the comparison is false and a clone sets props on the rendered element only. Read the rendered DOM instead, such as `[data-slot~="table-row"]`, or render the part in the Client Component.
+3. Search CSS, class strings, and tests for selectors under `[data-slot~="alert-icon"]`, such as `[data-slot~="alert-icon"] > path`. The default icon is one `<svg>` that holds one `<g>` for each intent, and only the alert's intent shows. Style the outer `svg`, or pass your own icon with `svg`.
+4. Search for `<Separator` with `orientation="vertical"` inside a `<HorizontalSeparatorGroup>`. The group used to force it horizontal. Remove `orientation="vertical"` if the separator should fill the row.
+5. Search for a default `<Alert.Icon />` that renders outside its `Alert.Root` element, such as through a portal. It shows no glyph there. Render it inside the root, or pass `svg`.
+6. After editing, run the project's formatter, linter, type checker, and tests.
+
+> **Why server code?** A static part holds no state, effect, or handler, so it needs no JavaScript on a page built with React Server Components. Content pages that render tables, alerts, and breadcrumbs then ship less code and hydrate less.
+
+---
+
+## Before → after
+
+### A server page passes a cell to a client grid
+
+```tsx
+// BEFORE: page.tsx (Server Component)
+<ClientGrid cell={Table.Cell} rows={rows} />
+
+// AFTER: page.tsx (Server Component)
+<ClientGrid rows={rows} />
+
+// AFTER: client-grid.tsx
+"use client";
+import { Table } from "@ngrok/mantle/table";
+```
+
+### A selector for the default alert icon
+
+```css
+/* BEFORE */
+[data-slot~="alert-icon"] > path {
+	opacity: 0.8;
+}
+
+/* AFTER */
+[data-slot~="alert-icon"] {
+	opacity: 0.8;
+}
+```
+
+## Edge cases & gotchas
+
+- An app without React Server Components needs only steps 3 to 5.
+- Two server parts with the same root tag, such as `Breadcrumb.Skeleton` and `Breadcrumb.Item`, reuse one DOM node when one replaces the other. Give the slot a `key` that changes with the part, as [Browser Translation](https://github.com/ngrok/mantle/blob/main/docs/browser-translation.md) says, so a translated page does not throw.
+
+## How to verify
+
+- Run your tests, and load a page that renders a table, an alert, and a breadcrumb in each theme.

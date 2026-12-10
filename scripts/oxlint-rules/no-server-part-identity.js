@@ -45,7 +45,8 @@ function isServerExport(file, name) {
 		return false;
 	}
 	for (const [, list, source] of text.matchAll(RE_EXPORT)) {
-		for (const item of list.split(",")) {
+		// Why strip comments: a `/** @deprecated */` before a name would stay attached to it.
+		for (const item of list.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "").split(",")) {
 			const [local, exported = local] = item
 				.replace(/^\s*type\s+/, "")
 				.trim()

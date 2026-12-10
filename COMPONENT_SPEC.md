@@ -554,11 +554,11 @@ CONVENTIONS.md covers general style ([TypeScript](./CONVENTIONS.md#typescript),
   `table-root.tsx`. A part that needs a value from another part reads it from a data attribute or a CSS custom
   property that the other part sets, not from context, so the value crosses a server boundary. CSS reaches only
   DOM descendants, so a portal must target a node inside the part that sets the value. Why:
-  a page that renders only the static parts ships no JavaScript for them. If two parts render the same root
-  tag and can take each other's place in one slot, at most one of them is a server part. Why: Flight sends a
-  server part as the element it renders, not as its type, so two such server parts reuse one DOM node, and a
-  swap on a translated page throws `NotFoundError`. The Flight swap test in `mantle-vite-plugins` checks each
-  same-tag pair. A Client Component that needs a part as a prop imports it itself; React throws if a server
+  a page that renders only the static parts ships no JavaScript for them. Two server parts that render the same
+  root tag arrive over Flight as the same element type, so a swap in one slot reuses the DOM node. That is
+  safe: the consumer keys a slot whose part changes, as
+  [docs/browser-translation.md](./docs/browser-translation.md) says, and the Flight swap test in
+  `mantle-vite-plugins` checks that a keyed swap of each same-tag pair survives a translated page. A Client Component that needs a part as a prop imports it itself; React throws if a server
   page passes one. No client part may read a server part's props or type; the
   `mantle/no-server-part-identity` lint rule checks this.
 - Nothing ships compiled unless it opts in with `"use memo"`, and only a measured INP gain justifies that. See

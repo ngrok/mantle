@@ -140,7 +140,7 @@ export const Root = ({ children }) => Children.toArray(children).filter((child) 
 		);
 		fs.writeFileSync(
 			path.join(dir, "parts.ts"),
-			'export { Item } from "./item.js";\nexport { List as Root } from "./list.js";\n',
+			'export { Item } from "./item.js";\nexport {\n\t/** @deprecated */\n\tList,\n\tList as Root,\n} from "./list.js";\n',
 		);
 		const compare = (part: string) => `"use client";
 import * as X from "./parts.js";
@@ -148,6 +148,9 @@ export const isPart = (child: { type: unknown }) => child.type === X.${part};
 `;
 
 		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("Root") })).toEqual(
+			[],
+		);
+		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("List") })).toEqual(
 			[],
 		);
 		expect(lint({ rule: "no-server-part-identity", fileName, source: compare("Item") })).toEqual([

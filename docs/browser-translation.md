@@ -95,6 +95,10 @@ A wrapper is a new child, so read the parent's CSS before you add one. `:nth-chi
 `SplitButton`, and `Sidebar.SwitcherTrigger` carry selectors of that kind today. Widen every one of them in
 the same edit.
 
+Key a slot whose part changes, such as a Skeleton that becomes an Item. Over React Server Components, two
+server parts with the same root tag arrive as the same element type, so without a key React reuses the node and
+updates text that the engine moved.
+
 ## Mark untranslatable content `translate="no"`
 
 A reader copies or retypes some strings: code, a CLI flag, an env var, a YAML key, a shortcut key, a filename,

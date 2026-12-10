@@ -7,16 +7,16 @@ export {
 	//,
 	Root,
 	Item,
-	Link,
 	Label,
 	Page,
 	Separator,
+	BreadcrumbSkeleton as Skeleton,
 } from "./breadcrumb.js";
 
 export {
 	//,
-	BreadcrumbSkeleton as Skeleton,
-} from "./breadcrumb-skeleton.js";
+	Link,
+} from "./breadcrumb-link.js";
 
 export {
 	//,

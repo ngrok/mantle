@@ -4,6 +4,7 @@ import { createRef, Fragment } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import * as Sidebar from "../sidebar/sidebar-parts.js";
+import { Slot } from "../slot/index.js";
 import * as Breadcrumb from "./breadcrumb-parts.js";
 
 const Trail = ({ crumbs }: { crumbs: ReadonlyArray<string> }) => (
@@ -316,6 +317,35 @@ describe("Breadcrumb", () => {
 			</Breadcrumb.Root>,
 		);
 		expect(screen.getByText("Current")).toHaveAttribute("aria-current", "page");
+	});
+
+	// Fails if the override lands on a `Slot` child: its own child wins the merge.
+	test("Page and Separator enforce their ARIA through a Slot child", () => {
+		render(
+			<Breadcrumb.Root>
+				<Breadcrumb.List>
+					<Breadcrumb.Separator asChild>
+						<Slot>
+							<li role="note" aria-hidden={false}>
+								/
+							</li>
+						</Slot>
+					</Breadcrumb.Separator>
+					<Breadcrumb.Item>
+						<Breadcrumb.Page asChild>
+							<Slot>
+								<a href="/here" aria-current="false">
+									Here
+								</a>
+							</Slot>
+						</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				</Breadcrumb.List>
+			</Breadcrumb.Root>,
+		);
+		expect(screen.getByText("Here")).toHaveAttribute("aria-current", "page");
+		expect(screen.getByText("/")).toHaveAttribute("role", "presentation");
+		expect(screen.getByText("/")).toHaveAttribute("aria-hidden", "true");
 	});
 
 	test("Separator stays presentational even when an asChild child supplies its own role/aria-hidden", () => {
