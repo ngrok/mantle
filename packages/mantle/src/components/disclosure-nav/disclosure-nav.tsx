@@ -16,6 +16,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
 import { Slot } from "../slot/index.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /** The id of the item's panel, which joins its trigger to it. */
 const ItemContext = createContext<string | null>(null);
@@ -24,7 +25,7 @@ function useContentId(part: string): string {
 	const contentId = useContext(ItemContext);
 	invariant(
 		contentId != null,
-		`DisclosureNav.${part} must be rendered inside a DisclosureNav.Item.`,
+		IS_DEV ? `DisclosureNav.${part} must be rendered inside a DisclosureNav.Item.` : undefined,
 	);
 	return contentId;
 }

@@ -29,6 +29,7 @@ import {
 } from "../../utils/float/use-float.js";
 import { LayerContainer } from "../../utils/layer-container/layer-container.js";
 import { Slot } from "../slot/index.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The open delay, how long a closed tooltip lets the next one open without the
@@ -155,7 +156,10 @@ const TooltipContext = createContext<TooltipState | null>(null);
 
 function useTooltipState(part: string): TooltipState {
 	const state = useContext(TooltipContext);
-	invariant(state != null, `\`Tooltip.${part}\` must be rendered inside \`Tooltip.Root\`.`);
+	invariant(
+		state != null,
+		IS_DEV ? `\`Tooltip.${part}\` must be rendered inside \`Tooltip.Root\`.` : undefined,
+	);
 	return state;
 }
 

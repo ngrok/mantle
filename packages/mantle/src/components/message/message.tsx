@@ -9,6 +9,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
 import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Who wrote a message: the person at the screen, or the assistant.
@@ -44,7 +45,10 @@ const MessageContext = createContext<MessageContextValue | null>(null);
 
 function useMessageContext(part: string): MessageContextValue {
 	const context = use(MessageContext);
-	invariant(context != null, `Message.${part} must be rendered inside Message.Root.`);
+	invariant(
+		context != null,
+		IS_DEV ? `Message.${part} must be rendered inside Message.Root.` : undefined,
+	);
 	return context;
 }
 

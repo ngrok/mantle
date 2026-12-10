@@ -15,6 +15,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
 import { Icon } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The state of a tool call. `running` until the result arrives, then `done`,
@@ -55,7 +56,10 @@ const ToolCallContext = createContext<ToolCallStatus | null>(null);
 
 function useToolCallStatus(part: string): ToolCallStatus {
 	const status = use(ToolCallContext);
-	invariant(status != null, `ToolCall.${part} must be rendered inside ToolCall.Root.`);
+	invariant(
+		status != null,
+		IS_DEV ? `ToolCall.${part} must be rendered inside ToolCall.Root.` : undefined,
+	);
 	return status;
 }
 

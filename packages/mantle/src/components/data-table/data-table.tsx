@@ -70,6 +70,7 @@ import * as Table from "../table/table-parts.js";
 import { expandedRowId } from "./expanded-row-id.js";
 import { getNextSortDirection, resolveColumnWidth } from "./helpers.js";
 import type { SortDirection } from "./types.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The table features a sortable column needs. `DataTable.HeaderSortButton`
@@ -138,7 +139,10 @@ function useDataTableContext<
 >() {
 	const context = useContext(DataTableContext);
 
-	invariant(context, "DataTable parts must be rendered inside DataTable.Root.");
+	invariant(
+		context,
+		IS_DEV ? "DataTable parts must be rendered inside DataTable.Root." : undefined,
+	);
 
 	return context as DataTableContextShape<TFeatures, TData>;
 }

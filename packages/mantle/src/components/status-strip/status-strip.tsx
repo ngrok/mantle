@@ -14,6 +14,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
 import { useSlotChild } from "../slot/slot.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * How a strip is named, or that it is hidden. A strip that a screen reader
@@ -64,7 +65,9 @@ function invariantAsChildHost({
 }) {
 	invariant(
 		!asChild || (isValidElement(children) && children.type !== Fragment),
-		`${part} with asChild needs one element child, not a fragment, text, or a list.`,
+		IS_DEV
+			? `${part} with asChild needs one element child, not a fragment, text, or a list.`
+			: undefined,
 	);
 }
 
@@ -128,7 +131,9 @@ function Root({
 	const children = useSlotChild(childrenProp, asChild);
 	invariant(
 		ariaHidden === true || Boolean(ariaLabel?.trim()) || Boolean(ariaLabelledBy?.trim()),
-		"StatusStrip.Root needs aria-label or aria-labelledby, or aria-hidden when nearby text says the same thing.",
+		IS_DEV
+			? "StatusStrip.Root needs aria-label or aria-labelledby, or aria-hidden when nearby text says the same thing."
+			: undefined,
 	);
 	invariantAsChildHost({ asChild, children, part: "StatusStrip.Root" });
 	const semantics = {
@@ -173,11 +178,11 @@ function shareOf(value: number | null): StatusStripShare {
 	const message = () =>
 		`StatusStrip.Segment value must be a number from 0 to 1, or null for no data. Received ${String(value)}.`;
 	// Why `=== undefined`: a missing value is a caller bug, and only `null` means no data.
-	invariant(value !== undefined, message);
+	invariant(value !== undefined, IS_DEV ? message : undefined);
 	if (value == null) {
 		return "no-data";
 	}
-	invariant(typeof value === "number" && value >= 0 && value <= 1, message);
+	invariant(typeof value === "number" && value >= 0 && value <= 1, IS_DEV ? message : undefined);
 	if (value === 0) {
 		return "none";
 	}

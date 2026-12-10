@@ -215,6 +215,7 @@
         // `ReferenceError` when Node loads the entry with no bundler.
         "import/no-cycle": "error",
         "mantle/data-attribute-contract": "error",
+        "mantle/invariant-dev-message": "error",
         "mantle/no-default-export": "error",
         "mantle/no-display-name": "error",
         "mantle/no-namespace-object": "error",
@@ -286,6 +287,8 @@
         // Why: test fixtures still cast to build partial objects; moving them to `satisfies` is its own sweep.
         "typescript/no-unsafe-type-assertion": "off",
         "ngrok/mantle-prefer-control": "off",
+        // Why: a test ships in no bundle, so its invariant messages cost nothing.
+        "mantle/invariant-dev-message": "off",
         "mantle/no-absent-class-assertion": "error",
         "mantle/no-config-teardown": "error",
         "mantle/no-happy-dom-to-be-visible": "error",

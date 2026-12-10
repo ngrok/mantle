@@ -17,6 +17,7 @@ import type {
 	IconButtonVariants,
 } from "./icon-button-variants.js";
 import { iconButtonVariants } from "./icon-button-variants.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The props for the `IconButton` component.
@@ -244,7 +245,9 @@ const IconButton = ({
 	if (asChild) {
 		invariant(
 			isValidElement(children) && Children.only(children),
-			"When using `asChild`, IconButton must be passed a single child as a JSX tag.",
+			IS_DEV
+				? "When using `asChild`, IconButton must be passed a single child as a JSX tag."
+				: undefined,
 		);
 
 		return (

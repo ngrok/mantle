@@ -39,6 +39,7 @@ import { ChartContext, useShallowStable } from "./context.js";
 import type { ChartAccessibilityProps, ChartContextValue, ChartReadout } from "./context.js";
 import { ChartListContext } from "./list.js";
 import { ChartTooltipSurface } from "./tooltip.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The chart Root: the plot, the interaction overlay, the engine lifecycle,
@@ -530,8 +531,10 @@ const ChartRootPrimitive = ({
 	// evenly-spaced categorical positions misaligned against the value axis.
 	invariant(
 		kind !== "scatter" || data.length === 0 || resolvedXScale !== "point",
-		() =>
-			`${componentName}.Root requires numeric or Date x values: the "${xKey}" values are not numbers or dates, so they have no position on a continuous scatter axis.`,
+		IS_DEV
+			? () =>
+					`${componentName}.Root requires numeric or Date x values: the "${xKey}" values are not numbers or dates, so they have no position on a continuous scatter axis.`
+			: undefined,
 	);
 
 	// One pass over the rows feeds the description (count and x range) and the
@@ -741,7 +744,9 @@ const ChartRootPrimitive = ({
 			kind !== "bar" ||
 				orientation === "vertical" ||
 				store.seriesSpecs().every((spec) => spec.mark === "bar"),
-			`A line or an area cannot be composed inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.`,
+			IS_DEV
+				? `A line or an area cannot be composed inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.`
+				: undefined,
 		);
 		// Why every commit: removing a right YAxis starts no ingest, so the
 		// engine's ingest check would miss it.

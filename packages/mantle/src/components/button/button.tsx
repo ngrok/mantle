@@ -15,6 +15,7 @@ import { overrideSlotChild, SlotLabel, useSlotContent } from "../slot/slot.js";
 import { blockClick } from "./block-click.js";
 import type { ButtonIntent } from "./intents.js";
 import type { ButtonSize } from "./sizes.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The visual style of a `Button`: how much visual weight the button carries,
@@ -422,7 +423,9 @@ const Button = ({
 	if (asChild) {
 		invariant(
 			isValidElement(content),
-			"When using `asChild`, Button must be passed a single child as a JSX tag.",
+			IS_DEV
+				? "When using `asChild`, Button must be passed a single child as a JSX tag."
+				: undefined,
 		);
 		return (
 			// Why no capture handler of the part while disabled: `Slot` would run it on the

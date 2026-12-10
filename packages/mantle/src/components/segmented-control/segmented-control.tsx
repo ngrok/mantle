@@ -10,6 +10,7 @@ import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
 import type { ButtonSize } from "../button/sizes.js";
 import * as RadioPrimitive from "../radio-group/primitive.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The size of a `SegmentedControl`: the button family's scale. A size renders
@@ -171,7 +172,10 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
 // Why no asChild: the item is the `<div>` that holds its native radio.
 const Item = ({ className, ...props }: SegmentedControlItemProps) => {
 	const size = useContext(SizeContext);
-	invariant(size != null, "SegmentedControl.Item must be rendered inside SegmentedControl.Root.");
+	invariant(
+		size != null,
+		IS_DEV ? "SegmentedControl.Item must be rendered inside SegmentedControl.Root." : undefined,
+	);
 	return (
 		<RadioPrimitive.Item
 			part="segmented-control-item"

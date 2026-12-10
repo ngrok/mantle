@@ -30,6 +30,7 @@ import { SlotLabel, useSlotChild } from "../slot/slot.js";
 import { OptionSlot } from "../slot/option-slot.js";
 import type { OptionRender } from "../slot/option-slot.js";
 import invariant from "tiny-invariant";
+import { IS_DEV } from "../../utils/dev.js";
 
 const EMPTY_ARRAY: readonly string[] = [];
 
@@ -1041,7 +1042,9 @@ const Item = ({
 		// div and the check inside it, so both keep their places.
 		invariant(
 			isValidElement<PropsWithChildren>(child),
-			"When using `asChild`, MultiSelect.Item must be passed a single child as a JSX tag.",
+			IS_DEV
+				? "When using `asChild`, MultiSelect.Item must be passed a single child as a JSX tag."
+				: undefined,
 		);
 		return (
 			<Slot {...elementProps}>{cloneElement(child, {}, renderContent(child.props.children))}</Slot>

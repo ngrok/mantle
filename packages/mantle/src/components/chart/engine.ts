@@ -80,6 +80,7 @@ import {
 	PER_DATUM_TWEEN_LIMIT,
 	ValueTween,
 } from "./tween.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The imperative, framework-free chart engine. One instance backs one chart
@@ -602,7 +603,10 @@ class ChartEngine {
 		const view = this.#view;
 		this.#stopRatio = view == null ? null : watchDevicePixelRatio(view, this.#onRatioChange);
 		if (this.#kind === "scatter") {
-			invariant(options.scatter != null, "A scatter ChartEngine needs a `scatter` view factory.");
+			invariant(
+				options.scatter != null,
+				IS_DEV ? "A scatter ChartEngine needs a `scatter` view factory." : undefined,
+			);
 			this.#scatter = options.scatter({
 				plot: () => this.#plot,
 				colors: () => this.#colors,

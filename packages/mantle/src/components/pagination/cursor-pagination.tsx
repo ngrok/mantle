@@ -10,6 +10,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { ButtonGroup, IconButton } from "../button/index.js";
 import * as Select from "../select/select-parts.js";
 import { Separator } from "../separator/separator.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 type CursorPaginationContextValue = {
 	/**
@@ -136,7 +137,7 @@ const Root = ({
 	// caller can still omit both, and `PageSizeValue` would render "undefined".
 	invariant(
 		pageSize != null,
-		"CursorPagination.Root requires either `defaultPageSize` or `pageSize`",
+		IS_DEV ? "CursorPagination.Root requires either `defaultPageSize` or `pageSize`" : undefined,
 	);
 
 	const contextValue = useMemo<CursorPaginationContextValue>(
@@ -290,11 +291,18 @@ const PageSizeSelect = ({
 }: CursorPageSizeSelectProps) => {
 	const ctx = useContext(CursorPaginationContext);
 
-	invariant(ctx, "CursorPagination.PageSizeSelect must be rendered inside CursorPagination.Root.");
+	invariant(
+		ctx,
+		IS_DEV
+			? "CursorPagination.PageSizeSelect must be rendered inside CursorPagination.Root."
+			: undefined,
+	);
 
 	invariant(
 		pageSizes.includes(ctx.pageSize),
-		"CursorPagination.pageSize must be included in CursorPageSizeSelect.pageSizes",
+		IS_DEV
+			? "CursorPagination.pageSize must be included in CursorPageSizeSelect.pageSizes"
+			: undefined,
 	);
 
 	return (
@@ -308,7 +316,7 @@ const PageSizeSelect = ({
 				// non-number means the list itself is broken.
 				invariant(
 					!Number.isNaN(nextPageSize),
-					"CursorPageSizeSelect.pageSizes must contain only numbers",
+					IS_DEV ? "CursorPageSizeSelect.pageSizes must contain only numbers" : undefined,
 				);
 				ctx.setPageSize(nextPageSize);
 				onChangePageSize?.(nextPageSize);
@@ -356,7 +364,12 @@ type CursorPageSizeValueProps = Omit<ComponentProps<"span">, "children"> & WithD
 function PageSizeValue({ "data-slot": dataSlot, className, ...props }: CursorPageSizeValueProps) {
 	const ctx = useContext(CursorPaginationContext);
 
-	invariant(ctx, "CursorPagination.PageSizeValue must be rendered inside CursorPagination.Root.");
+	invariant(
+		ctx,
+		IS_DEV
+			? "CursorPagination.PageSizeValue must be rendered inside CursorPagination.Root."
+			: undefined,
+	);
 
 	return (
 		<span

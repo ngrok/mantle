@@ -3,6 +3,7 @@ import type { ChartDatum, SeriesSpec, XScaleKind, XValue, YAxisSide } from "./ty
 import type { ChartNames } from "./datum.js";
 import { datumValue, missingKeyMessage, toEpochOrNumber, uncoercibleXMessage } from "./datum.js";
 import { hasTimeOfDay } from "./format.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Row ingest: consumer rows into the typed columns the engine draws from.
@@ -74,7 +75,10 @@ const ingestCategories = ({ rows, xKey, names }: IngestInput): XIngest => {
 			typeof raw === "string" || typeof raw === "number" || raw instanceof Date ? raw : String(raw);
 		xs[index] = index;
 	}
-	invariant(count === 0 || foundX, () => missingKeyMessage(names.root, names.keys.x, xKey, rows));
+	invariant(
+		count === 0 || foundX,
+		IS_DEV ? () => missingKeyMessage(names.root, names.keys.x, xKey, rows) : undefined,
+	);
 	// Category positions are indexes: integral, and never linear-ticked.
 	return { rowCount: count, xs, xValues, order: null, orderInverse: null, xsAllIntegers: true };
 };
@@ -114,10 +118,14 @@ const ingestContinuous = ({ rows, xKey, xScale, names }: IngestInput): XIngest =
 			kept += 1;
 		}
 	}
-	invariant(rows.length === 0 || sawXKey, () =>
-		missingKeyMessage(names.root, names.keys.x, xKey, rows),
+	invariant(
+		rows.length === 0 || sawXKey,
+		IS_DEV ? () => missingKeyMessage(names.root, names.keys.x, xKey, rows) : undefined,
 	);
-	invariant(!sawNonNullish || kept > 0, () => uncoercibleXMessage(names.root, xKey, xScale));
+	invariant(
+		!sawNonNullish || kept > 0,
+		IS_DEV ? () => uncoercibleXMessage(names.root, xKey, xScale) : undefined,
+	);
 	// Sorting once keeps decimation and hit-testing correct for out-of-order
 	// responses; the sorted view is the engine's contract. A tie keeps row order.
 	const count = kept;
@@ -220,8 +228,11 @@ const ingestRows = (input: IngestInput): IngestResult => {
 				extent.integers &&= Number.isInteger(value);
 			}
 		}
-		invariant(count === 0 || found, () =>
-			missingKeyMessage(input.names.part, input.names.keys.series, spec.dataKey, rows),
+		invariant(
+			count === 0 || found,
+			IS_DEV
+				? () => missingKeyMessage(input.names.part, input.names.keys.series, spec.dataKey, rows)
+				: undefined,
 		);
 		return values;
 	});
@@ -261,8 +272,9 @@ const ingestRows = (input: IngestInput): IngestResult => {
 				zMax = Math.max(zMax, value);
 			}
 		}
-		invariant(count === 0 || zFound, () =>
-			missingKeyMessage("ScatterPlot.Root", "zKey", zKey, rows),
+		invariant(
+			count === 0 || zFound,
+			IS_DEV ? () => missingKeyMessage("ScatterPlot.Root", "zKey", zKey, rows) : undefined,
 		);
 		zExtent = zMin === Number.POSITIVE_INFINITY ? null : [zMin, zMax];
 	}

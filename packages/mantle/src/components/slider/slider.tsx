@@ -11,6 +11,7 @@ import { clsx } from "../../utils/cx/clsx.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 type SliderBaseProps = Omit<ComponentProps<"span">, "defaultValue" | "dir" | "value"> & {
 	/**
@@ -478,7 +479,10 @@ function SliderValue({
 }: SliderValueProps) {
 	const index = use(SliderThumbIndexContext);
 	const composedRef = useComposedRefs(ref, sliderValueRef);
-	invariant(index !== undefined, "SliderValue must be rendered inside a Slider.");
+	invariant(
+		index !== undefined,
+		IS_DEV ? "SliderValue must be rendered inside a Slider." : undefined,
+	);
 	// Why: `Slider` renders its children in each thumb and above the track, and each placement keeps one.
 	if ((placement === "thumb") !== (index != null)) {
 		return null;

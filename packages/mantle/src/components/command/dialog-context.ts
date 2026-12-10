@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import invariant from "tiny-invariant";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The state and actions every part under a `Command.DialogRoot` shares,
@@ -98,7 +99,10 @@ const CommandDialogContext = createContext<CommandDialogState | null>(null);
  */
 function useCommandDialog(): CommandDialogState {
 	const context = useContext(CommandDialogContext);
-	invariant(context, "useCommandDialog must be used within Command.DialogRoot.");
+	invariant(
+		context,
+		IS_DEV ? "useCommandDialog must be used within Command.DialogRoot." : undefined,
+	);
 	return context;
 }
 
@@ -119,7 +123,10 @@ function useOptionalCommandDialog(): CommandDialogState | null {
  */
 function useCommandDialogContext(part: string): CommandDialogState {
 	const context = useContext(CommandDialogContext);
-	invariant(context, `Command.${part} must be rendered inside Command.DialogRoot.`);
+	invariant(
+		context,
+		IS_DEV ? `Command.${part} must be rendered inside Command.DialogRoot.` : undefined,
+	);
 	return context;
 }
 

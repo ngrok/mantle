@@ -25,6 +25,7 @@ import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 import { splitTail } from "./split-tail.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Props for `TruncatedText`. The type omits `children`: `value` is the content,
@@ -1234,11 +1235,15 @@ const TruncatedText = ({
 		const singleChild = Children.only(children);
 		invariant(
 			isValidElement<{ children?: ReactNode }>(singleChild),
-			"When using `asChild`, TruncatedText must be passed a single child as a JSX tag.",
+			IS_DEV
+				? "When using `asChild`, TruncatedText must be passed a single child as a JSX tag."
+				: undefined,
 		);
 		invariant(
 			singleChild.props.children == null,
-			"When using `asChild`, the child of TruncatedText must have no children of its own. `value` is the content.",
+			IS_DEV
+				? "When using `asChild`, the child of TruncatedText must have no children of its own. `value` is the content."
+				: undefined,
 		);
 		root = <Slot {...rootProps}>{cloneElement(singleChild, {}, segments)}</Slot>;
 	} else {

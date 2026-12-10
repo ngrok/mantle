@@ -66,6 +66,7 @@ import { useSlotContent } from "../slot/slot.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 import { SidebarWidthRequestContext } from "./width-request-context.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The breakpoints below which `Sidebar.Nav` swaps from the inline desktop
@@ -320,7 +321,7 @@ const navScope = createScope();
  */
 function useSidebar(): SidebarState {
 	const context = useContext(SidebarContext);
-	invariant(context, "useSidebar must be used within Sidebar.Root.");
+	invariant(context, IS_DEV ? "useSidebar must be used within Sidebar.Root." : undefined);
 	return context;
 }
 
@@ -330,7 +331,7 @@ function useSidebar(): SidebarState {
  */
 function useSidebarContext(part: string): SidebarState {
 	const context = useContext(SidebarContext);
-	invariant(context, `Sidebar.${part} must be rendered inside Sidebar.Root.`);
+	invariant(context, IS_DEV ? `Sidebar.${part} must be rendered inside Sidebar.Root.` : undefined);
 	return context;
 }
 
@@ -2713,7 +2714,10 @@ const Disclosure = ({
 /** Reads the nearest `Sidebar.Disclosure`, and throws with the part's name outside one. */
 function useSidebarDisclosureContext(part: string): SidebarDisclosureContextValue {
 	const context = useContext(SidebarDisclosureContext);
-	invariant(context, `Sidebar.${part} must be rendered inside Sidebar.Disclosure.`);
+	invariant(
+		context,
+		IS_DEV ? `Sidebar.${part} must be rendered inside Sidebar.Disclosure.` : undefined,
+	);
 	return context;
 }
 

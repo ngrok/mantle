@@ -28,6 +28,7 @@ import type { Validation, WithValidation } from "../field/validation.js";
 import { Slot as AsChildSlot } from "../slot/index.js";
 import type { OtpSelection } from "./otp-selection.js";
 import { isSlotActive, otpState, slotSelection } from "./otp-selection.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The color token name (`danger` / `success` / `warning`) that backs each
@@ -591,7 +592,10 @@ const OtpInputSlotImpl = ({
 	...props
 }: OtpInputSlotProps) => {
 	const context = useContext(OtpInputContext);
-	invariant(context != null, "OtpInput.Slot must be rendered inside OtpInput.Root.");
+	invariant(
+		context != null,
+		IS_DEV ? "OtpInput.Slot must be rendered inside OtpInput.Root." : undefined,
+	);
 	const char = context.value[index];
 	const isActive = isSlotActive({ selection: context.selection, index });
 

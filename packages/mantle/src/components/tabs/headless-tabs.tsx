@@ -22,6 +22,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 const TabsContext = createContext<TabsBehavior | null>(null);
 
@@ -34,7 +35,7 @@ const TabsLoopContext = createContext(true);
  */
 function useTabsBehavior(message: string): TabsBehavior {
 	const context = useContext(TabsContext);
-	invariant(context != null, message);
+	invariant(context != null, IS_DEV ? message : undefined);
 	return context;
 }
 
@@ -340,7 +341,9 @@ const Trigger = ({
 		const singleChild = Children.only(children);
 		invariant(
 			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
-			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
+			IS_DEV
+				? "When using `asChild`, TabsTrigger must be passed a single child as a JSX tag."
+				: undefined,
 		);
 		const hostProps = isValidElement<{
 			children?: ReactNode | ((...args: never[]) => ReactNode);

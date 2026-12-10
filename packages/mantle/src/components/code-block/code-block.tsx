@@ -50,6 +50,7 @@ import { lineHtml, type ResultLine } from "./line-html.js";
 import type { CodeLine, CodeToken } from "./line-tokenizer.js";
 import { pendingFoldRanges } from "./fold-range-utils.js";
 import type { MantleCodeBlockValue } from "./mantle-code.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 type CodeBlockContextType = {
 	codeId: string;
@@ -70,7 +71,9 @@ function useCodeBlockTabs(partName: string): TabsBehavior {
 	const tabs = useContext(CodeBlockTabsContext);
 	assert(
 		tabs != null,
-		`${partName} must be rendered within a <CodeBlock.Root> that has \`defaultTab\` or \`activeTab\`.`,
+		IS_DEV
+			? `${partName} must be rendered within a <CodeBlock.Root> that has \`defaultTab\` or \`activeTab\`.`
+			: undefined,
 	);
 	return tabs;
 }
@@ -99,7 +102,10 @@ const CodeBlockTabs = ({
 /** Returns the nearest `CodeBlock` context, throwing if called outside a `CodeBlock.Root`. */
 function useCodeBlockContext(): CodeBlockContextType {
 	const context = useContext(CodeBlockContext);
-	assert(context != null, "CodeBlock subcomponents must be rendered within a <CodeBlock.Root>.");
+	assert(
+		context != null,
+		IS_DEV ? "CodeBlock subcomponents must be rendered within a <CodeBlock.Root>." : undefined,
+	);
 	return context;
 }
 
@@ -218,7 +224,7 @@ const Root = ({
 	const registerCode = useCallback(() => {
 		assert(
 			mountedCodeCount.current === 0,
-			"You can only render a single CodeBlock.Code within a CodeBlock.",
+			IS_DEV ? "You can only render a single CodeBlock.Code within a CodeBlock." : undefined,
 		);
 		mountedCodeCount.current += 1;
 	}, []);

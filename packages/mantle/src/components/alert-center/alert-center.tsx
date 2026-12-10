@@ -22,6 +22,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Alert from "../alert/alert-parts.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The tone an alert's color communicates, identical to `Alert`'s intent axis,
@@ -505,7 +506,9 @@ class AlertCenterStore {
 		// therefore only mean a second, concurrently mounted item.
 		invariant(
 			!this.#alertsById.has(alert.id),
-			`AlertCenter.Item id "${alert.id}" is already registered by another mounted item. Ids must be unique under one <AlertCenter.Root>. Render one item per id, or give each alert its own id.`,
+			IS_DEV
+				? `AlertCenter.Item id "${alert.id}" is already registered by another mounted item. Ids must be unique under one <AlertCenter.Root>. Render one item per id, or give each alert its own id.`
+				: undefined,
 		);
 		const sequence = this.#sequenceById.get(alert.id) ?? this.#nextSequence++;
 		this.#sequenceById.set(alert.id, sequence);
@@ -563,13 +566,19 @@ const AlertCenterExpansionContext = createContext<AlertCenterExpansionContextVal
 
 function useAlertCenterContext(partName: string): AlertCenterContextValue {
 	const context = useContext(AlertCenterContext);
-	invariant(context, `${partName} must be rendered inside <AlertCenter.Root>.`);
+	invariant(
+		context,
+		IS_DEV ? `${partName} must be rendered inside <AlertCenter.Root>.` : undefined,
+	);
 	return context;
 }
 
 function useAlertCenterExpansion(partName: string): AlertCenterExpansionContextValue {
 	const context = useContext(AlertCenterExpansionContext);
-	invariant(context, `${partName} must be rendered inside <AlertCenter.Root>.`);
+	invariant(
+		context,
+		IS_DEV ? `${partName} must be rendered inside <AlertCenter.Root>.` : undefined,
+	);
 	return context;
 }
 
@@ -846,7 +855,10 @@ const Item = ({ children, className, id, intent, order }: AlertCenterItemProps) 
 	// A nested item would register while its enclosing item renders, outrank
 	// or unrank its host, and loop the projection forever. Fail fast instead.
 	const isInsideItem = useContext(AlertCenterItemContext);
-	invariant(!isInsideItem, "AlertCenter.Item cannot be rendered inside another item's children.");
+	invariant(
+		!isInsideItem,
+		IS_DEV ? "AlertCenter.Item cannot be rendered inside another item's children." : undefined,
+	);
 	// The server render and the hydration pass have no portal, so each item
 	// renders a server copy of the bar in place, and CSS shows the top one.
 	const isHydrated = useIsHydrated();
@@ -991,7 +1003,9 @@ const DismissIconButton = ({
 	const isInsideItem = useContext(AlertCenterItemContext);
 	invariant(
 		isInsideItem,
-		"AlertCenter.DismissIconButton must be composed inside an <AlertCenter.Item>'s children.",
+		IS_DEV
+			? "AlertCenter.DismissIconButton must be composed inside an <AlertCenter.Item>'s children."
+			: undefined,
 	);
 	const { store } = useAlertCenterContext("AlertCenter.DismissIconButton");
 	// Placement moves are imperative DOM adoption (no render reaches this

@@ -34,6 +34,7 @@ import {
 	resolveTheme,
 } from "./themes.js";
 import { writeThemeCookie } from "./write-theme-cookie.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The options for the `setTheme` function that `useTheme` returns.
@@ -429,7 +430,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 function useTheme(): ThemeProviderState {
 	const context = useContext(ThemeProviderContext);
 
-	invariant(context, "useTheme must be used within a ThemeProvider");
+	invariant(context, IS_DEV ? "useTheme must be used within a ThemeProvider" : undefined);
 
 	return [useStoredTheme(context), context.setTheme];
 }
@@ -442,7 +443,7 @@ function useTheme(): ThemeProviderState {
 function useSetTheme(): ThemeProviderState[1] {
 	const context = useContext(ThemeProviderContext);
 
-	invariant(context, "useSetTheme must be used within a ThemeProvider");
+	invariant(context, IS_DEV ? "useSetTheme must be used within a ThemeProvider" : undefined);
 
 	return context.setTheme;
 }

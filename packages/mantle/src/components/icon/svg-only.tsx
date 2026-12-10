@@ -6,6 +6,7 @@ import { useSlotChild } from "../slot/slot.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { SvgAttributes } from "./types.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 type SvgOnlyProps = Omit<SvgAttributes, "children"> & {
 	/**
@@ -51,7 +52,7 @@ function mergeIntoSvg(
 ) {
 	invariant(
 		isValidElement<NamedSvgProps>(svg) && Children.only(svg),
-		"SvgOnly must be passed a single SVG icon as a JSX tag.",
+		IS_DEV ? "SvgOnly must be passed a single SVG icon as a JSX tag." : undefined,
 	);
 
 	const decorative = !hasAccessibleNaming(props) && !hasAccessibleNaming(svg.props);

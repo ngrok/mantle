@@ -30,6 +30,7 @@ import {
 } from "../../utils/layer-container/layer-container.js";
 import { Slot } from "../slot/index.js";
 import type { PopoverDrawer } from "./drawer.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /** How long a pointer rests on an `openOnHover` trigger before the popover opens, in milliseconds. */
 const hoverOpenDelay = 300;
@@ -164,7 +165,10 @@ const PopoverContext = createContext<PopoverState | null>(null);
 
 function usePopoverState(part: string): PopoverState {
 	const state = useContext(PopoverContext);
-	invariant(state != null, `\`Popover.${part}\` must be rendered inside \`Popover.Root\`.`);
+	invariant(
+		state != null,
+		IS_DEV ? `\`Popover.${part}\` must be rendered inside \`Popover.Root\`.` : undefined,
+	);
 	return state;
 }
 

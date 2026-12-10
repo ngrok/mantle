@@ -8,6 +8,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { SvgOnly } from "../icon/svg-only.js";
 import { Slot } from "../slot/index.js";
 import { SlotLabel, useSlotChild } from "../slot/slot.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 const appearances = ["muted" /*"strong" */] as const;
 type Appearance = (typeof appearances)[number];
@@ -141,7 +142,9 @@ const Badge = ({
 		const singleChild = Children.only(children);
 		invariant(
 			isValidElement<BadgeProps>(singleChild),
-			"When using `asChild`, Badge must be passed a single child as a JSX tag.",
+			IS_DEV
+				? "When using `asChild`, Badge must be passed a single child as a JSX tag."
+				: undefined,
 		);
 		const grandchildren = singleChild.props?.children;
 
@@ -220,7 +223,7 @@ function computeBgColor(color: Color, appearance: Appearance) {
 		case "muted":
 			return mutedBgColorLookup[color];
 		default:
-			invariant(false, `Invalid appearance: ${String(appearance)}`);
+			invariant(false, IS_DEV ? `Invalid appearance: ${String(appearance)}` : undefined);
 	}
 }
 
@@ -257,6 +260,6 @@ function computeTextColor(color: Color, appearance: Appearance) {
 		case "muted":
 			return textColorMutedLookup[color];
 		default:
-			invariant(false, `Invalid appearance: ${String(appearance)}`);
+			invariant(false, IS_DEV ? `Invalid appearance: ${String(appearance)}` : undefined);
 	}
 }

@@ -44,6 +44,7 @@ import type {
 } from "../chart/types.js";
 import { Slot } from "../slot/index.js";
 import { WORLD_LAND } from "./world-land.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /** The mark of each point part. A scatter view paints it, so it brings no painter. */
 const SCATTER_MARK = { mark: "scatter" } as const;
@@ -276,7 +277,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
 	const { west, south, east, north }: Partial<GeoBounds> = bounds ?? {};
 	invariant(
 		west == null || east == null || west < east,
-		"WorldMap.Root bounds.west must be less than bounds.east.",
+		IS_DEV ? "WorldMap.Root bounds.west must be less than bounds.east." : undefined,
 	);
 	// Why the bounds in the initializer: the chart Root's layout effects run
 	// before this component's, and its first paint reads the region.
@@ -449,7 +450,10 @@ const GeoSceneContext = createContext<GeoScene | null>(null);
 
 const useGeoScene = (partName: string): GeoScene => {
 	const scene = use(GeoSceneContext);
-	invariant(scene != null, `${partName} must be composed inside WorldMap.Root.`);
+	invariant(
+		scene != null,
+		IS_DEV ? `${partName} must be composed inside WorldMap.Root.` : undefined,
+	);
 	return scene;
 };
 

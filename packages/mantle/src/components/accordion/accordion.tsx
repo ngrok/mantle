@@ -26,6 +26,7 @@ import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
 import { Icon, type IconProps } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
 import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Invokes the consumer's `onValueChange` with the correctly-typed value for the
@@ -87,7 +88,10 @@ const AccordionControlledContext = createContext<readonly string[] | null>(null)
  */
 function useAccordionContext(component: string): AccordionContextValue {
 	const context = useContext(AccordionContext);
-	invariant(context, `\`${component}\` must be rendered within \`Accordion.Root\`.`);
+	invariant(
+		context,
+		IS_DEV ? `\`${component}\` must be rendered within \`Accordion.Root\`.` : undefined,
+	);
 	return context;
 }
 
@@ -109,7 +113,10 @@ const AccordionItemContext = createContext<AccordionItemContextValue | null>(nul
  */
 function useAccordionItemContext(component: string): AccordionItemContextValue {
 	const context = useContext(AccordionItemContext);
-	invariant(context, `\`${component}\` must be rendered within \`Accordion.Item\`.`);
+	invariant(
+		context,
+		IS_DEV ? `\`${component}\` must be rendered within \`Accordion.Item\`.` : undefined,
+	);
 	return context;
 }
 

@@ -11,6 +11,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
 import { ChartAxisContext, useChartContext } from "./context.js";
 import type { YAxisSide } from "./types.js";
+import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The axis title part: HTML text in its own cell of the Root's grid.
@@ -73,8 +74,10 @@ const ChartAxisTitlePrimitive = ({
 	const axis = useContext(ChartAxisContext);
 	invariant(
 		axis != null,
-		() =>
-			`${partName} must be composed inside ${context.componentName}.XAxis or ${context.componentName}.YAxis. It names the axis it sits in.`,
+		IS_DEV
+			? () =>
+					`${partName} must be composed inside ${context.componentName}.XAxis or ${context.componentName}.YAxis. It names the axis it sits in.`
+			: undefined,
 	);
 	const { store, threeD } = context;
 	const id = useId();
