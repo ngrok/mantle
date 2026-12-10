@@ -38,7 +38,7 @@ type SeriesPrimitiveProps = {
 	label?: string;
 	color: SeriesColor;
 	curve?: CurveKind;
-	markers?: boolean;
+	markers?: boolean | "last";
 	connectNulls?: boolean;
 	/** The point glyph (scatter marks, line markers, hover dots), worn by the marks and their legend key. Defaults to `"circle"`. */
 	shape?: PointShape;
@@ -228,6 +228,18 @@ type YAxisBaseProps = {
 	 */
 	side?: YAxisSide;
 	/**
+	 * Draw nothing: no tick labels and no gutter. The axis keeps its `domain`
+	 * and `scale`, so a sparkline can fix its range, such as `0` to a limit,
+	 * with no room for labels. A hidden axis ignores `tickFormat`,
+	 * `tickCount`, and an `AxisTitle`.
+	 *
+	 * @example
+	 * ```tsx
+	 * <LineChart.YAxis domain={[0, 200]} hidden />
+	 * ```
+	 */
+	hidden?: boolean;
+	/**
 	 * Format a tick label. Defaults to thousands-separated numbers. The second
 	 * argument carries the tick `step` and the `defaultLabel`, whose precision
 	 * follows the step. A formatter that adds a unit can decorate
@@ -310,7 +322,15 @@ type YAxisPrimitiveProps<
 
 const useYAxisPrimitive = (partName: string, props: YAxisPrimitiveProps): ReactElement => {
 	const context = useChartContext(partName);
-	const { side = "left", tickFormat, tickCount, domain, scale = "linear", children } = props;
+	const {
+		side = "left",
+		hidden = false,
+		tickFormat,
+		tickCount,
+		domain,
+		scale = "linear",
+		children,
+	} = props;
 	// Why the ends and not the tuple: an inline `domain` is a new array on each
 	// render, and a new spec re-aims the domain.
 	const min = domain?.[0];
@@ -321,17 +341,20 @@ const useYAxisPrimitive = (partName: string, props: YAxisPrimitiveProps): ReactE
 			context.store.registerYAxis(
 				side,
 				{
-					tickFormat,
-					tickCount,
+					hidden,
+					// Why none when hidden: a hidden axis draws no ticks, so its options must not move the grid.
+					tickFormat: hidden ? undefined : tickFormat,
+					tickCount: hidden ? undefined : tickCount,
 					domain: min == null || max == null ? undefined : [min, max],
 					// Why `undefined`: the engine scales only an axis that has a `YScale`.
 					scale: scale === "linear" ? undefined : scale,
 				},
 				id,
 			),
-		[context.store, side, tickFormat, tickCount, min, max, scale, id],
+		[context.store, side, hidden, tickFormat, tickCount, min, max, scale, id],
 	);
-	return createElement(ChartAxisContext.Provider, { value: side }, children);
+	// Why no children when hidden: a title would name an axis the reader cannot see.
+	return createElement(ChartAxisContext.Provider, { value: side }, hidden ? null : children);
 };
 
 type ReferenceLinePrimitiveProps = {

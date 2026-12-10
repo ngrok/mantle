@@ -14,6 +14,7 @@ import type {
 	XScaleKind,
 	XValue,
 	YAxisSide,
+	YAxisSpec,
 	YDomain,
 	ScaledAxes,
 	YScalePlot,
@@ -61,11 +62,14 @@ import {
 	drawReferenceLine,
 	drawVerticalBaseline,
 	drawVerticalReferenceLine,
+	LINE_WIDTH,
 	MARKER_RADIUS,
+	MARKER_RING,
+	POINT_SHAPE_EXTENTS,
 } from "./renderer.js";
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import type { MarkHost, MarkPainter, MarkPainterFactory, YCoefficients } from "./mark-painter.js";
-import { computeStackBoundaries } from "./stack.js";
+import { computeStackBoundaries, farEnd } from "./stack.js";
 import type { StackBoundaries } from "./stack.js";
 import {
 	CHART_ENTER_DURATION_MS,
@@ -146,6 +150,8 @@ const Y_TICK_COUNT = 5;
 /** The vertical space, in CSS pixels, that one y-axis tick label needs. */
 const Y_TICK_SPACING = 28;
 const PLOT_PADDING = 8;
+/** The CSS size of the hover dot that marks the active point. */
+const HOVER_DOT_SIZE = 12;
 const X_AXIS_BAND = 24;
 const FALLBACK_AXIS_GUTTER = 40;
 
@@ -870,7 +876,9 @@ class ChartEngine {
 
 	/** Move each value tween to its current target domain, if the chart has data. */
 	#aimYDomain(): void {
+		// Why jump with no data: a reference line still paints in the range it sets.
 		if (!this.#hasIngested) {
+			this.#aimYDomains(null);
 			return;
 		}
 		// Why drop the hover pixel only on a move: a new domain moves every mark,
@@ -1646,6 +1654,11 @@ class ChartEngine {
 			min = Math.min(0, extent.min);
 			max = Math.max(0, extent.max);
 		}
+		// Why: a reference line outside the domain does not paint, and a limit is
+		// the line a reader measures the data against.
+		const references = this.#referenceExtent(side);
+		min = Math.min(min, references.min);
+		max = Math.max(max, references.max);
 		if (typeof minOverride === "number") {
 			min = minOverride;
 		}
@@ -1653,7 +1666,7 @@ class ChartEngine {
 			max = maxOverride;
 		}
 		if (this.#rowCount === 0) {
-			return [0, 1];
+			return this.#emptyYDomain(references, [minOverride, maxOverride], zeroAnchored);
 		}
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
@@ -1821,7 +1834,13 @@ class ChartEngine {
 		if (this.#scaled?.plots.left != null || this.#scaled?.plots.right != null) {
 			return own;
 		}
-		const extent = this.#extents.right;
+		// Why the reference lines: the aligned domain must keep each one, as the own domain does.
+		const references = this.#referenceExtent("right");
+		const extent = {
+			...this.#extents.right,
+			min: Math.min(this.#extents.right.min, references.min),
+			max: Math.max(this.#extents.right.max, references.max),
+		};
 		const leftCount = this.#store.getSnapshot().yAxes.left?.tickCount;
 		// Why the fitted count: the right ticks must land on the grid the plot
 		// draws. Before the first layout the plot has no height, so the chart's
@@ -1893,13 +1912,97 @@ class ChartEngine {
 	 * category ticks and fades, the y tween = the value domain) are unchanged:
 	 * orientation only flips which pixel axis each maps onto.
 	 */
+	/**
+	 * The padding of a chart without ticks: the least that keeps each mark
+	 * whole at the edge. A bar and a world map need none, a line or an area
+	 * needs half its stroke, a point or a marker needs its glyph's reach and
+	 * ring, and an interactive chart needs half its hover dot.
+	 */
+	#edgeInset(): number {
+		if (this.#scatter?.kind === "geo") {
+			return 0;
+		}
+		// Why the hover dot: an interactive chart moves it onto each point of a line, an area, or a scatter, the edge ones too.
+		const hover = this.#createHoverLayers == null ? 0 : HOVER_DOT_SIZE / 2;
+		let inset = 0;
+		for (const spec of this.#store.seriesSpecs()) {
+			if (spec.mark === "bar") {
+				continue;
+			}
+			const mark =
+				spec.mark === "scatter" ||
+				spec.markers === "last" ||
+				// Why the density: the painter hides every marker past it, so it needs no room.
+				(spec.markers && this.#cssWidth / Math.max(1, this.#visibleRowCount()) >= 12)
+					? POINT_SHAPE_EXTENTS[spec.shape] * MARKER_RADIUS + MARKER_RING / 2
+					: LINE_WIDTH / 2;
+			inset = Math.max(inset, mark, hover);
+		}
+		return inset;
+	}
+
+	/**
+	 * The domain of a chart with no rows: the reference lines, so a limit shows
+	 * while the chart waits for data. A fixed end wins, a bar or an area keeps
+	 * zero, and the domain always runs low to high.
+	 */
+	#emptyYDomain(
+		references: { min: number; max: number },
+		[minOverride, maxOverride]: YDomain,
+		zeroAnchored: boolean,
+	): [number, number] {
+		const anchor = zeroAnchored || references.min > references.max ? 0 : references.min;
+		const low = Math.min(anchor, references.min);
+		const high = Math.max(zeroAnchored ? 0 : low, references.max);
+		const niced = niceDomain([low, high > low ? high : low + 1], Y_TICK_COUNT);
+		const min = typeof minOverride === "number" ? minOverride : niced[0];
+		const max = typeof maxOverride === "number" ? maxOverride : niced[1];
+		if (min < max) {
+			return [min, max];
+		}
+		// Why the free end moves: a fixed end is the consumer's.
+		return typeof minOverride === "number" ? [min, min + 1] : [max - 1, max];
+	}
+
+	/** Whether the plot keeps its full padding: a chart with ticks, or a 3D frame. A world map never does. */
+	#hasPlotPadding(): boolean {
+		return this.#scatter?.kind !== "geo" && (this.#hasTicks() || this.#is3d());
+	}
+
+	/**
+	 * The lowest and the highest horizontal reference line on one side, which
+	 * the automatic domain includes so that a limit always paints. Empty
+	 * (`+Infinity`, `-Infinity`) where no line paints: in 3D, on a map, and for
+	 * a value that is not finite.
+	 */
+	#referenceExtent(side: YAxisSide): { min: number; max: number } {
+		let min = Number.POSITIVE_INFINITY;
+		let max = Number.NEGATIVE_INFINITY;
+		if (!this.#hasCartesianFrame()) {
+			return { min, max };
+		}
+		for (const reference of this.#store.getSnapshot().referenceLines) {
+			if (reference.x == null && reference.yAxis === side && Number.isFinite(reference.y)) {
+				min = Math.min(min, reference.y);
+				max = Math.max(max, reference.y);
+			}
+		}
+		return { min, max };
+	}
+
+	/** The side's `YAxis` when it draws: `null` for no axis or a `hidden` one. */
+	#drawnYAxis(side: YAxisSide): YAxisSpec | null {
+		const axis = this.#store.getSnapshot().yAxes[side];
+		return axis == null || axis.hidden === true ? null : axis;
+	}
+
 	/** Whether any part draws ticks: an axis or a grid. */
 	#hasTicks(): boolean {
 		const snapshot = this.#store.getSnapshot();
 		return (
 			snapshot.xAxis != null ||
-			snapshot.yAxes.left != null ||
-			snapshot.yAxes.right != null ||
+			this.#drawnYAxis("left") != null ||
+			this.#drawnYAxis("right") != null ||
 			snapshot.grid != null
 		);
 	}
@@ -2088,19 +2191,16 @@ class ChartEngine {
 		const frameless = !this.#hasCartesianFrame();
 		const horizontal = this.#horizontalBars();
 		const hasXAxis = !frameless && snapshot.xAxis != null;
-		const hasYAxis = !frameless && snapshot.yAxes.left != null;
-		const rightAxis = !frameless && !horizontal && snapshot.yAxes.right != null;
+		const hasYAxis = !frameless && this.#drawnYAxis("left") != null;
+		const rightAxis = !frameless && !horizontal && this.#drawnYAxis("right") != null;
 		// Which composed axis part lands on which physical edge: vertically the
 		// value axis (YAxis) sits in the left gutter and the category axis (XAxis)
 		// runs along the bottom; horizontal orientation flips the two.
 		const leftAxis = horizontal ? hasXAxis : hasYAxis;
 		const bottomAxis = horizontal ? hasYAxis : hasXAxis;
-		// A bar chart without ticks runs its bars edge to edge, like a sparkline,
-		// and a world map fits its own edge.
-		const padding =
-			(this.#kind === "bar" && !this.#hasTicks()) || this.#scatter?.kind === "geo"
-				? 0
-				: PLOT_PADDING;
+		// A chart without ticks runs its marks edge to edge, like a sparkline, and
+		// a world map fits its own edge.
+		const padding = this.#hasPlotPadding() ? PLOT_PADDING : this.#edgeInset();
 		// Why the headroom: a label paints above its point, so the top point
 		// needs room for its label inside the surface.
 		const top = Math.max(padding, this.#valueLabelHeadroom());
@@ -2485,7 +2585,7 @@ class ChartEngine {
 		const specs = this.#store.seriesSpecs();
 		const frameless = !this.#hasCartesianFrame();
 		const horizontal = this.#horizontalBars();
-		const rightAxis = !frameless && !horizontal && snapshot.yAxes.right != null;
+		const rightAxis = !frameless && !horizontal && this.#drawnYAxis("right") != null;
 
 		// Tick fade state: desired tick sets fade in/out instead of popping, and
 		// gridlines share the label alphas so everything slides together while
@@ -2597,18 +2697,25 @@ class ChartEngine {
 			marks: () => {
 				ctx.save();
 				ctx.beginPath();
-				ctx.rect(plot.left, plot.top, plot.width, plot.height + 1);
+				// Why the inset: a chart without ticks pads its plot only so that a mark at the edge stays whole.
+				const inset = this.#hasPlotPadding() ? 0 : this.#edgeInset();
+				ctx.rect(
+					plot.left - inset,
+					plot.top - inset,
+					plot.width + inset * 2,
+					plot.height + 1 + inset * 2,
+				);
 				ctx.clip();
 				// Fills sit under strokes: areas, then bars, then lines, whatever
 				// order the series register in.
 				if (this.#kind === "scatter") {
 					frame.labels = this.#scatter?.paint(ctx) ?? null;
 				} else if (horizontal) {
-					this.#paintMarks(ctx, "bar", yCos);
+					this.#paintBars(ctx, plot, yCos);
 				} else {
 					this.#paintMarks(ctx, "area", yCos);
 					if (this.#kind === "bar") {
-						this.#paintMarks(ctx, "bar", yCos);
+						this.#paintBars(ctx, plot, yCos);
 					}
 					this.#paintMarks(ctx, "line", yCos);
 				}
@@ -2678,12 +2785,14 @@ class ChartEngine {
 			}
 			const color =
 				reference.color == null ? colors.chrome.reference : colors.resolve(reference.color);
+			// Why the clamp: a plot with no padding puts a line at its end on the
+			// surface edge, and the hairline rounds it off the surface.
 			if (vertical) {
 				drawVerticalReferenceLine(ctx, {
 					plot,
 					color,
 					textColor: colors.chrome.tickText,
-					x: position,
+					x: Math.min(Math.max(position, 0), this.#cssWidth - 1),
 					label: reference.label,
 					fontFamily: colors.fontFamily(),
 				});
@@ -2692,7 +2801,7 @@ class ChartEngine {
 					plot,
 					color,
 					textColor: colors.chrome.tickText,
-					y: position,
+					y: Math.min(Math.max(position, 0), this.#cssHeight - 1),
 					label: reference.label,
 					fontFamily: colors.fontFamily(),
 				});
@@ -2717,11 +2826,11 @@ class ChartEngine {
 		}
 		// Why only here: the clamp below measures text, and a chart with no value
 		// axis must not read the font.
-		if (horizontal && snapshot.yAxes.left != null && !frameless) {
+		if (horizontal && this.#drawnYAxis("left") != null && !frameless) {
 			ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
 		}
 		const valueLabels =
-			snapshot.yAxes.left == null || frameless
+			this.#drawnYAxis("left") == null || frameless
 				? []
 				: [...this.#yLabelFade.entries()].map(([key, entry]) => ({
 						// Why the clamp: horizontal bars center their value labels along x.
@@ -2934,6 +3043,16 @@ class ChartEngine {
 		return tween?.values()[0] ?? 1;
 	}
 
+	/** Paint the bars inside the plot: the edge inset is room for a line's end dot, not for a bar past a fixed end. */
+	#paintBars(ctx: PaintContext, plot: PlotRect, yCos: YCoefficients): void {
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(plot.left, plot.top, plot.width, plot.height + 1);
+		ctx.clip();
+		this.#paintMarks(ctx, "bar", yCos);
+		ctx.restore();
+	}
+
 	/**
 	 * Paint the series of one mark through the painter its series part
 	 * registered. A chart with no such series paints nothing, and makes no painter.
@@ -3002,12 +3121,12 @@ class ChartEngine {
 		const xAt = (index: number): number =>
 			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
 		// Why the axes: a label kept off a gutter's tick labels, and free to use the padding of a side without them.
-		const { yAxes } = this.#store.getSnapshot();
 		// Why the window: a row just past a fixed end projects inside the half-pixel tolerance of the label painter.
 		const [first, last] = this.#xWindow(true) ?? [0, this.#rowCount - 1];
 		const span = {
-			left: yAxes.left == null ? 0 : this.#plot.left,
-			right: yAxes.right == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
+			left: this.#drawnYAxis("left") == null ? 0 : this.#plot.left,
+			right:
+				this.#drawnYAxis("right") == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
 		};
 		specs.forEach((spec, seriesIndex) => {
 			const labels = valueLabels.findLast((entry) => entry.dataKey === spec.dataKey);
@@ -3482,9 +3601,13 @@ class ChartEngine {
 			// PAINTED value (the stacked upper boundary when stacking), so the
 			// dot sits on its series' drawn line, never at the unstacked height.
 			const raw = this.#columnOf(series.dataKey)?.[index] ?? Number.NaN;
-			const painted =
-				this.#paintedValues(series, this.#stacks(series) ? "upper" : "value", seriesIndex)[index] ??
-				Number.NaN;
+			const painted = this.#stacks(series)
+				? farEnd(
+						this.#paintedValues(series, "upper", seriesIndex),
+						this.#paintedValues(series, "lower", seriesIndex),
+						index,
+					)
+				: (this.#paintedValues(series, "value", seriesIndex)[index] ?? Number.NaN);
 			if (Number.isNaN(raw) || Number.isNaN(painted)) {
 				dot.style.opacity = "0";
 				return;
@@ -3652,10 +3775,10 @@ const createMarkerDot = (ownerDocument: Document): HTMLElement => {
 	const dot = ownerDocument.createElement("div");
 	dot.setAttribute("data-slot", "chart-active-point");
 	dot.style.position = "absolute";
-	dot.style.width = "12px";
-	dot.style.height = "12px";
-	dot.style.left = "-6px";
-	dot.style.top = "-6px";
+	dot.style.width = `${HOVER_DOT_SIZE}px`;
+	dot.style.height = `${HOVER_DOT_SIZE}px`;
+	dot.style.left = `${-HOVER_DOT_SIZE / 2}px`;
+	dot.style.top = `${-HOVER_DOT_SIZE / 2}px`;
 	// Why: the dot is two background colors, and forced colors mode replaces
 	// both with the page background. The two layers inherit the opt-out.
 	dot.style.forcedColorAdjust = "none";

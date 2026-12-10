@@ -105,10 +105,17 @@ type LineChartLineProps = {
 	 */
 	curve?: CurveKind;
 	/**
-	 * Draw point markers with a surface ring. Auto-hidden when points are
-	 * denser than ~12px apart.
+	 * Draw point markers with a surface ring. `true` marks every point, and
+	 * hides the markers when points are denser than ~12px apart. `"last"`
+	 * marks only the last point that has a value, at any density: the end dot
+	 * of a sparkline.
+	 *
+	 * @example
+	 * ```tsx
+	 * <LineChart.Line dataKey="used" label="Used" color="warning" markers="last" />
+	 * ```
 	 */
-	markers?: boolean;
+	markers?: boolean | "last";
 	/**
 	 * Join across `null`/missing values instead of leaving gaps. Gaps are the
 	 * default and usually correct.

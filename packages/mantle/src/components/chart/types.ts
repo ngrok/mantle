@@ -183,8 +183,12 @@ type SeriesSpec = {
 	mark: SeriesMark;
 	/** Interpolation for line/area marks. */
 	curve: CurveKind;
-	/** Draw point markers on line marks (auto-hidden past marker density). */
-	markers: boolean;
+	/**
+	 * The point markers of a line or area mark: `true` marks every point
+	 * (hidden past marker density), and `"last"` marks only the last point
+	 * that has a value, at any density.
+	 */
+	markers: boolean | "last";
 	/** Join across `null`/missing values instead of leaving gaps. */
 	connectNulls: boolean;
 	/** The point glyph (scatter marks, line markers, hover dots). */
@@ -275,6 +279,8 @@ type XAxisSpec = {
  * Registered y-axis configuration.
  */
 type YAxisSpec = {
+	/** Whether the axis draws nothing: its domain and scale still place the values. */
+	hidden?: boolean;
 	tickFormat: ((value: number, context: YTickContext) => string) | undefined;
 	tickCount: number | undefined;
 	/** The fixed ends of the side's domain; an `"auto"` end follows the data. */

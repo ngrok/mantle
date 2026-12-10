@@ -226,6 +226,8 @@ function GapsExample() {
 
 `LineChart.ReferenceLine` paints a dashed horizontal marker at a y value (an SLO threshold, a budget, a limit) in the neutral reference color, with an optional label above its right end. Two conventions worth copying here: a series that carries bad meaning (an error rate) wears the functional `color="danger"`, and the `YAxis` `domain` anchors the rate at zero so the distance to the threshold reads truthfully.
 
+On a linear axis, the y range grows to include each horizontal reference line, so a limit above or below the data still paints. A fixed `YAxis` `domain` end wins, and a line past it does not paint.
+
 <Example name="components/charts/line-chart/reference-lines" title="Line Chart reference lines example">
 
 ```tsx
@@ -700,6 +702,50 @@ import { LineChart } from "@ngrok/mantle/line-chart";
 
 </Example>
 
+## Sparklines
+
+A sparkline is a static chart with no axes, no grid, and no legend, sized for a table row. With no axis and no grid, a line chart keeps only enough padding to draw its stroke and its markers whole, so a 24px row gives the line almost all 24px. Three parts measure the line against a limit:
+
+- `markers="last"` on the `Line` draws one dot on the last point that has a value, at any density.
+- `<LineChart.YAxis domain={[0, limit]} hidden />` fixes the range from zero to the limit and draws no labels, so the height of the line reads as a share of the limit.
+- `<LineChart.ReferenceLine y={limit} />` draws the limit as a dashed line.
+
+<Example name="components/charts/line-chart/sparklines" title="Line Chart sparklines example">
+
+```tsx
+import { LineChart } from "@ngrok/mantle/line-chart";
+
+const poolSize = Array.from({ length: 30 }, (_, day) => ({
+	day: new Date(Date.UTC(2026, 10, day + 1)),
+	used: day === 29 ? 187 : Math.round(176 + day * 0.4 + 3 * Math.sin(day / 2)),
+}));
+
+function SparklineExample() {
+	return (
+		<div className="flex items-center gap-3 text-sm">
+			<LineChart.Root
+				data={poolSize}
+				xKey="day"
+				mode="static"
+				aria-label="Endpoint pool size, last 30 days, against a limit of 200"
+				className="aspect-auto h-6 w-20"
+			>
+				<LineChart.YAxis domain={[0, 200]} hidden />
+				<LineChart.ReferenceLine y={200} />
+				<LineChart.Line dataKey="used" label="Used" color="warning" markers="last" />
+			</LineChart.Root>
+			<span className="tabular-nums">
+				187 <span className="text-muted">of</span> 200
+			</span>
+		</div>
+	);
+}
+```
+
+</Example>
+
+The [Sparklines in a List](/recipes/sparklines-in-a-list#usage-against-a-limit) recipe puts this chart in a usage and limits table.
+
 ## Lists of charts
 
 A page of 100 charts pays for the handful a reader can see. A dormant `LineChart.Root` is a shell: the plot box, the named interaction overlay, and its screen-reader description. It holds no paint surface and no engine. The chart activates when it comes within one viewport of the visible area, takes focus, or prints. Activation runs outside React, on-screen charts first, in slices of a few milliseconds with a yield to the browser between them. Each chart paints in the task that activates it. A print paints every chart settled, with tick labels and gridlines at full opacity. The hover layers and the tooltip surface mount on the first hover. The screen-reader data table waits for focus alone: it mounts once a reader tabs into the chart, so a page of sparklines holds no hidden tables until a reader asks for one. Add `content-visibility: auto` to your list's cards as a complement: it skips style and layout for offscreen cards, and the chart's own gate already skips paint.
@@ -905,17 +951,17 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 One line series. Renders nothing itself: it registers the series with the chart, which paints it. Compose one `Line` per series.
 
-| Prop            | Type                                                                                                | Default    | Description                                                                                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey`       | `string`                                                                                            |            | The row key this series reads its numeric values from.                                                                                                                                    |
-| `label?`        | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                     |
-| `color`         | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (the `Color` that `Badge` takes) or any CSS color. Required. See [Chart color tokens](#chart-color-tokens).                              |
-| `curve?`        | `"linear"` \| `"monotone"` \| `"step"`                                                              | `"linear"` | Interpolation between points. `"monotone"` smooths without overshooting the data.                                                                                                         |
-| `markers?`      | `boolean`                                                                                           | `false`    | Draw point markers with a surface ring. Auto-hidden when points are denser than ~12px apart.                                                                                              |
-| `connectNulls?` | `boolean`                                                                                           | `false`    | Join across `null`/missing values instead of leaving gaps. Gaps are the default and usually correct.                                                                                      |
-| `shape?`        | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph the hover dot, the painted point markers, and the legend key wear. Set it for a second encoding beside color. See [Point shapes](/components/charts/scatter-plot#point-shapes). |
-| `lineStyle?`    | `"solid" \| "dashed" \| "dotted"`                                                                   | `"solid"`  | The stroke the line and its legend key draw. Set it for an encoding beside color that still reads where markers hide. See [Line styles](#line-styles).                                    |
-| `yAxis?`        | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `LineChart.YAxis` with `side="right"` and a series on the left axis beside it.                                      |
+| Prop            | Type                                                                                                | Default    | Description                                                                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataKey`       | `string`                                                                                            |            | The row key this series reads its numeric values from.                                                                                                                                                                              |
+| `label?`        | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                                                               |
+| `color`         | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (the `Color` that `Badge` takes) or any CSS color. Required. See [Chart color tokens](#chart-color-tokens).                                                                        |
+| `curve?`        | `"linear"` \| `"monotone"` \| `"step"`                                                              | `"linear"` | Interpolation between points. `"monotone"` smooths without overshooting the data.                                                                                                                                                   |
+| `markers?`      | `boolean \| "last"`                                                                                 | `false`    | Draw point markers with a surface ring. `true` marks every point and hides the markers when points are denser than ~12px apart. `"last"` marks only the last point that has a value, at any density. See [Sparklines](#sparklines). |
+| `connectNulls?` | `boolean`                                                                                           | `false`    | Join across `null`/missing values instead of leaving gaps. Gaps are the default and usually correct.                                                                                                                                |
+| `shape?`        | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph the hover dot, the painted point markers, and the legend key wear. Set it for a second encoding beside color. See [Point shapes](/components/charts/scatter-plot#point-shapes).                                           |
+| `lineStyle?`    | `"solid" \| "dashed" \| "dotted"`                                                                   | `"solid"`  | The stroke the line and its legend key draw. Set it for an encoding beside color that still reads where markers hide. See [Line styles](#line-styles).                                                                              |
+| `yAxis?`        | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `LineChart.YAxis` with `side="right"` and a series on the left axis beside it.                                                                                |
 
 ### LineChart.Grid
 
@@ -947,6 +993,7 @@ Value tick labels along the left of the plot (renderless; the chart paints it). 
 | `side?`       | `"left" \| "right"`                                                          | `"left"`            | The edge the axis paints on. A series or a reference line with `yAxis="right"` reads the right axis's scale, and the right axis puts a round value on each left grid line when its `domain` allows it. See [Two y axes](/components/charts/line-chart#two-y-axes).                                                                                                                                                         |
 | `domain?`     | `[number \| "auto", number \| "auto"]`                                       | `["auto", "auto"]`  | Fix either end of the axis's domain. An `"auto"` end follows the data. With `scale={logScale}`, an end at or below zero follows the data too.                                                                                                                                                                                                                                                                              |
 | `scale?`      | `"linear" \| logScale`                                                       | `"linear"`          | How values map to height. `logScale`, imported from this module, spaces each power of ten evenly and ticks at powers of ten. A value at or below zero has no mark, and the tooltip and the data table keep its value. On a stacked chart, only a right axis takes it. See [Log scale](/components/charts/line-chart#log-scale).                                                                                            |
+| `hidden?`     | `boolean`                                                                    | `false`             | Draw nothing: no tick labels and no gutter. The axis keeps its `domain` and `scale`, so a sparkline can fix its range, such as `0` to a limit. A hidden axis ignores `tickFormat`, `tickCount`, and an `AxisTitle`. See [Sparklines](/components/charts/line-chart#sparklines).                                                                                                                                            |
 | `children?`   | `ReactElement`                                                               |                     | The axis's [`LineChart.AxisTitle`](#linechartaxistitle).                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### LineChart.AxisTitle
@@ -975,7 +1022,7 @@ A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or 
 
 | Prop     | Type                | Default           | Description                                                                                                                                                                            |
 | -------- | ------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `y`      | `number`            |                   | The y value a horizontal line marks.                                                                                                                                                   |
+| `y`      | `number`            |                   | The y value a horizontal line marks. On a linear axis, the y range grows to include it.                                                                                                |
 | `x`      | `number \| Date`    |                   | The x value a vertical line marks, on a linear or time scale. See [X domain](/components/charts/line-chart#x-domain).                                                                  |
 | `label?` | `string`            |                   | A short label. A horizontal line paints it above its right end, or below it when there is no room above, such as at the top of the axis. A vertical line paints it beside its top end. |
 | `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                                                                                               |

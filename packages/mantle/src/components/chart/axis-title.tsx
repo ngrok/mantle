@@ -96,12 +96,19 @@ const ChartAxisTitlePrimitive = ({
 		store.subscribe,
 		() => {
 			const snapshot = store.getSnapshot();
-			return (horizontal ? snapshot.yAxes.left : snapshot.xAxis) != null;
+			const axis = horizontal ? snapshot.yAxes.left : snapshot.xAxis;
+			return axis != null && !("hidden" in axis && axis.hidden === true);
 		},
 		() => true,
 	);
+	// Why the store: a later `YAxis` on the same side can hide the axis this title sits in.
+	const hidden = useSyncExternalStore(
+		store.subscribe,
+		() => axis !== "x" && store.getSnapshot().yAxes[axis]?.hidden === true,
+		() => false,
+	);
 	// A 3D plot labels its own frame from the data keys, so it shows no title.
-	if (threeD) {
+	if (threeD || hidden) {
 		return null;
 	}
 	const edge = edgeOf(axis, horizontal);
