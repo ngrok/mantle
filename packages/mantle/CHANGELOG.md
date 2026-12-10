@@ -1,5 +1,217 @@
 # @ngrok/mantle
 
+## 0.101.0
+
+### Minor Changes
+
+- [#2067](https://github.com/ngrok/mantle/pull/2067) [`9b6837b`](https://github.com/ngrok/mantle/commit/9b6837b52c5388421aa6b571885c1c4a56f0793e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `DisclosureNav` at `@ngrok/mantle/disclosure-nav`: site and app navigation that follows the WAI-ARIA disclosure navigation pattern, for a header with links and panels of more links, such as a marketing mega menu. It is not a `role="menu"`. Each link stays in the Tab order, and each link of a closed panel is in the server HTML, so crawlers find it with no hidden second copy.
+
+  ```tsx
+  import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
+
+  <DisclosureNav.Root aria-label="Main">
+  	<DisclosureNav.List>
+  		<DisclosureNav.Item>
+  			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+  			<DisclosureNav.Content>
+  				<DisclosureNav.List>
+  					<DisclosureNav.Item>
+  						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+  					</DisclosureNav.Item>
+  				</DisclosureNav.List>
+  			</DisclosureNav.Content>
+  		</DisclosureNav.Item>
+  		<DisclosureNav.Item>
+  			<DisclosureNav.Link href="/pricing" current>
+  				Pricing
+  			</DisclosureNav.Link>
+  		</DisclosureNav.Item>
+  	</DisclosureNav.List>
+  	<DisclosureNav.Viewport />
+  </DisclosureNav.Root>;
+  ```
+
+  - `Root` renders the `<nav>` landmark. Name it with `aria-label` or `aria-labelledby`.
+  - `List` and `Item` render the `<ul>` and `<li>` of the top row and of each panel.
+  - `Link` renders an `<a>`. `current` sets `aria-current="page"`. Compose a router link with `asChild`.
+  - `Trigger` renders the disclosure `<button>` with `aria-expanded`, `aria-controls`, and a caret. With no children, it shows only the caret beside a `Link`, and `aria-label` names it.
+  - `Content` renders the panel right after its trigger. `align` lines it up with the start, the center, or the end of its item.
+  - `ListTrigger` renders the menu button for a small screen. Below `lg`, it opens the list as a full-height overlay under the nav that stops the page scroll, and each panel opens inline. A second `Escape`, a press on a link, focus that leaves the nav, or a window that widens past `lg` closes the overlay. Without it, the list stays in one row at each width.
+  - `Viewport` is the one surface that each panel shares. It moves and resizes from the open panel to the next through CSS anchor positioning, with no script.
+
+  Only one panel is open at a time. A press, `Enter`, or `Space` toggles a panel, and a mouse that rests on a trigger opens it. `Escape`, a press outside, focus that leaves the nav, and a press on a link close it. The arrow keys, `Home`, and `End` move between the top-level items and between the links of the open panel, as in the APG example. A closed panel is `hidden="until-found"` where the browser supports it, so a find in the page opens the panel that holds the match.
+
+  The open state lives on the DOM, so a press runs no React render: about 2 ms of script at 4× CPU slowdown in Chromium, against about 24 ms for the same nav built on `Popover`. All eight parts add 5.5 KB gzip to a page that already uses `Slot`.
+
+  Data attributes: `data-open`, `data-closing`, and `data-viewport` on `Root`; `data-open`, `data-closing`, `data-direction`, and `hidden` on `Content`; `aria-expanded` on `Trigger`; `aria-current` on `Link`; and a `data-slot` on each part.
+
+  See https://mantle.ngrok.com/components/navigation/disclosure-nav.
+
+- [#2056](https://github.com/ngrok/mantle/pull/2056) [`3b07888`](https://github.com/ngrok/mantle/commit/3b078882b03d18b142db5afb3eb33ce89b26ad80) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Theme setup now works on the server. `getInitialHtmlThemeProps` replaces the `useInitialHtmlThemeProps` hook, which is gone. It takes the same options (`className`, `forceTheme`, `ssrCookie`) and returns the same `<html>` props, as a plain function. A React Router `Layout`, a client component, and a server layout such as a React Router RSC `ServerLayout` can all call it.
+
+  `PreventWrongThemeFlashScript` moves out of the `"use client"` theme module. In a React Server Components app, it renders on the server and adds no client JavaScript. Its props do not change.
+
+  To migrate, rename `useInitialHtmlThemeProps` to `getInitialHtmlThemeProps` in the import and at each call. A codemod does it: see the [Initial HTML Theme Props Migration](https://mantle.ngrok.com/migrations/initial-html-theme-props-migration).
+
+- [#2053](https://github.com/ngrok/mantle/pull/2053) [`2beb998`](https://github.com/ngrok/mantle/commit/2beb99897bf7f7b4f7b6b08093f63ea0aa644df0) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Render each icon with `@ngrok/mantle-icons` and drop the `@phosphor-icons/react` peer dependency. A component that needed client code only for its icons is now server code: `Button`, `IconButton`, `SortIcon`, and the `Sheet` presentation parts render in a React Server Component with no client JavaScript. A server page that renders only a `Button` ships 0 B of mantle JavaScript, down from 5.5 KB gzip.
+
+  To move your own icons from `@phosphor-icons/react`, install `@ngrok/mantle-icons`, change each import to `@ngrok/mantle-icons/<Name>`, and change `<CheckIcon weight="bold" />` to `<CheckBoldIcon />` from `@ngrok/mantle-icons/CheckBold`. A codemod does most of it. See the [Mantle Icons Migration](https://mantle.ngrok.com/migrations/mantle-icons-migration) guide.
+
+### Patch Changes
+
+- [#2052](https://github.com/ngrok/mantle/pull/2052) [`820402f`](https://github.com/ngrok/mantle/commit/820402f61664ce26c47ca1edb295adf3e8e88b31) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `Details` and `Summary` to `@ngrok/mantle/accordion`: native `<details>` and `<summary>` elements with the `Accordion` look. The browser owns the open state, so they need no client JavaScript and work in a Server Component. Give each `Details` in a group the same `name` to keep at most one section open. `Summary` draws the caret and wraps its children in a `summary-label` slot. `Details` pads its content and draws the divider between sections.
+
+  ```tsx
+  import { Details, Summary } from "@ngrok/mantle/accordion";
+
+  <Details name="faq" open>
+  	<Summary>How long does shipping take?</Summary>
+  	Two to five business days.
+  </Details>;
+  ```
+
+  Use `Details` for static content, such as a marketing FAQ. Use `Accordion` when the page reads or sets which sections are open, or when a header holds a control beside the toggle. Do not mix the two in one group.
+
+- [#2052](https://github.com/ngrok/mantle/pull/2052) [`820402f`](https://github.com/ngrok/mantle/commit/820402f61664ce26c47ca1edb295adf3e8e88b31) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a toggle in an uncontrolled `Accordion` re-render only the sections that open or close. An uncontrolled `Accordion.Root` now keeps its open sections in a store, and each `Accordion.Item` reads only whether it is open, so a click no longer re-renders every item. In a benchmark of 200 uncontrolled items (production React, Chromium at 4× CPU throttling, median of 7 runs), a toggle took about 1.5 ms, down from about 3.5–4.5 ms. In a `type="multiple"` accordion of 50 items, a toggle re-renders 1 `Accordion.Item`, down from 50. A controlled `Accordion.Root` re-renders each item when `value` changes, as before. `Accordion.Content` now listens for `beforematch` from a ref callback, not from an effect. The props, parts, data attributes, server HTML, and find-in-page behavior do not change.
+
+- [#2119](https://github.com/ngrok/mantle/pull/2119) [`dea01ed`](https://github.com/ngrok/mantle/commit/dea01ed0b2190e3714482824cf497657efe74afc) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `BarChart.Level` to color each bar by its value, such as good, approaching a limit, and at the limit. Compose Levels inside a `BarChart.Bar` in place of its `color`: one base Level with no `from`, and one Level for each threshold above it. A value at or above a Level's `from` paints that Level's color, and negative values follow the same number line.
+
+  ```tsx
+  <BarChart.Bar dataKey="count" label="Pool size">
+  	<BarChart.Level label="Good" color="success" />
+  	<BarChart.Level from={160} label="Approaching limit" color="warning" />
+  	<BarChart.Level from={200} label="At limit" color="danger" />
+  </BarChart.Bar>
+  ```
+
+  The tooltip, the keyboard announcement, and the data table name each value's level, so color is not the only signal. The legend lists the levels in place of the series, with one key for each label and color. Tooltip `children` read the level from the new `level` field of each point.
+
+- [#2091](https://github.com/ngrok/mantle/pull/2091) [`6aa4286`](https://github.com/ngrok/mantle/commit/6aa42865423bbc8493ca134ed2b738b175a28050) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `ThemeProvider` now registers no effect. A server-first framework that starts React only for a page with an effect or an event handler, such as ebi, can now skip that start on a page that renders it.
+
+  `PreventWrongThemeFlashScript` and `preventWrongThemeFlashScriptContent` now keep the `<html>` theme class in sync after load: on an OS color-scheme change, a return to the tab, a back/forward cache restore, and a theme change in another tab. A page shows the right theme before React starts, or with no React at all. A page that renders `ThemeProvider` behaves as before.
+
+- [#2089](https://github.com/ngrok/mantle/pull/2089) [`4cef96d`](https://github.com/ngrok/mantle/commit/4cef96d9905157c60bc4a757ba3dd19270bd3658) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Toaster` and `TooltipProvider` now register no effect. A server-first framework that starts React only for a page with an effect or an event handler, such as ebi, can now skip that start on a page that renders them. The toast stack chunk still loads when the browser is idle after hydration.
+
+- [#2055](https://github.com/ngrok/mantle/pull/2055) [`86bd91e`](https://github.com/ngrok/mantle/commit/86bd91e202cf46ca2b03ab4e148863b18ae14abf) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fit chart axes closer to the data. A right `YAxis` now steps by any one-digit value (1, 2, 3, 4, 5, 6, or 8 times a power of ten), not only 1, 2, or 5, so it leaves less empty space above the data. For example, a right axis whose data reaches 2.2 billion now ends at 2.4B, not 3B. Its ticks still land on the left axis's grid lines. An x-axis label at the plot's left or right end now moves inward to stay inside the chart, so a last label such as `1,000` no longer clips. `BarChart.YAxis` `domain` now takes a negative minimum, such as `[-8_000, "auto"]`, so bars below zero fill the plot. The domain must still include `0`.
+
+- [#2050](https://github.com/ngrok/mantle/pull/2050) [`971f501`](https://github.com/ngrok/mantle/commit/971f5019d705bf75de66ee10ffb4db7715e61ae2) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `placement` to the `Legend` of each chart family, and `lineStyle` to `LineChart.Line`.
+
+  - `placement="top"` puts the legend in flow above the plot, also when the chart has an axis title. `placement="inset"` lays it over the plot's top-end corner as one column on the card surface, and the plot keeps its full height. The default, `"bottom"`, does not change. The legend carries `data-placement`.
+  - `lineStyle="dashed"` or `lineStyle="dotted"` draws the line with dashes or round dots. The legend key draws the same stroke and carries `data-line-style`, so lines stay apart without color. The default, `"solid"`, does not change.
+
+- [#2044](https://github.com/ngrok/mantle/pull/2044) [`eb4680c`](https://github.com/ngrok/mantle/commit/eb4680c4cc2a3cabac321434cfdeb868e2fddf9b) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a code block in a streaming `Markdown` answer restyle less. The `ExpanderButton` collapse rule in `mantle.css` no longer applies while `Markdown` streams. With the rule, Chromium tested its `:has()` again for each line that the stream inserted, and restyled each element of the block with a `data-slot`. On a streamed 665-line block, style recalc went from 1,446 ms to 414 ms in Chromium. `Markdown` renders no `ExpanderButton`. An `ExpanderButton` that `CodeBlock.Root` finds in its children still collapses the code at once. In a streaming answer, an `ExpanderButton` that `Root` cannot find, such as one that a consumer component renders, now collapses the code when the stream ends. As before, the `mantle.css` rule finds such a button only in up to two wrapper elements. Outside a streaming answer, nothing changes.
+
+- [#2083](https://github.com/ngrok/mantle/pull/2083) [`73ebac8`](https://github.com/ngrok/mantle/commit/73ebac83bfe8a180c8ffebc3060ba2254f92227f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `CodeBlock.CopyButton` now sits on a backdrop in the code block's background color, so code that scrolls under the button no longer shows on both sides of it. The code fades out over 40px to the left of the button and is hidden from just before the button to the right edge. The backdrop does not mask the scroll container, so code that streams in costs no more to restyle or paint.
+
+- [#2068](https://github.com/ngrok/mantle/pull/2068) [`1f84c28`](https://github.com/ngrok/mantle/commit/1f84c2853c6f1d4b38a498d0c97772fb4e571abe) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `useCodeBlockStream` and `Markdown`: a code block in a bracket language, such as TypeScript, Go, or CSS, gets its fold toggles sooner after its code is complete. The fold pass now gets scopes only for the lines with a bracket. On a 665-line TypeScript fence, the toggles show about 70 ms (9%) sooner in Chromium and 110 ms (9%) sooner in Firefox. WebKit shows no measured change. The fold ranges do not change. HTML, XML, JSON, Python, and YAML fold as before.
+
+- [#2065](https://github.com/ngrok/mantle/pull/2065) [`0a15a25`](https://github.com/ngrok/mantle/commit/0a15a25ad796b4db345b7cd5f223035bab92578d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `useCodeBlockStream` and `Markdown`: the highlight worker now sends each finished line of a streamed code block as HTML, not as an object for each token. On a 665-line streamed fence, the page keeps about 0.2 MB (3%) less JavaScript heap after garbage collection. The output does not change.
+
+- [#2079](https://github.com/ngrok/mantle/pull/2079) [`6d289da`](https://github.com/ngrok/mantle/commit/6d289dac0683270968c9b3e9cb91c5b7b0154348) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `useCodeBlockStream` and `Markdown`: a long highlighted code block gets its first colors and its fold toggles sooner. The build now translates each grammar's patterns to JavaScript regexes ahead of time, so the highlight worker skips most of that work. Each grammar's table loads as its own chunk, only when a block uses that language, and no grammar waits for its table. On a 665-line TypeScript fence, the first colors show about 12% sooner in Chromium, 7% sooner in Firefox, and 16% sooner in WebKit. The colors do not change.
+
+- [#2077](https://github.com/ngrok/mantle/pull/2077) [`28ebe62`](https://github.com/ngrok/mantle/commit/28ebe626a496ee247054f91a302a7e1098892478) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `useCodeBlockStream` and `Markdown`: in Safari and other WebKit browsers, a highlighted code block in a language such as TypeScript gets its colors sooner. The highlighter now builds most of its regexes with the `u` flag, which WebKit compiles much faster than the `v` flag. On a 665-line TypeScript fence in WebKit, the first colors show about 1.1 s sooner. CSS, HTML, and YAML patterns that match differently with the `u` flag keep the `v` flag. The colors do not change in any browser.
+
+- [#2054](https://github.com/ngrok/mantle/pull/2054) [`f9720dc`](https://github.com/ngrok/mantle/commit/f9720dc52725d478e6e240524f750faadbdd8622) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a streamed code block do less work for each update. When the lines before the last one stay the same, `useCodeBlockStream` now resolves only the lines after the first line whose tokens changed, not every line of the block. Any other edit resolves every line, as before. On a streamed 665-line block, this step took 26 ms in total, not 95 ms. The rendered lines and the server HTML do not change.
+
+- [#2121](https://github.com/ngrok/mantle/pull/2121) [`968c4e2`](https://github.com/ngrok/mantle/commit/968c4e2748411e750a8ca02253e45d7f455d364a) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add "Do and don't" rules to `Button`, `IconButton`, and `SplitButton`, and ship them to agents. Each rule is a `@do` or `@dont` JSDoc tag on the component, so it shows on hover in your editor and in the type declarations. Each `@dont` names a habit from another UI library and says what mantle wants instead. For example, mantle has no `primary` intent: the primary action is `appearance="filled" intent="neutral"`, and `intent="accent"` is for deliberate brand emphasis only.
+
+  `dist/agent.json` gains a `dos` and a `donts` list on each component record that has the tags, and a top-level `donts` list of the rules that hold for every component. `dist/llms.txt` lists those house rules under "Where mantle differs from other UI libraries". No component API changes.
+
+- [#2120](https://github.com/ngrok/mantle/pull/2120) [`65558af`](https://github.com/ngrok/mantle/commit/65558af49e40583e56aaddaf3b5f0bba94f15bad) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `cx` merges the named `contain-*` utilities, `transform-fill` and the other `transform-box` utilities, `translate-3d`, and `truncate` as `tailwind-merge` 3.7.3 does. A later `contain-none` removes an earlier `contain-inline-size`, a later `transform-view` removes an earlier `transform-fill`, a later `translate-x-*` or `translate-y-*` removes an earlier `translate-none`, and `truncate` removes an earlier `overflow-*`, `whitespace-*`, or `text-ellipsis`. An arbitrary `contain-[size]` or `contain-(--x)` replaces an earlier `contain-*` class.
+
+- [#2094](https://github.com/ngrok/mantle/pull/2094) [`220336f`](https://github.com/ngrok/mantle/commit/220336feb2b26a3fc5153225458f47e089846d8d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantle.css` now styles `[data-pending]` on a control, the attribute that a framework sets on a tapped control until React runs, such as ebi when it starts React on the first input. After 100 ms, the control looks pressed (`scale: 0.97`, `opacity: 0.8`) with a progress cursor, also while React blocks the main thread. With reduced motion, it fades and does not scale. A disabled control and an element that is not a control, such as a form, do not change. To turn the style off, add `data-pending:animate-none`. A control with its own animation utility keeps that animation and shows no pending style. Mantle never sets the attribute itself.
+
+- [#2114](https://github.com/ngrok/mantle/pull/2114) [`74e9214`](https://github.com/ngrok/mantle/commit/74e921494d362cc1b5e7bbd81de761004dfdfc70) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix the empty space that showed in a `DataTable` while a row collapsed. The rows below slid up over the closing sub-rows or detail panel, but the table kept its full height until the collapse ended, and then the content after the table jumped up. The table now resizes with its rows when a row expands or collapses, so the content after it moves with them. A user who prefers reduced motion still sees the end state at once.
+
+  A wider sub-row no longer moves the columns when its parent expands. The columns keep the widths of the top-level rows, and the sub-row's text wraps in them. This applies to a table with a `DataTable.Head`.
+
+- [#2124](https://github.com/ngrok/mantle/pull/2124) [`d864822`](https://github.com/ngrok/mantle/commit/d8648228adf2fe8c671c1ec7d8db74b761d10c6b) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add "Do and don't" rules to the data display and structure components. Each rule is a `@do` or `@dont` JSDoc tag on the component, so it shows on hover in your editor and in the type declarations, and `dist/agent.json` and the docs page carry the same rules. No component API changes.
+
+- [#2125](https://github.com/ngrok/mantle/pull/2125) [`9713c20`](https://github.com/ngrok/mantle/commit/9713c20bd48bd32f78f1c0f80e3d788fb8138fd5) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add "Do and don't" rules to the feedback, AI, chart, primitive, and layout components. Each rule is a `@do` or `@dont` JSDoc tag on the component, so it shows on hover in your editor and in the type declarations, and `dist/agent.json` and the docs page carry the same rules. No component API changes.
+
+- [#2122](https://github.com/ngrok/mantle/pull/2122) [`c0c5ded`](https://github.com/ngrok/mantle/commit/c0c5ded9b5456804c88db82661a065a1b0bd9bb7) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add "Do and don't" rules to the form components. Each rule is a `@do` or `@dont` JSDoc tag on the component, so it shows on hover in your editor and in the type declarations, and `dist/agent.json` and the docs page carry the same rules. No component API changes.
+
+- [#2123](https://github.com/ngrok/mantle/pull/2123) [`93b795d`](https://github.com/ngrok/mantle/commit/93b795d2c04b7f86bf9f7357524667d54d254d5f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add "Do and don't" rules to the overlay and navigation components. Each rule is a `@do` or `@dont` JSDoc tag on the component, so it shows on hover in your editor and in the type declarations, and `dist/agent.json` and the docs page carry the same rules. No component API changes.
+
+- [#2102](https://github.com/ngrok/mantle/pull/2102) [`5a5eec3`](https://github.com/ngrok/mantle/commit/5a5eec363ad8690050195e8cdf14cdf98d85b4a2) Thanks [@forzalupo](https://github.com/forzalupo)! - Center the check of a `DropdownMenu.CheckboxItem` or `DropdownMenu.RadioItem` on the first line of its label, as the item's `icon` already is. Before, the check centered on the whole item, so it sat below the first line of a label with a description or a label that wraps. A one-line item does not change. See https://mantle.ngrok.com/components/overlays/dropdown-menu.
+
+- [#2046](https://github.com/ngrok/mantle/pull/2046) [`94143a1`](https://github.com/ngrok/mantle/commit/94143a1c3d80679eff5daf6999b45e5f36cb8bf3) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Make a closed `DropdownMenu.Content` or `DropdownMenu.SubContent` skip its float setup until it opens the first time. `SplitButton` gets the same change. In a benchmark of 200 closed menus (production React, happy-dom, median of 40 renders), the mount took about 7–9 ms, down from about 11–13 ms. Server output, the open and close behavior, and the exit transition do not change.
+
+- [#2051](https://github.com/ngrok/mantle/pull/2051) [`05f07bd`](https://github.com/ngrok/mantle/commit/05f07bdd35d04d0cfe138affd365b9dab8637927) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Move the `DropdownMenu` behavior into one internal menu hook, and share one typeahead between `DropdownMenu` and `Select`.
+
+  - A new `onOpenChange` function on `DropdownMenu.Root` no longer re-renders its `Trigger` and `Content` when the parent passes the same child elements. In a benchmark of 200 closed menus (production React, happy-dom), that parent re-render went from 601 to 201 fiber renders.
+  - In a `Select`, a repeated letter typed with and without Shift, such as `a` then `A`, now steps through the options that start with it, as it does in a `DropdownMenu`.
+  - In a `DropdownMenu`, typeahead now matches a Greek word that ends in a final sigma, as `Select` does.
+
+- [#2059](https://github.com/ngrok/mantle/pull/2059) [`92885bd`](https://github.com/ngrok/mantle/commit/92885bd278f90d761f89bb683b12d03297197cd0) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `PreventWrongThemeFlashScript` keeps the theme the server rendered where the environment blocks cookies, such as a sandboxed iframe. Before, it fell back to `system` there, so a page that passed `ssrCookie` painted the OS theme until `ThemeProvider` restored the stored theme.
+
+- [#2120](https://github.com/ngrok/mantle/pull/2120) [`65558af`](https://github.com/ngrok/mantle/commit/65558af49e40583e56aaddaf3b5f0bba94f15bad) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update `@shikijs/core`, `@shikijs/engine-javascript`, and `@shikijs/langs` to 4.6.1, and `@tanstack/react-virtual` to 3.14.32.
+
+- [#2093](https://github.com/ngrok/mantle/pull/2093) [`74766b5`](https://github.com/ngrok/mantle/commit/74766b5ce798e3a2108c1c7cc695f63eeebf3324) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix `Label` in a React Server Component. The server can render `Label` with no `onMouseDown` or with a handler from a `"use client"` module. A small client leaf owns the double-click guard. Adding or removing a handler keeps the wrapped control mounted, so it retains focus and its value.
+
+- [#2060](https://github.com/ngrok/mantle/pull/2060) [`cf14eec`](https://github.com/ngrok/mantle/commit/cf14eec1cd2bee5295a2450591a52a4867cdcf2a) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Markdown`: a highlight result in a streamed code fence now renders only the code, not the fence's header and copy button. On a 665-line streamed fence, script time in Chromium drops about 7%. The output does not change.
+
+- [`909f96b`](https://github.com/ngrok/mantle/commit/909f96b16e01ebba5eca293e8002c3da45d2248a) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Markdown` shows text that arrives in a burst a word at a time. Some models send a whole answer at the end of a turn, and it rendered as one block. Text that arrives faster than a steady pace now shows at a steady 350 characters a second, or faster so that a backlog shows within 2.5 s, and the text shows a phrase at a time, and the words of each phrase fade in together over 550 ms, as one animation for each phrase. The answer keeps `data-streaming` and `aria-busy` after `streaming` turns `false`, until all of its text shows, at most 3 s later, and `onStreamEnd` fires then. An answer that mounts while `streaming` reveals from the start, so a whole answer in the first chunk also shows a word at a time. Text that streams word by word, text that the server rendered, a `truncated` answer, text in a hidden tab, and text for a reader who prefers reduced motion show as before. No props change. The block caret at the end of a streaming answer is gone: the word fade shows where the text grows. The fade is a Web Animations API animation that the browser runs on its compositor, and a burst wakes the main thread for each phrase, not for each frame.
+
+  `Reasoning.Content` paces and fades its plain text the same way. `useReveal` from `@ngrok/mantle/markdown` paces other streamed text.
+
+- [#2085](https://github.com/ngrok/mantle/pull/2085) [`8fd2685`](https://github.com/ngrok/mantle/commit/8fd26855fffff99210a63890f2b1b73fd6d6ef70) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Stop the `AppLayout` side panel home morph from flashing a shadow. The moving card wore the floating panel's large shadow from the first frame to the last, but the page and a docked panel have a small one. In a light theme, the large shadow appeared at once and went at once, so the card seemed to jump as it landed. The shadow now fades from the shadow of the home the card leaves up to the large one, and back down to the shadow of the home it lands in, on the morph's 200ms clock. A floating panel keeps its large shadow at its end. Reduced motion is still a cut.
+
+- [#2118](https://github.com/ngrok/mantle/pull/2118) [`19ba5f0`](https://github.com/ngrok/mantle/commit/19ba5f00abb521d45c4dd652ee361f536ebf9f71) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Keep the label of a horizontal `ReferenceLine` inside the chart when there is no room above the line, such as a limit at the top of the y axis. The label then paints below the line, where before it was cut off.
+
+- [#2116](https://github.com/ngrok/mantle/pull/2116) [`465dbc3`](https://github.com/ngrok/mantle/commit/465dbc3d4b437cfc475902e51ac2e4ccbc259b8f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Round only the data end of `BarChart` bars. A bar, or the outermost segment of a stack, rounds the end away from zero at 2px, and the end on the baseline stays square, so a column sits flat on the zero line. A negative bar rounds its bottom, and a horizontal bar rounds the end away from the axis. Bars thinner than 4px stay square. The outline of a `BarChart.EmptySlot` follows the same rule. Bar placement, sizes, gaps, and colors do not change.
+
+- [#2097](https://github.com/ngrok/mantle/pull/2097) [`72e87e0`](https://github.com/ngrok/mantle/commit/72e87e051ea6b18f06e252534a19982ed405ae00) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - A server component can now spread `sandboxedOnClickProps()` when it passes no `onClick`. The stop handler comes from a client module and passes by reference. The API, the DOM, and the click behavior do not change.
+
+- [#2081](https://github.com/ngrok/mantle/pull/2081) [`826ddb7`](https://github.com/ngrok/mantle/commit/826ddb7f6fe64441490398300ea6893ce4e898cb) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantle.css`: a page spends less time on style recalculation. The view transition rules for `AppLayout`, the sidebar, and the theme switch now start with `:where(:root)`, so the browser tests them only on the root element, not on each element of the page. On a page with a 665-line code block, the style recalculations of a page load took about 20% less time in total in Chromium. Document view transitions and their specificity do not change. An element-scoped transition (`element.startViewTransition()`) does not get these styles.
+
+- [#2098](https://github.com/ngrok/mantle/pull/2098) [`f2f8139`](https://github.com/ngrok/mantle/commit/f2f8139dd48b4a595b327cdb7de09d033788ad73) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `SkipToMainLink` now handles the click only once React hydrates the page. Before hydration, or on a page where React never starts, the browser follows the link itself: it focuses the target and adds one history entry. After hydration the link works as before, with no new history entry. A link with an `onClick` prop keeps the old behavior from the first render. A server-first framework that starts React only for a page with an event handler, such as ebi, can now skip that start on a page that renders the link.
+
+- [#2075](https://github.com/ngrok/mantle/pull/2075) [`eb187ec`](https://github.com/ngrok/mantle/commit/eb187ec9bc22f14a950f3021be301074fc0c9963) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix a crash when a server component passes a child to a client `asChild` part, such as `<Popover.Trigger asChild><Button /></Popover.Trigger>` in a server page. React Flight can send that child as a lazy node (when it streams in its own row, as an async component does), in a one-item array, or in a keyed fragment (when it has a key). `Slot`, `Tabs.Trigger`, `Chip`, `FocusShortcut.Field`, `TruncatedText`, and `RadioGroup.InputSandbox` threw `React.Children.only expected to receive a single React element child`. They now unwrap the child, and parts that add their own content, such as `Select.Trigger`, add it inside the resolved element. `Breadcrumb.Page` and `Breadcrumb.Separator` with `asChild` now set their required ARIA (`aria-current="page"`, and `role="presentation"` with `aria-hidden="true"`) on such a child too.
+
+- [#2104](https://github.com/ngrok/mantle/pull/2104) [`e9fc037`](https://github.com/ngrok/mantle/commit/e9fc037ffe010415704bdabb5b7b3dd5058a75a7) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix `asChild` parts when a server component sends the child as a lazy node, in a one-item array, or in a keyed fragment:
+
+  - `Button`, `IconButton`, `Anchor`, `Badge`, `PaginationRange`, `StatusStrip.Root`, `Field.Control`, and `MultiSelect.Item` no longer throw during SSR, and they merge onto the child.
+  - A disabled `Button` or `IconButton` with `asChild` now sets `aria-disabled="true"` on the child, also over the child's own `aria-disabled="false"`, and no longer runs its own `onClickCapture`.
+  - A disabled `IconButton` now makes the child inert. Before, it set `tabIndex` and the click blocker on a wrapper, so the child stayed focusable and its capture handlers ran.
+  - `FocusShortcut.Hint` sets its `hidden`, `aria-hidden`, and `translate` values on the child again.
+  - A removable `Chip` keeps its icon, label, and remove button under another `asChild` part, such as `Sidebar.ItemButton`. A streamed custom `icon` also shows.
+  - `Tabs.Trigger` with `asChild` puts `role="tab"` and its content on the element that renders, such as the link in `Button asChild`, also without an `icon`. Before, an iconless tab set the tab props on a wrapper span, and the link stayed a second Tab stop. `Sidebar.ItemButton` with an `icon` does the same.
+  - A disabled `Tabs.Trigger` or `HeadlessTabs.Trigger` with `asChild` takes its label and its `aria-label` from the element that renders. Around another `asChild` part, such as `Button asChild` on a `<button>`, it no longer nests a button in its own button.
+  - `Select.Value` shows the item's text, not the item's host. Before, an `asChild` item host such as a `<button>` rendered inside the trigger button and broke hydration. A `Select.Item` around `Button asChild` makes the inner element the option.
+  - The child keeps its own `key` inside a keyed fragment, so a new key remounts it.
+  - A child that changes from a plain element to a streamed one no longer remounts, so its state, such as a typed draft, stays.
+  - A label that a server component streams in its own row, as text, a number, or a bigint, no longer crashes or empties these `asChild` parts on a refresh after a browser translation: `Select.Trigger`, `Select.Item`, `Tabs.Trigger`, `Combobox.Item` and `Command.Item` with an `icon`, the `DropdownMenu` items with an `icon` or an indicator, `SubTrigger`, and `MultiSelect.Item`, also when the host is a client `Button`, `Anchor`, or `Badge`. It does not yet cover a `Button`, `Anchor`, or `Badge` that a server component renders, a selectable `Chip` with `asChild`, or the iconless `Combobox`, `Command`, and `DropdownMenu` items. A fragment with a `ref` keeps its ref.
+
+- [#2075](https://github.com/ngrok/mantle/pull/2075) [`eb187ec`](https://github.com/ngrok/mantle/commit/eb187ec9bc22f14a950f3021be301074fc0c9963) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `SvgOnly`, and each part that renders an `icon` through it, such as `Button`, `IconButton`, and `Icon`, now takes an icon that React Flight sends as a lazy node. A server component sends one when the icon streams in its own row: an async icon component, or a late row in `vite dev`. Before, the render threw `SvgOnly must be passed a single SVG icon as a JSX tag.`
+
+- [#2115](https://github.com/ngrok/mantle/pull/2115) [`e10c86c`](https://github.com/ngrok/mantle/commit/e10c86c31503b73fd08564e910d365a0433ae7b0) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Table.Cell` and `DataTable.Cell` now render text in the sans font at `text-sm`, the same font as `Table.Header`. Before, they rendered in the mono font at `text-mono`.
+
+  To keep a column in the mono font, such as a column of IDs or code, add `font-mono text-mono` to its cells. A cell that sets only `font-mono` now renders at the `text-sm` size, so add `text-mono` to keep the smaller mono size.
+
+  ```tsx
+  <Table.Cell className="font-mono text-mono" translate="no">
+  	{token.id}
+  </Table.Cell>
+  ```
+
+- [#2126](https://github.com/ngrok/mantle/pull/2126) [`9995977`](https://github.com/ngrok/mantle/commit/9995977de2aa03b32e91d2b195fefecb4f483813) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix a stale scroll edge on `Table.Root`. When a table scrolled to its right edge gained a column, showed a hidden cell, or grew wider than a fixed layout, the right-edge fade and the sticky-column shadow could stay wrong until the next scroll, most often in Safari. The table now updates them in the next frame.
+
+- [#2099](https://github.com/ngrok/mantle/pull/2099) [`c0653e1`](https://github.com/ngrok/mantle/commit/c0653e15865cb038f14dca676ee1106b811ef6ec) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - A theme change in one tab now always reaches the other open tabs. Before, a tab read the theme from the cookie when another tab broadcast a change, and Firefox and WebKit can deliver the broadcast before the tab sees the new cookie. That tab then kept the old theme. `ThemeProvider` and the inline flash script now apply the theme that the broadcast or the `localStorage` ping carries. A tab ignores a message older than its newest change, so a late message cannot undo a newer choice. A tab tells the others about a change only when its cookie write took. A message from an older mantle still makes the tab read the cookie.
+
+- [`44c8b50`](https://github.com/ngrok/mantle/commit/44c8b50cb862537b54b273f696da70c97addffde) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Toast`: mantle now draws the toast stack itself, and no longer depends on `sonner`. `makeToast`, `Toaster`, and the `Toast` parts keep their API and behavior: the stack, auto-dismiss that pauses on hover, focus, a press, and a hidden page, swipe to dismiss, `Toast.Action`, the `alt+T` hotkey, the polite live region, reduced motion, and all six positions.
+
+  - The lazy chunk that loads before the first toast drops from 9.1 KB to 3.6 KB gzip. The eager code grows by 0.3 KB.
+  - In Chromium at 4× CPU throttle, each toast after the first takes about 21 ms to paint, down from about 41 ms, and 21 toasts use 32% less heap.
+  - New: `dismissToast(id?)` closes one toast, or every toast when you omit the ID. A test setup that imported `sonner` to call `toast.dismiss()` after each test must call `dismissToast()` instead.
+  - The toast list is now `[data-slot="toaster"]`. A test or stylesheet that matched `[data-sonner-toaster]` or `[data-sonner-toast]` must match the new slot.
+  - `Toaster` accepts `dir="auto"`. With `"auto"` or no `dir`, the toasts follow the direction of the page.
+  - An app that bundles more than one copy of mantle must update every copy together. A `makeToast` from an older copy goes to `sonner`, and this `Toaster` does not show it.
+  - `useSwipeToDismiss`: a gesture that travels as far across the direction as along it no longer starts a drag. Before, only a gesture that traveled further across stopped it.
+
+- Updated dependencies [[`2beb998`](https://github.com/ngrok/mantle/commit/2beb99897bf7f7b4f7b6b08093f63ea0aa644df0)]:
+  - @ngrok/mantle-icons@0.1.0
+
 ## 0.100.4
 
 ### Patch Changes
