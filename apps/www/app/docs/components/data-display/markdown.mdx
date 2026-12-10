@@ -241,6 +241,34 @@ const [status, setStatus] = useState("");
 
 A task-list checkbox takes its item's text as its name. The footnote list is a `section` named by a visually hidden "Footnotes" heading, each reference has that heading as its description, and each back link has a name such as "Back to reference 1". The fade-ins show only when the reader allows motion.
 
+## Testing
+
+A test that renders a streaming answer sees the reveal. A client mount while `streaming` starts empty, and a burst shows a phrase at a time, in about 2.5 s and at most 3 s after `streaming` turns `false`. To turn the pace off, as for a reader who prefers reduced motion, stub `matchMedia` in the test. Mantle reads `(prefers-reduced-motion: no-preference)`, so the stub must not match it. A stub that matches each query with "reduce" in it matches this one too, and the pace stays on.
+
+```ts
+vi.stubGlobal("matchMedia", (query: string) => ({
+	matches: false,
+	media: query,
+	onchange: null,
+	addListener() {},
+	removeListener() {},
+	addEventListener() {},
+	removeEventListener() {},
+	dispatchEvent: () => false,
+}));
+```
+
+With the stub, `Markdown`, `Reasoning.Content`, and `useReveal` show a mount's text in the first render, and show at most one change per frame: the first change in a frame shows at once, and a later change in the same frame waits for the next frame. So after two updates in a row, await the text, as with `findByText`, or advance a frame. When `streaming` turns `false`, all of the text shows in that render, and `Chat.Root` announces the end. The stub makes each media query report `false`, so match only the reduced-motion query in a test that also reads a breakpoint. Vitest keeps a `vi.stubGlobal` stub for the next test, so call `vi.unstubAllGlobals()` in `afterEach`, or set `unstubGlobals: true` in the Vitest config.
+
+`Markdown` puts the text beside an inline element, such as bold text or a link, in its own `<span>`, so a browser translation cannot break the page. A string for `getByText` finds no single element that holds such a paragraph. Match the paragraph by its `textContent`:
+
+```ts
+screen.getByText(
+	(_content, element) =>
+		element?.tagName === "P" && element.textContent === "Looking at three endpoints.",
+);
+```
+
 ## API Reference
 
 ### Markdown

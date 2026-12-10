@@ -4,6 +4,7 @@ import { ArrowDownIcon } from "@ngrok/mantle-icons/ArrowDown";
 import type { ComponentProps, RefObject } from "react";
 import { createContext, use, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import invariant from "tiny-invariant";
+import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { hasScrollAnchor } from "../../hooks/use-scroll-anchor.js";
 import { useScrollBehavior } from "../../hooks/use-scroll-behavior.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -14,6 +15,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { findTabbableNeighbors } from "../alert/tabbable-neighbors.js";
 import { IconButton } from "../button/icon-button.js";
 import { LiveRegion } from "../live-region/live-region.js";
+import { RevealTrackerContext } from "../markdown/reveal-tracker.js";
 import { Slot } from "../slot/index.js";
 import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
 
@@ -53,8 +55,9 @@ type ChatRootProps = ComponentProps<"div"> &
 	WithDataSlot & {
 		/**
 		 * True while an answer streams. `Chat.Root` announces "Answering…"
-		 * to screen readers when it turns true, and "Answer ended." when it turns
-		 * false. It never reads the answer aloud.
+		 * to screen readers when it turns true, and "Answer ended." when it is
+		 * false and each `Markdown` or `Reasoning.Content` in it shows all of its
+		 * text. It never reads the answer aloud.
 		 *
 		 * @default false
 		 */
@@ -140,52 +143,112 @@ function Root({
 		scrollButtonRef,
 		hintId,
 	}));
-	const announcement = useStreamAnnouncement({ streaming, stopped });
+	// Why a ref and state: the ref holds the count of the current commit, and the state renders again when it changes.
+	const revealCountRef = useRef(0);
+	const [revealCount, setRevealCount] = useState(0);
+	const trackReveal = useCallback(() => {
+		revealCountRef.current += 1;
+		setRevealCount(revealCountRef.current);
+		return () => {
+			revealCountRef.current -= 1;
+			setRevealCount(revealCountRef.current);
+		};
+	}, []);
+	const announcement = useStreamAnnouncement({ streaming, stopped, revealCount, revealCountRef });
 
 	return (
 		<ChatContext value={context}>
-			<div
-				ref={ref}
-				data-slot={joinDataSlot(dataSlot, "chat")}
-				data-streaming={streaming ? "" : undefined}
-				className={cx("group/chat relative flex min-h-0 flex-col", className)}
-				{...props}
-			>
-				<div data-slot="chat-label" className="contents">
-					{children}
+			<RevealTrackerContext value={trackReveal}>
+				<div
+					ref={ref}
+					data-slot={joinDataSlot(dataSlot, "chat")}
+					data-streaming={streaming ? "" : undefined}
+					className={cx("group/chat relative flex min-h-0 flex-col", className)}
+					{...props}
+				>
+					<div data-slot="chat-label" className="contents">
+						{children}
+					</div>
+					<LiveRegion data-slot="chat-status">{announcement}</LiveRegion>
+					<VisuallyHidden id={hintId} data-slot="chat-hint">
+						{keyboardHint}
+					</VisuallyHidden>
 				</div>
-				<LiveRegion data-slot="chat-status">{announcement}</LiveRegion>
-				<VisuallyHidden id={hintId} data-slot="chat-hint">
-					{keyboardHint}
-				</VisuallyHidden>
-			</div>
+			</RevealTrackerContext>
 		</ChatContext>
 	);
 }
 
 /**
- * The text for the conversation's status region: "Answering…" while an answer
+ * Where the chat's status region is. `draining`: the stream ended and a reveal
+ * still shows its text.
+ */
+type AnswerPhase = "none" | "answering" | "draining" | "ended" | "stopped";
+
+/** The phase and whether this answer started while the last one still drained. */
+type AnswerState = { phase: AnswerPhase; interrupted: boolean };
+
+/**
+ * The text for the chat's status region: "Answering…" while an answer
  * streams, "Answer ended." or "Answer stopped." after one, and nothing before
  * the first. A region announces a change, so the next answer announces again.
+ *
+ * The answer ends when `streaming` is `false` and no reveal in the chat runs,
+ * so the end is not announced while text still shows. A stopped answer ends at
+ * once, and keeps "Answer stopped." when `stopped` turns `false` before the next answer.
+ * A new answer that starts while the last one drains announces both in one change.
  */
 function useStreamAnnouncement({
 	streaming,
 	stopped,
+	revealCount,
+	revealCountRef,
 }: {
 	streaming: boolean;
 	stopped: boolean;
+	revealCount: number;
+	revealCountRef: RefObject<number>;
 }): string {
-	const [hasStreamed, setHasStreamed] = useState(streaming);
-	if (streaming && !hasStreamed) {
-		setHasStreamed(true);
+	const [state, setState] = useState<AnswerState>({
+		phase: streaming ? "answering" : "none",
+		interrupted: false,
+	});
+	let next = state;
+	if (streaming && state.phase !== "answering") {
+		next = { phase: "answering", interrupted: state.phase === "draining" };
+	} else if (
+		!streaming &&
+		(state.phase === "answering" ||
+			(stopped && (state.phase === "draining" || state.phase === "ended")))
+	) {
+		// Why `ended` too: an app can learn that the reader stopped the answer one render after the stream closed.
+		// Why `stopped` ends at once: the reader stopped the answer, and buffered reasoning text must not hold the cue.
+		next = stopped
+			? { phase: "stopped", interrupted: false }
+			: { phase: "draining", interrupted: state.interrupted };
 	}
-	if (streaming) {
-		return "Answering…";
+	if (next !== state) {
+		setState(next);
 	}
-	if (!hasStreamed) {
-		return "";
+	// Why a layout effect: a reveal registers in its own layout effect, which runs before this one in
+	// the same commit, so a reveal that starts in the commit that ends the stream still holds the end.
+	useIsomorphicLayoutEffect(() => {
+		if (next.phase === "draining" && revealCountRef.current === 0) {
+			setState({ phase: "ended", interrupted: false });
+		}
+	}, [next.phase, revealCount, revealCountRef]);
+	switch (next.phase) {
+		case "none":
+			return "";
+		case "answering":
+		case "draining":
+			// Why one string: the region announces one change, and the reader must hear the last answer end.
+			return next.interrupted ? "Answer ended. Answering…" : "Answering…";
+		case "ended":
+			return "Answer ended.";
+		case "stopped":
+			return "Answer stopped.";
 	}
-	return stopped ? "Answer stopped." : "Answer ended.";
 }
 
 /**
