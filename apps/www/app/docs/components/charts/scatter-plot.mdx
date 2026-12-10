@@ -596,6 +596,8 @@ The Bar Chart page lists the [accessibility limits](/components/charts/bar-chart
 
 ## API Reference
 
+The `color` of a series or a reference line takes a `SeriesColor`: a mantle color name, the `Color` from `@ngrok/mantle/color`, or any CSS color. To pass a color through your own props, import the type: `import type { SeriesColor } from "@ngrok/mantle/scatter-plot";`.
+
 `ScatterPlot.Point`, `ScatterPlot.Grid`, `ScatterPlot.XAxis`, `ScatterPlot.YAxis`, and `ScatterPlot.ReferenceLine` are renderless: they register configuration with the `Root`, which paints everything on canvas. They accept no `className` and no DOM props. `ScatterPlot.Tooltip`, `ScatterPlot.Legend`, and `ScatterPlot.CopyButton` are the parts that touch real DOM. The first two accept `div` props, and `CopyButton` accepts `button` props. `Grid`, `XAxis`, `YAxis`, and `ReferenceLine` configure the 2D projection only: composing them is always safe, but they are ignored while the chart renders in 3D. `ScatterPlot.List` renders a `div` around a list of Roots.
 
 ### ScatterPlot.Root

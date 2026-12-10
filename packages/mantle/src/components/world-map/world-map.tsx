@@ -816,6 +816,7 @@ export type {
 	//,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 	GeoBounds,
 	WorldMapCalloutProps,
 	WorldMapConnectorProps,

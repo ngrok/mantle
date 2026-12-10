@@ -123,4 +123,5 @@ export type {
 	AreaChartYAxisProps,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 } from "./area-chart.js";

@@ -537,6 +537,7 @@ export type {
 	//,
 	ChartDatumEvent,
 	ChartMode,
+	SeriesColor,
 	ScatterPlotAxisTitleProps,
 	ScatterPlotCopyButtonProps,
 	ScatterPlotGridProps,
