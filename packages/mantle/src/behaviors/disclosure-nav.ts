@@ -514,12 +514,15 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			unlistenOnDocument();
 			return;
 		}
-		button.setAttribute("aria-expanded", "true");
+		// Why the lock first: it measures the scrollbar of the closed page.
 		if (lockedList == null) {
 			lockedList = list;
 			lockPageScroll({ owner: list, lock: true });
 			listObserver?.observe(nav, { childList: true, subtree: true });
 		}
+		button.setAttribute("aria-expanded", "true");
+		// Why the place last: the lock and an `aria-expanded:` style can move or resize the nav.
+		// It is the tap's one layout read after a write, so the page lays out once.
 		placeList();
 		// Why on a resize: a turn of the phone moves the nav, and the overlay must follow it.
 		view?.addEventListener("resize", placeList);

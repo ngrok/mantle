@@ -662,6 +662,26 @@ describe("mobile overlay", () => {
 		);
 	});
 
+	test("the overlay ends at the bottom of the screen when the open button grows", async () => {
+		await page.viewport(400, 600);
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<style>
+					{"[aria-expanded=true][aria-label='Site navigation'] { height: 64px !important }"}
+				</style>
+				<DisclosureNav.ListTrigger aria-label="Site navigation" />
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Link href="#pricing">Pricing</DisclosureNav.Link>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(menu());
+		const list = menu().nextElementSibling;
+		await expect.poll(() => Math.round(list?.getBoundingClientRect().bottom ?? 0)).toBe(600);
+	});
+
 	test("an unmount while the overlay is open frees the page", async () => {
 		const { unmount } = render(<MobileNav />);
 		await userEvent.click(menu());
