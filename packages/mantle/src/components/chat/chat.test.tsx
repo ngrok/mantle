@@ -159,7 +159,7 @@ describe("Chat", () => {
 		const short = "Short answer with a few more words in it.";
 		const Answers = ({ streaming, long }: { streaming: boolean; long: boolean }) => (
 			<Chat.Root streaming={streaming}>
-				<Markdown streaming={streaming}>{streaming ? "Here" : short}</Markdown>
+				<Markdown streaming={streaming}>{streaming ? "Short" : short}</Markdown>
 				{long && <Markdown streaming={streaming}>{streaming ? "Here is" : burst}</Markdown>}
 			</Chat.Root>
 		);
@@ -170,6 +170,9 @@ describe("Chat", () => {
 		});
 		rerender(<Answers streaming={false} long />);
 		const [first, second] = container.querySelectorAll('[data-slot~="markdown"]');
+		// Why: both answers must still reveal, so the test holds the end for the second of two.
+		expect(first?.textContent).not.toBe(short);
+		expect(second?.textContent).not.toBe(burst);
 
 		let frames = 0;
 		let shown = first?.textContent;
@@ -233,6 +236,13 @@ describe("Chat", () => {
 
 		rerender(<MarkdownAnswer streaming>{"Next"}</MarkdownAnswer>);
 		expect(status).toHaveTextContent("Answer ended. Answering…");
+	});
+
+	test("announces a stop that arrives one render after the stream ends", () => {
+		const { rerender } = render(<Transcript streaming />);
+		rerender(<Transcript />);
+		rerender(<Transcript stopped />);
+		expect(screen.getByRole("status")).toHaveTextContent("Answer stopped.");
 	});
 
 	test('keeps "Answer stopped." when stopped turns false after the stream ends', () => {

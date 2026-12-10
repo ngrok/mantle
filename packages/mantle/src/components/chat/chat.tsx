@@ -218,8 +218,10 @@ function useStreamAnnouncement({
 		next = { phase: "answering", interrupted: state.phase === "draining" };
 	} else if (
 		!streaming &&
-		(state.phase === "answering" || (state.phase === "draining" && stopped))
+		(state.phase === "answering" ||
+			(stopped && (state.phase === "draining" || state.phase === "ended")))
 	) {
+		// Why `ended` too: an app can learn that the reader stopped the answer one render after the stream closed.
 		// Why `stopped` ends at once: the reader stopped the answer, and buffered reasoning text must not hold the cue.
 		next = stopped
 			? { phase: "stopped", interrupted: false }
