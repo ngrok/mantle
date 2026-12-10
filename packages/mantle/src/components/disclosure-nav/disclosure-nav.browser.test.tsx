@@ -15,9 +15,13 @@ beforeAll(async () => {
 	styleElement = document.createElement("style");
 	styleElement.textContent = [
 		"*, ::before, ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }",
-		await commands.tailwindCss(["./disclosure-nav.tsx", "./disclosure-nav-static.tsx"], {
-			theme: true,
-		}),
+		// Why this file too: a test sets a padding class on a panel.
+		await commands.tailwindCss(
+			["./disclosure-nav.tsx", "./disclosure-nav-static.tsx", "./disclosure-nav.browser.test.tsx"],
+			{
+				theme: true,
+			},
+		),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });
@@ -299,6 +303,16 @@ describe("motion and layout", () => {
 					box.height - target.height,
 				],
 		).toEqual([0, 0, 0, 0]);
+	});
+
+	// Why: an open gives each closed panel its slide direction, and a closed panel that slides to it costs
+	// a style and layout pass on each frame of the open.
+	test("an open runs no transition on a closed panel", async () => {
+		render(<Nav />);
+		await userEvent.click(trigger("Products"));
+		const closed = link("Blog").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		expect(closed).toHaveAttribute("data-direction", "forward");
+		expect(closed?.getAnimations()).toEqual([]);
 	});
 
 	test("a panel opens under its trigger and fades out for 150ms after it closes", async () => {
@@ -584,6 +598,31 @@ describe("mobile overlay", () => {
 		);
 	});
 
+	test("a padding class on a panel applies in the overlay too", async () => {
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.ListTrigger aria-label="Site navigation" />
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content className="py-4">
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(menu());
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		const style = panel == null ? null : getComputedStyle(panel);
+		expect([style?.paddingTop, style?.paddingInlineStart, style?.paddingInlineEnd]).toEqual([
+			"16px",
+			"12px",
+			"0px",
+		]);
+	});
+
 	test("Escape closes the open panel, then a second Escape closes the overlay and focuses the menu button", async () => {
 		render(<MobileNav />);
 		await userEvent.click(menu());
@@ -678,6 +717,433 @@ describe("align", () => {
 		// Why: the shared viewport reads the panel's box through its anchor, so it must follow too.
 		const viewport = document.querySelector("[data-slot~=disclosure-nav-viewport]");
 		await expect.poll(() => viewport?.getBoundingClientRect().left).toBe(panel?.left);
+	});
+
+	test.each(["start", "center", "end"] as const)(
+		"%s moves a panel that would run past the window back inside it, 8px from the edge",
+		async (align) => {
+			await page.viewport(1100, 800);
+			render(
+				<DisclosureNav.Root
+					aria-label="Main"
+					style={{ display: "flex", justifyContent: "flex-end" }}
+				>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content align={align} style={{ width: 960 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+					<DisclosureNav.Viewport />
+				</DisclosureNav.Root>,
+			);
+			await userEvent.click(trigger("Products"));
+			const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+			// Why within 1px: the behavior reads whole-pixel layout boxes.
+			await expect
+				.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+				.toBeLessThan(1);
+			expect(panel?.getBoundingClientRect().width).toBe(960);
+		},
+	);
+
+	test.each([
+		{
+			name: "an item with a border",
+			itemStyle: { borderInlineStart: "16px solid" },
+			key: undefined,
+		},
+		{ name: "a panel that remounts while open", itemStyle: {}, key: "b" },
+	])("fits $name", async ({ itemStyle, key }) => {
+		await page.viewport(1100, 800);
+		const Wide = ({ panelKey }: { panelKey: string }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={itemStyle}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content key={panelKey} style={{ width: 960 }}>
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Wide panelKey="a" />);
+		await userEvent.click(trigger("Products"));
+		if (key != null) {
+			rerender(<Wide panelKey={key} />);
+		}
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+			.toBeLessThan(1);
+	});
+
+	test("a panel under a scaled ancestor keeps 8px from the edge", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<div style={{ transform: "scale(1.25)", transformOrigin: "top left", width: 880 }}>
+				<DisclosureNav.Root
+					aria-label="Main"
+					style={{ display: "flex", justifyContent: "flex-end" }}
+				>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content style={{ width: 400 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</div>,
+		);
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+			.toBeLessThan(1);
+	});
+
+	test("a panel wider than a right-to-left window keeps its right edge 8px inside", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<div dir="rtl">
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content align="end" style={{ width: 1600 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</div>,
+		);
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+			.toBeLessThan(1);
+	});
+
+	test("an open panel fits again when its align changes", async () => {
+		await page.viewport(1100, 800);
+		const Nav = ({ align }: { align: "start" | "end" }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content align={align} style={{ width: 400 }}>
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Nav align="start" />);
+		await userEvent.click(trigger("Products"));
+		rerender(<Nav align="end" />);
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		// Why 1092: the end-aligned panel keeps its 8px gutter. The start shift, kept, would end it at 792.
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - 1092))
+			.toBeLessThan(1);
+	});
+
+	test("a switch under a viewport keeps the surface inside the window and does not slide sideways", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Narrow</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 192 }}>
+							<DisclosureNav.Link href="#narrow">Narrow link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Wide</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 960 }}>
+							<DisclosureNav.Link href="#wide">Wide link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+				<DisclosureNav.Viewport />
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Narrow"));
+		const viewport = document.querySelector<HTMLElement>("[data-slot~=disclosure-nav-viewport]");
+		const wide = link("Wide link").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		// Why a second switch: a person hovers back and forth, and the panel keeps its shift from the first open.
+		await userEvent.click(trigger("Wide"));
+		await userEvent.click(trigger("Narrow"));
+		await userEvent.click(trigger("Wide"));
+		const samples: { right: number; translate: string }[] = [];
+		for (let frame = 0; frame < 20; frame += 1) {
+			await new Promise(requestAnimationFrame);
+			samples.push({
+				right: viewport?.getBoundingClientRect().right ?? 0,
+				translate: wide == null ? "" : getComputedStyle(wide).translate,
+			});
+		}
+		expect(Math.max(...samples.map((sample) => sample.right))).toBeLessThanOrEqual(1100);
+		expect(
+			samples.every((sample) => sample.translate === "none" || sample.translate.startsWith("0px")),
+		).toBe(true);
+	});
+
+	test("a first open under a viewport never puts the surface past the window", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 960 }}>
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+				<DisclosureNav.Viewport />
+			</DisclosureNav.Root>,
+		);
+		const viewport = document.querySelector<HTMLElement>("[data-slot~=disclosure-nav-viewport]");
+		await userEvent.click(trigger("Products"));
+		const rights: number[] = [];
+		for (let frame = 0; frame < 20; frame += 1) {
+			rights.push(viewport?.getBoundingClientRect().right ?? 0);
+			await new Promise(requestAnimationFrame);
+		}
+		expect(Math.max(...rights)).toBeLessThanOrEqual(1100);
+	});
+
+	test("an auto-width panel keeps the same box on each open", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content>
+							{["One", "Two", "Three"].map((name) => (
+								<DisclosureNav.Link
+									key={name}
+									href={`#${name}`}
+									style={{ display: "inline-block", width: 180 }}
+								>
+									{name}
+								</DisclosureNav.Link>
+							))}
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		const panel = () =>
+			link("One").closest("[data-slot~=disclosure-nav-content]")?.getBoundingClientRect() ??
+			new DOMRect();
+		// Why no gutter check: a panel that wraps takes the width from its start to the item's end, so it ends with the item.
+		await userEvent.click(trigger("Products"));
+		await expect.poll(() => panel().right).toBeLessThanOrEqual(1100);
+		const first = panel();
+		await userEvent.click(trigger("Products"));
+		await userEvent.click(trigger("Products"));
+		await expect.poll(() => [panel().left, panel().width]).toEqual([first.left, first.width]);
+	});
+
+	test("an open panel whose content shrinks moves back to its item", async () => {
+		await page.viewport(1100, 800);
+		const Nav = ({ childWidth }: { childWidth: number }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content className="p-0">
+							<DisclosureNav.Link href="#gateway" style={{ display: "block", width: childWidth }}>
+								API Gateway
+							</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Nav childWidth={382} />);
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - 1092))
+			.toBeLessThan(1);
+		rerender(<Nav childWidth={62} />);
+		const item = trigger("Products").closest("li")?.getBoundingClientRect();
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().left ?? 0) - (item?.left ?? NaN)))
+			.toBeLessThan(1);
+	});
+
+	test.each(["a panel remount", "a new root ref", "a padding change"] as const)(
+		"an open panel fits again when it grows after %s",
+		async (change) => {
+			await page.viewport(1100, 800);
+			const errors: string[] = [];
+			const onError = (event: ErrorEvent) => errors.push(event.message);
+			window.addEventListener("error", onError);
+			const Nav = ({ width, step }: { width: number; step: number }) => (
+				<DisclosureNav.Root
+					aria-label="Main"
+					ref={change === "a new root ref" && step > 0 ? () => {} : undefined}
+					style={{ display: "flex", justifyContent: "flex-end" }}
+				>
+					<DisclosureNav.List>
+						<DisclosureNav.Item style={{ width: 100 }}>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content
+								key={change === "a panel remount" ? step : 0}
+								style={{ padding: change === "a padding change" && step > 0 ? 40 : 0 }}
+							>
+								<DisclosureNav.Link href="#gateway" style={{ display: "block", width }}>
+									API Gateway
+								</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			);
+			const { rerender } = render(<Nav width={400} step={0} />);
+			await userEvent.click(trigger("Products"));
+			const right = () =>
+				link("API Gateway").closest("[data-slot~=disclosure-nav-content]")?.getBoundingClientRect()
+					.right ?? 0;
+			await expect.poll(() => Math.abs(right() - 1092)).toBeLessThan(1);
+			rerender(<Nav width={400} step={1} />);
+			await new Promise(requestAnimationFrame);
+			await new Promise(requestAnimationFrame);
+			rerender(<Nav width={change === "a padding change" ? 400 : 600} step={1} />);
+			await expect.poll(() => Math.abs(right() - 1092)).toBeLessThan(1);
+			window.removeEventListener("error", onError);
+			expect(errors).toEqual([]);
+		},
+	);
+
+	test("a wrapping panel that grows fits with no resize loop error", async () => {
+		await page.viewport(1100, 800);
+		const errors: string[] = [];
+		const onError = (event: ErrorEvent) => errors.push(event.message);
+		window.addEventListener("error", onError);
+		const Nav = ({ width }: { width: number }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content className="border-0 p-0">
+							{["One", "Two", "Three"].map((name) => (
+								<DisclosureNav.Link
+									key={name}
+									href={`#${name}`}
+									style={{ display: "inline-block", width }}
+								>
+									{name}
+								</DisclosureNav.Link>
+							))}
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Nav width={180} />);
+		await userEvent.click(trigger("Products"));
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		rerender(<Nav width={230} />);
+		for (let frame = 0; frame < 6; frame += 1) {
+			await new Promise(requestAnimationFrame);
+		}
+		window.removeEventListener("error", onError);
+		expect(errors).toEqual([]);
+	});
+
+	test("a panel under a scale with a fractional item width keeps 8px from the edge", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<div style={{ transform: "scale(1.25)", transformOrigin: "top left" }}>
+				<DisclosureNav.Root aria-label="Main" style={{ marginInlineStart: 52 }}>
+					<DisclosureNav.List>
+						<DisclosureNav.Item style={{ width: 33.5 }}>
+							<DisclosureNav.Trigger className="w-full min-w-0 overflow-hidden p-0">
+								P
+							</DisclosureNav.Trigger>
+							<DisclosureNav.Content style={{ width: 832 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</div>,
+		);
+		await userEvent.click(trigger("P"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - 1092))
+			.toBeLessThan(1);
+	});
+
+	test("a switch after a viewport mounts mid-open only fades the next panel", async () => {
+		await page.viewport(1280, 800);
+		const Nav = ({ viewport }: { viewport: boolean }) => (
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>A</DisclosureNav.Trigger>
+						<DisclosureNav.Content>
+							<DisclosureNav.Link href="#a">A link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>B</DisclosureNav.Trigger>
+						<DisclosureNav.Content>
+							<DisclosureNav.Link href="#b">B link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+				{viewport && <DisclosureNav.Viewport />}
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Nav viewport={false} />);
+		if (!CSS.supports("anchor-name: --a")) {
+			return;
+		}
+		await userEvent.click(trigger("A"));
+		rerender(<Nav viewport />);
+		await userEvent.click(trigger("B"));
+		const panel = link("B link").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		const properties = (panel?.getAnimations() ?? []).map(
+			(animation) => (animation as CSSTransition).transitionProperty,
+		);
+		expect(properties.filter((property) => property !== "opacity")).toEqual([]);
+	});
+
+	test("a panel wider than the window keeps its start edge 8px inside", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<DisclosureNav.Root aria-label="Wide" style={{ marginInlineStart: 200 }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Wide</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 2000 }}>
+							<DisclosureNav.Link href="#wide">Wide link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Wide"));
+		const panel = link("Wide link").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().left ?? 0) - 8))
+			.toBeLessThan(1);
 	});
 
 	test("end lines the panel up with the item's right edge", async () => {

@@ -44,6 +44,10 @@ const isElement = (value: unknown): value is HTMLElement => isNode(value) && val
 const OPEN_DELAY = 100;
 /** How long a panel that a hover opened stays after the mouse leaves the nav, in milliseconds. */
 const CLOSE_DELAY = 300;
+/** The least space, in px, between an open panel and the window's edge: the same as `Popover`. */
+const EDGE = 8;
+/** The custom property that moves an open panel back into the window. */
+const SHIFT = "--_disclosure-nav-content-shift";
 /** The exit fade of a panel, in milliseconds. It matches `duration-150` on the panel. */
 const EXIT_DURATION = 150;
 
@@ -143,6 +147,108 @@ function holds(root: Element, node: unknown): node is Node {
 }
 
 /**
+ * Moves an open panel back into the window, as `Popover` does: by the least
+ * that fits it, with its start edge first when it is wider than the window.
+ * A panel in the mobile overlay is static, and does not move.
+ * Why layout boxes and not the client rect: the rect holds the open transition's translate.
+ */
+function fitDisclosureNavPanel(panel: HTMLElement) {
+	fittedWidths.set(panel, fitPanel(panel));
+}
+
+/**
+ * The width of each panel at its last fit. `observeDisclosureNavPanel` refits a panel only when its
+ * width changes, so the fit's own change of the shift does not start another fit.
+ */
+const fittedWidths = new WeakMap<HTMLElement, number>();
+
+/** Fits `panel`, and returns its width at the last measure. */
+function fitPanel(panel: HTMLElement): number {
+	// Why the panel's own window: a nav that React portals into a frame holds the frame's nodes.
+	const view = panel.ownerDocument.defaultView;
+	const parent = panel.offsetParent;
+	// Why a local 0px and not a removal: a nav in a shifted panel would inherit the outer shift.
+	// Why from 0px each time: a panel with no fixed width takes its width from where it sits, so a fit
+	// from the last shift would make it wider on each open.
+	panel.style.setProperty(SHIFT, "0px");
+	if (view == null || !isElement(parent) || view.getComputedStyle(panel).position === "static") {
+		return 0;
+	}
+	const rtl = view.getComputedStyle(panel).direction === "rtl";
+	const width = panel.ownerDocument.documentElement.clientWidth;
+	let shift = 0;
+	let measured = 0;
+	// Why two passes: a panel with no fixed width can grow into the space that the first shift frees.
+	for (let pass = 0; pass < 2; pass += 1) {
+		const box = parent.getBoundingClientRect();
+		const style = view.getComputedStyle(parent);
+		// Why a scale: the client rect holds an ancestor's transform, and the layout offsets do not.
+		// Why the computed width: `offsetWidth` rounds to a whole pixel, and the error grows with the panel.
+		const layoutWidth =
+			Number.parseFloat(style.width) +
+			(style.boxSizing === "border-box"
+				? 0
+				: Number.parseFloat(style.paddingLeft) +
+					Number.parseFloat(style.paddingRight) +
+					Number.parseFloat(style.borderLeftWidth) +
+					Number.parseFloat(style.borderRightWidth));
+		const scale = layoutWidth > 0 && box.width > 0 ? box.width / layoutWidth : 1;
+		// Why the border and the scroll: `offsetLeft` counts from the parent's padding edge, and does not scroll.
+		// Why less the shift: the second pass counts from where the panel sits with no shift.
+		const left =
+			box.left + (parent.clientLeft - parent.scrollLeft + panel.offsetLeft - shift) * scale;
+		measured = panel.offsetWidth;
+		const right = left + measured * scale;
+		const fromLeft = EDGE - left;
+		const fromRight = width - EDGE - right;
+		// Why the reading edge wins: a page cannot scroll past its start, so a panel wider than the window keeps its start inside.
+		const move = rtl
+			? Math.min(fromRight, Math.max(0, fromLeft))
+			: Math.max(fromLeft, Math.min(0, fromRight));
+		const next = move / scale;
+		if (Math.abs(next - shift) < 0.5) {
+			break;
+		}
+		shift = next;
+		panel.style.setProperty(SHIFT, `${shift}px`);
+	}
+	return measured;
+}
+
+/**
+ * Fits `panel` again while it is open, each time its width changes, such as
+ * when its content grows or shrinks. Returns the function that stops it.
+ * Why each panel and not the nav: a panel that remounts brings its own
+ * observer, and a new ref on the nav keeps it.
+ */
+function observeDisclosureNavPanel(panel: HTMLElement): () => void {
+	const view = panel.ownerDocument.defaultView;
+	if (view == null || typeof view.ResizeObserver !== "function") {
+		return () => {};
+	}
+	let frame = 0;
+	// Why the border box: the fit moves the panel by its full width, with its padding and border.
+	const observer = new view.ResizeObserver(([entry]) => {
+		const size = entry?.borderBoxSize[0]?.inlineSize ?? 0;
+		if (!panel.hasAttribute("data-open") || Math.abs(size - (fittedWidths.get(panel) ?? 0)) < 1) {
+			return;
+		}
+		// Why the next frame: a fit in the delivery can change the size again, and the browser reports a loop.
+		view.cancelAnimationFrame(frame);
+		frame = view.requestAnimationFrame(() => {
+			if (panel.hasAttribute("data-open")) {
+				fitDisclosureNavPanel(panel);
+			}
+		});
+	});
+	observer.observe(panel, { box: "border-box" });
+	return () => {
+		observer.disconnect();
+		view.cancelAnimationFrame(frame);
+	};
+}
+
+/**
  * Connects the WAI-ARIA disclosure navigation behavior to one `<nav>`, and
  * returns the function that disconnects it. The open state lives in the DOM,
  * so a panel opens with no React render: the controller writes
@@ -221,7 +327,17 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	// Why on each open and not once: a `DisclosureNav.Viewport` can mount or unmount after the nav.
 	const markViewport = () =>
 		nav.toggleAttribute("data-viewport", Array.from(nav.querySelectorAll(VIEWPORT)).some(topLevel));
+	const fitOpen = () => {
+		for (const panel of nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-open]`)) {
+			if (owns(panel)) {
+				fitDisclosureNavPanel(panel);
+			}
+		}
+	};
+
 	const listenOnDocument = () => {
+		// Why on a resize: a narrower window can push the open panel past its edge.
+		view?.addEventListener("resize", fitOpen);
 		// Why on the document: `Escape` dismisses a panel that a hover opened
 		// while focus is elsewhere (WCAG 1.4.13), and an outside press closes it.
 		// Why the capture phase: it runs before the document listener of a
@@ -232,6 +348,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		ownerDocument.addEventListener("focusin", onDocumentFocusIn);
 	};
 	const unlistenOnDocument = () => {
+		view?.removeEventListener("resize", fitOpen);
 		ownerDocument.removeEventListener("keydown", onOutsideEscape, true);
 		ownerDocument.removeEventListener("pointerdown", onDocumentPointerDown, true);
 		ownerDocument.removeEventListener("pointerup", onDocumentPointerUp, true);
@@ -292,6 +409,10 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			openedByHover = openedByHover && byHover;
 			if (next == null) {
 				nav.removeAttribute("data-open");
+				// Why: a panel whose trigger remounted closes here, and its listeners must go with it.
+				if (!listOpen()) {
+					unlistenOnDocument();
+				}
 			}
 			return;
 		}
@@ -346,11 +467,18 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			const panel = index === openIndex ? null : contentOf(trigger);
 			panel?.setAttribute("data-direction", index > openIndex ? "forward" : "backward");
 		});
-		markViewport();
 		if (current == null) {
+			// Why the viewport takes the panel only after the fit: its first box would be the panel's
+			// place before the fit, and it would move in from there, also from past the window.
+			nav.removeAttribute("data-viewport");
 			nav.setAttribute("data-open", "");
 			listenOnDocument();
 		}
+		// Why after the root opens: a panel can size itself with `group-data-open/disclosure-nav:`.
+		if (content != null) {
+			fitDisclosureNavPanel(content);
+		}
+		markViewport();
 	};
 
 	const close = () => show(null, { byHover: false });
@@ -849,6 +977,8 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 export {
 	//,
 	connectDisclosureNav,
+	fitDisclosureNavPanel,
+	observeDisclosureNavPanel,
 	focusMoveForKey,
 	moveIndex,
 };
