@@ -39,10 +39,10 @@ const zeroColumns = (columnCount: number): DecimatedColumns => {
 	};
 };
 
-// Why the tolerance: a projection of a fixed end lands a hair outside the plot,
-// as the reference line check allows. A value past that end gets no dot.
-const inRange = (position: number, start: number, size: number): boolean =>
-	position >= start - 1e-6 && position <= start + size + 1e-6;
+// Why the tolerance: a projection of a fixed end, such as a large or a log
+// value, lands a hair outside the plot. A value past that end gets no dot.
+const inPlotHeight = (y: number, plot: { top: number; height: number }): boolean =>
+	y >= plot.top - 1e-3 && y <= plot.top + plot.height + 1e-3;
 
 /** Make the line and area painter of one engine. */
 const createLinePainter = (host: MarkHost): MarkPainter => {
@@ -238,7 +238,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 				const y = value * yCo.k + yCo.b;
 				// Why: a value past a fixed end has no line to end, so it gets no dot.
 				// Why no x test: the row is in the x window, and its dot can glide in from the edge.
-				if (!inRange(y, plot.top, plot.height)) {
+				if (!inPlotHeight(y, plot)) {
 					return;
 				}
 				paintMarkers({
@@ -341,16 +341,17 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			}
 			ctx.restore();
 			if (mark === "line" && spec.markers === true && plot.width / host.visibleRowCount() >= 12) {
-				// Why the plot test: the clip lets a marker into the padding, so a row
-				// past a fixed end, or a row the stroke keeps past the x window, gets no dot.
+				// Why the window and the plot test: the clip lets a marker into the
+				// padding, so a row the stroke keeps past the x window, or a value past
+				// a fixed y end, gets no dot. An epoch projection rounds, so x uses rows.
 				paintMarkers({
 					indexes,
 					xAt,
 					yAt,
 					definedAt: (index) =>
 						definedAt(index) &&
-						inRange(xAt(index), plot.left, plot.width) &&
-						inRange(yAt(index), plot.top, plot.height),
+						(window == null || (index >= window[0] && index <= window[1])) &&
+						inPlotHeight(yAt(index), plot),
 				});
 			}
 			markLast({

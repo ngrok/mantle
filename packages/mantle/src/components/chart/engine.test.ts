@@ -4009,6 +4009,54 @@ describe("ChartEngine sparkline", () => {
 		},
 	);
 
+	test("markers={true} on a time axis marks a row at the domain end", () => {
+		const t = Date.UTC(2026, 11, 10);
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: true, shape: "star" })],
+			rows: [
+				{ x: t, a: 30 },
+				{ x: t + 10_000, a: 60 },
+			],
+			options: { animate: false, xScale: "time" },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 100],
+		});
+		mount.engine.commitNow();
+
+		// Why the moves: the star fill after the line traces each dot from its own move.
+		expect(paintedPaths(mount)[1]?.match(/M/g)).toHaveLength(2);
+	});
+
+	test('markers="last" marks a value at the end of a large fixed domain', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last", shape: "plus" })],
+			rows: [1e9, 1e9 + 1].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [1e9, 1e9 + 1],
+		});
+		mount.engine.commitNow();
+
+		// Why more than one: the line paints, and the plus paints after it.
+		expect(paintedPaths(mount).length).toBeGreaterThan(1);
+	});
+
 	test("a scatter plot with a y axis clips its points to the plot", () => {
 		const mount = mountEngine({
 			kind: "scatter",
