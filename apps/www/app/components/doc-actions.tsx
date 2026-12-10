@@ -20,12 +20,15 @@ type Props = {
  * the write starts in the click's user gesture, and Safari allows it. If that
  * write fails, `copyToClipboard` copies the text with its own fallbacks.
  */
-async function copyMarkdown(url: string): Promise<void> {
+export async function copyMarkdown(
+	url: string,
+	select: (markdown: string) => string = (markdown) => markdown,
+): Promise<void> {
 	const markdown = fetch(url).then(async (response) => {
 		if (!response.ok) {
 			throw new Error(`Failed to fetch ${url}: ${response.status}`);
 		}
-		return response.text();
+		return select(await response.text());
 	});
 	try {
 		const blob = markdown.then((text) => new Blob([text], { type: "text/plain" }));
