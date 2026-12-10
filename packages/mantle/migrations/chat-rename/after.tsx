@@ -19,7 +19,7 @@ export function Thread({ streaming, ...props }: ChatRootProps) {
 	);
 }
 
-export type ViewportProps = ComponentProps<typeof Conversation.Viewport>;
+export type ViewportProps = ComponentProps<typeof Chat.Viewport>;
 
 // An aliased import keeps its alias.
 export const aliased = <Transcript.Root />;
@@ -37,7 +37,7 @@ export const lazy = () => import("@ngrok/mantle/chat");
 
 // A shorthand key keeps its key, and a local export keeps its alias.
 export const parts = { Conversation: Chat, ConversationOutline: ChatOutline };
-export { Chat as ChatTranscript };
+export { Conversation as ChatTranscript };
 
 // A shorthand key under a shadowing local stays.
 export function local() {

@@ -198,6 +198,12 @@ rule:
             - kind: class_declaration
             - kind: object_type
             - kind: conditional_type
+            # Why: a signature's own type parameters bind in it.
+            - kind: function_signature
+            - kind: function_type
+            - kind: call_signature
+            - kind: construct_signature
+            - kind: method_signature
           has:
             stopBy:
               matches: scope
@@ -232,9 +238,31 @@ rule:
           - kind: identifier
           - regex: ^Conversation(?:Outline)?$
           - inside:
+              kind: export_specifier
+              any:
+                - regex: ^type\b
+                - inside:
+                    stopBy: end
+                    kind: export_statement
+                    regex: ^export\s+type\b
+    # Why: when the module also declares a type or a value under the import's
+    # name, `export { Conversation }` exports both. Leave it for a person.
+    - not:
+        all:
+          - inside:
+              kind: export_specifier
+          - inside:
               stopBy: end
-              kind: export_statement
-              regex: ^export\s+type\b
+              kind: program
+              has:
+                stopBy: end
+                any:
+                  - kind: type_alias_declaration
+                  - kind: interface_declaration
+                  - kind: variable_declarator
+                has:
+                  field: name
+                  pattern: $NAME
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
@@ -417,6 +445,12 @@ rule:
             - kind: class_declaration
             - kind: object_type
             - kind: conditional_type
+            # Why: a signature's own type parameters bind in it.
+            - kind: function_signature
+            - kind: function_type
+            - kind: call_signature
+            - kind: construct_signature
+            - kind: method_signature
           has:
             stopBy:
               matches: scope
@@ -451,9 +485,31 @@ rule:
           - kind: identifier
           - regex: ^Conversation(?:Outline)?$
           - inside:
+              kind: export_specifier
+              any:
+                - regex: ^type\b
+                - inside:
+                    stopBy: end
+                    kind: export_statement
+                    regex: ^export\s+type\b
+    # Why: when the module also declares a type or a value under the import's
+    # name, `export { Conversation }` exports both. Leave it for a person.
+    - not:
+        all:
+          - inside:
+              kind: export_specifier
+          - inside:
               stopBy: end
-              kind: export_statement
-              regex: ^export\s+type\b
+              kind: program
+              has:
+                stopBy: end
+                any:
+                  - kind: type_alias_declaration
+                  - kind: interface_declaration
+                  - kind: variable_declarator
+                has:
+                  field: name
+                  pattern: $NAME
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
@@ -704,6 +760,12 @@ rule:
             - kind: class_declaration
             - kind: object_type
             - kind: conditional_type
+            # Why: a signature's own type parameters bind in it.
+            - kind: function_signature
+            - kind: function_type
+            - kind: call_signature
+            - kind: construct_signature
+            - kind: method_signature
           has:
             stopBy:
               matches: scope
@@ -738,9 +800,31 @@ rule:
           - kind: identifier
           - regex: ^Conversation(?:Outline)?$
           - inside:
+              kind: export_specifier
+              any:
+                - regex: ^type\b
+                - inside:
+                    stopBy: end
+                    kind: export_statement
+                    regex: ^export\s+type\b
+    # Why: when the module also declares a type or a value under the import's
+    # name, `export { Conversation }` exports both. Leave it for a person.
+    - not:
+        all:
+          - inside:
+              kind: export_specifier
+          - inside:
               stopBy: end
-              kind: export_statement
-              regex: ^export\s+type\b
+              kind: program
+              has:
+                stopBy: end
+                any:
+                  - kind: type_alias_declaration
+                  - kind: interface_declaration
+                  - kind: variable_declarator
+                has:
+                  field: name
+                  pattern: $NAME
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
@@ -923,6 +1007,12 @@ rule:
             - kind: class_declaration
             - kind: object_type
             - kind: conditional_type
+            # Why: a signature's own type parameters bind in it.
+            - kind: function_signature
+            - kind: function_type
+            - kind: call_signature
+            - kind: construct_signature
+            - kind: method_signature
           has:
             stopBy:
               matches: scope
@@ -957,9 +1047,31 @@ rule:
           - kind: identifier
           - regex: ^Conversation(?:Outline)?$
           - inside:
+              kind: export_specifier
+              any:
+                - regex: ^type\b
+                - inside:
+                    stopBy: end
+                    kind: export_statement
+                    regex: ^export\s+type\b
+    # Why: when the module also declares a type or a value under the import's
+    # name, `export { Conversation }` exports both. Leave it for a person.
+    - not:
+        all:
+          - inside:
+              kind: export_specifier
+          - inside:
               stopBy: end
-              kind: export_statement
-              regex: ^export\s+type\b
+              kind: program
+              has:
+                stopBy: end
+                any:
+                  - kind: type_alias_declaration
+                  - kind: interface_declaration
+                  - kind: variable_declarator
+                has:
+                  field: name
+                  pattern: $NAME
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:

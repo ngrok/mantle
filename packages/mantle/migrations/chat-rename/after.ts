@@ -1,3 +1,4 @@
+// oxlint-disable typescript/consistent-type-exports -- the fixture exports names a codemod leaves for a person
 import { Chat } from "@ngrok/mantle/chat";
 import type { ChatOutlineItemProps } from "@ngrok/mantle/chat-outline";
 
@@ -14,8 +15,8 @@ export function pick(Conversation: { Root: unknown }) {
 
 // A shorthand key keeps its key, and a local export keeps the name this module exports.
 export const named = { Conversation: Chat };
-export { Chat as Transcript };
-export { Chat };
+export { Conversation as Transcript };
+export { Conversation };
 export type { ItemProps as ConversationItemProps };
 
 // A nested `Chat` would capture the renamed reference, so the reference stays.
@@ -97,3 +98,18 @@ export function last(values: unknown[]) {
 
 // A type-only export reads the local `type Conversation`, so it stays.
 export type { Conversation as Model };
+
+// A `typeof` read in an exported type alias reads the import.
+export type RootComponent = typeof Chat.Root;
+
+// An export of a name that also names a local type or value stays for a person.
+export { Conversation as ThreadModel };
+type ChatOutlineDefaults = { open: boolean };
+const ConversationOutlineItemProps = { open: false } satisfies ChatOutlineDefaults;
+export { ConversationOutlineItemProps as itemDefaults };
+
+// A signature's own type parameter keeps the reference.
+export declare function pair<ChatOutlineItemProps>(
+	props: ConversationOutlineItemProps,
+	other: ChatOutlineItemProps,
+): ChatOutlineItemProps;
