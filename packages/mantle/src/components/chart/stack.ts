@@ -96,7 +96,25 @@ export type {
 	//,
 	StackBoundaries,
 };
+/**
+ * The value at the far end of a stacked band: its upper boundary when the
+ * band sits above zero, and its lower boundary when it sits below. Why the
+ * midpoint: it moves with a tween, so the end does not jump when a value
+ * changes sign.
+ *
+ * @example
+ * ```ts
+ * farEnd(new Float64Array([-1]), new Float64Array([-10]), 0); // -10
+ * ```
+ */
+const farEnd = (upper: Float64Array, lower: Float64Array, index: number): number => {
+	const top = upper[index] ?? Number.NaN;
+	const bottom = lower[index] ?? Number.NaN;
+	return (top + bottom) / 2 < 0 ? bottom : top;
+};
+
 export {
 	//,
+	farEnd,
 	computeStackBoundaries,
 };

@@ -3806,6 +3806,68 @@ describe("ChartEngine sparkline", () => {
 		expect(start?.[1]).toBeCloseTo(19, 1);
 	});
 
+	test("an empty chart keeps a fixed minimum below its maximum and leaves out a reference under it", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [],
+			options: { animate: false },
+			yDomain: [100, "auto"],
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerReferenceLine("limit", {
+			y: 20,
+			label: "Limit",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).not.toContain("Limit");
+		const ticks = texts(mount).map((text) => Number(text.replaceAll(",", "")));
+		expect(ticks.length).toBeGreaterThan(0);
+		expect(Math.min(...ticks)).toBe(100);
+	});
+
+	test("an end dot past a fixed maximum does not paint", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [140, 140].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 100, height: 24 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 100],
+		});
+		mount.engine.commitNow();
+
+		expect(markerPaths(mount)).toEqual([]);
+	});
+
+	test("markers={true} on a dense line takes no room, so a short chart keeps its line", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: true, shape: "star" })],
+			rows: Array.from({ length: 30 }, (_, x) => ({ x, a: x })),
+			options: { animate: false },
+			size: { width: 100, height: 14 },
+		});
+		mount.engine.commitNow();
+
+		// Why 1: the stroke's half width is the only inset, so the line starts at x = 1.
+		expect(vertices(paintedPaths(mount)[0])[0]?.[0]).toBe(1);
+	});
+
 	test("a hidden YAxis fixes the domain and draws no labels and no gutter", () => {
 		const mount = mountEngine({
 			kind: "line",

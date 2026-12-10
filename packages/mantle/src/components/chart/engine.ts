@@ -69,7 +69,7 @@ import {
 } from "./renderer.js";
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import type { MarkHost, MarkPainter, MarkPainterFactory, YCoefficients } from "./mark-painter.js";
-import { computeStackBoundaries } from "./stack.js";
+import { computeStackBoundaries, farEnd } from "./stack.js";
 import type { StackBoundaries } from "./stack.js";
 import {
 	CHART_ENTER_DURATION_MS,
@@ -1666,16 +1666,7 @@ class ChartEngine {
 			max = maxOverride;
 		}
 		if (this.#rowCount === 0) {
-			if (references.min > references.max) {
-				return [0, 1];
-			}
-			// Why the references with no rows: a limit shows while the chart waits for data.
-			const low = Math.min(0, references.min);
-			const niced = niceDomain([low, Math.max(references.max, low + 1)], Y_TICK_COUNT);
-			return [
-				typeof minOverride === "number" ? minOverride : niced[0],
-				typeof maxOverride === "number" ? maxOverride : niced[1],
-			];
+			return this.#emptyYDomain(references, [minOverride, maxOverride], zeroAnchored);
 		}
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
@@ -1939,12 +1930,38 @@ class ChartEngine {
 				continue;
 			}
 			const mark =
-				spec.mark === "scatter" || spec.markers !== false
+				spec.mark === "scatter" ||
+				spec.markers === "last" ||
+				// Why the density: the painter hides every marker past it, so it needs no room.
+				(spec.markers && this.#cssWidth / Math.max(1, this.#visibleRowCount()) >= 12)
 					? POINT_SHAPE_EXTENTS[spec.shape] * MARKER_RADIUS + MARKER_RING / 2
 					: LINE_WIDTH / 2;
 			inset = Math.max(inset, mark, hover);
 		}
 		return inset;
+	}
+
+	/**
+	 * The domain of a chart with no rows: the reference lines, so a limit shows
+	 * while the chart waits for data. A fixed end wins, a bar or an area keeps
+	 * zero, and the domain always runs low to high.
+	 */
+	#emptyYDomain(
+		references: { min: number; max: number },
+		[minOverride, maxOverride]: YDomain,
+		zeroAnchored: boolean,
+	): [number, number] {
+		const anchor = zeroAnchored || references.min > references.max ? 0 : references.min;
+		const low = Math.min(anchor, references.min);
+		const high = Math.max(zeroAnchored ? 0 : low, references.max);
+		const niced = niceDomain([low, high > low ? high : low + 1], Y_TICK_COUNT);
+		const min = typeof minOverride === "number" ? minOverride : niced[0];
+		const max = typeof maxOverride === "number" ? maxOverride : niced[1];
+		if (min < max) {
+			return [min, max];
+		}
+		// Why the free end moves: a fixed end is the consumer's.
+		return typeof minOverride === "number" ? [min, min + 1] : [max - 1, max];
 	}
 
 	/** Whether the plot keeps its full padding: a chart with ticks, or a 3D frame. A world map never does. */
@@ -2694,11 +2711,11 @@ class ChartEngine {
 				if (this.#kind === "scatter") {
 					frame.labels = this.#scatter?.paint(ctx) ?? null;
 				} else if (horizontal) {
-					this.#paintMarks(ctx, "bar", yCos);
+					this.#paintBars(ctx, plot, yCos);
 				} else {
 					this.#paintMarks(ctx, "area", yCos);
 					if (this.#kind === "bar") {
-						this.#paintMarks(ctx, "bar", yCos);
+						this.#paintBars(ctx, plot, yCos);
 					}
 					this.#paintMarks(ctx, "line", yCos);
 				}
@@ -3024,6 +3041,16 @@ class ChartEngine {
 	#enterProgress(dataKey: string): number {
 		const tween = this.#revealTweens.get(dataKey);
 		return tween?.values()[0] ?? 1;
+	}
+
+	/** Paint the bars inside the plot: the edge inset is room for a line's end dot, not for a bar past a fixed end. */
+	#paintBars(ctx: PaintContext, plot: PlotRect, yCos: YCoefficients): void {
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(plot.left, plot.top, plot.width, plot.height + 1);
+		ctx.clip();
+		this.#paintMarks(ctx, "bar", yCos);
+		ctx.restore();
 	}
 
 	/**
@@ -3574,9 +3601,13 @@ class ChartEngine {
 			// PAINTED value (the stacked upper boundary when stacking), so the
 			// dot sits on its series' drawn line, never at the unstacked height.
 			const raw = this.#columnOf(series.dataKey)?.[index] ?? Number.NaN;
-			const painted =
-				this.#paintedValues(series, this.#stacks(series) ? "upper" : "value", seriesIndex)[index] ??
-				Number.NaN;
+			const painted = this.#stacks(series)
+				? farEnd(
+						this.#paintedValues(series, "upper", seriesIndex),
+						this.#paintedValues(series, "lower", seriesIndex),
+						index,
+					)
+				: (this.#paintedValues(series, "value", seriesIndex)[index] ?? Number.NaN);
 			if (Number.isNaN(raw) || Number.isNaN(painted)) {
 				dot.style.opacity = "0";
 				return;

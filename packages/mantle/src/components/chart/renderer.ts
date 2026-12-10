@@ -698,6 +698,8 @@ const drawMarkers = (
 	ctx.fillStyle = color;
 	ctx.strokeStyle = surface;
 	ctx.lineWidth = MARKER_RING;
+	// Why round: a mitered ring on a pointed glyph reaches past the edge inset.
+	ctx.lineJoin = "round";
 	ctx.beginPath();
 	for (const index of indexes) {
 		if (definedAt(index)) {

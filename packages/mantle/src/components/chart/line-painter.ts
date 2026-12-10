@@ -14,6 +14,7 @@ import {
 	POINT_SHAPE_EXTENTS,
 } from "./renderer.js";
 import { bandCenter, linearCoefficients } from "./scales.js";
+import { farEnd } from "./stack.js";
 import type { SeriesMark } from "./types.js";
 import { easeOutStrong } from "./tween.js";
 
@@ -183,7 +184,8 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			ctx.rect(
 				plot.left - half,
 				plot.top - half,
-				(reveal < 1 ? plot.width * reveal : plot.width + half) + half,
+				// Why no half stroke at a zero reveal: a reveal held at zero shows nothing.
+				reveal < 1 ? plot.width * reveal + (reveal > 0 ? half : 0) : plot.width + half * 2,
 				plot.height + 1 + half * 2,
 			);
 			ctx.clip();
@@ -195,6 +197,9 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			const paintMarkers = (
 				points: Pick<Parameters<typeof drawMarkers>[1], "indexes" | "xAt" | "yAt" | "definedAt">,
 			): void => {
+				if (reveal <= 0) {
+					return;
+				}
 				ctx.save();
 				if (reveal < 1) {
 					const reach = POINT_SHAPE_EXTENTS[spec.shape] * MARKER_RADIUS + MARKER_RING / 2;
@@ -219,22 +224,26 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			const markLast = (options: {
 				upper: Float64Array;
 				lower: Float64Array | null;
-				raw: Float64Array | null;
 				decimated: boolean;
 			}): void => {
 				if (spec.markers !== "last") {
 					return;
 				}
-				const { upper, lower, raw, decimated } = options;
+				const { upper, lower, decimated } = options;
 				const index = lastDefinedIndex(spec.dataKey, upper);
 				if (index == null) {
 					return;
 				}
-				const end = lower != null && raw != null && (raw[index] ?? 0) < 0 ? lower : upper;
+				const value = lower == null ? (upper[index] ?? 0) : farEnd(upper, lower, index);
+				const y = value * yCo.k + yCo.b;
+				// Why: a value past a fixed end has no line to end, so it gets no dot.
+				if (y < plot.top - 0.5 || y > plot.top + plot.height + 1.5) {
+					return;
+				}
 				paintMarkers({
 					indexes: [index],
 					xAt: decimated ? () => (xs[index] ?? 0) * xCo.k + xCo.b : xAt,
-					yAt: () => (end[index] ?? 0) * yCo.k + yCo.b,
+					yAt: () => y,
 					definedAt: () => true,
 				});
 			};
@@ -286,7 +295,6 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 				markLast({
 					upper: upperValues,
 					lower: stacks ? host.paintedValues(spec, "lower", seriesIndex) : null,
-					raw: stacks ? host.paintedValues(spec, "value", seriesIndex) : null,
 					decimated: true,
 				});
 				return;
@@ -337,7 +345,6 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			markLast({
 				upper,
 				lower,
-				raw: stacks ? host.paintedValues(spec, "value", seriesIndex) : null,
 				decimated: false,
 			});
 		});
