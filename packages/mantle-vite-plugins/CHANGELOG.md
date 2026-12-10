@@ -1,5 +1,21 @@
 # @ngrok/mantle-vite-plugins
 
+## 1.4.0
+
+### Minor Changes
+
+- [#2053](https://github.com/ngrok/mantle/pull/2053) [`2beb998`](https://github.com/ngrok/mantle/commit/2beb99897bf7f7b4f7b6b08093f63ea0aa644df0) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Remove `mantlePhosphorPrunePlugin`. Mantle's icons now come from `@ngrok/mantle-icons`, which ships each icon weight as its own module, so a bundle holds only the weights it renders with no plugin. Delete `mantlePhosphorPrunePlugin()` from your Vite config, and move your own icons with the [Mantle Icons Migration](https://mantle.ngrok.com/migrations/mantle-icons-migration) guide.
+
+### Patch Changes
+
+- [#2120](https://github.com/ngrok/mantle/pull/2120) [`65558af`](https://github.com/ngrok/mantle/commit/65558af49e40583e56aaddaf3b5f0bba94f15bad) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update `oxc-parser` to 0.162.0.
+
+- [#2088](https://github.com/ngrok/mantle/pull/2088) [`d46f3ff`](https://github.com/ngrok/mantle/commit/d46f3ffb994ceb2d95c6d1db719c2c31a0ca4ae4) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantleSourcesPlugin` now narrows the CSS in an RSC app built with `@vitejs/plugin-rsc`. A server layout imports the CSS there, so the `rsc` environment transforms it, and the plugin changed nothing: the build warned `no CSS module that Vite processes holds the @import` and shipped the full `source-all.css` scan. The plugin now rewrites that CSS with the mantle files of the server components and of the client components they render. The client bundle check compares the client bundle with every CSS of the build, so a component that only the browser entry imports fails the build and names its file. Outside an RSC build, the server CSS stays as before.
+
+- [#2074](https://github.com/ngrok/mantle/pull/2074) [`c1c15f3`](https://github.com/ngrok/mantle/commit/c1c15f35e5c7d1eab8769de173d1071885ca85d7) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantleSourcesPlugin` now keeps the classes of mantle components that only server components render. When a server environment builds before the client, as in an RSC build with `@vitejs/plugin-rsc`, the client CSS also lists the mantle files that server bundle holds. Before, the plugin only warned about those files, and their classes were missing from the client CSS.
+- Updated dependencies [[`65558af`](https://github.com/ngrok/mantle/commit/65558af49e40583e56aaddaf3b5f0bba94f15bad), [`2a3c756`](https://github.com/ngrok/mantle/commit/2a3c756b0778232814e2c31760f071c24db27457), [`d541a15`](https://github.com/ngrok/mantle/commit/d541a1541979765c1dec6b6fd1843537a6f0318c)]:
+  - @ngrok/mantle-server-syntax-highlighter@1.2.2
+
 ## 1.3.2
 
 ### Patch Changes
