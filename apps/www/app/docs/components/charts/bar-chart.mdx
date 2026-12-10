@@ -1616,7 +1616,7 @@ Every chart family (bar, line, area, and scatter) has these limits:
 
 ## API Reference
 
-Each `color` prop takes a `SeriesColor`: a mantle color name, the `Color` from `@ngrok/mantle/color`, or any CSS color. To pass a color through your own props, import the type: `import type { SeriesColor } from "@ngrok/mantle/bar-chart";`.
+The `color` of a series, a level, or a reference line takes a `SeriesColor`: a mantle color name, the `Color` from `@ngrok/mantle/color`, or any CSS color. To pass a color through your own props, import the type: `import type { SeriesColor } from "@ngrok/mantle/bar-chart";`.
 
 `BarChart.Bar`, `BarChart.Grid`, `BarChart.XAxis`, `BarChart.YAxis`, and `BarChart.ReferenceLine` are renderless: they register configuration with the Root, which paints everything on one surface: an `<svg>`. They accept no `className` or other DOM props. `BarChart.Tooltip` and `BarChart.Legend` accept div props: the tooltip forwards them to the readout element the Root owns, and the legend renders real DOM in flow below the plot. `BarChart.CopyButton` also renders real DOM: an icon button that accepts `button` props. `BarChart.List` renders a `div` around a list of Roots.
 

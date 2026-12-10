@@ -858,7 +858,7 @@ The Bar Chart page lists the [accessibility limits](/components/charts/bar-chart
 
 ## API Reference
 
-Each `color` prop takes a `SeriesColor`: a mantle color name, the `Color` from `@ngrok/mantle/color`, or any CSS color. To pass a color through your own props, import the type: `import type { SeriesColor } from "@ngrok/mantle/line-chart";`.
+The `color` of a series or a reference line takes a `SeriesColor`: a mantle color name, the `Color` from `@ngrok/mantle/color`, or any CSS color. To pass a color through your own props, import the type: `import type { SeriesColor } from "@ngrok/mantle/line-chart";`.
 
 `LineChart.Line`, `LineChart.Grid`, `LineChart.XAxis`, `LineChart.YAxis`, `LineChart.ReferenceLine`, and `LineChart.ValueLabels` are renderless: they register configuration with the `Root`, which paints everything on one surface: an `<svg>`. They accept no `className` and no DOM props. `LineChart.Tooltip`, `LineChart.Legend`, and `LineChart.CopyButton` are the parts that touch real DOM. The first two accept `div` props, and `CopyButton` accepts `button` props. `LineChart.List` also renders real DOM: a `div` around a list of Roots.
 
