@@ -398,9 +398,15 @@ const Content = ({
 				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why no size: a closed box adds no scroll width to the page, also where a transform holds the nav.
 				"not-data-open:not-data-closing:size-0! not-data-open:not-data-closing:min-h-0! not-data-open:not-data-closing:min-w-0! not-data-open:not-data-closing:overflow-clip not-data-open:not-data-closing:border-0! not-data-open:not-data-closing:p-0!",
 				"ease-out-strong transition-[opacity,translate] duration-200 not-data-open:pointer-events-none not-data-open:opacity-0 data-closing:duration-150",
+				// Why no transition on a closed panel: an open gives each closed panel its direction, and a slide to it would
+				// restyle and lay out each hidden panel on each frame of the open.
+				"not-data-open:not-data-closing:transition-none",
 				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
 				// The same start state, for a browser that shows a closed panel as `display: none`.
 				"starting:opacity-0 motion-safe:starting:-translate-y-1 motion-safe:data-direction:starting:translate-y-0 motion-safe:data-[direction=backward]:starting:-translate-x-1 motion-safe:data-[direction=forward]:starting:translate-x-1",
+				// Why no slide in a switch under a viewport: the viewport morph shows the move, and Chromium's anchor reads the
+				// translate, so a slide drifts the shared surface sideways and can push it past the window.
+				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:data-direction:not-data-open:translate-x-0 supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:data-direction:starting:translate-x-0",
 				"motion-reduce:transition-opacity",
 				className,
 			)}

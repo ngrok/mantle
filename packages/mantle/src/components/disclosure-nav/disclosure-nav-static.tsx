@@ -188,9 +188,12 @@ const Viewport = ({
 				"absolute z-10 hidden supports-[anchor-name:--a]:group-data-closing/disclosure-nav:block supports-[anchor-name:--a]:group-data-open/disclosure-nav:block",
 				// Why: in the mobile overlay, each panel opens inline with no surface to share.
 				"max-lg:peer-aria-expanded/disclosure-nav-list-trigger:hidden!",
-				"top-[anchor(top)] left-[anchor(left)] h-[anchor-size(height)] w-[anchor-size(width)] [position-anchor:--disclosure-nav-content]",
+				// Why four edges and not a size: each edge moves only between its two ends. A left and a width that a quick
+				// switch back and forth sets at different points of their curves can sum to an edge past the window.
+				"inset-[anchor(top)_anchor(right)_anchor(bottom)_anchor(left)] [position-anchor:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border shadow-md",
-				"ease-out-strong transition-[opacity,translate,top,left,width,height] duration-200 starting:opacity-0 motion-safe:starting:-translate-y-1",
+				// Why no settle of its own: the viewport follows the open panel's settle through its anchor, so a second one doubles it.
+				"ease-out-strong transition-[opacity,inset] duration-200 starting:opacity-0",
 				"group-data-closing/disclosure-nav:opacity-0 group-data-closing/disclosure-nav:duration-150",
 				"motion-reduce:transition-opacity",
 				className,

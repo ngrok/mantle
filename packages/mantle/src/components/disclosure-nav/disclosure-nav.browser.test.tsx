@@ -305,6 +305,16 @@ describe("motion and layout", () => {
 		).toEqual([0, 0, 0, 0]);
 	});
 
+	// Why: an open gives each closed panel its slide direction, and a closed panel that slides to it costs
+	// a style and layout pass on each frame of the open.
+	test("an open runs no transition on a closed panel", async () => {
+		render(<Nav />);
+		await userEvent.click(trigger("Products"));
+		const closed = link("Blog").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		expect(closed).toHaveAttribute("data-direction", "forward");
+		expect(closed?.getAnimations()).toEqual([]);
+	});
+
 	test("a panel opens under its trigger and fades out for 150ms after it closes", async () => {
 		render(<Nav />);
 		await userEvent.click(trigger("Products"));
@@ -842,6 +852,48 @@ describe("align", () => {
 		await expect
 			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - 1092))
 			.toBeLessThan(1);
+	});
+
+	test("a switch under a viewport keeps the surface inside the window and does not slide sideways", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Narrow</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 192 }}>
+							<DisclosureNav.Link href="#narrow">Narrow link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+					<DisclosureNav.Item>
+						<DisclosureNav.Trigger>Wide</DisclosureNav.Trigger>
+						<DisclosureNav.Content style={{ width: 960 }}>
+							<DisclosureNav.Link href="#wide">Wide link</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+				<DisclosureNav.Viewport />
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(trigger("Narrow"));
+		const viewport = document.querySelector<HTMLElement>("[data-slot~=disclosure-nav-viewport]");
+		const wide = link("Wide link").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		// Why a second switch: a person hovers back and forth, and the panel keeps its shift from the first open.
+		await userEvent.click(trigger("Wide"));
+		await userEvent.click(trigger("Narrow"));
+		await userEvent.click(trigger("Wide"));
+		const samples: { right: number; translate: string }[] = [];
+		for (let frame = 0; frame < 20; frame += 1) {
+			await new Promise(requestAnimationFrame);
+			samples.push({
+				right: viewport?.getBoundingClientRect().right ?? 0,
+				translate: wide == null ? "" : getComputedStyle(wide).translate,
+			});
+		}
+		expect(Math.max(...samples.map((sample) => sample.right))).toBeLessThanOrEqual(1100);
+		expect(
+			samples.every((sample) => sample.translate === "none" || sample.translate.startsWith("0px")),
+		).toBe(true);
 	});
 
 	test("a panel wider than the window keeps its start edge 8px inside", async () => {

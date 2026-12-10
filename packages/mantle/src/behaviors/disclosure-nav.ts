@@ -153,15 +153,20 @@ function holds(root: Element, node: unknown): node is Node {
  * Why layout boxes and not the client rect: the rect holds the open transition's translate.
  */
 function fitDisclosureNavPanel(panel: HTMLElement) {
-	// Why a local 0px and not a removal: a nav in a shifted panel would inherit the outer shift.
-	panel.style.setProperty(SHIFT, "0px");
 	const parent = panel.offsetParent;
 	if (!(parent instanceof HTMLElement) || getComputedStyle(panel).position === "static") {
+		panel.style.setProperty(SHIFT, "0px");
 		return;
+	}
+	// Why from the last shift, not from 0px: a reset moves the panel, and the viewport would start to follow it
+	// before the new shift lands. Why a local value: a nav in a shifted panel would inherit the outer shift.
+	let shift = Number.parseFloat(panel.style.getPropertyValue(SHIFT));
+	if (Number.isNaN(shift)) {
+		shift = 0;
+		panel.style.setProperty(SHIFT, "0px");
 	}
 	const rtl = getComputedStyle(panel).direction === "rtl";
 	const width = panel.ownerDocument.documentElement.clientWidth;
-	let shift = 0;
 	// Why two passes: a panel with no fixed width can grow into the space that the first shift frees.
 	for (let pass = 0; pass < 2; pass += 1) {
 		const box = parent.getBoundingClientRect();
@@ -172,7 +177,9 @@ function fitDisclosureNavPanel(panel: HTMLElement) {
 				? box.width / parent.offsetWidth
 				: 1;
 		// Why the border and the scroll: `offsetLeft` counts from the parent's padding edge, and does not scroll.
-		const left = box.left + (parent.clientLeft - parent.scrollLeft + panel.offsetLeft) * scale;
+		// Why less the shift: the fit counts from where the panel sits with no shift, so a shift it no longer needs goes.
+		const left =
+			box.left + (parent.clientLeft - parent.scrollLeft + panel.offsetLeft - shift) * scale;
 		const right = left + panel.offsetWidth * scale;
 		const fromLeft = EDGE - left;
 		const fromRight = width - EDGE - right;
@@ -180,10 +187,11 @@ function fitDisclosureNavPanel(panel: HTMLElement) {
 		const move = rtl
 			? Math.min(fromRight, Math.max(0, fromLeft))
 			: Math.max(fromLeft, Math.min(0, fromRight));
-		if (Math.abs(move) < 0.5) {
+		const next = move / scale;
+		if (Math.abs(next - shift) < 0.5) {
 			break;
 		}
-		shift += move / scale;
+		shift = next;
 		panel.style.setProperty(SHIFT, `${shift}px`);
 	}
 }
