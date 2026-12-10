@@ -404,9 +404,9 @@ const Content = ({
 				"motion-safe:not-data-open:-translate-y-1 motion-safe:data-direction:not-data-open:translate-y-0 motion-safe:data-[direction=backward]:not-data-open:-translate-x-1 motion-safe:data-[direction=forward]:not-data-open:translate-x-1",
 				// The same start state, for a browser that shows a closed panel as `display: none`.
 				"starting:opacity-0 motion-safe:starting:-translate-y-1 motion-safe:data-direction:starting:translate-y-0 motion-safe:data-[direction=backward]:starting:-translate-x-1 motion-safe:data-[direction=forward]:starting:translate-x-1",
-				// Why no slide in a switch under a viewport: the viewport morph shows the move, and Chromium's anchor reads the
-				// translate, so a slide drifts the shared surface sideways and can push it past the window.
-				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:data-direction:not-data-open:translate-x-0 supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:data-direction:starting:translate-x-0",
+				// Why only a fade under a viewport: the viewport's morph shows the move. Chromium's anchor reads a translate and
+				// Firefox's does not, so a settle or a slide would part the surface from the links in one of them.
+				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:translate-none! supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:transition-opacity",
 				"motion-reduce:transition-opacity",
 				className,
 			)}
