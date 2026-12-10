@@ -39,6 +39,11 @@ const zeroColumns = (columnCount: number): DecimatedColumns => {
 	};
 };
 
+// Why the tolerance: a projection of a fixed end lands a hair outside the plot,
+// as the reference line check allows. A value past that end gets no dot.
+const inRange = (position: number, start: number, size: number): boolean =>
+	position >= start - 1e-6 && position <= start + size + 1e-6;
+
 /** Make the line and area painter of one engine. */
 const createLinePainter = (host: MarkHost): MarkPainter => {
 	const decimationCache = new Map<string, { key: string; columns: DecimatedColumns }>();
@@ -207,25 +212,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					ctx.rect(0, 0, plot.left + plot.width * reveal + reach, host.cssHeight());
 					ctx.clip();
 				}
-				// Why the plot test: the clip lets a marker into the padding, so a row past a fixed end must not paint one there.
-				const { xAt: markerX, yAt: markerY, definedAt: defined } = points;
-				drawMarkers(ctx, {
-					color,
-					surface: colors.chrome.surface,
-					shape: spec.shape,
-					...points,
-					definedAt: (index) => {
-						const x = markerX(index);
-						const y = markerY(index);
-						return (
-							defined(index) &&
-							x >= plot.left - 0.5 &&
-							x <= plot.left + plot.width + 0.5 &&
-							y >= plot.top - 0.5 &&
-							y <= plot.top + plot.height + 1.5
-						);
-					},
-				});
+				drawMarkers(ctx, { color, surface: colors.chrome.surface, shape: spec.shape, ...points });
 				ctx.restore();
 			};
 			/**
@@ -250,7 +237,8 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 				const value = lower == null ? (upper[index] ?? 0) : farEnd(upper, lower, index);
 				const y = value * yCo.k + yCo.b;
 				// Why: a value past a fixed end has no line to end, so it gets no dot.
-				if (y < plot.top - 0.5 || y > plot.top + plot.height + 1.5) {
+				// Why no x test: the row is in the x window, and its dot can glide in from the edge.
+				if (!inRange(y, plot.top, plot.height)) {
 					return;
 				}
 				paintMarkers({
@@ -353,7 +341,17 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			}
 			ctx.restore();
 			if (mark === "line" && spec.markers === true && plot.width / host.visibleRowCount() >= 12) {
-				paintMarkers({ indexes, xAt, yAt, definedAt });
+				// Why the plot test: the clip lets a marker into the padding, so a row
+				// past a fixed end, or a row the stroke keeps past the x window, gets no dot.
+				paintMarkers({
+					indexes,
+					xAt,
+					yAt,
+					definedAt: (index) =>
+						definedAt(index) &&
+						inRange(xAt(index), plot.left, plot.width) &&
+						inRange(yAt(index), plot.top, plot.height),
+				});
 			}
 			markLast({
 				upper,

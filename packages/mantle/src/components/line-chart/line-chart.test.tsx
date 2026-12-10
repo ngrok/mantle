@@ -1170,6 +1170,22 @@ describe("LineChart.AxisTitle", () => {
 		).toThrow(/Set `hidden` on the titled YAxis/);
 	});
 
+	test("a titled YAxis that turns hidden off shows its title", () => {
+		const chart = (hidden: boolean) => (
+			<LineChart.Root data={data} xKey="time" aria-label="Request latency">
+				<LineChart.Line dataKey="p50" label="p50" color="blue" />
+				<LineChart.YAxis hidden={hidden}>
+					<LineChart.AxisTitle>Latency</LineChart.AxisTitle>
+				</LineChart.YAxis>
+			</LineChart.Root>
+		);
+		const { rerender, container } = render(chart(true));
+		rerender(chart(false));
+		expect(container.querySelector('[data-slot="line-chart-axis-title"]')?.textContent).toBe(
+			"Latency",
+		);
+	});
+
 	test("the x title heads the data table's x column, and a y title heads nothing", () => {
 		render(
 			<LineChart.Root data={data} xKey="time" aria-label="Request latency">

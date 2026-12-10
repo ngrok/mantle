@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useContext, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import invariant from "tiny-invariant";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -104,16 +104,20 @@ const ChartAxisTitlePrimitive = ({
 	// Why an error and no hiding: a hidden axis renders no title of its own, so
 	// a title that sees its side hidden sits under an axis a later `YAxis`
 	// overrides. The server cannot see that override, so it would render the title.
-	const overridden = useSyncExternalStore(
+	const sideHidden = useSyncExternalStore(
 		store.subscribe,
 		() => axis !== "x" && store.getSnapshot().yAxes[axis]?.hidden === true,
 		() => false,
 	);
-	invariant(
-		!overridden,
-		() =>
-			`A hidden ${context.componentName}.YAxis cannot override a ${context.componentName}.YAxis with a ${partName} on the same side, because the server would render the title. Set \`hidden\` on the titled YAxis instead.`,
-	);
+	// Why an effect: in render, the store can still hold this title's own axis
+	// as hidden, as when `hidden` turns off. Each axis registers before effects run.
+	useEffect(() => {
+		invariant(
+			threeD || !sideHidden || axis === "x" || store.getSnapshot().yAxes[axis]?.hidden !== true,
+			() =>
+				`A hidden ${context.componentName}.YAxis cannot override a ${context.componentName}.YAxis with a ${partName} on the same side, because the server would render the title. Set \`hidden\` on the titled YAxis instead.`,
+		);
+	}, [sideHidden, threeD, axis, store, context.componentName, partName]);
 	// A 3D plot labels its own frame from the data keys, so it shows no title.
 	if (threeD) {
 		return null;

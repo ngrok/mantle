@@ -3984,22 +3984,30 @@ describe("ChartEngine sparkline", () => {
 		expect(clipRight).toBeGreaterThanOrEqual(right + 1);
 	});
 
-	test("markers={true} paints no dot past a fixed maximum in the padding of a chart with a y axis", () => {
-		const mount = mountEngine({
-			kind: "line",
-			backend: createSvgBackend,
-			interactive: false,
-			series: [makeSeries("a", "line", { markers: true })],
-			// Why 104: the dot's center sits 3px above the plot, inside the clip's inset.
-			rows: [104, 104].map((a, x) => ({ x, a })),
-			options: { animate: false },
-			yDomain: [0, 100],
-			size: { width: 200, height: 100 },
-		});
-		mount.engine.commitNow();
+	test.each([
+		{ markers: true, value: 104 },
+		{ markers: true, value: 100.5 },
+		{ markers: true, value: -1 },
+		{ markers: "last" as const, value: 100.5 },
+		{ markers: "last" as const, value: -1 },
+	])(
+		"markers=$markers paints no dot for $value past a fixed [0, 100] on a chart with a y axis",
+		({ markers, value }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers })],
+				rows: [value, value].map((a, x) => ({ x, a })),
+				options: { animate: false },
+				yDomain: [0, 100],
+				size: { width: 200, height: 100 },
+			});
+			mount.engine.commitNow();
 
-		expect(markerPaths(mount)).toEqual([]);
-	});
+			expect(markerPaths(mount)).toEqual([]);
+		},
+	);
 
 	test("a scatter plot with a y axis clips its points to the plot", () => {
 		const mount = mountEngine({
@@ -4014,9 +4022,9 @@ describe("ChartEngine sparkline", () => {
 		});
 		mount.engine.commitNow();
 
-		// Why the top: a framed plot starts below the padding, and a scatter clip has no inset.
+		// Why 8: a framed plot starts below its 8px padding, and a scatter clip has no inset.
 		const clip = mount.elements.plot.querySelector("clipPath rect");
-		expect(Number(clip?.getAttribute("y"))).toBeGreaterThan(0);
+		expect(clip?.getAttribute("y")).toBe("8");
 	});
 
 	test("a scatter plot with no axis clips its marks to the whole surface, so an edge point stays whole", () => {
