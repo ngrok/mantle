@@ -28,17 +28,19 @@ function lockPageScroll({ owner, lock }: { owner: Element; lock: boolean }): voi
 			scrollLockers.set(document, owners);
 		}
 		if (owners.size === 0) {
-			// Why both reads before the writes: a read after a write makes the browser style and lay out the page again.
+			// Why the width before the mark: the mark hides the scrollbar, and a layout read after a write
+			// makes the browser lay out the page again.
 			const view = document.defaultView;
-			const width = Math.max((view?.innerWidth ?? 0) - root.clientWidth, 0);
-			// Why the computed value: a rule in a stylesheet can set the width too.
-			const current = view?.getComputedStyle(root).getPropertyValue("--mantle-scrollbar-width");
+			const width = `${Math.max((view?.innerWidth ?? 0) - root.clientWidth, 0)}px`;
 			root.setAttribute("data-mantle-scroll-lock", "");
 			// Why only a new width: the property inherits, so a new value restyles each element of the page.
 			// The first lock on a phone wrote `0px` over the `@property` default of `0px`, a recalc of
-			// about 85ms at 4× CPU slowdown.
-			if (Number.parseFloat(current ?? "") !== width) {
-				root.style.setProperty("--mantle-scrollbar-width", `${width}px`);
+			// about 85ms at 4× CPU slowdown. Why the computed value after the mark: a rule in a stylesheet
+			// can set the width, also only while the lock holds. The mark restyles only `<body>`, so this
+			// read is cheap. Why the whole string: `15rem` or a unitless `0` is not the measured width.
+			const current = view?.getComputedStyle(root).getPropertyValue("--mantle-scrollbar-width");
+			if (current?.trim() !== width) {
+				root.style.setProperty("--mantle-scrollbar-width", width);
 			}
 		}
 		owners.add(owner);

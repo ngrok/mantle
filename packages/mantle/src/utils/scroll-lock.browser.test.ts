@@ -44,16 +44,38 @@ describe("lockPageScroll", () => {
 
 	test("a lock gives the body the width of the scrollbar it hides", () => {
 		// Why a styled scrollbar: it takes room in each engine that supports it, also where scrollbars overlay.
+		// Why a tall body and no root overflow: the lock must hide this scrollbar, so a width read after
+		// the mark would see none.
 		// Why the variable and not the padding: the test page's own `body` rule is not in a layer, so it wins.
 		const gutter = document.createElement("style");
-		gutter.textContent = "html { overflow-y: scroll } html::-webkit-scrollbar { width: 15px }";
+		gutter.textContent = "body { min-height: 200vh } ::-webkit-scrollbar { width: 15px }";
 		document.head.appendChild(gutter);
 		try {
 			const expected = window.innerWidth - root.clientWidth;
 			lockPageScroll({ owner: document.body, lock: true });
 			expect(read()).toBe(`${expected}px`);
+			expect(window.innerWidth - root.clientWidth).toBe(0);
 		} finally {
 			gutter.remove();
+		}
+	});
+
+	test.each([
+		{ name: "a unitless 0", rule: ":root { --mantle-scrollbar-width: 0 }" },
+		{
+			name: "a width that applies only under the lock",
+			rule: ":root[data-mantle-scroll-lock] { --mantle-scrollbar-width: 7px }",
+		},
+	])("a lock writes the measured width over $name", ({ rule }) => {
+		const sheet = document.createElement("style");
+		sheet.textContent = rule;
+		document.head.appendChild(sheet);
+		try {
+			const expected = window.innerWidth - root.clientWidth;
+			lockPageScroll({ owner: document.body, lock: true });
+			expect(read()).toBe(`${expected}px`);
+		} finally {
+			sheet.remove();
 		}
 	});
 });
