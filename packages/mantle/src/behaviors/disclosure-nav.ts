@@ -47,7 +47,7 @@ const CLOSE_DELAY = 300;
 /** The least space, in px, between an open panel and the window's edge: the same as `Popover`. */
 const EDGE = 8;
 /** The custom property that moves an open panel back into the window. */
-const SHIFT = "--disclosure-nav-content-shift";
+const SHIFT = "--_disclosure-nav-content-shift";
 /** The exit fade of a panel, in milliseconds. It matches `duration-150` on the panel. */
 const EXIT_DURATION = 150;
 
@@ -147,6 +147,48 @@ function holds(root: Element, node: unknown): node is Node {
 }
 
 /**
+ * Moves an open panel back into the window, as `Popover` does: by the least
+ * that fits it, with its start edge first when it is wider than the window.
+ * A panel in the mobile overlay is static, and does not move.
+ * Why layout boxes and not the client rect: the rect holds the open transition's translate.
+ */
+function fitDisclosureNavPanel(panel: HTMLElement) {
+	// Why a local 0px and not a removal: a nav in a shifted panel would inherit the outer shift.
+	panel.style.setProperty(SHIFT, "0px");
+	const parent = panel.offsetParent;
+	if (!(parent instanceof HTMLElement) || getComputedStyle(panel).position === "static") {
+		return;
+	}
+	const rtl = getComputedStyle(panel).direction === "rtl";
+	const width = panel.ownerDocument.documentElement.clientWidth;
+	let shift = 0;
+	// Why two passes: a panel with no fixed width can grow into the space that the first shift frees.
+	for (let pass = 0; pass < 2; pass += 1) {
+		const box = parent.getBoundingClientRect();
+		// Why a scale: the client rect holds an ancestor's transform, and the layout offsets do not.
+		// Why the 1px tolerance: `offsetWidth` rounds to a whole pixel, and the client rect does not.
+		const scale =
+			parent.offsetWidth > 0 && Math.abs(box.width - parent.offsetWidth) > 1
+				? box.width / parent.offsetWidth
+				: 1;
+		// Why the border and the scroll: `offsetLeft` counts from the parent's padding edge, and does not scroll.
+		const left = box.left + (parent.clientLeft - parent.scrollLeft + panel.offsetLeft) * scale;
+		const right = left + panel.offsetWidth * scale;
+		const fromLeft = EDGE - left;
+		const fromRight = width - EDGE - right;
+		// Why the reading edge wins: a page cannot scroll past its start, so a panel wider than the window keeps its start inside.
+		const move = rtl
+			? Math.min(fromRight, Math.max(0, fromLeft))
+			: Math.max(fromLeft, Math.min(0, fromRight));
+		if (Math.abs(move) < 0.5) {
+			break;
+		}
+		shift += move / scale;
+		panel.style.setProperty(SHIFT, `${shift}px`);
+	}
+}
+
+/**
  * Connects the WAI-ARIA disclosure navigation behavior to one `<nav>`, and
  * returns the function that disconnects it. The open state lives in the DOM,
  * so a panel opens with no React render: the controller writes
@@ -225,28 +267,12 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	// Why on each open and not once: a `DisclosureNav.Viewport` can mount or unmount after the nav.
 	const markViewport = () =>
 		nav.toggleAttribute("data-viewport", Array.from(nav.querySelectorAll(VIEWPORT)).some(topLevel));
-	/**
-	 * Moves an open panel back into the window, as `Popover` does: by the least
-	 * that fits it, with its start edge first when it is wider than the window.
-	 * Why layout boxes and not the client rect: the rect holds the open transition's translate.
-	 */
-	const fit = (panel: HTMLElement) => {
-		panel.style.removeProperty(SHIFT);
-		const parent = panel.offsetParent;
-		if (inline() || parent == null) {
-			return;
-		}
-		const left = parent.getBoundingClientRect().left + panel.offsetLeft;
-		const right = left + panel.offsetWidth;
-		const width = ownerDocument.documentElement.clientWidth;
-		const shift = Math.max(EDGE - left, Math.min(0, width - EDGE - right));
-		if (shift !== 0) {
-			panel.style.setProperty(SHIFT, `${shift}px`);
-		}
-	};
 	const fitOpen = () => {
 		for (const panel of nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-open]`)) {
-			fit(panel);
+			if (!owns(panel)) {
+				continue;
+			}
+			fitDisclosureNavPanel(panel);
 		}
 	};
 
@@ -324,6 +350,10 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			openedByHover = openedByHover && byHover;
 			if (next == null) {
 				nav.removeAttribute("data-open");
+				// Why: a panel whose trigger remounted closes here, and its listeners must go with it.
+				if (!listOpen()) {
+					unlistenOnDocument();
+				}
 			}
 			return;
 		}
@@ -367,7 +397,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (content != null) {
 			content.removeAttribute("hidden");
 			content.setAttribute("data-open", "");
-			fit(content);
 		}
 		// Why each closed panel gets its direction now: a panel slides in from the side
 		// that its direction sets, so the side must be in its style before it opens.
@@ -383,6 +412,10 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (current == null) {
 			nav.setAttribute("data-open", "");
 			listenOnDocument();
+		}
+		// Why after the root opens: a panel can size itself with `group-data-open/disclosure-nav:`.
+		if (content != null) {
+			fitDisclosureNavPanel(content);
 		}
 	};
 
@@ -882,6 +915,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 export {
 	//,
 	connectDisclosureNav,
+	fitDisclosureNavPanel,
 	focusMoveForKey,
 	moveIndex,
 };

@@ -1,9 +1,10 @@
 "use client";
 
 import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
-import { type ComponentProps, createContext, useCallback, useContext, useId } from "react";
+import { type ComponentProps, createContext, useCallback, useContext, useId, useRef } from "react";
 import invariant from "tiny-invariant";
-import { connectDisclosureNav } from "../../behaviors/disclosure-nav.js";
+import { connectDisclosureNav, fitDisclosureNavPanel } from "../../behaviors/disclosure-nav.js";
+import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -352,13 +353,23 @@ const Content = ({
 			if (trigger?.getAttribute("aria-expanded") === "true") {
 				panel.removeAttribute("hidden");
 				panel.setAttribute("data-open", "");
+				// Why: the new element has no shift, and the behavior fits a panel only when it opens.
+				fitDisclosureNavPanel(panel);
 			} else {
 				upgradeHidden(panel);
 			}
 		},
 		[contentId],
 	);
-	const composedRef = useComposedRefs<HTMLDivElement>(own, ref);
+	const panelRef = useRef<HTMLDivElement>(null);
+	const composedRef = useComposedRefs<HTMLDivElement>(own, panelRef, ref);
+	// Why: a new `align` moves an open panel, so its shift must be measured again.
+	useIsomorphicLayoutEffect(() => {
+		const panel = panelRef.current;
+		if (panel?.hasAttribute("data-open") === true) {
+			fitDisclosureNavPanel(panel);
+		}
+	}, [align]);
 
 	return (
 		<Comp
@@ -369,19 +380,19 @@ const Content = ({
 				// Why no anchor positioning: the item is the panel's containing block, and an anchor costs a layout pass.
 				"absolute top-full z-20 mt-2",
 				// Why the shift in `left` and `right`, not a translate: an anchored viewport reads the box without its transforms.
-				// The behavior sets `--disclosure-nav-content-shift` when the panel would run past the window.
-				align === "start" && "left-(--disclosure-nav-content-shift,0px)",
+				// The behavior sets `--_disclosure-nav-content-shift` when the panel would run past the window.
+				align === "start" && "left-(--_disclosure-nav-content-shift,0px)",
 				// Why auto margins in a wide box: each supported browser centers this way.
 				align === "center" &&
-					"right-[calc(-100vw-var(--disclosure-nav-content-shift,0px))] left-[calc(var(--disclosure-nav-content-shift,0px)-100vw)] mx-auto w-max",
-				align === "end" && "-right-(--disclosure-nav-content-shift,0px)",
+					"right-[calc(-100vw_-_var(--_disclosure-nav-content-shift,0px))] left-[calc(var(--_disclosure-nav-content-shift,0px)-100vw)] mx-auto w-max",
+				align === "end" && "-right-(--_disclosure-nav-content-shift,0px)",
 				// In the mobile overlay, the panel opens inline under its trigger.
-				"basis-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:static max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mx-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mt-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:w-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:border-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:bg-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:shadow-none max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--disclosure-nav-content-py:0px] max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--disclosure-nav-content-ps:--spacing(3)] max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--disclosure-nav-content-pe:0px]",
+				"basis-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:static max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mx-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:mt-0 max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:w-full max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:border-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:bg-transparent max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:shadow-none max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--_disclosure-nav-content-py:0px] max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--_disclosure-nav-content-ps:--spacing(3)] max-lg:in-[[data-slot~=disclosure-nav-list-trigger]~*]:[--_disclosure-nav-content-pe:0px]",
 				// Only a viewport reads the open panel's box, through this anchor.
 				"group-data-viewport/disclosure-nav:data-closing:[anchor-name:--disclosure-nav-content] group-data-viewport/disclosure-nav:data-open:[anchor-name:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border shadow-md",
 				// Why padding through variables: the overlay changes the defaults, and a padding class in `className` replaces them in both places.
-				"ps-(--disclosure-nav-content-ps,--spacing(2)) pe-(--disclosure-nav-content-pe,--spacing(2)) py-(--disclosure-nav-content-py,--spacing(2))",
+				"ps-(--_disclosure-nav-content-ps,--spacing(2)) pe-(--_disclosure-nav-content-pe,--spacing(2)) py-(--_disclosure-nav-content-py,--spacing(2))",
 				// Why the support check: without anchor positioning the viewport cannot take the panel's box, so the panel keeps its own surface.
 				"supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:border-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:bg-transparent supports-[anchor-name:--a]:group-data-viewport/disclosure-nav:shadow-none",
 				// A closed `hidden="until-found"` panel keeps its box, so the closed state draws nothing. Why no size: a closed box adds no scroll width to the page, also where a transform holds the nav.

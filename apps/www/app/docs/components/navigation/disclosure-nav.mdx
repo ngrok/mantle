@@ -222,7 +222,7 @@ import { DisclosureNav } from "@ngrok/mantle/disclosure-nav";
 
 ## Alignment
 
-A panel lines up with the left edge of its item. Set `align="center"` on `DisclosureNav.Content` to center it under its item, or `align="end"` to line it up with the right edge, such as for the last item of a bar. A centered panel that is wider than its item reaches out on both sides. A panel that would run past the window, such as a wide panel near the end of the bar, moves back inside it and keeps 8px from the edge, as a `Popover` does. So a wide panel needs no `static` item to line up with the nav.
+A panel lines up with the left edge of its item. Set `align="center"` on `DisclosureNav.Content` to center it under its item, or `align="end"` to line it up with the right edge, such as for the last item of a bar. A centered panel that is wider than its item reaches out on both sides. A panel that would run past the window, such as a wide panel near the end of the bar, moves back inside it and keeps 8px from the edge, as a `Popover` does. So a wide panel needs no `static` item to stay on the screen. Make the item `static` only to line the panel up with the nav.
 
 ## Composition
 

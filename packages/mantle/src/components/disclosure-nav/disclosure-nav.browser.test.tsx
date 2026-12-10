@@ -739,6 +739,111 @@ describe("align", () => {
 		},
 	);
 
+	test.each([
+		{
+			name: "an item with a border",
+			itemStyle: { borderInlineStart: "16px solid" },
+			key: undefined,
+		},
+		{ name: "a panel that remounts while open", itemStyle: {}, key: "b" },
+	])("fits $name", async ({ itemStyle, key }) => {
+		await page.viewport(1100, 800);
+		const Wide = ({ panelKey }: { panelKey: string }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={itemStyle}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content key={panelKey} style={{ width: 960 }}>
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Wide panelKey="a" />);
+		await userEvent.click(trigger("Products"));
+		if (key != null) {
+			rerender(<Wide panelKey={key} />);
+		}
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+			.toBeLessThan(1);
+	});
+
+	test("a panel under a scaled ancestor keeps 8px from the edge", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<div style={{ transform: "scale(1.25)", transformOrigin: "top left", width: 880 }}>
+				<DisclosureNav.Root
+					aria-label="Main"
+					style={{ display: "flex", justifyContent: "flex-end" }}
+				>
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content style={{ width: 400 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</div>,
+		);
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+			.toBeLessThan(1);
+	});
+
+	test("a panel wider than a right-to-left window keeps its right edge 8px inside", async () => {
+		await page.viewport(1100, 800);
+		render(
+			<div dir="rtl">
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content align="end" style={{ width: 1600 }}>
+								<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</div>,
+		);
+		await userEvent.click(trigger("Products"));
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - (1100 - 8)))
+			.toBeLessThan(1);
+	});
+
+	test("an open panel fits again when its align changes", async () => {
+		await page.viewport(1100, 800);
+		const Nav = ({ align }: { align: "start" | "end" }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content align={align} style={{ width: 400 }}>
+							<DisclosureNav.Link href="#gateway">API Gateway</DisclosureNav.Link>
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Nav align="start" />);
+		await userEvent.click(trigger("Products"));
+		rerender(<Nav align="end" />);
+		const panel = link("API Gateway").closest<HTMLElement>("[data-slot~=disclosure-nav-content]");
+		// Why 1092: the end-aligned panel keeps its 8px gutter. The start shift, kept, would end it at 792.
+		await expect
+			.poll(() => Math.abs((panel?.getBoundingClientRect().right ?? 0) - 1092))
+			.toBeLessThan(1);
+	});
+
 	test("a panel wider than the window keeps its start edge 8px inside", async () => {
 		await page.viewport(1100, 800);
 		render(
