@@ -143,6 +143,16 @@
 			"types": "./dist/centered-layout.d.ts",
 			"import": "./dist/centered-layout.js"
 		},
+		"./chat": {
+			"@ngrok/src-live-types": "./src/components/chat/index.ts",
+			"types": "./dist/chat.d.ts",
+			"import": "./dist/chat.js"
+		},
+		"./chat-outline": {
+			"@ngrok/src-live-types": "./src/components/chat-outline/index.ts",
+			"types": "./dist/chat-outline.d.ts",
+			"import": "./dist/chat-outline.js"
+		},
 		"./checkbox": {
 			"@ngrok/src-live-types": "./src/components/checkbox/index.ts",
 			"types": "./dist/checkbox.d.ts",
@@ -187,16 +197,6 @@
 			"@ngrok/src-live-types": "./src/components/command/index.ts",
 			"types": "./dist/command.d.ts",
 			"import": "./dist/command.js"
-		},
-		"./conversation": {
-			"@ngrok/src-live-types": "./src/components/conversation/index.ts",
-			"types": "./dist/conversation.d.ts",
-			"import": "./dist/conversation.js"
-		},
-		"./conversation-outline": {
-			"@ngrok/src-live-types": "./src/components/conversation-outline/index.ts",
-			"types": "./dist/conversation-outline.d.ts",
-			"import": "./dist/conversation-outline.js"
 		},
 		"./cx": {
 			"@ngrok/src-live-types": "./src/utils/cx/index.ts",

@@ -111,7 +111,7 @@ export {
  *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
  *           </AppLayout.SidePanelHeader>
  *           <AppLayout.SidePanelBody>
- *             <AssistantConversation />
+ *             <AssistantChat />
  *           </AppLayout.SidePanelBody>
  *           <AppLayout.SidePanelFooter>
  *             <AssistantComposer />

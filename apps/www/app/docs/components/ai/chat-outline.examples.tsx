@@ -1,6 +1,6 @@
 import { Card } from "@ngrok/mantle/card";
-import { Conversation } from "@ngrok/mantle/conversation";
-import { ConversationOutline } from "@ngrok/mantle/conversation-outline";
+import { Chat } from "@ngrok/mantle/chat";
+import { ChatOutline } from "@ngrok/mantle/chat-outline";
 import { Message } from "@ngrok/mantle/message";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -37,7 +37,7 @@ const turns: Turn[] = [
 /** The person's messages, which the outline lists. */
 const questions = turns.filter((turn) => turn.from === "user");
 
-/** The first example on the Conversation Outline docs page: the trigger in the chat header. */
+/** The first example on the Chat Outline docs page: the trigger in the chat header. */
 export function OverviewExample() {
 	return (
 		<PreviewCanvas className="min-h-160">
@@ -46,30 +46,30 @@ export function OverviewExample() {
 					<h2 className="text-strong text-sm font-medium">Assistant</h2>
 					{/* Why three: with one or two messages, a scroll is faster than the outline. */}
 					{questions.length >= 3 && (
-						<ConversationOutline.Root>
-							<ConversationOutline.Trigger />
-							<ConversationOutline.Content align="end">
+						<ChatOutline.Root>
+							<ChatOutline.Trigger />
+							<ChatOutline.Content align="end">
 								{questions.map((turn) => (
-									<ConversationOutline.Item key={turn.id} target={turn.id}>
+									<ChatOutline.Item key={turn.id} target={turn.id}>
 										{turn.text}
-									</ConversationOutline.Item>
+									</ChatOutline.Item>
 								))}
-							</ConversationOutline.Content>
-						</ConversationOutline.Root>
+							</ChatOutline.Content>
+						</ChatOutline.Root>
 					)}
 				</div>
-				<Conversation.Root className="min-h-0 flex-1">
-					<Conversation.Viewport>
-						<Conversation.Content aria-label="Conversation with the assistant" className="p-4">
+				<Chat.Root className="min-h-0 flex-1">
+					<Chat.Viewport>
+						<Chat.Content aria-label="Chat with the assistant" className="p-4">
 							{turns.map((turn) => (
 								<Message.Root key={turn.id} id={turn.id} from={turn.from} className="scroll-mt-4">
 									<Message.Content>{turn.text}</Message.Content>
 								</Message.Root>
 							))}
-						</Conversation.Content>
-					</Conversation.Viewport>
-					<Conversation.ScrollButton />
-				</Conversation.Root>
+						</Chat.Content>
+					</Chat.Viewport>
+					<Chat.ScrollButton />
+				</Chat.Root>
 			</Card.Root>
 		</PreviewCanvas>
 	);

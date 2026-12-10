@@ -2,9 +2,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { commands } from "vitest/browser";
-import * as Conversation from "../conversation/conversation-parts.js";
+import * as Chat from "../chat/chat-parts.js";
 import * as Message from "../message/message-parts.js";
-import * as ConversationOutline from "./conversation-outline-parts.js";
+import * as ChatOutline from "./chat-outline-parts.js";
 
 type Turn = { id: string; from: "user" | "assistant"; text: string };
 
@@ -24,25 +24,25 @@ function turnsWith(lastAnswerLines: number): Turn[] {
 	]);
 }
 
-function Chat({ turns }: { turns: Turn[] }) {
+function Transcript({ turns }: { turns: Turn[] }) {
 	return (
 		<div>
-			<ConversationOutline.Root>
-				<ConversationOutline.Trigger />
-				<ConversationOutline.Content>
+			<ChatOutline.Root>
+				<ChatOutline.Trigger />
+				<ChatOutline.Content>
 					{turns
 						.filter((turn) => turn.from === "user")
 						.map((turn) => (
-							<ConversationOutline.Item key={turn.id} target={turn.id}>
+							<ChatOutline.Item key={turn.id} target={turn.id}>
 								{turn.text}
-							</ConversationOutline.Item>
+							</ChatOutline.Item>
 						))}
-				</ConversationOutline.Content>
-			</ConversationOutline.Root>
-			<Conversation.Root>
+				</ChatOutline.Content>
+			</ChatOutline.Root>
+			<Chat.Root>
 				{/* The tests load no Tailwind, so the viewport scrolls through inline styles. */}
-				<Conversation.Viewport style={{ height: 200, overflowY: "auto" }}>
-					<Conversation.Content aria-label="Conversation">
+				<Chat.Viewport style={{ height: 200, overflowY: "auto" }}>
+					<Chat.Content aria-label="Chat">
 						{turns.map((turn) => (
 							<Message.Root
 								key={turn.id}
@@ -53,9 +53,9 @@ function Chat({ turns }: { turns: Turn[] }) {
 								<Message.Content style={{ whiteSpace: "pre-wrap" }}>{turn.text}</Message.Content>
 							</Message.Root>
 						))}
-					</Conversation.Content>
-				</Conversation.Viewport>
-			</Conversation.Root>
+					</Chat.Content>
+				</Chat.Viewport>
+			</Chat.Root>
 		</div>
 	);
 }
@@ -70,10 +70,10 @@ function nextFrame(): Promise<void> {
 
 function viewport(): HTMLElement {
 	const element = screen
-		.getByRole("feed", { name: "Conversation" })
-		.closest<HTMLElement>('[data-slot~="conversation-viewport"]');
+		.getByRole("feed", { name: "Chat" })
+		.closest<HTMLElement>('[data-slot~="chat-viewport"]');
 	if (element == null) {
-		throw new Error("Conversation.Viewport did not render.");
+		throw new Error("Chat.Viewport did not render.");
 	}
 	return element;
 }
@@ -91,12 +91,12 @@ function item(name: string): HTMLElement {
 	return screen.getByRole("button", { name });
 }
 
-describe("ConversationOutline", () => {
+describe("ChatOutline", () => {
 	test("marks the messages in view, and the first of them as current", async () => {
 		const user = userEvent.setup();
-		render(<Chat turns={turnsWith(30)} />);
+		render(<Transcript turns={turnsWith(30)} />);
 
-		await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
 
 		// The view starts at the end, where only the last question's answer shows.
 		expect(item("Add a rate limit.")).toHaveAttribute("aria-current", "location");
@@ -107,9 +107,9 @@ describe("ConversationOutline", () => {
 
 	test("a press jumps to the message, moves focus to it, and the marks follow", async () => {
 		const user = userEvent.setup();
-		render(<Chat turns={turnsWith(30)} />);
+		render(<Transcript turns={turnsWith(30)} />);
 
-		await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
 		await user.click(item("Which endpoints have no policy?"));
 
 		await waitFor(() => {
@@ -118,7 +118,7 @@ describe("ConversationOutline", () => {
 		expect(document.getElementById("q1")).toHaveFocus();
 		expect(screen.queryByRole("button", { name: "What's live?" })).toBeNull();
 
-		await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
 		expect(item("Which endpoints have no policy?")).toHaveAttribute("aria-current", "location");
 		expect(item("Which endpoints have no policy?")).toHaveAttribute("data-in-view");
 		expect(item("Add a rate limit.")).not.toHaveAttribute("data-in-view");
@@ -126,18 +126,18 @@ describe("ConversationOutline", () => {
 
 	test("a jump up while an answer streams stays at the message", async () => {
 		const user = userEvent.setup();
-		const { rerender } = render(<Chat turns={turnsWith(5)} />);
+		const { rerender } = render(<Transcript turns={turnsWith(5)} />);
 
-		await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
 		await user.click(item("Which endpoints have no policy?"));
 		// Why at once: a chunk that lands before the first scroll frame pulled the view back to the end.
-		rerender(<Chat turns={turnsWith(10)} />);
-		rerender(<Chat turns={turnsWith(20)} />);
+		rerender(<Transcript turns={turnsWith(10)} />);
+		rerender(<Transcript turns={turnsWith(20)} />);
 
 		await waitFor(() => {
 			expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
 		});
-		rerender(<Chat turns={turnsWith(40)} />);
+		rerender(<Transcript turns={turnsWith(40)} />);
 		// Why two frames: the follow observers run after layout, before the next paint.
 		await nextFrame();
 		await nextFrame();
@@ -150,11 +150,11 @@ describe("ConversationOutline", () => {
 			{ id: "q0", from: "user", text: "What's live?" },
 			{ id: "a0", from: "assistant", text: answer(lines) },
 		];
-		const { rerender } = render(<Chat turns={short(1)} />);
+		const { rerender } = render(<Transcript turns={short(1)} />);
 
-		await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
 		await user.click(item("What's live?"));
-		rerender(<Chat turns={short(40)} />);
+		rerender(<Transcript turns={short(40)} />);
 
 		await waitFor(() => {
 			const element = viewport();
@@ -168,10 +168,10 @@ describe("ConversationOutline", () => {
 		await commands.emulateMedia({ reducedMotion: "reduce" });
 		try {
 			const user = userEvent.setup();
-			render(<Chat turns={turnsWith(30)} />);
+			render(<Transcript turns={turnsWith(30)} />);
 			viewport().style.scrollBehavior = "smooth";
 
-			await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+			await user.click(screen.getByRole("button", { name: "Chat outline" }));
 			await user.click(item("Which endpoints have no policy?"));
 
 			expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
@@ -182,10 +182,10 @@ describe("ConversationOutline", () => {
 
 	test("marks a message that a taller viewport reveals, with no scroll", async () => {
 		const user = userEvent.setup();
-		render(<Chat turns={turnsWith(30)} />);
+		render(<Transcript turns={turnsWith(30)} />);
 		viewport().scrollTo({ top: 0, behavior: "instant" });
 
-		await user.click(screen.getByRole("button", { name: "Conversation outline" }));
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
 		expect(item("Which endpoints have no policy?")).not.toHaveAttribute("data-in-view");
 		viewport().style.height = `${offsetInView("q1") + 40}px`;
 
@@ -196,9 +196,9 @@ describe("ConversationOutline", () => {
 
 	test("works by keyboard", async () => {
 		const user = userEvent.setup();
-		render(<Chat turns={turnsWith(30)} />);
+		render(<Transcript turns={turnsWith(30)} />);
 
-		screen.getByRole("button", { name: "Conversation outline" }).focus();
+		screen.getByRole("button", { name: "Chat outline" }).focus();
 		await user.keyboard("{Enter}");
 		expect(item("Add a rate limit.")).toHaveFocus();
 		await user.keyboard("{Shift>}{Tab}{/Shift}");
@@ -209,7 +209,7 @@ describe("ConversationOutline", () => {
 			expect(document.getElementById("q1")).toHaveFocus();
 			expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
 		});
-		const trigger = screen.getByRole("button", { name: "Conversation outline" });
+		const trigger = screen.getByRole("button", { name: "Chat outline" });
 		trigger.focus();
 		await user.keyboard("{Enter}");
 		expect(item("Which endpoints have no policy?")).toHaveFocus();

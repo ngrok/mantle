@@ -1,5 +1,5 @@
 /**
- * The parts of the `ConversationOutline` namespace. `index.ts` imports them as
+ * The parts of the `ChatOutline` namespace. `index.ts` imports them as
  * one module namespace, so a bundler keeps only the parts a consumer reads.
  */
 
@@ -9,4 +9,4 @@ export {
 	Trigger,
 	Content,
 	Item,
-} from "./conversation-outline.js";
+} from "./chat-outline.js";

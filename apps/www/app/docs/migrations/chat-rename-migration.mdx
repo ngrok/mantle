@@ -1,0 +1,123 @@
+---
+title: Chat Rename Migration
+description: Conversation is now Chat, and ConversationOutline is now ChatOutline. Import them from @ngrok/mantle/chat and @ngrok/mantle/chat-outline.
+---
+
+# Mantle Chat Rename Migration Guide
+
+`Conversation` is now `Chat`, and `ConversationOutline` is now `ChatOutline`. The entry points `@ngrok/mantle/conversation` and `@ngrok/mantle/conversation-outline` are gone. `@ngrok/mantle/chat` and `@ngrok/mantle/chat-outline` replace them. The parts, their props, and their behavior do not change. Each props type and each `data-slot` value changes its prefix from `conversation` to `chat`.
+
+**TL;DR:** Change `@ngrok/mantle/conversation` to `@ngrok/mantle/chat` and `@ngrok/mantle/conversation-outline` to `@ngrok/mantle/chat-outline`. Rename `Conversation` to `Chat`, `ConversationOutline` to `ChatOutline`, and each `Conversation*Props` type to `Chat*Props`. Change each `conversation-*` `data-slot` selector to `chat-*`.
+
+## Codemod
+
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate chat-rename <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/chat-rename.yml --update-all <path>
+```
+
+The rules apply steps 2 to 4. They move each import, re-export, and dynamic `import()` to the new entry point, rename each import and re-export specifier, and rename each reference that reads an import under its own name, in JSX, in code, in types, and in a local `export { … }`. A shorthand key keeps its key: `{ Conversation }` becomes `{ Conversation: Chat }`. A local export alias keeps the name the module exports: `export { Chat as Conversation }` stays. A local `export { Conversation }` stays when the module also declares a type or a value named `Conversation`, because the export carries both; split it by hand. An aliased import (`Conversation as Transcript`) keeps its alias, so its references need no change. A reference under a local name that shadows the import stays. A reference inside a scope that declares its own `Chat`, `ChatOutline`, or `Chat*Props` also stays, because the new name would read that local; the type checker names it. Steps 5 and 6 stay manual: a `data-slot` selector, a test query, and a `vi.mock` path are strings, not syntax. A dynamic import that selects an export (`const { Conversation } = await import(…)`, `import("…").ConversationRootProps`) gets the new path but keeps the old export name, so rename that name by hand. The rules read `.ts` and `.tsx` files only: in a `.js` or `.jsx` file, apply steps 2 to 4 by hand. These forms also stay manual, and the type checker names each one: an import inside `declare module`, an `import()` path in backticks, and a quoted import name (`import { "Conversation" as Transcript }`). The codemod is idempotent. To preview the rewrites, pass `--dry-run` to the mantle command, or leave out `--update-all` in the `ast-grep` command. Run your formatter after.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for imports and re-exports from `@ngrok/mantle/conversation` and `@ngrok/mantle/conversation-outline`, with any alias, and for dynamic `import("@ngrok/mantle/conversation")`.
+2. Change each module path: `@ngrok/mantle/conversation` becomes `@ngrok/mantle/chat`, and `@ngrok/mantle/conversation-outline` becomes `@ngrok/mantle/chat-outline`.
+3. In each import and re-export, rename `Conversation` to `Chat`, `ConversationOutline` to `ChatOutline`, and each props type: `ConversationRootProps`, `ConversationViewportProps`, `ConversationContentProps`, and `ConversationScrollButtonProps` become `ChatRootProps`, `ChatViewportProps`, `ChatContentProps`, and `ChatScrollButtonProps`. `ConversationOutlineRootProps`, `ConversationOutlineTriggerProps`, `ConversationOutlineContentProps`, and `ConversationOutlineItemProps` become `ChatOutlineRootProps`, `ChatOutlineTriggerProps`, `ChatOutlineContentProps`, and `ChatOutlineItemProps`. Keep an alias as it is.
+4. Rename each reference that reads the import under its own name: `<Conversation.Root>` becomes `<Chat.Root>`, and `typeof Conversation.Viewport` becomes `typeof Chat.Viewport`.
+5. Change each selector that reads a `data-slot` value: `conversation` becomes `chat`, and `conversation-viewport`, `conversation-content`, `conversation-scroll-button`, `conversation-label`, `conversation-status`, `conversation-hint`, `conversation-outline-trigger`, `conversation-outline-content`, and `conversation-outline-item` become the same names with `chat` in place of `conversation`. A Tailwind group variant such as `group-data-scrolled-up/conversation` becomes `group-data-scrolled-up/chat`.
+6. In tests:
+   - A query for the default outline trigger label changes: `getByRole("button", { name: "Conversation outline" })` becomes `getByRole("button", { name: "Chat outline" })`.
+   - A query by `data-slot` changes: `querySelector('[data-slot="conversation-viewport"]')` becomes `querySelector('[data-slot="chat-viewport"]')`.
+   - A module mock changes its path and its export key: `vi.mock("@ngrok/mantle/conversation", () => ({ Conversation: fake }))` becomes `vi.mock("@ngrok/mantle/chat", () => ({ Chat: fake }))`.
+7. Run your formatter, linter, type checker, and tests.
+
+> **Why Chat?** Each app that uses these parts calls the feature a chat, and the docs, the recipe, and the AI category all say chat. One name for the component and the feature means an agent and a person find it with the word they already use.
+
+## Before → after
+
+### A transcript with an outline
+
+```tsx
+// BEFORE
+import { Conversation } from "@ngrok/mantle/conversation";
+import { ConversationOutline } from "@ngrok/mantle/conversation-outline";
+
+<Conversation.Root streaming={isAnswering} className="flex-1">
+	<ConversationOutline.Root>
+		<ConversationOutline.Trigger />
+	</ConversationOutline.Root>
+	<Conversation.Viewport>
+		<Conversation.Content aria-label="Chat with the assistant">{messages}</Conversation.Content>
+	</Conversation.Viewport>
+	<Conversation.ScrollButton />
+</Conversation.Root>;
+```
+
+```tsx
+// AFTER
+import { Chat } from "@ngrok/mantle/chat";
+import { ChatOutline } from "@ngrok/mantle/chat-outline";
+
+<Chat.Root streaming={isAnswering} className="flex-1">
+	<ChatOutline.Root>
+		<ChatOutline.Trigger />
+	</ChatOutline.Root>
+	<Chat.Viewport>
+		<Chat.Content aria-label="Chat with the assistant">{messages}</Chat.Content>
+	</Chat.Viewport>
+	<Chat.ScrollButton />
+</Chat.Root>;
+```
+
+### A props type
+
+```tsx
+// BEFORE
+import type { ConversationRootProps } from "@ngrok/mantle/conversation";
+
+type Props = ConversationRootProps & { title: string };
+```
+
+```tsx
+// AFTER
+import type { ChatRootProps } from "@ngrok/mantle/chat";
+
+type Props = ChatRootProps & { title: string };
+```
+
+### An aliased import
+
+```tsx
+// BEFORE
+import { Conversation as Transcript } from "@ngrok/mantle/conversation";
+
+<Transcript.Root />;
+```
+
+```tsx
+// AFTER
+import { Chat as Transcript } from "@ngrok/mantle/chat";
+
+<Transcript.Root />;
+```
+
+## Edge cases & gotchas
+
+- When the file already has its own `Chat` or `ChatOutline`, such as an app component that wraps the parts, the renamed references collide with it. Rename the local first, or import the mantle part under an alias.
+- The rules cannot see a global `Chat` (`declare var Chat` in a `.d.ts`) or a `Chat` that another block of the same `namespace` declares. The renamed import then hides that name in the file, and the code still compiles. Before you run the codemod, search for a global or namespace `Chat`, `ChatOutline`, or `Chat*Props`, and import the mantle part under an alias in the files that read it.
+- A namespace import (`import * as conversation from "@ngrok/mantle/conversation"`) moves to the new path, but its members (`conversation.Conversation`) stay manual. The type checker names each one.
+- A barrel with `export * from "@ngrok/mantle/conversation"` now exports `Chat`, not `Conversation`. Callers that import `Conversation` through the barrel break, and when another `export *` in the barrel also exports `Chat`, neither one is exported. Export the name explicitly, then update the callers.
+- A barrel with `export { Conversation } from "@ngrok/mantle/conversation"` now exports `Chat`, and the codemod does not change the imports from that barrel. Update those callers, or keep the barrel's name with `export { Chat as Conversation } from "@ngrok/mantle/chat"`.
+
+## How to verify
+
+Run your type checker: a reference that the codemod did not reach fails with a missing module or export. Search for `conversation` in selectors and class strings for step 5. Then follow the `In tests:` step and run your tests.

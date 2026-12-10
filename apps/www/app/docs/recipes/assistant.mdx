@@ -9,8 +9,8 @@ parts:
   - PromptInput
   - DropdownMenu
   - Badge
-  - Conversation
-  - ConversationOutline
+  - Chat
+  - ChatOutline
   - Message
   - Work
   - Reasoning
@@ -37,11 +37,11 @@ import { Example } from "~/components/example";
 
 # Assistant
 
-Every assistant at ngrok is built from the same parts: the dashboard assistant, the corp assistant, and the AI Gateway playground. This recipe puts them together into one assistant. The composer is a [Prompt Input](/components/ai/prompt-input) with a [Dropdown Menu](/components/overlays/dropdown-menu) permission picker. The transcript is a [Conversation](/components/ai/conversation) of [Message](/components/ai/message)s, and each answer folds its [Reasoning](/components/ai/reasoning) and its [Tool Call](/components/ai/tool-call)s under one [Work](/components/ai/work) toggle above streaming [Markdown](/components/data-display/markdown).
+Every assistant at ngrok is built from the same parts: the dashboard assistant, the corp assistant, and the AI Gateway playground. This recipe puts them together into one assistant. The composer is a [Prompt Input](/components/ai/prompt-input) with a [Dropdown Menu](/components/overlays/dropdown-menu) permission picker. The transcript is a [Chat](/components/ai/chat) of [Message](/components/ai/message)s, and each answer folds its [Reasoning](/components/ai/reasoning) and its [Tool Call](/components/ai/tool-call)s under one [Work](/components/ai/work) toggle above streaming [Markdown](/components/data-display/markdown).
 
 The assistant has two homes. On its own route it is the page. On every other route it sits beside the page in [`AppLayout.SidePanel`](/layouts/app-layout#side-panel). One conversation feeds both, and a navigation between them morphs the page into the panel with the answer still streaming, the draft in the composer, and the same text at the top of the transcript.
 
-Pick a starter prompt, or type a question and press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Conversation outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Ask anything with "fail" in it to see a failed answer. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
+Pick a starter prompt, or type a question and press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Ask anything with "fail" in it to see a failed answer. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
 
 <Example name="assistant" title="Assistant demo" />
 
@@ -53,24 +53,24 @@ Pick a starter prompt, or type a question and press Enter. The first message ope
 
 ## How it works
 
-- **The parts own the behavior, the app owns the state.** `useChat` holds the messages and streams each answer. `Conversation.Root` and `PromptInput.Root` both take its `streaming` flag: the transcript follows the end and announces "Answering…" once, and the send button turns into stop. There is no chat root component, because each app stores its messages in its own place (a route loader, a query cache, a store above the shell).
+- **The parts own the behavior, the app owns the state.** `useChat` holds the messages and streams each answer. `Chat.Root` and `PromptInput.Root` both take its `streaming` flag: the transcript follows the end and announces "Answering…" once, and the send button turns into stop. No mantle part holds the messages, because each app stores its messages in its own place (a route loader, a query cache, a store above the shell).
 - **One answer, one shape.** An answer is reasoning, tool calls, and text, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
 - **The work folds away when the answer ends.** `Work.Root` takes the answer's `streaming` flag, so the reasoning and the tool calls show while they arrive and fold under "Show work" once the text is done. A step the reader opened mid-answer stays open. Each step's caret shows on hover, focus, or open, and always on a touch screen.
 - **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
 - **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
-- **One panel look at every size.** The page and the side panel render the same `Chat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Conversation.Viewport` scrolls, so it can follow the answer as it streams.
+- **One panel look at every size.** The page and the side panel render the same `AssistantChat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Chat.Viewport` scrolls, so it can follow the answer as it streams.
 - **The empty state is the first screen.** Before the first message, [Empty](/components/feedback/empty) offers starter prompts in place of the transcript. The composer stays put, so the draft never moves, and a pressed starter or Retry hands focus to the field.
 - **The transcript lines up with the composer.** The transcript and the composer share one centered column, at every width. The transcript sits one corner radius inside the composer, so the edge of a code block or a table meets the composer where its rounded corner ends, as in Amp. The bottom fade ends at the composer. The column and the composer reserve the scrollbar's space alike, so they line up with a classic scrollbar too. The button that goes back to the newest message sits just inside the composer's right edge, as in Amp, not at the window's edge.
-- **The outline waits for a long chat.** From the third message the person sends, a [Conversation Outline](/components/ai/conversation-outline) button shows in the header, at every width. It lists their messages, and a press jumps to one. With fewer messages a scroll is faster, so the button stays hidden, and it renders before the header's other actions so they do not move. Each person's `Message.Root` takes its message `id` and `scroll-mt-4`, so a jump leaves room above it.
+- **The outline waits for a long chat.** From the third message the person sends, a [Chat Outline](/components/ai/chat-outline) button shows in the header, at every width. It lists their messages, and a press jumps to one. With fewer messages a scroll is faster, so the button stays hidden, and it renders before the header's other actions so they do not move. Each person's `Message.Root` takes its message `id` and `scroll-mt-4`, so a jump leaves room above it.
 - **Markdown streams as it arrives.** `Markdown` lexes only the unfinished block, renders at most once per frame, and renders a fence as a `CodeBlock` that highlights as the code arrives.
 
 ## Two homes, one conversation
 
 The tempting shape is one panel that grows to fill the row on the assistant's route. Avoid it. An `<aside>` is the `complementary` landmark, and [ARIA in HTML](https://www.w3.org/TR/html-aria/) does not let it take `role="main"`. A screen reader user on the assistant's route would find the page in the complementary landmark and nothing in `main`. The landmark follows the route instead:
 
-- On `/assistant`, `AssistantPage` renders `Chat` inside [`AppLayout.Body`](/layouts/app-layout#applayoutbody), which is `main`.
-- On every other route, `AssistantPanel` renders the same `Chat` inside `AppLayout.SidePanel`, after the content card.
+- On `/assistant`, `AssistantPage` renders `AssistantChat` inside [`AppLayout.Body`](/layouts/app-layout#applayoutbody), which is `main`.
+- On every other route, `AssistantPanel` renders the same `AssistantChat` inside `AppLayout.SidePanel`, after the content card.
 - On the assistant's route, `AppLayout.SidePanel` renders nothing, so one chat is on screen at a time.
 
 What persists is the conversation, not the DOM. `ChatSessionProvider` sits above the shell and holds everything a navigation must keep:
@@ -195,7 +195,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 }
 ```
 
-`~/features/assistant` stands for the demo's `isAssistantPath`, `AssistantPage`, `AssistantPanel`, and `NewConversationButton`, without its fake router and product pages. The assistant's route module renders `AssistantPage` and nothing else. A product page renders `AppLayout.SidePanelTrigger` in its `AppLayout.HeaderActions`, the way the [side panel demo](/layouts/app-layout#side-panel) does.
+`~/features/assistant` stands for the demo's `isAssistantPath`, `AssistantPage`, `AssistantPanel`, and `NewChatButton`, without its fake router and product pages. The assistant's route module renders `AssistantPage` and nothing else. A product page renders `AppLayout.SidePanelTrigger` in its `AppLayout.HeaderActions`, the way the [side panel demo](/layouts/app-layout#side-panel) does.
 
 Two rules keep the morph correct:
 
@@ -230,8 +230,8 @@ import { Alert } from "@ngrok/mantle/alert";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
-import { Conversation } from "@ngrok/mantle/conversation";
-import { ConversationOutline } from "@ngrok/mantle/conversation-outline";
+import { Chat } from "@ngrok/mantle/chat";
+import { ChatOutline } from "@ngrok/mantle/chat-outline";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Empty } from "@ngrok/mantle/empty";
 import { Markdown } from "@ngrok/mantle/markdown";
@@ -291,7 +291,7 @@ const permissions = [
 
 /**
  * The chat state that outlives each place the chat shows. The assistant's page
- * and its side panel each mount their own `Chat`, so the messages, the draft,
+ * and its side panel each mount their own `AssistantChat`, so the messages, the draft,
  * the picks, the reader's place, and the caret live here, above both, and a
  * navigation between them keeps all of it.
  */
@@ -299,7 +299,7 @@ function useChatSessionState() {
 	const chat = useChat({ respond: mockRespond });
 	const [draft, setDraft] = useState("");
 	const [permission, setPermission] = useState("ask");
-	// Why refs: each `Chat` writes them as it unmounts and reads them as it mounts.
+	// Why refs: each `AssistantChat` writes them as it unmounts and reads them as it mounts.
 	const scrollAnchorRef = useRef<ScrollAnchor | null>(null);
 	const caretRef = useRef<{ start: number; end: number } | null>(null);
 
@@ -324,8 +324,8 @@ type ChatSession = ReturnType<typeof useChatSessionState>;
 const ChatSessionContext = createContext<ChatSession | null>(null);
 
 /**
- * Holds one chat for the app. Render it above the routes, so every `Chat` and
- * `ChatOutline` below it shows the same conversation.
+ * Holds one chat for the app. Render it above the routes, so every `AssistantChat` and
+ * `AssistantChatOutline` below it shows the same conversation.
  *
  * @example
  * ```tsx
@@ -353,7 +353,7 @@ export function useChatSession(): ChatSession {
  * It shows from the third message: with fewer, a scroll is faster. It renders
  * before the header's other actions, so they do not move when it appears.
  */
-export function ChatOutline() {
+export function AssistantChatOutline() {
 	const { messages } = useChatSession();
 	const questions = messages.filter(
 		(message): message is ChatUserMessage => message.from === "user",
@@ -363,16 +363,16 @@ export function ChatOutline() {
 	}
 
 	return (
-		<ConversationOutline.Root>
-			<ConversationOutline.Trigger />
-			<ConversationOutline.Content align="end">
+		<ChatOutline.Root>
+			<ChatOutline.Trigger />
+			<ChatOutline.Content align="end">
 				{questions.map((message) => (
-					<ConversationOutline.Item key={message.id} target={message.id}>
+					<ChatOutline.Item key={message.id} target={message.id}>
 						{message.text}
-					</ConversationOutline.Item>
+					</ChatOutline.Item>
 				))}
-			</ConversationOutline.Content>
-		</ConversationOutline.Root>
+			</ChatOutline.Content>
+		</ChatOutline.Root>
 	);
 }
 
@@ -389,7 +389,7 @@ export function ChatOutline() {
  * where its corner ends. The gutter is 0.75rem, and 1rem when the chat is
  * wider than 32rem.
  */
-export function Chat({
+export function AssistantChat({
 	onSend,
 }: {
 	/** Runs after a message sends. The assistant's page opens the side panel here. */
@@ -443,9 +443,9 @@ export function Chat({
 		<div className="@container flex min-h-0 flex-1 flex-col">
 			{/* Why a second element: a container query reads an ancestor, so the gutter sits inside the container. */}
 			<div className="flex min-h-0 flex-1 flex-col [--gutter:--spacing(3)] @lg:[--gutter:--spacing(4)]">
-				{/* Why no scroll here: `Conversation.Viewport` scrolls, so it can follow the answer as it streams. */}
+				{/* Why no scroll here: `Chat.Viewport` scrolls, so it can follow the answer as it streams. */}
 				<Panel.Body className="flex flex-col overflow-visible">
-					<Conversation.Root
+					<Chat.Root
 						streaming={chat.streaming}
 						stopped={lastAnswer?.status === "stopped"}
 						className="min-h-0 flex-1"
@@ -472,10 +472,10 @@ export function Chat({
 								</Empty.Actions>
 							</Empty.Root>
 						) : (
-							<Conversation.Viewport>
-								<Conversation.Content
+							<Chat.Viewport>
+								<Chat.Content
 									ref={anchorContent}
-									aria-label="Conversation with the assistant"
+									aria-label="Chat with the assistant"
 									className="mx-auto w-full max-w-3xl px-[calc(var(--gutter)+(--spacing(4)))] py-6"
 								>
 									{chat.messages.map((message) =>
@@ -506,17 +506,17 @@ export function Chat({
 											/>
 										),
 									)}
-								</Conversation.Content>
-							</Conversation.Viewport>
+								</Chat.Content>
+							</Chat.Viewport>
 						)}
 						{/* Why the column: the button's right edge sits just inside the composer's, as in Amp, not at the window's. */}
 						{/* Why the gutters: the band reserves the scrollbar's space as the viewport does, so the column matches. */}
 						<div className="scrollbar-gutter-both pointer-events-none absolute inset-x-0 bottom-0 h-14 overflow-y-hidden">
 							<div className="relative mx-auto h-full max-w-3xl">
-								<Conversation.ScrollButton className="pointer-events-auto right-[calc(var(--gutter)+(--spacing(1)))] bottom-3" />
+								<Chat.ScrollButton className="pointer-events-auto right-[calc(var(--gutter)+(--spacing(1)))] bottom-3" />
 							</div>
 						</div>
-					</Conversation.Root>
+					</Chat.Root>
 				</Panel.Body>
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
@@ -757,7 +757,12 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import { startTransition, useState, type ReactNode } from "react";
-import { Chat, ChatOutline, ChatSessionProvider, useChatSession } from "~/features/chat-view";
+import {
+	AssistantChat,
+	AssistantChatOutline,
+	ChatSessionProvider,
+	useChatSession,
+} from "~/features/chat-view";
 
 /*
  * Navigation in this demo is a FAKE ROUTER, because a preview renders inside
@@ -1023,11 +1028,11 @@ function DemoNav({
 }
 
 /** The control that starts a new conversation, in both headers. */
-function NewConversationButton() {
+function NewChatButton() {
 	const { reset } = useChatSession();
 
 	return (
-		<AppLayout.SharedPart name="new-conversation">
+		<AppLayout.SharedPart name="new-chat">
 			<Tooltip.Root>
 				<Tooltip.Trigger asChild>
 					<IconButton
@@ -1036,11 +1041,11 @@ function NewConversationButton() {
 						intent="neutral"
 						size="sm"
 						icon={<PencilSimpleLineIcon />}
-						label="New conversation"
+						label="New chat"
 						onClick={reset}
 					/>
 				</Tooltip.Trigger>
-				<Tooltip.Content>New conversation</Tooltip.Content>
+				<Tooltip.Content>New chat</Tooltip.Content>
 			</Tooltip.Root>
 		</AppLayout.SharedPart>
 	);
@@ -1074,13 +1079,13 @@ function AssistantPage() {
 					</AppLayout.SharedPart>
 				</AppLayout.HeaderContent>
 				<AppLayout.HeaderActions>
-					<ChatOutline />
-					<NewConversationButton />
+					<AssistantChatOutline />
+					<NewChatButton />
 				</AppLayout.HeaderActions>
 			</AppLayout.Header>
-			{/* Why no scroll here: `Conversation.Viewport` scrolls, so it can follow the answer as it streams. */}
+			{/* Why no scroll here: `Chat.Viewport` scrolls, so it can follow the answer as it streams. */}
 			<AppLayout.Body className="flex flex-col overflow-y-hidden">
-				<Chat onSend={() => setOpen(true)} />
+				<AssistantChat onSend={() => setOpen(true)} />
 			</AppLayout.Body>
 		</>
 	);
@@ -1112,11 +1117,11 @@ function AssistantPanel() {
 				<AppLayout.SharedPart name="title">
 					<h2 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h2>
 				</AppLayout.SharedPart>
-				<ChatOutline />
-				<NewConversationButton />
+				<AssistantChatOutline />
+				<NewChatButton />
 				<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
 			</AppLayout.SidePanelHeader>
-			<Chat />
+			<AssistantChat />
 		</AppLayout.SidePanel>
 	);
 }
@@ -1361,7 +1366,7 @@ export function useChat({ respond }: { respond: Respond }) {
 
 	return {
 		messages,
-		/** True while an answer streams. Hand it to `Conversation.Root` and `PromptInput.Root`. */
+		/** True while an answer streams. Hand it to `Chat.Root` and `PromptInput.Root`. */
 		streaming,
 		/** Sends a message and streams its answer. */
 		send: ({ text, permission }: { text: string; permission: string }) => {

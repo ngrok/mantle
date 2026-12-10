@@ -4,6 +4,7 @@ import { McpServer, ResourceTemplate, type CallToolResult } from "@modelcontextp
 import { z } from "zod";
 import { buildSiteAgentManifest } from "~/utilities/agent-manifest.server";
 import { canonicalHref, canonicalOrigin } from "~/utilities/canonical-origin";
+import { legacyRedirectFor } from "~/utilities/legacy-redirects";
 import { loadFrontmatter, rawDocContent, urlToFileMap } from "~/utilities/docs";
 import { checkCode, MAX_CHECK_CODE_BYTES, type Diagnostic } from "~/utilities/mcp/check.server";
 import { isMcpToolEnabled, previewFrameOrigin, type McpFlags } from "~/utilities/mcp/flags.server";
@@ -1227,7 +1228,9 @@ const markdownCache = new Map<string, string>();
 
 /** Reads one docs page as markdown from the docs build. */
 async function readDocs(slug: string): Promise<string | undefined> {
-	const filePath = urlToFileMap.get(slug);
+	// Why: an older version's manifest still names a page by the slug it had then.
+	const filePath =
+		urlToFileMap.get(slug) ?? urlToFileMap.get(legacyRedirectFor(`/${slug}`)?.slice(1) ?? "");
 	const raw = filePath == null ? undefined : rawDocContent[filePath];
 	if (filePath == null || raw == null) {
 		return undefined;

@@ -6,7 +6,7 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { commands, userEvent as browserUser } from "vitest/browser";
 import { type ScrollAnchor, useScrollAnchor } from "../../hooks/use-scroll-anchor.js";
 import * as Message from "../message/message-parts.js";
-import * as Conversation from "./conversation-parts.js";
+import * as Chat from "./chat-parts.js";
 
 type Turn = { id: string; from: "user" | "assistant"; text: string };
 
@@ -24,7 +24,7 @@ function Transcript({
 	viewportRef,
 	width,
 	height = viewportStyle.height,
-	label = "Conversation",
+	label = "Chat",
 	children,
 	actions,
 }: {
@@ -39,9 +39,9 @@ function Transcript({
 	actions?: ReactNode;
 }) {
 	return (
-		<Conversation.Root>
-			<Conversation.Viewport ref={viewportRef} style={{ ...viewportStyle, width, height }}>
-				<Conversation.Content ref={contentRef} aria-label={label}>
+		<Chat.Root>
+			<Chat.Viewport ref={viewportRef} style={{ ...viewportStyle, width, height }}>
+				<Chat.Content ref={contentRef} aria-label={label}>
 					{turns.map((turn, index) => (
 						<Message.Root key={turn.id} from={turn.from}>
 							<Message.Content style={{ whiteSpace: "pre-wrap" }}>{turn.text}</Message.Content>
@@ -49,10 +49,10 @@ function Transcript({
 						</Message.Root>
 					))}
 					{children}
-				</Conversation.Content>
-			</Conversation.Viewport>
-			<Conversation.ScrollButton />
-		</Conversation.Root>
+				</Chat.Content>
+			</Chat.Viewport>
+			<Chat.ScrollButton />
+		</Chat.Root>
 	);
 }
 
@@ -64,12 +64,12 @@ function nextFrame(): Promise<void> {
 }
 
 /** The viewport around the feed named `name`. */
-function viewport(name = "Conversation"): HTMLElement {
+function viewport(name = "Chat"): HTMLElement {
 	const element = screen
 		.getByRole("feed", { name })
-		.closest<HTMLElement>('[data-slot~="conversation-viewport"]');
+		.closest<HTMLElement>('[data-slot~="chat-viewport"]');
 	if (element == null) {
-		throw new Error("Conversation.Viewport did not render.");
+		throw new Error("Chat.Viewport did not render.");
 	}
 	return element;
 }
@@ -104,16 +104,16 @@ function paintedAlpha(color: string): number {
 }
 
 function root(): HTMLElement {
-	const element = viewport().closest('[data-slot="conversation"]');
+	const element = viewport().closest('[data-slot="chat"]');
 	if (!(element instanceof HTMLElement)) {
-		throw new Error("Conversation.Root did not render.");
+		throw new Error("Chat.Root did not render.");
 	}
 	return element;
 }
 
 const question: Turn = { id: "q1", from: "user", text: "Which endpoints have no traffic policy?" };
 
-describe("Conversation", () => {
+describe("Chat", () => {
 	test("mounts at the end of a long conversation", () => {
 		render(<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />);
 
@@ -232,21 +232,19 @@ describe("Conversation", () => {
 		async (reducedMotion) => {
 			await commands.emulateMedia({ reducedMotion });
 			// Why compiled CSS: the browser project loads no Tailwind stylesheet.
-			const css = await commands.tailwindCss("./conversation.tsx");
+			const css = await commands.tailwindCss("./chat.tsx");
 			render(
 				<>
 					{/* Why the root height: the compiled `flex-1` makes the viewport's height a flex basis of 0. */}
-					<style>{`${css}\n[data-slot~="conversation"] { height: 200px; }`}</style>
+					<style>{`${css}\n[data-slot~="chat"] { height: 200px; }`}</style>
 					<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />
 				</>,
 			);
 			await nextFrame();
 			// Why a slot query: the hidden button is inert, so it has no accessible role yet.
-			const button = root().querySelector<HTMLButtonElement>(
-				'[data-slot~="conversation-scroll-button"]',
-			);
+			const button = root().querySelector<HTMLButtonElement>('[data-slot~="chat-scroll-button"]');
 			if (button == null) {
-				throw new Error("Conversation.ScrollButton did not render.");
+				throw new Error("Chat.ScrollButton did not render.");
 			}
 			const settled = () => button.getAnimations().length === 0;
 			// Why the animations' own promises: a slow engine can take longer than waitFor's timeout to fade.
@@ -282,10 +280,9 @@ describe("Conversation", () => {
 		"the scroll button stays opaque at rest, on hover, on focus, and pressed in the %s theme",
 		async (theme) => {
 			// Why the full stylesheet: the test reads the real token colors, and the outlined hover fill has alpha.
-			const css = await commands.tailwindCss(
-				["./conversation.tsx", "../button/icon-button-variants.ts"],
-				{ mantleCss: true },
-			);
+			const css = await commands.tailwindCss(["./chat.tsx", "../button/icon-button-variants.ts"], {
+				mantleCss: true,
+			});
 			const html = document.documentElement;
 			const previousClassName = html.className;
 			html.className = theme;
@@ -295,7 +292,7 @@ describe("Conversation", () => {
 			render(
 				<>
 					{/* Why a system font: the full stylesheet sets Roobert, and a test sends no network request. */}
-					<style>{`${css}\n[data-slot~="conversation"] { height: 200px; font-family: monospace; }`}</style>
+					<style>{`${css}\n[data-slot~="chat"] { height: 200px; font-family: monospace; }`}</style>
 					<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />
 				</>,
 			);
@@ -326,7 +323,7 @@ describe("Conversation", () => {
 
 	test("Tab lands on the newest message, which alone draws the ring, and only from the keyboard", async () => {
 		// Why compiled CSS: the browser project loads no Tailwind stylesheet.
-		const css = await commands.tailwindCss(["./conversation.tsx", "../message/message.tsx"]);
+		const css = await commands.tailwindCss(["./chat.tsx", "../message/message.tsx"]);
 		render(
 			<>
 				<style>{css}</style>
@@ -591,7 +588,7 @@ describe("Conversation", () => {
 	});
 
 	test("removing the only focused message hands focus to the viewport, which then draws the ring", async () => {
-		const css = await commands.tailwindCss("./conversation.tsx");
+		const css = await commands.tailwindCss("./chat.tsx");
 		const page = (turns: Turn[]) => (
 			<>
 				<style>{css}</style>
@@ -648,9 +645,9 @@ describe("Conversation", () => {
 
 	test("arrows skip an inert message", async () => {
 		render(
-			<Conversation.Root>
-				<Conversation.Viewport style={viewportStyle}>
-					<Conversation.Content aria-label="Conversation">
+			<Chat.Root>
+				<Chat.Viewport style={viewportStyle}>
+					<Chat.Content aria-label="Chat">
 						<Message.Root from="user">
 							<Message.Content>First</Message.Content>
 						</Message.Root>
@@ -660,9 +657,9 @@ describe("Conversation", () => {
 						<Message.Root from="user">
 							<Message.Content>Third</Message.Content>
 						</Message.Root>
-					</Conversation.Content>
-				</Conversation.Viewport>
-			</Conversation.Root>,
+					</Chat.Content>
+				</Chat.Viewport>
+			</Chat.Root>,
 		);
 		await nextFrame();
 		const [first, , third] = document.querySelectorAll<HTMLElement>('[data-slot~="message"]');
@@ -782,7 +779,7 @@ describe("Conversation", () => {
 		rerender(<Transcript turns={turns} label="Renamed conversation" />);
 		const renamed = viewport("Renamed conversation");
 		expect(renamed.scrollTop).toBe(25);
-		expect(renamed.closest('[data-slot="conversation"]')).toHaveAttribute("data-scrolled-up");
+		expect(renamed.closest('[data-slot="chat"]')).toHaveAttribute("data-scrolled-up");
 	});
 
 	test("a new user message in one conversation does not move its neighbor", async () => {
@@ -808,7 +805,7 @@ describe("Conversation", () => {
 		await waitFor(() => expect(distanceFromEnd(other)).toBeLessThanOrEqual(1));
 		expect(viewport().scrollTop).toBe(25);
 		expect(root()).toHaveAttribute("data-scrolled-up");
-		expect(other.closest('[data-slot="conversation"]')).not.toHaveAttribute("data-scrolled-up");
+		expect(other.closest('[data-slot="chat"]')).not.toHaveAttribute("data-scrolled-up");
 	});
 
 	test.each([0, 40])("restores a place at %i and shows the scroll button", async (top) => {
@@ -1030,20 +1027,20 @@ describe("Conversation", () => {
 	test("unmounting the viewport clears the scrolled-up state", async () => {
 		function Switching({ loading }: { loading: boolean }) {
 			return (
-				<Conversation.Root>
+				<Chat.Root>
 					{loading ? (
 						<p>Loading…</p>
 					) : (
-						<Conversation.Viewport style={viewportStyle}>
-							<Conversation.Content aria-label="Conversation">
+						<Chat.Viewport style={viewportStyle}>
+							<Chat.Content aria-label="Chat">
 								<Message.Root from="assistant">
 									<Message.Content style={{ whiteSpace: "pre-wrap" }}>{longAnswer}</Message.Content>
 								</Message.Root>
-							</Conversation.Content>
-						</Conversation.Viewport>
+							</Chat.Content>
+						</Chat.Viewport>
 					)}
-					<Conversation.ScrollButton />
-				</Conversation.Root>
+					<Chat.ScrollButton />
+				</Chat.Root>
 			);
 		}
 		const { container, rerender } = render(<Switching loading={false} />);
@@ -1055,9 +1052,7 @@ describe("Conversation", () => {
 		rerender(<Switching loading />);
 
 		expect(conversation).not.toHaveAttribute("data-scrolled-up");
-		expect(container.querySelector('[data-slot~="conversation-scroll-button"]')).toHaveAttribute(
-			"inert",
-		);
+		expect(container.querySelector('[data-slot~="chat-scroll-button"]')).toHaveAttribute("inert");
 	});
 
 	test("PageUp releases the view before another stream update", async () => {

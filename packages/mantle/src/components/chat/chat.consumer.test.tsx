@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import * as Message from "../message/message-parts.js";
-import * as Conversation from "./conversation-parts.js";
+import * as Chat from "./chat-parts.js";
 
 test.each([
 	{ name: "plain jsdom", stub: false },
@@ -18,20 +18,20 @@ test.each([
 		);
 	}
 	render(
-		<Conversation.Root>
-			<Conversation.Viewport>
-				<Conversation.Content aria-label="Conversation">
+		<Chat.Root>
+			<Chat.Viewport>
+				<Chat.Content aria-label="Chat">
 					<Message.Root from="user">
 						<Message.Content>Which endpoints have no traffic policy?</Message.Content>
 					</Message.Root>
-				</Conversation.Content>
-			</Conversation.Viewport>
-			<Conversation.ScrollButton />
-		</Conversation.Root>,
+				</Chat.Content>
+			</Chat.Viewport>
+			<Chat.ScrollButton />
+		</Chat.Root>,
 	);
 
 	const message = screen.getByRole("article");
-	expect(screen.getByRole("feed", { name: "Conversation" })).toContainElement(message);
+	expect(screen.getByRole("feed", { name: "Chat" })).toContainElement(message);
 	expect(message).toHaveTextContent("Which endpoints have no traffic policy?");
 	// Why: a consumer's keyboard test tabs to the newest message with no layout.
 	expect(message).toHaveAttribute("tabindex", "0");

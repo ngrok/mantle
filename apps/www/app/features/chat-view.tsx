@@ -2,8 +2,8 @@ import { Alert } from "@ngrok/mantle/alert";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
-import { Conversation } from "@ngrok/mantle/conversation";
-import { ConversationOutline } from "@ngrok/mantle/conversation-outline";
+import { Chat } from "@ngrok/mantle/chat";
+import { ChatOutline } from "@ngrok/mantle/chat-outline";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Empty } from "@ngrok/mantle/empty";
 import { Markdown } from "@ngrok/mantle/markdown";
@@ -63,7 +63,7 @@ const permissions = [
 
 /**
  * The chat state that outlives each place the chat shows. The assistant's page
- * and its side panel each mount their own `Chat`, so the messages, the draft,
+ * and its side panel each mount their own `AssistantChat`, so the messages, the draft,
  * the picks, the reader's place, and the caret live here, above both, and a
  * navigation between them keeps all of it.
  */
@@ -71,7 +71,7 @@ function useChatSessionState() {
 	const chat = useChat({ respond: mockRespond });
 	const [draft, setDraft] = useState("");
 	const [permission, setPermission] = useState("ask");
-	// Why refs: each `Chat` writes them as it unmounts and reads them as it mounts.
+	// Why refs: each `AssistantChat` writes them as it unmounts and reads them as it mounts.
 	const scrollAnchorRef = useRef<ScrollAnchor | null>(null);
 	const caretRef = useRef<{ start: number; end: number } | null>(null);
 
@@ -96,8 +96,8 @@ type ChatSession = ReturnType<typeof useChatSessionState>;
 const ChatSessionContext = createContext<ChatSession | null>(null);
 
 /**
- * Holds one chat for the app. Render it above the routes, so every `Chat` and
- * `ChatOutline` below it shows the same conversation.
+ * Holds one chat for the app. Render it above the routes, so every `AssistantChat` and
+ * `AssistantChatOutline` below it shows the same conversation.
  *
  * @example
  * ```tsx
@@ -125,7 +125,7 @@ export function useChatSession(): ChatSession {
  * It shows from the third message: with fewer, a scroll is faster. It renders
  * before the header's other actions, so they do not move when it appears.
  */
-export function ChatOutline() {
+export function AssistantChatOutline() {
 	const { messages } = useChatSession();
 	const questions = messages.filter(
 		(message): message is ChatUserMessage => message.from === "user",
@@ -135,16 +135,16 @@ export function ChatOutline() {
 	}
 
 	return (
-		<ConversationOutline.Root>
-			<ConversationOutline.Trigger />
-			<ConversationOutline.Content align="end">
+		<ChatOutline.Root>
+			<ChatOutline.Trigger />
+			<ChatOutline.Content align="end">
 				{questions.map((message) => (
-					<ConversationOutline.Item key={message.id} target={message.id}>
+					<ChatOutline.Item key={message.id} target={message.id}>
 						{message.text}
-					</ConversationOutline.Item>
+					</ChatOutline.Item>
 				))}
-			</ConversationOutline.Content>
-		</ConversationOutline.Root>
+			</ChatOutline.Content>
+		</ChatOutline.Root>
 	);
 }
 
@@ -161,7 +161,7 @@ export function ChatOutline() {
  * where its corner ends. The gutter is 0.75rem, and 1rem when the chat is
  * wider than 32rem.
  */
-export function Chat({
+export function AssistantChat({
 	onSend,
 }: {
 	/** Runs after a message sends. The assistant's page opens the side panel here. */
@@ -215,9 +215,9 @@ export function Chat({
 		<div className="@container flex min-h-0 flex-1 flex-col">
 			{/* Why a second element: a container query reads an ancestor, so the gutter sits inside the container. */}
 			<div className="flex min-h-0 flex-1 flex-col [--gutter:--spacing(3)] @lg:[--gutter:--spacing(4)]">
-				{/* Why no scroll here: `Conversation.Viewport` scrolls, so it can follow the answer as it streams. */}
+				{/* Why no scroll here: `Chat.Viewport` scrolls, so it can follow the answer as it streams. */}
 				<Panel.Body className="flex flex-col overflow-visible">
-					<Conversation.Root
+					<Chat.Root
 						streaming={chat.streaming}
 						stopped={lastAnswer?.status === "stopped"}
 						className="min-h-0 flex-1"
@@ -244,10 +244,10 @@ export function Chat({
 								</Empty.Actions>
 							</Empty.Root>
 						) : (
-							<Conversation.Viewport>
-								<Conversation.Content
+							<Chat.Viewport>
+								<Chat.Content
 									ref={anchorContent}
-									aria-label="Conversation with the assistant"
+									aria-label="Chat with the assistant"
 									className="mx-auto w-full max-w-3xl px-[calc(var(--gutter)+(--spacing(4)))] py-6"
 								>
 									{chat.messages.map((message) =>
@@ -278,17 +278,17 @@ export function Chat({
 											/>
 										),
 									)}
-								</Conversation.Content>
-							</Conversation.Viewport>
+								</Chat.Content>
+							</Chat.Viewport>
 						)}
 						{/* Why the column: the button's right edge sits just inside the composer's, as in Amp, not at the window's. */}
 						{/* Why the gutters: the band reserves the scrollbar's space as the viewport does, so the column matches. */}
 						<div className="scrollbar-gutter-both pointer-events-none absolute inset-x-0 bottom-0 h-14 overflow-y-hidden">
 							<div className="relative mx-auto h-full max-w-3xl">
-								<Conversation.ScrollButton className="pointer-events-auto right-[calc(var(--gutter)+(--spacing(1)))] bottom-3" />
+								<Chat.ScrollButton className="pointer-events-auto right-[calc(var(--gutter)+(--spacing(1)))] bottom-3" />
 							</div>
 						</div>
-					</Conversation.Root>
+					</Chat.Root>
 				</Panel.Body>
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}

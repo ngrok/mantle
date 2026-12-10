@@ -32,15 +32,17 @@ function buildLegacySlugMap(): Map<string, string> {
 		"components/data-display/code-block/folding-by-language",
 	);
 	// The AI chat parts left the preview namespace for the AI category.
-	for (const slug of [
-		"attachment",
-		"conversation",
-		"message",
-		"prompt-input",
-		"reasoning",
-		"tool-call",
-	]) {
+	for (const slug of ["attachment", "message", "prompt-input", "reasoning", "tool-call"]) {
 		map.set(`components/preview/${slug}`, `components/ai/${slug}`);
+	}
+	// Conversation and Conversation Outline became Chat and Chat Outline.
+	map.set("components/preview/conversation", "components/ai/chat");
+	for (const [from, to] of [
+		["conversation", "chat"],
+		["conversation-outline", "chat-outline"],
+	]) {
+		map.set(`components/${from}`, `components/ai/${to}`);
+		map.set(`components/ai/${from}`, `components/ai/${to}`);
 	}
 	// Chip left the preview namespace for the Forms category.
 	map.set("components/preview/chip", "components/forms/chip");

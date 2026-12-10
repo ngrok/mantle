@@ -186,7 +186,7 @@ export function useChat({ respond }: { respond: Respond }) {
 
 	return {
 		messages,
-		/** True while an answer streams. Hand it to `Conversation.Root` and `PromptInput.Root`. */
+		/** True while an answer streams. Hand it to `Chat.Root` and `PromptInput.Root`. */
 		streaming,
 		/** Sends a message and streams its answer. */
 		send: ({ text, permission }: { text: string; permission: string }) => {
