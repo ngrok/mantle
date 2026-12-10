@@ -4,6 +4,7 @@ import { ArrowDownIcon } from "@ngrok/mantle-icons/ArrowDown";
 import type { ComponentProps, RefObject } from "react";
 import { createContext, use, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import invariant from "tiny-invariant";
+import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { hasScrollAnchor } from "../../hooks/use-scroll-anchor.js";
 import { useScrollBehavior } from "../../hooks/use-scroll-behavior.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -142,14 +143,18 @@ function Root({
 		scrollButtonRef,
 		hintId,
 	}));
+	// Why a ref and state: the ref holds the count of the current commit, and the state renders again when it changes.
+	const revealCountRef = useRef(0);
 	const [revealCount, setRevealCount] = useState(0);
 	const trackReveal = useCallback(() => {
-		setRevealCount((count) => count + 1);
+		revealCountRef.current += 1;
+		setRevealCount(revealCountRef.current);
 		return () => {
-			setRevealCount((count) => count - 1);
+			revealCountRef.current -= 1;
+			setRevealCount(revealCountRef.current);
 		};
 	}, []);
-	const announcement = useStreamAnnouncement({ streaming, stopped, revealing: revealCount > 0 });
+	const announcement = useStreamAnnouncement({ streaming, stopped, revealCount, revealCountRef });
 
 	return (
 		<ChatContext value={context}>
@@ -174,8 +179,14 @@ function Root({
 	);
 }
 
-/** Where the chat's status region is: before the first answer, in an answer, or after one. */
-type AnswerPhase = "none" | "answering" | "ended";
+/**
+ * Where the chat's status region is. `draining`: the stream ended and a reveal
+ * still shows its text.
+ */
+type AnswerPhase = "none" | "answering" | "draining" | "ended" | "stopped";
+
+/** The phase and whether this answer started while the last one still drained. */
+type AnswerState = { phase: AnswerPhase; interrupted: boolean };
 
 /**
  * The text for the chat's status region: "Answering…" while an answer
@@ -183,34 +194,58 @@ type AnswerPhase = "none" | "answering" | "ended";
  * the first. A region announces a change, so the next answer announces again.
  *
  * The answer ends when `streaming` is `false` and no reveal in the chat runs,
- * so the end is not announced while text still shows.
+ * so the end is not announced while text still shows. A stopped answer ends at
+ * once, and keeps "Answer stopped." when `stopped` turns `false` before the next answer.
+ * A new answer that starts while the last one drains announces both in one change.
  */
 function useStreamAnnouncement({
 	streaming,
 	stopped,
-	revealing,
+	revealCount,
+	revealCountRef,
 }: {
 	streaming: boolean;
 	stopped: boolean;
-	revealing: boolean;
+	revealCount: number;
+	revealCountRef: RefObject<number>;
 }): string {
-	const [phase, setPhase] = useState<AnswerPhase>(streaming ? "answering" : "none");
-	let next = phase;
-	if (streaming) {
-		next = "answering";
-	} else if (phase === "answering" && !revealing) {
-		next = "ended";
+	const [state, setState] = useState<AnswerState>({
+		phase: streaming ? "answering" : "none",
+		interrupted: false,
+	});
+	let next = state;
+	if (streaming && state.phase !== "answering") {
+		next = { phase: "answering", interrupted: state.phase === "draining" };
+	} else if (
+		!streaming &&
+		(state.phase === "answering" || (state.phase === "draining" && stopped))
+	) {
+		// Why `stopped` ends at once: the reader stopped the answer, and buffered reasoning text must not hold the cue.
+		next = stopped
+			? { phase: "stopped", interrupted: false }
+			: { phase: "draining", interrupted: state.interrupted };
 	}
-	if (next !== phase) {
-		setPhase(next);
+	if (next !== state) {
+		setState(next);
 	}
-	switch (next) {
+	// Why a layout effect: a reveal registers in its own layout effect, which runs before this one in
+	// the same commit, so a reveal that starts in the commit that ends the stream still holds the end.
+	useIsomorphicLayoutEffect(() => {
+		if (next.phase === "draining" && revealCountRef.current === 0) {
+			setState({ phase: "ended", interrupted: false });
+		}
+	}, [next.phase, revealCount, revealCountRef]);
+	switch (next.phase) {
 		case "none":
 			return "";
 		case "answering":
-			return "Answering…";
+		case "draining":
+			// Why one string: the region announces one change, and the reader must hear the last answer end.
+			return next.interrupted ? "Answer ended. Answering…" : "Answering…";
 		case "ended":
-			return stopped ? "Answer stopped." : "Answer ended.";
+			return "Answer ended.";
+		case "stopped":
+			return "Answer stopped.";
 	}
 }
 
