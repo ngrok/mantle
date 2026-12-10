@@ -34,3 +34,13 @@ export function Shadowed({ Conversation }: { Conversation: typeof OtherConversat
 
 // A lazy import reads the same entry.
 export const lazy = () => import("@ngrok/mantle/chat");
+
+// A shorthand key keeps its key, and a local export keeps its alias.
+export const parts = { Conversation: Chat, ConversationOutline: ChatOutline };
+export { Chat as ChatTranscript };
+
+// A shorthand key under a shadowing local stays.
+export function local() {
+	const Conversation = 1;
+	return { Conversation };
+}

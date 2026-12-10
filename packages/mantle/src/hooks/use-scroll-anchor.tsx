@@ -87,7 +87,7 @@ type UseScrollAnchorOptions = {
  * @example
  * ```tsx
  * function Transcript() {
- *   const { messages, scrollAnchorRef } = useChat();
+ *   const { messages, scrollAnchorRef } = useChatSession();
  *   const anchorContent = useScrollAnchor({ anchorRef: scrollAnchorRef, key: messages.at(-1)?.id });
  *
  *   return (

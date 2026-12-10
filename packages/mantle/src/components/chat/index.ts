@@ -1,7 +1,7 @@
 /**
  * Re-exports for the Chat component.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation
+ * @see https://mantle.ngrok.com/components/ai/chat
  */
 
 import * as ChatParts from "./chat-parts.js";
@@ -31,7 +31,7 @@ import * as ChatParts from "./chat-parts.js";
  * @dont Render messages straight in `Chat.Viewport`. Put each `Message.Root` in
  * `Chat.Content`, the feed that moves focus between messages.
  *
- * @see https://mantle.ngrok.com/components/ai/conversation
+ * @see https://mantle.ngrok.com/components/ai/chat
  *
  * @example
  * Composition:
