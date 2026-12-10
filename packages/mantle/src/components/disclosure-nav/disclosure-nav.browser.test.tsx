@@ -984,6 +984,87 @@ describe("align", () => {
 			.toBeLessThan(1);
 	});
 
+	test.each(["a panel remount", "a new root ref", "a padding change"] as const)(
+		"an open panel fits again when it grows after %s",
+		async (change) => {
+			await page.viewport(1100, 800);
+			const errors: string[] = [];
+			const onError = (event: ErrorEvent) => errors.push(event.message);
+			window.addEventListener("error", onError);
+			const Nav = ({ width, step }: { width: number; step: number }) => (
+				<DisclosureNav.Root
+					aria-label="Main"
+					ref={change === "a new root ref" && step > 0 ? () => {} : undefined}
+					style={{ display: "flex", justifyContent: "flex-end" }}
+				>
+					<DisclosureNav.List>
+						<DisclosureNav.Item style={{ width: 100 }}>
+							<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content
+								key={change === "a panel remount" ? step : 0}
+								style={{ padding: change === "a padding change" && step > 0 ? 40 : 0 }}
+							>
+								<DisclosureNav.Link href="#gateway" style={{ display: "block", width }}>
+									API Gateway
+								</DisclosureNav.Link>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			);
+			const { rerender } = render(<Nav width={400} step={0} />);
+			await userEvent.click(trigger("Products"));
+			const right = () =>
+				link("API Gateway").closest("[data-slot~=disclosure-nav-content]")?.getBoundingClientRect()
+					.right ?? 0;
+			await expect.poll(() => Math.abs(right() - 1092)).toBeLessThan(1);
+			rerender(<Nav width={400} step={1} />);
+			await new Promise(requestAnimationFrame);
+			await new Promise(requestAnimationFrame);
+			rerender(<Nav width={change === "a padding change" ? 400 : 600} step={1} />);
+			await expect.poll(() => Math.abs(right() - 1092)).toBeLessThan(1);
+			window.removeEventListener("error", onError);
+			expect(errors).toEqual([]);
+		},
+	);
+
+	test("a wrapping panel that grows fits with no resize loop error", async () => {
+		await page.viewport(1100, 800);
+		const errors: string[] = [];
+		const onError = (event: ErrorEvent) => errors.push(event.message);
+		window.addEventListener("error", onError);
+		const Nav = ({ width }: { width: number }) => (
+			<DisclosureNav.Root aria-label="Main" style={{ display: "flex", justifyContent: "flex-end" }}>
+				<DisclosureNav.List>
+					<DisclosureNav.Item style={{ width: 100 }}>
+						<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+						<DisclosureNav.Content className="border-0 p-0">
+							{["One", "Two", "Three"].map((name) => (
+								<DisclosureNav.Link
+									key={name}
+									href={`#${name}`}
+									style={{ display: "inline-block", width }}
+								>
+									{name}
+								</DisclosureNav.Link>
+							))}
+						</DisclosureNav.Content>
+					</DisclosureNav.Item>
+				</DisclosureNav.List>
+			</DisclosureNav.Root>
+		);
+		const { rerender } = render(<Nav width={180} />);
+		await userEvent.click(trigger("Products"));
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		rerender(<Nav width={230} />);
+		for (let frame = 0; frame < 6; frame += 1) {
+			await new Promise(requestAnimationFrame);
+		}
+		window.removeEventListener("error", onError);
+		expect(errors).toEqual([]);
+	});
+
 	test("a panel under a scale with a fractional item width keeps 8px from the edge", async () => {
 		await page.viewport(1100, 800);
 		render(

@@ -153,6 +153,17 @@ function holds(root: Element, node: unknown): node is Node {
  * Why layout boxes and not the client rect: the rect holds the open transition's translate.
  */
 function fitDisclosureNavPanel(panel: HTMLElement) {
+	fittedWidths.set(panel, fitPanel(panel));
+}
+
+/**
+ * The width of each panel at its last fit. `observeDisclosureNavPanel` refits a panel only when its
+ * width changes, so the fit's own change of the shift does not start another fit.
+ */
+const fittedWidths = new WeakMap<HTMLElement, number>();
+
+/** Fits `panel`, and returns its width at the last measure. */
+function fitPanel(panel: HTMLElement): number {
 	// Why the panel's own window: a nav that React portals into a frame holds the frame's nodes.
 	const view = panel.ownerDocument.defaultView;
 	const parent = panel.offsetParent;
@@ -161,11 +172,12 @@ function fitDisclosureNavPanel(panel: HTMLElement) {
 	// from the last shift would make it wider on each open.
 	panel.style.setProperty(SHIFT, "0px");
 	if (view == null || !isElement(parent) || view.getComputedStyle(panel).position === "static") {
-		return;
+		return 0;
 	}
 	const rtl = view.getComputedStyle(panel).direction === "rtl";
 	const width = panel.ownerDocument.documentElement.clientWidth;
 	let shift = 0;
+	let measured = 0;
 	// Why two passes: a panel with no fixed width can grow into the space that the first shift frees.
 	for (let pass = 0; pass < 2; pass += 1) {
 		const box = parent.getBoundingClientRect();
@@ -185,7 +197,8 @@ function fitDisclosureNavPanel(panel: HTMLElement) {
 		// Why less the shift: the second pass counts from where the panel sits with no shift.
 		const left =
 			box.left + (parent.clientLeft - parent.scrollLeft + panel.offsetLeft - shift) * scale;
-		const right = left + panel.offsetWidth * scale;
+		measured = panel.offsetWidth;
+		const right = left + measured * scale;
 		const fromLeft = EDGE - left;
 		const fromRight = width - EDGE - right;
 		// Why the reading edge wins: a page cannot scroll past its start, so a panel wider than the window keeps its start inside.
@@ -199,6 +212,40 @@ function fitDisclosureNavPanel(panel: HTMLElement) {
 		shift = next;
 		panel.style.setProperty(SHIFT, `${shift}px`);
 	}
+	return measured;
+}
+
+/**
+ * Fits `panel` again while it is open, each time its width changes, such as
+ * when its content grows or shrinks. Returns the function that stops it.
+ * Why each panel and not the nav: a panel that remounts brings its own
+ * observer, and a new ref on the nav keeps it.
+ */
+function observeDisclosureNavPanel(panel: HTMLElement): () => void {
+	const view = panel.ownerDocument.defaultView;
+	if (view == null || typeof view.ResizeObserver !== "function") {
+		return () => {};
+	}
+	let frame = 0;
+	// Why the border box: the fit moves the panel by its full width, with its padding and border.
+	const observer = new view.ResizeObserver(([entry]) => {
+		const size = entry?.borderBoxSize[0]?.inlineSize ?? 0;
+		if (!panel.hasAttribute("data-open") || Math.abs(size - (fittedWidths.get(panel) ?? 0)) < 1) {
+			return;
+		}
+		// Why the next frame: a fit in the delivery can change the size again, and the browser reports a loop.
+		view.cancelAnimationFrame(frame);
+		frame = view.requestAnimationFrame(() => {
+			if (panel.hasAttribute("data-open")) {
+				fitDisclosureNavPanel(panel);
+			}
+		});
+	});
+	observer.observe(panel, { box: "border-box" });
+	return () => {
+		observer.disconnect();
+		view.cancelAnimationFrame(frame);
+	};
 }
 
 /**
@@ -280,32 +327,13 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 	// Why on each open and not once: a `DisclosureNav.Viewport` can mount or unmount after the nav.
 	const markViewport = () =>
 		nav.toggleAttribute("data-viewport", Array.from(nav.querySelectorAll(VIEWPORT)).some(topLevel));
-	// The width of the open panel at its last fit.
-	let fittedWidth = 0;
-	const fit = (panel: HTMLElement) => {
-		fitDisclosureNavPanel(panel);
-		fittedWidth = panel.offsetWidth;
-	};
-	const openPanels = () =>
-		Array.from(nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-open]`)).filter(owns);
 	const fitOpen = () => {
-		for (const panel of openPanels()) {
-			fit(panel);
+		for (const panel of nav.querySelectorAll<HTMLElement>(`${CONTENT}[data-open]`)) {
+			if (owns(panel)) {
+				fitDisclosureNavPanel(panel);
+			}
 		}
 	};
-	// Why an observer on the open panel: content that changes its width moves its edge, and the shift must follow.
-	// Why the width check: the first report comes on `observe()`, right after the open fit the panel.
-	const ResizeObserverOfView = view?.ResizeObserver;
-	const panelObserver =
-		typeof ResizeObserverOfView === "function"
-			? new ResizeObserverOfView(() => {
-					for (const panel of openPanels()) {
-						if (panel.offsetWidth !== fittedWidth) {
-							fit(panel);
-						}
-					}
-				})
-			: null;
 
 	const listenOnDocument = () => {
 		// Why on a resize: a narrower window can push the open panel past its edge.
@@ -380,7 +408,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 			// A press or a key on a panel that a hover opened keeps it open.
 			openedByHover = openedByHover && byHover;
 			if (next == null) {
-				panelObserver?.disconnect();
 				nav.removeAttribute("data-open");
 				// Why: a panel whose trigger remounted closes here, and its listeners must go with it.
 				if (!listOpen()) {
@@ -413,7 +440,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 
 		openedByHover = next != null && byHover;
 		if (next == null) {
-			panelObserver?.disconnect();
 			// Why: the next panel to open from a closed nav settles down from the bar, not from a side.
 			for (const trigger of triggers()) {
 				contentOf(trigger)?.removeAttribute("data-direction");
@@ -450,9 +476,7 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		}
 		// Why after the root opens: a panel can size itself with `group-data-open/disclosure-nav:`.
 		if (content != null) {
-			fit(content);
-			panelObserver?.disconnect();
-			panelObserver?.observe(content);
+			fitDisclosureNavPanel(content);
 		}
 		markViewport();
 	};
@@ -925,7 +949,6 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 
 	return () => {
 		clearTimers();
-		panelObserver?.disconnect();
 		clearTimeout(exitTimer);
 		pendingClick = null;
 		nav.removeEventListener("beforematch", onBeforeMatch, true);
@@ -955,6 +978,7 @@ export {
 	//,
 	connectDisclosureNav,
 	fitDisclosureNavPanel,
+	observeDisclosureNavPanel,
 	focusMoveForKey,
 	moveIndex,
 };

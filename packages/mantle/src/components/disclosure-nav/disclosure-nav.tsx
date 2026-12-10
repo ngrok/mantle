@@ -3,7 +3,11 @@
 import { CaretDownBoldIcon } from "@ngrok/mantle-icons/CaretDownBold";
 import { type ComponentProps, createContext, useCallback, useContext, useId, useRef } from "react";
 import invariant from "tiny-invariant";
-import { connectDisclosureNav, fitDisclosureNavPanel } from "../../behaviors/disclosure-nav.js";
+import {
+	connectDisclosureNav,
+	fitDisclosureNavPanel,
+	observeDisclosureNavPanel,
+} from "../../behaviors/disclosure-nav.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -370,6 +374,10 @@ const Content = ({
 			fitDisclosureNavPanel(panel);
 		}
 	}, [align]);
+	useIsomorphicLayoutEffect(() => {
+		const panel = panelRef.current;
+		return panel == null ? undefined : observeDisclosureNavPanel(panel);
+	}, []);
 
 	return (
 		<Comp
