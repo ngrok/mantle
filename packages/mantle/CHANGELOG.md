@@ -1,6 +1,6 @@
 # @ngrok/mantle
 
-## 0.102.0
+## 0.101.0
 
 ### Minor Changes
 
@@ -13,10 +13,6 @@
   - `Breadcrumb.Page` and `Breadcrumb.Separator` with `asChild` set their ARIA on the element under a nested `Slot`, so the child's own `aria-current`, `role`, or `aria-hidden` no longer wins.
   - `Alert.DismissIconButton` inside an `AlertCenter.Item` leaves focus to the bar, also during hydration, and one in an alert nested in an item moves focus as a standalone alert does.
   - `Table.Root` finds its tables itself, so `Table.Element` no longer registers through context.
-
-## 0.101.0
-
-### Minor Changes
 
 - [#2067](https://github.com/ngrok/mantle/pull/2067) [`9b6837b`](https://github.com/ngrok/mantle/commit/9b6837b52c5388421aa6b571885c1c4a56f0793e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `DisclosureNav` at `@ngrok/mantle/disclosure-nav`: site and app navigation that follows the WAI-ARIA disclosure navigation pattern, for a header with links and panels of more links, such as a marketing mega menu. It is not a `role="menu"`. Each link stays in the Tab order, and each link of a closed panel is in the server HTML, so crawlers find it with no hidden second copy.
 
