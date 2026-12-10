@@ -65,6 +65,7 @@ import {
 	LINE_WIDTH,
 	MARKER_RADIUS,
 	MARKER_RING,
+	POINT_SHAPE_EXTENTS,
 } from "./renderer.js";
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import type { MarkHost, MarkPainter, MarkPainterFactory, YCoefficients } from "./mark-painter.js";
@@ -149,6 +150,8 @@ const Y_TICK_COUNT = 5;
 /** The vertical space, in CSS pixels, that one y-axis tick label needs. */
 const Y_TICK_SPACING = 28;
 const PLOT_PADDING = 8;
+/** The CSS size of the hover dot that marks the active point. */
+const HOVER_DOT_SIZE = 12;
 const X_AXIS_BAND = 24;
 const FALLBACK_AXIS_GUTTER = 40;
 
@@ -873,7 +876,9 @@ class ChartEngine {
 
 	/** Move each value tween to its current target domain, if the chart has data. */
 	#aimYDomain(): void {
+		// Why jump with no data: a reference line still paints in the range it sets.
 		if (!this.#hasIngested) {
+			this.#aimYDomains(null);
 			return;
 		}
 		// Why drop the hover pixel only on a move: a new domain moves every mark,
@@ -1651,12 +1656,9 @@ class ChartEngine {
 		}
 		// Why: a reference line outside the domain does not paint, and a limit is
 		// the line a reader measures the data against.
-		for (const reference of this.#store.getSnapshot().referenceLines) {
-			if (reference.x == null && reference.yAxis === side) {
-				min = Math.min(min, reference.y);
-				max = Math.max(max, reference.y);
-			}
-		}
+		const references = this.#referenceExtent(side);
+		min = Math.min(min, references.min);
+		max = Math.max(max, references.max);
 		if (typeof minOverride === "number") {
 			min = minOverride;
 		}
@@ -1664,7 +1666,16 @@ class ChartEngine {
 			max = maxOverride;
 		}
 		if (this.#rowCount === 0) {
-			return [0, 1];
+			if (references.min > references.max) {
+				return [0, 1];
+			}
+			// Why the references with no rows: a limit shows while the chart waits for data.
+			const low = Math.min(0, references.min);
+			const niced = niceDomain([low, Math.max(references.max, low + 1)], Y_TICK_COUNT);
+			return [
+				typeof minOverride === "number" ? minOverride : niced[0],
+				typeof maxOverride === "number" ? maxOverride : niced[1],
+			];
 		}
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
@@ -1832,7 +1843,13 @@ class ChartEngine {
 		if (this.#scaled?.plots.left != null || this.#scaled?.plots.right != null) {
 			return own;
 		}
-		const extent = this.#extents.right;
+		// Why the reference lines: the aligned domain must keep each one, as the own domain does.
+		const references = this.#referenceExtent("right");
+		const extent = {
+			...this.#extents.right,
+			min: Math.min(this.#extents.right.min, references.min),
+			max: Math.max(this.#extents.right.max, references.max),
+		};
 		const leftCount = this.#store.getSnapshot().yAxes.left?.tickCount;
 		// Why the fitted count: the right ticks must land on the grid the plot
 		// draws. Before the first layout the plot has no height, so the chart's
@@ -1907,17 +1924,53 @@ class ChartEngine {
 	/**
 	 * The padding of a chart without ticks: the least that keeps each mark
 	 * whole at the edge. A bar and a world map need none, a line or an area
-	 * needs half its stroke, and a point or a marker needs its radius and ring.
+	 * needs half its stroke, a point or a marker needs its glyph's reach and
+	 * ring, and an interactive chart needs half its hover dot.
 	 */
 	#edgeInset(): number {
 		if (this.#scatter?.kind === "geo") {
 			return 0;
 		}
-		const specs = this.#store.seriesSpecs();
-		if (specs.some((spec) => spec.mark === "scatter" || spec.markers !== false)) {
-			return MARKER_RADIUS + MARKER_RING / 2;
+		// Why the hover dot: an interactive chart moves it onto each point of a line, an area, or a scatter, the edge ones too.
+		const hover = this.#createHoverLayers == null ? 0 : HOVER_DOT_SIZE / 2;
+		let inset = 0;
+		for (const spec of this.#store.seriesSpecs()) {
+			if (spec.mark === "bar") {
+				continue;
+			}
+			const mark =
+				spec.mark === "scatter" || spec.markers !== false
+					? POINT_SHAPE_EXTENTS[spec.shape] * MARKER_RADIUS + MARKER_RING / 2
+					: LINE_WIDTH / 2;
+			inset = Math.max(inset, mark, hover);
 		}
-		return specs.some((spec) => spec.mark === "line" || spec.mark === "area") ? LINE_WIDTH / 2 : 0;
+		return inset;
+	}
+
+	/** Whether the plot keeps its full padding: a chart with ticks, or a 3D frame. A world map never does. */
+	#hasPlotPadding(): boolean {
+		return this.#scatter?.kind !== "geo" && (this.#hasTicks() || this.#is3d());
+	}
+
+	/**
+	 * The lowest and the highest horizontal reference line on one side, which
+	 * the automatic domain includes so that a limit always paints. Empty
+	 * (`+Infinity`, `-Infinity`) where no line paints: in 3D, on a map, and for
+	 * a value that is not finite.
+	 */
+	#referenceExtent(side: YAxisSide): { min: number; max: number } {
+		let min = Number.POSITIVE_INFINITY;
+		let max = Number.NEGATIVE_INFINITY;
+		if (!this.#hasCartesianFrame()) {
+			return { min, max };
+		}
+		for (const reference of this.#store.getSnapshot().referenceLines) {
+			if (reference.x == null && reference.yAxis === side && Number.isFinite(reference.y)) {
+				min = Math.min(min, reference.y);
+				max = Math.max(max, reference.y);
+			}
+		}
+		return { min, max };
 	}
 
 	/** The side's `YAxis` when it draws: `null` for no axis or a `hidden` one. */
@@ -2130,7 +2183,7 @@ class ChartEngine {
 		const bottomAxis = horizontal ? hasYAxis : hasXAxis;
 		// A chart without ticks runs its marks edge to edge, like a sparkline, and
 		// a world map fits its own edge.
-		const padding = this.#hasTicks() || this.#is3d() ? PLOT_PADDING : this.#edgeInset();
+		const padding = this.#hasPlotPadding() ? PLOT_PADDING : this.#edgeInset();
 		// Why the headroom: a label paints above its point, so the top point
 		// needs room for its label inside the surface.
 		const top = Math.max(padding, this.#valueLabelHeadroom());
@@ -2628,7 +2681,7 @@ class ChartEngine {
 				ctx.save();
 				ctx.beginPath();
 				// Why the inset: a chart without ticks pads its plot only so that a mark at the edge stays whole.
-				const inset = this.#hasTicks() || this.#is3d() ? 0 : this.#edgeInset();
+				const inset = this.#hasPlotPadding() ? 0 : this.#edgeInset();
 				ctx.rect(
 					plot.left - inset,
 					plot.top - inset,
@@ -2715,12 +2768,14 @@ class ChartEngine {
 			}
 			const color =
 				reference.color == null ? colors.chrome.reference : colors.resolve(reference.color);
+			// Why the clamp: a plot with no padding puts a line at its end on the
+			// surface edge, and the hairline rounds it off the surface.
 			if (vertical) {
 				drawVerticalReferenceLine(ctx, {
 					plot,
 					color,
 					textColor: colors.chrome.tickText,
-					x: position,
+					x: Math.min(Math.max(position, 0), this.#cssWidth - 1),
 					label: reference.label,
 					fontFamily: colors.fontFamily(),
 				});
@@ -2729,7 +2784,7 @@ class ChartEngine {
 					plot,
 					color,
 					textColor: colors.chrome.tickText,
-					y: position,
+					y: Math.min(Math.max(position, 0), this.#cssHeight - 1),
 					label: reference.label,
 					fontFamily: colors.fontFamily(),
 				});
@@ -3689,10 +3744,10 @@ const createMarkerDot = (ownerDocument: Document): HTMLElement => {
 	const dot = ownerDocument.createElement("div");
 	dot.setAttribute("data-slot", "chart-active-point");
 	dot.style.position = "absolute";
-	dot.style.width = "12px";
-	dot.style.height = "12px";
-	dot.style.left = "-6px";
-	dot.style.top = "-6px";
+	dot.style.width = `${HOVER_DOT_SIZE}px`;
+	dot.style.height = `${HOVER_DOT_SIZE}px`;
+	dot.style.left = `${-HOVER_DOT_SIZE / 2}px`;
+	dot.style.top = `${-HOVER_DOT_SIZE / 2}px`;
 	// Why: the dot is two background colors, and forced colors mode replaces
 	// both with the page background. The two layers inherit the opt-out.
 	dot.style.forcedColorAdjust = "none";

@@ -710,19 +710,39 @@ A sparkline is a static chart with no axes, no grid, and no legend, sized for a 
 - `<LineChart.YAxis domain={[0, limit]} hidden />` fixes the range from zero to the limit and draws no labels, so the height of the line reads as a share of the limit.
 - `<LineChart.ReferenceLine y={limit} />` draws the limit as a dashed line.
 
+<Example name="components/charts/line-chart/sparklines" title="Line Chart sparklines example">
+
 ```tsx
-<LineChart.Root
-	data={usage}
-	xKey="day"
-	mode="static"
-	aria-label="Endpoint pool size, last 30 days, against a limit of 200"
-	className="aspect-auto h-6 w-20"
->
-	<LineChart.YAxis domain={[0, 200]} hidden />
-	<LineChart.ReferenceLine y={200} />
-	<LineChart.Line dataKey="used" label="Used" color="warning" markers="last" />
-</LineChart.Root>
+import { LineChart } from "@ngrok/mantle/line-chart";
+
+const poolSize = Array.from({ length: 30 }, (_, day) => ({
+	day: new Date(Date.UTC(2026, 10, day + 1)),
+	used: day === 29 ? 187 : Math.round(176 + day * 0.4 + 3 * Math.sin(day / 2)),
+}));
+
+function SparklineExample() {
+	return (
+		<div className="flex items-center gap-3 text-sm">
+			<LineChart.Root
+				data={poolSize}
+				xKey="day"
+				mode="static"
+				aria-label="Endpoint pool size, last 30 days, against a limit of 200"
+				className="aspect-auto h-6 w-20"
+			>
+				<LineChart.YAxis domain={[0, 200]} hidden />
+				<LineChart.ReferenceLine y={200} />
+				<LineChart.Line dataKey="used" label="Used" color="warning" markers="last" />
+			</LineChart.Root>
+			<span className="tabular-nums">
+				187 <span className="text-muted">of</span> 200
+			</span>
+		</div>
+	);
+}
 ```
+
+</Example>
 
 The [Sparklines in a List](/recipes/sparklines-in-a-list#usage-against-a-limit) recipe puts this chart in a usage and limits table.
 

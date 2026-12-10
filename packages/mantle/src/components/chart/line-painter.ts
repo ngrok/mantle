@@ -8,6 +8,10 @@ import {
 	drawDecimatedLine,
 	drawLinePath,
 	drawMarkers,
+	LINE_WIDTH,
+	MARKER_RADIUS,
+	MARKER_RING,
+	POINT_SHAPE_EXTENTS,
 } from "./renderer.js";
 import { bandCenter, linearCoefficients } from "./scales.js";
 import type { SeriesMark } from "./types.js";
@@ -41,6 +45,40 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 	let allIndexes: number[] = [];
 	/** The zero lower envelope of an unstacked decimated area, per column count. */
 	let zero: DecimatedColumns | null = null;
+
+	/** The last defined row of each series, by `dataKey`, for the column and the x window it was found in. */
+	const lastDefined = new Map<
+		string,
+		{ values: Float64Array; first: number; last: number; index: number | null }
+	>();
+
+	/**
+	 * The last row in the x window that has a value. Why the cache: a long run
+	 * of empty rows at the end would cost a scan on each frame of a glide. Why
+	 * a tween's buffer can key it: each ingest clears it, and a value tween
+	 * snaps each gap on its first tick, so no row gains or loses a value later.
+	 */
+	const lastDefinedIndex = (dataKey: string, values: Float64Array): number | null => {
+		const [first, last] = host.xWindow() ?? [0, host.rowCount() - 1];
+		const cached = lastDefined.get(dataKey);
+		if (
+			cached != null &&
+			cached.values === values &&
+			cached.first === first &&
+			cached.last === last
+		) {
+			return cached.index;
+		}
+		let index: number | null = null;
+		for (let row = last; row >= first; row--) {
+			if (!Number.isNaN(values[row] ?? Number.NaN)) {
+				index = row;
+				break;
+			}
+		}
+		lastDefined.set(dataKey, { values, first, last, index });
+		return index;
+	};
 
 	/** `0..count-1`, built once per row count and shared by every series and frame. */
 	const allIndexesUpTo = (count: number): readonly number[] => {
@@ -137,32 +175,68 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 			const color = colors.series.get(spec.dataKey) ?? "currentColor";
 			const reveal = easeOutStrong(host.enterProgress(spec.dataKey));
 			const yCo = yCos[spec.yAxis];
+			// Why a clip of the plot and half the stroke: a chart with no ticks pads
+			// its plot only for the end dot, so a value past a fixed end stays out of it.
+			const half = LINE_WIDTH / 2;
 			ctx.save();
-			if (reveal < 1) {
-				ctx.beginPath();
-				ctx.rect(plot.left, 0, plot.width * reveal, host.cssHeight());
-				ctx.clip();
-			}
-			/** Mark the last row in the x window that has a value, for `markers="last"`. */
-			const markLast = (values: Float64Array): void => {
+			ctx.beginPath();
+			ctx.rect(
+				plot.left - half,
+				plot.top - half,
+				(reveal < 1 ? plot.width * reveal : plot.width + half) + half,
+				plot.height + 1 + half * 2,
+			);
+			ctx.clip();
+			/**
+			 * Paint markers outside the stroke's clip, so a marker at the plot edge
+			 * stays whole in the inset. Why the reach: a marker shows whole once the
+			 * reveal reaches its center.
+			 */
+			const paintMarkers = (
+				points: Pick<Parameters<typeof drawMarkers>[1], "indexes" | "xAt" | "yAt" | "definedAt">,
+			): void => {
+				ctx.save();
+				if (reveal < 1) {
+					const reach = POINT_SHAPE_EXTENTS[spec.shape] * MARKER_RADIUS + MARKER_RING / 2;
+					ctx.beginPath();
+					ctx.rect(0, 0, plot.left + plot.width * reveal + reach, host.cssHeight());
+					ctx.clip();
+				}
+				drawMarkers(ctx, {
+					color,
+					surface: colors.chrome.surface,
+					shape: spec.shape,
+					...points,
+				});
+				ctx.restore();
+			};
+			/**
+			 * Mark the last row in the x window that has a value, for
+			 * `markers="last"`. A negative band of a stack ends at its lower
+			 * boundary. A decimated stroke places each row through the x domain,
+			 * so its dot does too.
+			 */
+			const markLast = (options: {
+				upper: Float64Array;
+				lower: Float64Array | null;
+				raw: Float64Array | null;
+				decimated: boolean;
+			}): void => {
 				if (spec.markers !== "last") {
 					return;
 				}
-				const [first, last] = host.xWindow() ?? [0, rowCount - 1];
-				for (let index = last; index >= first; index--) {
-					if (!Number.isNaN(values[index] ?? Number.NaN)) {
-						drawMarkers(ctx, {
-							color,
-							surface: colors.chrome.surface,
-							shape: spec.shape,
-							indexes: [index],
-							xAt,
-							yAt: () => (values[index] ?? 0) * yCo.k + yCo.b,
-							definedAt: () => true,
-						});
-						return;
-					}
+				const { upper, lower, raw, decimated } = options;
+				const index = lastDefinedIndex(spec.dataKey, upper);
+				if (index == null) {
+					return;
 				}
+				const end = lower != null && raw != null && (raw[index] ?? 0) < 0 ? lower : upper;
+				paintMarkers({
+					indexes: [index],
+					xAt: decimated ? () => (xs[index] ?? 0) * xCo.k + xCo.b : xAt,
+					yAt: () => (end[index] ?? 0) * yCo.k + yCo.b,
+					definedAt: () => true,
+				});
 			};
 			if (host.decimated()) {
 				const dpr = host.dpr();
@@ -208,8 +282,13 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 						valueB: yCo.b,
 					});
 				}
-				markLast(upperValues);
 				ctx.restore();
+				markLast({
+					upper: upperValues,
+					lower: stacks ? host.paintedValues(spec, "lower", seriesIndex) : null,
+					raw: stacks ? host.paintedValues(spec, "value", seriesIndex) : null,
+					decimated: true,
+				});
 				return;
 			}
 			const stacks = host.stacks(spec);
@@ -250,20 +329,17 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					definedAt,
 					lineStyle: spec.lineStyle,
 				});
-				if (spec.markers === true && plot.width / host.visibleRowCount() >= 12) {
-					drawMarkers(ctx, {
-						color,
-						surface: colors.chrome.surface,
-						shape: spec.shape,
-						indexes,
-						xAt,
-						yAt,
-						definedAt,
-					});
-				}
 			}
-			markLast(upper);
 			ctx.restore();
+			if (mark === "line" && spec.markers === true && plot.width / host.visibleRowCount() >= 12) {
+				paintMarkers({ indexes, xAt, yAt, definedAt });
+			}
+			markLast({
+				upper,
+				lower,
+				raw: stacks ? host.paintedValues(spec, "value", seriesIndex) : null,
+				decimated: false,
+			});
 		});
 	};
 
@@ -271,7 +347,10 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 		paint,
 		// Why at ingest only: the cache key holds the x domain and the column
 		// count, so a resize or a ratio change misses it without a clear.
-		reset: () => decimationCache.clear(),
+		reset: () => {
+			decimationCache.clear();
+			lastDefined.clear();
+		},
 	};
 };
 

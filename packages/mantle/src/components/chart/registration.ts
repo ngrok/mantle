@@ -342,8 +342,9 @@ const useYAxisPrimitive = (partName: string, props: YAxisPrimitiveProps): ReactE
 				side,
 				{
 					hidden,
-					tickFormat,
-					tickCount,
+					// Why none when hidden: a hidden axis draws no ticks, so its options must not move the grid.
+					tickFormat: hidden ? undefined : tickFormat,
+					tickCount: hidden ? undefined : tickCount,
 					domain: min == null || max == null ? undefined : [min, max],
 					// Why `undefined`: the engine scales only an axis that has a `YScale`.
 					scale: scale === "linear" ? undefined : scale,

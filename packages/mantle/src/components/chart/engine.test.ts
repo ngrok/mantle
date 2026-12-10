@@ -179,6 +179,8 @@ const mountEngine = (config: {
 	backend?: PaintBackendFactory;
 	/** The point view of a `"scatter"` engine. Pass a `GeoScene`'s `createView` for a world map. */
 	scatter?: ScatterViewFactory;
+	/** `false` mounts a static chart, as `mode="static"` does: no hover layers. */
+	interactive?: boolean;
 }): Mounted => {
 	const store = new ChartStore();
 	// Why before the engine: a dormant Root's parts register before it builds the engine.
@@ -194,7 +196,7 @@ const mountEngine = (config: {
 		slotName: "chart",
 		names: TEST_NAMES,
 		scatter: config.scatter ?? createScatterView,
-		createHoverLayers: () => elements.layers,
+		createHoverLayers: config.interactive === false ? undefined : () => elements.layers,
 		inView: config.inView,
 		onScreen: config.onScreen,
 	});
@@ -1508,21 +1510,21 @@ describe("ChartEngine device pixel ratio", () => {
 				})),
 				size: { width, height: 100 },
 			});
-		// A 98 px plot at a ratio of 1 has 98 columns: no axis leaves 1 px of padding on each side.
+		// An 88 px plot at a ratio of 1 has 88 columns: an interactive line with no axis keeps 6 px on each side for the hover dot.
 		const mount = mountAt(100);
 		frames.settle();
 		const passes = vi.mocked(decimateColumns).mock.calls.length;
 		// Guards the count below: a line that never decimates reads no row either.
 		expect(passes).toBeGreaterThan(0);
 
-		// A 49 px plot at a ratio of 2 has 98 columns again.
+		// A 44 px plot at a ratio of 2 has 88 columns again.
 		setRatio(2);
-		deliverResize(mount, { width: 51, height: 100 });
+		deliverResize(mount, { width: 56, height: 100 });
 		frames.settle();
 		const zoomPasses = vi.mocked(decimateColumns).mock.calls.length - passes;
 
 		// The kept columns paint what a chart mounted at the new size and ratio paints.
-		const fresh = mountAt(51);
+		const fresh = mountAt(56);
 		frames.settle();
 		expect(paintedPaths(mount)).toEqual(paintedPaths(fresh));
 		expect(zoomPasses).toBe(0);
@@ -3672,6 +3674,7 @@ describe("ChartEngine sparkline", () => {
 		const mount = mountEngine({
 			kind: "line",
 			backend: createSvgBackend,
+			interactive: false,
 			series: [makeSeries("a", "line")],
 			rows: [20, 60].map((a, x) => ({ x, a })),
 			options: { animate: false },
@@ -3692,6 +3695,7 @@ describe("ChartEngine sparkline", () => {
 		const mount = mountEngine({
 			kind: "bar",
 			backend: createSvgBackend,
+			interactive: false,
 			series: [makeSeries("a", "bar")],
 			rows: [20, 60].map((a, x) => ({ x: String(x), a })),
 			options: { xScale: "band", animate: false },
@@ -3708,10 +3712,105 @@ describe("ChartEngine sparkline", () => {
 		expect(texts(mount)).toContain("Floor");
 	});
 
+	test("a right-axis reference line above the data stays inside the aligned right domain", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("left", "line"), makeSeries("right", "line", { yAxis: "right" })],
+			rows: [
+				{ x: 0, left: 0, right: 0 },
+				{ x: 1, left: 10, right: 1300 },
+			],
+			options: { animate: false },
+			yDomain: ["auto", "auto"],
+			rightYDomain: ["auto", "auto"],
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerReferenceLine("cap", {
+			y: 2000,
+			label: "Cap",
+			color: undefined,
+			yAxis: "right",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toContain("Cap");
+	});
+
+	test("a reference line that is not finite leaves the domain to the data", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [100, 150].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 100, height: 24 },
+		});
+		mount.store.registerReferenceLine("broken", {
+			y: Number.NaN,
+			label: undefined,
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		// Why: a `NaN` end would place every vertex at `NaN` and paint nothing.
+		expect(vertices(paintedPaths(mount)[0]).every(([x, y]) => Number.isFinite(x + y))).toBe(true);
+		expect(vertices(paintedPaths(mount)[0])).toHaveLength(2);
+	});
+
+	test("a chart with no rows keeps each reference line in its range", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [],
+			options: { animate: false },
+			size: { width: 400, height: 200 },
+		});
+		for (const [id, y] of [
+			["Half", 0.5],
+			["Limit", 100],
+		] as const) {
+			mount.store.registerReferenceLine(id, { y, label: id, color: undefined, yAxis: "left" });
+		}
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toEqual(expect.arrayContaining(["Half", "Limit"]));
+	});
+
+	test("markers=last on a negative band of a stack marks the far end of the band", () => {
+		const mount = mountEngine({
+			kind: "area",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "area", { markers: "last" })],
+			rows: [-1, -10].map((a, x) => ({ x, a })),
+			options: { animate: false, stacked: true },
+			size: { width: 100, height: 24 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [-10, 0],
+		});
+		mount.engine.commitNow();
+
+		// Why this y: the plot runs from 5 to 19 inside the marker's reach, and
+		// -10 is the bottom of a domain from -10 to 0. The arc starts at the center's y.
+		const [start] = vertices(markerPaths(mount)[0]);
+		expect(start?.[1]).toBeCloseTo(19, 1);
+	});
+
 	test("a hidden YAxis fixes the domain and draws no labels and no gutter", () => {
 		const mount = mountEngine({
 			kind: "line",
 			backend: createSvgBackend,
+			interactive: false,
 			series: [makeSeries("a", "line")],
 			rows: [100, 150].map((a, x) => ({ x, a })),
 			options: { animate: false },
@@ -3739,6 +3838,7 @@ describe("ChartEngine sparkline", () => {
 		const mount = mountEngine({
 			kind: "line",
 			backend: createSvgBackend,
+			interactive: false,
 			series: [makeSeries("a", "line")],
 			rows: [100, 150].map((a, x) => ({ x, a })),
 			options: { animate: false },
@@ -3766,6 +3866,7 @@ describe("ChartEngine sparkline", () => {
 			const mount = mountEngine({
 				kind: mark,
 				backend: createSvgBackend,
+				interactive: false,
 				series: [makeSeries("a", mark, { markers: "last" })],
 				rows,
 				options: { animate: false },
@@ -3794,6 +3895,7 @@ describe("ChartEngine sparkline", () => {
 		const mount = mountEngine({
 			kind: "scatter",
 			backend: createSvgBackend,
+			interactive: false,
 			series: [makeSeries("a", "scatter")],
 			rows: [0, 10].map((a, x) => ({ x, a })),
 			options: { animate: false },

@@ -659,3 +659,38 @@ export function LegendPlacementExample() {
 		</PreviewCanvas>
 	);
 }
+
+const poolSize = Array.from({ length: 30 }, (_, day) => ({
+	day: new Date(Date.UTC(2026, 10, day + 1)),
+	used: day === 29 ? 187 : Math.round(176 + day * 0.4 + 3 * Math.sin(day / 2)),
+}));
+
+function SparklineExample() {
+	return (
+		<div className="flex items-center gap-3 text-sm">
+			<LineChart.Root
+				data={poolSize}
+				xKey="day"
+				mode="static"
+				aria-label="Endpoint pool size, last 30 days, against a limit of 200"
+				className="aspect-auto h-6 w-20"
+			>
+				<LineChart.YAxis domain={[0, 200]} hidden />
+				<LineChart.ReferenceLine y={200} />
+				<LineChart.Line dataKey="used" label="Used" color="warning" markers="last" />
+			</LineChart.Root>
+			<span className="tabular-nums">
+				187 <span className="text-muted">of</span> 200
+			</span>
+		</div>
+	);
+}
+
+/** The "Sparklines" example on the Line Chart docs page. */
+export function SparklinesExample() {
+	return (
+		<PreviewCanvas>
+			<SparklineExample />
+		</PreviewCanvas>
+	);
+}

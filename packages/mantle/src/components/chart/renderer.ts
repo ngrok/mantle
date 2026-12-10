@@ -570,6 +570,23 @@ const STAR_OUTLINE: UnitOutline = Array.from({ length: 10 }, (_unused, vertex) =
 });
 
 /**
+ * How far each glyph reaches from its center along x or y, in units of its
+ * radius. The edge inset of a chart without ticks reads it, so a point at the
+ * edge keeps its tip.
+ */
+const POINT_SHAPE_EXTENTS: Record<PointShape, number> = {
+	circle: 1,
+	square: 0.886,
+	triangle: 1.55,
+	diamond: 1.253,
+	"triangle-down": 1.55,
+	plus: 1.189,
+	// Why: the diagonal cross reaches (1 + 1/3) / √2 of its 1.189r outline.
+	cross: 1.121,
+	star: 1.673,
+};
+
+/**
  * One path tracer per {@link PointShape}, keyed by the union so a new glyph
  * cannot ship without a canvas path. Every non-circle constant solves
  * area = πr², so no glyph carries more ink than its siblings.
@@ -838,5 +855,6 @@ export {
 	LINE_WIDTH,
 	MARKER_RADIUS,
 	MARKER_RING,
+	POINT_SHAPE_EXTENTS,
 	tracePointShape,
 };

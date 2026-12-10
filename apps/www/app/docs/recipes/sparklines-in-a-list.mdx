@@ -624,7 +624,8 @@ function daysBefore(days: number): Date {
 function history(start: number, end: number): ReadonlyArray<DailyUsage> {
 	return Array.from({ length: HISTORY_DAYS }, (_, position) => {
 		const progress = position / (HISTORY_DAYS - 1);
-		const wobble = Math.sin(position * 1.7) * 0.01 * end;
+		// Why no wobble on the last day: the end dot is today's value, the number beside the chart.
+		const wobble = progress === 1 ? 0 : Math.sin(position * 1.7) * 0.01 * end;
 		return {
 			day: daysBefore(HISTORY_DAYS - 1 - position),
 			used: Math.round(start + (end - start) * progress + wobble),
@@ -817,7 +818,7 @@ export function UsageAndLimitsPage() {
 					{groups.map((group) => (
 						<Table.Body key={group.name}>
 							<Table.Row>
-								<Table.Header scope="colgroup" colSpan={4} className="text-strong">
+								<Table.Header scope="rowgroup" colSpan={4} className="text-strong">
 									{group.name}
 								</Table.Header>
 							</Table.Row>
