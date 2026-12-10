@@ -101,6 +101,16 @@ type AreaChartAreaProps = {
 	 */
 	curve?: CurveKind;
 	/**
+	 * `"last"` marks the last point that has a value with a dot and a surface
+	 * ring, at any density: the end dot of a sparkline.
+	 *
+	 * @example
+	 * ```tsx
+	 * <AreaChart.Area dataKey="used" label="Used" color="warning" markers="last" />
+	 * ```
+	 */
+	markers?: "last";
+	/**
 	 * Join across `null`/missing values instead of leaving gaps. Gaps are the
 	 * default and usually correct.
 	 */

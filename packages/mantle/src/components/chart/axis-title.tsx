@@ -96,7 +96,8 @@ const ChartAxisTitlePrimitive = ({
 		store.subscribe,
 		() => {
 			const snapshot = store.getSnapshot();
-			return (horizontal ? snapshot.yAxes.left : snapshot.xAxis) != null;
+			const axis = horizontal ? snapshot.yAxes.left : snapshot.xAxis;
+			return axis != null && !("hidden" in axis && axis.hidden === true);
 		},
 		() => true,
 	);

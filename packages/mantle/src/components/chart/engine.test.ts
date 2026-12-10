@@ -1508,21 +1508,21 @@ describe("ChartEngine device pixel ratio", () => {
 				})),
 				size: { width, height: 100 },
 			});
-		// An 84 px plot at a ratio of 1 has 84 columns.
+		// A 98 px plot at a ratio of 1 has 98 columns: no axis leaves 1 px of padding on each side.
 		const mount = mountAt(100);
 		frames.settle();
 		const passes = vi.mocked(decimateColumns).mock.calls.length;
 		// Guards the count below: a line that never decimates reads no row either.
 		expect(passes).toBeGreaterThan(0);
 
-		// A 42 px plot at a ratio of 2 has 84 columns again.
+		// A 49 px plot at a ratio of 2 has 98 columns again.
 		setRatio(2);
-		deliverResize(mount, { width: 58, height: 100 });
+		deliverResize(mount, { width: 51, height: 100 });
 		frames.settle();
 		const zoomPasses = vi.mocked(decimateColumns).mock.calls.length - passes;
 
 		// The kept columns paint what a chart mounted at the new size and ratio paints.
-		const fresh = mountAt(58);
+		const fresh = mountAt(51);
 		frames.settle();
 		expect(paintedPaths(mount)).toEqual(paintedPaths(fresh));
 		expect(zoomPasses).toBe(0);
@@ -2992,6 +2992,8 @@ describe("ChartEngine log y axis", () => {
 		const firstFrame = vertexYs(mount);
 		const count = frames.settle();
 		const target = mountLine();
+		linearAxis(target);
+		target.engine.flushIngest();
 		target.engine.commitNow();
 
 		// Why: a jump would paint the linear heights on the first frame; a glide
@@ -3024,6 +3026,8 @@ describe("ChartEngine log y axis", () => {
 		mount.engine.flushIngest();
 		mount.engine.commitNow();
 		const target = mountLine();
+		linearAxis(target);
+		target.engine.flushIngest();
 		target.engine.commitNow();
 
 		expect(vertexYs(mount)).toEqual(vertexYs(target));
@@ -3648,5 +3652,157 @@ describe("ChartEngine x domain", () => {
 				[10, 10],
 			]),
 		).toMatch(/C/);
+	});
+});
+
+describe("ChartEngine sparkline", () => {
+	/** The `[x, y]` of each `M` or `L` vertex of a painted path. */
+	const vertices = (path: string | undefined): Array<[number, number]> =>
+		[...(path ?? "").matchAll(/[ML]\s*([-\d.e]+)[ ,]([-\d.e]+)/g)].map((match) => [
+			Number(match[1]),
+			Number(match[2]),
+		]);
+	/** The paths that draw a marker: a fill traced with arcs. */
+	const markerPaths = (mount: Pick<Mounted, "elements">): string[] =>
+		paintedPaths(mount).filter((path) => path.includes("A"));
+	const texts = (mount: Pick<Mounted, "elements">): string[] =>
+		[...mount.elements.plot.querySelectorAll("svg text")].map((text) => text.textContent ?? "");
+
+	test("a reference line above the data widens the y domain, so it paints", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [20, 60].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerReferenceLine("limit", {
+			y: 100,
+			label: "Limit",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toContain("Limit");
+	});
+
+	test("a reference line below a bar chart's data widens the domain under zero", () => {
+		const mount = mountEngine({
+			kind: "bar",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "bar")],
+			rows: [20, 60].map((a, x) => ({ x: String(x), a })),
+			options: { xScale: "band", animate: false },
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerReferenceLine("floor", {
+			y: -40,
+			label: "Floor",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toContain("Floor");
+	});
+
+	test("a hidden YAxis fixes the domain and draws no labels and no gutter", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [100, 150].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 100, height: 24 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 200],
+		});
+		mount.engine.commitNow();
+
+		// Why these numbers: no gutter and no padding past half the 2px stroke
+		// leave a plot from (1, 1) to (99, 23), so 100 of 200 sits at its middle,
+		// y = 12, and 150 a quarter of the way down, y = 6.5.
+		expect(vertices(paintedPaths(mount)[0])).toEqual([
+			[1, 12],
+			[99, 6.5],
+		]);
+		expect(texts(mount)).toEqual([]);
+	});
+
+	test("a drawn YAxis keeps its gutter and its padding", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [100, 150].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [0, 200],
+			size: { width: 100, height: 100 },
+		});
+		mount.engine.commitNow();
+
+		const [first] = vertices(paintedPaths(mount)[0]);
+		expect(first?.[0]).toBeGreaterThan(8);
+		expect(texts(mount)).toContain("200");
+	});
+
+	test.each([
+		{ name: "a line", mark: "line" as const, rowCount: 40 },
+		{ name: "a decimated line", mark: "line" as const, rowCount: 2000 },
+		{ name: "an area", mark: "area" as const, rowCount: 40 },
+	])(
+		'$name with markers="last" marks its last value at any density, and no other row',
+		({ mark, rowCount }) => {
+			const rows = Array.from({ length: rowCount }, (_, x) => ({
+				x,
+				a: x === rowCount - 1 ? null : x + 1,
+			}));
+			const mount = mountEngine({
+				kind: mark,
+				backend: createSvgBackend,
+				series: [makeSeries("a", mark, { markers: "last" })],
+				rows,
+				options: { animate: false },
+				size: { width: 100, height: 24 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden: true,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain: [0, rowCount],
+			});
+			mount.engine.commitNow();
+
+			// Why two paths: the dot's fill and its ring, at one row.
+			const markers = markerPaths(mount);
+			expect(markers).toHaveLength(2);
+			// Why this x: the plot runs from 5 to 95, inside the marker's 4px
+			// radius and half its 2px ring. The last row has no value, so the dot
+			// sits one row step left of 95, and its arc starts 4px right of it.
+			const [start] = vertices(markers[0]);
+			expect(start?.[0]).toBeCloseTo(95 - 90 / (rowCount - 1) + 4, 1);
+		},
+	);
+
+	test("a scatter plot with no axis clips its marks to the whole surface, so an edge point stays whole", () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "scatter")],
+			rows: [0, 10].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 100, height: 24 },
+		});
+		mount.engine.commitNow();
+
+		const clip = mount.elements.plot.querySelector("clipPath rect");
+		expect(clip?.getAttribute("x")).toBe("0");
+		expect(clip?.getAttribute("y")).toBe("0");
 	});
 });

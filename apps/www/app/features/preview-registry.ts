@@ -137,6 +137,11 @@ export const previewExamples = {
 			import("./sparklines-in-a-list-demo").then((module) => module.SparklinesInAListDemo),
 		sourceFile: "sparklines-in-a-list-demo.tsx",
 	},
+	"usage-and-limits": {
+		title: "Usage and limits demo",
+		load: () => import("./usage-and-limits-demo").then((module) => module.UsageAndLimitsDemo),
+		sourceFile: "usage-and-limits-demo.tsx",
+	},
 	strata: {
 		title: "Strata demo",
 		load: () => import("./strata-demos").then((module) => module.StrataExample),

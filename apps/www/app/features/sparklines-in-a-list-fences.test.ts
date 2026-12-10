@@ -12,7 +12,10 @@ import { describe, expect, it } from "vitest";
  */
 const RECIPE = "app/docs/recipes/sparklines-in-a-list.mdx";
 
-const FENCED_FILES = ["app/features/sparklines-in-a-list-demo.tsx"] as const;
+const FENCED_FILES = [
+	"app/features/sparklines-in-a-list-demo.tsx",
+	"app/features/usage-and-limits-demo.tsx",
+] as const;
 
 /** This file's own location, two directories below the app root. */
 const APP_ROOT = new URL("../../", import.meta.url);

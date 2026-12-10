@@ -14,6 +14,7 @@ import type {
 	XScaleKind,
 	XValue,
 	YAxisSide,
+	YAxisSpec,
 	YDomain,
 	ScaledAxes,
 	YScalePlot,
@@ -61,7 +62,9 @@ import {
 	drawReferenceLine,
 	drawVerticalBaseline,
 	drawVerticalReferenceLine,
+	LINE_WIDTH,
 	MARKER_RADIUS,
+	MARKER_RING,
 } from "./renderer.js";
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import type { MarkHost, MarkPainter, MarkPainterFactory, YCoefficients } from "./mark-painter.js";
@@ -1646,6 +1649,14 @@ class ChartEngine {
 			min = Math.min(0, extent.min);
 			max = Math.max(0, extent.max);
 		}
+		// Why: a reference line outside the domain does not paint, and a limit is
+		// the line a reader measures the data against.
+		for (const reference of this.#store.getSnapshot().referenceLines) {
+			if (reference.x == null && reference.yAxis === side) {
+				min = Math.min(min, reference.y);
+				max = Math.max(max, reference.y);
+			}
+		}
 		if (typeof minOverride === "number") {
 			min = minOverride;
 		}
@@ -1893,13 +1904,35 @@ class ChartEngine {
 	 * category ticks and fades, the y tween = the value domain) are unchanged:
 	 * orientation only flips which pixel axis each maps onto.
 	 */
+	/**
+	 * The padding of a chart without ticks: the least that keeps each mark
+	 * whole at the edge. A bar and a world map need none, a line or an area
+	 * needs half its stroke, and a point or a marker needs its radius and ring.
+	 */
+	#edgeInset(): number {
+		if (this.#scatter?.kind === "geo") {
+			return 0;
+		}
+		const specs = this.#store.seriesSpecs();
+		if (specs.some((spec) => spec.mark === "scatter" || spec.markers !== false)) {
+			return MARKER_RADIUS + MARKER_RING / 2;
+		}
+		return specs.some((spec) => spec.mark === "line" || spec.mark === "area") ? LINE_WIDTH / 2 : 0;
+	}
+
+	/** The side's `YAxis` when it draws: `null` for no axis or a `hidden` one. */
+	#drawnYAxis(side: YAxisSide): YAxisSpec | null {
+		const axis = this.#store.getSnapshot().yAxes[side];
+		return axis == null || axis.hidden === true ? null : axis;
+	}
+
 	/** Whether any part draws ticks: an axis or a grid. */
 	#hasTicks(): boolean {
 		const snapshot = this.#store.getSnapshot();
 		return (
 			snapshot.xAxis != null ||
-			snapshot.yAxes.left != null ||
-			snapshot.yAxes.right != null ||
+			this.#drawnYAxis("left") != null ||
+			this.#drawnYAxis("right") != null ||
 			snapshot.grid != null
 		);
 	}
@@ -2088,19 +2121,16 @@ class ChartEngine {
 		const frameless = !this.#hasCartesianFrame();
 		const horizontal = this.#horizontalBars();
 		const hasXAxis = !frameless && snapshot.xAxis != null;
-		const hasYAxis = !frameless && snapshot.yAxes.left != null;
-		const rightAxis = !frameless && !horizontal && snapshot.yAxes.right != null;
+		const hasYAxis = !frameless && this.#drawnYAxis("left") != null;
+		const rightAxis = !frameless && !horizontal && this.#drawnYAxis("right") != null;
 		// Which composed axis part lands on which physical edge: vertically the
 		// value axis (YAxis) sits in the left gutter and the category axis (XAxis)
 		// runs along the bottom; horizontal orientation flips the two.
 		const leftAxis = horizontal ? hasXAxis : hasYAxis;
 		const bottomAxis = horizontal ? hasYAxis : hasXAxis;
-		// A bar chart without ticks runs its bars edge to edge, like a sparkline,
-		// and a world map fits its own edge.
-		const padding =
-			(this.#kind === "bar" && !this.#hasTicks()) || this.#scatter?.kind === "geo"
-				? 0
-				: PLOT_PADDING;
+		// A chart without ticks runs its marks edge to edge, like a sparkline, and
+		// a world map fits its own edge.
+		const padding = this.#hasTicks() || this.#is3d() ? PLOT_PADDING : this.#edgeInset();
 		// Why the headroom: a label paints above its point, so the top point
 		// needs room for its label inside the surface.
 		const top = Math.max(padding, this.#valueLabelHeadroom());
@@ -2485,7 +2515,7 @@ class ChartEngine {
 		const specs = this.#store.seriesSpecs();
 		const frameless = !this.#hasCartesianFrame();
 		const horizontal = this.#horizontalBars();
-		const rightAxis = !frameless && !horizontal && snapshot.yAxes.right != null;
+		const rightAxis = !frameless && !horizontal && this.#drawnYAxis("right") != null;
 
 		// Tick fade state: desired tick sets fade in/out instead of popping, and
 		// gridlines share the label alphas so everything slides together while
@@ -2597,7 +2627,14 @@ class ChartEngine {
 			marks: () => {
 				ctx.save();
 				ctx.beginPath();
-				ctx.rect(plot.left, plot.top, plot.width, plot.height + 1);
+				// Why the inset: a chart without ticks pads its plot only so that a mark at the edge stays whole.
+				const inset = this.#hasTicks() || this.#is3d() ? 0 : this.#edgeInset();
+				ctx.rect(
+					plot.left - inset,
+					plot.top - inset,
+					plot.width + inset * 2,
+					plot.height + 1 + inset * 2,
+				);
 				ctx.clip();
 				// Fills sit under strokes: areas, then bars, then lines, whatever
 				// order the series register in.
@@ -2717,11 +2754,11 @@ class ChartEngine {
 		}
 		// Why only here: the clamp below measures text, and a chart with no value
 		// axis must not read the font.
-		if (horizontal && snapshot.yAxes.left != null && !frameless) {
+		if (horizontal && this.#drawnYAxis("left") != null && !frameless) {
 			ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
 		}
 		const valueLabels =
-			snapshot.yAxes.left == null || frameless
+			this.#drawnYAxis("left") == null || frameless
 				? []
 				: [...this.#yLabelFade.entries()].map(([key, entry]) => ({
 						// Why the clamp: horizontal bars center their value labels along x.
@@ -3002,12 +3039,12 @@ class ChartEngine {
 		const xAt = (index: number): number =>
 			layout != null ? bandCenter(layout, index) : (this.#xs[index] ?? 0) * xCo.k + xCo.b;
 		// Why the axes: a label kept off a gutter's tick labels, and free to use the padding of a side without them.
-		const { yAxes } = this.#store.getSnapshot();
 		// Why the window: a row just past a fixed end projects inside the half-pixel tolerance of the label painter.
 		const [first, last] = this.#xWindow(true) ?? [0, this.#rowCount - 1];
 		const span = {
-			left: yAxes.left == null ? 0 : this.#plot.left,
-			right: yAxes.right == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
+			left: this.#drawnYAxis("left") == null ? 0 : this.#plot.left,
+			right:
+				this.#drawnYAxis("right") == null ? this.#cssWidth : this.#plot.left + this.#plot.width,
 		};
 		specs.forEach((spec, seriesIndex) => {
 			const labels = valueLabels.findLast((entry) => entry.dataKey === spec.dataKey);

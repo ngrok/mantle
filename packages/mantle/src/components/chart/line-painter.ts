@@ -143,15 +143,37 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 				ctx.rect(plot.left, 0, plot.width * reveal, host.cssHeight());
 				ctx.clip();
 			}
+			/** Mark the last row in the x window that has a value, for `markers="last"`. */
+			const markLast = (values: Float64Array): void => {
+				if (spec.markers !== "last") {
+					return;
+				}
+				const [first, last] = host.xWindow() ?? [0, rowCount - 1];
+				for (let index = last; index >= first; index--) {
+					if (!Number.isNaN(values[index] ?? Number.NaN)) {
+						drawMarkers(ctx, {
+							color,
+							surface: colors.chrome.surface,
+							shape: spec.shape,
+							indexes: [index],
+							xAt,
+							yAt: () => (values[index] ?? 0) * yCo.k + yCo.b,
+							definedAt: () => true,
+						});
+						return;
+					}
+				}
+			};
 			if (host.decimated()) {
 				const dpr = host.dpr();
 				const columnCount = Math.max(1, Math.round(plot.width * dpr));
 				const columnToX = (column: number): number => plot.left + (column + 0.5) / dpr;
 				// Why only an area: a line never joins a stack.
 				const stacks = mark === "area" && host.stacks(spec);
+				const upperValues = host.paintedValues(spec, stacks ? "upper" : "value", seriesIndex);
 				const upper = decimatedFor(
 					`${spec.dataKey}:${mark === "area" ? "upper" : "value"}`,
-					host.paintedValues(spec, stacks ? "upper" : "value", seriesIndex),
+					upperValues,
 					columnCount,
 				);
 				if (mark === "line") {
@@ -186,6 +208,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 						valueB: yCo.b,
 					});
 				}
+				markLast(upperValues);
 				ctx.restore();
 				return;
 			}
@@ -227,7 +250,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					definedAt,
 					lineStyle: spec.lineStyle,
 				});
-				if (spec.markers && plot.width / host.visibleRowCount() >= 12) {
+				if (spec.markers === true && plot.width / host.visibleRowCount() >= 12) {
 					drawMarkers(ctx, {
 						color,
 						surface: colors.chrome.surface,
@@ -239,6 +262,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					});
 				}
 			}
+			markLast(upper);
 			ctx.restore();
 		});
 	};
