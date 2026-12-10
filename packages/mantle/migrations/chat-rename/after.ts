@@ -35,3 +35,23 @@ export function choose(n: number) {
 	}
 	return Chat.Root;
 }
+
+// A hoisted `var Chat` would capture the renamed reference, so the reference stays.
+export function hoisted() {
+	{
+		// oxlint-disable-next-line no-var -- the case under test is a hoisted var
+		var Chat = { Root: "local" };
+	}
+	// oxlint-disable-next-line block-scoped-var -- reads the hoisted var on purpose
+	return [Chat.Root, Conversation.Root];
+}
+
+// A type named `Conversation` is this module's own, so its annotations stay.
+type Conversation = { id: string };
+export const render = (thread: Conversation) => [thread.id, Chat.Root];
+
+// A nested type alias of either name keeps the annotation.
+export function nestedTypes() {
+	type ChatOutlineItemProps = number;
+	return (props: ConversationOutlineItemProps): ChatOutlineItemProps => (props ? 1 : 0);
+}

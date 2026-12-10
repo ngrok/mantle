@@ -107,7 +107,10 @@ utils:
           - inside: { kind: catch_clause, field: parameter }
           - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
-        inside: { kind: class_declaration, field: name }
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: type_alias_declaration, field: name }
+          - inside: { kind: interface_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
   # never reads its name. This matches the declaration itself instead.
   function-declaration:
@@ -138,7 +141,10 @@ utils:
 rule:
   any:
     - kind: identifier
+    # Why: `Chat` and `ChatOutline` are values, so a type named `Conversation`
+    # is the consumer's own. Only the props types are read as types.
     - kind: type_identifier
+      regex: Props$
   regex: ^Conversation(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
   all:
     # Why: bind the name before the import search reads it.
@@ -191,6 +197,16 @@ rule:
                 has:
                   field: name
                   regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+              # Why: a `var` in a nested block binds in the enclosing function.
+              - matches: block-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: binding-name
+                  regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+                  inside:
+                    stopBy: end
+                    matches: var-declaration
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
@@ -290,7 +306,10 @@ utils:
           - inside: { kind: catch_clause, field: parameter }
           - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
-        inside: { kind: class_declaration, field: name }
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: type_alias_declaration, field: name }
+          - inside: { kind: interface_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
   # never reads its name. This matches the declaration itself instead.
   function-declaration:
@@ -373,6 +392,16 @@ rule:
                 has:
                   field: name
                   regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+              # Why: a `var` in a nested block binds in the enclosing function.
+              - matches: block-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: binding-name
+                  regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+                  inside:
+                    stopBy: end
+                    matches: var-declaration
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
@@ -532,7 +561,10 @@ utils:
           - inside: { kind: catch_clause, field: parameter }
           - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
-        inside: { kind: class_declaration, field: name }
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: type_alias_declaration, field: name }
+          - inside: { kind: interface_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
   # never reads its name. This matches the declaration itself instead.
   function-declaration:
@@ -563,7 +595,10 @@ utils:
 rule:
   any:
     - kind: identifier
+    # Why: `Chat` and `ChatOutline` are values, so a type named `Conversation`
+    # is the consumer's own. Only the props types are read as types.
     - kind: type_identifier
+      regex: Props$
   regex: ^Conversation(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
   all:
     # Why: bind the name before the import search reads it.
@@ -616,6 +651,16 @@ rule:
                 has:
                   field: name
                   regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+              # Why: a `var` in a nested block binds in the enclosing function.
+              - matches: block-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: binding-name
+                  regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+                  inside:
+                    stopBy: end
+                    matches: var-declaration
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
@@ -715,7 +760,10 @@ utils:
           - inside: { kind: catch_clause, field: parameter }
           - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
-        inside: { kind: class_declaration, field: name }
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: type_alias_declaration, field: name }
+          - inside: { kind: interface_declaration, field: name }
   # A function declaration opens a scope, so the search above stops at it and
   # never reads its name. This matches the declaration itself instead.
   function-declaration:
@@ -798,6 +846,16 @@ rule:
                 has:
                   field: name
                   regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+              # Why: a `var` in a nested block binds in the enclosing function.
+              - matches: block-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: binding-name
+                  regex: ^Chat(?:Outline)?(?:RootProps|ViewportProps|ContentProps|ScrollButtonProps|TriggerProps|ItemProps)?$
+                  inside:
+                    stopBy: end
+                    matches: var-declaration
     # Why: `export { Chat as Conversation }` keeps the name this module exports.
     - not:
         inside:
