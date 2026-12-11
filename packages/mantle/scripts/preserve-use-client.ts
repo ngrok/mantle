@@ -3,13 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 
-import type {
-	AssignmentTarget,
-	BindingPattern,
-	Expression,
-	ImportDeclarationSpecifier,
-	PropertyKey,
-} from "oxc-parser";
+import type { ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
 
 const require = createRequire(import.meta.url);
@@ -20,8 +14,8 @@ const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
 /** Matches a module whose first statement is `"use client"`, after any comments. */
 const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 
-/** Matches the source modules that the build transforms, but not their declarations. */
-const SOURCE_RE = /[\\/]src[\\/].+\.tsx?$/;
+/** Matches the package's own source modules, in TypeScript or JavaScript, but not their declarations. */
+const SOURCE_RE = /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/].+\.[cm]?[jt]sx?$/;
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
 
 /**
@@ -191,13 +185,16 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
 
 /**
  * Lists the values that a module reads from `react` and that React's server
- * build does not export: a named import or re-export, or a member of a default
- * or namespace import, such as `React.createContext`, `React["createContext"]`,
- * `const { createContext } = React`, or the same reads through an alias such
- * as `const R = React`. It also lists `export * from "react"` and
- * `import("react")`, because the check cannot see which values they read. A
- * type import is gone after the transform, so it does not count. `fileName`
- * sets the parser's language.
+ * build does not export: a named import or re-export, or a static member of a
+ * default or namespace import, such as `React.createContext`,
+ * `React["createContext"]`, or `const { createContext } = React`.
+ *
+ * Why it also lists each other use of `react`: the check cannot see which
+ * values it reads. These are `export * from "react"`, a re-export of the
+ * default, `import("react")`, a computed key such as `React[key]`, a rest
+ * element in `const { ...rest } = React`, and the default or namespace used
+ * as a value, such as `const R = React`. A type import is gone after the
+ * transform, so it does not count. `fileName` sets the parser's language.
  *
  * @example
  * findClientOnlyReactImports('import { createContext, memo } from "react";', "module.ts"); // => ["createContext"]
@@ -209,8 +206,10 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 	if (errors.length > 0) {
 		throw new Error(`${fileName} does not parse: ${errors[0]?.message}`);
 	}
-	const check = (name: string | undefined) => {
-		if (name != null && !REACT_SERVER_EXPORTS.has(name)) {
+	const check = (name: string | undefined, unverified: string) => {
+		if (name == null) {
+			found.push(unverified);
+		} else if (!REACT_SERVER_EXPORTS.has(name)) {
 			found.push(name);
 		}
 	};
@@ -227,7 +226,7 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 				if (name === "default" || name === "*") {
 					namespaces.add(specifier.local.name);
 				} else if (specifier.type !== "ImportSpecifier" || specifier.importKind !== "type") {
-					check(name);
+					check(name, name);
 				}
 			}
 		} else if (
@@ -236,58 +235,98 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			node.exportKind !== "type"
 		) {
 			for (const specifier of node.specifiers) {
-				const name = specifierName(specifier.local);
-				// Why skip `default`: ESM gives React's CommonJS build a default export.
-				if (specifier.exportKind !== "type" && name !== "default") {
-					check(name);
+				if (specifier.exportKind !== "type") {
+					const name = specifierName(specifier.local);
+					// Why: a module that imports the re-exported default reads members that this check cannot see.
+					check(name === "default" ? undefined : name, 'export { default } from "react"');
 				}
 			}
 		} else if (node.type === "ExportAllDeclaration" && node.source.value === "react") {
 			found.push('export * from "react"');
 		}
 	}
-	const isNamespace = (node: Expression | null) =>
-		node?.type === "Identifier" && namespaces.has(node.name);
-	/** Checks the keys of `{ a } = React`, in a declaration or an assignment. */
-	const checkPattern = (target: BindingPattern | AssignmentTarget, value: Expression | null) => {
-		if (target.type === "ObjectPattern" && isNamespace(value)) {
-			for (const property of target.properties) {
-				if (property.type === "Property") {
-					check(staticKeyName(property));
-				}
-			}
+	/** The identifiers named like a namespace, and the ones that are a checked read or not a reference. */
+	const references: { name: string }[] = [];
+	const checked = new Set<object>();
+	const skipKey = (node: { key: object; computed: boolean }) => {
+		if (!node.computed) {
+			checked.add(node.key);
 		}
 	};
-	// Why a loop: an alias of an alias, such as `const A = React; const B = A;`, needs another pass.
-	for (let size = -1; size !== namespaces.size;) {
-		size = namespaces.size;
-		new Visitor({
-			VariableDeclarator: (node) => {
-				if (node.id.type === "Identifier" && isNamespace(node.init)) {
-					namespaces.add(node.id.name);
-				}
-			},
-			AssignmentExpression: (node) => {
-				if (node.left.type === "Identifier" && isNamespace(node.right)) {
-					namespaces.add(node.left.name);
-				}
-			},
-		}).visit(program);
-	}
 	new Visitor({
 		ImportExpression: (node) => {
-			if (node.source.type === "Literal" && node.source.value === "react") {
+			const { source } = node;
+			const isStaticTemplate = source.type === "TemplateLiteral" && source.expressions.length === 0;
+			if (
+				(source.type === "Literal" && source.value === "react") ||
+				(isStaticTemplate && source.quasis[0]?.value.cooked === "react")
+			) {
 				found.push('import("react")');
 			}
 		},
 		MemberExpression: (node) => {
-			if (isNamespace(node.object)) {
-				check(staticKeyName({ key: node.property, computed: node.computed }));
+			if (!node.computed) {
+				checked.add(node.property);
+			}
+			if (node.object.type === "Identifier" && namespaces.has(node.object.name)) {
+				checked.add(node.object);
+				check(
+					staticKeyName({ key: node.property, computed: node.computed }),
+					`${node.object.name}[…]`,
+				);
 			}
 		},
-		VariableDeclarator: (node) => checkPattern(node.id, node.init),
-		AssignmentExpression: (node) => checkPattern(node.left, node.right),
+		VariableDeclarator: (node) => {
+			if (
+				node.init?.type === "Identifier" &&
+				namespaces.has(node.init.name) &&
+				node.id.type === "ObjectPattern"
+			) {
+				checked.add(node.init);
+				for (const property of node.id.properties) {
+					check(
+						property.type === "Property" ? staticKeyName(property) : undefined,
+						`a computed or rest element of ${node.init.name}`,
+					);
+				}
+			}
+		},
+		JSXMemberExpression: (node) => {
+			if (node.object.type === "JSXIdentifier" && namespaces.has(node.object.name)) {
+				check(node.property.name, node.property.name);
+			}
+		},
+		// Why: these identifiers share a namespace's name, but they do not read it.
+		Property: (node) => {
+			if (!node.shorthand) {
+				skipKey(node);
+			}
+		},
+		MethodDefinition: skipKey,
+		PropertyDefinition: skipKey,
+		ImportSpecifier: (node) => {
+			checked.add(node.local).add(node.imported);
+		},
+		ImportDefaultSpecifier: (node) => {
+			checked.add(node.local);
+		},
+		ImportNamespaceSpecifier: (node) => {
+			checked.add(node.local);
+		},
+		ExportSpecifier: (node) => {
+			checked.add(node.exported);
+		},
+		Identifier: (node) => {
+			if (namespaces.has(node.name)) {
+				references.push(node);
+			}
+		},
 	}).visit(program);
+	for (const name of new Set(
+		references.filter((node) => !checked.has(node)).map((node) => node.name),
+	)) {
+		found.push(`${name} as a value`);
+	}
 	return found;
 }
 

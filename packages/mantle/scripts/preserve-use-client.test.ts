@@ -294,28 +294,39 @@ describe("findClientOnlyReactImports", () => {
 	it("finds a value that a module re-exports from React", () => {
 		expect(
 			findClientOnlyReactImports(
-				'export { createContext as makeContext, memo, default as React } from "react";',
+				'export { createContext as makeContext, memo } from "react";',
 				"module.ts",
 			),
 		).toEqual(["createContext"]);
 	});
 
-	it("finds a read through an alias of the namespace or a destructuring assignment", () => {
+	it("finds each use of React whose reads it cannot see", () => {
 		expect(
 			findClientOnlyReactImports(
-				'import * as React from "react"; const R = React; const S = R; R.createContext(null); S.memo(f); let make; ({ useState: make } = React);',
+				'export * from "react"; export { default as R } from "react"; export const load = () => import("react"); export const tick = () => import(`react`);',
 				"module.ts",
 			),
-		).toEqual(["createContext", "useState"]);
+		).toEqual([
+			'export * from "react"',
+			'export { default } from "react"',
+			'import("react")',
+			'import("react")',
+		]);
+		expect(
+			findClientOnlyReactImports(
+				'import * as React from "react"; const key = "createContext"; React[key](null); const { version, ...rest } = React; const R = React; f(React);',
+				"module.ts",
+			),
+		).toEqual(["React[…]", "a computed or rest element of React", "React as a value"]);
 	});
 
-	it("finds a star re-export and a dynamic import, whose reads it cannot see", () => {
+	it("keeps a name that only looks like the namespace, and a JSX member that the server build has", () => {
 		expect(
 			findClientOnlyReactImports(
-				'export * from "react"; export const load = () => import("react");',
-				"module.ts",
+				'import * as React from "react"; const o = { React: 1 }; o.React; class C { React() {} } export const A = () => <React.Fragment />;',
+				"module.tsx",
 			),
-		).toEqual(['export * from "react"', 'import("react")']);
+		).toEqual([]);
 	});
 
 	it("checks a server component that renders JSX", () => {
