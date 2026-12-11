@@ -190,6 +190,21 @@ const linearCoefficients = (
 };
 
 /**
+ * Whether a projected position lies in `[start, start + size]`. Why the
+ * slack: `value * k + b` rounds, and the error grows with the size of `b`, as
+ * on an epoch time axis or a narrow domain around a large value.
+ *
+ * @example
+ * ```ts
+ * expect(inPlotSpan(100.0005, 0, 0, 100)).toBe(true);
+ * ```
+ */
+const inPlotSpan = (position: number, intercept: number, start: number, size: number): boolean => {
+	const slack = 1e-3 + 4 * Number.EPSILON * (Math.abs(position) + 2 * Math.abs(intercept));
+	return position >= start - slack && position <= start + size + slack;
+};
+
+/**
  * The computed geometry of a categorical band axis: `count` bands laid across
  * `[rangeStart, rangeEnd]` with proportional inner/outer padding. Hand-rolled
  * instead of d3's `scaleBand` so inversion (pixel → band index) falls out of
@@ -360,7 +375,8 @@ const niceDomain = (domain: readonly [number, number], count: number): [number, 
 		// A flat domain would divide by zero everywhere downstream; pad it so a
 		// constant series paints mid-plot instead of crashing or filling the plot.
 		const value = domain[0];
-		const pad = value === 0 ? 1 : Math.abs(value) * 0.5;
+		// Why the fallback of one: half the smallest number rounds to zero.
+		const pad = Math.abs(value) * 0.5 || 1;
 		return niceDomain([value - pad, value + pad], count);
 	}
 	// d3-array's nice(): snap the bounds outward, then re-tick the widened
@@ -515,6 +531,7 @@ export type {
 	LinearCoefficients,
 };
 export {
+	inPlotSpan,
 	//,
 	alignedDomain,
 	bandCenter,

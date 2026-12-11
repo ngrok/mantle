@@ -478,7 +478,7 @@ class ScatterView implements PointView {
 	screenFor(index: number, seriesKey: string | null): { x: number; y: number } | null {
 		const host = this.#host;
 		if (host.is3d()) {
-			return this.#three?.screenFor(index) ?? null;
+			return this.#three?.screenFor(index, seriesKey) ?? null;
 		}
 		const xCo = host.xCoefficients();
 		const specs = host.specs();

@@ -170,7 +170,17 @@ test("a point that a gliding y domain puts behind the camera paints no arc", () 
 	};
 	new Scatter3d(host, 3).paint(context, colors, specs);
 
-	expect(radii.every((radius) => radius > 0)).toBe(true);
+	expect(radii.every((radius) => radius > 0 && Number.isFinite(radius))).toBe(true);
+});
+
+test("a row's screen position is the named series' point, not the row's first point", () => {
+	const { three } = paintAt({ a: 1, b: 1 });
+	const position = three.screenFor(1, "b");
+	if (position == null) {
+		throw new Error("expected the paint to project row 1 of b");
+	}
+
+	expect(three.hitAt(position.x, position.y, 1)).toMatchObject({ seriesKey: "b", index: 1 });
 });
 
 describe("Scatter3d settle", () => {

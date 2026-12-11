@@ -291,9 +291,10 @@ class Scatter3d {
 					normalizeToCube(z, domains.z) * collapseZ,
 					matrix,
 				);
-				// Why: a domain still gliding in from 2D can put a point behind the
-				// camera, where its radius turns negative and the canvas throws.
-				if (!(point.scale > 0)) {
+				// Why: a domain still gliding in from 2D can put a point behind or on
+				// the camera, where its radius turns negative or infinite and the
+				// canvas throws.
+				if (!(point.scale > 0 && point.scale < Number.POSITIVE_INFINITY)) {
 					continue;
 				}
 				projected.screenX[count] = centerX + point.x * cubeRadius;
@@ -376,17 +377,25 @@ class Scatter3d {
 	}
 
 	/** The projected screen position of a datum, for keyboard stepping and a controlled `activeIndex`. */
-	screenFor(index: number): { x: number; y: number } | null {
+	screenFor(index: number, seriesKey: string | null = null): { x: number; y: number } | null {
 		const projected = this.#projected;
 		if (projected == null) {
 			return null;
 		}
+		// Why the series: a hover names one point, and the row's first point can be another series'.
+		const seriesIndex = this.#host.specs().findIndex((spec) => spec.dataKey === seriesKey);
+		let first: { x: number; y: number } | null = null;
 		for (let slot = 0; slot < projected.count; slot++) {
-			if ((projected.pointIndex[slot] ?? -1) === index) {
-				return { x: projected.screenX[slot] ?? 0, y: projected.screenY[slot] ?? 0 };
+			if ((projected.pointIndex[slot] ?? -1) !== index) {
+				continue;
 			}
+			const screen = { x: projected.screenX[slot] ?? 0, y: projected.screenY[slot] ?? 0 };
+			if (seriesIndex < 0 || projected.seriesIndex[slot] === seriesIndex) {
+				return screen;
+			}
+			first ??= screen;
 		}
-		return null;
+		return first;
 	}
 }
 

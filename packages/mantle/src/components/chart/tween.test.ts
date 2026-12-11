@@ -357,17 +357,46 @@ describe("ChaseTween", () => {
 		expect(ticksToSettle(10)).toEqual({ ticks: 14, value: 100 });
 	});
 
-	test("a settle distance replaces the journey's own threshold", () => {
+	test("a settle distance under the journey's own threshold changes nothing", () => {
 		const chase = new ChaseTween({ speed: 0.16 });
 		chase.jump([0]);
 		chase.aim([100], 0);
 		let time = 0;
 		let ticks = 1;
-		// Why 53: the chase stops once 100 * 0.84^n is under the 0.01 floor, not under 0.1% of the journey.
+		// The journey's threshold is 0.1 here, so a floor of 0.01 must not shorten or lengthen the chase.
 		while (chase.tick((time += 16.67), 0.01) && ticks < 1000) {
 			ticks += 1;
 		}
-		expect(ticks).toBe(53);
+		expect(ticks).toBe(40);
+	});
+
+	/** Chase `from` to `to` with the engine's half-pixel floor on a 100px axis; returns the high ends per frame. */
+	const chaseDomain = (from: [number, number], to: [number, number]): number[] => {
+		const chase = new ChaseTween({ speed: 0.16 });
+		chase.jump(from);
+		chase.aim(to, 0);
+		const highs: number[] = [];
+		let time = 0;
+		while (
+			chase.tick(
+				(time += 16.67),
+				Math.abs((chase.values()[1] ?? 0) - (chase.values()[0] ?? 0)) / 200,
+			) &&
+			highs.length < 1000
+		) {
+			highs.push(chase.values()[1] ?? 0);
+		}
+		return highs;
+	};
+
+	test("a domain chase to a flat target settles as fast as a chase with no floor", () => {
+		expect(chaseDomain([0, 100], [0, 0]).length).toBeLessThanOrEqual(40);
+	});
+
+	test("a domain chase into a tiny target domain crosses it, not past it in one frame", () => {
+		const highs = chaseDomain([0, 1e-15], [5e-20, 1e-19]);
+		// A value of 2e-19 crosses the top edge while the high end runs from 1e-18 to 2e-19.
+		expect(highs.some((high) => high > 2e-19 && high < 1e-18)).toBe(true);
 	});
 
 	test("a zoom far into a narrow domain glides through it, not past it in one frame", () => {

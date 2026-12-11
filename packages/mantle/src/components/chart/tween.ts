@@ -336,6 +336,19 @@ class ChaseTween {
 		return true;
 	}
 
+	/** The distance between the lowest and the highest target component. */
+	#targetSpan(): number {
+		let low = Number.POSITIVE_INFINITY;
+		let high = Number.NEGATIVE_INFINITY;
+		for (const value of this.#target) {
+			if (Number.isFinite(value)) {
+				low = Math.min(low, value);
+				high = Math.max(high, value);
+			}
+		}
+		return high > low ? high - low : 0;
+	}
+
 	/** Set `#current` to the glide's position at `now`; end the glide once it arrives. */
 	#advanceGlide(now: number): void {
 		const glide = this.#glide;
@@ -363,9 +376,9 @@ class ChaseTween {
 	 * progress snaps to the target, so rounding can never wedge the chase into
 	 * ticking forever.
 	 *
-	 * @param settleDistance The snap threshold, in the units of the values. A
-	 * caller that knows how far one pixel is passes it, so the chase stops when
-	 * no pixel is left to move. Default `0` snaps at a share of the journey.
+	 * @param settleDistance A floor for the snap threshold, in the units of the
+	 * values. A caller that knows how far one pixel is passes it, so the chase
+	 * stops when no pixel is left to move. Default `0`.
 	 */
 	tick(now: number, settleDistance = 0): boolean {
 		if (!this.#active) {
@@ -380,12 +393,23 @@ class ChaseTween {
 		const dt = Math.min(50, Math.max(0, now - this.#lastTime));
 		this.#lastTime = now;
 		const factor = 1 - Math.pow(1 - this.#speed, dt / 16.67);
-		// Why the pixel floor alone when given: a share of a long journey can
-		// span the whole target domain, as a zoom from a million to a range of
-		// fifty does, and the chase would land in one frame.
+		// Why the target span cap with a pixel floor: a share of a long journey
+		// can span the whole target domain, as a zoom from a million to a range
+		// of fifty does, and the chase would land in one frame. A flat target
+		// keeps the share, since the pixel floor shrinks with the span. Why no
+		// absolute floor then: the stall check ends the chase, and a fixed floor
+		// can pass a tiny target domain in one step.
+		let journeyShare = this.#journey * this.#epsilon;
+		if (settleDistance > 0) {
+			const span = this.#targetSpan();
+			if (span > 0) {
+				journeyShare = Math.min(journeyShare, span * this.#epsilon);
+			}
+		}
 		const snapDistance = Math.max(
-			settleDistance > 0 ? settleDistance : this.#journey * this.#epsilon,
-			Number.EPSILON,
+			journeyShare,
+			settleDistance,
+			settleDistance > 0 ? 0 : Number.EPSILON,
 		);
 		let settled = true;
 		for (let index = 0; index < this.#current.length; index++) {

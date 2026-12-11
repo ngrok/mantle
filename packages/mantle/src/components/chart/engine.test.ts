@@ -4303,6 +4303,140 @@ describe("ChartEngine sparkline", () => {
 		},
 	);
 
+	test("a zoom on horizontal bars paints no exiting value label on top of a held one", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "bar",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "bar")],
+			rows: [1, 2].map((a, x) => ({ x: String(x), a })),
+			options: { animate: true, xScale: "band", orientation: "horizontal" },
+			yDomain: ["auto", 0],
+			size: { width: 200, height: 100 },
+		});
+		frames.settle();
+		mount.engine.setRows([-1000, 2].map((a, x) => ({ x: String(x), a })));
+		mount.engine.flushIngest();
+		for (let frame = 0; frame < 30; frame++) {
+			frames.step();
+			const labels = [...mount.elements.plot.querySelectorAll("svg text")].filter(
+				(text) =>
+					text.getAttribute("y") ===
+					mount.elements.plot.querySelector("svg text")?.getAttribute("y"),
+			);
+			const xs = labels.map((text) => Number(text.getAttribute("x"))).toSorted((a, b) => a - b);
+			for (let index = 1; index < xs.length; index++) {
+				expect((xs[index] ?? 0) - (xs[index - 1] ?? 0)).toBeGreaterThan(4);
+			}
+		}
+	});
+
+	test("a YAxis domain at an extreme end keeps its reference line and never recurses", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [0, -Number.MAX_VALUE].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: ["auto", -Number.MAX_VALUE],
+		});
+		mount.store.registerReferenceLine("floor", {
+			y: -Number.MAX_VALUE,
+			label: "Floor",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+		expect(texts(mount)).toEqual(["Floor"]);
+		expect(paintedPaths(mount).join("")).not.toContain("NaN");
+
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [Number.MIN_VALUE, "auto"],
+		});
+		mount.engine.setRows([0, Number.MIN_VALUE].map((a, x) => ({ x, a })));
+		mount.engine.flushIngest();
+		expect(() => mount.engine.commitNow()).not.toThrow();
+	});
+
+	test("a reference line past a wide fixed end does not paint", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [1e16 + 20, 1e16 + 40].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: ["auto", 1e16],
+		});
+		mount.store.registerReferenceLine("outside", {
+			y: 1e16 + 1e7,
+			label: "Outside",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toEqual([]);
+	});
+
+	test("the active point of a 2D scatter plot shows at a time endpoint that rounds past the plot edge", async () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [
+				{ x: 1760000000000, a: 10 },
+				{ x: 1760000000001, a: 12 },
+			],
+			options: { animate: false, xScale: "time" },
+			size: { width: 200.046875, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("");
+		});
+	});
+
+	test("a short sparkline with domain=[Number.MAX_VALUE, auto] keeps a value just below its end off the middle", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [0, Number.MAX_VALUE - 2 ** 971].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 16 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [Number.MAX_VALUE, "auto"],
+		});
+		mount.engine.commitNow();
+
+		for (const path of markerPaths(mount)) {
+			expect(Math.abs((vertices(path)[0]?.[1] ?? 8) - 8)).toBeGreaterThan(2);
+		}
+	});
+
 	test("a YAxis with both ends fixed to one value keeps them, so a flat line stays mid-plot", () => {
 		const mount = mountEngine({
 			kind: "line",
