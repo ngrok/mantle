@@ -234,8 +234,8 @@ move from the runtime highlighter.
 ### Why it exists
 
 `tiny-invariant` throws a bare `Invariant failed` in production, but each message string stays in
-your bundle at the call site. On a mantle chart page, those strings came to 835 B gzipped, about
-1.8% of the page.
+your bundle at the call site. In mantle's chart example, those strings came to 835 B gzipped,
+about 1.8% of its JavaScript without React.
 
 mantle's dist already wraps its own messages in the same check, so your production client build
 leaves them out with or without this plugin. Add the plugin to remove the messages of the `invariant` calls in your app too.

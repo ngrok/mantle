@@ -13,14 +13,27 @@ import {
 	Visitor,
 } from "oxc-parser";
 
+/** The module-level flag that each guard reads. */
+const FLAG = "__invariantDev";
+
 /**
- * The guard each message gets. Why the exact expression `tiny-invariant` reads: every bundler
- * that defines it for `tiny-invariant` folds the guard too, so the guard adds no new requirement.
+ * The flag's declaration. Why the exact expression `tiny-invariant` reads: every bundler that
+ * defines it for `tiny-invariant` folds the flag too, so the guard adds no new requirement.
  * `globalThis.process` would throw in a browser bundle that defines only `process.env.NODE_ENV`,
  * and `import.meta.env.DEV` would throw where no bundler defines it, such as Node SSR.
- * Why `void 0`: a local binding named `undefined` cannot capture it.
+ * Why once per module: `tiny-invariant` also reads the mode once, when its module loads, so a
+ * server that sets `NODE_ENV` later keeps the same mode for both. Why `var`: a call during a
+ * circular import reads `undefined` and drops the message, where a `const` would throw.
  */
-const GUARD = 'process.env.NODE_ENV !== "production"';
+const DECLARATION = `var ${FLAG} = process.env.NODE_ENV !== "production";`;
+
+/** Whether `node` reads a name or a property, as in `${part}` or `${alert.id}`. */
+const isNameRead = (node: Expression): boolean =>
+	node.type === "Identifier" ||
+	(node.type === "MemberExpression" &&
+		!node.computed &&
+		node.property.type === "Identifier" &&
+		isNameRead(node.object));
 
 /**
  * Whether evaluating `message` can do nothing observable, so production can skip it: a string, a
@@ -97,7 +110,8 @@ type GuardOptions = {
 /**
  * Makes each `tiny-invariant` message dev-only:
  * `invariant(ok, message)` becomes
- * `invariant(ok, process.env.NODE_ENV !== "production" ? (message) : void 0)`.
+ * `invariant(ok, __invariantDev ? (message) : void 0)`, with
+ * `var __invariantDev = process.env.NODE_ENV !== "production";` at the top of the module.
  * A production build folds the guard and drops the message, with the code that builds it.
  * `tiny-invariant` then throws a bare `Invariant failed`, as it did before in production.
  *
@@ -108,7 +122,7 @@ type GuardOptions = {
  * @example
  * ```ts
  * guardInvariantMessages('import invariant from "tiny-invariant";\ninvariant(ok, "Needs a Root.");', "a.ts");
- * // { code: '…invariant(ok, process.env.NODE_ENV !== "production" ? ("Needs a Root.") : void 0);', map }
+ * // { code: 'var __invariantDev = …;\n…invariant(ok, __invariantDev ? ("Needs a Root.") : void 0);', map }
  * ```
  */
 export const guardInvariantMessages = (
@@ -161,6 +175,7 @@ export const guardInvariantMessages = (
 		FunctionDeclaration: addFunction,
 		FunctionExpression: addFunction,
 		ArrowFunctionExpression: addFunction,
+		TSDeclareFunction: addFunction,
 		ClassDeclaration: (node) => addBindings(node.id, declared),
 		ClassExpression: (node) => addBindings(node.id, declared),
 		CatchClause: (node) => addBindings(node.param, declared),
@@ -201,8 +216,8 @@ export const guardInvariantMessages = (
 			}
 		},
 	}).visit(program);
-	// Why `process`: a local binding with that name would capture the guard.
-	if (declared.some((name) => names.has(name) || name === "process")) {
+	// Why `process` and the flag: a local binding with either name would capture the guard.
+	if (declared.some((name) => names.has(name) || name === "process" || name === FLAG)) {
 		return null;
 	}
 	const s = new MagicString(code);
@@ -215,14 +230,25 @@ export const guardInvariantMessages = (
 			!(
 				isSkippable(message) ||
 				(trustSubstitutions &&
-					(message.type === "TemplateLiteral" || message.type === "Identifier"))
+					(message.type === "Identifier" ||
+						(message.type === "TemplateLiteral" && message.expressions.every(isNameRead))))
 			)
 		) {
 			continue;
 		}
-		s.appendLeft(message.start, `${GUARD} ? (`);
+		s.appendLeft(message.start, `${FLAG} ? (`);
 		s.prependRight(message.end, ") : void 0");
 	}
+	if (!s.hasChanged()) {
+		return null;
+	}
+	// Why after the directives and a hashbang: `"use client"` and `#!` must stay first.
+	const prologue = program.body.findLast(
+		(statement) =>
+			statement.type === "ExpressionStatement" && typeof statement.directive === "string",
+	);
+	const at = prologue?.end ?? program.hashbang?.end ?? 0;
+	s.appendLeft(at, at === 0 ? `${DECLARATION}\n` : `\n${DECLARATION}`);
 	return s.hasChanged()
 		? { code: s.toString(), map: s.generateMap({ hires: true, source: id }) }
 		: null;

@@ -8,7 +8,8 @@ import { guardInvariantMessages, mantleInvariantPlugin } from "./mantle-invarian
 
 const guard = (source: string) => guardInvariantMessages(source, "a.tsx")?.code ?? null;
 
-const GUARD = 'process.env.NODE_ENV !== "production"';
+const GUARD = "__invariantDev";
+const DECL = 'var __invariantDev = process.env.NODE_ENV !== "production";';
 
 describe("guardInvariantMessages", () => {
 	it("guards a message, a message function, and both spellings of the default import", () => {
@@ -23,6 +24,7 @@ describe("guardInvariantMessages", () => {
 
 		expect(guard(source)).toBe(
 			[
+				DECL,
 				'import assert from "tiny-invariant";',
 				'import { default as check } from "tiny-invariant";',
 				`assert(ok, ${GUARD} ? ("Needs a Root.") : void 0);`,
@@ -65,6 +67,7 @@ describe("guardInvariantMessages", () => {
 
 		expect(guard(source)).toBe(
 			[
+				DECL,
 				'import invariant from "tiny-invariant";',
 				...kept,
 				`invariant(ok, ${GUARD} ? (\`plain\`) : void 0);`,
@@ -84,12 +87,32 @@ describe("guardInvariantMessages", () => {
 
 		expect(guardInvariantMessages(source, "a.tsx", { trustSubstitutions: true })?.code).toBe(
 			[
+				DECL,
 				'import invariant from "tiny-invariant";',
 				`invariant(ok, ${GUARD} ? (\`\${part} must be rendered inside Tabs.Root.\`) : void 0);`,
 				`invariant(ok, ${GUARD} ? (message) : void 0);`,
 				"invariant(ok, describe(n));",
 			].join("\n"),
 		);
+	});
+
+	it("declares the flag once, after a directive, and only reads names in trusted templates", () => {
+		const source = [
+			'"use client";',
+			'import invariant from "tiny-invariant";',
+			'invariant(ok, "a");',
+			'invariant(ok, "b");',
+		].join("\n");
+		const code = guard(source) ?? "";
+
+		expect(code.startsWith(`"use client";\n${DECL}`)).toBe(true);
+		expect(code.split(DECL)).toHaveLength(2);
+
+		const trusted = [
+			'import invariant from "tiny-invariant";',
+			"invariant(ok, `Got ${String(value)}.`);",
+		].join("\n");
+		expect(guardInvariantMessages(trusted, "a.tsx", { trustSubstitutions: true })).toBeNull();
 	});
 
 	it("leaves a module that shadows the import or `process`, a spread call, and another library", () => {
@@ -126,6 +149,11 @@ describe("guardInvariantMessages", () => {
 			'import inv from "tiny-invariant";',
 			'export namespace A.process { export const value = (inv(true, "ok"), 1); }',
 		].join("\n");
+		const ambient = [
+			'import assert from "tiny-invariant";',
+			"export type Check = typeof assert;",
+			'export namespace Host { declare function assert(ok: boolean, message: string): string; export const read = () => assert(true, "wanted"); }',
+		].join("\n");
 		const spread = ['import invariant from "tiny-invariant";', "invariant(...args);"].join("\n");
 		const other = ['import invariant from "other-invariant";', 'invariant(ok, "m");'].join("\n");
 
@@ -139,10 +167,11 @@ describe("guardInvariantMessages", () => {
 				templateEnumProcess,
 				namespaceProcess,
 				importEquals,
+				ambient,
 				spread,
 				other,
 			].map((source) => guard(source)),
-		).toEqual([null, null, null, null, null, null, null, null, null, null]);
+		).toEqual([null, null, null, null, null, null, null, null, null, null, null]);
 	});
 });
 
