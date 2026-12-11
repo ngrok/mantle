@@ -222,10 +222,11 @@ const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [n
 	if (min < max) {
 		return [min, max];
 	}
+	// Why the clamp: half of a value near the largest number overflows to `Infinity`.
 	if (typeof minOverride === "number") {
-		return [min, min + (Math.abs(min) / 2 || 1)];
+		return [min, Math.min(min + (Math.abs(min) / 2 || 1), Number.MAX_VALUE)];
 	}
-	return [max - (Math.abs(max) / 2 || 1), max];
+	return [Math.max(max - (Math.abs(max) / 2 || 1), -Number.MAX_VALUE), max];
 };
 
 class ChartEngine {
@@ -1682,12 +1683,12 @@ class ChartEngine {
 		if (typeof maxOverride === "number") {
 			max = maxOverride;
 		}
-		if (this.#rowCount === 0) {
-			return this.#emptyYDomain(references, [minOverride, maxOverride], zeroAnchored);
-		}
 		// Why unchanged: both ends are the consumer's, even an equal or a reversed pair.
 		if (typeof minOverride === "number" && typeof maxOverride === "number") {
 			return [minOverride, maxOverride];
+		}
+		if (this.#rowCount === 0) {
+			return this.#emptyYDomain(references, [minOverride, maxOverride], zeroAnchored);
 		}
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
@@ -1834,8 +1835,22 @@ class ChartEngine {
 	}
 
 	/** The fixed ends of one side's domain, from its `YAxis` part. */
+	/** Why `AUTO_DOMAIN` in 3D: the cube ignores axis parts and fits its own data. */
 	#fixedEnds(side: YAxisSide): YDomain {
-		return this.#store.getSnapshot().yAxes[side]?.domain ?? AUTO_DOMAIN;
+		return this.#is3d()
+			? AUTO_DOMAIN
+			: (this.#store.getSnapshot().yAxes[side]?.domain ?? AUTO_DOMAIN);
+	}
+
+	/** Whether a point sits in the plot. Why the tolerance: a projection of a fixed end lands a hair outside. */
+	#inPlot(x: number, y: number): boolean {
+		const plot = this.#plot;
+		return (
+			x >= plot.left - 1e-3 &&
+			x <= plot.left + plot.width + 1e-3 &&
+			y >= plot.top - 1e-3 &&
+			y <= plot.top + plot.height + 1e-3
+		);
 	}
 
 	/**
@@ -3582,6 +3597,9 @@ class ChartEngine {
 					dot.style.top = `calc(${size} / -2)`;
 				}
 				dot.style.transform = `translate(${screen.x}px, ${screen.y}px)`;
+				// Why only a 2D plot: a map and a cube place every point inside the plot.
+				const flat = this.#scatter?.kind !== "geo" && !this.#is3d();
+				dot.style.display = !flat || this.#inPlot(screen.x, screen.y) ? "" : "none";
 			}
 			// Why the wider gap: a sized world map point outgrows the default gap, and the readout would cover it.
 			this.#positionTooltip(screen.x, screen.y, Math.max(12, radius + 8));
@@ -3652,9 +3670,11 @@ class ChartEngine {
 			const yCo = yCos[series.yAxis];
 			const y = painted * yCo.k + yCo.b;
 			// Why the plot test: a value past a fixed end paints no dot, so the
-			// active dot must not float over the content around the chart. The
-			// tooltip still reads the row.
-			dot.style.opacity = y >= plot.top - 1e-3 && y <= plot.top + plot.height + 1e-3 ? "1" : "0";
+			// active dot must not float over the content around the chart. Why
+			// `display`: a hidden dot far off the plot still grows the page's
+			// scroll range. The tooltip still reads the row.
+			dot.style.opacity = "1";
+			dot.style.display = this.#inPlot(xPx, y) ? "" : "none";
 			styleMarkerDot(dot, series.shape, series.color);
 			dot.style.transform = `translate(${xPx}px, ${y}px)`;
 		});

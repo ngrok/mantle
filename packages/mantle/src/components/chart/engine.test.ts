@@ -4132,7 +4132,24 @@ describe("ChartEngine sparkline", () => {
 		await vi.waitFor(() => {
 			const [dot] = hoverOf(mount).markers.children;
 			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
-			expect(dot instanceof HTMLElement && dot.style.opacity).toBe("0");
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+		});
+	});
+
+	test("the active point of a 2D scatter plot hides for a value past a fixed end", async () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [80, 90].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [100, "auto"],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
 		});
 	});
 
