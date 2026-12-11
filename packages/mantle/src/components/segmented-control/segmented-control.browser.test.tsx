@@ -114,6 +114,19 @@ describe("SegmentedControl size", () => {
 		expect(getComputedStyle(item("Grid")).paddingInlineEnd).toBe("12px");
 	});
 
+	test("an empty string label keeps an icon item square", () => {
+		render(
+			<SegmentedControl.Root aria-label="Layout" defaultValue="grid" className="w-fit">
+				<SegmentedControl.Item value="grid" aria-label="Grid" icon={<svg aria-hidden />}>
+					{""}
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>,
+		);
+		const { width, height } = item("Grid").getBoundingClientRect();
+
+		expect(width).toBe(height);
+	});
+
 	test("an icon beside a label centers on the label line in an xl item", () => {
 		render(
 			<SegmentedControl.Root aria-label="View" defaultValue="grid" size="xl">

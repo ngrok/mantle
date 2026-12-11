@@ -23,23 +23,23 @@ In a project that installs `@ngrok/mantle`:
 npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/segmented-control-icon-prop.yml --update-all <path>
 ```
 
-The rule applies step 2. To preview its rewrites, run the mantle command with `--dry-run`, or run the consumer command without `--update-all`. It matches a `SegmentedControl.Item` from `@ngrok/mantle/segmented-control`, under its own name or an alias, whose children are one self-closing icon element and one `<span className="sr-only">` with plain text. Run your formatter after. These stay manual:
+The rule applies step 2. To preview its rewrites, run the mantle command with `--dry-run`, or run the consumer command without `--update-all`. It matches a `SegmentedControl.Item` from `@ngrok/mantle/segmented-control`, under its own name or an alias, whose children are one self-closing element with a name that ends in `Icon` and one `<span className="sr-only">` with plain text. Run your formatter after. These stay manual:
 
 - An icon or a name that is an expression, such as `{option.icon}` or `{option.label}`, because the rule cannot tell a string from an element.
 - An item with a spread, or one that already has `icon`, `aria-label`, or `aria-labelledby`.
 - An icon beside a visible label (step 3).
 - An icon with no text child that the item names with `aria-label` or `aria-labelledby` (step 4).
-- An icon or a name in a line comment's tag, an intrinsic element such as an `<input>`, or a name over more than one line.
+- A tag with a line comment, a first child whose name does not end in `Icon` (it can be a control), or a name over more than one line.
 - A name that a parameter or a local shadows.
 
 ## You are an agent migrating a codebase. Do this:
 
 1. Search for `SegmentedControl.Item`, and for each alias of `SegmentedControl` imported from `@ngrok/mantle/segmented-control`.
-2. For an item whose children are an icon and an `sr-only` span, remove both children, pass the icon as `icon={<ListIcon />}`, and pass the span's text as `aria-label`. Make the element self-closing.
+2. For an item whose children are an icon and an `sr-only` span, check that no `aria-labelledby` points at the span's `id`. If one does, keep the span's text in the element it points at. Then remove both children, pass the icon as `icon={<ListIcon />}`, and pass the span's text as `aria-label`. Make the element self-closing.
 3. For an item whose children are an icon and a visible label, pass the icon as `icon` and keep the label as the only children.
 4. For an item whose only child is an icon, and that already has `aria-label` or `aria-labelledby`, move the icon to `icon` and keep the name as it is.
 5. Remove a `size-4` or `size-5` class from a moved icon when it matches the item's default for its `size`. Keep any other size class: it still wins.
-6. Move a CSS selector that reads a direct child of `[data-slot=segmented-control-item-label]`, such as `[data-slot=segmented-control-item-label] > .badge`, to `[data-slot=segmented-control-item-text] > .badge`. Each item now wraps its children in that `display: contents` span, with or without an icon.
+6. Move a CSS selector that reads a direct child of `[data-slot=segmented-control-item-label]`. For a child that stays in the children, such as `> .badge`, use `[data-slot=segmented-control-item-text] > .badge`. For an icon you moved to `icon`, use `[data-slot~=segmented-control-item-icon] > svg`. The item sets its own `data-slot` on the icon, so a `data-slot` on the icon element is replaced: select it through the icon slot.
 7. In tests: `getByText("List")` on an `sr-only` span finds nothing now. Query the radio by its name instead: `getByRole("radio", { name: "List" })`.
 8. Run the formatter, the linter, the type checker, and the tests.
 
@@ -105,4 +105,4 @@ import { SegmentedControl as Segments } from "@ngrok/mantle/segmented-control";
 
 ## How to verify
 
-Run `pnpm -w run migrate segmented-control-icon-prop --dry-run <path>` and read each match. After the migration, run your tests, with the query change in step 7, and check that each icon-only segment is square.
+Run `pnpm -w run migrate segmented-control-icon-prop --dry-run <path>` and read each match. After the migration, run your tests, with the query change in step 7, and check that each icon-only segment in a `w-fit` root is square. An icon that keeps a size class larger than the item's default makes its segment wider than it is high.

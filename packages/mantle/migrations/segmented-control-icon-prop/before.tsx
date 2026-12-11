@@ -92,6 +92,26 @@ export const Commented = () => (
 	</SegmentedControl.Root>
 );
 
+// Untouched: a component without an `Icon` name can be a control.
+export const Component = ({ Help }: { Help: () => JSX.Element }) => (
+	<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+		<SegmentedControl.Item value="list">
+			<Help />
+			<span className="sr-only">List</span>
+		</SegmentedControl.Item>
+	</SegmentedControl.Root>
+);
+
+// Moved: a braced single-quoted class.
+export const BracedSingle = () => (
+	<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+		<SegmentedControl.Item value="list">
+			<ListIcon />
+			<span className={'sr-only'}>List</span>
+		</SegmentedControl.Item>
+	</SegmentedControl.Root>
+);
+
 // Untouched: an intrinsic element is a control, not an icon.
 export const Control = () => (
 	<SegmentedControl.Root aria-label="Layout" defaultValue="list">

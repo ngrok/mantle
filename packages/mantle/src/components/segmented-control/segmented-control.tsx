@@ -83,7 +83,7 @@ type SegmentedControlRootProps = RadioPrimitive.RootProps & {
  */
 type SegmentedControlItemProps = RadioPrimitive.ItemProps & {
 	/**
-	 * An icon to render before the item's label.
+	 * An icon to render before the item's label: one element, such as an svg.
 	 *
 	 * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
 	 * A size class on the icon element wins. With no children, the item is
@@ -212,7 +212,8 @@ const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps
 	const size = useContext(SizeContext);
 	invariant(size != null, "SegmentedControl.Item must be rendered inside SegmentedControl.Root.");
 	const textId = useId();
-	const iconOnly = Boolean(icon) && !hasLabel(children);
+	// Why `""` counts as no label: React renders no text for it.
+	const iconOnly = Boolean(icon) && (children === "" || !hasLabel(children));
 	// Why the text alone names the radio: a name in the icon, such as an svg `<title>`, is not the label.
 	const labelledBy =
 		props["aria-labelledby"] ?? (icon && props["aria-label"] == null ? textId : undefined);

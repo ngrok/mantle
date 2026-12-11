@@ -97,6 +97,7 @@ rule:
         - pattern: <$PART.Item $$$ATTRS>$ICON<span className="sr-only">$TEXT</span></$PART.Item>
         - pattern: <$PART.Item $$$ATTRS>$ICON<span className='sr-only'>$TEXT</span></$PART.Item>
         - pattern: <$PART.Item $$$ATTRS>$ICON<span className={"sr-only"}>$TEXT</span></$PART.Item>
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className={'sr-only'}>$TEXT</span></$PART.Item>
     # Why: a line comment in the tag would swallow the props the fix appends.
     - not:
         has:
@@ -158,12 +159,13 @@ rule:
         has:
           matches: segmented-control-import
 constraints:
-  # Why a capital name: an intrinsic element, such as an input, is a control, not an icon.
+  # Why a name that ends in `Icon`: another component, or an intrinsic element such as an
+  # input, can be a control, and the `icon` slot hides it from assistive technology.
   ICON:
     kind: jsx_self_closing_element
     has:
       field: name
-      regex: ^[A-Z]
+      regex: ^([A-Z]\w*\.)?[A-Z]\w*Icon$
   # Why one line: JSX folds a line break in text to a space, and an attribute keeps it.
   TEXT:
     kind: jsx_text
