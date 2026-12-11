@@ -1,8 +1,12 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
 import process from "node:process";
 
 import type { ImportDeclarationSpecifier } from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
+
+const require = createRequire(import.meta.url);
 
 /** Matches an import of the React Compiler runtime in an output chunk. */
 const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
@@ -163,35 +167,20 @@ function findInlineHandlers(code: string): string[] {
 }
 
 /**
- * The values that React's `react-server` build exports. A server module that
- * imports any other value from `react`, such as `createContext` or `useState`,
- * gets `undefined` in an RSC app and throws when it loads.
+ * The values that the installed React's `react-server` build exports. A
+ * server module that imports any other value from `react`, such as
+ * `createContext` or `useState`, gets `undefined` in an RSC app and throws when
+ * it loads. Why read it, not list it: a list goes stale on the next React release.
  */
-const REACT_SERVER_EXPORTS = new Set([
-	"Activity",
-	"Children",
-	"Fragment",
-	"Profiler",
-	"StrictMode",
-	"Suspense",
-	"ViewTransition",
-	"cache",
-	"cacheSignal",
-	"captureOwnerStack",
-	"cloneElement",
-	"createElement",
-	"createRef",
-	"forwardRef",
-	"isValidElement",
-	"lazy",
-	"memo",
-	"use",
-	"useCallback",
-	"useDebugValue",
-	"useId",
-	"useMemo",
-	"version",
-]);
+const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
+	const reactPackage = require.resolve("react/package.json");
+	const { exports } = JSON.parse(fs.readFileSync(reactPackage, "utf8")) as {
+		exports: { ".": { "react-server": string } };
+	};
+	return new Set(
+		Object.keys(require(path.join(path.dirname(reactPackage), exports["."]["react-server"]))),
+	);
+})();
 
 /**
  * Lists the values that a module imports from `react` and that React's server
