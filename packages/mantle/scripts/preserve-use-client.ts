@@ -276,12 +276,26 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			}
 		},
 		TSImportEqualsDeclaration: (node) => {
+			if (node.importKind === "type") {
+				return;
+			}
+			let reference = node.moduleReference;
+			if (reference.type === "TSExternalModuleReference") {
+				if (reference.expression.value === "react") {
+					found.push('import = require("react")');
+				}
+				return;
+			}
+			// Why: `import make = React.createContext` reads a value, so check the member after `React`.
+			while (reference.type === "TSQualifiedName" && reference.left.type === "TSQualifiedName") {
+				reference = reference.left;
+			}
 			if (
-				node.importKind !== "type" &&
-				node.moduleReference.type === "TSExternalModuleReference" &&
-				node.moduleReference.expression.value === "react"
+				reference.type === "TSQualifiedName" &&
+				reference.left.type === "Identifier" &&
+				namespaces.has(reference.left.name)
 			) {
-				found.push('import = require("react")');
+				check(reference.right.name, reference.right.name);
 			}
 		},
 		MemberExpression: (node) => {

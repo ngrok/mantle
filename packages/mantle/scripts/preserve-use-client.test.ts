@@ -330,6 +330,12 @@ describe("findClientOnlyReactImports", () => {
 		expect(findClientOnlyReactImports('import React = require("react");', "module.ts")).toEqual([
 			'import = require("react")',
 		]);
+		expect(
+			findClientOnlyReactImports(
+				'import React from "react"; import makeContext = React.createContext; import make = React.memo;',
+				"context.mts",
+			),
+		).toEqual(["createContext"]);
 	});
 
 	it("keeps a type annotation and a type-only star re-export in a module the transform skips", () => {
