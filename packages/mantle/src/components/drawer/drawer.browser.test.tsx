@@ -101,6 +101,17 @@ dialog[data-closing]::backdrop { animation-duration: 10s; }`;
 }
 
 /**
+ * Resolves when `dialog` closes. Why not a `waitFor` on the DOM: the dialog
+ * closes when its exit animations end, and WebKit on a GitHub runner can
+ * render no frame for longer than the 1s that `waitFor` allows.
+ */
+function closeOf(dialog: HTMLElement) {
+	return new Promise((resolve) => {
+		dialog.addEventListener("close", resolve, { once: true });
+	});
+}
+
+/**
  * Ends the enter of the panel and the scrim at once. Why not wait for it: a
  * slow runner can take longer than `waitFor` allows.
  */
@@ -125,8 +136,11 @@ describe("Drawer", () => {
 		const release = dragDown(panel, panel.offsetHeight * 0.6);
 		// Why the swipe value: the scrim fades with the drag.
 		expect(Number(dialog.style.getPropertyValue("--drawer-swipe"))).toBeGreaterThan(0.4);
+		const closed = closeOf(dialog);
 		release();
 
+		await closed;
+		// Why a `waitFor` after the close: React unmounts the content in a later task.
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 		expect(document.activeElement).toBe(trigger);
 	});
@@ -147,7 +161,9 @@ describe("Drawer", () => {
 		// Why the one call: the open. The drag, Escape, and back ask for no close.
 		expect(onOpenChange.mock.calls).toEqual([[true]]);
 		expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+		const closed = closeOf(dialog);
 		await user.click(screen.getByRole("button", { name: "Done" }));
+		await closed;
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 	});
 
