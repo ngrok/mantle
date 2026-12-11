@@ -3953,6 +3953,128 @@ describe("ChartEngine sparkline", () => {
 		},
 	);
 
+	test.each([
+		{ name: 'markers="last"', markers: "last" as const },
+		{ name: "markers={true}", markers: true },
+	])("$name on a chart with a y axis keeps the end dot whole", ({ markers }) => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers })],
+			rows: [20, 60].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [0, 100],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.commitNow();
+
+		// Why the ring's own clip: the line paints under a tighter clip. The ring's
+		// arc starts at the dot's right edge, and its 2px stroke reaches 1px past it.
+		// The plot ends at 192, so the last dot's arc starts at 196.
+		const ring = [...mount.elements.plot.querySelectorAll("svg path")]
+			.filter((path) => path.getAttribute("d")?.includes("A"))
+			.at(-1);
+		const clipID = ring?.getAttribute("clip-path")?.match(/#([^)]+)/)?.[1] ?? "";
+		const clip = mount.elements.plot.querySelector(`[id="${clipID}"] rect`);
+		const clipRight = Number(clip?.getAttribute("x")) + Number(clip?.getAttribute("width"));
+		// Why the largest x: `markers={true}` traces every dot in one path.
+		const right = Math.max(...vertices(ring?.getAttribute("d") ?? undefined).map(([x]) => x));
+		expect(right).toBe(196);
+		expect(clipRight).toBeGreaterThanOrEqual(right + 1);
+	});
+
+	test.each([
+		{ markers: true, value: 104 },
+		{ markers: true, value: 100.5 },
+		{ markers: true, value: -1 },
+		{ markers: "last" as const, value: 100.5 },
+		{ markers: "last" as const, value: -1 },
+	])(
+		"markers=$markers paints no dot for $value past a fixed [0, 100] on a chart with a y axis",
+		({ markers, value }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers })],
+				rows: [value, value].map((a, x) => ({ x, a })),
+				options: { animate: false },
+				yDomain: [0, 100],
+				size: { width: 200, height: 100 },
+			});
+			mount.engine.commitNow();
+
+			expect(markerPaths(mount)).toEqual([]);
+		},
+	);
+
+	test("markers={true} on a time axis marks a row at the domain end", () => {
+		const t = Date.UTC(2026, 11, 10);
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: true, shape: "star" })],
+			rows: [
+				{ x: t, a: 30 },
+				{ x: t + 10_000, a: 60 },
+			],
+			options: { animate: false, xScale: "time" },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 100],
+		});
+		mount.engine.commitNow();
+
+		// Why the moves: the star fill after the line traces each dot from its own move.
+		expect(paintedPaths(mount)[1]?.match(/M/g)).toHaveLength(2);
+	});
+
+	test('markers="last" marks a value at the end of a large fixed domain', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last", shape: "plus" })],
+			rows: [1e9, 1e9 + 1].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [1e9, 1e9 + 1],
+		});
+		mount.engine.commitNow();
+
+		// Why more than one: the line paints, and the plus paints after it.
+		expect(paintedPaths(mount).length).toBeGreaterThan(1);
+	});
+
+	test("a scatter plot with a y axis clips its points to the plot", () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "scatter")],
+			rows: [0, 10].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [0, 10],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.commitNow();
+
+		// Why 8: a framed plot starts below its 8px padding, and a scatter clip has no inset.
+		const clip = mount.elements.plot.querySelector("clipPath rect");
+		expect(clip?.getAttribute("y")).toBe("8");
+	});
+
 	test("a scatter plot with no axis clips its marks to the whole surface, so an edge point stays whole", () => {
 		const mount = mountEngine({
 			kind: "scatter",

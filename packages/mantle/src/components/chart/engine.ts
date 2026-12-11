@@ -1942,6 +1942,21 @@ class ChartEngine {
 	}
 
 	/**
+	 * How far the mark clip reaches past the plot. A chart without ticks clips
+	 * at its edge inset. A padded plot lets a line's marker into its padding,
+	 * but keeps scatter points and the 3D frame inside the plot.
+	 */
+	#marksClipInset(): number {
+		if (!this.#hasPlotPadding()) {
+			return this.#edgeInset();
+		}
+		if (this.#kind === "scatter") {
+			return 0;
+		}
+		return Math.min(PLOT_PADDING, this.#edgeInset());
+	}
+
+	/**
 	 * The domain of a chart with no rows: the reference lines, so a limit shows
 	 * while the chart waits for data. A fixed end wins, a bar or an area keeps
 	 * zero, and the domain always runs low to high.
@@ -2697,8 +2712,9 @@ class ChartEngine {
 			marks: () => {
 				ctx.save();
 				ctx.beginPath();
-				// Why the inset: a chart without ticks pads its plot only so that a mark at the edge stays whole.
-				const inset = this.#hasPlotPadding() ? 0 : this.#edgeInset();
+				// Why the inset: a marker at the plot edge stays whole. A line, an area, and
+				// a bar clip themselves to the plot, so the inset shows only markers.
+				const inset = this.#marksClipInset();
 				ctx.rect(
 					plot.left - inset,
 					plot.top - inset,
