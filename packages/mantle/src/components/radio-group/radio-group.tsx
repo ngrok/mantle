@@ -306,7 +306,7 @@ type RadioCardProps = RadioItemProps & WithDataSlot;
  * @example
  * ```tsx
  * <RadioGroup.Root defaultValue="basic">
- *   <div className="space-y-3">
+ *   <div className="between:mbe-3">
  *     <RadioGroup.Card value="basic">
  *       <RadioGroup.ItemContent>
  *         <Text weight="strong">Basic Plan</Text>

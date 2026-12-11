@@ -194,7 +194,7 @@ export function PaymentPopupDemo() {
 						void confirmWithBank().then(setStatus);
 					}}
 				>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<Field.Item name="cardholder">
 							<Field.Label>Name on card</Field.Label>
 							<Field.Control>

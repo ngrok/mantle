@@ -79,6 +79,10 @@ const fixHint =
 const hasHint =
 	"A `:has()` that tests a sibling, or one before a combinator whose argument reaches past the anchor's children, makes Chromium restyle each match of the rule under the anchor for each node inserted under it, such as each line of a streamed answer. Set a data attribute from the component, test only children (`:has(> a > b)`), or put `:has()` on the subject.";
 
+/** The message for a rule that reads a state of the root before a combinator. */
+const rootStateHint =
+	"A rule under a state of `:root`, `html`, or `body` restyles each element it can match when that state changes, and a `:has()` there is checked again on each DOM change. Put the state on the part that the rule styles, as a data attribute the component sets, or make the root the subject.";
+
 /** The message for a selector whose subject has no class, id, attribute, or tag. */
 const universalHint =
 	"This rule's subject has no class, id, attribute, or tag, so Chromium tries it on each element. After a sibling combinator such as `+*`, an insert anywhere on the page can restyle a whole subtree. Give the subject a class or a `data-slot` attribute.";
@@ -476,6 +480,156 @@ export function hasCostlyHas(selector) {
 	return false;
 }
 
+/** A selector with its attribute values emptied, its escapes made letters, and its pseudo-class names in lower case. */
+const normalizeForHas = (selector) =>
+	dropAttributes(selector)
+		.replace(/\\./g, "e")
+		.replace(/:[a-z-]+\(/gi, (name) => name.toLowerCase());
+
+/**
+ * Whether the subject of a selector is an `:is()` or `:where()` that holds a
+ * whole selector with a universal subject, as Tailwind compiles `space-*`,
+ * `divide-*`, and `*:`. Chromium cannot skip such a rule by the class inside
+ * it, so it tries the rule on each element of the page.
+ *
+ * @example
+ * hasWrappedUniversalSubject(":where(.space-y-2 > :not(:last-child))"); // => true
+ * hasWrappedUniversalSubject(":is(.a > *)"); // => true
+ * hasWrappedUniversalSubject(":where(.between) > :where(:not(:last-child))"); // => false
+ * hasWrappedUniversalSubject(":is(.a .b)"); // => false
+ */
+export function hasWrappedUniversalSubject(selector) {
+	return splitTopLevel(dropAttributes(selector)).some((part) => {
+		const subject = splitCompounds(part).compounds.at(-1) ?? "";
+		const wrapped = /^:(?:is|where)\(([^]*)\)(?:::?[\w-]+)*$/i.exec(subject)?.[1];
+		if (wrapped == null) {
+			return false;
+		}
+		return splitTopLevel(wrapped).some((inner) => {
+			const { compounds } = splitCompounds(dropHasArguments(inner));
+			return compounds.length > 1 && isUniversal(compounds.at(-1) ?? "");
+		});
+	});
+}
+
+/** The message for a selector whose whole selector sits in the subject's `:is()` or `:where()`. */
+const wrappedHint =
+	"This rule wraps a whole selector with a universal subject in `:is()` or `:where()`, as Tailwind's `space-*`, `divide-*`, and `*:` do, so Chromium tries it on each element of the page. Use mantle's `between:` variant or `[&>*]:`, which keep the class outside.";
+
+/**
+ * Whether a selector reads a state of `:root`, `html`, or `body`, such as an
+ * attribute, a `:not()`, or a `:has()`, before a combinator. A change of that
+ * state restyles each element the rule can match: Chromium invalidates an
+ * attribute by its name, and checks a `:has()` on the root again for each DOM
+ * change on the page.
+ *
+ * @example
+ * hasRootStateAnchor(":root:not([data-x]) .a"); // => true
+ * hasRootStateAnchor("html:has(dialog[open]) body"); // => true
+ * hasRootStateAnchor(":root[data-x]::view-transition-old(root)"); // => false
+ * hasRootStateAnchor(":root:active-view-transition .a"); // => false
+ */
+export function hasRootStateAnchor(selector) {
+	// Why theme state passes: a theme change restyles the whole page through the
+	// color tokens on the root, so a rule under it adds no style pass.
+	let themeless = selector.replace(
+		/\[\s*data-(?:applied-)?theme\s*(?:[~|^$*]?=[^\]]*)?\]|\.(?:dark|light)(?![\w-])/g,
+		"",
+	);
+	for (let previous = ""; previous !== themeless;) {
+		previous = themeless;
+		themeless = themeless.replace(/:(?:not|is|where)\(\s*(?:,\s*)*\)/g, "");
+	}
+	return splitTopLevel(normalizeForHas(themeless)).some(rootStateIn);
+}
+
+/**
+ * Whether a selector reads a root state before its subject: in a compound
+ * before a combinator, or in a `:not()`, `:is()`, or `:where()` of any compound,
+ * as `.a:not(html[data-x] *)` does.
+ */
+function rootStateIn(selector) {
+	const { compounds } = splitCompounds(selector.trim());
+	return (
+		compounds.slice(0, -1).some(anchorsRootState) ||
+		compounds.some((compound) =>
+			wrappers(compound, "not|is|where").some(({ args }) => args.some(rootStateIn)),
+		)
+	);
+}
+
+/** A root element in a compound, but not a class or id named after one, such as `.html`. */
+const ROOT = /:root(?![\w-])|(?<![\w.#:-])(?:html|body)(?![\w-])/i;
+
+/** A state test: an attribute, a class, a `:not()`, or a `:has()`. */
+const STATE = /[[.]|:not\(|:has\(/;
+
+/**
+ * Whether a compound before a combinator reads a root state: the root and a
+ * state in any order (`.x:root`), a root in an `:is()` or `:where()` beside the
+ * state (`:is(html, body)[x]`, as CSS nesting resolves `html, body { &[x] … }`),
+ * a state in a wrapper beside the root (`:root:where([x])`), or a root state
+ * inside a wrapper. A root in a `:not()` (`.a:not(body)`) is not an anchor.
+ */
+function anchorsRootState(compound) {
+	const found = wrappers(compound, "is|where");
+	let outside = compound;
+	for (const { text } of found) {
+		outside = outside.replace(text, "");
+	}
+	let positive = outside;
+	for (const { text } of wrappers(outside, "not")) {
+		positive = positive.replace(text, "");
+	}
+	const isRootOnly = (argument) => {
+		const parts = splitCompounds(argument).compounds;
+		return parts.length === 1 && ROOT.test(parts[0] ?? "") && !STATE.test(parts[0] ?? "");
+	};
+	const rooted = ROOT.test(positive) || found.some(({ args }) => args.some(isRootOnly));
+	const state =
+		STATE.test(outside) ||
+		found.some(({ args }) =>
+			args.some((argument) => !isRootOnly(argument) && STATE.test(argument)),
+		);
+	return (
+		(rooted && state) ||
+		found.some(({ args }) =>
+			args.some((argument) => splitCompounds(argument).compounds.some(anchorsRootState)),
+		)
+	);
+}
+
+/**
+ * Each pseudo-class that `names` lists in a compound, with its whole text and
+ * its arguments, nested parentheses kept whole.
+ */
+function wrappers(compound, names) {
+	const found = [];
+	const pattern = new RegExp(`^:(?:${names})\\(`, "i");
+	for (let index = 0; index < compound.length; index++) {
+		const name = pattern.exec(compound.slice(index))?.[0];
+		if (name == null) {
+			continue;
+		}
+		const open = index + name.length - 1;
+		let depth = 0;
+		let end = open;
+		for (; end < compound.length; end++) {
+			if (compound[end] === "(") {
+				depth++;
+			} else if (compound[end] === ")" && --depth === 0) {
+				break;
+			}
+		}
+		found.push({
+			text: compound.slice(index, end + 1),
+			args: splitTopLevel(compound.slice(open + 1, end)),
+		});
+		index = end;
+	}
+	return found;
+}
+
 /**
  * The variants of one Tailwind class that put a structural pseudo-class before
  * a combinator: an arbitrary variant such as `[&>tr:last-child>*]`, a
@@ -508,11 +662,23 @@ function classifyVariants(token) {
 	let composed = "&";
 	// Why apart from `composed`: it also reads the `has-*` and `*` variants, and only for `:has()`.
 	let hasComposed = "&";
+	/** The root-state reports, merged into `found` by variant at the end. */
+	const pending = [];
+	/** Reports a root state that `next` adds to the selector so far. */
+	const pageWide = (variant, next) => {
+		const rootState =
+			!hasRootStateAnchor(hasComposed.replaceAll("&", ".x")) &&
+			hasRootStateAnchor(next.replaceAll("&", ".x"));
+		if (rootState) {
+			pending.push({ variant, rootState });
+		}
+	};
 	const addHas = (variant, selector) => {
 		const next = selector.replaceAll("&", hasComposed);
 		if (!hasCostlyHas(hasComposed) && hasCostlyHas(next)) {
 			found.push({ variant, structural: false, universal: false, has: true });
 		}
+		pageWide(variant, next);
 		hasComposed = next;
 	};
 	let quote = null;
@@ -570,6 +736,9 @@ function classifyVariants(token) {
 				// Why not `[@…]`: a feature query, such as `@supports`, holds no selector.
 				// Why: an arbitrary variant with no `&` still compiles, with the selector on the element.
 				addHas(variant, `&:is(${variant.slice(1, -1).replace(/(?<!\\)_/g, " ")})`);
+			} else if (/^not-in-\[.+\]$/.test(variant)) {
+				// Why: Tailwind compiles `not-in-[x]:` to `&:not(:where(x) *)`, so a `:has()` in `x` tests each descendant.
+				addHas(variant, `&:not(:where(${variant.slice(8, -1).replace(/(?<!\\)_/g, " ")}) *)`);
 			} else if (relative != null || /^not-\[.+\]$/.test(variant)) {
 				// Why: `group-[…]`, `peer-[…]`, `in-[…]`, and `not-[…]` can hold a `:has()` too.
 				const kind = relative == null ? "not" : variant.slice(0, variant.indexOf("-"));
@@ -591,9 +760,12 @@ function classifyVariants(token) {
 				composed = selector.replaceAll("&", composed);
 				const structural =
 					hasStructuralCombinator(selector) || (structuralBefore && addsCombinator);
-				const universal = hasUniversalSubjectTrap(composed);
+				const universal =
+					hasUniversalSubjectTrap(composed) ||
+					hasWrappedUniversalSubject(composed.replaceAll("&", ".x"));
 				const hasNext = selector.replaceAll("&", hasComposed);
 				const has = !hasCostlyHas(hasComposed) && hasCostlyHas(hasNext);
+				pageWide(variant, hasNext);
 				hasComposed = hasNext;
 				if (structural || universal || has) {
 					found.push({ variant, structural, universal, has });
@@ -621,7 +793,18 @@ function classifyVariants(token) {
 			}
 		}
 	}
-	return found;
+	const merged = [];
+	for (const entry of [...found, ...pending]) {
+		const same = merged.find((item) => item.variant === entry.variant);
+		if (same == null) {
+			merged.push({ structural: false, universal: false, ...entry });
+		} else {
+			for (const key of ["structural", "universal", "has", "rootState"]) {
+				same[key] = same[key] === true || entry[key] === true;
+			}
+		}
+	}
+	return merged;
 }
 
 const noStructuralCombinator = {
@@ -629,8 +812,13 @@ const noStructuralCombinator = {
 	create(context) {
 		function check(node, value) {
 			for (const token of value.split(/\s+/)) {
-				for (const { variant, structural, universal, has } of classifyVariants(token)) {
-					const hint = [structural && fixHint, universal && universalHint, has && hasHint]
+				for (const { variant, structural, universal, has, rootState } of classifyVariants(token)) {
+					const hint = [
+						structural && fixHint,
+						universal && universalHint,
+						has && hasHint,
+						rootState && rootStateHint,
+					]
 						.filter(Boolean)
 						.join(" ");
 					context.report({ message: `\`${variant}\` in \`${token}\`: ${hint}`, node });
@@ -661,6 +849,8 @@ export {
 	//,
 	fixHint,
 	hasHint,
+	rootStateHint,
 	universalHint,
+	wrappedHint,
 };
 export default plugin;

@@ -49,7 +49,7 @@ export function MigrationsList() {
 	const filtered = filterMigrations(migrationsNewestFirst, query);
 
 	return (
-		<div className="mt-8 space-y-6">
+		<div className="mt-8 between:mbe-6">
 			<Input
 				type="search"
 				aria-label="Filter migrations"

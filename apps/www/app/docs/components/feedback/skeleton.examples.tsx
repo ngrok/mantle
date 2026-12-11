@@ -32,7 +32,7 @@ export function CompositionSkeletonWithinAMediaObjectExample() {
 				<MediaObject.Media>
 					<Skeleton className="h-12 w-12 rounded-full" />
 				</MediaObject.Media>
-				<MediaObject.Content className="space-y-3">
+				<MediaObject.Content className="between:mbe-3">
 					<Skeleton className="w-full" />
 					<Skeleton className="w-4/5" />
 				</MediaObject.Content>

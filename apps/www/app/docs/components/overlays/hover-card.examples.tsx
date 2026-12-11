@@ -17,11 +17,11 @@ export function OverviewExample() {
 					</Anchor>
 				</HoverCard.Trigger>
 				<HoverCard.Content className="w-80">
-					<div className="flex justify-between space-x-4">
+					<div className="flex justify-between between:me-4">
 						<div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-pink-300">
 							<Icon svg={<ShrimpIcon />} className="size-12" />
 						</div>
-						<div className="space-y-1">
+						<div className="between:mbe-1">
 							<h4 className="text-sm font-medium">@ngrok/mantle</h4>
 							<p className="text-sm">The Design System – created and maintained by @ngrok.</p>
 							<div className="flex items-center pt-2">

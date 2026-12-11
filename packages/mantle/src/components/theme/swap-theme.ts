@@ -9,15 +9,30 @@ import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.
 let activeTransition: ReturnType<Document["startViewTransition"]> | null = null;
 
 /**
- * The surfaces that can close as a swap starts, such as a command palette.
- * `mantle.css` stops the exit animation of a marked one, so it unmounts before
- * the old snapshot and does not freeze outside the circle.
+ * The surfaces that the swap marks as it starts, so that `mantle.css` reads the
+ * mark on the part and not on `<html>`. A surface that can close as a swap
+ * starts, such as a command palette: `mantle.css` stops its exit animation, so
+ * it unmounts before the old snapshot and does not freeze outside the circle.
+ * Why only at the start: a surface that opens during the swap keeps its enter
+ * animation.
  */
-const EXIT_SURFACES = [
+const CLOSING_PARTS = [
 	'[data-slot~="dialog-content"]',
 	'[data-slot~="dialog-positioner"]',
 	'[data-slot~="dropdown-menu-content"]',
 	'[data-slot~="dropdown-menu-sub-content"]',
+].join(", ");
+
+/**
+ * The parts that name themselves for the `AppLayout` morph. The swap marks each
+ * one until it ends, also one that mounts during the swap, so that it stays in
+ * the root's reveal, as it did under a mark on `<html>`.
+ */
+const LAYOUT_PARTS = [
+	'[data-slot~="app-layout-side-panel"]',
+	'[data-slot~="app-layout-side-panel-trigger"]',
+	'[data-slot~="sidebar-nav"]',
+	'[data-slot~="sidebar-positioner"]',
 ].join(", ");
 
 /** The parts whose descendants keep their own motion during a swap: the icon of a switcher. */
@@ -41,9 +56,11 @@ const SAMPLE_SIZE = 256;
  * `update` at once when the browser has no view transitions, when the user
  * prefers reduced motion, or when the page is hidden.
  *
- * Why each open surface gets the attribute and no rule hangs under `<html>`:
+ * Why each marked part gets the attribute and no rule hangs under `<html>`:
  * a root attribute with a descendant rule restyles every element that the
- * rule can match, when the attribute comes and again when it goes.
+ * rule can match, when the attribute comes and again when it goes. A rule
+ * under `:root:not([data-theme-transition])` restyled each element with a
+ * `data-slot`: about 2,100 elements and 39 ms on the Data Table docs page.
  *
  * Why the click listener: while a view transition runs, the browser sends each
  * pointer event to `<html>`, so a click on the page would be lost. A click ends
@@ -75,17 +92,44 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 	const circle = revealCircle(revealOrigin(origin, viewport), viewport);
 
 	const many = holdsManyTransitions();
-	const marked = [html, ...document.querySelectorAll<HTMLElement>(EXIT_SURFACES)];
-	for (const element of marked) {
-		element.dataset.themeTransition = "";
-	}
+	const marked: HTMLElement[] = [];
+	const mark = (elements: Iterable<HTMLElement>) => {
+		for (const element of elements) {
+			if (!marked.includes(element)) {
+				element.dataset.themeTransition = "";
+				marked.push(element);
+			}
+		}
+	};
+	const markLayoutParts = () => mark(document.querySelectorAll<HTMLElement>(LAYOUT_PARTS));
+	mark([html, ...document.querySelectorAll<HTMLElement>(CLOSING_PARTS)]);
+	markLayoutParts();
+	// Why an observer until the end: a layout part can mount before the old
+	// snapshot, in the update, or while the reveal runs, and each must carry the mark.
+	// Why the added elements only: a streamed answer adds nodes on each frame,
+	// and a query of the whole document for each batch costs about 1 ms.
+	const mounts = new MutationObserver((records) => {
+		for (const record of records) {
+			for (const node of record.addedNodes) {
+				if (node instanceof HTMLElement) {
+					mark([
+						...(node.matches(LAYOUT_PARTS) ? [node] : []),
+						...node.querySelectorAll<HTMLElement>(LAYOUT_PARTS),
+					]);
+				}
+			}
+		}
+	});
+	mounts.observe(document.body, { childList: true, subtree: true });
 	const transition = document.startViewTransition(() => {
 		if (many) {
 			// Why here: the rule that this attribute turns on restyles every
 			// element, and in the update that pass is the pass of the new theme.
 			html.dataset.themeTransitionMany = "";
 		}
-		applyAtOnce(update);
+		// Why the mark inside: `getAnimations` flushes the styles of a part that
+		// the update mounts, and the mark must be there at that first style.
+		applyAtOnce(update, markLayoutParts);
 	});
 	activeTransition = transition;
 
@@ -118,6 +162,7 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 		// Why cancel: a skip ends the transition, not the animation. The animation
 		// would then clip the new root of the next transition.
 		(await reveal)?.cancel();
+		mounts.disconnect();
 		document.removeEventListener("click", onClick, { capture: true });
 		activeTransition = null;
 		delete html.dataset.themeTransitionMany;
@@ -144,8 +189,9 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
  * that the new theme needs. A page that holds many transitions keeps the rule,
  * because the list that `getAnimations` returns costs more there.
  */
-function applyAtOnce(update: () => void) {
+function applyAtOnce(update: () => void, afterUpdate?: () => void) {
 	flushSync(update);
+	afterUpdate?.();
 	if (document.documentElement.hasAttribute("data-theme-transition-many")) {
 		return;
 	}

@@ -36,14 +36,14 @@ export function StrataExample() {
 							onValueChange={setProviderScope}
 						>
 							<RadioGroup.Card className="flex" value="allow-all">
-								<RadioGroup.ItemContent className="flex-1 space-y-1 text-sm">
+								<RadioGroup.ItemContent className="flex-1 between:mbe-1 text-sm">
 									<span className="text-strong font-medium">Allow all</span>
 									<p className="text-body">No provider restrictions.</p>
 								</RadioGroup.ItemContent>
 								<RadioGroup.Indicator />
 							</RadioGroup.Card>
 							<RadioGroup.Card className="flex" value="allow-only">
-								<RadioGroup.ItemContent className="flex-1 space-y-1 text-sm">
+								<RadioGroup.ItemContent className="flex-1 between:mbe-1 text-sm">
 									<span className="text-strong font-medium">Allow only</span>
 									<p className="text-body">Limit keys to selected providers.</p>
 								</RadioGroup.ItemContent>
@@ -63,7 +63,7 @@ export function StrataExample() {
 								Add rule
 							</Button>
 						</div>
-						<div className="border-card divide-card-muted divide-y rounded-md border text-sm">
+						<div className="border-card between:border-card-muted between:border-b rounded-md border text-sm">
 							<div className="flex items-center gap-2 px-3 py-2">
 								OpenAI <Badge appearance="muted">Custom</Badge>
 							</div>

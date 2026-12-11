@@ -375,7 +375,7 @@ const columns = columnHelper.columns([
 		header: () => <DataTable.Header className="w-24">Owners</DataTable.Header>,
 		cell: (props) => (
 			<DataTable.Cell>
-				<div className="flex -space-x-1.5">
+				<div className="flex between:-me-1.5">
 					{props.getValue().map((owner) => (
 						// Why role="img" and aria-label: the initials are aria-hidden, and in
 						// a bare stack nothing else names the member.

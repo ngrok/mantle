@@ -187,7 +187,7 @@ const weightRanges = { "2": [-2, 2], "0.5": [-0.5, 0.5], "0.1": [-0.1, 0.1] } as
 export function XDomainLineChartExample() {
 	const [range, setRange] = useState<keyof typeof weightRanges>("0.5");
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<SegmentedControl.Root
 				aria-label="Weight range"
 				value={range}
@@ -614,7 +614,7 @@ const legendPlacements = ["bottom", "top", "inset"] as const;
 export function LegendPlacementLineChartExample() {
 	const [placement, setPlacement] = useState<(typeof legendPlacements)[number]>("inset");
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<SegmentedControl.Root
 				aria-label="Legend placement"
 				value={placement}

@@ -55,7 +55,7 @@ export function AppLayoutDemo() {
 						</AppLayout.HeaderActions>
 					</AppLayout.Header>
 					<AppLayout.Body>
-						<div className="space-y-4 p-6">
+						<div className="between:mbe-4 p-6">
 							{Array.from({ length: 10 }, (_, index) => (
 								<div key={index} className="border-card-muted rounded-lg border p-4">
 									<p className="text-strong text-sm font-medium">Row {index + 1}</p>
@@ -109,7 +109,7 @@ function DemoPage({ shape }: { shape: PageShape }) {
 			// nothing on the root: the tinted background runs edge to edge, and the
 			// card clips it to its own rounded corners
 			<div className="bg-emerald-600/10 min-h-full">
-				<div className="space-y-3 p-6">
+				<div className="between:mbe-3 p-6">
 					<DemoRows count={8} label="Full-bleed row" />
 				</div>
 			</div>
@@ -121,7 +121,7 @@ function DemoPage({ shape }: { shape: PageShape }) {
 			// mx-auto centers at the max width because AppLayout.Body is block
 			// inside. A real dashboard page clamps at max-w-7xl, which is wider than
 			// this preview, so max-w-md keeps the centering visible at demo scale.
-			<div className="mx-auto max-w-md space-y-3 p-6">
+			<div className="mx-auto max-w-md between:mbe-3 p-6">
 				<DemoRows count={8} label="Contained row" />
 			</div>
 		);
@@ -136,7 +136,7 @@ function DemoPage({ shape }: { shape: PageShape }) {
 					<p className="text-strong text-sm font-medium">Toolbar row</p>
 				</div>
 				<div className="relative min-h-0 flex-1 overflow-y-auto">
-					<div className="space-y-3 p-6">
+					<div className="between:mbe-3 p-6">
 						<DemoRows count={8} label="Editor row" />
 					</div>
 				</div>
@@ -150,7 +150,7 @@ function DemoPage({ shape }: { shape: PageShape }) {
 
 	// grow and scroll: the default, and the shape that needs nothing at all
 	return (
-		<div className="space-y-3 p-6">
+		<div className="between:mbe-3 p-6">
 			<DemoRows count={12} label="Row" />
 		</div>
 	);
@@ -363,7 +363,7 @@ export function AppLayoutPinnedFooterExample() {
 										</Button>
 									</div>
 									{/* the content scrolls in the body, with no scroll region of its own */}
-									<div className="space-y-3 p-6">
+									<div className="between:mbe-3 p-6">
 										<DemoRows count={ruleCount} label="Rule" />
 									</div>
 									{/* the footer: mt-auto puts it on the bottom edge of a short page,
@@ -447,7 +447,7 @@ export function AppLayoutScrollResetExample() {
 						{/* Why asChild: the docs page already owns the main landmark. */}
 						<AppLayout.Body asChild ref={scrollportRef}>
 							<div>
-								<div className="space-y-3 p-6">
+								<div className="between:mbe-3 p-6">
 									<DemoRows count={12} label={`${current.label} row`} />
 								</div>
 							</div>
@@ -559,7 +559,7 @@ export function AppLayoutSidePanelDemo() {
 								</AppLayout.HeaderActions>
 							</AppLayout.Header>
 							<AppLayout.Body>
-								<div className="mx-auto max-w-7xl space-y-3 p-6">
+								<div className="mx-auto max-w-7xl between:mbe-3 p-6">
 									{Array.from({ length: 12 }, (_, index) => (
 										<div key={index} className="border-card-muted rounded-lg border p-4">
 											<p className="text-strong text-sm font-medium">Row {index + 1}</p>

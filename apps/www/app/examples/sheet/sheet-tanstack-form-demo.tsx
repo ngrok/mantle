@@ -80,7 +80,7 @@ export function TanStackFormDemo() {
 						void form.handleSubmit();
 					}}
 				>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<form.Field name="name">
 							{(field) => (
 								<Field.Item name={field.name}>

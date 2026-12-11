@@ -102,7 +102,7 @@ export function CustomIconExample() {
 export function LayoutsExample() {
 	return (
 		<PreviewCanvas className="flex-col gap-4">
-			<div className="w-full max-w-screen-sm space-y-2">
+			<div className="w-full max-w-screen-sm between:mbe-2">
 				<Alert.Root intent="danger">
 					<Alert.Icon />
 					<Alert.Content>
@@ -115,7 +115,7 @@ export function LayoutsExample() {
 					</Alert.Content>
 				</Alert.Root>
 			</div>
-			<div className="w-full max-w-screen-sm space-y-2">
+			<div className="w-full max-w-screen-sm between:mbe-2">
 				<Alert.Root intent="danger">
 					<Alert.Content>
 						<Alert.Title>Danger Will Robinson</Alert.Title>
@@ -126,7 +126,7 @@ export function LayoutsExample() {
 					</Alert.Content>
 				</Alert.Root>
 			</div>
-			<div className="w-full max-w-screen-sm space-y-2">
+			<div className="w-full max-w-screen-sm between:mbe-2">
 				<Alert.Root intent="danger">
 					<Alert.Icon />
 					<Alert.Content>
@@ -134,7 +134,7 @@ export function LayoutsExample() {
 					</Alert.Content>
 				</Alert.Root>
 			</div>
-			<div className="w-full max-w-screen-sm space-y-2">
+			<div className="w-full max-w-screen-sm between:mbe-2">
 				<Alert.Root intent="danger">
 					<Alert.Content>
 						<Alert.Title>Danger Will Robinson</Alert.Title>
@@ -150,7 +150,7 @@ export function LayoutsExample() {
 export function BannersExample() {
 	return (
 		<PreviewCanvas>
-			<div className="border-card min-h-56 space-y-4 border">
+			<div className="border-card min-h-56 between:mbe-4 border">
 				<Alert.Root intent="info" appearance="banner">
 					<Alert.Icon />
 					<Alert.Content>

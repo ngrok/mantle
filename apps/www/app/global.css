@@ -3,6 +3,22 @@
 
 @source "../../../packages/mantle/src";
 
+/*
+ * Files that render no class. Tailwind builds a rule for each class name it
+ * finds in a scanned file, and the page pays for each rule on each style pass,
+ * used or not. A `space-*`, `divide-*`, or `*:` rule costs the most: Chromium
+ * tries it on each element. Tests, fixtures, the `cx` tables, snapshots, and
+ * the migration guides name such classes as text.
+ */
+@source not "../../../packages/mantle/src/**/*.test.{ts,tsx}";
+@source not "../../../packages/mantle/src/**/__fixtures__";
+@source not "../../../packages/mantle/src/utils/cx";
+@source not "./docs/migrations";
+@source not "./utilities/__snapshots__";
+@source not "./**/*.test.{ts,tsx}";
+/* The prose of these pages names the utilities that `between:` replaces. */
+@source not inline("space-y-2 space-y-4 divide-y");
+
 @theme {
 	--max-width-prose: 68ch;
 }

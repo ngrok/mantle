@@ -36,7 +36,7 @@ export function FloatsInsideADialogPaintAboveItExample() {
 						<Dialog.Title>Floats in a dialog</Dialog.Title>
 						<Dialog.CloseIconButton />
 					</Dialog.Header>
-					<Dialog.Body className="space-y-4">
+					<Dialog.Body className="between:mbe-4">
 						<Popover.Root>
 							<Popover.Trigger asChild>
 								<Button type="button" appearance="outlined" intent="neutral">
@@ -100,7 +100,7 @@ export function PickersInsideASheetPlaceThemselvesExample() {
 							</Sheet.Actions>
 						</Sheet.TitleGroup>
 					</Sheet.Header>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<Combobox.Root>
 							<Combobox.Input placeholder="Search fruits..." />
 							<Combobox.Content>
@@ -136,7 +136,7 @@ export function FloatsInsideAFloatStackByMountOrderExample() {
 						Open popover
 					</Button>
 				</Popover.Trigger>
-				<Popover.Content className="space-y-2">
+				<Popover.Content className="between:mbe-2">
 					<p>Open the select. It paints above this popover.</p>
 					<Select.Root>
 						<Select.Trigger className="w-45">

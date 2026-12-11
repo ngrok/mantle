@@ -8,7 +8,7 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas>
 			<div className="w-full max-w-sm">
-				<div className="space-y-1">
+				<div className="between:mbe-1">
 					<h4 className="text-sm font-medium leading-none">mantle</h4>
 					<p className="text-muted text-sm">An open-source UI component library.</p>
 				</div>
@@ -51,7 +51,7 @@ export function SemanticExample() {
 export function LabeledDividerExample() {
 	return (
 		<PreviewCanvas>
-			<div className="w-full max-w-sm space-y-4">
+			<div className="w-full max-w-sm between:mbe-4">
 				<HorizontalSeparatorGroup>
 					<Separator />
 					<h3>ngrok mantle</h3>
@@ -74,9 +74,9 @@ export function LabeledDividerExample() {
 export function PolymorphismExample() {
 	return (
 		<PreviewCanvas>
-			<div className="flex w-full max-w-96 flex-col space-y-16">
+			<div className="flex w-full max-w-96 flex-col between:mbe-16">
 				<form>
-					<fieldset className="space-y-4">
+					<fieldset className="between:mbe-4">
 						<HorizontalSeparatorGroup className="w-full" asChild>
 							<legend>
 								Choose your favorite fruit!
@@ -85,7 +85,7 @@ export function PolymorphismExample() {
 								</Separator>
 							</legend>
 						</HorizontalSeparatorGroup>
-						<RadioGroup.Root name="fruit" aria-label="Favorite fruit" className="space-y-2">
+						<RadioGroup.Root name="fruit" aria-label="Favorite fruit" className="between:mbe-2">
 							<RadioGroup.Item value="apple">
 								<RadioGroup.Indicator />
 								<RadioGroup.ItemContent>Apple</RadioGroup.ItemContent>
@@ -101,7 +101,7 @@ export function PolymorphismExample() {
 						</RadioGroup.Root>
 					</fieldset>
 				</form>
-				<div className="flex h-5 items-center space-x-4 text-sm">
+				<div className="flex h-5 items-center between:me-4 text-sm">
 					<div>Blog</div>
 					<Separator orientation="vertical" asChild>
 						<span />
@@ -122,7 +122,7 @@ export function ColorExample() {
 	return (
 		<PreviewCanvas className="flex-col gap-4">
 			<div className="border-separator w-full border-b" />
-			<ul className="divide-separator w-full divide-y">
+			<ul className="between:border-separator w-full between:border-b">
 				<li className="py-1">Blog</li>
 				<li className="py-1">Docs</li>
 				<li className="py-1">Source</li>

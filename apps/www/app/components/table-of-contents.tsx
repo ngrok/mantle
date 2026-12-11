@@ -140,7 +140,7 @@ export function TableOfContents({ entries }: { entries: Array<TocEntry> }) {
 		>
 			<p className="mb-3 text-xs font-medium uppercase tracking-wider font-mono">On this page</p>
 			<div className="scroll-fade-y scrollbar min-h-0 flex-1 overflow-y-auto pb-4">
-				<ol className="space-y-1 border-l border-gray-300">
+				<ol className="between:mbe-1 border-l border-gray-300">
 					{entries.map((entry) => (
 						<li
 							key={entry.id}

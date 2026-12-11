@@ -592,7 +592,7 @@ const routes: ReadonlyArray<{ label: string; path: RoutePath }> = [
 /** A route that raises its own alert: authored here, rendered in the shell's bar. */
 function EndpointsRoute() {
 	return (
-		<div className="space-y-2 p-6">
+		<div className="between:mbe-2 p-6">
 			<AlertCenter.Item id="dns-error" intent="warning">
 				<Alert.Icon />
 				<Alert.Content>

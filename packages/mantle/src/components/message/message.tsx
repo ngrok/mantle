@@ -171,7 +171,7 @@ type MessageContentProps = ComponentProps<"div"> & WithDataSlot;
  *
  * The children sit in a `display: contents` wrapper, `data-slot="message-content-label"`,
  * so a translated page survives a change to them. A child selector such as
- * `space-y-3` does not reach through it, so space the children with
+ * `between:mbe-3` does not reach through it, so space the children with
  * `flex flex-col gap-3`.
  *
  * @see https://mantle.ngrok.com/components/ai/message#messagecontent

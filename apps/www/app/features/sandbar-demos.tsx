@@ -99,7 +99,7 @@ export function SandbarDemo() {
 	return (
 		<Main className="min-h-full p-6">
 			<Card.Root className="mx-auto max-w-xl">
-				<Card.Body className="space-y-4">
+				<Card.Body className="between:mbe-4">
 					{error != null && <SaveFailedAlert>{error}</SaveFailedAlert>}
 					<Field.Item name="endpoint-name">
 						<Field.Label>Endpoint name</Field.Label>
@@ -191,7 +191,7 @@ export function SandbarFailedSaveDemo() {
 	return (
 		<Main className="min-h-full p-6">
 			<Card.Root className="mx-auto max-w-xl">
-				<Card.Body className="space-y-4">
+				<Card.Body className="between:mbe-4">
 					{error != null && <SaveFailedAlert>{error}</SaveFailedAlert>}
 					<Field.Item name="endpoint-name">
 						<Field.Label>Endpoint name</Field.Label>
@@ -248,7 +248,7 @@ export function SandbarPendingPublishDemo() {
 	return (
 		<Main className="min-h-full p-6">
 			<Card.Root className="mx-auto max-w-xl">
-				<Card.Body className="space-y-3">
+				<Card.Body className="between:mbe-3">
 					<h2 className="text-strong font-medium">Draft posts</h2>
 					<ul className="text-muted list-inside list-disc text-sm">
 						{pending.map((draft) => (
@@ -310,7 +310,7 @@ export function SandbarOverSheetDemo() {
 	return (
 		<Main className="min-h-full p-6">
 			<Card.Root className="mx-auto max-w-xl">
-				<Card.Body className="space-y-4">
+				<Card.Body className="between:mbe-4">
 					<Field.Item name="endpoint-name">
 						<Field.Label>Endpoint name</Field.Label>
 						<Field.Control>
@@ -408,8 +408,8 @@ export function SandbarReducedMotionDemo() {
 	return (
 		<Main className="min-h-full p-6">
 			<Card.Root className="mx-auto max-w-xl">
-				<Card.Body className="space-y-4">
-					<div className="space-y-1">
+				<Card.Body className="between:mbe-4">
+					<div className="between:mbe-1">
 						<h2 className="text-strong font-medium">Reduced motion</h2>
 						<p className="text-muted text-sm">
 							Your system reports{" "}

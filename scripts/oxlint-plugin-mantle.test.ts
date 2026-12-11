@@ -453,6 +453,23 @@ describe("no-structural-combinator", () => {
 		'cx("[&:has(>li:nth-child(odd_of_.group_.item))_.line]:block");',
 		'cx("not-group-has-[.toggle]:block");',
 		'cx("not-peer-has-[.toggle]:block");',
+		// Tailwind 4.3.5 compiles `not-in-[x]:` to `&:not(:where(x) *)`.
+		'cx("not-in-[.a:has(.b)]:p-2");',
+		// A root state before the part: the theme swap's rules restyled each `data-slot` element twice.
+		'cx("[:root:not([data-swap])_&]:p-2");',
+		'cx("in-[html[data-swap]]:p-2");',
+		// A class state, a later compound, and a nested wrapper hide the same root state.
+		'cx("[html.locked_&]:p-2");',
+		'cx("[html_body[data-locked]_&]:p-2");',
+		'cx("in-[:root:not([data-swap])]:p-2");',
+		'cx("not-in-[html[data-swap]]:p-2");',
+		'cx("[:where(:root)[data-swap]_&]:p-2");',
+		'cx("[[data-swap]:root_&]:block");',
+		'cx("[&:not(html[data-swap]_*)_.label]:block");',
+		'cx("[.locked:root_&]:block");',
+		'cx("[:root:where([data-swap])_&]:block");',
+		// The selector the Chart grid used: Tailwind wraps it in `:where()` with a universal subject.
+		'cx("[:where(&>:not(:where(.absolute)))]:p-2");',
 	])("flags %s", (source) => {
 		expect(
 			lint({ rule: "no-structural-combinator", fileName: "a.ts", source }).length,
@@ -471,6 +488,9 @@ describe("no-structural-combinator", () => {
 		'document.querySelector("tr:last-child > td");',
 		'cx("*:first:p-2 first:hover:p-2 first:group-[.x]:p-2 group-hover:p-2");',
 		'cx("[&[data-label=\\":empty\\"]>*]:p-2");',
+		// A theme change restyles the whole page anyway, and a root state on the subject restyles one element.
+		'cx("dark:p-2 [:root[data-theme=dark]_&]:p-2 not-in-[.a:has(>.b)]:p-2 not-in-data-dragging:p-2");',
+		'cx("[&:not(body)>svg]:size-4");',
 	])("allows %s", (source) => {
 		expect(lint({ rule: "no-structural-combinator", fileName: "a.ts", source })).toEqual([]);
 	});

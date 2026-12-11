@@ -17,8 +17,8 @@ export function IconsExplorer() {
 	const filtered = rankIcons(iconData, query);
 
 	return (
-		<div className="space-y-4 mb-4">
-			<div className="space-y-1">
+		<div className="between:mbe-4 mb-4">
+			<div className="between:mbe-1">
 				<Label className="block" htmlFor="icon-search">
 					Search icons
 				</Label>
@@ -30,7 +30,7 @@ export function IconsExplorer() {
 				/>
 			</div>
 			{filtered.length === 0 ? (
-				<div className="space-y-4 text-center">
+				<div className="between:mbe-4 text-center">
 					<p className="text-strong">
 						No results found for <Code>{query}</Code>
 					</p>

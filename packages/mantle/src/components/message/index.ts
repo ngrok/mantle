@@ -24,7 +24,7 @@ import * as MessageParts from "./message-parts.js";
  * @do Set `speaker` on a message that is not plain speech, such as `"Error"` or `"Tool result"`, and on
  * a message with no `Message.Content`.
  * @do Space the children of `Message.Content` with `flex flex-col gap-3`. A child selector such as
- * `space-y-3` does not reach them.
+ * `between:mbe-3` does not reach them.
  * @do Keep `Message.Pending` under the part of the answer that arrived until the answer ends.
  * @dont Pass `from="system"` or a `role` prop, as message objects from the Vercel AI SDK and OpenAI
  * carry. `from` takes `"user"` or `"assistant"` only. Map each other role to one of them and name it

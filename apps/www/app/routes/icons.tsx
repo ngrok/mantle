@@ -309,7 +309,7 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 										// Why the styles sit on the list: 1,512 tiles would repeat each class in the HTML.
 										className={cx(
 											"grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2",
-											"*:[contain-intrinsic-size:auto_6.5rem] *:[content-visibility:auto]",
+											"[&>*]:[contain-intrinsic-size:auto_6.5rem] [&>*]:[content-visibility:auto]",
 											// Why child selectors: a search re-styles each tile it moves, and a descendant selector checks each ancestor.
 											"[&>li>a]:text-body [&>li>a]:border-card-muted [&>li>a]:flex [&>li>a]:h-26 [&>li>a]:flex-col [&>li>a]:items-center [&>li>a]:justify-center [&>li>a]:gap-2 [&>li>a]:rounded-md [&>li>a]:border [&>li>a]:px-1",
 											// Why the inset outline: forced colors drop the ring, and the contained tile clips an outline outside it.

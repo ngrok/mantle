@@ -97,7 +97,7 @@ export function AppearanceExample() {
 export function IconsExample() {
 	return (
 		<PreviewCanvas>
-			<div className="space-y-6">
+			<div className="between:mbe-6">
 				<Tabs.Root defaultValue="tab-1">
 					<Tabs.List>
 						<Tabs.Trigger value="tab-1" icon={<GlobeIcon />}>
@@ -142,7 +142,7 @@ export function IconsExample() {
 /** The "Badges" example on the Tabs docs page. */
 export function BadgesExample() {
 	return (
-		<PreviewCanvas className="*:min-w-0">
+		<PreviewCanvas className="[&>*]:min-w-0">
 			<Tabs.Root defaultValue="tab-1">
 				<Tabs.List>
 					<Tabs.Trigger value="tab-1">
@@ -168,7 +168,7 @@ export function BadgesExample() {
 /** The "Disabled tabs" example on the Tabs docs page. */
 export function DisabledTabsExample() {
 	return (
-		<PreviewCanvas className="*:min-w-0">
+		<PreviewCanvas className="[&>*]:min-w-0">
 			<Tabs.Root defaultValue="tab-1">
 				<Tabs.List>
 					<Tabs.Trigger value="tab-1">Tab title</Tabs.Trigger>
@@ -266,7 +266,7 @@ export function HorizontalOverflowExample() {
 /** The "Find in page" example on the Tabs docs page. */
 export function HiddenUntilFoundExample() {
 	return (
-		<PreviewCanvas className="*:min-w-0">
+		<PreviewCanvas className="[&>*]:min-w-0">
 			<Tabs.Root defaultValue="npm">
 				<Tabs.List>
 					<Tabs.Trigger value="npm">npm</Tabs.Trigger>

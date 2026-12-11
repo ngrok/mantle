@@ -275,6 +275,11 @@ function slideRows(
 	// The height of the closing runs above the row, and of the run it is in.
 	let coveredHeight = 0;
 	let runHeight = 0;
+	// Why two passes: an `animate()` or a `cancel()` marks the row for style, so
+	// a read after it forces a layout. Read each row first, then write: one
+	// layout for the table, not one for each row. `offsetTop` and the computed
+	// `height` ignore `translate`, so no read depends on a write.
+	const moves: Array<{ row: HTMLElement; from: number; to: number }> = [];
 	for (const row of bodyRows(body)) {
 		if (row.hasAttribute("data-closing")) {
 			runHeight += cssHeight(row) + spacing;
@@ -284,11 +289,13 @@ function slideRows(
 		}
 		const to = -coveredHeight;
 		const shown = before.get(row);
+		const top = row.offsetTop;
 		// Under half a pixel is rounding in the layout, not a move.
-		const from =
-			shown == null || Math.abs(shown - row.offsetTop - to) < 0.5 ? to : shown - row.offsetTop;
-		rest.set(row, row.offsetTop + to);
-
+		const from = shown == null || Math.abs(shown - top - to) < 0.5 ? to : shown - top;
+		rest.set(row, top + to);
+		moves.push({ row, from, to });
+	}
+	for (const { row, from, to } of moves) {
 		const current = slides.get(row);
 		if (from === to && (current?.to ?? 0) === to) {
 			continue;

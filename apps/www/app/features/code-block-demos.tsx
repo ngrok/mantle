@@ -298,7 +298,7 @@ export function ServerRenderedHighlightingDemo() {
 	return (
 		<PreviewCanvas className="flex-col items-stretch gap-4">
 			<form
-				className="space-y-3"
+				className="between:mbe-3"
 				onSubmit={(event) => {
 					event.preventDefault();
 					event.stopPropagation();

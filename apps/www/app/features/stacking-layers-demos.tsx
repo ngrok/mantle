@@ -59,7 +59,7 @@ export function LateAnnouncementDemo() {
 						<Dialog.Title>Takeover</Dialog.Title>
 						<Dialog.CloseIconButton />
 					</Dialog.Header>
-					<Dialog.Body className="space-y-4">
+					<Dialog.Body className="between:mbe-4">
 						<p>
 							This button opens the page-level announcement popover while the dialog is open, as an
 							onboarding popover does on its own after hydration.

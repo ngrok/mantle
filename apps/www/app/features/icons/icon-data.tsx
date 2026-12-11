@@ -22,7 +22,7 @@ const iconData = [
 		id: "Sort-time-newest-to-oldest",
 		name: "Sort",
 		description: (
-			<div className="text-center space-y-1">
+			<div className="text-center between:mbe-1">
 				<p>
 					<Code>{'mode="time"'}</Code>
 				</p>
@@ -47,7 +47,7 @@ const iconData = [
 		id: "Sort-time-oldest-to-newest",
 		name: "Sort",
 		description: (
-			<div className="text-center space-y-1">
+			<div className="text-center between:mbe-1">
 				<p>
 					<Code>{'mode="time"'}</Code>
 				</p>
@@ -72,7 +72,7 @@ const iconData = [
 		id: "Sort-alphanumeric-asc",
 		name: "Sort",
 		description: (
-			<div className="text-center space-y-1">
+			<div className="text-center between:mbe-1">
 				<p>
 					<Code>{'mode="alphanumeric"'}</Code>
 				</p>
@@ -96,7 +96,7 @@ const iconData = [
 		id: "Sort-alphanumeric-desc",
 		name: "Sort",
 		description: (
-			<div className="text-center space-y-1">
+			<div className="text-center between:mbe-1">
 				<p>
 					<Code>{'mode="alphanumeric"'}</Code>
 				</p>

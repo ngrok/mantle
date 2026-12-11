@@ -803,6 +803,8 @@ cure. Read the roster there rather than restating it here, because an enumerated
   layout reads together, in one `requestAnimationFrame`. A `ResizeObserver` callback is the exception: it runs
   after layout and before paint, so a read there is free and its result is in the same frame. Do not move that
   read into `requestAnimationFrame`.
+- Write a custom property that changes often, such as on each drag frame, on the element that reads it.
+  An inherited property restyles each descendant: reset it on the children that do not read it.
 - A component that a page holds many times (a row, a cell, a card, a chart) costs its page a measured amount.
   Share one listener or one observer between the instances. Do no work at mount for an instance that is off
   screen.
@@ -817,15 +819,21 @@ cure. Read the roster there rather than restating it here, because an enumerated
     bare form added 22% to the total style recalculation time (#2081);
   - a `:has()` that tests a sibling (`:not(:has(+ *))`, `has-[+tr]:`);
   - a `:has()` before a combinator whose argument reaches past the anchor's children
-    (`[&:has(.x)_.line]`, `group-has-[.x]:`, `not-has-[.x]:[&_.y]:`).
+    (`[&:has(.x)_.line]`, `group-has-[.x]:`, `not-has-[.x]:[&_.y]:`, `not-in-[.a:has(.x)]:`);
+  - a state of `:root`, `html`, or `body` before a combinator (`:root:not([data-x]) .part`). Each change
+    of the state restyles each element the rule can match: the theme swap's rules restyled 2,100
+    elements twice per swap. Put the state on the part. Theme state passes, because a theme change
+    restyles the page anyway;
+  - a whole selector with a universal subject inside the subject's `:is()` or `:where()`, as
+    `space-*`, `divide-*`, and `*:` compile. Write `between:` or `[&>*]:`.
 
-  The last two make Chromium check the argument again for each node inserted under the anchor, and restyle
+  The two `:has()` cases make Chromium check the argument again for each node inserted under the anchor, and restyle
   each match of the rule under it. On a streamed 665-line code block they restyled about 3,700 elements for
   each insert (#1938, #1940, #1941). Set a data attribute from the component, use a sibling selector, test
   only a chain of children (`group-has-[>input:checked]:`), or put `:has()` on the subject (`has-[.x]:`).
 
-  The lint rules are `mantle/no-structural-combinator` and `mantle/no-unanchored-child-variant`, and
-  `check:css-selectors` checks stylesheets. A kept exception has a reason with its measured numbers, or says
+  The lint rules are `mantle/no-structural-combinator` and `mantle/no-unanchored-child-variant`, in
+  `packages/mantle/src` and `apps`, and `check:css-selectors` checks stylesheets. A kept exception has a reason with its measured numbers, or says
   why the rule styles one element and nothing streams under its anchor.
   `markdown-restyle.browser.test.tsx` streams an answer with all of `mantle.css` and bounds the elements
   that each update restyles.

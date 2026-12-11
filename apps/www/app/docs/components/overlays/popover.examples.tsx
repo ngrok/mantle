@@ -23,7 +23,7 @@ export function OverviewExample() {
 							event.preventDefault();
 						}}
 					>
-						<div className="space-y-2">
+						<div className="between:mbe-2">
 							<h4 id="popover-dimensions" className="font-medium leading-none">
 								Dimensions
 							</h4>
@@ -71,7 +71,7 @@ export function PresentationExample() {
 							event.preventDefault();
 						}}
 					>
-						<div className="space-y-1">
+						<div className="between:mbe-1">
 							<h4 id="popover-reminder" className="font-medium leading-none">
 								New reminder
 							</h4>

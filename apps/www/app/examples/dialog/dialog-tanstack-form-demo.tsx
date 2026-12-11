@@ -74,7 +74,7 @@ export function TanStackFormDemo() {
 						void form.handleSubmit();
 					}}
 				>
-					<Dialog.Body className="space-y-4">
+					<Dialog.Body className="between:mbe-4">
 						<form.Field name="email">
 							{(field) => (
 								<Field.Item name={field.name}>

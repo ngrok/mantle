@@ -272,7 +272,7 @@ export function Example({ name, title, height, children }: ExampleProps) {
 			>
 				{frame}
 			</Tabs.Content>
-			<Tabs.Content value="code" className="**:data-[slot=code-block]:mb-0">
+			<Tabs.Content value="code" className="[&_[data-slot=code-block]]:mb-0">
 				{children}
 			</Tabs.Content>
 		</Tabs.Root>

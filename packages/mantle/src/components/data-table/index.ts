@@ -269,7 +269,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  *   const isFiltered = globalFilter.trim() !== "";
  *
  *   return (
- *     <div className="space-y-4">
+ *     <div className="between:mbe-4">
  *       <Input
  *         placeholder="Filter payments…"
  *         value={globalFilter}
