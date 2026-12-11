@@ -252,7 +252,8 @@ test("the menu under a viewport-wide split button stays inside the viewport", as
 	const viewportWidth = document.documentElement.clientWidth;
 
 	await expect.poll(() => menu.getBoundingClientRect().left).toBe(8);
-	expect(menu.getBoundingClientRect().right).toBe(viewportWidth - 8);
+	// Why a poll: the menu scales in from its left edge, so the right edge settles last.
+	await expect.poll(() => menu.getBoundingClientRect().right).toBe(viewportWidth - 8);
 });
 
 test("a long primary label truncates inside its container, not past it", () => {
