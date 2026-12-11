@@ -57,7 +57,8 @@ well with text alone: the work line and `Work` render only when a step arrived.
   step runs, before or after text, the work line ("Running get_account_overview…" or "Thinking…") stands in
   for it, so only one marker shows. Each step's line is its own element, so a translated page survives the
   swap. `Work` stays closed; once the answer ends, its line sums up the work, such
-  as "Thought for 1 second, ran 1 tool". The tool name in the line has `translate="no"`. `Chat.Root`
+  as "Thought for 1 second, ran 1 tool". An answer that ends on reasoning, or has reasoning and no text,
+  still sums up its reasoning time and ends as done. The tool name in the line has `translate="no"`. `Chat.Root`
   announces "Answering…" and then "Answer ended.".
 - **Checks:** exactly one pulsing marker at a time; the work trigger has `aria-expanded="false"` while it
   streams; under reduced motion nothing animates.
@@ -81,19 +82,20 @@ well with text alone: the work line and `Work` render only when a step arrived.
 ### The connection drops
 
 - **Scenario:** The connection drops
-- **Signal:** the stream throws, or ends before `done`, or sends nothing for 45 seconds. Today. `respond`
-  turns the last two into a throw: it returns only on wire `done`, and its 45-second timer restarts on
-  every raw event, keepalives included.
+- **Signal:** the stream throws. On the dashboard, also a stream that ends before `done` or sends nothing
+  for 45 seconds. Today. A dashboard `respond` turns those two into a throw: it returns only on wire
+  `done`, and its 45-second timer restarts on every raw event, keepalives included. A gateway `respond`
+  returns on `[DONE]` or on the end of the SSE body.
 - **Copy:** "The answer stopped partway", "The assistant couldn't answer", "Retry to ask again."
 - **Behavior:** the answer keeps its text and ends as failed, under an alert with `role="alert"`. With no
-  visible text, the title is "The assistant couldn't answer". An answer that ends with no visible text and no
-  request also counts as failed, and offers nothing to copy. Retry streams a new answer from the same messages, and focus moves to the field.
+  visible text, the title is "The assistant couldn't answer". An answer that ends with no visible text, no
+  reasoning, and no request also counts as failed, and offers nothing to copy. Retry streams a new answer from the same messages, and focus moves to the field.
 - **Checks:** running tools read "Interrupted"; the work line counts them as interrupted.
 
 ### Stop
 
-- **Signal:** the person presses Stop. The abort reaches the server only when the request sends
-  `x-ngrok-cancelable-rpc: 1`. Today.
+- **Signal:** the person presses Stop. On the dashboard, the abort reaches the server only when the request
+  sends `x-ngrok-cancelable-rpc: 1`. Today.
 - **Copy:** "You stopped this answer.", "interrupted"
 - **Behavior:** the answer keeps its text; running tools end as interrupted. Events after the abort are
   ignored. A new message sent mid-answer stops it the same way.

@@ -1083,8 +1083,9 @@ const Answer = memo(function Answer({
 					<p className="text-muted text-sm">You stopped this answer.</p>
 				)}
 			</Message.Content>
-			{/* Why the work check: while a step runs, the work's line names it and pulses, so one marker shows. */}
-			{streaming && workStep(answer) == null && <Message.Pending>Thinking…</Message.Pending>}
+			{streaming && (
+				<AnswerPending status={answer.status} thinking={answer.thinking} tools={answer.tools} />
+			)}
 			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
 			{!streaming && !(answer.limit?.type === "daily" && (onRetry == null || limitActive)) && (
 				<Message.Actions>
@@ -1133,6 +1134,21 @@ const Answer = memo(function Answer({
 				</Message.Actions>
 			)}
 		</Message.Root>
+	);
+});
+
+/**
+ * The answer's pending marker, while no step runs. Why: while a step runs, the
+ * work's line names it and pulses, so one marker shows. Why `memo`: a text
+ * delta keeps the parts it reads, so it does not rescan the tools.
+ */
+const AnswerPending = memo(function AnswerPending({
+	status,
+	thinking,
+	tools,
+}: Pick<ChatAnswer, "status" | "thinking" | "tools">) {
+	return (
+		workStep({ status, thinking, tools }) == null && <Message.Pending>Thinking…</Message.Pending>
 	);
 });
 

@@ -8127,7 +8127,7 @@
       "Give each answer its own `Work.Root`, such as with a `key`, so the reader's choice on one answer stays with it."
     ],
     "donts": [
-      "Control its open state with `open` or `onOpenChange`, as an `Accordion` or a `Collapsible` teaches. The work starts closed, and only the reader opens it.",
+      "Pass `open={streaming}` alone. The reader cannot open the finished work. To fold it when the answer ends, keep `open` in state, update it in `onOpenChange`, and set it to `false` at the end.",
       "Wrap a single step in `Work`. Use `Reasoning` or `ToolCall` alone when an answer has one step."
     ],
     "dataAttributes": [

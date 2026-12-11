@@ -317,6 +317,24 @@ test("an answer with no text and no request ends as failed", async () => {
 	await waitFor(() => expect(lastAnswer(result.current.messages).status).toBe("failed"));
 });
 
+test("an answer that ends on reasoning ends as done and sums up its reasoning", async () => {
+	const stream = controlledStream();
+	const { result } = renderHook(() => useChat({ respond: stream.respond }));
+
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+	await stream.push({ type: "reasoning", text: "" });
+	expect(lastAnswer(result.current.messages).thinking).toBe(false);
+	await stream.push({ type: "reasoning", text: "Checking" });
+	await stream.end();
+
+	await waitFor(() =>
+		expect(lastAnswer(result.current.messages)).toMatchObject({
+			status: "done",
+			reasoningSeconds: 1,
+		}),
+	);
+});
+
 test("a replaced stream's late daily limit changes nothing", async () => {
 	let reject: (error: Error) => void = () => {};
 	let calls = 0;

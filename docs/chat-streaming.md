@@ -63,12 +63,14 @@ answer.
 - **No client throttles.** Each event updates state. Keep the cost of each event small: an event must not
   re-render a finished answer.
 - **The first event can take seconds.** Show `Message.Pending` from the send until the answer ends. While a step runs, the work line names the step in its place, so only one marker shows.
-- **Tools pause the text.** The dashboard sends `keepalive` every 15 seconds while tools run, and the client
+- **Tools pause the text.** The dashboard sends `keepalive` every 15 seconds while tools run, and its client
   aborts after 45 seconds with no event. Keep `Message.Pending` under text that already arrived, unless a
   step names itself in the work line.
-- **`respond` owns the wire.** `useChat` sees neither `done` nor `keepalive`, and it counts a normal return
-  as a finished answer. So the adapter returns only on wire `done`, throws when the stream ends before it,
-  and throws after 45 seconds with no raw event, keepalives included.
+- **`respond` owns the wire.** `useChat` sees no wire end marker and no `keepalive`, and it counts a normal
+  return as a finished answer. So the adapter returns only when the stream ends as that app's client
+  accepts. A dashboard adapter returns only on wire `done`, throws when the stream ends before it, and
+  throws after 45 seconds with no raw event, keepalives included. A gateway adapter returns on `[DONE]` or
+  on the end of the SSE body, as the playground does, and has no stall timer.
 - **A mock waits like a network.** Word-sized deltas about 30ms apart and a tool call of about 700ms are
   inside what real streams send. A mock must not depend on a delta size or a fixed timing.
 
@@ -77,18 +79,18 @@ answer.
 | State       | How it starts                                         | What the view shows                                                            |
 | ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `streaming` | The send. The client makes the empty answer at once.  | `Message.Pending`, or the work line while a step runs; the text as it arrives. |
-| `done`      | The stream ends with no error.                        | The answer and its actions. The dashboard treats no text as failed.            |
+| `done`      | The stream ends with no error.                        | The answer and its actions. No text, reasoning, or request counts as failed.   |
 | `stopped`   | `stop`, or a new message sent mid-answer.             | The text so far, and "You stopped this answer."                                |
-| `failed`    | The stream throws or ends before `done`.              | The text so far, and an alert with Retry.                                      |
+| `failed`    | The stream throws, or a dashboard stream ends early.  | The text so far, and an alert with Retry.                                      |
 | `limited`   | `respond` throws `ChatLimitError` (planned, DXP-363). | No answer; the limit notice.                                                   |
 
 There is no `submitted` state between the send and the first event.
 
 ## Stop, retry, and abort
 
-- `stop` aborts the request, keeps the text, and marks running tools `interrupted`. The abort reaches the
-  server and ends the turn only when the request sends `x-ngrok-cancelable-rpc: 1`: without it, the `rpx`
-  proxy does not pass the abort upstream. The client ignores events that arrive after it.
+- `stop` aborts the request, keeps the text, and marks running tools `interrupted`. On the dashboard, the
+  abort reaches the server and ends the turn only when the request sends `x-ngrok-cancelable-rpc: 1`:
+  without it, the `rpx` proxy does not pass the abort upstream. The client ignores events that arrive after it.
 - `retry` sends the same history again in place of the last answer. A retry is a new request, so the server
   must make it safe: see [Changes](#changes-and-approvals). One retry sends nothing: when the level blocked a
   change at its approval, `retry` sets that approval back to pending, and only a new approval sends its id.

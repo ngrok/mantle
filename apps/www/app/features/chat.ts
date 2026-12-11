@@ -194,8 +194,12 @@ export function applyChatEvent(
 	event: ChatEvent,
 	elapsedMs: number,
 ): ChatAnswer {
-	// Why: the contract ignores an end with no start, so it does not stop the reasoning clock.
-	if (event.type === "tool-end" && !answer.tools.some((tool) => tool.id === event.id)) {
+	// Why: the contract ignores an end with no start, so it does not stop the reasoning clock, and an
+	// empty reasoning delta, so it does not hide the pending marker with no work line in its place.
+	if (
+		(event.type === "tool-end" && !answer.tools.some((tool) => tool.id === event.id)) ||
+		(event.type === "reasoning" && event.text === "")
+	) {
 		return answer;
 	}
 	const next = applyEvent(answer, event, elapsedMs);
@@ -203,16 +207,18 @@ export function applyChatEvent(
 	return next.thinking === thinking ? next : { ...next, thinking };
 }
 
+/** Stops the reasoning clock, once: the first step after reasoning, or the end of the answer. */
+function stopReasoningClock(answer: ChatAnswer, elapsedMs: number): ChatAnswer {
+	if (answer.reasoning === "" || answer.reasoningSeconds != null) {
+		return answer;
+	}
+	const startedMs = answer.reasoningStartedMs ?? elapsedMs;
+	return { ...answer, reasoningSeconds: Math.max(1, Math.round((elapsedMs - startedMs) / 1000)) };
+}
+
 function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): ChatAnswer {
-	const endReasoning =
-		event.type !== "reasoning" && answer.reasoning !== "" && answer.reasoningSeconds == null
-			? {
-					reasoningSeconds: Math.max(
-						1,
-						Math.round((elapsedMs - (answer.reasoningStartedMs ?? elapsedMs)) / 1000),
-					),
-				}
-			: null;
+	// Why: any step after reasoning ends it.
+	const base = event.type === "reasoning" ? answer : stopReasoningClock(answer, elapsedMs);
 	switch (event.type) {
 		case "reasoning":
 			return {
@@ -222,8 +228,7 @@ function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): Ch
 			};
 		case "tool-start":
 			return {
-				...answer,
-				...endReasoning,
+				...base,
 				tools: [
 					...answer.tools,
 					{ id: event.id, name: event.name, args: event.args, result: null, status: "running" },
@@ -231,8 +236,7 @@ function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): Ch
 			};
 		case "tool-end":
 			return {
-				...answer,
-				...endReasoning,
+				...base,
 				tools: answer.tools.map((tool) =>
 					tool.id === event.id
 						? { ...tool, result: event.result, status: event.failed ? "failed" : "done" }
@@ -240,11 +244,10 @@ function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): Ch
 				),
 			};
 		case "text":
-			return { ...answer, ...endReasoning, text: answer.text + event.text };
+			return { ...base, text: answer.text + event.text };
 		case "approval":
 			return {
-				...answer,
-				...endReasoning,
+				...base,
 				request: {
 					type: "approval",
 					id: event.id,
@@ -254,7 +257,7 @@ function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): Ch
 				},
 			};
 		case "blocked":
-			return { ...answer, ...endReasoning, request: { type: "blocked", change: event.change } };
+			return { ...base, request: { type: "blocked", change: event.change } };
 		case "allowance":
 			return answer;
 	}
@@ -427,9 +430,17 @@ export function useChat({ respond }: { respond: Respond }) {
 		if (limit?.type === "daily") {
 			setDailyLimit(limit);
 		}
-		updateAnswer((answer) => {
-			// Why: an answer with no text and no request says nothing, so the dashboard counts it failed.
-			const empty = status === "done" && answer.text.trim() === "" && answer.request == null;
+		const endedMs = Date.now() - startedAt;
+		updateAnswer((streamed) => {
+			// Why: an answer can end on reasoning, and its work line still sums up how long it took.
+			const answer = stopReasoningClock(streamed, endedMs);
+			// Why: an answer with no text, no reasoning, and no request says nothing, so the dashboard counts
+			// it failed. A gateway model can spend its whole budget on reasoning, and that answer stands.
+			const empty =
+				status === "done" &&
+				answer.text.trim() === "" &&
+				answer.reasoning.trim() === "" &&
+				answer.request == null;
 			// Why a blank answer: a limit refused the turn, so it shows only the notice, with no half
 			// answer, work, or card, and the next request sends none of them.
 			if (status === "limited") {
