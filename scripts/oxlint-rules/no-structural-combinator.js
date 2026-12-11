@@ -559,13 +559,17 @@ function rootStateIn(selector) {
 }
 
 /** A root element in a compound, but not a class or id named after one, such as `.html`. */
-const ROOT = /(?<![\w.#-])(?::root|html|body)(?![\w-])/i;
+const ROOT = /:root(?![\w-])|(?<![\w.#:-])(?:html|body)(?![\w-])/i;
+
+/** A state test: an attribute, a class, a `:not()`, or a `:has()`. */
+const STATE = /[[.]|:not\(|:has\(/;
 
 /**
  * Whether a compound before a combinator reads a root state: the root and a
- * state in any order (`[x]:root`), a root in an `:is()` or `:where()` beside the
+ * state in any order (`.x:root`), a root in an `:is()` or `:where()` beside the
  * state (`:is(html, body)[x]`, as CSS nesting resolves `html, body { &[x] … }`),
- * or a root state inside such a wrapper.
+ * a state in a wrapper beside the root (`:root:where([x])`), or a root state
+ * inside a wrapper. A root in a `:not()` (`.a:not(body)`) is not an anchor.
  */
 function anchorsRootState(compound) {
 	const found = wrappers(compound, "is|where");
@@ -573,16 +577,22 @@ function anchorsRootState(compound) {
 	for (const { text } of found) {
 		outside = outside.replace(text, "");
 	}
-	const rooted =
-		ROOT.test(outside) ||
+	let positive = outside;
+	for (const { text } of wrappers(outside, "not")) {
+		positive = positive.replace(text, "");
+	}
+	const isRootOnly = (argument) => {
+		const parts = splitCompounds(argument).compounds;
+		return parts.length === 1 && ROOT.test(parts[0] ?? "") && !STATE.test(parts[0] ?? "");
+	};
+	const rooted = ROOT.test(positive) || found.some(({ args }) => args.some(isRootOnly));
+	const state =
+		STATE.test(outside) ||
 		found.some(({ args }) =>
-			args.some((argument) => {
-				const parts = splitCompounds(argument).compounds;
-				return parts.length === 1 && ROOT.test(parts[0] ?? "");
-			}),
+			args.some((argument) => !isRootOnly(argument) && STATE.test(argument)),
 		);
 	return (
-		(rooted && /[[.]|:not\(|:has\(/.test(outside)) ||
+		(rooted && state) ||
 		found.some(({ args }) =>
 			args.some((argument) => splitCompounds(argument).compounds.some(anchorsRootState)),
 		)

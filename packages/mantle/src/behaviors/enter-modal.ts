@@ -132,6 +132,30 @@ const applyBoundary = (keep: readonly Element[] | null) => {
 			}
 		}
 	}
+	if (keep != null) {
+		// Why an observer: an element that mounts beside the path later, such as a
+		// toast, is part of the page behind the popup too. A modal that opens later
+		// applies its own boundary first, so it owns the popup it mounts. Why before
+		// the writes: an element can mount from a callback that `inert` runs.
+		const watcher = new MutationObserver((records) => {
+			const added = new Set<HTMLElement>();
+			for (const record of records) {
+				for (const node of record.addedNodes) {
+					hide(node, exposed, added);
+				}
+			}
+			for (const element of added) {
+				if (!element.inert) {
+					element.inert = true;
+					madeInert.add(element);
+				}
+			}
+		});
+		for (const parent of parents) {
+			watcher.observe(parent, { childList: true });
+		}
+		observer = watcher;
+	}
 	for (const element of madeInert) {
 		if (!hidden.has(element)) {
 			element.inert = false;
@@ -145,30 +169,6 @@ const applyBoundary = (keep: readonly Element[] | null) => {
 			madeInert.add(element);
 		}
 	}
-	if (keep == null) {
-		return;
-	}
-	// Why an observer: an element that mounts beside the path later, such as a
-	// toast, is part of the page behind the popup too. A modal that opens later
-	// applies its own boundary first, so it owns the popup it mounts.
-	const watcher = new MutationObserver((records) => {
-		const added = new Set<HTMLElement>();
-		for (const record of records) {
-			for (const node of record.addedNodes) {
-				hide(node, exposed, added);
-			}
-		}
-		for (const element of added) {
-			if (!element.inert) {
-				element.inert = true;
-				madeInert.add(element);
-			}
-		}
-	});
-	for (const parent of parents) {
-		watcher.observe(parent, { childList: true });
-	}
-	observer = watcher;
 };
 
 /**

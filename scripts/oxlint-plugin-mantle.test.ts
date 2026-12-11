@@ -466,6 +466,8 @@ describe("no-structural-combinator", () => {
 		'cx("[:where(:root)[data-swap]_&]:p-2");',
 		'cx("[[data-swap]:root_&]:block");',
 		'cx("[&:not(html[data-swap]_*)_.label]:block");',
+		'cx("[.locked:root_&]:block");',
+		'cx("[:root:where([data-swap])_&]:block");',
 		// The selector the Chart grid used: Tailwind wraps it in `:where()` with a universal subject.
 		'cx("[:where(&>:not(:where(.absolute)))]:p-2");',
 	])("flags %s", (source) => {
@@ -488,6 +490,7 @@ describe("no-structural-combinator", () => {
 		'cx("[&[data-label=\\":empty\\"]>*]:p-2");',
 		// A theme change restyles the whole page anyway, and a root state on the subject restyles one element.
 		'cx("dark:p-2 [:root[data-theme=dark]_&]:p-2 not-in-[.a:has(>.b)]:p-2 not-in-data-dragging:p-2");',
+		'cx("[&:not(body)>svg]:size-4");',
 	])("allows %s", (source) => {
 		expect(lint({ rule: "no-structural-combinator", fileName: "a.ts", source })).toEqual([]);
 	});

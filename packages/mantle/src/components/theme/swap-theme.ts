@@ -106,7 +106,20 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 	markLayoutParts();
 	// Why an observer until the end: a layout part can mount before the old
 	// snapshot, in the update, or while the reveal runs, and each must carry the mark.
-	const mounts = new MutationObserver(markLayoutParts);
+	// Why the added elements only: a streamed answer adds nodes on each frame,
+	// and a query of the whole document for each batch costs about 1 ms.
+	const mounts = new MutationObserver((records) => {
+		for (const record of records) {
+			for (const node of record.addedNodes) {
+				if (node instanceof HTMLElement) {
+					mark([
+						...(node.matches(LAYOUT_PARTS) ? [node] : []),
+						...node.querySelectorAll<HTMLElement>(LAYOUT_PARTS),
+					]);
+				}
+			}
+		}
+	});
 	mounts.observe(document.body, { childList: true, subtree: true });
 	const transition = document.startViewTransition(() => {
 		if (many) {
@@ -114,8 +127,9 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 			// element, and in the update that pass is the pass of the new theme.
 			html.dataset.themeTransitionMany = "";
 		}
-		applyAtOnce(update);
-		markLayoutParts();
+		// Why the mark inside: `getAnimations` flushes the styles of a part that
+		// the update mounts, and the mark must be there at that first style.
+		applyAtOnce(update, markLayoutParts);
 	});
 	activeTransition = transition;
 
@@ -175,8 +189,9 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
  * that the new theme needs. A page that holds many transitions keeps the rule,
  * because the list that `getAnimations` returns costs more there.
  */
-function applyAtOnce(update: () => void) {
+function applyAtOnce(update: () => void, afterUpdate?: () => void) {
 	flushSync(update);
+	afterUpdate?.();
 	if (document.documentElement.hasAttribute("data-theme-transition-many")) {
 		return;
 	}
