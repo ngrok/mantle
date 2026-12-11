@@ -336,6 +336,12 @@ describe("findClientOnlyReactImports", () => {
 				"context.mts",
 			),
 		).toEqual(["createContext"]);
+		expect(
+			findClientOnlyReactImports(
+				'import { createRequire } from "node:module"; const load = createRequire(import.meta.url); export const C = load("react").createContext(null);',
+				"context.mjs",
+			),
+		).toEqual(['createRequire from "node:module"']);
 	});
 
 	it("keeps a type annotation and a type-only star re-export in a module the transform skips", () => {

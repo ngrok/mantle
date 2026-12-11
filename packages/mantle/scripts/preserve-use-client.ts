@@ -192,7 +192,7 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
  * Why it also lists each other use of `react`: the check cannot see which
  * values it reads. These are `export * from "react"`, a re-export of the
  * default, `import("react")`, `require("react")`, a dynamic import or a
- * `require` with a computed specifier, a computed key such as `React[key]`, a rest
+ * `require` with a computed specifier, `createRequire`, a computed key such as `React[key]`, a rest
  * element in `const { ...rest } = React`, and the default or namespace used
  * as a value, such as `const R = React`. A type import is gone after the
  * transform, so it does not count. `fileName` sets the parser's language.
@@ -242,6 +242,16 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 					check(name === "default" ? undefined : name, 'export { default } from "react"');
 				}
 			}
+		} else if (
+			node.type === "ImportDeclaration" &&
+			(node.source.value === "module" || node.source.value === "node:module") &&
+			node.importKind !== "type" &&
+			node.specifiers.some((specifier) =>
+				["createRequire", "default", "*"].includes(importedName(specifier)),
+			)
+		) {
+			// Why: a loader from `createRequire` can load React under a name the check cannot follow.
+			found.push(`createRequire from "${node.source.value}"`);
 		} else if (
 			node.type === "ExportAllDeclaration" &&
 			node.source.value === "react" &&
