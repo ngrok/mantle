@@ -213,14 +213,19 @@ const bandPadding = (step: number): number => {
 
 /**
  * A y domain that runs low to high. A free end that meets or passes a fixed
- * end, as `["auto", 100]` does over data above 100, moves one unit past it.
- * Why the free end moves: a fixed end is the consumer's.
+ * end, as `["auto", 100]` does over data above 100, moves past it by half the
+ * fixed end's size, or by one at zero. Why half the size: a step of one is
+ * lost to rounding past about 1e16. Why the free end moves: a fixed end is the
+ * consumer's.
  */
 const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [number, number] => {
 	if (min < max) {
 		return [min, max];
 	}
-	return typeof minOverride === "number" ? [min, min + 1] : [max - 1, max];
+	if (typeof minOverride === "number") {
+		return [min, min + (Math.abs(min) / 2 || 1)];
+	}
+	return [max - (Math.abs(max) / 2 || 1), max];
 };
 
 class ChartEngine {
@@ -1679,6 +1684,10 @@ class ChartEngine {
 		}
 		if (this.#rowCount === 0) {
 			return this.#emptyYDomain(references, [minOverride, maxOverride], zeroAnchored);
+		}
+		// Why unchanged: both ends are the consumer's, even an equal or a reversed pair.
+		if (typeof minOverride === "number" && typeof maxOverride === "number") {
+			return [minOverride, maxOverride];
 		}
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
@@ -3640,10 +3649,14 @@ class ChartEngine {
 				dot.style.opacity = "0";
 				return;
 			}
-			dot.style.opacity = "1";
-			styleMarkerDot(dot, series.shape, series.color);
 			const yCo = yCos[series.yAxis];
-			dot.style.transform = `translate(${xPx}px, ${painted * yCo.k + yCo.b}px)`;
+			const y = painted * yCo.k + yCo.b;
+			// Why the plot test: a value past a fixed end paints no dot, so the
+			// active dot must not float over the content around the chart. The
+			// tooltip still reads the row.
+			dot.style.opacity = y >= plot.top - 1e-3 && y <= plot.top + plot.height + 1e-3 ? "1" : "0";
+			styleMarkerDot(dot, series.shape, series.color);
+			dot.style.transform = `translate(${xPx}px, ${y}px)`;
 		});
 
 		if (isBar && horizontal && this.#bandLayout != null) {

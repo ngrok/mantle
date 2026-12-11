@@ -4087,6 +4087,97 @@ describe("ChartEngine sparkline", () => {
 		},
 	);
 
+	test.each([
+		{ domain: ["auto", 1e16] as YDomain, values: [1e16 + 20, 1e16 + 40], edge: 5 },
+		{ domain: [1e16, "auto"] as YDomain, values: [1e16 - 20, 1e16 - 40], edge: 95 },
+	])(
+		"a YAxis with domain=$domain keeps a value past its large fixed end at the edge",
+		({ domain, values, edge }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers: "last" })],
+				rows: values.map((a, x) => ({ x, a })),
+				options: { animate: false },
+				size: { width: 200, height: 100 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden: true,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain,
+			});
+			mount.engine.commitNow();
+
+			// Why the edge, not mid-plot: 20 past 1e16 is far under a pixel, so the
+			// dot draws at the limit. A collapsed domain drew it at y = 50.
+			expect(markerPaths(mount)).toHaveLength(2);
+			for (const path of markerPaths(mount)) {
+				expect(vertices(path)[0]?.[1]).toBeCloseTo(edge, 0);
+			}
+		},
+	);
+
+	test("the active dot hides for a value past a fixed end, so it stays inside the chart", async () => {
+		const mount = mountEngine({
+			kind: "line",
+			series: [makeSeries("a", "line")],
+			rows: [80, 90].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [100, "auto"],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.opacity).toBe("0");
+		});
+	});
+
+	test('a YAxis with domain={["auto", 1e-9]} paints no dot for values above the cap', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [2e-9, 3e-9].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: ["auto", 1e-9],
+		});
+		mount.engine.commitNow();
+
+		expect(markerPaths(mount)).toEqual([]);
+	});
+
+	test("a YAxis with both ends fixed to one value keeps them, so a flat line stays mid-plot", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [100, 100].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [100, 100],
+		});
+		mount.engine.commitNow();
+
+		expect(vertices(paintedPaths(mount)[0])[0]?.[1]).toBeCloseTo(50, 0);
+	});
+
 	test("a scatter plot with a y axis clips its points to the plot", () => {
 		const mount = mountEngine({
 			kind: "scatter",
