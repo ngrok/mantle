@@ -26,8 +26,8 @@ import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
 import type * as Stack from "./toast-stack.js";
 import {
-	ToastIdContext,
 	dismissToast,
+	ensureToastStore,
 	getToasts,
 	nextGeneratedToastId,
 	subscribeToToasts,
@@ -324,6 +324,14 @@ const intents = [
  */
 type ToastIntent = (typeof intents)[number];
 
+/**
+ * The ID of the toast that renders a part, which `Toast.Action` dismisses.
+ * Why here and not in `toast-store.ts`: a server component can import the store through
+ * `dismissToast`, and React's server build has no `createContext`. Why on the store: each copy
+ * of mantle, at this version or an older one, shares one context.
+ */
+const ToastIdContext = ensureToastStore(() => createContext<string | number>("")).idContext;
+
 /** The intent of the nearest `Toast.Root`, which `Toast.Icon` reads. */
 const ToastIntentContext = createContext<ToastIntent>("info");
 
@@ -542,6 +550,7 @@ export {
 	Icon,
 	Message,
 	Toaster,
+	ToastIdContext,
 };
 
 export type {

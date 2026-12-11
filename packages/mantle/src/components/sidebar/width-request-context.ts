@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext } from "react";
 
 // Why its own module: `AppLayout.SidePanel` asks through it, and an import of

@@ -11,14 +11,8 @@ import {
 } from "react";
 import { type SwipeDirection, useSwipeToDismiss } from "../../hooks/use-swipe-to-dismiss.js";
 import { cx } from "../../utils/cx/cx.js";
-import type { ToasterProps, ToastPosition } from "./toast.js";
-import {
-	type ToastRecord,
-	dismissToast,
-	getToasts,
-	subscribeToToasts,
-	ToastIdContext,
-} from "./toast-store.js";
+import { type ToasterProps, type ToastPosition, ToastIdContext } from "./toast.js";
+import { type ToastRecord, dismissToast, getToasts, subscribeToToasts } from "./toast-store.js";
 
 /** The most toasts the stack shows; older ones stay in the store, out of sight. */
 const VISIBLE_TOASTS = 3;

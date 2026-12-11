@@ -1,8 +1,12 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
 import process from "node:process";
 
-import type { ImportDeclarationSpecifier } from "oxc-parser";
+import type { Argument, ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
+
+const require = createRequire(import.meta.url);
 
 /** Matches an import of the React Compiler runtime in an output chunk. */
 const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
@@ -12,6 +16,11 @@ const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/
 
 /** Matches the source modules that the build transforms, but not their declarations. */
 const SOURCE_RE = /[\\/]src[\\/].+\.tsx?$/;
+/** Matches the package's own JavaScript source modules, which the build does not transform. */
+const OWN_JS_SOURCE_RE = /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/].+\.[cm]?jsx?$/;
+/** Whether a module is source that the plugin sorts into client and server modules. */
+const isSourceModule = (id: string) =>
+	(SOURCE_RE.test(id) || OWN_JS_SOURCE_RE.test(id)) && !DECLARATION_RE.test(id);
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
 
 /**
@@ -161,6 +170,260 @@ function findInlineHandlers(code: string): string[] {
 	}).visit(parseSync("module.tsx", code).program);
 	return found;
 }
+
+/** Returns the names that a React package's `react-server` build exports. */
+function reactServerExports(packageName: string): Set<string> {
+	const reactPackage = require.resolve(`${packageName}/package.json`);
+	const reactPackageJson: { exports: { ".": { "react-server": string } } } = JSON.parse(
+		fs.readFileSync(reactPackage, "utf8"),
+	);
+	const serverEntry: object = require(
+		path.join(path.dirname(reactPackage), reactPackageJson.exports["."]["react-server"]),
+	);
+	return new Set(Object.keys(serverEntry));
+}
+
+/**
+ * The values that React's `react-server` build exports in both the installed
+ * React and the oldest React of the `^19` peer range, which
+ * `react-server-floor` pins. A server module that imports any other value
+ * from `react`, such as `createContext` or `useState`, gets `undefined` in an
+ * RSC app on one of them and throws when it loads. Why read it, not list it:
+ * a list goes stale on the next React release.
+ */
+const REACT_SERVER_EXPORTS: ReadonlySet<string> = reactServerExports("react").intersection(
+	reactServerExports("react-server-floor"),
+);
+
+/**
+ * Lists the values that a module reads from `react` and that React's server
+ * build does not export: a named import or re-export, or a static member of a
+ * default or namespace import, such as `React.createContext`,
+ * `React["createContext"]`, or `const { createContext } = React`.
+ *
+ * Why it also lists each other use of `react`: the check cannot see which
+ * values it reads. These are `export * from "react"`, a re-export of the
+ * default, `import("react")`, `require("react")`, a dynamic import or a
+ * `require` with a computed specifier, `require` as a value, an import of
+ * Node's `module` package, a computed key such as `React[key]`, a rest
+ * element in `const { ...rest } = React`, and the default or namespace used
+ * as a value, such as `const R = React`. A type import is gone after the
+ * transform, so it does not count. `fileName` sets the parser's language.
+ *
+ * @example
+ * findClientOnlyReactImports('import { createContext, memo } from "react";', "module.ts"); // => ["createContext"]
+ */
+function findClientOnlyReactImports(code: string, fileName: string): string[] {
+	const found: string[] = [];
+	const { program, errors } = parseSync(fileName, code);
+	// Why throw: a module that does not parse gives an empty program, which would pass the check.
+	if (errors.length > 0) {
+		throw new Error(`${fileName} does not parse: ${errors[0]?.message}`);
+	}
+	const check = (name: string | undefined, unverified: string) => {
+		if (name == null) {
+			found.push(unverified);
+		} else if (!REACT_SERVER_EXPORTS.has(name)) {
+			found.push(name);
+		}
+	};
+	/** The local names of `import React from "react"` and `import * as React from "react"`. */
+	const namespaces = new Set<string>();
+	for (const node of program.body) {
+		if (
+			node.type === "ImportDeclaration" &&
+			node.source.value === "react" &&
+			node.importKind !== "type"
+		) {
+			for (const specifier of node.specifiers) {
+				const name = importedName(specifier);
+				if (name === "default" || name === "*") {
+					namespaces.add(specifier.local.name);
+				} else if (specifier.type !== "ImportSpecifier" || specifier.importKind !== "type") {
+					check(name, name);
+				}
+			}
+		} else if (
+			node.type === "ExportNamedDeclaration" &&
+			node.source?.value === "react" &&
+			node.exportKind !== "type"
+		) {
+			for (const specifier of node.specifiers) {
+				if (specifier.exportKind !== "type") {
+					const name = specifierName(specifier.local);
+					// Why: a module that imports the re-exported default reads members that this check cannot see.
+					check(name === "default" ? undefined : name, 'export { default } from "react"');
+				}
+			}
+		} else if (
+			node.type === "ImportDeclaration" &&
+			NODE_MODULE_SPECIFIERS.has(node.source.value) &&
+			node.importKind !== "type"
+		) {
+			// Why: a loader from `createRequire` can load React under a name the check cannot follow.
+			found.push(`import from "${node.source.value}"`);
+		} else if (
+			node.type === "ExportAllDeclaration" &&
+			node.source.value === "react" &&
+			node.exportKind !== "type"
+		) {
+			found.push('export * from "react"');
+		}
+	}
+	/** The identifiers named like a namespace or `require`, and the ones that are a checked read or not a reference. */
+	const references: { name: string }[] = [];
+	const checked = new Set<object>();
+	const skipKey = (node: { key: object; computed: boolean }) => {
+		if (!node.computed) {
+			checked.add(node.key);
+		}
+	};
+	new Visitor({
+		// Why reject a computed specifier: the bundler can fold `import(pkg)` into `import("react")`.
+		ImportExpression: (node) => {
+			const specifier = staticString(node.source);
+			if (specifier == null || specifier === "react" || NODE_MODULE_SPECIFIERS.has(specifier)) {
+				found.push(`import(${specifier == null ? "…" : JSON.stringify(specifier)})`);
+			}
+		},
+		CallExpression: (node) => {
+			if (node.callee.type === "Identifier" && node.callee.name === "require") {
+				checked.add(node.callee);
+				const [source] = node.arguments;
+				const specifier = source == null ? undefined : staticString(source);
+				if (specifier == null || specifier === "react") {
+					found.push(`require(${specifier == null ? "…" : '"react"'})`);
+				}
+			}
+		},
+		TSImportEqualsDeclaration: (node) => {
+			if (node.importKind === "type") {
+				return;
+			}
+			let reference = node.moduleReference;
+			if (reference.type === "TSExternalModuleReference") {
+				if (reference.expression.value === "react") {
+					found.push('import = require("react")');
+				}
+				return;
+			}
+			// Why: `import make = React.createContext` reads a value, so check the member after `React`.
+			while (reference.type === "TSQualifiedName" && reference.left.type === "TSQualifiedName") {
+				reference = reference.left;
+			}
+			if (
+				reference.type === "TSQualifiedName" &&
+				reference.left.type === "Identifier" &&
+				namespaces.has(reference.left.name)
+			) {
+				check(reference.right.name, reference.right.name);
+			}
+		},
+		MemberExpression: (node) => {
+			if (!node.computed) {
+				checked.add(node.property);
+			}
+			if (node.object.type === "Identifier" && namespaces.has(node.object.name)) {
+				checked.add(node.object);
+				check(
+					staticKeyName({ key: node.property, computed: node.computed }),
+					`${node.object.name}[…]`,
+				);
+			}
+		},
+		VariableDeclarator: (node) => {
+			if (
+				node.init?.type === "Identifier" &&
+				namespaces.has(node.init.name) &&
+				node.id.type === "ObjectPattern"
+			) {
+				checked.add(node.init);
+				for (const property of node.id.properties) {
+					check(
+						property.type === "Property" ? staticKeyName(property) : undefined,
+						`a computed or rest element of ${node.init.name}`,
+					);
+				}
+			}
+		},
+		JSXMemberExpression: (node) => {
+			if (node.object.type === "JSXIdentifier" && namespaces.has(node.object.name)) {
+				check(node.property.name, node.property.name);
+			}
+		},
+		// Why: these identifiers share a namespace's name, but they do not read it.
+		Property: (node) => {
+			if (!node.shorthand) {
+				skipKey(node);
+			}
+		},
+		MethodDefinition: skipKey,
+		PropertyDefinition: skipKey,
+		ImportSpecifier: (node) => {
+			checked.add(node.local).add(node.imported);
+		},
+		ImportDefaultSpecifier: (node) => {
+			checked.add(node.local);
+		},
+		ImportNamespaceSpecifier: (node) => {
+			checked.add(node.local);
+		},
+		ExportSpecifier: (node) => {
+			checked.add(node.exported);
+		},
+		// Why: a type annotation is gone after the transform, but `.mts` and `.cts` modules skip it.
+		TSQualifiedName: (node) => {
+			checked.add(node.left);
+		},
+		TSTypeQuery: (node) => {
+			checked.add(node.exprName);
+		},
+		// Why `require`: an alias of it loads React under a name the check cannot follow.
+		Identifier: (node) => {
+			if (namespaces.has(node.name) || node.name === "require") {
+				references.push(node);
+			}
+		},
+	}).visit(program);
+	for (const name of new Set(
+		references.filter((node) => !checked.has(node)).map((node) => node.name),
+	)) {
+		found.push(`${name} as a value`);
+	}
+	return found;
+}
+
+/** The specifiers of Node's `module` package, whose `createRequire` makes a loader for any package. */
+const NODE_MODULE_SPECIFIERS: ReadonlySet<string> = new Set(["module", "node:module"]);
+
+/** Returns the value of a string literal or a template literal with no substitutions, such as `"react"` or `` `react` ``. */
+const staticString = (node: Argument): string | undefined => {
+	if (node.type === "Literal") {
+		return typeof node.value === "string" ? node.value : undefined;
+	}
+	if (node.type === "TemplateLiteral" && node.expressions.length === 0) {
+		return node.quasis[0]?.value.cooked ?? undefined;
+	}
+	return undefined;
+};
+
+/**
+ * Returns the name that a property key reads when it is static: `a` in
+ * `x.a`, `x["a"]`, or `{ a } = x`. Returns `undefined` for a computed key
+ * such as `x[name]`.
+ */
+const staticKeyName = ({
+	key,
+	computed,
+}: {
+	key: PropertyKey;
+	computed: boolean;
+}): string | undefined => {
+	if (!computed && key.type === "Identifier") {
+		return key.name;
+	}
+	return key.type === "Literal" && typeof key.value === "string" ? key.value : undefined;
+};
 
 /**
  * Returns the chunk group name for a module: the directory that owns it, so
@@ -440,6 +703,8 @@ function preserveUseClient({
 	const entryModuleIds = new Set<string>();
 	/** The inline handlers of each server module, which fail the build. */
 	const serverHandlersById = new Map<string, string[]>();
+	/** The client-only React values that each server module imports, which fail the build. */
+	const serverReactImportsById = new Map<string, string[]>();
 	let clientDependencyIds: Set<string> | undefined;
 	/** The modules that a client module imports, directly or through other modules. */
 	const isClientDependency = (moduleId: string) => {
@@ -471,12 +736,12 @@ function preserveUseClient({
 				entryModuleIds.add(info.id);
 			}
 			if (
-				SOURCE_RE.test(info.id) &&
-				!DECLARATION_RE.test(info.id) &&
+				isSourceModule(info.id) &&
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
 				serverHandlersById.delete(info.id);
+				serverReactImportsById.delete(info.id);
 			} else {
 				clientModuleIds.delete(info.id);
 				// Why only `.tsx`: a `.ts` helper, such as a slider's behavior, builds props for client callers.
@@ -485,6 +750,14 @@ function preserveUseClient({
 					serverHandlersById.set(info.id, handlers);
 				} else {
 					serverHandlersById.delete(info.id);
+				}
+				const reactImports = isSourceModule(info.id)
+					? findClientOnlyReactImports(info.code ?? "", info.id)
+					: [];
+				if (reactImports.length > 0) {
+					serverReactImportsById.set(info.id, reactImports);
+				} else {
+					serverReactImportsById.delete(info.id);
 				}
 			}
 			// Why: a watch rebuild parses a module again when its directive or its imports change.
@@ -527,14 +800,27 @@ function preserveUseClient({
 			}
 			return `"use client";\n${code}`;
 		},
-		generateBundle: (_options: unknown, bundle: Record<string, OutputChunkLike>) => {
-			if (serverHandlersById.size > 0) {
-				const found = Array.from(
-					serverHandlersById,
-					([id, handlers]) => `${id}: ${handlers.join(", ")}`,
-				);
+		generateBundle(
+			this: { getModuleIds: () => Iterable<string> },
+			_options: unknown,
+			bundle: Record<string, OutputChunkLike>,
+		) {
+			// Why the current graph: a watch rebuild does not parse a module that left it, so its finding stays in the map.
+			const moduleIds = new Set(this.getModuleIds());
+			const inGraph = (findings: Map<string, string[]>) =>
+				Array.from(findings)
+					.filter(([id]) => moduleIds.has(id))
+					.map(([id, names]) => `${id}: ${names.join(", ")}`);
+			const handlers = inGraph(serverHandlersById);
+			if (handlers.length > 0) {
 				throw new Error(
-					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
+					`A server module cannot write an event handler, because React Flight cannot send a function:\n${handlers.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
+				);
+			}
+			const reactImports = inGraph(serverReactImportsById);
+			if (reactImports.length > 0) {
+				throw new Error(
+					`A server module imports a React value that React's server build does not export, so it throws in an RSC app:\n${reactImports.join("\n")}\nAdd "use client" to the module, or move the value into a "use client" module, as Toast does with ToastIdContext.`,
 				);
 			}
 			for (const entry of serverEntries) {
@@ -578,9 +864,11 @@ export {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findClientOnlyReactImports,
 	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
+	isSourceModule,
 	isClientModule,
 	preserveUseClient,
 };

@@ -1,12 +1,16 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	chunkNeedsUseClient,
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findClientOnlyReactImports,
 	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
+	isSourceModule,
 	isClientModule,
 } from "./preserve-use-client.ts";
 
@@ -268,6 +272,164 @@ describe("diffServerExports", () => {
 			"card-parts.js: Root is no longer a server export",
 			"badge.js: Badge is server code but server-exports.json omits it",
 		]);
+	});
+});
+
+describe("isSourceModule", () => {
+	it("sorts own source and a bundled dependency's TypeScript source, but not declarations or bundled JavaScript", () => {
+		expect(
+			[
+				"/r/packages/mantle/src/toast/toast.tsx",
+				"/r/packages/mantle/src/toast/context.js",
+				"/r/node_modules/leaf/src/leaf.tsx",
+				"/r/node_modules/d3-array/src/max.js",
+				"/r/packages/mantle/src/toast/toast.d.ts",
+			].map(isSourceModule),
+		).toEqual([true, true, true, false, false]);
+	});
+});
+
+describe("findClientOnlyReactImports", () => {
+	it("finds a React value that the server build lacks, and keeps the ones it has", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import { createContext, memo, useId, useState } from "react"; import { cx } from "./cx.js";',
+				"module.ts",
+			),
+		).toEqual(["createContext", "useState"]);
+	});
+
+	it("finds a value that the oldest React of the peer range lacks on the server", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import React, { Activity } from "react"; export const A = () => <React.ViewTransition />;',
+				"module.tsx",
+			),
+		).toEqual(["Activity", "ViewTransition"]);
+	});
+
+	it("pins react-server-floor to the oldest React of the peer range", () => {
+		const { peerDependencies, devDependencies } = JSON.parse(
+			readFileSync(path.resolve(import.meta.dirname, "../package.json"), "utf8"),
+		);
+		const major = /^\^(\d+)$/.exec(peerDependencies.react)?.[1];
+		expect(devDependencies["react-server-floor"]).toBe(`npm:react@${major}.0.0`);
+	});
+
+	it("finds each way to read a member of a default or namespace import", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import * as React from "react"; import R from "react"; import { default as D } from "react"; React.createContext(null); React.memo(f); R["useState"](0); const { useRef, version } = D;',
+				"module.ts",
+			),
+		).toEqual(["createContext", "useState", "useRef"]);
+	});
+
+	it("finds a value that a module re-exports from React", () => {
+		expect(
+			findClientOnlyReactImports(
+				'export { createContext as makeContext, memo } from "react";',
+				"module.ts",
+			),
+		).toEqual(["createContext"]);
+	});
+
+	it("finds each use of React whose reads it cannot see", () => {
+		expect(
+			findClientOnlyReactImports(
+				'export * from "react"; export { default as R } from "react"; export const load = () => import("react"); export const tick = () => import(`react`);',
+				"module.ts",
+			),
+		).toEqual([
+			'export * from "react"',
+			'export { default } from "react"',
+			'import("react")',
+			'import("react")',
+		]);
+		expect(
+			findClientOnlyReactImports(
+				'import * as React from "react"; const key = "createContext"; React[key](null); const { version, ...rest } = React; const R = React; f(React);',
+				"module.ts",
+			),
+		).toEqual(["React[…]", "a computed or rest element of React", "React as a value"]);
+	});
+
+	it("finds a dynamic import or require it cannot resolve, and a require of React", () => {
+		expect(
+			findClientOnlyReactImports(
+				'const pkg = "react"; export const load = () => import(pkg); export const C = require("react").createContext(null); export const D = require(pkg);',
+				"module.ts",
+			),
+		).toEqual(["import(…)", 'require("react")', "require(…)"]);
+		expect(findClientOnlyReactImports('import React = require("react");', "module.ts")).toEqual([
+			'import = require("react")',
+		]);
+		expect(
+			findClientOnlyReactImports(
+				'import React from "react"; import makeContext = React.createContext; import make = React.memo;',
+				"context.mts",
+			),
+		).toEqual(["createContext"]);
+		expect(
+			findClientOnlyReactImports(
+				'import { createRequire } from "node:module"; const load = createRequire(import.meta.url); export const C = load("react").createContext(null);',
+				"context.mjs",
+			),
+		).toEqual(['import from "node:module"']);
+		expect(
+			findClientOnlyReactImports(
+				'import { Module } from "module"; export const load = () => import("node:module");',
+				"context.mjs",
+			),
+		).toEqual(['import from "module"', 'import("node:module")']);
+		expect(
+			findClientOnlyReactImports(
+				'const req = require; module.exports = req("react");',
+				"context.cjs",
+			),
+		).toEqual(["require as a value"]);
+	});
+
+	it("keeps a type annotation and a type-only star re-export in a module the transform skips", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import React from "react"; export type * from "react"; export const wrap = (x: React.ReactNode, y: typeof React) => React.createElement(React.Fragment, null, x);',
+				"wrap.mts",
+			),
+		).toEqual([]);
+	});
+
+	it("keeps a name that only looks like the namespace, and a JSX member that the server build has", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import * as React from "react"; const o = { React: 1 }; o.React; class C { React() {} } export const A = () => <React.Fragment />;',
+				"module.tsx",
+			),
+		).toEqual([]);
+	});
+
+	it("checks a server component that renders JSX", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import { createContext } from "react"; export const C = createContext(null); export const Heading = () => <h1 />;',
+				"heading.tsx",
+			),
+		).toEqual(["createContext"]);
+	});
+
+	it("fails on a module that does not parse, so the check never skips it", () => {
+		expect(() =>
+			findClientOnlyReactImports('import { createContext } from "react"; <h1 />;', "module.ts"),
+		).toThrow("module.ts does not parse");
+	});
+
+	it("ignores a type import and another package", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import { type Context } from "react"; import type { Ref } from "react"; import { createPortal } from "react-dom";',
+				"module.ts",
+			),
+		).toEqual([]);
 	});
 });
 
