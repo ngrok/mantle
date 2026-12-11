@@ -286,12 +286,12 @@ there in production. An SSR build for a `webworker` target folds the check like 
 - It skips a whole module that declares another binding with the import's name, such as a
   parameter named `invariant`, or a binding named `process`. Rename the binding, and the plugin
   wraps the module's messages again.
-- It leaves a message that calls a hook, such as `useFieldError()`, `React.useId()`, or `use()`,
-  so the hook runs in every build.
+- It leaves a message that does work when it's evaluated, such as a call to a hook, a logger, or
+  your own formatter, so that work runs in every build. Calls to `String`, `Number`, and `Boolean`
+  don't count. To have a formatted message removed, pass a function: `() => describe(value)`.
 - It reads `.js`, `.jsx`, `.ts`, and `.tsx` files and their `.m` and `.c` forms, and only ES
   `import` statements. It doesn't wrap calls in `.mdx` or `.vue` files, virtual modules without an
   extension, or `require("tiny-invariant")`.
 - It only sees direct calls. A message you build before the call, or a wrapper that passes one
-  to `invariant`, stays in the bundle. Move only the text formatting inside the call. Code in the
-  message doesn't run in production, so keep work that must happen, such as logging the failure,
-  before the call.
+  to `invariant`, stays in the bundle. Move only the text formatting inside the call, and keep
+  work that must happen, such as logging the failure, before it.

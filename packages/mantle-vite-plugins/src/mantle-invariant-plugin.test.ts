@@ -44,23 +44,28 @@ describe("guardInvariantMessages", () => {
 		expect(guard(source)).toContain(`invariant(ok, ${GUARD} ? ("ok") : void 0)`);
 	});
 
-	it("leaves a message that calls a hook, a namespace hook, or `use`, and guards the others", () => {
-		const hooks = [
+	it("leaves a message that does work when evaluated, and wraps one that defers it to a function", () => {
+		const eager = [
 			"invariant(ok, useFieldError());",
-			"invariant(ok, React.useId());",
-			"invariant(ok, use(promise));",
+			"invariant(ok, read(pending));",
+			'invariant(ok, React["use"](pending));',
+			"invariant(ok, (React.use)(pending));",
+			"invariant(ok, `Got ${format(n)}.`);",
+			'invariant(ok, (count += 1, "counted"));',
 		];
 		const source = [
 			'import invariant from "tiny-invariant";',
-			...hooks,
-			'invariant(ok, "plain");',
+			...eager,
+			"invariant(ok, () => describe(n));",
+			"invariant(ok, `Got ${String(n)}.`);",
 		].join("\n");
 
 		expect(guard(source)).toBe(
 			[
 				'import invariant from "tiny-invariant";',
-				...hooks,
-				`invariant(ok, ${GUARD} ? ("plain") : void 0);`,
+				...eager,
+				`invariant(ok, ${GUARD} ? (() => describe(n)) : void 0);`,
+				`invariant(ok, ${GUARD} ? (\`Got \${String(n)}.\`) : void 0);`,
 			].join("\n"),
 		);
 	});
@@ -101,6 +106,10 @@ describe("guardInvariantMessages", () => {
 			'import inv from "tiny-invariant";',
 			'export enum E { process = 0, value = (inv(true, "ok"), 1) }',
 		].join("\n");
+		const quotedEnumProcess = [
+			'import inv from "tiny-invariant";',
+			'export enum Job { "process" = 0, done = (inv(true, "step"), 1) }',
+		].join("\n");
 		const namespaceProcess = [
 			'import inv from "tiny-invariant";',
 			'export namespace A.process { export const value = (inv(true, "ok"), 1); }',
@@ -114,12 +123,13 @@ describe("guardInvariantMessages", () => {
 				localProcess,
 				importedProcess,
 				enumProcess,
+				quotedEnumProcess,
 				namespaceProcess,
 				importEquals,
 				spread,
 				other,
 			].map((source) => guard(source)),
-		).toEqual([null, null, null, null, null, null, null, null]);
+		).toEqual([null, null, null, null, null, null, null, null, null]);
 	});
 });
 

@@ -21,8 +21,11 @@ import {
  */
 const GUARD = 'process.env.NODE_ENV !== "production"';
 
-/** Matches a React hook name, which must not move behind the guard's condition. */
-const HOOK_RE = /^use(?:[A-Z0-9]|$)/;
+/** A source range, as oxc reports it. */
+type Span = { start: number; end: number };
+
+/** Global conversions that a message can call with no effect, as in `` `Got ${String(value)}.` ``. */
+const PURE_CALLS = new Set(["String", "Number", "Boolean"]);
 
 /** A node that can declare names: an identifier, a destructuring pattern, or a parameter. */
 type Pattern = BindingPattern | ParamPattern | BindingRestElement | null | undefined;
@@ -65,6 +68,12 @@ const langOf = (id: string) => {
 	return extension.includes("ts") ? "ts" : "jsx";
 };
 
+/** Whether the node at `at` runs when `message` is evaluated: inside it, but in no function within it. */
+const isEager = (at: number, message: Span, functions: readonly Span[]) =>
+	at >= message.start &&
+	at < message.end &&
+	!functions.some((fn) => fn.start >= message.start && fn.start <= at && at < fn.end);
+
 /**
  * Makes each `tiny-invariant` message dev-only:
  * `invariant(ok, message)` becomes
@@ -73,8 +82,8 @@ const langOf = (id: string) => {
  * `tiny-invariant` then throws a bare `Invariant failed`, as it did before in production.
  *
  * Returns `null` when the module has nothing to change. A module that declares a second binding
- * with the import's name or a binding named `process` stays as written. A message that calls a
- * hook stays too, so the hook runs in every build.
+ * with the import's name or a binding named `process` stays as written. A message that does work
+ * when evaluated, such as a call or an assignment, stays too, so the work runs in every build.
  *
  * @example
  * ```ts
@@ -117,9 +126,16 @@ export const guardInvariantMessages = (code: string, id: string) => {
 	// Why declarations, not every identifier: a property key or a type query binds no name.
 	const declared: string[] = [];
 	const calls: CallExpression[] = [];
-	// Why: a hook in the message would run only in development, which breaks the rules of hooks.
-	const hookStarts: number[] = [];
-	const addFunction = (node: { id?: Pattern; params: ParamPattern[] }) => {
+	// Why: work in a message runs only in development behind the guard, so a message that calls
+	// anything, such as a hook or a logger, stays as written. A function body runs only on failure.
+	const effects: number[] = [];
+	const pureCalls: { start: number; name: string }[] = [];
+	const functions: Span[] = [];
+	const addEffect = (node: Span) => {
+		effects.push(node.start);
+	};
+	const addFunction = (node: Span & { id?: Pattern; params: ParamPattern[] }) => {
+		functions.push(node);
 		addBindings(node.id, declared);
 		for (const param of node.params) {
 			addBindings(param, declared);
@@ -144,9 +160,11 @@ export const guardInvariantMessages = (code: string, id: string) => {
 			}
 		},
 		TSEnumMember(node) {
-			// Why: a member is in scope in later initializers, so it can capture the guard.
+			// Why: a member, quoted or not, is in scope in later initializers, so it can capture the guard.
 			if (node.id.type === "Identifier") {
 				declared.push(node.id.name);
+			} else if (node.id.type === "Literal") {
+				declared.push(node.id.value);
 			}
 		},
 		TSModuleDeclaration(node) {
@@ -162,22 +180,32 @@ export const guardInvariantMessages = (code: string, id: string) => {
 		},
 		CallExpression(node) {
 			const { callee } = node;
-			if (callee.type === "Identifier" && names.has(callee.name)) {
-				calls.push(node);
+			if (callee.type === "Identifier" && PURE_CALLS.has(callee.name)) {
+				pureCalls.push({ start: node.start, name: callee.name });
 				return;
 			}
-			const name =
-				callee.type === "MemberExpression" && callee.property.type === "Identifier"
-					? callee.property.name
-					: callee.type === "Identifier" && callee.name;
-			if (name && HOOK_RE.test(name)) {
-				hookStarts.push(node.start);
+			addEffect(node);
+			if (callee.type === "Identifier" && names.has(callee.name)) {
+				calls.push(node);
 			}
 		},
+		NewExpression: addEffect,
+		TaggedTemplateExpression: addEffect,
+		ImportExpression: addEffect,
+		AwaitExpression: addEffect,
+		YieldExpression: addEffect,
+		AssignmentExpression: addEffect,
+		UpdateExpression: addEffect,
 	}).visit(program);
 	// Why `process`: a local binding with that name would capture the guard.
 	if (declared.some((name) => names.has(name) || name === "process")) {
 		return null;
+	}
+	// Why: a local `String` can do anything, so its calls count as work.
+	for (const call of pureCalls) {
+		if (declared.includes(call.name)) {
+			effects.push(call.start);
+		}
 	}
 	const s = new MagicString(code);
 	for (const call of calls) {
@@ -185,7 +213,7 @@ export const guardInvariantMessages = (code: string, id: string) => {
 		if (
 			message == null ||
 			call.arguments.some((arg) => arg.type === "SpreadElement") ||
-			hookStarts.some((start) => start >= message.start && start < message.end)
+			effects.some((at) => isEager(at, message, functions))
 		) {
 			continue;
 		}
@@ -215,25 +243,21 @@ export const guardInvariantMessages = (code: string, id: string) => {
  * });
  * ```
  */
-export const mantleInvariantPlugin = (): Plugin => {
-	let isLibrary = false;
-	return {
-		name: "mantle-invariant",
-		enforce: "pre",
-		configResolved(config) {
-			// Why: library mode leaves `process.env.NODE_ENV` as written, and a browser library can run with no `process`.
-			isLibrary = Boolean(config.build.lib);
-		},
-		transform: {
-			filter: {
-				// Why not node_modules: a package ships its own build, and mantle's already has the check.
-				id: {
-					include: /\.[cm]?[jt]sx?(?:$|\?)/,
-					exclude: /[\\/]node_modules[\\/]|\.d\.[cm]?ts(?:$|\?)/,
-				},
-				code: "tiny-invariant",
+export const mantleInvariantPlugin = (): Plugin => ({
+	name: "mantle-invariant",
+	enforce: "pre",
+	// Why each environment: library mode leaves `process.env.NODE_ENV` as written, and a browser
+	// library can run with no `process`. An app's build can hold a library environment.
+	applyToEnvironment: (environment) => !environment.config.build.lib,
+	transform: {
+		filter: {
+			// Why not node_modules: a package ships its own build, and mantle's already has the check.
+			id: {
+				include: /\.[cm]?[jt]sx?(?:$|\?)/,
+				exclude: /[\\/]node_modules[\\/]|\.d\.[cm]?ts(?:$|\?)/,
 			},
-			handler: (code, id) => (isLibrary ? null : guardInvariantMessages(code, id)),
+			code: "tiny-invariant",
 		},
-	};
-};
+		handler: (code, id) => guardInvariantMessages(code, id),
+	},
+});
