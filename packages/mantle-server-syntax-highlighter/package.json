@@ -38,7 +38,7 @@
     "typecheck": "tsrs"
   },
   "dependencies": {
-    "@babel/parser": "8.1.6",
+    "@babel/parser": "8.1.7",
     "parse5": "8.1.1",
     "shiki": "4.6.1"
   },
