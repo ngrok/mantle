@@ -7,10 +7,14 @@ import {
 	fixHint,
 	hasCostlyHas,
 	hasHint,
+	hasRootStateAnchor,
 	hasStructuralCombinator,
 	hasUniversalSubjectTrap,
+	hasWrappedUniversalSubject,
+	rootStateHint,
 	splitTopLevel,
 	universalHint,
+	wrappedHint,
 } from "./oxlint-rules/no-structural-combinator.js";
 
 /** The stylesheets this check reads: mantle's own CSS. Class strings are the `mantle/no-structural-combinator` lint rule's job. */
@@ -85,6 +89,11 @@ export function selectorProblems(text: string): Problem[] {
 				hasCostlyHas(resolved) &&
 				hasHint,
 			hasBareRootPseudo(resolved) && rootPseudoHint,
+			hasWrappedUniversalSubject(resolved) && wrappedHint,
+			// Why the parent test: a parent that fails is already reported once.
+			(parent == null || !hasRootStateAnchor(parent)) &&
+				hasRootStateAnchor(resolved) &&
+				rootStateHint,
 		].filter((hint) => hint !== false);
 		if (!allowed && hints.length > 0) {
 			problems.push({

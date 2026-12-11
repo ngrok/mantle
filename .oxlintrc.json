@@ -198,6 +198,10 @@
       // parts from raw controls, and the tests below drive raw controls on purpose.
       "files": ["apps/**"],
       "rules": {
+        // Why in the app too: each rule a page builds costs each style pass, and the docs
+        // site's `space-*`, `divide-*`, and `*:` classes were half of its selector match time.
+        "mantle/no-structural-combinator": "error",
+        "mantle/no-unanchored-child-variant": "error",
         "ngrok/mantle-no-important-override": "warn",
         "ngrok/mantle-prefer-control": "error",
         "ngrok/mantle-prefer-icon-button": "warn"

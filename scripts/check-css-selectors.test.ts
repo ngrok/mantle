@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { customDataVariants, rootPseudoHint, selectorProblems } from "./check-css-selectors.ts";
-import { fixHint, hasHint, universalHint } from "./oxlint-rules/no-structural-combinator.js";
+import {
+	fixHint,
+	hasHint,
+	rootStateHint,
+	universalHint,
+	wrappedHint,
+} from "./oxlint-rules/no-structural-combinator.js";
 
 describe("selectorProblems", () => {
 	it("flags a structural pseudo-class before a combinator, with its line", () => {
@@ -109,6 +115,26 @@ describe("selectorProblems", () => {
 			".a > :last-child { color: red; }\n.b:has(> tr:last-child > td) { color: red; }\n@media (width > 1px) { .c { color: red; } }\n@keyframes k { from { opacity: 0; } }\n";
 
 		expect(selectorProblems(css)).toEqual([]);
+	});
+
+	it("flags a rule under a root state, and passes a theme state or a root subject", () => {
+		const css =
+			':root:not([data-swap]) [data-slot~="a"] { color: red; }\nhtml:has(dialog[open]) body { color: red; }\n:root:is(.dark, [data-theme="dark"]) .b { color: red; }\n:root[data-swap] { color: red; }\n:root:active-view-transition [data-slot~="c"]:not([data-swap]) { color: red; }\n:root[data-swap]::view-transition-old(root) { color: red; }\n';
+
+		expect(selectorProblems(css)).toEqual([
+			{ line: 1, selector: ':root:not([data-swap]) [data-slot~="a"]', hint: rootStateHint },
+			{ line: 2, selector: "html:has(dialog[open]) body", hint: `${hasHint} ${rootStateHint}` },
+		]);
+	});
+
+	it("flags a whole selector with a universal subject inside the subject's :is() or :where()", () => {
+		const css =
+			":where(.space-y-2 > :not(:last-child)) { color: red; }\n:is(.a > *):first-child { color: red; }\n:where(.between) > :where(:not(:last-child)) { color: red; }\n:is(.b > *)[data-slot=c] { color: red; }\n.d:is(:where(.g)[data-x] *) { color: red; }\n";
+
+		expect(selectorProblems(css)).toEqual([
+			{ line: 1, selector: ":where(.space-y-2 > :not(:last-child))", hint: wrappedHint },
+			{ line: 2, selector: ":is(.a > *):first-child", hint: wrappedHint },
+		]);
 	});
 
 	it("allows a rule after a structural-selector-ok comment with a reason", () => {
