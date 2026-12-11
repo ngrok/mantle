@@ -212,17 +212,22 @@ const bandPadding = (step: number): number => {
 	return step > 0 ? gap / step : 0;
 };
 
-/**
- * A y domain that runs low to high. A free end that meets or passes a fixed
- * end, as `["auto", 100]` does over data above 100, moves past it by half the
- * fixed end's size, or by one at zero. Why half the size: a step of one is
- * lost to rounding past about 1e16. Why the free end moves: a fixed end is the
- * consumer's.
- */
 /** The gap between `Number.MAX_VALUE` and the next smaller number. */
 const LARGEST_STEP = 2 ** 971;
 
-const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [number, number] => {
+/**
+ * A y domain that runs low to high. A free end that meets or passes a fixed
+ * end, as `["auto", 100]` does over data above 100, moves past it by half the
+ * fixed end's size, by `minStep` if that is more, or by one at zero. Why half
+ * the size: a step of one is lost to rounding past about 1e16. Why the free
+ * end moves: a fixed end is the consumer's.
+ */
+const ascendingYDomain = (
+	min: number,
+	max: number,
+	minOverride: YDomain[0],
+	minStep = 0,
+): [number, number] => {
 	if (min < max) {
 		return [min, max];
 	}
@@ -231,10 +236,10 @@ const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [n
 	// no finite number lies past it, and every other value lies past the
 	// fixed end, so it draws off the plot.
 	if (typeof minOverride === "number") {
-		const end = Math.min(min + (Math.abs(min) / 2 || 1), Number.MAX_VALUE);
+		const end = Math.min(min + (Math.max(Math.abs(min) / 2, minStep) || 1), Number.MAX_VALUE);
 		return end > min ? [min, end] : [min - LARGEST_STEP, min];
 	}
-	const start = Math.max(max - (Math.abs(max) / 2 || 1), -Number.MAX_VALUE);
+	const start = Math.max(max - (Math.max(Math.abs(max) / 2, minStep) || 1), -Number.MAX_VALUE);
 	return start < max ? [start, max] : [max, max + LARGEST_STEP];
 };
 
@@ -2009,10 +2014,13 @@ class ChartEngine {
 		const low = Math.min(anchor, references.min);
 		const high = Math.max(zeroAnchored ? 0 : low, references.max);
 		const niced = niceDomain([low, high > low ? high : low + 1], Y_TICK_COUNT);
+		// Why a step of at least one: with no rows, the ticks are whole numbers,
+		// and a smaller step can leave no tick to label.
 		return ascendingYDomain(
 			typeof minOverride === "number" ? minOverride : niced[0],
 			typeof maxOverride === "number" ? maxOverride : niced[1],
 			minOverride,
+			1,
 		);
 	}
 
@@ -2204,13 +2212,14 @@ class ChartEngine {
 	/**
 	 * How far a domain bound is from its target, in domain units, when no mark
 	 * is more than half a device pixel from its end position. `extent` is the
-	 * length in CSS pixels of the axis the domain maps onto. While the plot has
-	 * no size, the result is `0`, which sets no floor.
+	 * length in CSS pixels of the axis the domain maps onto. While the axis has
+	 * no length, the result is `undefined`, so the chase snaps at a share of its
+	 * journey: no pixel shows the difference.
 	 */
-	#settleDistance(chase: ChaseTween, extent: number): number {
+	#settleDistance(chase: ChaseTween, extent: number): number | undefined {
 		const domain = chase.values();
 		const span = Math.abs((domain[1] ?? 0) - (domain[0] ?? 0));
-		return extent > 0 && Number.isFinite(span) ? (span * 0.5) / (extent * this.#dpr) : 0;
+		return extent > 0 && Number.isFinite(span) ? (span * 0.5) / (extent * this.#dpr) : undefined;
 	}
 
 	#currentDpr(): number {
@@ -3606,13 +3615,15 @@ class ChartEngine {
 				}
 				dot.style.transform = `translate(${screen.x}px, ${screen.y}px)`;
 				// Why not on a map: a map places every point inside the plot. A cube
-				// gliding in from 2D can put its point outside.
+				// gliding in from 2D can put its point outside. Why the clip inset:
+				// the highlight shows where the point paints.
 				const xCo = this.#xCoefficients();
 				const yCo = this.#yCoefficients(active?.yAxis);
+				const inset = this.#marksClipInset();
 				const inside =
 					this.#scatter?.kind === "geo" ||
-					(inPlotSpan(screen.x, xCo.b, plot.left, plot.width) &&
-						inPlotSpan(screen.y, yCo.b, plot.top, plot.height));
+					(inPlotSpan(screen.x, xCo.b, plot.left - inset, plot.width + 2 * inset) &&
+						inPlotSpan(screen.y, yCo.b, plot.top - inset, plot.height + 2 * inset));
 				dot.style.display = inside ? "" : "none";
 			}
 			// Why the wider gap: a sized world map point outgrows the default gap, and the readout would cover it.

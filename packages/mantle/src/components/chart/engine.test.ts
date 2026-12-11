@@ -4203,6 +4203,70 @@ describe("ChartEngine sparkline", () => {
 		expect(texts(mount)).toEqual(["Limit 0"]);
 	});
 
+	test('an empty chart with domain={[1.1, "auto"]} keeps a tick and a gridline while it waits for data', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [],
+			options: { animate: false },
+			yDomain: [1.1, "auto"],
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerGrid(undefined);
+		mount.engine.commitNow();
+
+		// Why: an empty chart labels whole numbers, and a domain of 1.1 to 1.65 holds none.
+		expect(texts(mount)).toContain("2");
+	});
+
+	test("a chart too short to draw its y axis settles a new y domain as fast as a tall chart", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [
+				{ x: 10, a: 10 },
+				{ x: 20, a: 20 },
+			],
+			options: { animate: true },
+			yDomain: [10, 20],
+			xDomain: [10, 20],
+			size: { width: 400, height: 32 },
+		});
+		frames.settle();
+		setYDomain(mount, [0, 20]);
+
+		// Why the bound: a plot with no height has no pixel to settle on, and the
+		// chase ran for thousands of frames.
+		expect(frames.settle()).toBeLessThan(100);
+	});
+
+	test("the active point of a scatter plot with hidden axes shows where the point paints in the padding", async () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [50, 100.5, 50].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 200 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 100],
+		});
+		mount.engine.commitNow();
+		mount.engine.handlePointerMove(100, 7);
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("");
+		});
+	});
+
 	test("the active dot on a time axis shows at the last row when its x rounds past the plot edge", async () => {
 		const mount = mountEngine({
 			kind: "line",
