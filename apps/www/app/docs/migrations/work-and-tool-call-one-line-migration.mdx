@@ -5,7 +5,7 @@ description: "Work starts closed and takes the caller's line as children, and To
 
 # Mantle Work and Tool Call One Line Migration Guide
 
-`Work` no longer opens while its answer streams. It starts closed, only the reader opens it, and `Work.Trigger` takes the line it folds under as children: the step in progress while the answer streams, then a summary. A trigger with no children still reads "Show work" or "Hide work". `ToolCall.Trigger` drops its state icons: a `done` call shows no word, a `running` call's label shimmers (and shows "Running" under reduced motion), and a `failed` call shows "Failed" in the danger color. `ToolCall.Name` renders as an inline `Code`, so its `data-slot` reads `tool-call-name code`.
+`Work` no longer opens while its answer streams. It starts closed, only the reader opens it, and `Work.Trigger` takes the line it folds under as children: the step in progress while the answer streams, then a summary. A trigger with no children still reads "Show work" or "Hide work". `ToolCall.Trigger` drops its state icons: a `done` call shows no word, a `running` call's label pulses (and shows "Running" under reduced motion), and a `failed` call shows "Failed" in the danger color. `ToolCall.Name` renders as an inline `Code`, so its `data-slot` reads `tool-call-name code`.
 
 **TL;DR:** Pass `Work.Trigger` a line, such as `{streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}`. Remove app code that expected the work to open while it streams. In tests, query the work trigger by its new line, and stop querying the tool-call state icons.
 
@@ -18,7 +18,7 @@ Codemod: manual: the line each answer shows comes from the app's own stream stat
 ## You are an agent migrating a codebase. Do this:
 
 1. Search for `Work` from `@ngrok/mantle/work`, with any alias, and for `ToolCall` from `@ngrok/mantle/tool-call`.
-2. For each `<Work.Trigger />`, pass the line as children: the step in progress while the answer streams, and a summary once no step runs. Set `Work.Root`'s `streaming` only while a step runs, because the line shimmers while it is set. Keep `<Work.Trigger />` with no children only where "Show work" / "Hide work" is the line you want.
+2. For each `<Work.Trigger />`, pass the line as children: the step in progress while the answer streams, and a summary once no step runs. Set `Work.Root`'s `streaming` only while a step runs, because the line pulses while it is set. Keep `<Work.Trigger />` with no children only where "Show work" / "Hide work" is the line you want.
 3. Remove app code that depended on the work opening while it streamed, such as a scroll to a step that only showed while the answer streamed. The reader opens the work, and a find-in-page match opens it too.
 4. Leave `ToolCall.Trigger` children as they are. Remove any class that sized or colored the old state icon through `[data-slot~=tool-call-trigger] svg`.
 5. In tests:
@@ -56,4 +56,4 @@ Codemod: manual: the line each answer shows comes from the app's own stream stat
 
 ## How to verify
 
-Run your tests after step 5, then open a streaming answer: the work stays closed, and its line shimmers while a step runs.
+Run your tests after step 5, then open a streaming answer: the work stays closed, and its line pulses while a step runs.

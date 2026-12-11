@@ -155,7 +155,7 @@ Message.Root
 
 ## Translation
 
-`Message.Content` renders the speaker label beside its children, so it wraps them in a `display: contents` element, `message-content-label`, and a page that a browser translates survives a change to them. `Message.Pending` wraps its children in `message-pending-label`, which carries the shimmer.
+`Message.Content` renders the speaker label beside its children, so it wraps them in a `display: contents` element, `message-content-label`, and a page that a browser translates survives a change to them. `Message.Pending` wraps its children in `message-pending-label`, which carries the pulse.
 
 ## API Reference
 
@@ -187,13 +187,13 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### Message.Pending
 
-A marker that an answer is on its way, such as "Thinking…". It shimmers, and stays still under reduced motion.
+A marker that an answer is on its way, such as "Thinking…". It pulses, and stays still under reduced motion. With no children it reads "Thinking…".
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes).
 
-| Data Attribute | Value                     | Description                                      |
-| -------------- | ------------------------- | ------------------------------------------------ |
-| `data-slot`    | `"message-pending-label"` | The wrapper around the children, which shimmers. |
+| Data Attribute | Value                     | Description                                    |
+| -------------- | ------------------------- | ---------------------------------------------- |
+| `data-slot`    | `"message-pending-label"` | The wrapper around the children, which pulses. |
 
 ### Message.Actions
 

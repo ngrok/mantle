@@ -4263,7 +4263,7 @@
         "part": "Message.Pending",
         "name": "data-slot",
         "value": "`\"message-pending-label\"`",
-        "description": "The wrapper around the children, which shimmers."
+        "description": "The wrapper around the children, which pulses."
       }
     ]
   },
@@ -8094,7 +8094,7 @@
     "category": "AI",
     "status": "stable",
     "importPath": "@ngrok/mantle/work",
-    "summary": "The work behind one chat answer, its reasoning and its tool calls, folded under one line that shimmers with the step in progress and then sums up the work.",
+    "summary": "The work behind one chat answer, its reasoning and its tool calls, folded under one line that pulses with the step in progress and then sums up the work.",
     "jsdoc": "The work behind one chat answer, its reasoning and its tool calls, folded under one line that names the step in progress, then sums up the work.",
     "examples": [
       "Composition:\n```\nWork.Root\n├── Work.Trigger\n└── Work.Content\n    ├── Reasoning.Root\n    └── ToolCall.Root\n```",
@@ -8120,7 +8120,7 @@
         "boundary": "titled sections that are not part of a chat answer."
       }
     ],
-    "useWhen": "Fold the reasoning and the tool calls of one chat answer under one line that shimmers with the step in progress while the answer streams, then sums up the work.",
+    "useWhen": "Fold the reasoning and the tool calls of one chat answer under one line that pulses with the step in progress while the answer streams, then sums up the work.",
     "dos": [
       "Set `streaming` on `Work.Root` while a step runs, and pass `Work.Trigger` that step, such as \"Running list_endpoints…\". Pass a summary once no step runs, such as \"Thought for 4 seconds, ran 1 tool\".",
       "Put each `Reasoning.Root` and `ToolCall.Root` of the answer in `Work.Content`, above the text of the answer.",

@@ -1,29 +1,23 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, use, useMemo, useState } from "react";
+import { createContext, use } from "react";
 import invariant from "tiny-invariant";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { useAccordionItemContext } from "../accordion/accordion.js";
 import * as Accordion from "../accordion/accordion-parts.js";
 
-type WorkContextValue = {
-	open: boolean;
-	streaming: boolean;
-};
+/**
+ * True inside `Work.Root`. Why a constant: the parts only check where they
+ * render, so a change to `streaming` re-renders no part.
+ */
+const WorkContext = createContext(false);
 
-const WorkContext = createContext<WorkContextValue | null>(null);
-
-function useWorkContext(part: string): WorkContextValue {
-	const context = use(WorkContext);
-	invariant(context != null, `Work.${part} must be rendered inside Work.Root.`);
-	return context;
+function useWorkContext(part: string) {
+	invariant(use(WorkContext), `Work.${part} must be rendered inside Work.Root.`);
 }
-
-// Hoisted so the accordion gets one array for each state, not a new one each render.
-const openValues = ["work"];
-const closedValues: string[] = [];
 
 /**
  * The props for `Work.Root`.
@@ -31,8 +25,8 @@ const closedValues: string[] = [];
 type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
 	WithDataSlot & {
 		/**
-		 * True while the model still works on the answer. `Work.Trigger` then
-		 * shimmers. The work stays folded either way until the reader opens it.
+		 * True while a step of the answer runs. `Work.Trigger` then pulses. The
+		 * work stays folded either way until the reader opens it.
 		 *
 		 * @default false
 		 */
@@ -77,17 +71,12 @@ function Root({
 	streaming = false,
 	...props
 }: WorkRootProps) {
-	const [open, setOpen] = useState(false);
-	const context = useMemo(() => ({ open, streaming }), [open, streaming]);
-
 	return (
-		<WorkContext value={context}>
+		<WorkContext value>
 			<Accordion.Root
 				data-slot={joinDataSlot(dataSlot, "work")}
 				className={cx("w-full", className)}
 				{...props}
-				value={open ? openValues : closedValues}
-				onValueChange={(values) => setOpen(values.length > 0)}
 				data-streaming={streaming ? "" : undefined}
 			>
 				<Accordion.Item value="work">{children}</Accordion.Item>
@@ -111,8 +100,9 @@ type WorkTriggerProps = Omit<ComponentProps<"button">, "type" | "children"> &
 
 /**
  * The work's one line, with a caret. The caller writes the line: the step in
- * progress while the answer streams, then a summary. It shimmers while
- * `Work.Root` streams, and truncates to one line.
+ * progress while the answer streams, then a summary. It pulses while
+ * `Work.Root` streams, stays still under reduced motion, and truncates to one
+ * line.
  *
  * The label sits in `data-slot="work-trigger-label"`, so a translated page
  * survives the change.
@@ -129,7 +119,8 @@ type WorkTriggerProps = Omit<ComponentProps<"button">, "type" | "children"> &
  */
 // Why no asChild: the trigger renders its own label and caret.
 function Trigger({ "data-slot": dataSlot, children, className, ...props }: WorkTriggerProps) {
-	const { open, streaming } = useWorkContext("Trigger");
+	useWorkContext("Trigger");
+	const { open } = useAccordionItemContext("Work.Trigger");
 	const label = typeof children === "boolean" || children === "" ? undefined : children;
 	const fallback = open ? "Hide work" : "Show work";
 
@@ -146,12 +137,9 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: WorkT
 			<span
 				key={label == null ? fallback : "label"}
 				data-slot="work-trigger-label"
-				className={cx(
-					"min-w-0 truncate",
-					// Why motion-safe on the fill too: a still gradient would park a bright band mid-label.
-					streaming &&
-						"motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent",
-				)}
+				// Why CSS from the root's `data-streaming`: a change to `streaming` renders nothing again.
+				// Why opacity: the compositor runs it, so a label that waits paints no frame.
+				className="in-data-streaming:motion-safe:animate-pulse min-w-0 truncate"
 			>
 				{label ?? fallback}
 			</span>

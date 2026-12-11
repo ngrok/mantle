@@ -12,7 +12,7 @@ import * as WorkParts from "./work-parts.js";
  * starts closed, and only the reader opens it, so the answer is what the
  * reader sees.
  *
- * @useWhen Fold the reasoning and the tool calls of one chat answer under one line that shimmers
+ * @useWhen Fold the reasoning and the tool calls of one chat answer under one line that pulses
  * with the step in progress while the answer streams, then sums up the work.
  *
  * @siblings

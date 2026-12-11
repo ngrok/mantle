@@ -58,7 +58,7 @@ function ListEndpointsCall() {
 
 ## States
 
-`status` takes five values. The row stays quiet when a call goes well: a `running` call's label shimmers, and a `done` call shows no word. A `failed` call shows "Failed" in the danger color, and an `interrupted` or `requested` call shows its word in muted text. The word is part of the trigger's accessible name in every state, so a screen reader reads the state with the tool's name. A call is `running` until its result arrives, then `done`, or `failed` when the tool returned an error. Set `interrupted` when the answer ended, by a stop or a failure, before the result arrived. Set `requested` when the view shows the call but will never get its result: for example, a captured request whose response ended with `finish_reason: "tool_calls"`. Use `running` while the view still waits for a live result. The `requested` word is neutral, because the view cannot say how the call ended.
+`status` takes five values. The row stays quiet when a call goes well: a `running` call's label pulses, and a `done` call shows no word. A `failed` call shows "Failed" in the danger color, and an `interrupted` or `requested` call shows its word in muted text. The word is part of the trigger's accessible name in every state, so a screen reader reads the state with the tool's name. A call is `running` until its result arrives, then `done`, or `failed` when the tool returned an error. Set `interrupted` when the answer ended, by a stop or a failure, before the result arrived. Set `requested` when the view shows the call but will never get its result: for example, a captured request whose response ended with `finish_reason: "tool_calls"`. Use `running` while the view still waits for a live result. The `requested` word is neutral, because the view cannot say how the call ended.
 
 <Example name="components/ai/tool-call/status" title="Tool Call status example">
 
@@ -140,7 +140,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### ToolCall.Trigger
 
-The disclosure row shows its children, a state word, and a caret. The word shows for a call that failed, was interrupted, or was only requested. A running call's children shimmer instead, and a done call shows no word. A screen reader reads the word in every state.
+The disclosure row shows its children, a state word, and a caret. The word shows for a call that failed, was interrupted, or was only requested. A running call's children pulse instead, and a done call shows no word. A screen reader reads the word in every state.
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes) except `type`.
 

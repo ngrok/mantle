@@ -1,6 +1,6 @@
 ---
 title: Work
-description: The work behind one chat answer, its reasoning and its tool calls, folded under one line that shimmers with the step in progress and then sums up the work.
+description: The work behind one chat answer, its reasoning and its tool calls, folded under one line that pulses with the step in progress and then sums up the work.
 category: AI
 aliases: [agent steps, tool calls and reasoning, ai work, answer steps]
 ---
@@ -9,7 +9,7 @@ import { Example } from "~/components/example";
 
 # Work
 
-The work behind one chat answer, its reasoning and its tool calls, folded under one line. While the answer streams, the line names the step in progress and shimmers. When the answer ends, the line sums up the work. The work stays closed until the reader opens it, so the answer is what the reader sees.
+The work behind one chat answer, its reasoning and its tool calls, folded under one line. While the answer streams, the line names the step in progress and pulses. When the answer ends, the line sums up the work. The work stays closed until the reader opens it, so the answer is what the reader sees.
 
 <Example name="components/ai/work/overview" title="Work example">
 
@@ -63,7 +63,7 @@ function AnswerWork() {
 
 ## While it streams
 
-Set `streaming` on `Work.Root` while the model works on the answer, and pass `Work.Trigger` the step in progress, such as "Running list_endpoints…". The line shimmers while `streaming` is set. Under reduced motion it stays still. When the answer ends, pass a summary of the work instead, such as "Thought for 4 seconds, ran 1 tool".
+Set `streaming` on `Work.Root` while the model works on the answer, and pass `Work.Trigger` the step in progress, such as "Running list_endpoints…". The line pulses while `streaming` is set. Under reduced motion it stays still. When the answer ends, pass a summary of the work instead, such as "Thought for 4 seconds, ran 1 tool".
 
 The work stays closed while it streams, and only the reader opens it. Find-in-page reaches the steps while the work is closed, and a match opens it. A trigger with no children reads "Show work" or "Hide work".
 
@@ -149,9 +149,9 @@ The work disclosure. It starts closed, and only the reader opens it.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop         | Type      | Default | Description                                                             |
-| ------------ | --------- | ------- | ----------------------------------------------------------------------- |
-| `streaming?` | `boolean` | `false` | True while the model works on the answer. `Work.Trigger` then shimmers. |
+| Prop         | Type      | Default | Description                                                           |
+| ------------ | --------- | ------- | --------------------------------------------------------------------- |
+| `streaming?` | `boolean` | `false` | True while the model works on the answer. `Work.Trigger` then pulses. |
 
 | Data Attribute   | Value                     | Description                                  |
 | ---------------- | ------------------------- | -------------------------------------------- |
@@ -159,7 +159,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### Work.Trigger
 
-The work's one line, with a caret. The caller writes the line: the step in progress while the answer streams, then a summary. It shimmers while `Work.Root` streams, and truncates to one line.
+The work's one line, with a caret. The caller writes the line: the step in progress while the answer streams, then a summary. It pulses while `Work.Root` streams, and truncates to one line.
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes) except `type`, plus:
 

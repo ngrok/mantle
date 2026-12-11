@@ -78,6 +78,7 @@ function approved(id: string): ChatAnswer {
 		from: "assistant",
 		reasoning: "",
 		reasoningSeconds: null,
+		thinking: false,
 		tools: [],
 		text: "",
 		request: { type: "approval", id, change: "Reserve", risk: null, decision: "approved" },

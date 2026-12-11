@@ -34,8 +34,8 @@ const statusLabels = {
 
 /**
  * How each state's word shows. A call that runs or ends well needs no word to
- * see: the label shimmers while it runs. Under reduced motion the shimmer
- * stops, so "Running" shows. A screen reader reads the word in every state.
+ * see: the label pulses while it runs. Under reduced motion the pulse stops,
+ * so "Running" shows. A screen reader reads the word in every state.
  */
 const statusLabelClassNames = {
 	running: "text-muted motion-safe:sr-only",
@@ -112,7 +112,7 @@ type ToolCallTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSlo
 /**
  * The disclosure row shows its children, a state word, and a caret. The word
  * shows for a call that failed, was interrupted, or was only requested. A
- * running call's children shimmer instead, or show "Running" under reduced
+ * running call's children pulse instead, or show "Running" under reduced
  * motion, and a done call shows no word. A screen reader reads the word in
  * every state.
  *
@@ -157,11 +157,8 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 				data-slot="tool-call-trigger-label"
 				className={cx(
 					"flex min-w-0 items-center gap-2",
-					// Why motion-safe on the fill too: a still gradient would park a bright band mid-label.
-					// Why `[&_*]`: the name and any word the caller colors would paint over the shimmer.
-					// Why `[&_svg]`: the clip paints only text, so an icon keeps a color of its own.
-					status === "running" &&
-						"motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent motion-safe:[&_*]:text-transparent motion-safe:[&_svg]:text-muted",
+					// Why opacity: the compositor runs it, so a call that waits paints no frame.
+					status === "running" && "motion-safe:animate-pulse",
 				)}
 			>
 				{children}
@@ -217,7 +214,8 @@ function Name({
 		<Code
 			asChild={asChild}
 			data-slot={joinDataSlot(dataSlot, "tool-call-name")}
-			className={cx("text-body min-w-0 truncate", className)}
+			// Why `text-[1em]`: the name keeps the row's size, not the 0.8em of `Code` in prose.
+			className={cx("text-body min-w-0 truncate text-[1em]", className)}
 			{...props}
 			translate="no"
 		>

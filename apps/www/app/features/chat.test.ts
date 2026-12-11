@@ -80,6 +80,7 @@ const emptyAnswer: ChatAnswer = {
 	from: "assistant",
 	reasoning: "",
 	reasoningSeconds: null,
+	thinking: false,
 	tools: [],
 	text: "",
 	request: null,
@@ -124,6 +125,18 @@ test("reasoning ends at the first other event, and its length rounds to whole se
 	expect(
 		applyChatEvent(emptyAnswer, { type: "text", text: "Hi" }, 5000).reasoningSeconds,
 	).toBeNull();
+});
+
+test("reasoning after text and a tool call makes the answer think again", () => {
+	const events: ChatEvent[] = [
+		{ type: "text", text: "Let me check." },
+		{ type: "tool-start", id: "1", name: "lookup", args: {} },
+		{ type: "tool-end", id: "1", result: null },
+		{ type: "reasoning", text: "The result says" },
+	];
+	const answer = events.reduce((current, event) => applyChatEvent(current, event, 0), emptyAnswer);
+	expect(answer.thinking).toBe(true);
+	expect(applyChatEvent(answer, { type: "text", text: " Done." }, 0).thinking).toBe(false);
 });
 
 test("a tool end updates only its own call, and marks a failure", () => {

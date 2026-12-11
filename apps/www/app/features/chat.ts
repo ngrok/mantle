@@ -89,6 +89,8 @@ export type ChatAnswer = {
 	reasoning: string;
 	/** How long the model reasoned, once its reasoning ends. */
 	reasoningSeconds: number | null;
+	/** True while the last event was reasoning. A provider can reason again after text. */
+	thinking: boolean;
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
@@ -139,6 +141,12 @@ export function applyChatEvent(
 	event: ChatEvent,
 	elapsedMs: number,
 ): ChatAnswer {
+	const next = applyEvent(answer, event, elapsedMs);
+	const thinking = event.type === "reasoning";
+	return next.thinking === thinking ? next : { ...next, thinking };
+}
+
+function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): ChatAnswer {
 	const endReasoning =
 		event.type !== "reasoning" && answer.reasoning !== "" && answer.reasoningSeconds == null
 			? { reasoningSeconds: Math.max(1, Math.round(elapsedMs / 1000)) }
@@ -237,6 +245,7 @@ function newAnswer(): ChatAnswer {
 		from: "assistant",
 		reasoning: "",
 		reasoningSeconds: null,
+		thinking: false,
 		tools: [],
 		text: "",
 		request: null,

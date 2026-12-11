@@ -36,6 +36,7 @@ import { WarningCircleIcon } from "@ngrok/mantle-icons/WarningCircle";
 import { WarningIcon } from "@ngrok/mantle-icons/Warning";
 import {
 	createContext,
+	memo,
 	useCallback,
 	useContext,
 	useId,
@@ -763,8 +764,8 @@ function AllowanceWarning({ allowance }: { allowance: ChatAllowance }) {
 }
 
 /**
- * The step in progress, for the work's line while it shimmers: the tool that
- * runs, or "Thinking…" before the text starts. `null` once no step runs.
+ * The step in progress, for the work's line while it pulses: the tool that
+ * runs, or "Thinking…" while reasoning arrives. `null` once no step runs.
  */
 function workStep(answer: ChatAnswer): string | null {
 	if (answer.status !== "streaming") {
@@ -774,7 +775,7 @@ function workStep(answer: ChatAnswer): string | null {
 	if (running != null) {
 		return `Running ${running.name}…`;
 	}
-	return answer.text === "" ? "Thinking…" : null;
+	return answer.thinking ? "Thinking…" : null;
 }
 
 /**
@@ -811,8 +812,12 @@ function formatReset(resetsAt: Date): string {
 		: `tomorrow at ${time}`;
 }
 
-/** One answer: its reasoning, its tool calls, its text, and how it ended. */
-function Answer({
+/**
+ * One answer: its reasoning, its tool calls, its text, and how it ended.
+ * Why `memo`: each delta renders the chat, and a finished answer keeps its
+ * props, so it renders once, not once per delta.
+ */
+const Answer = memo(function Answer({
 	answer,
 	onRetry,
 	onAllowChanges,
@@ -949,7 +954,7 @@ function Answer({
 			)}
 		</Message.Root>
 	);
-}
+});
 
 /** One tool call, with its arguments and, once it ends, its result. */
 function Tool({ tool }: { tool: ChatToolCall }) {

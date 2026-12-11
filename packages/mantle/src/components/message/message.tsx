@@ -274,14 +274,14 @@ function Actions({
 type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
- * A marker that an answer is on its way, such as "Thinking…", that shimmers
- * and stays still under reduced motion. Keep it under the part of the answer
+ * A marker that an answer is on its way, such as "Thinking…", that pulses
+ * and stays still under reduced motion. With no children it reads "Thinking…". Keep it under the part of the answer
  * that arrived until the answer ends: a first sentence can come before
  * seconds of tool calls.
  *
  * It is not a live region. `Chat.Root` announces the answer's start
  * and end once. The children sit in a wrapper,
- * `data-slot="message-pending-label"`, that carries the shimmer, so a
+ * `data-slot="message-pending-label"`, that carries the pulse, so a
  * translated page survives a change to them.
  *
  * @see https://mantle.ngrok.com/components/ai/message#messagepending
@@ -309,7 +309,7 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
  * </Chat.Content>
  * ```
  */
-// Why no asChild: the part wraps its children in the label that shimmers.
+// Why no asChild: the part wraps its children in the label that pulses.
 function Pending({ "data-slot": dataSlot, children, className, ...props }: MessagePendingProps) {
 	return (
 		<div
@@ -317,12 +317,9 @@ function Pending({ "data-slot": dataSlot, children, className, ...props }: Messa
 			className={cx("text-muted flex items-center text-sm", className)}
 			{...props}
 		>
-			{/* Why motion-safe on the fill too: a still gradient would park a bright band mid-label. */}
-			<span
-				data-slot="message-pending-label"
-				className="min-w-0 motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent"
-			>
-				{children}
+			{/* Why opacity: the compositor runs it, so a marker that waits paints no frame. */}
+			<span data-slot="message-pending-label" className="min-w-0 motion-safe:animate-pulse">
+				{children ?? "Thinking…"}
 			</span>
 		</div>
 	);

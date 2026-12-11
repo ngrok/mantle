@@ -39,7 +39,7 @@ export function OverviewExample() {
 	);
 }
 
-/** Work that streams: its line shimmers with the step in progress until the button ends the answer. */
+/** Work that streams: its line pulses with the step in progress until the button ends the answer. */
 export function StreamingExample() {
 	const [streaming, setStreaming] = useState(true);
 	// Why a key: each answer gets a fresh Work, so the reader's choice on one answer stays with it.

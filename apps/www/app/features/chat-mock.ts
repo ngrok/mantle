@@ -268,6 +268,11 @@ async function* say(
  * "contract" in the message, and is Pay-as-you-go when none is named.
  * The real endpoint sends the messages to a model through the ngrok.ai
  * gateway, which routes the inference.
+ *
+ * The mock follows docs/chat-streaming.md. The dashboard assistant streams only
+ * text today. Tool calls, `approval`, and `blocked` are planned in DXP-286, and
+ * `allowance` and `ChatLimitError` in DXP-363. Reasoning comes from the
+ * playground's providers.
  */
 export const mockRespond: Respond = async function* ({
 	messages,

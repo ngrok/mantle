@@ -141,6 +141,11 @@ describe("Message", () => {
 		expect(screen.getByRole("article")).toHaveAccessibleName("Attached photo");
 	});
 
+	test("Pending with no children reads Thinking…", () => {
+		render(<Message.Pending />);
+		expect(screen.getByText("Thinking…")).toBeInTheDocument();
+	});
+
 	test("Content and Pending survive a translated page when their text changes", () => {
 		const { container, rerender } = render(
 			<div role="feed">
