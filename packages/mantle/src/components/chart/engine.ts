@@ -1845,12 +1845,11 @@ class ChartEngine {
 	/** Whether a point sits in the plot. Why the tolerance: a projection of a fixed end lands a hair outside. */
 	#inPlot(x: number, y: number): boolean {
 		const plot = this.#plot;
-		return (
-			x >= plot.left - 1e-3 &&
-			x <= plot.left + plot.width + 1e-3 &&
-			y >= plot.top - 1e-3 &&
-			y <= plot.top + plot.height + 1e-3
-		);
+		return x >= plot.left - 1e-3 && x <= plot.left + plot.width + 1e-3 && this.#inPlotHeight(y);
+	}
+
+	#inPlotHeight(y: number): boolean {
+		return y >= this.#plot.top - 1e-3 && y <= this.#plot.top + this.#plot.height + 1e-3;
 	}
 
 	/**
@@ -2830,6 +2829,11 @@ class ChartEngine {
 				outside = vertical
 					? position < plot.left - 1e-6 || position > plot.left + plot.width + 1e-6
 					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6;
+				// Why: a flat fixed domain projects every value to its middle.
+				const [low, high] = this.#yTweens[reference.yAxis].values();
+				if (low === high) {
+					outside ||= y !== low;
+				}
 			}
 			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
 			if (Number.isNaN(position) || outside) {
@@ -3674,7 +3678,9 @@ class ChartEngine {
 			// `display`: a hidden dot far off the plot still grows the page's
 			// scroll range. The tooltip still reads the row.
 			dot.style.opacity = "1";
-			dot.style.display = this.#inPlot(xPx, y) ? "" : "none";
+			// Why no x test: the row is in the x window, and an epoch projection
+			// of its x can round past the plot edge.
+			dot.style.display = this.#inPlotHeight(y) ? "" : "none";
 			styleMarkerDot(dot, series.shape, series.color);
 			dot.style.transform = `translate(${xPx}px, ${y}px)`;
 		});

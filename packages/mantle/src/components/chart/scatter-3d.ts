@@ -291,6 +291,11 @@ class Scatter3d {
 					normalizeToCube(z, domains.z) * collapseZ,
 					matrix,
 				);
+				// Why: a domain still gliding in from 2D can put a point behind the
+				// camera, where its radius turns negative and the canvas throws.
+				if (!(point.scale > 0)) {
+					continue;
+				}
 				projected.screenX[count] = centerX + point.x * cubeRadius;
 				projected.screenY[count] = centerY - point.y * cubeRadius;
 				projected.radius[count] = MARKER_RADIUS * point.scale;

@@ -4174,6 +4174,54 @@ describe("ChartEngine sparkline", () => {
 		expect(markerPaths(mount)).toEqual([]);
 	});
 
+	test("an empty chart with a flat fixed y domain paints only the reference line at its value", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [],
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 0],
+		});
+		for (const y of [0, 100]) {
+			mount.store.registerReferenceLine(`limit-${y}`, {
+				y,
+				label: `Limit ${y}`,
+				color: undefined,
+				yAxis: "left",
+			});
+		}
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toEqual(["Limit 0"]);
+	});
+
+	test("the active dot on a time axis shows at the last row when its x rounds past the plot edge", async () => {
+		const mount = mountEngine({
+			kind: "line",
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [
+				{ x: 1760000000000, a: 10 },
+				{ x: 1760000000001, a: 12 },
+			],
+			options: { animate: false, xScale: "time" },
+			size: { width: 200.046875, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("");
+		});
+	});
+
 	test("a YAxis with both ends fixed to one value keeps them, so a flat line stays mid-plot", () => {
 		const mount = mountEngine({
 			kind: "line",

@@ -157,6 +157,22 @@ describe("Scatter3d paint", () => {
 	});
 });
 
+test("a point that a gliding y domain puts behind the camera paints no arc", () => {
+	const { context } = recordingContext();
+	const radii: number[] = [];
+	context.arc = (_x, _y, radius) => {
+		radii.push(radius);
+	};
+	// Why the narrow domain: it is where a 2D fixed end leaves the y glide, so the values land far outside the cube.
+	const host: ScatterHost = {
+		...hostAt({ a: 1, b: 1 }),
+		domains: () => ({ x: [0, 2], y: [0, 0.01], z: [0, 2] }),
+	};
+	new Scatter3d(host, 3).paint(context, colors, specs);
+
+	expect(radii.every((radius) => radius > 0)).toBe(true);
+});
+
 describe("Scatter3d settle", () => {
 	/** A 3D state at the default view of `dimensions`, and a read of where it paints row 0. */
 	const mountAt = (dimensions: 1 | 2 | 3) => {
