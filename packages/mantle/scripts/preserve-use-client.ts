@@ -19,11 +19,13 @@ const require = createRequire(import.meta.url);
 const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
 
 /**
- * Matches a module whose first statement is `"use client"`, after any
- * comments. Why a comment body cannot hold `*\/`: otherwise the match runs on
- * to a later comment and finds a directive in a function body.
+ * Matches a module whose directive prologue holds `"use client"`, after any
+ * comments and a `"use strict"` directive. Why a comment body cannot hold
+ * `*\/`: otherwise the match runs on to a later comment and finds a directive
+ * in a function body.
  */
-const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*["']use client["']/;
+const USE_CLIENT_RE =
+	/^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/|["']use strict["'];?)*["']use client["'](?=\s*(?:;|\n|$))/;
 
 /** Matches the source modules that the build transforms, and a bundled dependency's TypeScript at any path, but not their declarations. */
 const SOURCE_RE = /[\\/](?:src|node_modules)[\\/].+\.(?:tsx?|[cm]ts)$/;
@@ -312,23 +314,30 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		// Why `module.require` and `process.getBuiltinModule`: each loads a package or Node's `module` without an import.
 		CallExpression: (node) => {
 			const { callee } = node;
-			const loader =
-				callee.type === "MemberExpression" && !callee.computed ? callee.property : callee;
-			if (
-				loader.type !== "Identifier" ||
-				(loader.name !== "require" && loader.name !== "getBuiltinModule")
-			) {
+			let loader: string | undefined;
+			if (callee.type === "Identifier" && callee.name === "require") {
+				checked.add(callee);
+				loader = "require";
+			} else if (callee.type === "MemberExpression" && callee.object.type === "Identifier") {
+				const name = staticKeyName({ key: callee.property, computed: callee.computed });
+				if (
+					(callee.object.name === "module" && name === "require") ||
+					(callee.object.name === "process" && name === "getBuiltinModule")
+				) {
+					loader = name;
+				}
+			}
+			if (loader == null) {
 				return;
 			}
-			checked.add(loader);
 			const [source] = node.arguments;
 			const specifier = source == null ? undefined : staticString(source);
 			if (
 				specifier == null ||
-				(loader.name === "require" && specifier === "react") ||
+				(loader === "require" && specifier === "react") ||
 				NODE_MODULE_SPECIFIERS.has(specifier)
 			) {
-				found.push(`${loader.name}(${specifier == null ? "…" : JSON.stringify(specifier)})`);
+				found.push(`${loader}(${specifier == null ? "…" : JSON.stringify(specifier)})`);
 			}
 		},
 		TSImportEqualsDeclaration: (node) => {
@@ -411,7 +420,7 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		},
 		// Why: a type annotation is gone after the transform, but `.mts` and `.cts` modules skip it.
 		TSQualifiedName: (node) => {
-			checked.add(node.left);
+			checked.add(node.left).add(node.right);
 		},
 		TSTypeQuery: (node) => {
 			checked.add(node.exprName);
@@ -836,8 +845,7 @@ function preserveUseClient({
 				entryModuleIds.add(info.id);
 			}
 			if (
-				// Why a dependency's JavaScript: its client entry is a boundary, though the guard does not scan it for React reads.
-				(isSourceModule(info.id) || DEPENDENCY_RE.test(info.id)) &&
+				isSourceModule(info.id) &&
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
@@ -912,22 +920,24 @@ function preserveUseClient({
 				Array.from(findings)
 					.filter(([id]) => moduleIds.has(id))
 					.map(([id, names]) => `${id}: ${names.join(", ")}`);
-			const handlers = inGraph(serverHandlersById);
+			// Why only a dependency's modules: its private module may sit behind its own client
+			// entry, and a contributor cannot add "use client" to it. Mantle's own modules stay strict.
+			const serverModuleIds = findServerModuleIds(bundle);
+			const onServer = (findings: Map<string, string[]>) =>
+				inGraph(
+					new Map(
+						Array.from(findings).filter(
+							([id]) => !DEPENDENCY_RE.test(id) || serverModuleIds.has(id),
+						),
+					),
+				);
+			const handlers = onServer(serverHandlersById);
 			if (handlers.length > 0) {
 				throw new Error(
 					`A server module cannot write an event handler, because React Flight cannot send a function:\n${handlers.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
 				);
 			}
-			// Why only a dependency's modules: its private module may sit behind its own client
-			// entry, and a contributor cannot add "use client" to it. Mantle's own modules stay strict.
-			const serverModuleIds = findServerModuleIds(bundle);
-			const reactImports = inGraph(
-				new Map(
-					Array.from(serverReactImportsById).filter(
-						([id]) => !DEPENDENCY_RE.test(id) || serverModuleIds.has(id),
-					),
-				),
-			);
+			const reactImports = onServer(serverReactImportsById);
 			if (reactImports.length > 0) {
 				throw new Error(
 					`A server module imports a React value that React's server build does not export, so it throws in an RSC app:\n${reactImports.join("\n")}\nAdd "use client" to the module, or move the value into a "use client" module, as Toast does with ToastIdContext.`,
