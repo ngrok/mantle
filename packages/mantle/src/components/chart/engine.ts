@@ -218,15 +218,23 @@ const bandPadding = (step: number): number => {
  * lost to rounding past about 1e16. Why the free end moves: a fixed end is the
  * consumer's.
  */
+/** The gap between `Number.MAX_VALUE` and the next smaller number. */
+const LARGEST_STEP = 2 ** 971;
+
 const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [number, number] => {
 	if (min < max) {
 		return [min, max];
 	}
-	// Why the clamp: half of a value near the largest number overflows to `Infinity`.
+	// Why the clamp: half of a value near the largest number overflows to
+	// `Infinity`. Why the other side at the largest number: no finite number
+	// lies past it, so the domain takes the one step on the other side, and
+	// data past the fixed end draws at the edge or off the plot, never mid-plot.
 	if (typeof minOverride === "number") {
-		return [min, Math.min(min + (Math.abs(min) / 2 || 1), Number.MAX_VALUE)];
+		const end = Math.min(min + (Math.abs(min) / 2 || 1), Number.MAX_VALUE);
+		return end > min ? [min, end] : [min - LARGEST_STEP, min];
 	}
-	return [Math.max(max - (Math.abs(max) / 2 || 1), -Number.MAX_VALUE), max];
+	const start = Math.max(max - (Math.abs(max) / 2 || 1), -Number.MAX_VALUE);
+	return start < max ? [start, max] : [max, max + LARGEST_STEP];
 };
 
 class ChartEngine {
@@ -2158,6 +2166,10 @@ class ChartEngine {
 			this.#needsLayout = false;
 			const now = performance.now();
 			let animating = false;
+			// Why: a glide moves every mark, so a pixel that a pointer hit cached mid-glide goes stale.
+			if (this.#yTweens.left.active || this.#yTweens.right.active || this.#xTween.active) {
+				this.#activeScreen = null;
+			}
 			const valueExtent = this.#horizontalBars() ? this.#plot.width : this.#plot.height;
 			animating =
 				this.#yTweens.left.tick(now, this.#settleDistance(this.#yTweens.left, valueExtent)) ||
@@ -2885,24 +2897,23 @@ class ChartEngine {
 		if (horizontal && this.#drawnYAxis("left") != null && !frameless) {
 			ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
 		}
-		const valueLabels =
-			this.#drawnYAxis("left") == null || frameless
-				? []
-				: [...this.#yLabelFade.entries()].map(([key, entry]) => ({
+		let valueLabels: Array<{ position: number; text: string; alpha: number }> = [];
+		if (this.#drawnYAxis("left") != null && !frameless) {
+			valueLabels = horizontal
+				? [...this.#yLabelFade.entries()].map(([key, entry]) => ({
 						// Why the clamp: horizontal bars center their value labels along x.
-						position: horizontal
-							? this.#xLabelCenter(valuePosition(key), this.#textWidth(ctx, entry.text) / 2)
-							: valuePosition(key),
+						position: this.#xLabelCenter(valuePosition(key), this.#textWidth(ctx, entry.text) / 2),
 						text: entry.text,
 						alpha: entry.alpha,
-					}));
+					}))
+				: stackedLabelsToDraw(this.#yLabelFade, valuePosition);
+		}
 		const xLabels = horizontal ? valueLabels : categoryLabels;
 		const yLabels = horizontal ? categoryLabels : valueLabels;
-		const rightLabels = [...this.#rightLabelFade.entries()].map(([key, entry]) => ({
-			position: key * yCos.right.k + yCos.right.b,
-			text: entry.text,
-			alpha: entry.alpha,
-		}));
+		const rightLabels = stackedLabelsToDraw(
+			this.#rightLabelFade,
+			(key) => key * yCos.right.k + yCos.right.b,
+		);
 		if (xLabels.length > 0 || yLabels.length > 0 || rightLabels.length > 0) {
 			drawAxisLabels(ctx, {
 				plot,
@@ -3758,6 +3769,32 @@ const sameCategory = (previous: XValue | undefined, next: XValue | undefined): b
 	previous instanceof Date && next instanceof Date
 		? Object.is(previous.getTime(), next.getTime())
 		: Object.is(previous, next);
+
+/**
+ * The labels of a vertical axis to draw this frame: each held or entering
+ * label, and each exiting label that overlaps no label placed before it by
+ * line height. Why: a zoom slides the exiting labels together faster than
+ * they fade, so they would pile up as one smear of text.
+ */
+const stackedLabelsToDraw = (
+	fade: ReadonlyMap<number, { alpha: number; target: number; text: string }>,
+	position: (key: number) => number,
+): Array<{ position: number; text: string; alpha: number }> => {
+	const placed: Array<{ position: number; text: string; alpha: number }> = [];
+	for (const exiting of [false, true]) {
+		for (const [key, entry] of fade) {
+			if ((entry.target === 0) !== exiting) {
+				continue;
+			}
+			const at = position(key);
+			if (exiting && placed.some((label) => Math.abs(label.position - at) < AXIS_FONT_SIZE + 2)) {
+				continue;
+			}
+			placed.push({ position: at, text: entry.text, alpha: entry.alpha });
+		}
+	}
+	return placed;
+};
 
 /**
  * Advance a tick-label fade map toward its desired set: wanted labels fade in,

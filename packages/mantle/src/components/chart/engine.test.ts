@@ -4222,6 +4222,87 @@ describe("ChartEngine sparkline", () => {
 		});
 	});
 
+	test("a scatter point that a pointer hits mid-glide hides once the glide moves it off the plot", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [80, 90].map((a, x) => ({ x, a })),
+			options: { animate: true },
+			yDomain: [80, 90],
+			size: { width: 200, height: 100 },
+		});
+		frames.settle();
+		setYDomain(mount, [100, "auto"]);
+		frames.step();
+		mount.engine.handleKeyDown("End");
+		frames.step();
+		const [dot] = hoverOf(mount).markers.children;
+		if (dot == null) {
+			throw new Error("expected the active dot of the last point");
+		}
+		const pixel = dotPosition(dot);
+		mount.engine.handlePointerMove(pixel.x, pixel.y);
+		frames.settle();
+
+		expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+	});
+
+	test("a zoom paints no exiting y label within a line of a held one", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [110, 120].map((a, x) => ({ x, a })),
+			options: { animate: true },
+			yDomain: ["auto", 100],
+			size: { width: 200, height: 100 },
+		});
+		frames.settle();
+		mount.engine.setRows([0, 120].map((a, x) => ({ x, a })));
+		mount.engine.flushIngest();
+		for (let frame = 0; frame < 30; frame++) {
+			frames.step();
+			const ys = [...mount.elements.plot.querySelectorAll("svg text")]
+				.map((text) => Number(text.getAttribute("y")))
+				.toSorted((a, b) => a - b);
+			for (let index = 1; index < ys.length; index++) {
+				expect((ys[index] ?? 0) - (ys[index - 1] ?? 0)).toBeGreaterThanOrEqual(11);
+			}
+		}
+	});
+
+	test.each([
+		{ domain: [Number.MAX_VALUE, "auto"] as YDomain, values: [1.7976931348623155e308, 0] },
+		{ domain: ["auto", -Number.MAX_VALUE] as YDomain, values: [-1.7976931348623155e308, 0] },
+	])(
+		"a YAxis with domain=$domain keeps data past its fixed end off the middle",
+		({ domain, values }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers: "last" })],
+				rows: values.map((a, x) => ({ x, a })),
+				options: { animate: false },
+				size: { width: 200, height: 100 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden: true,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain,
+			});
+			mount.engine.commitNow();
+
+			for (const [, y] of vertices(paintedPaths(mount)[0])) {
+				expect(Math.abs(y - 50)).toBeGreaterThan(30);
+			}
+			expect(markerPaths(mount)).toEqual([]);
+		},
+	);
+
 	test("a YAxis with both ends fixed to one value keeps them, so a flat line stays mid-plot", () => {
 		const mount = mountEngine({
 			kind: "line",

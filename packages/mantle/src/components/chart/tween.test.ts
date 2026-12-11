@@ -357,17 +357,36 @@ describe("ChaseTween", () => {
 		expect(ticksToSettle(10)).toEqual({ ticks: 14, value: 100 });
 	});
 
-	test("a settle distance under the journey's own threshold changes nothing", () => {
+	test("a settle distance replaces the journey's own threshold", () => {
 		const chase = new ChaseTween({ speed: 0.16 });
 		chase.jump([0]);
 		chase.aim([100], 0);
 		let time = 0;
 		let ticks = 1;
-		// The journey's threshold is 0.1 here, so a floor of 0.01 must not shorten or lengthen the chase.
+		// Why 53: the chase stops once 100 * 0.84^n is under the 0.01 floor, not under 0.1% of the journey.
 		while (chase.tick((time += 16.67), 0.01) && ticks < 1000) {
 			ticks += 1;
 		}
-		expect(ticks).toBe(40);
+		expect(ticks).toBe(53);
+	});
+
+	test("a zoom far into a narrow domain glides through it, not past it in one frame", () => {
+		const chase = new ChaseTween();
+		chase.jump([0, 1e6]);
+		chase.aim([50, 100], 0);
+		const highs: number[] = [];
+		let time = 0;
+		// Why this floor: half a pixel of the current span on a 100px axis, as the engine passes.
+		while (
+			chase.tick(
+				(time += 16.67),
+				Math.abs((chase.values()[1] ?? 0) - (chase.values()[0] ?? 0)) / 200,
+			)
+		) {
+			highs.push(chase.values()[1] ?? 0);
+		}
+		// A value of 120 crosses the top edge while the high end runs from 1,000 to 120.
+		expect(highs.some((high) => high > 120 && high < 1000)).toBe(true);
 	});
 });
 
