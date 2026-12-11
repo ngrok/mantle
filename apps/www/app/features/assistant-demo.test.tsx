@@ -181,6 +181,43 @@ describe("AssistantDemo", () => {
 		);
 	});
 
+	it("keeps a translated work line working when its step ends", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		renderDemo();
+
+		await user.click(screen.getByRole("button", { name: "Scenarios" }));
+		await user.click(screen.getByRole("menuitem", { name: "A tool call fails" }));
+		let running = screen.queryByRole("button", { name: /^Running get_usage/ });
+		for (let step = 0; running == null && step < 200; step++) {
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(25);
+			});
+			running = screen.queryByRole("button", { name: /^Running get_usage/ });
+		}
+		// Why a span: a translator moves each text node into a `<font>`, which the DOM types mark as deprecated.
+		const walker = document.createTreeWalker(running ?? document.body, NodeFilter.SHOW_TEXT);
+		const texts: Text[] = [];
+		for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+			if (node instanceof Text && node.parentElement?.closest("[translate=no]") == null) {
+				texts.push(node);
+			}
+		}
+		for (const text of texts) {
+			const font = document.createElement("span");
+			font.textContent = `[${text.data}]`;
+			text.replaceWith(font);
+		}
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(30_000);
+		});
+
+		expect(running).not.toBeNull();
+		expect(
+			screen.getByRole("button", { name: /ran 1 tool, 1 failed/ }).getAttribute("aria-expanded"),
+		).toBe("false");
+	});
+
 	it("runs a refusal scenario: its notice offers a new conversation, not Retry", async () => {
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

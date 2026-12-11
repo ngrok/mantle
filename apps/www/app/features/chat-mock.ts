@@ -246,6 +246,8 @@ const server = {
 	daily: null as { plan: ChatPlan; resetsAt: number } | null,
 	burstMessages: new Set<string>(),
 	burstUntil: 0,
+	/** The messages a restart refused once, so a retry of one answers, as after a real restart. */
+	restarted: new Set<string>(),
 };
 
 /** Starts the mock account over, as the demo's scenarios do. A new conversation keeps it. */
@@ -257,6 +259,7 @@ export function resetMockAccount() {
 	server.daily = null;
 	server.burstMessages.clear();
 	server.burstUntil = 0;
+	server.restarted.clear();
 }
 
 /**
@@ -433,8 +436,12 @@ export const mockRespond: Respond = async function* ({
 	const refused = /refusal/i.test(question)
 		? refusals.find((candidate) => candidate.match.test(question))
 		: undefined;
-	if (refused != null) {
+	const restart = refused?.refusal === "SHIP_CHATBOT_RESTART_IN_PROGRESS";
+	if (refused != null && !(restart && asked != null && server.restarted.has(asked.id))) {
 		await wait(400, signal);
+		if (restart && asked != null) {
+			server.restarted.add(asked.id);
+		}
 		throw new ChatRefusalError(refused.refusal);
 	}
 	// Why for the account: a limit holds for every message, and a retry of the message that

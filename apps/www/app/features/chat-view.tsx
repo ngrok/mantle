@@ -802,24 +802,30 @@ function AllowanceWarning({ allowance, id }: { allowance: ChatAllowance; id: str
 
 /**
  * The step in progress, for the work's line while it pulses: the tool that
- * runs, or "Thinking…" while reasoning arrives. `null` once no step runs.
+ * runs, or "Thinking…" while reasoning arrives, with a key for each step.
+ * `null` once no step runs.
  */
-function workStep(answer: Pick<ChatAnswer, "status" | "thinking" | "tools">): ReactNode {
+function workStep(
+	answer: Pick<ChatAnswer, "status" | "thinking" | "tools">,
+): { key: string; line: ReactNode } | null {
 	if (answer.status !== "streaming") {
 		return null;
 	}
 	// Why first: reasoning that arrives while a tool runs is the latest step.
 	if (answer.thinking) {
-		return "Thinking…";
+		return { key: "thinking", line: "Thinking…" };
 	}
 	const running = answer.tools.findLast((tool) => tool.status === "running");
 	if (running != null) {
 		// Why `translate="no"`: the tool name is an identifier, as in the tool row.
-		return (
-			<>
-				Running <span translate="no">{running.name}</span>…
-			</>
-		);
+		return {
+			key: `running:${running.id}`,
+			line: (
+				<>
+					Running <span translate="no">{running.name}</span>…
+				</>
+			),
+		};
 	}
 	return null;
 }
@@ -1055,7 +1061,7 @@ const Answer = memo(function Answer({
 				{answer.status === "failed" && (
 					<FailureNotice
 						refusal={answer.refusal}
-						partial={answer.text !== ""}
+						partial={answer.text.trim() !== ""}
 						onNewChat={onNewChat}
 					/>
 				)}
@@ -1077,15 +1083,13 @@ const Answer = memo(function Answer({
 					<p className="text-muted text-sm">You stopped this answer.</p>
 				)}
 			</Message.Content>
-			{/* Why the work check: the work's line already names the step in progress. */}
-			{/* Why the text check: before text arrives, the work's line names the step. After it, the marker stays under the text. */}
-			{streaming && !(answer.text === "" && hasWork && workStep(answer) != null) && (
-				<Message.Pending>Thinking…</Message.Pending>
-			)}
+			{/* Why the work check: while a step runs, the work's line names it and pulses, so one marker shows. */}
+			{streaming && workStep(answer) == null && <Message.Pending>Thinking…</Message.Pending>}
 			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
 			{!streaming && !(answer.limit?.type === "daily" && (onRetry == null || limitActive)) && (
 				<Message.Actions>
-					{answer.text !== "" && (
+					{/* Why trim: a paragraph break alone is no answer to copy. */}
+					{answer.text.trim() !== "" && (
 						<Tooltip.Root>
 							<Tooltip.Trigger asChild>
 								<IconButton
@@ -1145,10 +1149,18 @@ const AnswerWork = memo(function AnswerWork({
 }: Pick<ChatAnswer, "status" | "thinking" | "reasoning" | "reasoningSeconds" | "tools">) {
 	const answer = { status, thinking, reasoning, reasoningSeconds, tools };
 	const step = workStep(answer);
+	const summary = workSummary(answer);
 
 	return (
 		<Work.Root streaming={step != null}>
-			<Work.Trigger>{step ?? workSummary(answer)}</Work.Trigger>
+			<Work.Trigger>
+				{/* Why a keyed host for each step: a translator moves the line's text nodes, so React swaps the element, not the nodes. */}
+				{step != null ? (
+					<span key={step.key}>{step.line}</span>
+				) : (
+					summary != null && <span key="summary">{summary}</span>
+				)}
+			</Work.Trigger>
 			<Work.Content>
 				{reasoning !== "" && (
 					<Reasoning.Root

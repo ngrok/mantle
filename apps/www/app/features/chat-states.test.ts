@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { scenarioGroups } from "./assistant-scenarios";
-import { isChatRefusal } from "./chat";
+import { chatRefusals } from "./chat";
 
 // Why these tests: docs/chat-states.md is the build spec that agents follow, so it must match the code.
 const spec = readFileSync(new URL("../../../../docs/chat-states.md", import.meta.url), "utf8");
@@ -26,8 +26,8 @@ test("the spec names each refusal code the chat knows, and no other", () => {
 		[...line.matchAll(/`((?:AI_ASSISTANT|SHIP_CHATBOT)_\w+)`/g)].map((match) => match[1]),
 	);
 
-	expect(codes.filter((code) => !isChatRefusal(code))).toEqual([]);
-	expect(new Set(codes).size).toBe(8);
+	const byName = (a = "", b = "") => a.localeCompare(b);
+	expect(codes.toSorted(byName)).toEqual([...chatRefusals].toSorted(byName));
 });
 
 test("each copy string in the spec is in the chat view", () => {

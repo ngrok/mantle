@@ -3,6 +3,11 @@ import { describe, expect, test } from "vitest";
 import { Skeleton } from "./skeleton.js";
 
 describe("Skeleton", () => {
+	test("a caller's animate-none stops the pulse", () => {
+		const { container } = render(<Skeleton className="animate-none" />);
+		expect(container.firstElementChild?.className).not.toMatch(/animate-pulse/);
+	});
+
 	test("is hidden from assistive technology by default", () => {
 		render(<Skeleton data-testid="skeleton" />);
 		const skeleton = screen.getByTestId("skeleton");

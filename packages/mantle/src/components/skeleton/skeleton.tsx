@@ -81,7 +81,7 @@ const Skeleton = ({ "data-slot": dataSlot, asChild = false, className, ref, ...p
 			// Why before the spread: a consumer `aria-hidden={false}` must win.
 			aria-hidden
 			className={cx(
-				"h-4 motion-safe:animate-pulse rounded-md bg-gray-300/25 dark:bg-gray-950/10",
+				"h-4 animate-pulse motion-reduce:animate-none rounded-md bg-gray-300/25 dark:bg-gray-950/10",
 				className,
 			)}
 			ref={ref}

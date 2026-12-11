@@ -112,7 +112,7 @@ export type ChatAnswer = {
  * `x-ngrok-error-code` header. Each one has its own notice, so the view never
  * shows the server's message, which can hold upstream detail.
  */
-const chatRefusals = [
+export const chatRefusals = [
 	"AI_ASSISTANT_ENTITLEMENT_DENIED",
 	"AI_ASSISTANT_UNPAID_ACCOUNT_DENIED",
 	"AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED",

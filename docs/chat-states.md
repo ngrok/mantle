@@ -54,8 +54,9 @@ well with text alone: the work line and `Work` render only when a step arrived.
 - **Signal:** `text` today. Reasoning is playground only, and the tool call is planned (DXP-286).
 - **Copy:** "Thinking…", "Running ", "Thought for ", "ran "
 - **Behavior:** `Message.Pending` reads "Thinking…" and pulses from the send until the answer ends. While a
-  step runs before any text, the work line ("Running get_account_overview…" or "Thinking…") stands in for
-  it, so only one marker shows. `Work` stays closed; once the answer ends, its line sums up the work, such
+  step runs, before or after text, the work line ("Running get_account_overview…" or "Thinking…") stands in
+  for it, so only one marker shows. Each step's line is its own element, so a translated page survives the
+  swap. `Work` stays closed; once the answer ends, its line sums up the work, such
   as "Thought for 1 second, ran 1 tool". The tool name in the line has `translate="no"`. `Chat.Root`
   announces "Answering…" and then "Answer ended.".
 - **Checks:** exactly one pulsing marker at a time; the work trigger has `aria-expanded="false"` while it
@@ -80,16 +81,19 @@ well with text alone: the work line and `Work` render only when a step arrived.
 ### The connection drops
 
 - **Scenario:** The connection drops
-- **Signal:** the stream throws, or ends before `done`, or sends nothing for 45 seconds. Today.
+- **Signal:** the stream throws, or ends before `done`, or sends nothing for 45 seconds. Today. `respond`
+  turns the last two into a throw: it returns only on wire `done`, and its 45-second timer restarts on
+  every raw event, keepalives included.
 - **Copy:** "The answer stopped partway", "The assistant couldn't answer", "Retry to ask again."
 - **Behavior:** the answer keeps its text and ends as failed, under an alert with `role="alert"`. With no
-  text, the title is "The assistant couldn't answer". An answer that ends with no text and no request also
-  counts as failed. Retry streams a new answer from the same messages, and focus moves to the field.
+  visible text, the title is "The assistant couldn't answer". An answer that ends with no visible text and no
+  request also counts as failed, and offers nothing to copy. Retry streams a new answer from the same messages, and focus moves to the field.
 - **Checks:** running tools read "Interrupted"; the work line counts them as interrupted.
 
 ### Stop
 
-- **Signal:** the person presses Stop. The abort reaches the server. Today.
+- **Signal:** the person presses Stop. The abort reaches the server only when the request sends
+  `x-ngrok-cancelable-rpc: 1`. Today.
 - **Copy:** "You stopped this answer.", "interrupted"
 - **Behavior:** the answer keeps its text; running tools end as interrupted. Events after the abort are
   ignored. A new message sent mid-answer stops it the same way.
@@ -100,7 +104,8 @@ well with text alone: the work line and `Work` render only when a step arrived.
 - **Signal:** the person presses Retry. A retry is a new request with the same history. Today.
 - **Behavior:** Retry shows on the last answer only, and not while it streams. It cancels any stream in
   flight. One retry sends nothing: see [Read only blocks a change](#read-only-blocks-a-change).
-- **Checks:** the retried request's messages end with the same user message.
+- **Checks:** the retried request's messages end with the same message as before: the user's question, or
+  the approved request whose write it retries.
 
 ### New chat
 
@@ -145,11 +150,13 @@ send on an open stream, so a decision goes in a new request, after the turn ends
 - **Scenario:** Read only blocks a change
 - **Signal:** `blocked` as the last answer event. Planned (DXP-286).
 - **Copy:** "Read only can't make changes", "Switch to Ask for approval, and the assistant asks before it makes this change.", "Switch to Ask for approval"
-- **Behavior:** the button shows once the turn ends. It sets the level to Ask for approval and retries. When
-  the change was blocked at its approval (the person approved in Ask, then switched to Read only), the
-  retry sends nothing: the approval returns to pending, the answers before it stay, and focus moves to
-  Approve.
-- **Checks:** after the switch, focus is on Approve and `respond` was not called again.
+- **Behavior:** the button shows once the turn ends. It sets the level to Ask for approval and asks again.
+  In the scenario, the change was blocked at the question: the switch sends a new request, focus moves to
+  the field, and the new answer asks for approval. A change can also be blocked at its approval: it was
+  proposed in Ask, and the person switched the picker to Read only before pressing Approve. Then the switch
+  sends nothing: the approval returns to pending, the answers before it stay, and focus moves to Approve.
+- **Checks:** in the scenario, the switch calls `respond` once more, with Ask. When blocked at an approval,
+  focus is on Approve and `respond` was not called again.
 
 ## Limits and allowance
 
@@ -162,8 +169,8 @@ conversation keeps them.
 - **Scenario:** Near the daily limit, Free
 - **Signal:** `allowance` after the answer, with a fifth or less left.
 - **Copy:** "left today", "You've used most of today's assistant allowance"
-- **Behavior:** a muted line above the composer: the messages left on Free and Hobbyist, the share on paid
-  plans. It sits in a `role="status"` region that stays mounted, so a screen reader announces it, and the
+- **Behavior:** a muted line above the composer. Free and Hobbyist read "N messages left today"; the paid
+  plans read the qualitative sentence, with no number. It sits in a `role="status"` region that stays mounted, so a screen reader announces it, and the
   field's `aria-describedby` points at it. It lifts at 00:00 UTC.
 - **Checks:** the status region exists before the warning arrives.
 
@@ -177,7 +184,8 @@ conversation keeps them.
 - **Behavior:** the answer keeps no text, work, or card. The composer and Send lock. A warning notice above
   the composer names the reset as a local date and time ("on Dec 12 at 1:00 AM") and the plan's action. If
   the field had focus, the notice takes it, so Tab reaches its link next. The lock lifts at the reset time.
-- **Checks:** focus is on the notice; Tab reaches the plan's link; New chat keeps the lock.
+- **Checks:** focus is on the notice; on Free, Hobbyist, and Pay-as-you-go, Tab reaches the plan's link (the
+  contract notice has none); New chat keeps the lock.
 
 ### Burst limit
 
@@ -243,7 +251,8 @@ because every other refusal comes back on retry.
 - **Scenario:** Assistant restarted
 - **Signal:** `SHIP_CHATBOT_RESTART_IN_PROGRESS`
 - **Copy:** "The assistant restarted before it finished", "Retry to get the full answer."
-- **Behavior:** the only refusal that offers Retry.
+- **Behavior:** the only refusal that offers Retry. In the demo, a retry of the same message answers, as
+  after a real restart.
 
 ## Not tenable
 

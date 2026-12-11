@@ -419,6 +419,15 @@ test.for([
 	await expect(collect(ask(question), "ask")).rejects.toMatchObject({ refusal });
 });
 
+test("a retry after the restart refusal answers, as after a real restart", async () => {
+	const history = ask("Show the refusal when the assistant restarts");
+	await expect(collect(history, "ask")).rejects.toMatchObject({
+		refusal: "SHIP_CHATBOT_RESTART_IN_PROGRESS",
+	});
+
+	expect(await collect(history, "ask")).not.toEqual([]);
+});
+
 test("a daily limit scenario refuses the message with the plan it names", async () => {
 	const error = await collect(ask("Show the daily limit on the Free plan"), "ask").catch(
 		(caught: unknown) => caught,
