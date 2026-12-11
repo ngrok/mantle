@@ -4057,6 +4057,36 @@ describe("ChartEngine sparkline", () => {
 		expect(paintedPaths(mount).length).toBeGreaterThan(1);
 	});
 
+	test.each([
+		{ hidden: true, domain: ["auto", 100] as YDomain, values: [110, 120] },
+		{ hidden: false, domain: ["auto", 100] as YDomain, values: [110, 120] },
+		{ hidden: true, domain: [100, "auto"] as YDomain, values: [80, 90] },
+		{ hidden: false, domain: [100, "auto"] as YDomain, values: [80, 90] },
+	])(
+		"a YAxis with hidden=$hidden and domain=$domain over $values paints no last dot",
+		({ hidden, domain, values }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers: "last" })],
+				rows: values.map((a, x) => ({ x, a })),
+				options: { animate: false },
+				size: { width: 200, height: 100 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain,
+			});
+			mount.engine.commitNow();
+
+			// Why: the free end met the fixed end, so every value projected to the middle.
+			expect(markerPaths(mount)).toEqual([]);
+		},
+	);
+
 	test("a scatter plot with a y axis clips its points to the plot", () => {
 		const mount = mountEngine({
 			kind: "scatter",

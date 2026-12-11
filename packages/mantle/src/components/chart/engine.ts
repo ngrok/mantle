@@ -211,6 +211,18 @@ const bandPadding = (step: number): number => {
 	return step > 0 ? gap / step : 0;
 };
 
+/**
+ * A y domain that runs low to high. A free end that meets or passes a fixed
+ * end, as `["auto", 100]` does over data above 100, moves one unit past it.
+ * Why the free end moves: a fixed end is the consumer's.
+ */
+const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [number, number] => {
+	if (min < max) {
+		return [min, max];
+	}
+	return typeof minOverride === "number" ? [min, min + 1] : [max - 1, max];
+};
+
 class ChartEngine {
 	#kind: SeriesMark;
 	/** The public names for error messages. */
@@ -1671,21 +1683,23 @@ class ChartEngine {
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
 			// headroom that changes from chart to chart.
-			return [
+			return ascendingYDomain(
 				typeof minOverride === "number" ? minOverride : min * BAR_HEADROOM,
 				// Why the fallback only at a zero minimum: negative-only bars keep
 				// zero as their top edge, and only an all-zero domain needs a span.
 				typeof maxOverride === "number" ? maxOverride : max * BAR_HEADROOM || (min < 0 ? 0 : 1),
-			];
+				minOverride,
+			);
 		}
 		const niced = zeroAnchored
 			? niceZeroAnchoredDomain([min, max], Y_TICK_COUNT)
 			: niceDomain([min, max], Y_TICK_COUNT);
 		// Never let niceness move an explicit override or re-cross a zero baseline.
-		return [
+		return ascendingYDomain(
 			typeof minOverride === "number" ? minOverride : niced[0],
 			typeof maxOverride === "number" ? maxOverride : niced[1],
-		];
+			minOverride,
+		);
 	}
 
 	#targetXDomain(): [number, number] {
@@ -1970,13 +1984,11 @@ class ChartEngine {
 		const low = Math.min(anchor, references.min);
 		const high = Math.max(zeroAnchored ? 0 : low, references.max);
 		const niced = niceDomain([low, high > low ? high : low + 1], Y_TICK_COUNT);
-		const min = typeof minOverride === "number" ? minOverride : niced[0];
-		const max = typeof maxOverride === "number" ? maxOverride : niced[1];
-		if (min < max) {
-			return [min, max];
-		}
-		// Why the free end moves: a fixed end is the consumer's.
-		return typeof minOverride === "number" ? [min, min + 1] : [max - 1, max];
+		return ascendingYDomain(
+			typeof minOverride === "number" ? minOverride : niced[0],
+			typeof maxOverride === "number" ? maxOverride : niced[1],
+			minOverride,
+		);
 	}
 
 	/** Whether the plot keeps its full padding: a chart with ticks, or a 3D frame. A world map never does. */
