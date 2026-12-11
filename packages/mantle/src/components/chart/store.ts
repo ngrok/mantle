@@ -21,7 +21,6 @@ import type { MarkPainterFactory } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
 import type { ValueLabelLine } from "./value-labels.js";
 import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * A composed `BarChart.EmptySlot`: its label, and the paint it brings, so a
@@ -286,22 +285,16 @@ class ChartStore {
 	registerLevel(dataKey: string, id: string, level: SeriesLevel): () => void {
 		invariant(
 			level.from === Number.NEGATIVE_INFINITY || Number.isFinite(level.from),
-			IS_DEV
-				? () =>
-						`BarChart.Level: "${dataKey}" has a Level with \`from={${level.from}}\`. Give \`from\` a finite number.`
-				: undefined,
+			() =>
+				`BarChart.Level: "${dataKey}" has a Level with \`from={${level.from}}\`. Give \`from\` a finite number.`,
 		);
 		const parts = this.#levelsByKey.get(dataKey) ?? new Map<string, SeriesLevel>();
 		this.#levelsByKey.set(dataKey, parts);
 		const clash = [...parts].find(([other, { from }]) => other !== id && from === level.from);
-		invariant(
-			clash == null,
-			IS_DEV
-				? () =>
-						level.from === Number.NEGATIVE_INFINITY
-							? `BarChart.Level: "${dataKey}" has two Levels with no \`from\`. Give only the base Level no \`from\`.`
-							: `BarChart.Level: "${dataKey}" has two Levels with \`from={${level.from}}\`. Give each Level its own \`from\`.`
-				: undefined,
+		invariant(clash == null, () =>
+			level.from === Number.NEGATIVE_INFINITY
+				? `BarChart.Level: "${dataKey}" has two Levels with no \`from\`. Give only the base Level no \`from\`.`
+				: `BarChart.Level: "${dataKey}" has two Levels with \`from={${level.from}}\`. Give each Level its own \`from\`.`,
 		);
 		parts.set(id, level);
 		this.#specs = null;
@@ -371,10 +364,7 @@ class ChartStore {
 			(xScale !== "band" && xScale !== "point") ||
 				(this.#xAxis?.domain == null &&
 					[...this.#referenceLines.values()].every(({ spec }) => spec.x == null)),
-			IS_DEV
-				? () =>
-						`An XAxis domain and a ReferenceLine x need a linear or time x scale inside ${root}.`
-				: undefined,
+			() => `An XAxis domain and a ReferenceLine x need a linear or time x scale inside ${root}.`,
 		);
 		const specs = this.seriesSpecs();
 		// Why at runtime too: the types hold only for the family's own YAxis, and
@@ -390,15 +380,13 @@ class ChartStore {
 			// A scatter plot projects its own points.
 			invariant(
 				!log || (kind !== "scatter" && !(stacked && side === "left")),
-				IS_DEV ? () => `${root} takes a YAxis scale only unstacked.` : undefined,
+				() => `${root} takes a YAxis scale only unstacked.`,
 			);
 			invariant(
 				!anchored ||
 					log ||
 					((typeof min !== "number" || min <= 0) && (typeof max !== "number" || max >= 0)),
-				IS_DEV
-					? () => `A bar or an area inside ${root} draws from zero, so its YAxis domain includes 0.`
-					: undefined,
+				() => `A bar or an area inside ${root} draws from zero, so its YAxis domain includes 0.`,
 			);
 		}
 		const rightSeries = specs.some((spec) => spec.yAxis === "right");
@@ -408,15 +396,11 @@ class ChartStore {
 			// axis has a right side.
 			invariant(
 				this.#yAxes.right == null,
-				IS_DEV
-					? 'BarChart.YAxis side="right" cannot be composed inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.'
-					: undefined,
+				'BarChart.YAxis side="right" cannot be composed inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.',
 			);
 			invariant(
 				!rightSeries && !rightLine,
-				IS_DEV
-					? 'yAxis="right" cannot be set inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.'
-					: undefined,
+				'yAxis="right" cannot be set inside BarChart.Root with orientation="horizontal". Draw it over vertical bars.',
 			);
 		}
 		if (!rightSeries && !rightLine) {
@@ -424,30 +408,21 @@ class ChartStore {
 		}
 		invariant(
 			this.#yAxes.right != null,
-			IS_DEV
-				? () => `A part with yAxis="right" needs a YAxis with side="right" inside ${root}.`
-				: undefined,
+			() => `A part with yAxis="right" needs a YAxis with side="right" inside ${root}.`,
 		);
 		if (!rightSeries) {
 			return;
 		}
 		invariant(
 			specs.some((spec) => spec.yAxis === "left"),
-			IS_DEV
-				? () =>
-						`${root} has a series on its right axis and none on its left. Bind a chart's only y axis to the left.`
-				: undefined,
+			() =>
+				`${root} has a series on its right axis and none on its left. Bind a chart's only y axis to the left.`,
 		);
-		invariant(
-			!threeD,
-			IS_DEV ? () => `yAxis="right" needs a 2D ${root}: a 3D plot has one value axis.` : undefined,
-		);
+		invariant(!threeD, () => `yAxis="right" needs a 2D ${root}: a 3D plot has one value axis.`);
 		invariant(
 			!stacked || !specs.some((spec) => spec.mark === kind && spec.yAxis === "right"),
-			IS_DEV
-				? () =>
-						`${root} stacks the series on its left axis. Draw a right-axis series as a line, or remove \`stacked\`.`
-				: undefined,
+			() =>
+				`${root} stacks the series on its left axis. Draw a right-axis series as a line, or remove \`stacked\`.`,
 		);
 	}
 

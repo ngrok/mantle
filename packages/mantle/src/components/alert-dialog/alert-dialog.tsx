@@ -23,7 +23,6 @@ import {
 import { SvgOnly } from "../icon/svg-only.js";
 import type { SvgAttributes } from "../icon/types.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** The scope that ties the `AlertDialog` parts to their `Root`. */
 const scope = createScope();
@@ -39,10 +38,7 @@ const AlertDialogContext = createContext<AlertDialogContextValue | null>(null);
 
 function useAlertDialogContext() {
 	const context = useContext(AlertDialogContext);
-	invariant(
-		context,
-		IS_DEV ? "AlertDialog parts must be rendered inside AlertDialog.Root." : undefined,
-	);
+	invariant(context, "AlertDialog parts must be rendered inside AlertDialog.Root.");
 	return context;
 }
 

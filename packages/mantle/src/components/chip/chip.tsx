@@ -25,7 +25,6 @@ import { shakeElement } from "../../utils/shake.js";
 import type { ButtonSize } from "../button/sizes.js";
 import { Icon } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** The Button size scale, from `xs` (24px) to `xl` (48px). */
 type ChipSize = ButtonSize;
@@ -260,13 +259,11 @@ function SelectableChip({
 				"aria-pressed"?: boolean;
 				disabled?: boolean;
 			}>(children) && Children.only(children),
-			IS_DEV ? "When using `asChild`, a selectable Chip needs one button child." : undefined,
+			"When using `asChild`, a selectable Chip needs one button child.",
 		);
 		invariant(
 			typeof children.type !== "string" || children.type === "button",
-			IS_DEV
-				? "A selectable Chip can only wrap a button, since `aria-pressed` requires button semantics."
-				: undefined,
+			"A selectable Chip can only wrap a button, since `aria-pressed` requires button semantics.",
 		);
 		return (
 			<Slot {...buttonProps}>
@@ -323,10 +320,7 @@ function LabelChip({
 	// Why the button too: `aria-disabled` on the chip's span is not announced, so its remove button carries it.
 	const isDisabled = parseBooleanish(props["aria-disabled"]);
 	if (hasRemoveButton) {
-		invariant(
-			removeLabel != null,
-			IS_DEV ? "A removable Chip needs `removeLabel` for its button." : undefined,
-		);
+		invariant(removeLabel != null, "A removable Chip needs `removeLabel` for its button.");
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
@@ -417,15 +411,13 @@ function LabelChip({
 	if (asChild) {
 		invariant(
 			isValidElement<{ children?: ReactNode }>(children) && Children.only(children),
-			IS_DEV ? "When using `asChild`, Chip needs one JSX child." : undefined,
+			"When using `asChild`, Chip needs one JSX child.",
 		);
 		invariant(
 			!hasRemoveButton ||
 				typeof children.type !== "string" ||
 				!(["a", "button", "input", "label", "select", "textarea"] as const).includes(children.type),
-			IS_DEV
-				? "A removable Chip cannot wrap an interactive element because it contains a remove button."
-				: undefined,
+			"A removable Chip cannot wrap an interactive element because it contains a remove button.",
 		);
 		return (
 			<Slot {...spanProps}>{cloneElement(children, {}, contentFor(children.props.children))}</Slot>

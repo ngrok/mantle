@@ -10,7 +10,6 @@ import type {
 import type { BarOrientation, SeriesMeta } from "./types.js";
 import { CHART_CHROME_CSS, cssSeriesColor } from "./colors.js";
 import { paintTextureTile, TEXTURE_TILE_SIZE, textureGroundColor } from "./texture.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The SVG paint backend: one `<svg>` per chart, in CSS pixels. It records the
@@ -167,20 +166,14 @@ class SvgRecorder implements PaintContext {
 		return this.#state.fillStyle;
 	}
 	set fillStyle(value: string | CanvasGradient | CanvasPattern) {
-		invariant(
-			typeof value === "string",
-			IS_DEV ? "The SVG chart backend fills with color strings only." : undefined,
-		);
+		invariant(typeof value === "string", "The SVG chart backend fills with color strings only.");
 		this.#state.fillStyle = value;
 	}
 	get strokeStyle(): string {
 		return this.#state.strokeStyle;
 	}
 	set strokeStyle(value: string | CanvasGradient | CanvasPattern) {
-		invariant(
-			typeof value === "string",
-			IS_DEV ? "The SVG chart backend strokes with color strings only." : undefined,
-		);
+		invariant(typeof value === "string", "The SVG chart backend strokes with color strings only.");
 		this.#state.strokeStyle = value;
 	}
 	get lineWidth(): number {
@@ -379,10 +372,7 @@ class SvgRecorder implements PaintContext {
 
 	clip(): void {
 		const rect = this.#pathRect;
-		invariant(
-			rect != null,
-			IS_DEV ? "The SVG chart backend clips to one rectangle only." : undefined,
-		);
+		invariant(rect != null, "The SVG chart backend clips to one rectangle only.");
 		this.#state.clip = intersect(this.#state.clip, rect);
 	}
 

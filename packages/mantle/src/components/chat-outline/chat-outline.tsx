@@ -12,7 +12,6 @@ import { IconButton } from "../button/icon-button.js";
 import { releaseFollow } from "../chat/chat.js";
 import { Popover } from "../popover/index.js";
 import { outlinePlace } from "./outline-place.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** The attribute on `ChatOutline.Item` while its message is in view. */
 const IN_VIEW_ATTRIBUTE = "data-in-view";
@@ -26,10 +25,7 @@ const ChatOutlineContext = createContext<ChatOutlineContextValue | null>(null);
 
 function useChatOutlineContext(part: string): ChatOutlineContextValue {
 	const context = use(ChatOutlineContext);
-	invariant(
-		context != null,
-		IS_DEV ? `ChatOutline.${part} must be rendered inside ChatOutline.Root.` : undefined,
-	);
+	invariant(context != null, `ChatOutline.${part} must be rendered inside ChatOutline.Root.`);
 	return context;
 }
 

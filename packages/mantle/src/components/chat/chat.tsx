@@ -18,7 +18,6 @@ import { LiveRegion } from "../live-region/live-region.js";
 import { RevealTrackerContext } from "../markdown/reveal-tracker.js";
 import { Slot } from "../slot/index.js";
 import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** How close to the end, in pixels, a scroll position counts as the end. */
 const END_THRESHOLD = 8;
@@ -45,10 +44,7 @@ const ChatContext = createContext<ChatContextValue | null>(null);
 
 function useChatContext(part: string): ChatContextValue {
 	const context = use(ChatContext);
-	invariant(
-		context != null,
-		IS_DEV ? `Chat.${part} must be rendered inside Chat.Root.` : undefined,
-	);
+	invariant(context != null, `Chat.${part} must be rendered inside Chat.Root.`);
 	return context;
 }
 

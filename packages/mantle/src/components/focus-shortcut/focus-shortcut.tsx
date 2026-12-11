@@ -22,7 +22,6 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Kbd } from "../kbd/kbd.js";
 import { Slot, useSlotChild } from "../slot/slot.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 type FocusShortcutContextValue = {
 	/** Whether a `FocusShortcut.Hint` is mounted, so the field tracks its state only for one. */
@@ -38,7 +37,7 @@ const FocusShortcutHintShownContext = createContext(false);
 
 function useFocusShortcutContext(part: string): FocusShortcutContextValue {
 	const context = useContext(FocusShortcutContext);
-	invariant(context, IS_DEV ? `${part} must be rendered inside FocusShortcut.Root.` : undefined);
+	invariant(context, `${part} must be rendered inside FocusShortcut.Root.`);
 	return context;
 }
 
@@ -319,7 +318,7 @@ function Field({
 	const child = Children.only(children);
 	invariant(
 		isValidElement<{ "aria-keyshortcuts"?: string }>(child),
-		IS_DEV ? "FocusShortcut.Field needs one JSX child." : undefined,
+		"FocusShortcut.Field needs one JSX child.",
 	);
 	// Why the part's plain props win: `Field.Control` sets `id`, `name`, and ARIA on this
 	// part, and `Field.Item` owns them, so the child must not replace them. `Slot` still

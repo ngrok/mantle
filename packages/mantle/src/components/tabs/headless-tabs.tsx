@@ -22,7 +22,6 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 const TabsContext = createContext<TabsBehavior | null>(null);
 
@@ -31,16 +30,19 @@ const TabsLoopContext = createContext(true);
 
 /**
  * Reads the tab state of the nearest `Tabs.Root` or `HeadlessTabs.Root`.
- * Throws with `message` when the part renders outside both.
+ * Throws with the part's name, such as `HeadlessTabs.List`, when the part
+ * renders outside a root that it accepts.
  */
-function useTabsBehavior(message: string): TabsBehavior {
+function useTabsBehavior(part: string): TabsBehavior {
 	const context = useContext(TabsContext);
-	invariant(context != null, IS_DEV ? message : undefined);
+	// Why the message is built in the call: the build drops the whole argument in production.
+	invariant(
+		context != null,
+		() =>
+			`${part} must be rendered inside ${part.startsWith("HeadlessTabs.") ? "HeadlessTabs.Root or Tabs.Root" : "Tabs.Root"}.`,
+	);
 	return context;
 }
-
-const outsideRoot = (part: string) =>
-	`HeadlessTabs.${part} must be rendered inside HeadlessTabs.Root or Tabs.Root.`;
 
 type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "dir"> &
 	WithAsChild &
@@ -236,7 +238,7 @@ const List = ({
 	onPointerUp,
 	...props
 }: ListProps) => {
-	const listProps = getTabListProps(useTabsBehavior(outsideRoot("List")));
+	const listProps = getTabListProps(useTabsBehavior("HeadlessTabs.List"));
 	const Component = asChild ? Slot : "div";
 	return (
 		<TabsLoopContext.Provider value={loop}>
@@ -313,7 +315,7 @@ const Trigger = ({
 	...props
 }: TriggerProps) => {
 	const children = useSlotChild(childrenProp, asChild);
-	const tabs = useTabsBehavior(outsideRoot("Trigger"));
+	const tabs = useTabsBehavior("HeadlessTabs.Trigger");
 	const disabled = parseBooleanish(_ariaDisabled ?? _disabled);
 	// Why the end of the `asChild` chain: a disabled tab puts the label of the element that
 	// renders, such as the link in `Button asChild`, in its own `<button>`, which must not
@@ -341,9 +343,7 @@ const Trigger = ({
 		const singleChild = Children.only(children);
 		invariant(
 			isValidElement<{ children?: ReactNode | ((...args: never[]) => ReactNode) }>(singleChild),
-			IS_DEV
-				? "When using `asChild`, TabsTrigger must be passed a single child as a JSX tag."
-				: undefined,
+			"When using `asChild`, TabsTrigger must be passed a single child as a JSX tag.",
 		);
 		const hostProps = isValidElement<{
 			children?: ReactNode | ((...args: never[]) => ReactNode);
@@ -452,7 +452,7 @@ const Content = ({
 	value,
 	...props
 }: ContentProps) => {
-	const tabs = useTabsBehavior(outsideRoot("Content"));
+	const tabs = useTabsBehavior("HeadlessTabs.Content");
 	const { shown, panelProps, revealRef } = getTabPanelProps(tabs, {
 		value,
 		forceMount,

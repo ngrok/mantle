@@ -22,7 +22,6 @@ import {
 } from "../../utils/float/use-float.js";
 import { LayerContainer } from "../../utils/layer-container/layer-container.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** What holds a hover card open: a pointer on the trigger or the card, or a focus on the trigger. */
 type HoldSource = "pointer" | "focus";
@@ -46,10 +45,7 @@ const HoverCardContext = createContext<HoverCardState | null>(null);
 
 function useHoverCardState(part: string): HoverCardState {
 	const state = useContext(HoverCardContext);
-	invariant(
-		state != null,
-		IS_DEV ? `\`HoverCard.${part}\` must be rendered inside \`HoverCard.Root\`.` : undefined,
-	);
+	invariant(state != null, `\`HoverCard.${part}\` must be rendered inside \`HoverCard.Root\`.`);
 	return state;
 }
 

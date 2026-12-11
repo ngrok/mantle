@@ -16,7 +16,6 @@ import type { PointView, ScatterHit, ScatterHost } from "./scatter-engine.js";
 import { drawScatterPoints, SCATTER_RECT_LIMIT } from "./scatter-renderer.js";
 import { easeCubicOut } from "./tween.js";
 import type { SeriesColor } from "./types.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The world map's part of the chart engine: the Robinson paint, the hit test,
@@ -229,10 +228,7 @@ class GeoView implements PointView {
 		if (colors == null) {
 			return null;
 		}
-		invariant(
-			isCanvasContext(ctx),
-			IS_DEV ? "WorldMap paints on the canvas backend only." : undefined,
-		);
+		invariant(isCanvasContext(ctx), "WorldMap paints on the canvas backend only.");
 		const fit = this.#currentFit();
 		if (this.#calloutsMoved) {
 			this.#placeCallouts();
@@ -489,17 +485,13 @@ class GeoView implements PointView {
 			radii[index] = size;
 			max = Math.max(max, size);
 		}
-		invariant(
-			count === 0 || found,
-			IS_DEV
-				? () =>
-						missingKeyMessage(
-							"WorldMap.Root",
-							"sizeKey",
-							sizeKey,
-							Array.from({ length: count }, (_, index) => host.sourceRow(index) ?? {}),
-						)
-				: undefined,
+		invariant(count === 0 || found, () =>
+			missingKeyMessage(
+				"WorldMap.Root",
+				"sizeKey",
+				sizeKey,
+				Array.from({ length: count }, (_, index) => host.sourceRow(index) ?? {}),
+			),
 		);
 		for (let index = 0; index < count; index++) {
 			// Why `|| 1`: with no positive size, each value is 0 and takes the floor.

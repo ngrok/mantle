@@ -683,9 +683,6 @@ Errors are control flow. `console.error` is not error handling.
 - A compound part rendered outside its `Root` throws a descriptive `invariant` (`tiny-invariant`) naming the
   required ancestor. It never renders an inert shell.
 - `asChild` with the wrong children throws with the reason, as `Anchor` and `Badge` do.
-- Guard each invariant message with `IS_DEV ? message : undefined` (`utils/dev.ts`). A consumer's production
-  build drops the message and throws a bare `Invariant failed`. The `mantle/invariant-dev-message` lint rule
-  reports a message with no guard.
 - Prefer explicit failure over a silent fallback or a partial state update. Fail fast when an invariant is
   violated rather than letting invalid state propagate.
 

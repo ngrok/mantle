@@ -22,7 +22,6 @@ import { FieldControlContext } from "../field/field-context.js";
 import { Label } from "../label/label.js";
 import { RadioItemContext } from "../radio-group/radio-item-context.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Association + identity props `Choice.Indicator` injects onto the control it
@@ -69,7 +68,7 @@ const ChoiceContext = createContext<ChoiceContextValue | null>(null);
  */
 function useChoiceContext(part: string): ChoiceContextValue {
 	const context = useContext(ChoiceContext);
-	invariant(context, IS_DEV ? `Choice.${part} must be rendered inside Choice.Root.` : undefined);
+	invariant(context, `Choice.${part} must be rendered inside Choice.Root.`);
 	return context;
 }
 

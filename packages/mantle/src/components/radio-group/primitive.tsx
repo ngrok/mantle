@@ -12,7 +12,6 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { CONTENT_CONTROL_SELECTOR, isInteractiveTarget } from "../../utils/interactive-target.js";
 import { FieldControlContext } from "../field/field-context.js";
 import { RadioItemContext } from "./radio-item-context.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The props of the radio group root that `RadioGroup` and `SegmentedControl`
@@ -270,7 +269,7 @@ const Item = ({
 	...props
 }: PrimitiveItemProps) => {
 	const group = useContext(GroupContext);
-	invariant(group, IS_DEV ? "A radio item must be rendered inside a radio group root." : undefined);
+	invariant(group, "A radio item must be rendered inside a radio group root.");
 	const fieldControl = useContext(FieldControlContext);
 	const generatedId = useId();
 	const radioId = id ?? generatedId;

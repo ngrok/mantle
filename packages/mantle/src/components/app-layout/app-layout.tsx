@@ -43,7 +43,6 @@ import { Main } from "../main/main.js";
 import { SidebarWidthRequestContext } from "../sidebar/width-request-context.js";
 import { Slot } from "../slot/index.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The outer frame of an application shell. Renders a `<div>` with
@@ -1141,10 +1140,7 @@ function morphIdent(value: string): string {
  */
 function useSidePanel(): AppLayoutSidePanelState {
 	const context = useContext(SidePanelContext);
-	invariant(
-		context,
-		IS_DEV ? "useSidePanel must be used within AppLayout.SidePanelRoot." : undefined,
-	);
+	invariant(context, "useSidePanel must be used within AppLayout.SidePanelRoot.");
 	return context.state;
 }
 
@@ -1154,10 +1150,7 @@ function useSidePanel(): AppLayoutSidePanelState {
  */
 function useSidePanelContext(part: string): SidePanelContextValue {
 	const context = useContext(SidePanelContext);
-	invariant(
-		context,
-		IS_DEV ? `AppLayout.${part} must be rendered inside AppLayout.SidePanelRoot.` : undefined,
-	);
+	invariant(context, `AppLayout.${part} must be rendered inside AppLayout.SidePanelRoot.`);
 	return context;
 }
 

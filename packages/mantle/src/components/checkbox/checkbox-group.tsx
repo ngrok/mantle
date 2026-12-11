@@ -15,7 +15,6 @@ import { CONTENT_CONTROL_SELECTOR } from "../../utils/interactive-target.js";
 import { RadioItemContext } from "../radio-group/radio-item-context.js";
 import { Slot } from "../slot/index.js";
 import { Checkbox } from "./checkbox.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** The value of a group with nothing checked. One array, so an unset `defaultValue` keeps its identity. */
 const NOTHING_CHECKED: string[] = [];
@@ -291,10 +290,7 @@ const Card = ({
 	...props
 }: CheckboxGroupCardProps) => {
 	const group = useContext(CheckboxGroupContext);
-	invariant(
-		group,
-		IS_DEV ? "CheckboxGroup.Card must be rendered inside CheckboxGroup.Root." : undefined,
-	);
+	invariant(group, "CheckboxGroup.Card must be rendered inside CheckboxGroup.Root.");
 	const generatedId = useId();
 	const checkboxId = id ?? generatedId;
 	const titleId = `${generatedId}-title`;

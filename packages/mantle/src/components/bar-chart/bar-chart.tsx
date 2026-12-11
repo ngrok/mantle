@@ -42,7 +42,6 @@ import type {
 	YAxisSide,
 } from "../chart/types.js";
 import { createSvgBackend } from "../chart/svg-backend.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** The mark of each series part, with the painter it brings. */
 const BAR_MARK = { mark: "bar", painter: createBarPainter } as const;
@@ -332,10 +331,8 @@ const Bar = ({ children, ...props }: BarChartBarProps) => {
 	useLayoutEffect(() => {
 		invariant(
 			!leveled || hasBase || store.hasBaseLevel(props.dataKey),
-			IS_DEV
-				? () =>
-						`BarChart.Bar "${props.dataKey}" has levels but no base level. Give one BarChart.Level no \`from\`: it colors every value below the first \`from\`.`
-				: undefined,
+			() =>
+				`BarChart.Bar "${props.dataKey}" has levels but no base level. Give one BarChart.Level no \`from\`: it colors every value below the first \`from\`.`,
 		);
 	}, [store, leveled, hasBase, props.dataKey]);
 	return leveled ? <BarLevelContext value={props.dataKey}>{children}</BarLevelContext> : null;
@@ -383,10 +380,7 @@ const BarLevelContext = createContext<string | null>(null);
 const Level = ({ from = Number.NEGATIVE_INFINITY, label, color }: BarChartLevelProps): null => {
 	const { store } = useChartContext("BarChart.Level");
 	const dataKey = use(BarLevelContext);
-	invariant(
-		dataKey != null,
-		IS_DEV ? "BarChart.Level must be composed inside BarChart.Bar." : undefined,
-	);
+	invariant(dataKey != null, "BarChart.Level must be composed inside BarChart.Bar.");
 	const id = useId();
 	useLayoutEffect(
 		() => store.registerLevel(dataKey, id, { from, label, color }),

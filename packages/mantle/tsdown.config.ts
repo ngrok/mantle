@@ -4,6 +4,7 @@ import { defineConfig } from "tsdown";
 import { compileReact } from "./react-compiler.config.ts";
 import { compoundNamespaces } from "./scripts/compound-namespaces.ts";
 import { foldCxPlugin } from "./scripts/fold-cx.ts";
+import { invariantDevMessagesPlugin } from "./scripts/invariant-dev-messages.ts";
 import { precompileGrammarRegexesPlugin } from "./scripts/precompile-grammar-regexes.ts";
 import { preserveUseClient } from "./scripts/preserve-use-client.ts";
 
@@ -171,6 +172,9 @@ export default defineConfig((options) => [
 			}),
 			// Before the React Compiler: it must see the folded `cx` calls (see `scripts/fold-cx.ts`).
 			foldCxPlugin(),
+			// Why at build time: each call site keeps a plain `invariant(ok, message)`, and the dist
+			// guards the message, so a consumer's production build drops it with no plugin.
+			invariantDevMessagesPlugin(),
 			reactCompiler(),
 			precompileGrammarRegexesPlugin(),
 		],

@@ -43,7 +43,6 @@ import {
 } from "./error-helpers.js";
 import { resolveValidation, type WithValidation } from "./validation.js";
 import { FieldValidationProvider } from "./validation-context.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Renders a semantic `<fieldset>` for grouping related controls under a
@@ -865,9 +864,7 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
 
 	invariant(
 		isValidElement<FieldControlAriaProps>(child),
-		IS_DEV
-			? "Field.Control expects a single React element child (or a render-prop function). Got a non-element value (string, array, fragment, null, or undefined). Wrap the control in a single element, or use the function child form: <Field.Control>{(props) => <YourControl {...props} />}</Field.Control>."
-			: undefined,
+		"Field.Control expects a single React element child (or a render-prop function). Got a non-element value (string, array, fragment, null, or undefined). Wrap the control in a single element, or use the function child form: <Field.Control>{(props) => <YourControl {...props} />}</Field.Control>.",
 	);
 
 	// Both `cloneElement` and `FieldControlContext` flow the same resolved

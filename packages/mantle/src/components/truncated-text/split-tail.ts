@@ -1,5 +1,4 @@
 import invariant from "tiny-invariant";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * How many graphemes stay visible at each end of the value.
@@ -71,15 +70,11 @@ const printableAscii = /^[\x20-\x7E]*$/;
 function splitTail(value: string, { head, tail }: SplitCounts): SplitValue {
 	invariant(
 		Number.isInteger(tail) && tail >= 0,
-		IS_DEV
-			? `TruncatedText: \`tail\` must be a non-negative integer, received ${String(tail)}.`
-			: undefined,
+		`TruncatedText: \`tail\` must be a non-negative integer, received ${String(tail)}.`,
 	);
 	invariant(
 		head == null || (Number.isInteger(head) && head >= 0),
-		IS_DEV
-			? `TruncatedText: \`head\` must be a non-negative integer, received ${String(head)}.`
-			: undefined,
+		`TruncatedText: \`head\` must be a non-negative integer, received ${String(head)}.`,
 	);
 
 	if (printableAscii.test(value)) {

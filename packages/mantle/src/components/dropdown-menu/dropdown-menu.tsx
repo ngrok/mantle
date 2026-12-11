@@ -54,7 +54,6 @@ import { Icon } from "../icon/icon.js";
 import { ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, SlotLabel, useSlotContent } from "../slot/slot.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** The root menu's state, with the props that only the root takes. */
 type RootState = MenuState & {
@@ -68,7 +67,7 @@ function useRootState(part: string): RootState {
 	const state = useContext(RootContext);
 	invariant(
 		state != null,
-		IS_DEV ? `\`DropdownMenu.${part}\` must be rendered inside \`DropdownMenu.Root\`.` : undefined,
+		`\`DropdownMenu.${part}\` must be rendered inside \`DropdownMenu.Root\`.`,
 	);
 	return state;
 }
@@ -91,9 +90,7 @@ function useMenuLevel(part: string): MenuLevel {
 	const level = useContext(MenuLevelContext);
 	invariant(
 		level != null,
-		IS_DEV
-			? `\`DropdownMenu.${part}\` must be rendered inside \`DropdownMenu.Content\`.`
-			: undefined,
+		`\`DropdownMenu.${part}\` must be rendered inside \`DropdownMenu.Content\`.`,
 	);
 	return level;
 }
@@ -104,7 +101,7 @@ function useSubState(part: string): MenuState {
 	const state = useContext(SubContext);
 	invariant(
 		state != null,
-		IS_DEV ? `\`DropdownMenu.${part}\` must be rendered inside \`DropdownMenu.Sub\`.` : undefined,
+		`\`DropdownMenu.${part}\` must be rendered inside \`DropdownMenu.Sub\`.`,
 	);
 	return state;
 }
@@ -1453,9 +1450,7 @@ const RadioItem = ({
 	const group = useContext(RadioGroupContext);
 	invariant(
 		group != null,
-		IS_DEV
-			? "`DropdownMenu.RadioItem` must be rendered inside `DropdownMenu.RadioGroup`."
-			: undefined,
+		"`DropdownMenu.RadioItem` must be rendered inside `DropdownMenu.RadioGroup`.",
 	);
 	const level = useMenuLevel("RadioItem");
 	const checked = group.value === value;

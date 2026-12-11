@@ -24,7 +24,6 @@ import type {
 	QrCodeErrorCorrection,
 	QrCodeGeometry,
 } from "./qr-code-geometry.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * What `QrCode.Root` shares with the SVG parts: the encoded geometry, or a
@@ -117,11 +116,11 @@ function getEncoder(): typeof encoder {
 function assertValidRootProps(pixelSize: number, quietZone: number): void {
 	invariant(
 		Number.isFinite(pixelSize) && pixelSize > 0,
-		IS_DEV ? "`QrCode.Root` pixelSize must be a finite number greater than 0." : undefined,
+		"`QrCode.Root` pixelSize must be a finite number greater than 0.",
 	);
 	invariant(
 		Number.isInteger(quietZone) && quietZone >= 0,
-		IS_DEV ? "`QrCode.Root` quietZone must be a non-negative integer." : undefined,
+		"`QrCode.Root` quietZone must be a non-negative integer.",
 	);
 }
 
@@ -204,9 +203,7 @@ function useQrCodeContext(): QrCodeContextValue {
 	const context = useContext(QrCodeContext);
 	invariant(
 		context,
-		IS_DEV
-			? "`QrCode.Frame` and `QrCode.Pattern` must be rendered inside a `QrCode.Root`."
-			: undefined,
+		"`QrCode.Frame` and `QrCode.Pattern` must be rendered inside a `QrCode.Root`.",
 	);
 	return context;
 }

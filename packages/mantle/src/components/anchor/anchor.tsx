@@ -9,7 +9,6 @@ import { Icon } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
 import { SlotLabel, useSlotChild } from "../slot/slot.js";
 import type { Rel } from "./types.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The class names for the `Anchor` component which define the styles for the component.
@@ -151,9 +150,7 @@ const Anchor = ({
 		const singleChild = Children.only(children);
 		invariant(
 			isValidElement<AnchorProps>(singleChild),
-			IS_DEV
-				? "When using `asChild`, Anchor must be passed a single child as a JSX tag."
-				: undefined,
+			"When using `asChild`, Anchor must be passed a single child as a JSX tag.",
 		);
 		const grandchildren = singleChild.props?.children;
 		// Why read the child's target: under `asChild` the `<a>` or `<Link>` owns

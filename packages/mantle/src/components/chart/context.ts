@@ -18,7 +18,6 @@ import type {
 	XScaleKind,
 	YAxisSide,
 } from "./types.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The shared React layer of the chart family. `BarChart`, `LineChart`,
@@ -264,10 +263,8 @@ const useChartContext = (partName: string): ChartContextValue => {
 	const context = useContext(ChartContext);
 	invariant(
 		context,
-		IS_DEV
-			? () =>
-					`${partName} must be composed inside ${partName.split(".")[0]}.Root. It registers into the chart it belongs to and renders nothing on its own.`
-			: undefined,
+		() =>
+			`${partName} must be composed inside ${partName.split(".")[0]}.Root. It registers into the chart it belongs to and renders nothing on its own.`,
 	);
 	return context;
 };

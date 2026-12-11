@@ -330,38 +330,6 @@ describe("no-default-export", () => {
 	});
 });
 
-describe("invariant-dev-message", () => {
-	it("reports a bare message, under any local name, and a guard that keeps it in production", () => {
-		const source = [
-			'import assert from "tiny-invariant";',
-			'assert(ok, "bare");',
-			"assert(ok, () => `lazy ${ok}`);",
-			'assert(ok, IS_DEV ? "kept" : "also kept");',
-			'assert(ok, other ? "flag" : undefined);',
-		].join("\n");
-
-		expect(lint({ rule: "invariant-dev-message", fileName: "a.ts", source })).toEqual([
-			"invariant-dev-message",
-			"invariant-dev-message",
-			"invariant-dev-message",
-			"invariant-dev-message",
-		]);
-	});
-
-	it("allows a guarded message, no message, and another library's invariant", () => {
-		const source = [
-			'import invariant from "tiny-invariant";',
-			'import other from "other-invariant";',
-			'invariant(ok, IS_DEV ? "message" : undefined);',
-			"invariant(ok, IS_DEV ? () => `lazy ${ok}` : undefined);",
-			"invariant(ok);",
-			'other(ok, "message");',
-		].join("\n");
-
-		expect(lint({ rule: "invariant-dev-message", fileName: "a.ts", source })).toEqual([]);
-	});
-});
-
 describe("no-em-dash-comment", () => {
 	it("reports an em dash in comment prose", () => {
 		const source =

@@ -24,7 +24,6 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { IconButton } from "../button/icon-button.js";
 import { Slot } from "../slot/index.js";
 import { TextArea as BaseTextArea } from "../text-area/text-area.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * Whether an answer streams, and how the person stops it. `onStop` is
@@ -65,10 +64,7 @@ const PromptInputContext = createContext<PromptInputContextValue | null>(null);
 
 function usePromptInputContext(part: string): PromptInputContextValue {
 	const context = use(PromptInputContext);
-	invariant(
-		context != null,
-		IS_DEV ? `PromptInput.${part} must be rendered inside PromptInput.Root.` : undefined,
-	);
+	invariant(context != null, `PromptInput.${part} must be rendered inside PromptInput.Root.`);
 	return context;
 }
 
@@ -609,10 +605,7 @@ function AttachButton({
 	...props
 }: PromptInputAttachButtonProps) {
 	const { onFilesAdd } = usePromptInputContext("AttachButton");
-	invariant(
-		onFilesAdd != null,
-		IS_DEV ? "PromptInput.AttachButton needs onFilesAdd on PromptInput.Root." : undefined,
-	);
+	invariant(onFilesAdd != null, "PromptInput.AttachButton needs onFilesAdd on PromptInput.Root.");
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	return (

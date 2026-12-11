@@ -25,7 +25,7 @@ const TabsAppearanceContext = createContext<Appearance>("classic");
  * the part's name when the part renders outside `Tabs.Root`.
  */
 function useTabsStyle(partName: string) {
-	const tabs = HeadlessTabs.useTabsBehavior(`${partName} must be rendered inside Tabs.Root.`);
+	const tabs = HeadlessTabs.useTabsBehavior(partName);
 	return { tabs, orientation: tabs.orientation, appearance: useContext(TabsAppearanceContext) };
 }
 

@@ -29,7 +29,6 @@ import {
 	summarizeSelection,
 	toggleSelectionValue,
 } from "./selection.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * A single selectable row in a {@link SelectableList}. The list is data-driven:
@@ -123,10 +122,7 @@ const SelectableListContext = createContext<SelectableListContextValue | null>(n
  */
 function useSelectableListContext(part: string): SelectableListContextValue {
 	const context = useContext(SelectableListContext);
-	invariant(
-		context,
-		IS_DEV ? `SelectableList.${part} must be rendered inside SelectableList.Root.` : undefined,
-	);
+	invariant(context, `SelectableList.${part} must be rendered inside SelectableList.Root.`);
 	return context;
 }
 

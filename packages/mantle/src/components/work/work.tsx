@@ -8,7 +8,6 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 type WorkContextValue = {
 	open: boolean;
@@ -20,10 +19,7 @@ const WorkContext = createContext<WorkContextValue | null>(null);
 
 function useWorkContext(part: string): WorkContextValue {
 	const context = use(WorkContext);
-	invariant(
-		context != null,
-		IS_DEV ? `Work.${part} must be rendered inside Work.Root.` : undefined,
-	);
+	invariant(context != null, `Work.${part} must be rendered inside Work.Root.`);
 	return context;
 }
 

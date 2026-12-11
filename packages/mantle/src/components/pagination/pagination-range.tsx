@@ -5,7 +5,6 @@ import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { Slot } from "../slot/index.js";
 import { useSlotChild } from "../slot/slot.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The noun a count line counts, in both grammatical numbers. Pass both forms,
@@ -73,21 +72,15 @@ function formatPaginationRange({
 }: PaginationRangeValue): string {
 	invariant(
 		Number.isInteger(pageSize) && pageSize > 0,
-		IS_DEV
-			? `PaginationRange: \`pageSize\` must be a positive integer, received ${String(pageSize)}.`
-			: undefined,
+		`PaginationRange: \`pageSize\` must be a positive integer, received ${String(pageSize)}.`,
 	);
 	invariant(
 		total == null || (Number.isInteger(total) && total >= 0),
-		IS_DEV
-			? `PaginationRange: \`total\` must be a non-negative integer or null, received ${String(total)}.`
-			: undefined,
+		`PaginationRange: \`total\` must be a non-negative integer or null, received ${String(total)}.`,
 	);
 	invariant(
 		Number.isInteger(offset) && offset >= 0,
-		IS_DEV
-			? `PaginationRange: \`offset\` must be a non-negative integer, received ${String(offset)}.`
-			: undefined,
+		`PaginationRange: \`offset\` must be a non-negative integer, received ${String(offset)}.`,
 	);
 	if (total == null || total === 0) {
 		return "";
@@ -204,15 +197,11 @@ function PaginationRange({
 	const child = Children.only(children);
 	invariant(
 		isValidElement<{ children?: ReactNode }>(child),
-		IS_DEV
-			? "When using `asChild`, PaginationRange must be passed a single child as a JSX tag."
-			: undefined,
+		"When using `asChild`, PaginationRange must be passed a single child as a JSX tag.",
 	);
 	invariant(
 		child.props.children == null,
-		IS_DEV
-			? "When using `asChild`, the child of PaginationRange must have no children of its own. The part renders the text."
-			: undefined,
+		"When using `asChild`, the child of PaginationRange must have no children of its own. The part renders the text.",
 	);
 	return <Slot {...rootProps}>{cloneElement(child, {}, text)}</Slot>;
 }

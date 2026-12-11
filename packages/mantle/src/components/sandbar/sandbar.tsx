@@ -26,7 +26,6 @@ import type { ButtonProps } from "../button/button.js";
 import { Button } from "../button/button.js";
 import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The last-resort accessible name for the panel, used only when no
@@ -114,7 +113,7 @@ const SandbarContext = createContext<SandbarContextValue | null>(null);
 
 function useSandbarContext(part: string): SandbarContextValue {
 	const context = useContext(SandbarContext);
-	invariant(context, IS_DEV ? `${part} must be rendered as a child of <Sandbar.Root>.` : undefined);
+	invariant(context, `${part} must be rendered as a child of <Sandbar.Root>.`);
 	return context;
 }
 

@@ -59,7 +59,6 @@ import { Kbd } from "../kbd/kbd.js";
 import * as Popover from "../popover/popover-parts.js";
 import { Slot } from "../slot/index.js";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** Headings for the suggestion groups. */
 const sectionHeadings = {
@@ -144,13 +143,13 @@ const QueryRefsContext = createContext<QueryRefs | null>(null);
 
 function useQueryRefs(part: string) {
 	const refs = useContext(QueryRefsContext);
-	invariant(refs, IS_DEV ? `${part} must be rendered inside Query.Root.` : undefined);
+	invariant(refs, `${part} must be rendered inside Query.Root.`);
 	return refs;
 }
 
 function useQueryContext(part: string) {
 	const context = useContext(QueryContext);
-	invariant(context, IS_DEV ? `${part} must be rendered inside Query.Root.` : undefined);
+	invariant(context, `${part} must be rendered inside Query.Root.`);
 	return context;
 }
 
@@ -1062,7 +1061,7 @@ function Item({
 	const index = useContext(QueryRowIndexContext);
 	invariant(
 		index != null && context.suggestions.items[index] === suggestion,
-		IS_DEV ? "Query.Item takes a suggestion from the Query.List render function." : undefined,
+		"Query.Item takes a suggestion from the Query.List render function.",
 	);
 	const isActive = index === context.activeIndex;
 	// The scroll ref attaches only while the row is active, so activation scrolls it into view.

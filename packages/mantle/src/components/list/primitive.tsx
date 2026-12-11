@@ -28,7 +28,6 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { isInteractiveTarget } from "../../utils/interactive-target.js";
 import { Slot } from "../slot/index.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 // This module is internal shared implementation. It is not exported from the
 // package. The public components built on it are `List` (./list.js) and
@@ -77,9 +76,7 @@ function useListContext(part: string): ListContextValue {
 	const context = useContext(ListContext);
 	invariant(
 		context,
-		IS_DEV
-			? `List.${part} must be composed inside List.Root / List.VirtualRoot (or a SelectableList viewport).`
-			: undefined,
+		`List.${part} must be composed inside List.Root / List.VirtualRoot (or a SelectableList viewport).`,
 	);
 	return context;
 }

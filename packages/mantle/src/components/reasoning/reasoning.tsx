@@ -9,17 +9,13 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Accordion from "../accordion/accordion-parts.js";
 import { FadingText, useRevealedText } from "../markdown/use-reveal.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /** Whether the reasoning streams, or `null` outside `Reasoning.Root`. */
 const ReasoningContext = createContext<boolean | null>(null);
 
 function useReasoningStreaming(part: string): boolean {
 	const streaming = use(ReasoningContext);
-	invariant(
-		streaming != null,
-		IS_DEV ? `Reasoning.${part} must be rendered inside Reasoning.Root.` : undefined,
-	);
+	invariant(streaming != null, `Reasoning.${part} must be rendered inside Reasoning.Root.`);
 	return streaming;
 }
 

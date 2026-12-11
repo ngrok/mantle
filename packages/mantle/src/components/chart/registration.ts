@@ -24,7 +24,6 @@ import type { MarkPainterFactory } from "./mark-painter.js";
 import { paintEmptySlots } from "./empty-slot.js";
 import { formatNumber } from "./format.js";
 import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The renderless parts (series, grid, axes, reference lines, empty slots)
@@ -82,10 +81,8 @@ const useSeriesPrimitive = (
 	// A line or an area draws on any category or continuous x axis.
 	invariant(
 		mark === "bar" || mark === "scatter" ? context.kind === mark : context.kind !== "scatter",
-		IS_DEV
-			? () =>
-					`${partName} cannot be composed inside ${context.componentName}.Root.${mark === "bar" ? " A bar needs a slot for each category, which only BarChart.Root has." : ""}`
-			: undefined,
+		() =>
+			`${partName} cannot be composed inside ${context.componentName}.Root.${mark === "bar" ? " A bar needs a slot for each category, which only BarChart.Root has." : ""}`,
 	);
 	const {
 		dataKey,
@@ -433,9 +430,7 @@ const useEmptySlotPrimitive = (
 	const context = useChartContext(partName);
 	invariant(
 		context.kind === "bar",
-		IS_DEV
-			? () => `${partName} cannot be composed inside ${context.componentName}.Root.`
-			: undefined,
+		() => `${partName} cannot be composed inside ${context.componentName}.Root.`,
 	);
 	const { label } = props;
 	useLayoutEffect(
@@ -466,9 +461,7 @@ const useValueLabelsPrimitive = (partName: string, props: ValueLabelsPrimitivePr
 	const context = useChartContext(partName);
 	invariant(
 		context.kind === "line",
-		IS_DEV
-			? () => `${partName} cannot be composed inside ${context.componentName}.Root.`
-			: undefined,
+		() => `${partName} cannot be composed inside ${context.componentName}.Root.`,
 	);
 	const id = useId();
 	const { dataKey, format = formatNumber } = props;

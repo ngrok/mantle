@@ -5,7 +5,6 @@
 import dataAttributeContract from "./oxlint-rules/data-attribute-contract.js";
 import descriptiveNames from "./oxlint-rules/descriptive-names.js";
 import imgDimensions from "./oxlint-rules/img-dimensions.js";
-import invariantDevMessage from "./oxlint-rules/invariant-dev-message.js";
 import multilineExports from "./oxlint-rules/multiline-exports.js";
 import noBarrelImports from "./oxlint-rules/no-barrel-imports.js";
 import noBooleanPositionalParam from "./oxlint-rules/no-boolean-positional-param.js";
@@ -314,7 +313,6 @@ export default {
 		...dataAttributeContract.rules,
 		...descriptiveNames.rules,
 		...imgDimensions.rules,
-		...invariantDevMessage.rules,
 		...multilineExports.rules,
 		...noBarrelImports.rules,
 		...noBooleanPositionalParam.rules,

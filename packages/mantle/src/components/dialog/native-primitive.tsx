@@ -29,7 +29,6 @@ import { preventCloseOnPromptInteraction } from "../toast/prevent-close-on-promp
 import { setTopModal } from "../overlay-prompt/host.js";
 import { escapeBelongsToNestedPopup } from "./targets.js";
 import { lockPageScroll } from "../../utils/scroll-lock.js";
-import { IS_DEV } from "../../utils/dev.js";
 
 /**
  * The behavior that `Dialog`, `AlertDialog`, and `Sheet` share: a `<dialog>`
@@ -82,10 +81,7 @@ type ScopeProps = {
 /** The `RootState` of the enclosing `Root` in `scope`. Throws outside one. */
 function useRootState(scope: Scope, part: string): RootState {
 	const state = useContext(scope);
-	invariant(
-		state != null,
-		IS_DEV ? `The dialog part \`${part}\` must be rendered inside its \`Root\`.` : undefined,
-	);
+	invariant(state != null, `The dialog part \`${part}\` must be rendered inside its \`Root\`.`);
 	return state;
 }
 
