@@ -15,7 +15,7 @@ const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
 const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 
 /** Matches the source modules that the build transforms, but not their declarations. */
-const SOURCE_RE = /[\\/]src[\\/].+\.tsx?$/;
+const SOURCE_RE = /[\\/]src[\\/].+\.(?:tsx?|[cm]ts)$/;
 /** Matches the package's own JavaScript source modules, which the build does not transform. */
 const OWN_JS_SOURCE_RE = /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/].+\.[cm]?jsx?$/;
 /** Whether a module is source that the plugin sorts into client and server modules. */
@@ -62,8 +62,10 @@ type OutputChunkLike = {
 	type: string;
 	code?: string;
 	imports?: readonly string[];
+	dynamicImports?: readonly string[];
 	exports?: readonly string[];
 	isEntry?: boolean;
+	moduleIds?: readonly string[];
 };
 
 /**
@@ -204,11 +206,11 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = reactServerExports("react").in
  * Why it also lists each other use of `react`: the check cannot see which
  * values it reads. These are `export * from "react"`, a re-export of the
  * default, `import("react")`, `require("react")`, a dynamic import or a
- * `require` with a computed specifier, `require` as a value, an import of
- * Node's `module` package, a computed key such as `React[key]`, a rest
- * element in `const { ...rest } = React`, and the default or namespace used
- * as a value, such as `const R = React`. A type import is gone after the
- * transform, so it does not count. `fileName` sets the parser's language.
+ * `require` with a computed specifier, `require` as a value, an import,
+ * re-export, or `require` of Node's `module` package, a computed key such as
+ * `React[key]`, a rest element in `const { ...rest } = React`, and the
+ * default or namespace used as a value, such as `const R = React`. A type
+ * import is gone after the transform, so it does not count. `fileName` sets the parser's language.
  *
  * @example
  * findClientOnlyReactImports('import { createContext, memo } from "react";', "module.ts"); // => ["createContext"]
@@ -256,12 +258,18 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 				}
 			}
 		} else if (
-			node.type === "ImportDeclaration" &&
+			(node.type === "ImportDeclaration" ||
+				node.type === "ExportNamedDeclaration" ||
+				node.type === "ExportAllDeclaration") &&
+			node.source != null &&
 			NODE_MODULE_SPECIFIERS.has(node.source.value) &&
-			node.importKind !== "type"
+			(node.type === "ImportDeclaration" ? node.importKind : node.exportKind) !== "type"
 		) {
 			// Why: a loader from `createRequire` can load React under a name the check cannot follow.
-			found.push(`import from "${node.source.value}"`);
+			// A re-export passes that loader to a module that imports it from a path the check does not know.
+			found.push(
+				`${node.type === "ImportDeclaration" ? "import" : "export"} from "${node.source.value}"`,
+			);
 		} else if (
 			node.type === "ExportAllDeclaration" &&
 			node.source.value === "react" &&
@@ -291,8 +299,8 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 				checked.add(node.callee);
 				const [source] = node.arguments;
 				const specifier = source == null ? undefined : staticString(source);
-				if (specifier == null || specifier === "react") {
-					found.push(`require(${specifier == null ? "…" : '"react"'})`);
+				if (specifier == null || specifier === "react" || NODE_MODULE_SPECIFIERS.has(specifier)) {
+					found.push(`require(${specifier == null ? "…" : JSON.stringify(specifier)})`);
 				}
 			}
 		},
@@ -302,8 +310,9 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			}
 			let reference = node.moduleReference;
 			if (reference.type === "TSExternalModuleReference") {
-				if (reference.expression.value === "react") {
-					found.push('import = require("react")');
+				const specifier = reference.expression.value;
+				if (specifier === "react" || NODE_MODULE_SPECIFIERS.has(specifier)) {
+					found.push(`import = require(${JSON.stringify(specifier)})`);
 				}
 				return;
 			}
@@ -595,6 +604,44 @@ function findClientHelperExports({
 	return found;
 }
 
+/**
+ * Lists the modules that server code loads: the modules of each entry chunk
+ * with no `"use client"`, and of each chunk it imports, up to a `"use client"`
+ * chunk. A React Server Components host loads a `"use client"` chunk only on
+ * the client.
+ *
+ * @example
+ * findServerModuleIds({
+ *   "index.js": { type: "chunk", isEntry: true, code: 'import"./menu.js";', imports: ["menu.js"], moduleIds: ["/r/index.ts"] },
+ *   "menu.js": { type: "chunk", code: '"use client";', moduleIds: ["/r/menu.tsx"] },
+ * }); // => Set { "/r/index.ts" }
+ */
+function findServerModuleIds(bundle: Readonly<Record<string, OutputChunkLike>>): Set<string> {
+	const found = new Set<string>();
+	const seen = new Set<string>();
+	const pending = jsEntries(bundle).map(([fileName]) => fileName);
+	for (let fileName = pending.pop(); fileName != null; fileName = pending.pop()) {
+		const chunk = bundle[fileName];
+		if (
+			chunk == null ||
+			chunk.type !== "chunk" ||
+			seen.has(fileName) ||
+			hasUseClientDirective(chunk.code ?? "")
+		) {
+			continue;
+		}
+		seen.add(fileName);
+		for (const moduleId of chunk.moduleIds ?? []) {
+			found.add(moduleId);
+		}
+		pending.push(...(chunk.imports ?? []), ...(chunk.dynamicImports ?? []));
+	}
+	return found;
+}
+
+/** Matches a module of a bundled dependency. */
+const DEPENDENCY_RE = /[\\/]node_modules[\\/]/;
+
 /** The server exports of each entry, sorted, as `server-exports.json` stores them. */
 type ServerExports = Record<string, string[]>;
 
@@ -817,7 +864,16 @@ function preserveUseClient({
 					`A server module cannot write an event handler, because React Flight cannot send a function:\n${handlers.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
 				);
 			}
-			const reactImports = inGraph(serverReactImportsById);
+			// Why only a dependency's modules: its private module may sit behind its own client
+			// entry, and a contributor cannot add "use client" to it. Mantle's own modules stay strict.
+			const serverModuleIds = findServerModuleIds(bundle);
+			const reactImports = inGraph(
+				new Map(
+					Array.from(serverReactImportsById).filter(
+						([id]) => !DEPENDENCY_RE.test(id) || serverModuleIds.has(id),
+					),
+				),
+			);
 			if (reactImports.length > 0) {
 				throw new Error(
 					`A server module imports a React value that React's server build does not export, so it throws in an RSC app:\n${reactImports.join("\n")}\nAdd "use client" to the module, or move the value into a "use client" module, as Toast does with ToastIdContext.`,

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,6 +13,7 @@ import {
 	hasUseClientDirective,
 	isSourceModule,
 	isClientModule,
+	preserveUseClient,
 } from "./preserve-use-client.ts";
 
 describe("hasUseClientDirective", () => {
@@ -281,11 +283,14 @@ describe("isSourceModule", () => {
 			[
 				"/r/packages/mantle/src/toast/toast.tsx",
 				"/r/packages/mantle/src/toast/context.js",
+				"/r/packages/mantle/src/toast/context.mts",
+				"/r/packages/mantle/src/toast/context.cts",
 				"/r/node_modules/leaf/src/leaf.tsx",
 				"/r/node_modules/d3-array/src/max.js",
 				"/r/packages/mantle/src/toast/toast.d.ts",
+				"/r/packages/mantle/src/toast/context.d.mts",
 			].map(isSourceModule),
-		).toEqual([true, true, true, false, false]);
+		).toEqual([true, true, true, true, true, false, false, false]);
 	});
 });
 
@@ -384,6 +389,24 @@ describe("findClientOnlyReactImports", () => {
 		).toEqual(['import from "module"', 'import("node:module")']);
 		expect(
 			findClientOnlyReactImports(
+				'export { createRequire } from "node:module"; export * as m from "module"; export type { Module } from "node:module";',
+				"loader.mts",
+			),
+		).toEqual(['export from "node:module"', 'export from "module"']);
+		expect(
+			findClientOnlyReactImports(
+				'const { createRequire } = require("node:module"); module.exports = createRequire(__filename)("react").createContext(null);',
+				"context.cjs",
+			),
+		).toEqual(['require("node:module")']);
+		expect(
+			findClientOnlyReactImports(
+				'import nodeModule = require("module"); export const C = nodeModule.createRequire(__filename)("react").createContext(null);',
+				"context.cts",
+			),
+		).toEqual(['import = require("module")']);
+		expect(
+			findClientOnlyReactImports(
 				'const req = require; module.exports = req("react");',
 				"context.cjs",
 			),
@@ -430,6 +453,67 @@ describe("findClientOnlyReactImports", () => {
 				"module.ts",
 			),
 		).toEqual([]);
+	});
+});
+
+describe("preserveUseClient", () => {
+	const menu = "/r/packages/mantle/src/menu/index.ts";
+	const leafEntry = "/r/node_modules/leaf/src/index.ts";
+	const leafContext = "/r/node_modules/leaf/src/context.ts";
+	const modules = [
+		{ id: menu, code: 'export { Menu } from "leaf";', importedIds: [leafEntry] },
+		{
+			id: leafEntry,
+			code: '"use client";\nimport { C } from "./context.ts";\nexport const Menu = () => C;',
+			importedIds: [leafContext],
+		},
+		{
+			id: leafContext,
+			code: 'import { createContext } from "react";\nexport const C = createContext(false);',
+			importedIds: [],
+		},
+	];
+
+	/** Parses the menu and its bundled `leaf` dependency, then checks a bundle whose entry chunk holds `entryModuleIds`. */
+	const generate = (entryModuleIds: string[]) => {
+		const serverExportsFile = path.join(
+			mkdtempSync(path.join(os.tmpdir(), "preserve-use-client-")),
+			"server-exports.json",
+		);
+		writeFileSync(serverExportsFile, "{}\n");
+		const plugin = preserveUseClient({
+			serverEntries: [],
+			browserOnlyExports: [],
+			serverExportsFile,
+		});
+		for (const module of modules) {
+			plugin.moduleParsed({ ...module, isEntry: module.id === menu });
+		}
+		plugin.generateBundle.call({ getModuleIds: () => modules.map(({ id }) => id) }, undefined, {
+			"menu.js": {
+				type: "chunk",
+				isEntry: true,
+				code: 'export{Menu}from"./leaf.js";',
+				imports: ["leaf.js"],
+				exports: ["Menu"],
+				moduleIds: entryModuleIds,
+			},
+			"leaf.js": {
+				type: "chunk",
+				code: '"use client";\nimport"./context.js";',
+				imports: ["context.js"],
+				moduleIds: [leafEntry],
+			},
+			"context.js": { type: "chunk", code: "", imports: [], moduleIds: [leafContext] },
+		});
+	};
+
+	it("passes a dependency's private context that only its client entry loads", () => {
+		expect(() => generate([menu])).not.toThrow();
+	});
+
+	it("fails on a dependency's private context that a server chunk loads", () => {
+		expect(() => generate([menu, leafContext])).toThrow(`${leafContext}: createContext`);
 	});
 });
 
