@@ -340,6 +340,30 @@ test("retry after a blocked change asks again from the question, past an earlier
 	expect(spy.mock.lastCall?.[0].messages.map((message) => message.from)).toEqual(["user"]);
 });
 
+test("a paragraph break alone ends as failed", async () => {
+	const stream = controlledStream();
+	const { result } = renderHook(() => useChat({ respond: stream.respond }));
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+	await stream.push({ type: "text", text: "\n\n" });
+	await stream.end();
+
+	await waitFor(() => expect(lastAnswer(result.current.messages).status).toBe("failed"));
+});
+
+test("an approval in a turn that then failed cannot be decided", async () => {
+	const stream = controlledStream();
+	const spy = vi.fn<Respond>(stream.respond);
+	const { result } = renderHook(() => useChat({ respond: spy }));
+	act(() => result.current.send({ text: "change it", permission: "ask" }));
+	await stream.push({ type: "approval", id: "r1", change: "Reserve a domain", risk: null });
+	await stream.fail();
+	await waitFor(() => expect(result.current.streaming).toBe(false));
+
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "ask" }));
+
+	expect(spy).toHaveBeenCalledTimes(1);
+});
+
 test("an answer streams its events and ends as done", async () => {
 	const stream = controlledStream();
 	const { result } = renderHook(() => useChat({ respond: stream.respond }));

@@ -295,7 +295,7 @@ import {
 	type ChatUserMessage,
 	useChat,
 } from "~/features/chat";
-import { mockRespond } from "~/features/chat-mock";
+import { mockRespond, resetMockAccount } from "~/features/chat-mock";
 
 /**
  * The starting points on the empty state, from what people ask ngrok's MCP
@@ -424,6 +424,7 @@ function useChatSessionState() {
 			permission: ChatPermission;
 		}) => {
 			chat.reset({ account: true });
+			resetMockAccount();
 			setDraft("");
 			setPermission(level);
 			chat.send({ text: prompt, permission: level });
@@ -1008,22 +1009,26 @@ function AllowanceWarning({ allowance }: { allowance: ChatAllowance }) {
  * The step in progress, for the work's line while it pulses: the tool that
  * runs, or "Thinking…" while reasoning arrives. `null` once no step runs.
  */
-function workStep(answer: ChatAnswer): string | null {
+function workStep(answer: Pick<ChatAnswer, "status" | "thinking" | "tools">): string | null {
 	if (answer.status !== "streaming") {
 		return null;
+	}
+	// Why first: reasoning that arrives while a tool runs is the latest step.
+	if (answer.thinking) {
+		return "Thinking…";
 	}
 	const running = answer.tools.findLast((tool) => tool.status === "running");
 	if (running != null) {
 		return `Running ${running.name}…`;
 	}
-	return answer.thinking ? "Thinking…" : null;
+	return null;
 }
 
 /**
  * The work's line once no step runs, such as "Thought for 2 seconds, ran 1
  * tool". `undefined` when there is nothing to sum up, so the line reads "Show work".
  */
-function workSummary(answer: ChatAnswer): string | undefined {
+function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): string | undefined {
 	const parts: string[] = [];
 	if (answer.reasoningSeconds != null) {
 		parts.push(
@@ -1075,34 +1080,20 @@ const Answer = memo(function Answer({
 	limitActive: boolean;
 }) {
 	const streaming = answer.status === "streaming";
-	const reasoningStreams = streaming && answer.reasoningSeconds == null;
 	const copy = useCopyToClipboard();
 	const hasWork = answer.reasoning !== "" || answer.tools.length > 0;
-	const step = workStep(answer);
-	const workLine = step ?? workSummary(answer);
 
 	return (
 		<Message.Root from="assistant">
 			<Message.Content className="flex flex-col gap-3">
 				{hasWork && (
-					<Work.Root streaming={step != null}>
-						<Work.Trigger>{workLine}</Work.Trigger>
-						<Work.Content>
-							{answer.reasoning !== "" && (
-								<Reasoning.Root streaming={reasoningStreams}>
-									<Reasoning.Trigger>
-										{answer.reasoningSeconds == null
-											? "Reasoning"
-											: `Thought for ${answer.reasoningSeconds} ${answer.reasoningSeconds === 1 ? "second" : "seconds"}`}
-									</Reasoning.Trigger>
-									<Reasoning.Content>{answer.reasoning}</Reasoning.Content>
-								</Reasoning.Root>
-							)}
-							{answer.tools.map((tool) => (
-								<Tool key={tool.id} tool={tool} />
-							))}
-						</Work.Content>
-					</Work.Root>
+					<AnswerWork
+						status={answer.status}
+						thinking={answer.thinking}
+						reasoning={answer.reasoning}
+						reasoningSeconds={answer.reasoningSeconds}
+						tools={answer.tools}
+					/>
 				)}
 				{answer.text !== "" && (
 					<Markdown
@@ -1113,7 +1104,7 @@ const Answer = memo(function Answer({
 					</Markdown>
 				)}
 				{/* Why not while it streams: the approval ends the turn, and the server reads the decision in the next request. */}
-				{answer.request?.type === "approval" && !streaming && (
+				{answer.request?.type === "approval" && answer.status === "done" && (
 					<ApprovalRequest request={answer.request} onDecide={onDecide} />
 				)}
 				{answer.request?.type === "blocked" && (
@@ -1150,7 +1141,7 @@ const Answer = memo(function Answer({
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
 			{/* Why the text check: before text arrives, the work's line names the step. After it, the marker stays under the text. */}
-			{streaming && !(hasWork && step != null && answer.text === "") && (
+			{streaming && !(answer.text === "" && hasWork && workStep(answer) != null) && (
 				<Message.Pending>Thinking…</Message.Pending>
 			)}
 			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
@@ -1200,6 +1191,42 @@ const Answer = memo(function Answer({
 				</Message.Actions>
 			)}
 		</Message.Root>
+	);
+});
+
+/**
+ * An answer's work under its one line. Why `memo` on the parts it reads: a
+ * text delta keeps them, so it neither rescans the tools nor renders them again.
+ */
+const AnswerWork = memo(function AnswerWork({
+	status,
+	thinking,
+	reasoning,
+	reasoningSeconds,
+	tools,
+}: Pick<ChatAnswer, "status" | "thinking" | "reasoning" | "reasoningSeconds" | "tools">) {
+	const answer = { status, thinking, reasoning, reasoningSeconds, tools };
+	const step = workStep(answer);
+
+	return (
+		<Work.Root streaming={step != null}>
+			<Work.Trigger>{step ?? workSummary(answer)}</Work.Trigger>
+			<Work.Content>
+				{reasoning !== "" && (
+					<Reasoning.Root streaming={status === "streaming" && reasoningSeconds == null}>
+						<Reasoning.Trigger>
+							{reasoningSeconds == null
+								? "Reasoning"
+								: `Thought for ${reasoningSeconds} ${reasoningSeconds === 1 ? "second" : "seconds"}`}
+						</Reasoning.Trigger>
+						<Reasoning.Content>{reasoning}</Reasoning.Content>
+					</Reasoning.Root>
+				)}
+				{tools.map((tool) => (
+					<Tool key={tool.id} tool={tool} />
+				))}
+			</Work.Content>
+		</Work.Root>
 	);
 });
 
@@ -1974,6 +2001,8 @@ export function useChat({ respond }: { respond: Respond }) {
 	const messagesRef = useRef<ChatMessage[]>([]);
 	const abortRef = useRef<AbortController | null>(null);
 	const [allowance, setAllowance] = useState<ChatAllowance | null>(null);
+	// Why a ref set with the event: the reset is the midnight after the report, not after a late render.
+	const allowanceResetsAt = useRef(0);
 	const [dailyLimit, setDailyLimit] = useState<Extract<ChatLimit, { type: "daily" }> | null>(null);
 
 	useEffect(() => () => abortRef.current?.abort(), []);
@@ -1983,14 +2012,14 @@ export function useChat({ respond }: { respond: Respond }) {
 		if (dailyLimit == null && allowance == null) {
 			return;
 		}
-		const now = new Date();
-		const resetsAt =
-			dailyLimit?.resetsAt.getTime() ??
-			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-		const timer = setTimeout(() => {
-			setDailyLimit(null);
-			setAllowance(null);
-		}, resetsAt - now.getTime());
+		const resetsAt = dailyLimit?.resetsAt.getTime() ?? allowanceResetsAt.current;
+		const timer = setTimeout(
+			() => {
+				setDailyLimit(null);
+				setAllowance(null);
+			},
+			Math.max(0, resetsAt - Date.now()),
+		);
 		return () => clearTimeout(timer);
 	}, [dailyLimit, allowance]);
 
@@ -2022,6 +2051,12 @@ export function useChat({ respond }: { respond: Respond }) {
 				respond({ messages: history, permission, signal: controller.signal }),
 				(event) => {
 					if (event.type === "allowance") {
+						const now = new Date();
+						allowanceResetsAt.current = Date.UTC(
+							now.getUTCFullYear(),
+							now.getUTCMonth(),
+							now.getUTCDate() + 1,
+						);
 						setAllowance(event.allowance);
 						return;
 					}
@@ -2047,7 +2082,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 		updateAnswer((answer) => {
 			// Why: an answer with no text and no request says nothing, so the dashboard counts it failed.
-			const empty = status === "done" && answer.text === "" && answer.request == null;
+			const empty = status === "done" && answer.text.trim() === "" && answer.request == null;
 			return { ...endAnswer(answer, empty ? "failed" : status), limit };
 		});
 	}
@@ -2092,7 +2127,8 @@ export function useChat({ respond }: { respond: Respond }) {
 			const last = current.at(-1);
 			if (
 				last?.from !== "assistant" ||
-				last.status === "streaming" ||
+				// Why done only: a turn that failed or hit a limit never finished its request.
+				last.status !== "done" ||
 				last.request?.type !== "approval" ||
 				last.request.id !== id ||
 				last.request.decision !== "pending"
@@ -2368,33 +2404,45 @@ const lowAllowance = {
 
 /**
  * What the mock server remembers between requests, as a real one does: the
- * changes it proposed, the writes it ran (by approval id, or by the message an
- * Auto write answered), so a retry never runs a change twice, and the
- * account's burst window.
+ * message each proposed change answers, the messages whose change ran, so a
+ * retry never runs a change twice at any level, when each daily refusal
+ * lifts, and the account's burst window.
  */
 const server = {
-	proposed: new Set<string>(),
+	proposed: new Map<string, string>(),
 	applied: new Set<string>(),
+	dailyResets: new Map<string, number>(),
 	burstMessages: new Set<string>(),
 	burstUntil: 0,
 };
 
+/** Starts the mock account over, as the demo's scenarios do. A new conversation keeps it. */
+export function resetMockAccount() {
+	server.burstUntil = 0;
+}
+
 /**
- * Runs a write once for `key`. Why the record before the call: a stream that
- * closes right after the success must not leave the write unrecorded.
+ * Runs the change that answers message `turn`, once. Why the record right
+ * before the success: a canceled request runs nothing, and a stream that
+ * closes after the success never runs the change again.
  */
 async function* writeOnce(
-	key: string,
+	turn: string,
 	scenario: ChangeScenario,
 	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
 ): AsyncGenerator<ChatEvent> {
-	if (server.applied.has(key)) {
-		yield* say("That change is already live, so I didn't make it again.", { signal });
-		return;
-	}
-	server.applied.add(key);
-	yield* call(scenario.write, { id: "call-2", signal });
+	signal.throwIfAborted();
+	const { write } = scenario;
+	yield { type: "tool-start", id: "call-2", name: write.name, args: write.args };
+	await wait(700, signal);
+	server.applied.add(turn);
+	yield { type: "tool-end", id: "call-2", result: write.result };
 	yield* say(scenario.done, { signal, drops });
+}
+
+/** Says a change already ran, in place of running it again. */
+function alreadyLive(signal: AbortSignal): AsyncGenerator<ChatEvent> {
+	return say("That change is already live, so I didn't make it again.", { signal });
 }
 
 /** Waits like a network chunk, and rejects when the request aborts. */
@@ -2492,36 +2540,44 @@ export const mockRespond: Respond = async function* ({
 		await wait(400, signal);
 		throw new ChatLimitError({ type: "burst" });
 	}
-	if (!nearLimit && /daily limit/i.test(question)) {
-		await wait(400, signal);
+	if (asked != null && !nearLimit && /daily limit/i.test(question)) {
 		const now = new Date();
-		// Why the next UTC midnight: the allowance is per UTC day.
-		const resetsAt = new Date(
-			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
-		);
-		throw new ChatLimitError({ type: "daily", plan, resetsAt });
+		// Why the next UTC midnight, kept per message: a retry after the reset answers.
+		const resetsAt =
+			server.dailyResets.get(asked.id) ??
+			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+		server.dailyResets.set(asked.id, resetsAt);
+		if (now.getTime() < resetsAt) {
+			await wait(400, signal);
+			throw new ChatLimitError({ type: "daily", plan, resetsAt: new Date(resetsAt) });
+		}
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.
 	const approved = messages.at(-1);
 	if (approved?.from === "assistant") {
 		const request = approved.request;
-		// Why: only a change this server proposed, and the person approved, runs.
+		// Why: only a change this server proposed for this message, and the person approved, runs.
 		if (
+			asked == null ||
 			scenario.kind !== "change" ||
 			request?.type !== "approval" ||
 			request.decision !== "approved" ||
-			!server.proposed.has(request.id)
+			server.proposed.get(request.id) !== asked.id
 		) {
 			throw new Error("The server has no approved change with this id.");
 		}
 		// Why the record first: a change that already ran reports itself at any level.
+		if (server.applied.has(asked.id)) {
+			yield* alreadyLive(signal);
+			return;
+		}
 		// Why the level next: the server checks it when it runs the change, not when it asked.
-		if (!server.applied.has(request.id) && permission === "read-only") {
+		if (permission === "read-only") {
 			yield { type: "blocked", change: scenario.change };
 			return;
 		}
-		yield* writeOnce(request.id, scenario, { signal, drops });
+		yield* writeOnce(asked.id, scenario, { signal, drops });
 		return;
 	}
 
@@ -2549,15 +2605,20 @@ export const mockRespond: Respond = async function* ({
 	}
 
 	yield* say(scenario.plan, { signal, drops });
-	if (permission === "read-only") {
+	if (asked == null) {
+		return;
+	}
+	yield* say("\n\n", { signal });
+	// Why first: a retry of a turn whose change ran, at any level, must not offer or run it again.
+	if (server.applied.has(asked.id)) {
+		yield* alreadyLive(signal);
+	} else if (permission === "read-only") {
 		yield { type: "blocked", change: scenario.change };
-	} else if (permission === "auto" && scenario.risk == null && asked != null) {
-		yield* say("\n\n", { signal });
-		// Why the message id: a retry of the same turn must not make the change again.
-		yield* writeOnce(`auto:${asked.id}`, scenario, { signal });
+	} else if (permission === "auto" && scenario.risk == null) {
+		yield* writeOnce(asked.id, scenario, { signal });
 	} else {
 		const id = crypto.randomUUID();
-		server.proposed.add(id);
+		server.proposed.set(id, asked.id);
 		yield { type: "approval", id, change: scenario.change, risk: scenario.risk };
 	}
 };

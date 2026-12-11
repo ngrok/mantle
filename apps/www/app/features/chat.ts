@@ -289,6 +289,8 @@ export function useChat({ respond }: { respond: Respond }) {
 	const messagesRef = useRef<ChatMessage[]>([]);
 	const abortRef = useRef<AbortController | null>(null);
 	const [allowance, setAllowance] = useState<ChatAllowance | null>(null);
+	// Why a ref set with the event: the reset is the midnight after the report, not after a late render.
+	const allowanceResetsAt = useRef(0);
 	const [dailyLimit, setDailyLimit] = useState<Extract<ChatLimit, { type: "daily" }> | null>(null);
 
 	useEffect(() => () => abortRef.current?.abort(), []);
@@ -298,14 +300,14 @@ export function useChat({ respond }: { respond: Respond }) {
 		if (dailyLimit == null && allowance == null) {
 			return;
 		}
-		const now = new Date();
-		const resetsAt =
-			dailyLimit?.resetsAt.getTime() ??
-			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-		const timer = setTimeout(() => {
-			setDailyLimit(null);
-			setAllowance(null);
-		}, resetsAt - now.getTime());
+		const resetsAt = dailyLimit?.resetsAt.getTime() ?? allowanceResetsAt.current;
+		const timer = setTimeout(
+			() => {
+				setDailyLimit(null);
+				setAllowance(null);
+			},
+			Math.max(0, resetsAt - Date.now()),
+		);
 		return () => clearTimeout(timer);
 	}, [dailyLimit, allowance]);
 
@@ -337,6 +339,12 @@ export function useChat({ respond }: { respond: Respond }) {
 				respond({ messages: history, permission, signal: controller.signal }),
 				(event) => {
 					if (event.type === "allowance") {
+						const now = new Date();
+						allowanceResetsAt.current = Date.UTC(
+							now.getUTCFullYear(),
+							now.getUTCMonth(),
+							now.getUTCDate() + 1,
+						);
 						setAllowance(event.allowance);
 						return;
 					}
@@ -362,7 +370,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 		updateAnswer((answer) => {
 			// Why: an answer with no text and no request says nothing, so the dashboard counts it failed.
-			const empty = status === "done" && answer.text === "" && answer.request == null;
+			const empty = status === "done" && answer.text.trim() === "" && answer.request == null;
 			return { ...endAnswer(answer, empty ? "failed" : status), limit };
 		});
 	}
@@ -407,7 +415,8 @@ export function useChat({ respond }: { respond: Respond }) {
 			const last = current.at(-1);
 			if (
 				last?.from !== "assistant" ||
-				last.status === "streaming" ||
+				// Why done only: a turn that failed or hit a limit never finished its request.
+				last.status !== "done" ||
 				last.request?.type !== "approval" ||
 				last.request.id !== id ||
 				last.request.decision !== "pending"

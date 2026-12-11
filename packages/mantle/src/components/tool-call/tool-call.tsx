@@ -137,9 +137,11 @@ type ToolCallTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSlo
  * </ToolCall.Root>
  * ```
  */
-// Why no asChild: the trigger renders its icon, state, and caret beside the children.
+// Why no asChild: the trigger renders its state and caret beside the children.
 function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolCallTriggerProps) {
 	const status = useToolCallStatus("Trigger");
+	// Why: with no label, the state word is the only visible text, so it always shows.
+	const labeled = children != null && typeof children !== "boolean" && children !== "";
 
 	return (
 		<Accordion.Trigger
@@ -158,12 +160,15 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 				className={cx(
 					"flex min-w-0 items-center gap-2",
 					// Why opacity: the compositor runs it, so a call that waits paints no frame.
-					status === "running" && "motion-safe:animate-pending",
+					// Why strong text: the pulse fades it, and the name must stay legible at its faintest.
+					status === "running" && "motion-safe:animate-pending motion-safe:[&_*]:text-strong",
 				)}
 			>
 				{children}
 			</span>
-			<span className={statusLabelClassNames[status]}>{statusLabels[status]}</span>
+			<span className={cx(labeled && statusLabelClassNames[status], !labeled && "text-muted")}>
+				{statusLabels[status]}
+			</span>
 			{/* Why w-3 only: size-3 would drop the icon's h-lh, which centers it in the first line. */}
 			<Accordion.TriggerIcon className="w-3" />
 		</Accordion.Trigger>

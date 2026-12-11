@@ -147,6 +147,51 @@ test("a retry of an Auto turn never makes its change again", async () => {
 	expect(outline(await collect(history, "auto")).tools).toEqual(["list_domains"]);
 });
 
+test("an Auto change retried in Ask offers no second write", async () => {
+	const history = ask(stableDomain);
+	await collect(history, "auto");
+
+	expect(outline(await collect(history, "ask"))).toEqual({
+		tools: ["list_domains"],
+		end: undefined,
+	});
+});
+
+test("a request canceled before it starts never uses up its approval", async () => {
+	const history = await approve(stableDomain);
+	const controller = new AbortController();
+	controller.abort();
+	const stream = mockRespond({ messages: history, permission: "ask", signal: controller.signal });
+	await expect(stream[Symbol.asyncIterator]().next()).rejects.toBeDefined();
+
+	expect(outline(await collect(history, "ask")).tools).toEqual(["reserve_domain"]);
+});
+
+test("an approval id runs only the change it was proposed for", async () => {
+	const [, domainAnswer] = await approve(stableDomain);
+	await expect(collect([...ask(lockDown), domainAnswer as ChatMessage], "ask")).rejects.toThrow(
+		"The server has no approved change with this id.",
+	);
+});
+
+test("a daily limit lifts for a retry of the same message after its reset", async () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(Date.UTC(2026, 11, 11, 23, 59));
+	const history = ask("Show the daily limit on the Free plan");
+	await expect(collect(history, "ask")).rejects.toBeInstanceOf(ChatLimitError);
+
+	vi.setSystemTime(Date.UTC(2026, 11, 12, 0, 0, 1));
+
+	expect(await collect(history, "ask")).not.toEqual([]);
+});
+
+test("the dashboard-shaped starter streams only text, on both sides of a paragraph break", async () => {
+	const events = await collect(ask("Why are requests to my endpoint failing?"), "ask");
+	expect(new Set(events.map((event) => event.type))).toEqual(new Set(["text"]));
+	const text = events.map((event) => (event.type === "text" ? event.text : "")).join("");
+	expect(text.split("\n\n").filter((part) => part.trim() !== "").length).toBeGreaterThan(1);
+});
+
 test("the burst window holds every message on the account, and lifts a minute later", async () => {
 	vi.useFakeTimers();
 	// Why in the past: the window then ends before the real clock that later tests run on.

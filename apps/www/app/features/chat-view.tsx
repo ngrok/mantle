@@ -55,7 +55,7 @@ import {
 	type ChatUserMessage,
 	useChat,
 } from "~/features/chat";
-import { mockRespond } from "~/features/chat-mock";
+import { mockRespond, resetMockAccount } from "~/features/chat-mock";
 
 /**
  * The starting points on the empty state, from what people ask ngrok's MCP
@@ -184,6 +184,7 @@ function useChatSessionState() {
 			permission: ChatPermission;
 		}) => {
 			chat.reset({ account: true });
+			resetMockAccount();
 			setDraft("");
 			setPermission(level);
 			chat.send({ text: prompt, permission: level });
@@ -768,22 +769,26 @@ function AllowanceWarning({ allowance }: { allowance: ChatAllowance }) {
  * The step in progress, for the work's line while it pulses: the tool that
  * runs, or "Thinking…" while reasoning arrives. `null` once no step runs.
  */
-function workStep(answer: ChatAnswer): string | null {
+function workStep(answer: Pick<ChatAnswer, "status" | "thinking" | "tools">): string | null {
 	if (answer.status !== "streaming") {
 		return null;
+	}
+	// Why first: reasoning that arrives while a tool runs is the latest step.
+	if (answer.thinking) {
+		return "Thinking…";
 	}
 	const running = answer.tools.findLast((tool) => tool.status === "running");
 	if (running != null) {
 		return `Running ${running.name}…`;
 	}
-	return answer.thinking ? "Thinking…" : null;
+	return null;
 }
 
 /**
  * The work's line once no step runs, such as "Thought for 2 seconds, ran 1
  * tool". `undefined` when there is nothing to sum up, so the line reads "Show work".
  */
-function workSummary(answer: ChatAnswer): string | undefined {
+function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): string | undefined {
 	const parts: string[] = [];
 	if (answer.reasoningSeconds != null) {
 		parts.push(
@@ -835,34 +840,20 @@ const Answer = memo(function Answer({
 	limitActive: boolean;
 }) {
 	const streaming = answer.status === "streaming";
-	const reasoningStreams = streaming && answer.reasoningSeconds == null;
 	const copy = useCopyToClipboard();
 	const hasWork = answer.reasoning !== "" || answer.tools.length > 0;
-	const step = workStep(answer);
-	const workLine = step ?? workSummary(answer);
 
 	return (
 		<Message.Root from="assistant">
 			<Message.Content className="flex flex-col gap-3">
 				{hasWork && (
-					<Work.Root streaming={step != null}>
-						<Work.Trigger>{workLine}</Work.Trigger>
-						<Work.Content>
-							{answer.reasoning !== "" && (
-								<Reasoning.Root streaming={reasoningStreams}>
-									<Reasoning.Trigger>
-										{answer.reasoningSeconds == null
-											? "Reasoning"
-											: `Thought for ${answer.reasoningSeconds} ${answer.reasoningSeconds === 1 ? "second" : "seconds"}`}
-									</Reasoning.Trigger>
-									<Reasoning.Content>{answer.reasoning}</Reasoning.Content>
-								</Reasoning.Root>
-							)}
-							{answer.tools.map((tool) => (
-								<Tool key={tool.id} tool={tool} />
-							))}
-						</Work.Content>
-					</Work.Root>
+					<AnswerWork
+						status={answer.status}
+						thinking={answer.thinking}
+						reasoning={answer.reasoning}
+						reasoningSeconds={answer.reasoningSeconds}
+						tools={answer.tools}
+					/>
 				)}
 				{answer.text !== "" && (
 					<Markdown
@@ -873,7 +864,7 @@ const Answer = memo(function Answer({
 					</Markdown>
 				)}
 				{/* Why not while it streams: the approval ends the turn, and the server reads the decision in the next request. */}
-				{answer.request?.type === "approval" && !streaming && (
+				{answer.request?.type === "approval" && answer.status === "done" && (
 					<ApprovalRequest request={answer.request} onDecide={onDecide} />
 				)}
 				{answer.request?.type === "blocked" && (
@@ -910,7 +901,7 @@ const Answer = memo(function Answer({
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
 			{/* Why the text check: before text arrives, the work's line names the step. After it, the marker stays under the text. */}
-			{streaming && !(hasWork && step != null && answer.text === "") && (
+			{streaming && !(answer.text === "" && hasWork && workStep(answer) != null) && (
 				<Message.Pending>Thinking…</Message.Pending>
 			)}
 			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
@@ -960,6 +951,42 @@ const Answer = memo(function Answer({
 				</Message.Actions>
 			)}
 		</Message.Root>
+	);
+});
+
+/**
+ * An answer's work under its one line. Why `memo` on the parts it reads: a
+ * text delta keeps them, so it neither rescans the tools nor renders them again.
+ */
+const AnswerWork = memo(function AnswerWork({
+	status,
+	thinking,
+	reasoning,
+	reasoningSeconds,
+	tools,
+}: Pick<ChatAnswer, "status" | "thinking" | "reasoning" | "reasoningSeconds" | "tools">) {
+	const answer = { status, thinking, reasoning, reasoningSeconds, tools };
+	const step = workStep(answer);
+
+	return (
+		<Work.Root streaming={step != null}>
+			<Work.Trigger>{step ?? workSummary(answer)}</Work.Trigger>
+			<Work.Content>
+				{reasoning !== "" && (
+					<Reasoning.Root streaming={status === "streaming" && reasoningSeconds == null}>
+						<Reasoning.Trigger>
+							{reasoningSeconds == null
+								? "Reasoning"
+								: `Thought for ${reasoningSeconds} ${reasoningSeconds === 1 ? "second" : "seconds"}`}
+						</Reasoning.Trigger>
+						<Reasoning.Content>{reasoning}</Reasoning.Content>
+					</Reasoning.Root>
+				)}
+				{tools.map((tool) => (
+					<Tool key={tool.id} tool={tool} />
+				))}
+			</Work.Content>
+		</Work.Root>
 	);
 });
 

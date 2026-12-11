@@ -208,33 +208,45 @@ const lowAllowance = {
 
 /**
  * What the mock server remembers between requests, as a real one does: the
- * changes it proposed, the writes it ran (by approval id, or by the message an
- * Auto write answered), so a retry never runs a change twice, and the
- * account's burst window.
+ * message each proposed change answers, the messages whose change ran, so a
+ * retry never runs a change twice at any level, when each daily refusal
+ * lifts, and the account's burst window.
  */
 const server = {
-	proposed: new Set<string>(),
+	proposed: new Map<string, string>(),
 	applied: new Set<string>(),
+	dailyResets: new Map<string, number>(),
 	burstMessages: new Set<string>(),
 	burstUntil: 0,
 };
 
+/** Starts the mock account over, as the demo's scenarios do. A new conversation keeps it. */
+export function resetMockAccount() {
+	server.burstUntil = 0;
+}
+
 /**
- * Runs a write once for `key`. Why the record before the call: a stream that
- * closes right after the success must not leave the write unrecorded.
+ * Runs the change that answers message `turn`, once. Why the record right
+ * before the success: a canceled request runs nothing, and a stream that
+ * closes after the success never runs the change again.
  */
 async function* writeOnce(
-	key: string,
+	turn: string,
 	scenario: ChangeScenario,
 	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
 ): AsyncGenerator<ChatEvent> {
-	if (server.applied.has(key)) {
-		yield* say("That change is already live, so I didn't make it again.", { signal });
-		return;
-	}
-	server.applied.add(key);
-	yield* call(scenario.write, { id: "call-2", signal });
+	signal.throwIfAborted();
+	const { write } = scenario;
+	yield { type: "tool-start", id: "call-2", name: write.name, args: write.args };
+	await wait(700, signal);
+	server.applied.add(turn);
+	yield { type: "tool-end", id: "call-2", result: write.result };
 	yield* say(scenario.done, { signal, drops });
+}
+
+/** Says a change already ran, in place of running it again. */
+function alreadyLive(signal: AbortSignal): AsyncGenerator<ChatEvent> {
+	return say("That change is already live, so I didn't make it again.", { signal });
 }
 
 /** Waits like a network chunk, and rejects when the request aborts. */
@@ -332,36 +344,44 @@ export const mockRespond: Respond = async function* ({
 		await wait(400, signal);
 		throw new ChatLimitError({ type: "burst" });
 	}
-	if (!nearLimit && /daily limit/i.test(question)) {
-		await wait(400, signal);
+	if (asked != null && !nearLimit && /daily limit/i.test(question)) {
 		const now = new Date();
-		// Why the next UTC midnight: the allowance is per UTC day.
-		const resetsAt = new Date(
-			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
-		);
-		throw new ChatLimitError({ type: "daily", plan, resetsAt });
+		// Why the next UTC midnight, kept per message: a retry after the reset answers.
+		const resetsAt =
+			server.dailyResets.get(asked.id) ??
+			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+		server.dailyResets.set(asked.id, resetsAt);
+		if (now.getTime() < resetsAt) {
+			await wait(400, signal);
+			throw new ChatLimitError({ type: "daily", plan, resetsAt: new Date(resetsAt) });
+		}
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.
 	const approved = messages.at(-1);
 	if (approved?.from === "assistant") {
 		const request = approved.request;
-		// Why: only a change this server proposed, and the person approved, runs.
+		// Why: only a change this server proposed for this message, and the person approved, runs.
 		if (
+			asked == null ||
 			scenario.kind !== "change" ||
 			request?.type !== "approval" ||
 			request.decision !== "approved" ||
-			!server.proposed.has(request.id)
+			server.proposed.get(request.id) !== asked.id
 		) {
 			throw new Error("The server has no approved change with this id.");
 		}
 		// Why the record first: a change that already ran reports itself at any level.
+		if (server.applied.has(asked.id)) {
+			yield* alreadyLive(signal);
+			return;
+		}
 		// Why the level next: the server checks it when it runs the change, not when it asked.
-		if (!server.applied.has(request.id) && permission === "read-only") {
+		if (permission === "read-only") {
 			yield { type: "blocked", change: scenario.change };
 			return;
 		}
-		yield* writeOnce(request.id, scenario, { signal, drops });
+		yield* writeOnce(asked.id, scenario, { signal, drops });
 		return;
 	}
 
@@ -389,15 +409,20 @@ export const mockRespond: Respond = async function* ({
 	}
 
 	yield* say(scenario.plan, { signal, drops });
-	if (permission === "read-only") {
+	if (asked == null) {
+		return;
+	}
+	yield* say("\n\n", { signal });
+	// Why first: a retry of a turn whose change ran, at any level, must not offer or run it again.
+	if (server.applied.has(asked.id)) {
+		yield* alreadyLive(signal);
+	} else if (permission === "read-only") {
 		yield { type: "blocked", change: scenario.change };
-	} else if (permission === "auto" && scenario.risk == null && asked != null) {
-		yield* say("\n\n", { signal });
-		// Why the message id: a retry of the same turn must not make the change again.
-		yield* writeOnce(`auto:${asked.id}`, scenario, { signal });
+	} else if (permission === "auto" && scenario.risk == null) {
+		yield* writeOnce(asked.id, scenario, { signal });
 	} else {
 		const id = crypto.randomUUID();
-		server.proposed.add(id);
+		server.proposed.set(id, asked.id);
 		yield { type: "approval", id, change: scenario.change, risk: scenario.risk };
 	}
 };

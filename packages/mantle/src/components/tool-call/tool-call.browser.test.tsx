@@ -42,6 +42,20 @@ test("the running pulse stops, and the state word shows, when reduced motion is 
 	await expect.poll(() => word.getBoundingClientRect().width).toBeGreaterThan(1);
 });
 
+test("a trigger with no label shows its state word", async () => {
+	// Why compiled CSS: the browser project loads no Tailwind stylesheet.
+	const css = await commands.tailwindCss("./tool-call.tsx");
+	render(
+		<>
+			<style>{css}</style>
+			<ToolCall.Root status="done">
+				<ToolCall.Trigger />
+			</ToolCall.Root>
+		</>,
+	);
+	expect(screen.getByText("Done").getBoundingClientRect().width).toBeGreaterThan(1);
+});
+
 describe("the caret", () => {
 	/** The caret's opacity. Poll it: a 200ms transition moves it. */
 	function caretOpacity() {

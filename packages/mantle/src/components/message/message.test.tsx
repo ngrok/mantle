@@ -141,8 +141,8 @@ describe("Message", () => {
 		expect(screen.getByRole("article")).toHaveAccessibleName("Attached photo");
 	});
 
-	test("Pending with no children reads Thinking…", () => {
-		render(<Message.Pending />);
+	test.for([undefined, false, ""])("Pending with %j as children reads Thinking…", (children) => {
+		render(<Message.Pending>{children}</Message.Pending>);
 		expect(screen.getByText("Thinking…")).toBeInTheDocument();
 	});
 
