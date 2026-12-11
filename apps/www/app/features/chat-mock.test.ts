@@ -262,6 +262,66 @@ test("a retry that cancels a running approved write makes the change itself", as
 	await canceled;
 });
 
+test("a canceled write left unpulled frees its turn for the retry", async () => {
+	vi.useFakeTimers();
+	const history = await approve(stableDomain);
+	const first = new AbortController();
+	const stream = mockRespond({ messages: history, permission: "ask", signal: first.signal })[
+		Symbol.asyncIterator
+	]();
+	await stream.next();
+	// Why no next pull: a consumer can stop reading at the yield, so the attempt never runs `finally`.
+	first.abort();
+
+	expect(writes(await collect(history, "ask"))).toBe(1);
+});
+
+test("an Auto write runs without Promise.withResolvers, as Safari 16.4 does", async () => {
+	const withResolvers = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+	Reflect.deleteProperty(Promise, "withResolvers");
+	try {
+		expect(writes(await collect(ask(stableDomain), "auto"))).toBe(1);
+	} finally {
+		if (withResolvers != null) {
+			Object.defineProperty(Promise, "withResolvers", withResolvers);
+		}
+	}
+});
+
+test("a limit refusal stopped in flight leaves the account unlimited", async () => {
+	vi.useFakeTimers();
+	const controller = new AbortController();
+	const stream = mockRespond({
+		messages: ask("Show the daily limit on the Free plan"),
+		permission: "ask",
+		signal: controller.signal,
+	})[Symbol.asyncIterator]();
+	const pull = stream.next().then(
+		() => "resolved",
+		() => "rejected",
+	);
+	await vi.advanceTimersByTimeAsync(20);
+	controller.abort();
+	expect(await pull).toBe("rejected");
+
+	expect(await collect(ask("Give me an overview of my account"), "ask")).not.toEqual([]);
+});
+
+test("two daily refusals in flight each keep the plan they named", async () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(Date.UTC(2026, 11, 11, 12));
+	const refusals = Promise.all(
+		["Show the daily limit on the Free plan", "Show the daily limit on a contract"].map(
+			(question) => collect(ask(question), "ask").catch((error: unknown) => error),
+		),
+	);
+
+	expect(await refusals).toMatchObject([
+		{ limit: { plan: "free" } },
+		{ limit: { plan: "contract" } },
+	]);
+});
+
 test("a daily limit refuses every message on the account until it resets", async () => {
 	vi.useFakeTimers();
 	vi.setSystemTime(Date.UTC(2026, 11, 11, 12));

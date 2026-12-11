@@ -89,6 +89,15 @@ const emptyAnswer: ChatAnswer = {
 	limit: null,
 };
 
+test("a tool end with no start leaves the reasoning clock running", () => {
+	const reasoned = applyChatEvent(emptyAnswer, { type: "reasoning", text: "Think" }, 100);
+	const unmatched = applyChatEvent(reasoned, { type: "tool-end", id: "ghost", result: null }, 2100);
+	const answered = applyChatEvent(unmatched, { type: "text", text: "Hi" }, 7100);
+
+	expect(unmatched).toBe(reasoned);
+	expect(answered.reasoningSeconds).toBe(7);
+});
+
 /** Sends a message and ends its answer with an approval request. */
 async function askForApproval(
 	stream: ReturnType<typeof controlledStream>,

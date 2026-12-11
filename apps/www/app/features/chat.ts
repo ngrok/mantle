@@ -143,6 +143,10 @@ export function applyChatEvent(
 	event: ChatEvent,
 	elapsedMs: number,
 ): ChatAnswer {
+	// Why: the contract ignores an end with no start, so it does not stop the reasoning clock.
+	if (event.type === "tool-end" && !answer.tools.some((tool) => tool.id === event.id)) {
+		return answer;
+	}
 	const next = applyEvent(answer, event, elapsedMs);
 	const thinking = event.type === "reasoning";
 	return next.thinking === thinking ? next : { ...next, thinking };

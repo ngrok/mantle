@@ -39,7 +39,10 @@ describe("Work", () => {
 			<Work.Root>
 				<Work.Trigger>
 					{false}
-					{false}
+					<>
+						{false}
+						{null}
+					</>
 				</Work.Trigger>
 			</Work.Root>,
 		);

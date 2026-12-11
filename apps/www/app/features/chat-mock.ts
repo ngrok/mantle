@@ -215,8 +215,8 @@ const lowAllowance = {
 const server = {
 	/** Each approval id, with the message it answers and the change it proposed. */
 	proposed: new Map<string, { turn: string; scenario: ChangeScenario }>(),
-	/** Each message whose change runs now, with a promise that settles when that attempt ends. */
-	running: new Map<string, Promise<undefined>>(),
+	/** Each message whose change runs now: the attempt's signal, and a promise that settles when it ends or aborts. */
+	running: new Map<string, { signal: AbortSignal; done: Promise<undefined> }>(),
 	applied: new Set<string>(),
 	/** The messages that showed the daily limit, so a retry of one does not move the reset. */
 	dailyMessages: new Set<string>(),
@@ -247,21 +247,30 @@ async function* writeOnce(
 	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
 ): AsyncGenerator<ChatEvent> {
 	// Why wait: a retry can start before the attempt it replaced lets go of the turn, and only
-	// that attempt's outcome says whether the change ran.
+	// that attempt's outcome says whether the change ran. A canceled attempt never commits, so its
+	// abort frees the turn, even when no one pulls its stream again to run its `finally`.
 	for (
-		let attempt = server.running.get(turn);
-		attempt != null;
-		attempt = server.running.get(turn)
+		let held = server.running.get(turn);
+		held != null && !held.signal.aborted;
+		held = server.running.get(turn)
 	) {
-		await until(attempt, signal);
+		await until(held.done, signal);
 	}
 	signal.throwIfAborted();
 	if (server.applied.has(turn)) {
 		yield* alreadyLive(signal);
 		return;
 	}
-	const { promise, resolve: release } = Promise.withResolvers<undefined>();
-	server.running.set(turn, promise);
+	// Why the constructor: `Promise.withResolvers` is newer than mantle's Safari 16.4 floor.
+	let release: ((value: undefined) => void) | undefined;
+	const claim = {
+		signal,
+		done: new Promise<undefined>((resolve) => {
+			release = resolve;
+			signal.addEventListener("abort", () => resolve(undefined), { once: true });
+		}),
+	};
+	server.running.set(turn, claim);
 	try {
 		const { write } = scenario;
 		yield { type: "tool-start", id: "call-2", name: write.name, args: write.args };
@@ -270,8 +279,11 @@ async function* writeOnce(
 		signal.throwIfAborted();
 		server.applied.add(turn);
 	} finally {
-		server.running.delete(turn);
-		release(undefined);
+		// Why the check: a retry can hold the turn by now, once this attempt aborted.
+		if (server.running.get(turn) === claim) {
+			server.running.delete(turn);
+		}
+		release?.(undefined);
 	}
 	yield { type: "tool-end", id: "call-2", result: scenario.write.result };
 	yield* say(scenario.done, { signal, drops });
@@ -383,33 +395,45 @@ export const mockRespond: Respond = async function* ({
 		: (scenarios.find((candidate) => candidate.match.test(question)) ?? overview);
 	const drops = /disconnect/i.test(question);
 
-	// Why one window for the account: the burst limit counts its last minute, for every message.
-	if (asked != null && !nearLimit && /burst limit/i.test(question)) {
-		if (!server.burstMessages.has(asked.id)) {
-			server.burstMessages.add(asked.id);
-			server.burstUntil = Date.now() + 60_000;
-		}
-	}
-	if (Date.now() < server.burstUntil) {
+	// Why for the account: a limit holds for every message, and a retry of the message that
+	// showed it answers once it lifts, so each scenario message starts its limit only once.
+	// Why the records after the wait: a request canceled in flight leaves the account as it was.
+	const now = new Date();
+	const startsBurst =
+		asked != null &&
+		!nearLimit &&
+		/burst limit/i.test(question) &&
+		!server.burstMessages.has(asked.id);
+	if (startsBurst || now.getTime() < server.burstUntil) {
 		await wait(400, signal);
+		if (startsBurst) {
+			server.burstMessages.add(asked.id);
+			server.burstUntil = now.getTime() + 60_000;
+		}
 		throw new ChatLimitError({ type: "burst" });
 	}
-	// Why for the account, set once per message: every message waits for the reset, and a retry
-	// of the message that showed the limit answers after it.
-	if (asked != null && !nearLimit && /daily limit/i.test(question)) {
-		if (!server.dailyMessages.has(asked.id)) {
-			server.dailyMessages.add(asked.id);
-			const now = new Date();
-			const resetsAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-			server.daily = { plan, resetsAt };
-		}
-	}
-	if (server.daily != null && Date.now() < server.daily.resetsAt) {
+	const startsDaily =
+		asked != null &&
+		!nearLimit &&
+		/daily limit/i.test(question) &&
+		!server.dailyMessages.has(asked.id);
+	// Why a local copy: another request can replace the account's limit during the wait.
+	const daily = startsDaily
+		? {
+				plan,
+				resetsAt: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+			}
+		: server.daily;
+	if (daily != null && now.getTime() < daily.resetsAt) {
 		await wait(400, signal);
+		if (startsDaily) {
+			server.dailyMessages.add(asked.id);
+			server.daily = daily;
+		}
 		throw new ChatLimitError({
 			type: "daily",
-			plan: server.daily.plan,
-			resetsAt: new Date(server.daily.resetsAt),
+			plan: daily.plan,
+			resetsAt: new Date(daily.resetsAt),
 		});
 	}
 

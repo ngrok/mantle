@@ -4,6 +4,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantDemo, isAssistantPath } from "~/features/assistant-demo";
+import { resetMockAccount } from "~/features/chat-mock";
 
 // Why a stub: happy-dom has no View Transitions. It runs the update at once,
 // the way React falls back in a browser without them, and the count is the
@@ -35,6 +36,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers();
+	// Why: the mock account outlives a test, and a daily limit would refuse the next one.
+	resetMockAccount();
 	startViewTransition.mockClear();
 	Reflect.deleteProperty(document, "startViewTransition");
 });

@@ -1,12 +1,13 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { Children, cloneElement, createContext, isValidElement, use } from "react";
+import { cloneElement, createContext, isValidElement, use } from "react";
 import invariant from "tiny-invariant";
 import type { WithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { hasChildren } from "../../utils/has-children.js";
 import * as Accordion from "../accordion/accordion-parts.js";
 import { Code } from "../code/code.js";
 
@@ -141,8 +142,7 @@ type ToolCallTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSlo
 function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolCallTriggerProps) {
 	const status = useToolCallStatus("Trigger");
 	// Why: with no label, the state word is the only visible text, so it always shows.
-	// Why `Children.toArray`: conditional children can arrive as an array that renders nothing.
-	const labeled = Children.toArray(children).some((child) => child !== "");
+	const labeled = hasChildren(children);
 
 	return (
 		<Accordion.Trigger

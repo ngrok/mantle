@@ -883,7 +883,7 @@ const Answer = memo(function Answer({
 				)}
 				{answer.limit?.type === "daily" && (
 					<p className="text-muted text-sm">
-						No answer: today&apos;s assistant allowance is used up.
+						No answer: this message came after the day&apos;s assistant allowance ran out.
 					</p>
 				)}
 				{answer.limit?.type === "burst" && (

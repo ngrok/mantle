@@ -1,12 +1,13 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { Children, createContext, use, useId, useMemo } from "react";
+import { createContext, use, useId, useMemo } from "react";
 import invariant from "tiny-invariant";
 import type { WithAsChild } from "../../types/as-child.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { hasChildren } from "../../utils/has-children.js";
 import { Slot } from "../slot/index.js";
 import { VisuallyHidden } from "../visually-hidden/visually-hidden.js";
 
@@ -323,8 +324,7 @@ function Pending({ "data-slot": dataSlot, children, className, ...props }: Messa
 				data-slot="message-pending-label"
 				className="motion-safe:animate-pending motion-safe:text-strong min-w-0"
 			>
-				{/* Why `Children.toArray`: conditional children can arrive as an array that renders nothing. */}
-				{Children.toArray(children).some((child) => child !== "") ? children : "Thinking…"}
+				{hasChildren(children) ? children : "Thinking…"}
 			</span>
 		</div>
 	);
