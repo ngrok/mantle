@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import * as Choice from "../choice/choice-parts.js";
 import * as SegmentedControl from "./segmented-control-parts.js";
 
 describe("SegmentedControl.Root", () => {
@@ -134,6 +135,21 @@ describe("SegmentedControl.Item icon", () => {
 		);
 
 		expect(screen.getByRole("radio", { name: "Tiles" })).toBeChecked();
+	});
+
+	test("a Choice.Title alone names an item with an icon", () => {
+		render(
+			<SegmentedControl.Root aria-label="Plan" defaultValue="pro">
+				<SegmentedControl.Item value="pro" icon={<svg />}>
+					<Choice.Root>
+						<Choice.Title>Pro</Choice.Title>
+						<Choice.Description>For teams</Choice.Description>
+					</Choice.Root>
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>,
+		);
+
+		expect(screen.getByRole("radio", { name: "Pro" })).toHaveAccessibleDescription("For teams");
 	});
 
 	test("an icon-only item needs a name in its type", () => {

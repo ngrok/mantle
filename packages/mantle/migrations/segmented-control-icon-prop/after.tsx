@@ -1,5 +1,6 @@
 import { SegmentedControl } from "@ngrok/mantle/segmented-control";
 import { SegmentedControl as Segments } from "@ngrok/mantle/segmented-control";
+import { Icon } from "@ngrok/mantle/icon";
 import { ListIcon } from "@ngrok/mantle-icons/List";
 import type { SegmentedControl as AcmeSegmentedControl } from "acme-ui";
 import { SquaresFourIcon } from "@ngrok/mantle-icons/SquaresFour";
@@ -148,3 +149,22 @@ export const classShadowed = (Other: typeof AcmeSegmentedControl) =>
 			);
 		}
 	};
+
+// Rewritten: mantle's own `Icon` is an icon too.
+export const MantleIcon = () => (
+	<SegmentedControl.Item value="list" icon={<Icon svg={<ListIcon />} />} aria-label="List" />
+);
+
+// Untouched: an abstract class's name shadows the import in its scope.
+export function renderAbstractShadowed(Other: typeof AcmeSegmentedControl) {
+	abstract class Segments {
+		static Item = Other.Item;
+		abstract view(): JSX.Element;
+	}
+	return (
+		<Segments.Item value="list">
+			<ListIcon />
+			<span className="sr-only">List</span>
+		</Segments.Item>
+	);
+}

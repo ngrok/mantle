@@ -296,8 +296,9 @@ const Item = ({
 		disabled: disabledProp,
 	});
 	const itemContext = useMemo(
-		() => ({ titleId, descriptionId, radioId, contentId, checked, disabled }),
-		[titleId, descriptionId, radioId, contentId, checked, disabled],
+		// Why `nameId`: `Choice.Title` takes the name over only from the id the radio points at.
+		() => ({ titleId, descriptionId, radioId, contentId: nameId, checked, disabled }),
+		[titleId, descriptionId, radioId, nameId, checked, disabled],
 	);
 
 	return (
