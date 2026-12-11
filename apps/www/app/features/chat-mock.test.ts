@@ -6,10 +6,12 @@ import {
 	type ChatMessage,
 	type ChatPermission,
 } from "./chat";
-import { mockRespond } from "./chat-mock";
+import { mockRespond, resetMockAccount } from "./chat-mock";
 
 afterEach(() => {
 	vi.useRealTimers();
+	// Why: the mock account outlives a test, and a stale limit would refuse the next one.
+	resetMockAccount();
 });
 
 const lockDown = "Help me lock down my endpoint with Traffic Policy.";
@@ -240,6 +242,36 @@ test("a request canceled after the write starts never commits it", async () => {
 	expect(await after).toBe("rejected");
 
 	expect(writes(await collect(history, "auto"))).toBe(1);
+});
+
+test("a retry that cancels a running approved write makes the change itself", async () => {
+	vi.useFakeTimers();
+	const history = await approve(stableDomain);
+	const first = new AbortController();
+	const stream = mockRespond({ messages: history, permission: "ask", signal: first.signal })[
+		Symbol.asyncIterator
+	]();
+	await stream.next();
+	// Why the catch first: the canceled pull rejects before the test awaits it.
+	const canceled = stream.next().catch(() => {});
+	// Why in one tick, as `retry` does: the new request starts before the old one lets go.
+	first.abort();
+	const retried = collect(history, "ask");
+
+	expect(writes(await retried)).toBe(1);
+	await canceled;
+});
+
+test("a daily limit refuses every message on the account until it resets", async () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(Date.UTC(2026, 11, 11, 12));
+	await expect(collect(ask("Show the daily limit on the Free plan"), "ask")).rejects.toBeInstanceOf(
+		ChatLimitError,
+	);
+
+	await expect(collect(ask("Give me an overview of my account"), "ask")).rejects.toMatchObject({
+		limit: { type: "daily", plan: "free" },
+	});
 });
 
 test("a canceled burst request starts no burst window", async () => {

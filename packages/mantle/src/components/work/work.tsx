@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, use } from "react";
+import { Children, createContext, use } from "react";
 import invariant from "tiny-invariant";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
@@ -121,7 +121,8 @@ type WorkTriggerProps = Omit<ComponentProps<"button">, "type" | "children"> &
 function Trigger({ "data-slot": dataSlot, children, className, ...props }: WorkTriggerProps) {
 	useWorkContext("Trigger");
 	const { open } = useAccordionItemContext("Work.Trigger");
-	const label = typeof children === "boolean" || children === "" ? undefined : children;
+	// Why `Children.toArray`: `{a && "x"}{b && "y"}` arrives as an array that renders nothing.
+	const label = Children.toArray(children).some((child) => child !== "") ? children : undefined;
 	const fallback = open ? "Hide work" : "Show work";
 
 	return (

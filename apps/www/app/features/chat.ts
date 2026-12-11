@@ -371,9 +371,12 @@ export function useChat({ respond }: { respond: Respond }) {
 		updateAnswer((answer) => {
 			// Why: an answer with no text and no request says nothing, so the dashboard counts it failed.
 			const empty = status === "done" && answer.text.trim() === "" && answer.request == null;
-			const ended = { ...endAnswer(answer, empty ? "failed" : status), limit };
-			// Why: a limit refused the turn, so it shows only the notice, never a half answer or its card.
-			return status === "limited" ? { ...ended, text: "", request: null } : ended;
+			// Why a blank answer: a limit refused the turn, so it shows only the notice, with no half
+			// answer, work, or card, and the next request sends none of them.
+			if (status === "limited") {
+				return { ...newAnswer(), id: answer.id, status, limit };
+			}
+			return { ...endAnswer(answer, empty ? "failed" : status), limit };
 		});
 	}
 

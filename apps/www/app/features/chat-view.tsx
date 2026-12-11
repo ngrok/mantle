@@ -809,13 +809,13 @@ function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): st
 
 /**
  * When a limited answer's allowance resets, in the person's own time zone:
- * "at 4:00 PM" when it resets today there, or "tomorrow at 1:00 AM".
+ * "on Dec 12 at 1:00 AM". Why a date, not "today" or "tomorrow": the notice
+ * does not render again at midnight, so a relative day can go stale.
  */
 function formatReset(resetsAt: Date): string {
+	const date = resetsAt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 	const time = resetsAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-	return resetsAt.toDateString() === new Date().toDateString()
-		? `at ${time}`
-		: `tomorrow at ${time}`;
+	return `on ${date} at ${time}`;
 }
 
 /**

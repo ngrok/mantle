@@ -215,10 +215,13 @@ const lowAllowance = {
 const server = {
 	/** Each approval id, with the message it answers and the change it proposed. */
 	proposed: new Map<string, { turn: string; scenario: ChangeScenario }>(),
-	/** The messages whose change is running now, so an overlapping retry does not start it. */
-	running: new Set<string>(),
+	/** Each message whose change runs now, with a promise that settles when that attempt ends. */
+	running: new Map<string, Promise<undefined>>(),
 	applied: new Set<string>(),
-	dailyResets: new Map<string, number>(),
+	/** The messages that showed the daily limit, so a retry of one does not move the reset. */
+	dailyMessages: new Set<string>(),
+	/** The account's daily refusal, which holds for every message until it resets. */
+	daily: null as { plan: ChatPlan; resetsAt: number } | null,
 	burstMessages: new Set<string>(),
 	burstUntil: 0,
 };
@@ -227,7 +230,8 @@ const server = {
 export function resetMockAccount() {
 	server.proposed.clear();
 	server.applied.clear();
-	server.dailyResets.clear();
+	server.dailyMessages.clear();
+	server.daily = null;
 	server.burstMessages.clear();
 	server.burstUntil = 0;
 }
@@ -242,13 +246,22 @@ async function* writeOnce(
 	scenario: ChangeScenario,
 	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
 ): AsyncGenerator<ChatEvent> {
+	// Why wait: a retry can start before the attempt it replaced lets go of the turn, and only
+	// that attempt's outcome says whether the change ran.
+	for (
+		let attempt = server.running.get(turn);
+		attempt != null;
+		attempt = server.running.get(turn)
+	) {
+		await until(attempt, signal);
+	}
 	signal.throwIfAborted();
-	// Why a claim: an overlapping retry of the turn must not start the change a second time.
-	if (server.running.has(turn)) {
-		yield* say("That change is already running.", { signal });
+	if (server.applied.has(turn)) {
+		yield* alreadyLive(signal);
 		return;
 	}
-	server.running.add(turn);
+	const { promise, resolve: release } = Promise.withResolvers<undefined>();
+	server.running.set(turn, promise);
 	try {
 		const { write } = scenario;
 		yield { type: "tool-start", id: "call-2", name: write.name, args: write.args };
@@ -258,6 +271,7 @@ async function* writeOnce(
 		server.applied.add(turn);
 	} finally {
 		server.running.delete(turn);
+		release(undefined);
 	}
 	yield { type: "tool-end", id: "call-2", result: scenario.write.result };
 	yield* say(scenario.done, { signal, drops });
@@ -266,6 +280,17 @@ async function* writeOnce(
 /** Says a change already ran, in place of running it again. */
 function alreadyLive(signal: AbortSignal): AsyncGenerator<ChatEvent> {
 	return say("That change is already live, so I didn't make it again.", { signal });
+}
+
+/** Waits for `promise`, and rejects when the request aborts, or already has. */
+function until(promise: Promise<undefined>, signal: AbortSignal): Promise<undefined> {
+	return Promise.race([
+		promise,
+		new Promise<never>((_, reject) => {
+			signal.throwIfAborted();
+			signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+		}),
+	]);
 }
 
 /** Waits like a network chunk, and rejects when the request aborts, or already has. */
@@ -369,17 +394,23 @@ export const mockRespond: Respond = async function* ({
 		await wait(400, signal);
 		throw new ChatLimitError({ type: "burst" });
 	}
+	// Why for the account, set once per message: every message waits for the reset, and a retry
+	// of the message that showed the limit answers after it.
 	if (asked != null && !nearLimit && /daily limit/i.test(question)) {
-		const now = new Date();
-		// Why the next UTC midnight, kept per message: a retry after the reset answers.
-		const resetsAt =
-			server.dailyResets.get(asked.id) ??
-			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-		server.dailyResets.set(asked.id, resetsAt);
-		if (now.getTime() < resetsAt) {
-			await wait(400, signal);
-			throw new ChatLimitError({ type: "daily", plan, resetsAt: new Date(resetsAt) });
+		if (!server.dailyMessages.has(asked.id)) {
+			server.dailyMessages.add(asked.id);
+			const now = new Date();
+			const resetsAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+			server.daily = { plan, resetsAt };
 		}
+	}
+	if (server.daily != null && Date.now() < server.daily.resetsAt) {
+		await wait(400, signal);
+		throw new ChatLimitError({
+			type: "daily",
+			plan: server.daily.plan,
+			resetsAt: new Date(server.daily.resetsAt),
+		});
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import {
 	type ChatAnswer,
 	type ChatEvent,
@@ -184,7 +184,9 @@ test("the account's allowance outlives the conversation that reported it", async
 });
 
 test("the daily limit outlives a new conversation and lifts at its reset time", async () => {
-	const resetsAt = new Date(Date.now() + 200);
+	// Why a controlled clock: a slow worker could pass a wall-clock reset before the first check.
+	vi.useFakeTimers({ shouldAdvanceTime: true });
+	const resetsAt = new Date(Date.now() + 60_000);
 	const limited: Respond = async function* () {
 		yield* [];
 		throw new ChatLimitError({ type: "daily", plan: "free", resetsAt });
@@ -196,7 +198,10 @@ test("the daily limit outlives a new conversation and lifts at its reset time", 
 	act(() => result.current.reset());
 	expect(result.current.dailyLimit).not.toBeNull();
 
-	await waitFor(() => expect(result.current.dailyLimit).toBeNull());
+	act(() => {
+		vi.advanceTimersByTime(60_000);
+	});
+	expect(result.current.dailyLimit).toBeNull();
 });
 
 test("an approval streams a new answer that follows the approved one", async () => {
@@ -364,8 +369,15 @@ test("an approval in a turn that then failed cannot be decided", async () => {
 	expect(spy).toHaveBeenCalledTimes(1);
 });
 
-test("a turn a limit refused late keeps no half answer and no change card", async () => {
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+test("a turn a limit refused late keeps no half answer, work, or change card", async () => {
 	const limited: Respond = async function* () {
+		yield { type: "reasoning", text: "checking balances" };
+		yield { type: "tool-start", id: "lookup", name: "get_usage", args: {} };
+		yield { type: "tool-end", id: "lookup", result: { balance: 99 } };
 		yield { type: "text", text: "partial plan" };
 		yield { type: "blocked", change: "Reserve a domain" };
 		throw new ChatLimitError({
@@ -380,6 +392,8 @@ test("a turn a limit refused late keeps no half answer and no change card", asyn
 	await waitFor(() =>
 		expect(lastAnswer(result.current.messages)).toMatchObject({
 			status: "limited",
+			reasoning: "",
+			tools: [],
 			text: "",
 			request: null,
 		}),

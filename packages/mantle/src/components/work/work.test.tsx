@@ -34,6 +34,18 @@ describe("Work", () => {
 		expectWork(true);
 	});
 
+	test("a trigger whose conditional children render nothing reads Show work", () => {
+		render(
+			<Work.Root>
+				<Work.Trigger>
+					{false}
+					{false}
+				</Work.Trigger>
+			</Work.Root>,
+		);
+		expect(screen.getByRole("button", { name: "Show work" })).toBeInTheDocument();
+	});
+
 	test("the trigger shows the caller's line in place of Show work", async () => {
 		const user = userEvent.setup();
 		const { rerender } = render(<Answer streaming line="Running list_endpoints…" />);

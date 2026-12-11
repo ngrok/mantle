@@ -141,10 +141,13 @@ describe("Message", () => {
 		expect(screen.getByRole("article")).toHaveAccessibleName("Attached photo");
 	});
 
-	test.for([undefined, false, ""])("Pending with %j as children reads Thinking…", (children) => {
-		render(<Message.Pending>{children}</Message.Pending>);
-		expect(screen.getByText("Thinking…")).toBeInTheDocument();
-	});
+	test.for([undefined, false, "", [false, false]])(
+		"Pending with %j as children reads Thinking…",
+		(children) => {
+			render(<Message.Pending>{children}</Message.Pending>);
+			expect(screen.getByText("Thinking…")).toBeInTheDocument();
+		},
+	);
 
 	test("Content and Pending survive a translated page when their text changes", () => {
 		const { container, rerender } = render(
