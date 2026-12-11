@@ -1,4 +1,11 @@
-import { type ChatEvent, ChatLimitError, type ChatPlan, type Respond } from "~/features/chat";
+import {
+	type ChatEvent,
+	ChatLimitError,
+	type ChatPlan,
+	type ChatRefusal,
+	ChatRefusalError,
+	type Respond,
+} from "~/features/chat";
 
 /** A tool call the mock streams, with the result it returns. */
 type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
@@ -184,6 +191,21 @@ ngrok http 3000 --url https://app.acme-demo.ngrok.app
 const nearLimitAnswer =
 	"Your endpoints are online, apart from `https://orders.internal`: its agent, `orders-vm`, has been offline for 3 hours.";
 
+/**
+ * The refusal scenarios, as a dashboard stream sends them: an RPC error with
+ * an `x-ngrok-error-code`. Each matches the words of its prompt.
+ */
+const refusals: ReadonlyArray<{ match: RegExp; refusal: ChatRefusal }> = [
+	{ match: /without the assistant/i, refusal: "AI_ASSISTANT_ENTITLEMENT_DENIED" },
+	{ match: /unpaid/i, refusal: "AI_ASSISTANT_UNPAID_ACCOUNT_DENIED" },
+	{ match: /suspended/i, refusal: "AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED" },
+	{ match: /impersonat/i, refusal: "AI_ASSISTANT_IMPERSONATION_DENIED" },
+	{ match: /another account/i, refusal: "AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT" },
+	{ match: /too long/i, refusal: "SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG" },
+	{ match: /out of time/i, refusal: "SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED" },
+	{ match: /restarts/i, refusal: "SHIP_CHATBOT_RESTART_IN_PROGRESS" },
+];
+
 /** The plan a limit scenario names, or Pay-as-you-go when it names none. */
 function planIn(question: string): ChatPlan {
 	if (/hobbyist/i.test(question)) {
@@ -368,6 +390,8 @@ async function* say(
  * approval asks first, and Auto makes a safe change itself and asks before a
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
+ * A message that asks for a "refusal" throws `ChatRefusalError` with the code
+ * its words name, as an RPC error with `x-ngrok-error-code` would.
  * The limit scenarios name what they show: "burst limit" and "daily limit"
  * refuse the message at once, and "near the daily limit" answers and then
  * reports a low allowance. Each reads the plan from "Free", "Hobbyist", or
@@ -405,6 +429,14 @@ export const mockRespond: Respond = async function* ({
 		: (scenarios.find((candidate) => candidate.match.test(question)) ?? overview);
 	const drops = /disconnect/i.test(question);
 
+	// Why before the limits: the server checks who may ask before it counts the message.
+	const refused = /refusal/i.test(question)
+		? refusals.find((candidate) => candidate.match.test(question))
+		: undefined;
+	if (refused != null) {
+		await wait(400, signal);
+		throw new ChatRefusalError(refused.refusal);
+	}
 	// Why for the account: a limit holds for every message, and a retry of the message that
 	// showed it answers once it lifts, so each scenario message starts its limit only once.
 	// Why the records after the wait: a request canceled in flight leaves the account as it was.

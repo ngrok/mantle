@@ -96,6 +96,51 @@ const scenarioGroups: ReadonlyArray<{ label: string; scenarios: ReadonlyArray<Sc
 			},
 		],
 	},
+	{
+		label: "Refusals",
+		scenarios: [
+			{
+				label: "Plan without the assistant",
+				prompt: "Show the refusal for a plan without the assistant",
+				permission: "ask",
+			},
+			{
+				label: "Unpaid account",
+				prompt: "Show the refusal for an unpaid account",
+				permission: "ask",
+			},
+			{
+				label: "Suspended account",
+				prompt: "Show the refusal for a suspended account",
+				permission: "ask",
+			},
+			{
+				label: "Impersonating a user",
+				prompt: "Show the refusal while impersonating a user",
+				permission: "ask",
+			},
+			{
+				label: "Conversation from another account",
+				prompt: "Show the refusal for a conversation from another account",
+				permission: "ask",
+			},
+			{
+				label: "Conversation too long",
+				prompt: "Show the refusal for a conversation that is too long",
+				permission: "ask",
+			},
+			{
+				label: "Answer ran out of time",
+				prompt: "Show the refusal when the answer runs out of time",
+				permission: "ask",
+			},
+			{
+				label: "Assistant restarted",
+				prompt: "Show the refusal when the assistant restarts",
+				permission: "ask",
+			},
+		],
+	},
 ];
 
 /**

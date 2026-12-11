@@ -181,6 +181,25 @@ describe("AssistantDemo", () => {
 		);
 	});
 
+	it("runs a refusal scenario: its notice offers a new conversation, not Retry", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		renderDemo();
+
+		await user.click(screen.getByRole("button", { name: "Scenarios" }));
+		await user.click(screen.getByRole("menuitem", { name: "Conversation too long" }));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(5_000);
+		});
+
+		expect(screen.getByRole("alert").textContent).toContain(
+			"This conversation is too long for the assistant",
+		);
+		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+		await user.click(screen.getByRole("button", { name: "Start a new conversation" }));
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
 	it("carries the draft and the caret across the crossing", async () => {
 		const user = userEvent.setup();
 		renderDemo();

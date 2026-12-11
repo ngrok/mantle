@@ -68,7 +68,7 @@ To see every state without typing, press the flask button in the header. Its **S
 - **One answer, one shape.** An answer is reasoning, tool calls, text, and at its end an optional change request, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
 - **The work is one line.** The reasoning and the tool calls stay folded under `Work.Trigger`, and only the reader opens them. While a step runs, the line names it, such as "Running get_traffic_policy…", and pulses. Once no step runs, the line sums up the work, such as "Thought for 2 seconds, ran 1 tool". Each step's caret shows on hover, focus, or open, and always on a touch screen.
 - **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages. When the level blocked a change at its approval, `retry` sends nothing: it sets the approval back to pending, so the person decides again.
-- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: a link to upgrade on Free and Hobbyist, a link to contact support on Pay-as-you-go, or the ngrok account manager on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person. The allowance and the daily limit belong to the account, not to one answer, so `useChat` keeps them apart from the messages: a new conversation keeps them, and the daily limit lifts at its reset time.
+- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When the server refuses the message with a known `x-ngrok-error-code`, `respond` throws `ChatRefusalError`, and the answer keeps the code in `refusal`: the notice says why and what to do, such as upgrade the plan or start a new conversation, and Retry shows only where a retry can help. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: a link to upgrade on Free and Hobbyist, a link to contact support on Pay-as-you-go, or the ngrok account manager on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person. The allowance and the daily limit belong to the account, not to one answer, so `useChat` keeps them apart from the messages: a new conversation keeps them, and the daily limit lifts at its reset time.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
 - **A change waits for the person.** The server ends an answer with an `approval` event when the level asks first, or with a `blocked` event when Read only forbids the change. Once the stream ends, the answer shows the change, its risk, and **Approve** and **Deny** in a [Card](/components/structure/card). `decide` records the choice for the request's `id`. An approval streams a new answer that makes the change, so the write shows as its own tool call. The server checks the permission level again when it runs the change, and it runs each `id` once, so a retry after a dropped connection never makes the change twice. A denial changes nothing, and so does a new message that skips the decision. Focus moves to the field when the buttons leave.
 - **One panel look at every size.** The page and the side panel render the same `AssistantChat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Chat.Viewport` scrolls, so it can follow the answer as it streams.
@@ -292,6 +292,7 @@ import {
 	type ChatAnswer,
 	type ChatChangeRequest,
 	type ChatLimit,
+	type ChatRefusal,
 	type ChatPermission,
 	type ChatPlan,
 	type ChatToolCall,
@@ -631,6 +632,14 @@ export function AssistantChat({
 												}
 												limitActive={message === lastAnswer && chat.dailyLimit != null}
 												decisionRef={message === lastAnswer ? decisionRef : undefined}
+												onNewChat={
+													message === lastAnswer
+														? () => {
+																chat.reset();
+																fieldRef.current?.focus();
+															}
+														: undefined
+												}
 												onDecide={
 													message === lastAnswer
 														? (id, approved) => {
@@ -1084,6 +1093,131 @@ function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): st
 }
 
 /**
+ * What each refusal says, and whether it offers a new conversation. It follows
+ * the dashboard's notices. No notice shows the server's message.
+ */
+const refusalNotices = {
+	AI_ASSISTANT_ENTITLEMENT_DENIED: {
+		intent: "info",
+		title: "Your plan doesn't include the assistant",
+		description: (
+			<>
+				<Anchor href="https://ngrok.com/pricing" target="_blank">
+					Upgrade your plan
+				</Anchor>
+				<span> to use it.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_UNPAID_ACCOUNT_DENIED: {
+		intent: "warning",
+		title: "This account is suspended for non-payment",
+		description: (
+			<>
+				<Anchor href="https://dashboard.ngrok.com/billing" target="_blank">
+					Pay the outstanding bill
+				</Anchor>
+				<span> to use the assistant again.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED: {
+		intent: "warning",
+		title: "This account is suspended",
+		description: (
+			<>
+				<span>For help, contact </span>
+				<Anchor href="mailto:support@ngrok.com">support@ngrok.com</Anchor>
+				<span>.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_IMPERSONATION_DENIED: {
+		intent: "info",
+		title: "The assistant isn't available while you impersonate a user",
+	},
+	AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT: {
+		intent: "info",
+		title: "This conversation belongs to another account",
+		description: "Start a new conversation in this account.",
+		startsOver: true,
+	},
+	SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG: {
+		intent: "info",
+		title: "This conversation is too long for the assistant",
+		description: "Start a new conversation to keep going.",
+		startsOver: true,
+	},
+	SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED: {
+		intent: "warning",
+		title: "The assistant ran out of time",
+		description: "Ask a narrower question.",
+	},
+	SHIP_CHATBOT_RESTART_IN_PROGRESS: {
+		intent: "warning",
+		title: "The assistant restarted before it finished",
+		description: "Retry to get the full answer.",
+	},
+} as const satisfies Record<
+	ChatRefusal,
+	{
+		intent: "info" | "warning";
+		title: string;
+		description?: ReactNode;
+		startsOver?: boolean;
+	}
+>;
+
+/**
+ * Why an answer failed, and what to do next. A refusal gets its own notice;
+ * any other failure says the answer stopped, or never started.
+ */
+function FailureNotice({
+	refusal,
+	partial,
+	onNewChat,
+}: {
+	refusal: ChatRefusal | null;
+	/** True when some text arrived before the failure. */
+	partial: boolean;
+	onNewChat: (() => void) | undefined;
+}) {
+	if (refusal == null) {
+		return (
+			<Alert.Root intent="danger" role="alert">
+				<Alert.Icon />
+				<Alert.Content>
+					<Alert.Title>
+						{partial ? "The answer stopped partway" : "The assistant couldn't answer"}
+					</Alert.Title>
+					<Alert.Description>Retry to ask again.</Alert.Description>
+				</Alert.Content>
+			</Alert.Root>
+		);
+	}
+	const notice: {
+		intent: "info" | "warning";
+		title: string;
+		description?: ReactNode;
+		startsOver?: boolean;
+	} = refusalNotices[refusal];
+	return (
+		<Alert.Root intent={notice.intent} role="alert">
+			<Alert.Icon />
+			<Alert.Content>
+				<Alert.Title>{notice.title}</Alert.Title>
+				{notice.description != null && <Alert.Description>{notice.description}</Alert.Description>}
+			</Alert.Content>
+			{notice.startsOver === true && onNewChat != null && (
+				<Button type="button" appearance="outlined" intent="neutral" size="sm" onClick={onNewChat}>
+					Start a new conversation
+				</Button>
+			)}
+		</Alert.Root>
+	);
+}
+
+/**
  * When a limited answer's allowance resets, in the person's own time zone:
  * "on Dec 12 at 1:00 AM". Why a date, not "today" or "tomorrow": the notice
  * does not render again at midnight, so a relative day can go stale.
@@ -1106,6 +1240,7 @@ const Answer = memo(function Answer({
 	onDecide,
 	limitActive,
 	decisionRef,
+	onNewChat,
 }: {
 	answer: ChatAnswer;
 	onRetry: (() => void) | undefined;
@@ -1117,10 +1252,14 @@ const Answer = memo(function Answer({
 	limitActive: boolean;
 	/** The approval's Approve button, on the last answer only. */
 	decisionRef: Ref<HTMLButtonElement> | undefined;
+	/** Starts a new conversation, for a refusal that only a new one gets past. Set on the last answer only. */
+	onNewChat: (() => void) | undefined;
 }) {
 	const streaming = answer.status === "streaming";
 	const copy = useCopyToClipboard();
 	const hasWork = answer.reasoning !== "" || answer.tools.length > 0;
+	// Why: a retry meets the same refusal, except after a restart.
+	const retryable = answer.refusal == null || answer.refusal === "SHIP_CHATBOT_RESTART_IN_PROGRESS";
 
 	return (
 		<Message.Root from="assistant">
@@ -1154,15 +1293,11 @@ const Answer = memo(function Answer({
 					/>
 				)}
 				{answer.status === "failed" && (
-					<Alert.Root intent="danger" role="alert">
-						<Alert.Icon />
-						<Alert.Content>
-							<Alert.Title>The answer stopped partway</Alert.Title>
-							<Alert.Description>
-								The connection to the model dropped. Retry to ask again.
-							</Alert.Description>
-						</Alert.Content>
-					</Alert.Root>
+					<FailureNotice
+						refusal={answer.refusal}
+						partial={answer.text !== ""}
+						onNewChat={onNewChat}
+					/>
 				)}
 				{answer.limit?.type === "daily" && (
 					<p className="text-muted text-sm">
@@ -1215,7 +1350,7 @@ const Answer = memo(function Answer({
 							<Tooltip.Content>Copy</Tooltip.Content>
 						</Tooltip.Root>
 					)}
-					{onRetry != null && (
+					{onRetry != null && retryable && (
 						<Tooltip.Root>
 							<Tooltip.Trigger asChild>
 								<IconButton
@@ -1860,7 +1995,58 @@ export type ChatAnswer = {
 	status: "streaming" | "done" | "stopped" | "failed" | "limited";
 	/** The limit that refused the message, for a `limited` answer. `null` in every other status. */
 	limit: ChatLimit | null;
+	/**
+	 * The code the server refused the message with, for a `failed` answer.
+	 * `null` when it failed another way, such as a dropped stream, and in every other status.
+	 */
+	refusal: ChatRefusal | null;
 };
+
+/**
+ * The codes the dashboard assistant refuses a message with, in the RPC's
+ * `x-ngrok-error-code` header. Each one has its own notice, so the view never
+ * shows the server's message, which can hold upstream detail.
+ */
+const chatRefusals = [
+	"AI_ASSISTANT_ENTITLEMENT_DENIED",
+	"AI_ASSISTANT_UNPAID_ACCOUNT_DENIED",
+	"AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED",
+	"AI_ASSISTANT_IMPERSONATION_DENIED",
+	"AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT",
+	"SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG",
+	"SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED",
+	"SHIP_CHATBOT_RESTART_IN_PROGRESS",
+] as const;
+
+export type ChatRefusal = (typeof chatRefusals)[number];
+
+/** True when `code` is a refusal the view has a notice for. Read the header once, in `respond`. */
+export function isChatRefusal(code: string | null | undefined): code is ChatRefusal {
+	return chatRefusals.some((refusal) => refusal === code);
+}
+
+/**
+ * Thrown by `respond` when the server refuses the message with a known code.
+ * The answer ends as `"failed"` and keeps the code in `refusal`, so the view
+ * says why and what to do, and offers Retry only where a retry can help.
+ *
+ * @example
+ * ```ts
+ * } catch (error) {
+ *   const code = ConnectError.from(error).metadata.get("x-ngrok-error-code");
+ *   throw isChatRefusal(code) ? new ChatRefusalError(code) : error;
+ * }
+ * ```
+ */
+export class ChatRefusalError extends Error {
+	readonly refusal: ChatRefusal;
+
+	constructor(refusal: ChatRefusal) {
+		super(`The assistant refused the message: ${refusal}.`);
+		this.name = "ChatRefusalError";
+		this.refusal = refusal;
+	}
+}
 
 /**
  * Thrown by `respond` when a limit refuses the message: the account's daily
@@ -2027,6 +2213,7 @@ function newAnswer(): ChatAnswer {
 		request: null,
 		status: "streaming",
 		limit: null,
+		refusal: null,
 	};
 }
 
@@ -2098,6 +2285,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		const startedAt = Date.now();
 		let status: ChatAnswer["status"] = "done";
 		let limit: ChatLimit | null = null;
+		let refusal: ChatRefusal | null = null;
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
@@ -2122,6 +2310,8 @@ export function useChat({ respond }: { respond: Respond }) {
 				limit = error.limit;
 			} else {
 				status = "failed";
+				// Why keep the code: the notice and whether Retry can help depend on it.
+				refusal = error instanceof ChatRefusalError ? error.refusal : null;
 			}
 		}
 		// Why: a stop or a newer message already ended this answer, so its late error is stale too.
@@ -2140,7 +2330,7 @@ export function useChat({ respond }: { respond: Respond }) {
 			if (status === "limited") {
 				return { ...newAnswer(), id: answer.id, status, limit };
 			}
-			return { ...endAnswer(answer, empty ? "failed" : status), limit };
+			return { ...endAnswer(answer, empty ? "failed" : status), limit, refusal };
 		});
 	}
 
@@ -2263,7 +2453,14 @@ export function useChat({ respond }: { respond: Respond }) {
 The mock streams the events in [the chat streaming contract](https://github.com/ngrok/mantle/blob/main/docs/chat-streaming.md). **Why are requests to my endpoint failing?** streams what the dashboard assistant sends today: text, a pause while tools run on the server, then more text. The other starters also show events that are planned, not live: reasoning from the AI Gateway's providers, tool calls, and an `approval` or `blocked` event at the end of a change. The mock honors the abort signal, so stop and a new message end it at once. A real server enforces the permission level the same way: it decides which changes run, which ask first, and which it refuses, and it runs each approved change once.
 
 ```ts
-import { type ChatEvent, ChatLimitError, type ChatPlan, type Respond } from "~/features/chat";
+import {
+	type ChatEvent,
+	ChatLimitError,
+	type ChatPlan,
+	type ChatRefusal,
+	ChatRefusalError,
+	type Respond,
+} from "~/features/chat";
 
 /** A tool call the mock streams, with the result it returns. */
 type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
@@ -2449,6 +2646,21 @@ ngrok http 3000 --url https://app.acme-demo.ngrok.app
 const nearLimitAnswer =
 	"Your endpoints are online, apart from `https://orders.internal`: its agent, `orders-vm`, has been offline for 3 hours.";
 
+/**
+ * The refusal scenarios, as a dashboard stream sends them: an RPC error with
+ * an `x-ngrok-error-code`. Each matches the words of its prompt.
+ */
+const refusals: ReadonlyArray<{ match: RegExp; refusal: ChatRefusal }> = [
+	{ match: /without the assistant/i, refusal: "AI_ASSISTANT_ENTITLEMENT_DENIED" },
+	{ match: /unpaid/i, refusal: "AI_ASSISTANT_UNPAID_ACCOUNT_DENIED" },
+	{ match: /suspended/i, refusal: "AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED" },
+	{ match: /impersonat/i, refusal: "AI_ASSISTANT_IMPERSONATION_DENIED" },
+	{ match: /another account/i, refusal: "AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT" },
+	{ match: /too long/i, refusal: "SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG" },
+	{ match: /out of time/i, refusal: "SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED" },
+	{ match: /restarts/i, refusal: "SHIP_CHATBOT_RESTART_IN_PROGRESS" },
+];
+
 /** The plan a limit scenario names, or Pay-as-you-go when it names none. */
 function planIn(question: string): ChatPlan {
 	if (/hobbyist/i.test(question)) {
@@ -2633,6 +2845,8 @@ async function* say(
  * approval asks first, and Auto makes a safe change itself and asks before a
  * risky one. An approved change streams as a new answer. A message that
  * contains "disconnect" drops the stream partway, as a lost connection would.
+ * A message that asks for a "refusal" throws `ChatRefusalError` with the code
+ * its words name, as an RPC error with `x-ngrok-error-code` would.
  * The limit scenarios name what they show: "burst limit" and "daily limit"
  * refuse the message at once, and "near the daily limit" answers and then
  * reports a low allowance. Each reads the plan from "Free", "Hobbyist", or
@@ -2670,6 +2884,14 @@ export const mockRespond: Respond = async function* ({
 		: (scenarios.find((candidate) => candidate.match.test(question)) ?? overview);
 	const drops = /disconnect/i.test(question);
 
+	// Why before the limits: the server checks who may ask before it counts the message.
+	const refused = /refusal/i.test(question)
+		? refusals.find((candidate) => candidate.match.test(question))
+		: undefined;
+	if (refused != null) {
+		await wait(400, signal);
+		throw new ChatRefusalError(refused.refusal);
+	}
 	// Why for the account: a limit holds for every message, and a retry of the message that
 	// showed it answers once it lifts, so each scenario message starts its limit only once.
 	// Why the records after the wait: a request canceled in flight leaves the account as it was.

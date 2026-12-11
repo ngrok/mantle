@@ -93,6 +93,7 @@ async function approve(question: string): Promise<ChatMessage[]> {
 		request: { ...request, decision: "approved" },
 		status: "done",
 		limit: null,
+		refusal: null,
 	};
 	return [...history, answer];
 }
@@ -405,6 +406,17 @@ test("the burst window holds every message on the account, and lifts a minute la
 	vi.setSystemTime(Date.now() + 61_000);
 
 	expect(await collect(history, "ask")).not.toEqual([]);
+});
+
+test.for([
+	["Show the refusal for a plan without the assistant", "AI_ASSISTANT_ENTITLEMENT_DENIED"],
+	[
+		"Show the refusal for a conversation that is too long",
+		"SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG",
+	],
+	["Show the refusal when the assistant restarts", "SHIP_CHATBOT_RESTART_IN_PROGRESS"],
+] as const)("%s throws its dashboard refusal code", async ([question, refusal]) => {
+	await expect(collect(ask(question), "ask")).rejects.toMatchObject({ refusal });
 });
 
 test("a daily limit scenario refuses the message with the plan it names", async () => {

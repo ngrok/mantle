@@ -100,7 +100,58 @@ export type ChatAnswer = {
 	status: "streaming" | "done" | "stopped" | "failed" | "limited";
 	/** The limit that refused the message, for a `limited` answer. `null` in every other status. */
 	limit: ChatLimit | null;
+	/**
+	 * The code the server refused the message with, for a `failed` answer.
+	 * `null` when it failed another way, such as a dropped stream, and in every other status.
+	 */
+	refusal: ChatRefusal | null;
 };
+
+/**
+ * The codes the dashboard assistant refuses a message with, in the RPC's
+ * `x-ngrok-error-code` header. Each one has its own notice, so the view never
+ * shows the server's message, which can hold upstream detail.
+ */
+const chatRefusals = [
+	"AI_ASSISTANT_ENTITLEMENT_DENIED",
+	"AI_ASSISTANT_UNPAID_ACCOUNT_DENIED",
+	"AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED",
+	"AI_ASSISTANT_IMPERSONATION_DENIED",
+	"AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT",
+	"SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG",
+	"SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED",
+	"SHIP_CHATBOT_RESTART_IN_PROGRESS",
+] as const;
+
+export type ChatRefusal = (typeof chatRefusals)[number];
+
+/** True when `code` is a refusal the view has a notice for. Read the header once, in `respond`. */
+export function isChatRefusal(code: string | null | undefined): code is ChatRefusal {
+	return chatRefusals.some((refusal) => refusal === code);
+}
+
+/**
+ * Thrown by `respond` when the server refuses the message with a known code.
+ * The answer ends as `"failed"` and keeps the code in `refusal`, so the view
+ * says why and what to do, and offers Retry only where a retry can help.
+ *
+ * @example
+ * ```ts
+ * } catch (error) {
+ *   const code = ConnectError.from(error).metadata.get("x-ngrok-error-code");
+ *   throw isChatRefusal(code) ? new ChatRefusalError(code) : error;
+ * }
+ * ```
+ */
+export class ChatRefusalError extends Error {
+	readonly refusal: ChatRefusal;
+
+	constructor(refusal: ChatRefusal) {
+		super(`The assistant refused the message: ${refusal}.`);
+		this.name = "ChatRefusalError";
+		this.refusal = refusal;
+	}
+}
 
 /**
  * Thrown by `respond` when a limit refuses the message: the account's daily
@@ -267,6 +318,7 @@ function newAnswer(): ChatAnswer {
 		request: null,
 		status: "streaming",
 		limit: null,
+		refusal: null,
 	};
 }
 
@@ -338,6 +390,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		const startedAt = Date.now();
 		let status: ChatAnswer["status"] = "done";
 		let limit: ChatLimit | null = null;
+		let refusal: ChatRefusal | null = null;
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
@@ -362,6 +415,8 @@ export function useChat({ respond }: { respond: Respond }) {
 				limit = error.limit;
 			} else {
 				status = "failed";
+				// Why keep the code: the notice and whether Retry can help depend on it.
+				refusal = error instanceof ChatRefusalError ? error.refusal : null;
 			}
 		}
 		// Why: a stop or a newer message already ended this answer, so its late error is stale too.
@@ -380,7 +435,7 @@ export function useChat({ respond }: { respond: Respond }) {
 			if (status === "limited") {
 				return { ...newAnswer(), id: answer.id, status, limit };
 			}
-			return { ...endAnswer(answer, empty ? "failed" : status), limit };
+			return { ...endAnswer(answer, empty ? "failed" : status), limit, refusal };
 		});
 	}
 

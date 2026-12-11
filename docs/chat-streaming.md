@@ -92,8 +92,13 @@ There is no `submitted` state between the send and the first event.
 ## Errors and limits
 
 - The dashboard picks the notice from the `x-ngrok-error-code` header, never from the server's message: plan
-  entitlement, unpaid or suspended account, impersonation, conversation too long, answer time limit, restart,
-  and a generic failure. Each has its own copy and action.
+  entitlement, unpaid or suspended account, impersonation, a conversation from another account, conversation
+  too long, answer time limit, restart, and a generic failure. Each has its own copy and action.
+- `respond` reads the header once and throws `ChatRefusalError` with a code that `ChatRefusal` lists.
+  `useChat` ends the answer as `failed` and keeps the code in `refusal`. Any other error ends it as `failed`
+  with `refusal: null`, the generic notice. Only a restart and a generic failure offer Retry, because a retry
+  meets every other refusal again. A conversation that is too long, or from another account, offers a new
+  conversation.
 - **Limits (planned, DXP-362 and DXP-363):** a `ResourceExhausted` error carries the limit (daily or burst),
   the plan, the reset time, and the share left. The client throws `ChatLimitError`. The daily limit resets at
   00:00 UTC. The burst limit is 10 turns a minute for each account.

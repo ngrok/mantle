@@ -52,6 +52,7 @@ import {
 	type ChatAnswer,
 	type ChatChangeRequest,
 	type ChatLimit,
+	type ChatRefusal,
 	type ChatPermission,
 	type ChatPlan,
 	type ChatToolCall,
@@ -391,6 +392,14 @@ export function AssistantChat({
 												}
 												limitActive={message === lastAnswer && chat.dailyLimit != null}
 												decisionRef={message === lastAnswer ? decisionRef : undefined}
+												onNewChat={
+													message === lastAnswer
+														? () => {
+																chat.reset();
+																fieldRef.current?.focus();
+															}
+														: undefined
+												}
 												onDecide={
 													message === lastAnswer
 														? (id, approved) => {
@@ -844,6 +853,131 @@ function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): st
 }
 
 /**
+ * What each refusal says, and whether it offers a new conversation. It follows
+ * the dashboard's notices. No notice shows the server's message.
+ */
+const refusalNotices = {
+	AI_ASSISTANT_ENTITLEMENT_DENIED: {
+		intent: "info",
+		title: "Your plan doesn't include the assistant",
+		description: (
+			<>
+				<Anchor href="https://ngrok.com/pricing" target="_blank">
+					Upgrade your plan
+				</Anchor>
+				<span> to use it.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_UNPAID_ACCOUNT_DENIED: {
+		intent: "warning",
+		title: "This account is suspended for non-payment",
+		description: (
+			<>
+				<Anchor href="https://dashboard.ngrok.com/billing" target="_blank">
+					Pay the outstanding bill
+				</Anchor>
+				<span> to use the assistant again.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED: {
+		intent: "warning",
+		title: "This account is suspended",
+		description: (
+			<>
+				<span>For help, contact </span>
+				<Anchor href="mailto:support@ngrok.com">support@ngrok.com</Anchor>
+				<span>.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_IMPERSONATION_DENIED: {
+		intent: "info",
+		title: "The assistant isn't available while you impersonate a user",
+	},
+	AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT: {
+		intent: "info",
+		title: "This conversation belongs to another account",
+		description: "Start a new conversation in this account.",
+		startsOver: true,
+	},
+	SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG: {
+		intent: "info",
+		title: "This conversation is too long for the assistant",
+		description: "Start a new conversation to keep going.",
+		startsOver: true,
+	},
+	SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED: {
+		intent: "warning",
+		title: "The assistant ran out of time",
+		description: "Ask a narrower question.",
+	},
+	SHIP_CHATBOT_RESTART_IN_PROGRESS: {
+		intent: "warning",
+		title: "The assistant restarted before it finished",
+		description: "Retry to get the full answer.",
+	},
+} as const satisfies Record<
+	ChatRefusal,
+	{
+		intent: "info" | "warning";
+		title: string;
+		description?: ReactNode;
+		startsOver?: boolean;
+	}
+>;
+
+/**
+ * Why an answer failed, and what to do next. A refusal gets its own notice;
+ * any other failure says the answer stopped, or never started.
+ */
+function FailureNotice({
+	refusal,
+	partial,
+	onNewChat,
+}: {
+	refusal: ChatRefusal | null;
+	/** True when some text arrived before the failure. */
+	partial: boolean;
+	onNewChat: (() => void) | undefined;
+}) {
+	if (refusal == null) {
+		return (
+			<Alert.Root intent="danger" role="alert">
+				<Alert.Icon />
+				<Alert.Content>
+					<Alert.Title>
+						{partial ? "The answer stopped partway" : "The assistant couldn't answer"}
+					</Alert.Title>
+					<Alert.Description>Retry to ask again.</Alert.Description>
+				</Alert.Content>
+			</Alert.Root>
+		);
+	}
+	const notice: {
+		intent: "info" | "warning";
+		title: string;
+		description?: ReactNode;
+		startsOver?: boolean;
+	} = refusalNotices[refusal];
+	return (
+		<Alert.Root intent={notice.intent} role="alert">
+			<Alert.Icon />
+			<Alert.Content>
+				<Alert.Title>{notice.title}</Alert.Title>
+				{notice.description != null && <Alert.Description>{notice.description}</Alert.Description>}
+			</Alert.Content>
+			{notice.startsOver === true && onNewChat != null && (
+				<Button type="button" appearance="outlined" intent="neutral" size="sm" onClick={onNewChat}>
+					Start a new conversation
+				</Button>
+			)}
+		</Alert.Root>
+	);
+}
+
+/**
  * When a limited answer's allowance resets, in the person's own time zone:
  * "on Dec 12 at 1:00 AM". Why a date, not "today" or "tomorrow": the notice
  * does not render again at midnight, so a relative day can go stale.
@@ -866,6 +1000,7 @@ const Answer = memo(function Answer({
 	onDecide,
 	limitActive,
 	decisionRef,
+	onNewChat,
 }: {
 	answer: ChatAnswer;
 	onRetry: (() => void) | undefined;
@@ -877,10 +1012,14 @@ const Answer = memo(function Answer({
 	limitActive: boolean;
 	/** The approval's Approve button, on the last answer only. */
 	decisionRef: Ref<HTMLButtonElement> | undefined;
+	/** Starts a new conversation, for a refusal that only a new one gets past. Set on the last answer only. */
+	onNewChat: (() => void) | undefined;
 }) {
 	const streaming = answer.status === "streaming";
 	const copy = useCopyToClipboard();
 	const hasWork = answer.reasoning !== "" || answer.tools.length > 0;
+	// Why: a retry meets the same refusal, except after a restart.
+	const retryable = answer.refusal == null || answer.refusal === "SHIP_CHATBOT_RESTART_IN_PROGRESS";
 
 	return (
 		<Message.Root from="assistant">
@@ -914,15 +1053,11 @@ const Answer = memo(function Answer({
 					/>
 				)}
 				{answer.status === "failed" && (
-					<Alert.Root intent="danger" role="alert">
-						<Alert.Icon />
-						<Alert.Content>
-							<Alert.Title>The answer stopped partway</Alert.Title>
-							<Alert.Description>
-								The connection to the model dropped. Retry to ask again.
-							</Alert.Description>
-						</Alert.Content>
-					</Alert.Root>
+					<FailureNotice
+						refusal={answer.refusal}
+						partial={answer.text !== ""}
+						onNewChat={onNewChat}
+					/>
 				)}
 				{answer.limit?.type === "daily" && (
 					<p className="text-muted text-sm">
@@ -975,7 +1110,7 @@ const Answer = memo(function Answer({
 							<Tooltip.Content>Copy</Tooltip.Content>
 						</Tooltip.Root>
 					)}
-					{onRetry != null && (
+					{onRetry != null && retryable && (
 						<Tooltip.Root>
 							<Tooltip.Trigger asChild>
 								<IconButton

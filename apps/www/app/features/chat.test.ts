@@ -5,8 +5,10 @@ import {
 	type ChatAnswer,
 	type ChatEvent,
 	ChatLimitError,
+	ChatRefusalError,
 	type Respond,
 	applyChatEvent,
+	isChatRefusal,
 	useChat,
 } from "./chat";
 
@@ -87,6 +89,7 @@ const emptyAnswer: ChatAnswer = {
 	request: null,
 	status: "streaming",
 	limit: null,
+	refusal: null,
 };
 
 test("a tool end with no start leaves the reasoning clock running", () => {
@@ -374,6 +377,34 @@ test("a retry of a blocked change cancels its stream, so a late error leaves the
 		status: "done",
 		request: { id: "r1", decision: "pending" },
 	});
+});
+
+test("a refusal ends the answer as failed and keeps its code; other failures keep none", async () => {
+	const refuse: Respond = async function* ({ messages }) {
+		yield { type: "text", text: "Part" };
+		throw messages.length === 1
+			? new ChatRefusalError("SHIP_CHATBOT_RESTART_IN_PROGRESS")
+			: new Error("network");
+	};
+	const { result } = renderHook(() => useChat({ respond: refuse }));
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+	await waitFor(() =>
+		expect(lastAnswer(result.current.messages)).toMatchObject({
+			status: "failed",
+			refusal: "SHIP_CHATBOT_RESTART_IN_PROGRESS",
+		}),
+	);
+
+	act(() => result.current.send({ text: "again", permission: "ask" }));
+	await waitFor(() =>
+		expect(lastAnswer(result.current.messages)).toMatchObject({ status: "failed", refusal: null }),
+	);
+});
+
+test("only a code the view has a notice for counts as a refusal", () => {
+	expect(isChatRefusal("SHIP_CHATBOT_RESTART_IN_PROGRESS")).toBe(true);
+	expect(isChatRefusal("ERR_NGROK_8012")).toBe(false);
+	expect(isChatRefusal(null)).toBe(false);
 });
 
 test("a paragraph break alone ends as failed", async () => {
