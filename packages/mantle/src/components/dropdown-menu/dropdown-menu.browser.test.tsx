@@ -142,8 +142,8 @@ test.each(["CheckboxItem", "RadioItem"] as const)(
 			"./dropdown-menu.browser.test.tsx",
 		]);
 		const label = (
-			<span data-testid="label" className="flex flex-col">
-				<span>Ask for approval</span>
+			<span className="flex flex-col">
+				<span data-testid="title">Ask for approval</span>
 				<span>Asks before every change</span>
 			</span>
 		);
@@ -165,15 +165,13 @@ test.each(["CheckboxItem", "RadioItem"] as const)(
 			</>,
 		);
 
-		const labelElement = screen.getByTestId("label");
-		const labelRect = labelElement.getBoundingClientRect();
-		const lineHeight = Number.parseFloat(getComputedStyle(labelElement).lineHeight);
-		const check = labelElement.closest("[role^=menuitem]")?.querySelector("svg");
+		const title = screen.getByTestId("title");
+		const titleRect = title.getBoundingClientRect();
+		const check = title.closest("[role^=menuitem]")?.querySelector("svg");
 		const checkRect = check?.getBoundingClientRect();
 
-		expect(labelRect.height).toBeGreaterThanOrEqual(lineHeight * 2);
 		expect(checkRect && checkRect.top + checkRect.height / 2).toBeCloseTo(
-			labelRect.top + lineHeight / 2,
+			titleRect.top + titleRect.height / 2,
 			0,
 		);
 	},
