@@ -26,7 +26,7 @@ const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
  * `"use client".trim()` is not a directive, even across a line break.
  */
 const USE_CLIENT_RE =
-	/^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/|["']use strict["'];?)*["']use client["'](?=[ \t]*(?:;|\/\/|\/\*)|\s*$|\s*\n\s*[^\s.([`])/;
+	/^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/|["']use strict["'];?)*["']use client["'](?=[ \t]*(?:\/\*(?:[^*]|\*(?!\/))*\*\/[ \t]*)*(?:;|\/\/|$|[\r\n\u2028\u2029]\s*(?:$|[^\s.([`])))/;
 
 /** Matches the source modules that the build transforms, and a bundled dependency's TypeScript at any path, but not their declarations. */
 const SOURCE_RE = /[\\/](?:src|node_modules)[\\/].+\.(?:tsx?|[cm]ts)$/;
@@ -42,6 +42,19 @@ const DEPENDENCY_RE = /[\\/]node_modules[\\/]/;
 const DEPENDENCY_JS_RE = /[\\/]node_modules[\\/].+\.[cm]?jsx?$/;
 /** Matches a CommonJS module. */
 const COMMONJS_RE = /\.c[jt]s$/;
+/** Matches a dependency module that can be a client boundary: TypeScript under `src`. */
+const DEPENDENCY_BOUNDARY_RE = /[\\/]src[\\/].+\.tsx?$/;
+/**
+ * Whether a module can be a client boundary: Mantle's own ES module source,
+ * or a dependency's TypeScript under `src`. Why not a CommonJS module: rolldown
+ * exports its initializer, which the server would call as a client reference.
+ * Why not other dependency files: rolldown can export a format or namespace
+ * object from their chunk that a client reference cannot stand for.
+ */
+const canBeClientBoundary = (id: string) =>
+	isSourceModule(id) &&
+	!COMMONJS_RE.test(id) &&
+	(!DEPENDENCY_RE.test(id) || DEPENDENCY_BOUNDARY_RE.test(id));
 
 /**
  * Reports whether a source module starts with the `"use client"` directive.
@@ -299,17 +312,26 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		) {
 			found.push('export * from "react"');
 		} else if (
-			node.type === "ImportDeclaration" &&
+			(node.type === "ImportDeclaration" ||
+				node.type === "ExportNamedDeclaration" ||
+				node.type === "ExportAllDeclaration") &&
+			node.source != null &&
 			NODE_PROCESS_SPECIFIERS.has(node.source.value) &&
-			node.specifiers.some(
-				(specifier) =>
-					specifier.type === "ImportSpecifier" &&
-					specifier.importKind !== "type" &&
-					importedName(specifier) === "getBuiltinModule",
-			)
+			!isTypeOnly(node) &&
+			(node.type === "ExportAllDeclaration" ||
+				node.specifiers.some((specifier) =>
+					specifier.type === "ExportSpecifier"
+						? specifier.exportKind !== "type" &&
+							specifierName(specifier.local) === "getBuiltinModule"
+						: specifier.type === "ImportSpecifier" &&
+							specifier.importKind !== "type" &&
+							importedName(specifier) === "getBuiltinModule",
+				))
 		) {
 			// Why: a renamed `getBuiltinModule` loads Node's `module` under a name the check cannot follow.
-			found.push(`import { getBuiltinModule } from "${node.source.value}"`);
+			found.push(
+				`${node.type === "ImportDeclaration" ? "import" : "export"} getBuiltinModule from "${node.source.value}"`,
+			);
 		}
 	}
 	/** The identifiers named like a namespace or `require`, and the ones that are a checked read or not a reference. */
@@ -320,6 +342,8 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			checked.add(node.key);
 		}
 	};
+	/** The `getBuiltinModule` and `module.require` callees, whose specifier the call check reads. */
+	const loaderCalls = new Set<object>();
 	/** Skips the parameters of a type or an ambient function, which are gone after the transform. */
 	const skipParams = (node: { params: readonly object[] }) => {
 		for (const param of node.params) {
@@ -341,13 +365,16 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			if (callee.type === "Identifier" && callee.name === "require") {
 				checked.add(callee);
 				loader = "require";
-			} else if (callee.type === "MemberExpression" && callee.object.type === "Identifier") {
+			} else if (callee.type === "MemberExpression") {
 				const name = staticKeyName({ key: callee.property, computed: callee.computed });
 				// Why any receiver for `getBuiltinModule`: `process` can be imported under another name.
 				if (
-					(callee.object.name === "module" && name === "require") ||
+					(callee.object.type === "Identifier" &&
+						callee.object.name === "module" &&
+						name === "require") ||
 					name === "getBuiltinModule"
 				) {
+					loaderCalls.add(callee);
 					loader = name;
 				}
 			}
@@ -391,6 +418,13 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		MemberExpression: (node) => {
 			if (!node.computed) {
 				checked.add(node.property);
+			}
+			// Why: a `getBuiltinModule` read that is not a call passes the loader on under another name.
+			if (
+				!loaderCalls.has(node) &&
+				staticKeyName({ key: node.property, computed: node.computed }) === "getBuiltinModule"
+			) {
+				found.push("getBuiltinModule as a value");
 			}
 			if (node.object.type === "Identifier" && namespaces.has(node.object.name)) {
 				checked.add(node.object);
@@ -456,7 +490,19 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			skipKey(node);
 			skipParams(node);
 		},
-		TSDeclareFunction: skipParams,
+		TSDeclareFunction: (node) => {
+			skipParams(node);
+			if (node.id != null) {
+				checked.add(node.id);
+			}
+		},
+		ObjectPattern: (node) => {
+			for (const property of node.properties) {
+				if (property.type === "Property" && staticKeyName(property) === "getBuiltinModule") {
+					found.push("getBuiltinModule as a value");
+				}
+			}
+		},
 		VariableDeclaration: (node) => {
 			if (node.declare) {
 				for (const declarator of node.declarations) {
@@ -711,18 +757,29 @@ function findClientHelperExports({
 }
 
 /**
- * Lists the modules that server code loads: the modules of each entry chunk
- * with no `"use client"`, and of each chunk it imports, up to a `"use client"`
- * chunk. A React Server Components host loads a `"use client"` chunk only on
- * the client.
+ * Lists the modules that server code loads: the modules of each entry chunk,
+ * and of each chunk it imports, up to a chunk that holds a client module. A
+ * React Server Components host loads that chunk only on the client.
+ *
+ * Why a client module, not the directive: the plugin also marks a chunk that
+ * only imports `react/compiler-runtime`, and that chunk can hold server code.
  *
  * @example
  * findServerModuleIds({
- *   "index.js": { type: "chunk", isEntry: true, code: 'import"./menu.js";', imports: ["menu.js"], moduleIds: ["/r/index.ts"] },
- *   "menu.js": { type: "chunk", code: '"use client";', moduleIds: ["/r/menu.tsx"] },
+ *   bundle: {
+ *     "index.js": { type: "chunk", isEntry: true, imports: ["menu.js"], moduleIds: ["/r/index.ts"] },
+ *     "menu.js": { type: "chunk", moduleIds: ["/r/menu.tsx"] },
+ *   },
+ *   clientModuleIds: new Set(["/r/menu.tsx"]),
  * }); // => Set { "/r/index.ts" }
  */
-function findServerModuleIds(bundle: Readonly<Record<string, OutputChunkLike>>): Set<string> {
+function findServerModuleIds({
+	bundle,
+	clientModuleIds,
+}: {
+	bundle: Readonly<Record<string, OutputChunkLike>>;
+	clientModuleIds: ReadonlySet<string>;
+}): Set<string> {
 	const found = new Set<string>();
 	const seen = new Set<string>();
 	const pending = jsEntries(bundle).map(([fileName]) => fileName);
@@ -732,7 +789,7 @@ function findServerModuleIds(bundle: Readonly<Record<string, OutputChunkLike>>):
 			chunk == null ||
 			chunk.type !== "chunk" ||
 			seen.has(fileName) ||
-			hasUseClientDirective(chunk.code ?? "")
+			(chunk.moduleIds ?? []).some((moduleId) => clientModuleIds.has(moduleId))
 		) {
 			continue;
 		}
@@ -855,6 +912,8 @@ function preserveUseClient({
 	const serverHandlersById = new Map<string, string[]>();
 	/** The client-only React values that each server module imports, which fail the build. */
 	const serverReactImportsById = new Map<string, string[]>();
+	/** The modules marked `"use client"` that cannot be a client boundary, which fail the build on the server. */
+	const lostDirectivesById = new Map<string, string[]>();
 	let clientDependencyIds: Set<string> | undefined;
 	/** The modules that a client module imports, directly or through other modules. */
 	const isClientDependency = (moduleId: string) => {
@@ -886,16 +945,20 @@ function preserveUseClient({
 				entryModuleIds.add(info.id);
 			}
 			if (
-				isSourceModule(info.id) &&
-				// Why not CommonJS: rolldown exports its initializer, which the server would call as a client reference.
-				!COMMONJS_RE.test(info.id) &&
+				canBeClientBoundary(info.id) &&
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
 				serverHandlersById.delete(info.id);
 				serverReactImportsById.delete(info.id);
+				lostDirectivesById.delete(info.id);
 			} else {
 				clientModuleIds.delete(info.id);
+				if (hasUseClientDirective(info.code ?? "")) {
+					lostDirectivesById.set(info.id, ['"use client"']);
+				} else {
+					lostDirectivesById.delete(info.id);
+				}
 				// Why only `.tsx`: a `.ts` helper, such as a slider's behavior, builds props for client callers.
 				const handlers = info.id.endsWith(".tsx") ? findInlineHandlers(info.code ?? "") : [];
 				if (handlers.length > 0) {
@@ -967,7 +1030,7 @@ function preserveUseClient({
 					.map(([id, names]) => `${id}: ${names.join(", ")}`);
 			// Why only a dependency's modules: its private module may sit behind its own client
 			// entry, and a contributor cannot add "use client" to it. Mantle's own modules stay strict.
-			const serverModuleIds = findServerModuleIds(bundle);
+			const serverModuleIds = findServerModuleIds({ bundle, clientModuleIds });
 			const onServer = (findings: Map<string, string[]>) =>
 				inGraph(
 					new Map(
@@ -976,6 +1039,12 @@ function preserveUseClient({
 						),
 					),
 				);
+			const lostDirectives = onServer(lostDirectivesById);
+			if (lostDirectives.length > 0) {
+				throw new Error(
+					`Server code loads a module marked "use client" whose client boundary the build cannot keep, so it runs on the server:\n${lostDirectives.join("\n")}\nOnly an ES module under a src directory keeps its boundary. Import the component from a "use client" module in mantle instead.`,
+				);
+			}
 			const handlers = onServer(serverHandlersById);
 			if (handlers.length > 0) {
 				throw new Error(

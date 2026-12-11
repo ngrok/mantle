@@ -38,6 +38,8 @@ describe("hasUseClientDirective", () => {
 		expect(hasUseClientDirective('"use client".trim();')).toBe(false);
 		expect(hasUseClientDirective('"use client" // entry\nexport {};')).toBe(true);
 		expect(hasUseClientDirective('"use client"\n  .trim();')).toBe(false);
+		expect(hasUseClientDirective('"use strict"; "use client" /* note */.trim();')).toBe(false);
+		expect(hasUseClientDirective('"use client"\rexport {};')).toBe(true);
 	});
 });
 
@@ -436,10 +438,24 @@ describe("findClientOnlyReactImports", () => {
 				'import { getBuiltinModule as builtin } from "node:process"; import p from "process"; export const m = builtin("module"); export const n = p.getBuiltinModule("node:module");',
 				"loader.mts",
 			),
+		).toEqual(['import getBuiltinModule from "node:process"', 'getBuiltinModule("node:module")']);
+		expect(
+			findClientOnlyReactImports(
+				'export { getBuiltinModule as builtin } from "node:process"; const { getBuiltinModule } = process; export const m = globalThis.process.getBuiltinModule("module"); export const g = process.getBuiltinModule;',
+				"loader.mts",
+			),
 		).toEqual([
-			'import { getBuiltinModule } from "node:process"',
-			'getBuiltinModule("node:module")',
+			'export getBuiltinModule from "node:process"',
+			"getBuiltinModule as a value",
+			'getBuiltinModule("module")',
+			"getBuiltinModule as a value",
 		]);
+		expect(
+			findClientOnlyReactImports(
+				'import type { getBuiltinModule } from "node:process"; export type Get = typeof getBuiltinModule; declare function require(id: string): unknown; export const version = 1;',
+				"loader.mts",
+			),
+		).toEqual([]);
 		expect(
 			findClientOnlyReactImports(
 				"export type Load = (require: unknown) => void; declare const require: unknown; declare function f(require: unknown): void; export interface I { new (require: unknown): I; (require: unknown): void; m(require: unknown): void } export const version = 1;",
@@ -539,7 +555,7 @@ describe("preserveUseClient", () => {
 
 	/** Checks a bundle in which the entry chunk loads leaf's client chunk, plus the given edges to leaf's private chunk. */
 	const generate = (
-		module: { context: string; code: string },
+		module: { context: string; code: string; entry?: string },
 		edges: { imports?: string[]; dynamicImports?: string[] } = {},
 	) => {
 		const { plugin, entry, moduleIds } = parse(module);
@@ -589,6 +605,12 @@ describe("preserveUseClient", () => {
 		expect(() => generate(handler, { imports: ["context.js"] })).toThrow(
 			`${handler.context}: onClick`,
 		);
+	});
+
+	it("fails when server code loads a dependency's client entry that cannot keep its boundary", () => {
+		for (const entry of ["/r/node_modules/leaf/index.mts", "/r/node_modules/leaf/src/index.cts"]) {
+			expect(() => generate({ ...tsContext, entry })).toThrow(`${entry}: "use client"`);
+		}
 	});
 
 	it("keeps a CommonJS client entry out of the client chunks", () => {
