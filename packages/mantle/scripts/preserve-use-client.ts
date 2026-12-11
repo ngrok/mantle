@@ -22,10 +22,11 @@ const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
  * Matches a module whose directive prologue holds `"use client"`, after any
  * comments and a `"use strict"` directive. Why a comment body cannot hold
  * `*\/`: otherwise the match runs on to a later comment and finds a directive
- * in a function body.
+ * in a function body. Why the lookahead: the string must end its statement, so
+ * `"use client".trim()` is not a directive, even across a line break.
  */
 const USE_CLIENT_RE =
-	/^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/|["']use strict["'];?)*["']use client["'](?=\s*(?:;|\n|$))/;
+	/^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/|["']use strict["'];?)*["']use client["'](?=[ \t]*(?:;|\/\/|\/\*)|\s*$|\s*\n\s*[^\s.([`])/;
 
 /** Matches the source modules that the build transforms, and a bundled dependency's TypeScript at any path, but not their declarations. */
 const SOURCE_RE = /[\\/](?:src|node_modules)[\\/].+\.(?:tsx?|[cm]ts)$/;
@@ -37,6 +38,10 @@ const isSourceModule = (id: string) =>
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
 /** Matches a module of a bundled dependency. */
 const DEPENDENCY_RE = /[\\/]node_modules[\\/]/;
+/** Matches a bundled dependency's JavaScript module. */
+const DEPENDENCY_JS_RE = /[\\/]node_modules[\\/].+\.[cm]?jsx?$/;
+/** Matches a CommonJS module. */
+const COMMONJS_RE = /\.c[jt]s$/;
 
 /**
  * Reports whether a source module starts with the `"use client"` directive.
@@ -293,6 +298,18 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			node.exportKind !== "type"
 		) {
 			found.push('export * from "react"');
+		} else if (
+			node.type === "ImportDeclaration" &&
+			NODE_PROCESS_SPECIFIERS.has(node.source.value) &&
+			node.specifiers.some(
+				(specifier) =>
+					specifier.type === "ImportSpecifier" &&
+					specifier.importKind !== "type" &&
+					importedName(specifier) === "getBuiltinModule",
+			)
+		) {
+			// Why: a renamed `getBuiltinModule` loads Node's `module` under a name the check cannot follow.
+			found.push(`import { getBuiltinModule } from "${node.source.value}"`);
 		}
 	}
 	/** The identifiers named like a namespace or `require`, and the ones that are a checked read or not a reference. */
@@ -301,6 +318,12 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 	const skipKey = (node: { key: object; computed: boolean }) => {
 		if (!node.computed) {
 			checked.add(node.key);
+		}
+	};
+	/** Skips the parameters of a type or an ambient function, which are gone after the transform. */
+	const skipParams = (node: { params: readonly object[] }) => {
+		for (const param of node.params) {
+			checked.add(param);
 		}
 	};
 	new Visitor({
@@ -320,9 +343,10 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 				loader = "require";
 			} else if (callee.type === "MemberExpression" && callee.object.type === "Identifier") {
 				const name = staticKeyName({ key: callee.property, computed: callee.computed });
+				// Why any receiver for `getBuiltinModule`: `process` can be imported under another name.
 				if (
 					(callee.object.name === "module" && name === "require") ||
-					(callee.object.name === "process" && name === "getBuiltinModule")
+					name === "getBuiltinModule"
 				) {
 					loader = name;
 				}
@@ -404,7 +428,6 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		},
 		MethodDefinition: skipKey,
 		PropertyDefinition: skipKey,
-		TSMethodSignature: skipKey,
 		TSPropertySignature: skipKey,
 		ImportSpecifier: (node) => {
 			checked.add(node.local).add(node.imported);
@@ -425,6 +448,22 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		TSTypeQuery: (node) => {
 			checked.add(node.exprName);
 		},
+		TSFunctionType: skipParams,
+		TSConstructorType: skipParams,
+		TSCallSignatureDeclaration: skipParams,
+		TSConstructSignatureDeclaration: skipParams,
+		TSMethodSignature: (node) => {
+			skipKey(node);
+			skipParams(node);
+		},
+		TSDeclareFunction: skipParams,
+		VariableDeclaration: (node) => {
+			if (node.declare) {
+				for (const declarator of node.declarations) {
+					checked.add(declarator.id);
+				}
+			}
+		},
 		// Why `require`: an alias of it loads React under a name the check cannot follow.
 		Identifier: (node) => {
 			if (namespaces.has(node.name) || node.name === "require") {
@@ -442,6 +481,8 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 
 /** The specifiers of Node's `module` package, whose `createRequire` makes a loader for any package. */
 const NODE_MODULE_SPECIFIERS: ReadonlySet<string> = new Set(["module", "node:module"]);
+/** The specifiers of Node's `process` package, whose `getBuiltinModule` returns Node's `module`. */
+const NODE_PROCESS_SPECIFIERS: ReadonlySet<string> = new Set(["process", "node:process"]);
 
 /**
  * Whether an import or export declaration loads only types, such as
@@ -846,6 +887,8 @@ function preserveUseClient({
 			}
 			if (
 				isSourceModule(info.id) &&
+				// Why not CommonJS: rolldown exports its initializer, which the server would call as a client reference.
+				!COMMONJS_RE.test(info.id) &&
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
@@ -860,9 +903,11 @@ function preserveUseClient({
 				} else {
 					serverHandlersById.delete(info.id);
 				}
-				const reactImports = isSourceModule(info.id)
-					? findClientOnlyReactImports(info.code ?? "", info.id)
-					: [];
+				// Why a dependency's JavaScript too: rolldown can put a private module of a client entry in a server chunk.
+				const reactImports =
+					isSourceModule(info.id) || DEPENDENCY_JS_RE.test(info.id)
+						? findClientOnlyReactImports(info.code ?? "", info.id)
+						: [];
 				if (reactImports.length > 0) {
 					serverReactImportsById.set(info.id, reactImports);
 				} else {

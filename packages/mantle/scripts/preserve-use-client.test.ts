@@ -36,6 +36,8 @@ describe("hasUseClientDirective", () => {
 	it('finds the directive after "use strict", but not a string that starts an expression', () => {
 		expect(hasUseClientDirective('"use strict"; "use client";')).toBe(true);
 		expect(hasUseClientDirective('"use client".trim();')).toBe(false);
+		expect(hasUseClientDirective('"use client" // entry\nexport {};')).toBe(true);
+		expect(hasUseClientDirective('"use client"\n  .trim();')).toBe(false);
 	});
 });
 
@@ -431,6 +433,21 @@ describe("findClientOnlyReactImports", () => {
 		).toEqual([]);
 		expect(
 			findClientOnlyReactImports(
+				'import { getBuiltinModule as builtin } from "node:process"; import p from "process"; export const m = builtin("module"); export const n = p.getBuiltinModule("node:module");',
+				"loader.mts",
+			),
+		).toEqual([
+			'import { getBuiltinModule } from "node:process"',
+			'getBuiltinModule("node:module")',
+		]);
+		expect(
+			findClientOnlyReactImports(
+				"export type Load = (require: unknown) => void; declare const require: unknown; declare function f(require: unknown): void; export interface I { new (require: unknown): I; (require: unknown): void; m(require: unknown): void } export const version = 1;",
+				"loader.mts",
+			),
+		).toEqual([]);
+		expect(
+			findClientOnlyReactImports(
 				'const req = require; module.exports = req("react");',
 				"context.cjs",
 			),
@@ -482,11 +499,20 @@ describe("findClientOnlyReactImports", () => {
 
 describe("preserveUseClient", () => {
 	const menu = "/r/packages/mantle/src/menu/index.ts";
-	const leafEntry = "/r/node_modules/leaf/src/index.ts";
-	const leafContext = "/r/node_modules/leaf/src/context.tsx";
+	const contextCode =
+		'import { createContext } from "react";\nexport const C = createContext(false);';
+	const handlerCode = "export const Close = () => <button onClick={() => {}} />;";
 
-	/** Parses the menu, the client entry of its bundled `leaf` dependency, and leaf's private context. */
-	const parse = () => {
+	/** Parses the menu, the client entry of its bundled `leaf` dependency, and leaf's private module. */
+	const parse = ({
+		entry = "/r/node_modules/leaf/src/index.ts",
+		context,
+		code,
+	}: {
+		entry?: string;
+		context: string;
+		code: string;
+	}) => {
 		const dir = mkdtempSync(path.join(os.tmpdir(), "preserve-use-client-"));
 		onTestFinished(() => rmSync(dir, { recursive: true }));
 		const serverExportsFile = path.join(dir, "server-exports.json");
@@ -497,27 +523,26 @@ describe("preserveUseClient", () => {
 			serverExportsFile,
 		});
 		const modules = [
-			{ id: menu, code: 'export { Menu } from "leaf";', importedIds: [leafEntry] },
+			{ id: menu, code: 'export { Menu } from "leaf";', importedIds: [entry] },
 			{
-				id: leafEntry,
-				code: '"use client";\nimport { C } from "./context.tsx";\nexport const Menu = () => C;',
-				importedIds: [leafContext],
+				id: entry,
+				code: '"use client";\nimport { C } from "./context";\nexport const Menu = () => C;',
+				importedIds: [context],
 			},
-			{
-				id: leafContext,
-				code: 'import { createContext } from "react";\nexport const C = createContext(false);\nexport const Close = () => <button onClick={() => {}} />;',
-				importedIds: [],
-			},
+			{ id: context, code, importedIds: [] },
 		];
 		for (const module of modules) {
 			plugin.moduleParsed({ ...module, isEntry: module.id === menu });
 		}
-		return { plugin, moduleIds: modules.map(({ id }) => id) };
+		return { plugin, entry, moduleIds: modules.map(({ id }) => id) };
 	};
 
-	/** Checks a bundle in which the entry chunk loads leaf's client chunk, plus the given edges to leaf's context chunk. */
-	const generate = (edges: { imports?: string[]; dynamicImports?: string[] }) => {
-		const { plugin, moduleIds } = parse();
+	/** Checks a bundle in which the entry chunk loads leaf's client chunk, plus the given edges to leaf's private chunk. */
+	const generate = (
+		module: { context: string; code: string },
+		edges: { imports?: string[]; dynamicImports?: string[] } = {},
+	) => {
+		const { plugin, entry, moduleIds } = parse(module);
 		plugin.generateBundle.call({ getModuleIds: () => moduleIds }, undefined, {
 			"menu.js": {
 				type: "chunk",
@@ -532,19 +557,46 @@ describe("preserveUseClient", () => {
 				type: "chunk",
 				code: '"use client";\nimport"./context.js";',
 				imports: ["context.js"],
-				moduleIds: [leafEntry],
+				moduleIds: [entry],
 			},
-			"context.js": { type: "chunk", code: "", imports: [], moduleIds: [leafContext] },
+			"context.js": { type: "chunk", code: "", imports: [], moduleIds: [module.context] },
 		});
 	};
 
+	const tsContext = { context: "/r/node_modules/leaf/src/context.ts", code: contextCode };
+	const jsContext = { context: "/r/node_modules/leaf/src/context.js", code: contextCode };
+	const handler = { context: "/r/node_modules/leaf/src/close.tsx", code: handlerCode };
+
 	it("passes a dependency's private context and handler that only its client entry loads", () => {
-		expect(() => generate({})).not.toThrow();
+		for (const module of [tsContext, jsContext, handler]) {
+			expect(() => generate(module)).not.toThrow();
+		}
 	});
 
-	it("fails on a dependency's private module that a server chunk imports or loads lazily", () => {
-		expect(() => generate({ imports: ["context.js"] })).toThrow(`${leafContext}: onClick`);
-		expect(() => generate({ dynamicImports: ["context.js"] })).toThrow(`${leafContext}: onClick`);
+	it("fails on a dependency's private context that a server chunk imports or loads lazily", () => {
+		expect(() => generate(tsContext, { imports: ["context.js"] })).toThrow(
+			`${tsContext.context}: createContext`,
+		);
+		expect(() => generate(tsContext, { dynamicImports: ["context.js"] })).toThrow(
+			`${tsContext.context}: createContext`,
+		);
+		expect(() => generate(jsContext, { imports: ["context.js"] })).toThrow(
+			`${jsContext.context}: createContext`,
+		);
+	});
+
+	it("fails on a dependency's private handler that a server chunk imports", () => {
+		expect(() => generate(handler, { imports: ["context.js"] })).toThrow(
+			`${handler.context}: onClick`,
+		);
+	});
+
+	it("keeps a CommonJS client entry out of the client chunks", () => {
+		const entry = "/r/node_modules/leaf/index.cts";
+		const [clientModules] = parse({ ...tsContext, entry }).plugin.outputOptions({}).codeSplitting
+			.groups;
+		expect(clientModules?.test(entry)).toBe(false);
+		expect(clientModules?.test(menu)).toBe(false);
 	});
 });
 
