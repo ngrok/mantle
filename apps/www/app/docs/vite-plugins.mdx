@@ -276,7 +276,8 @@ there in production. An SSR build for a `webworker` target folds the check like 
 `vite dev` and SSR in development throw the full message.
 
 - It follows the local name of the default import, so `import assert from "tiny-invariant"` works.
-- It wraps a message function, such as `` () => `Got ${count}.` ``, the same way.
+- It wraps a message function, such as `` () => `Got ${count}.` ``, the same way. The function
+  runs only when the check fails.
 - It skips `node_modules`, because each package ships its own build.
 - It leaves a library build (`build.lib`) as written. Vite doesn't replace `process.env.NODE_ENV`
   there, and a browser library can run where no `process` exists.
@@ -286,12 +287,13 @@ there in production. An SSR build for a `webworker` target folds the check like 
 - It skips a whole module that declares another binding with the import's name, such as a
   parameter named `invariant`, or a binding named `process`. Rename the binding, and the plugin
   wraps the module's messages again.
-- It leaves a message that does work when it's evaluated, such as a call to a hook, a logger, or
-  your own formatter, so that work runs in every build. Calls to `String`, `Number`, and `Boolean`
-  don't count. To have a formatted message removed, pass a function: `() => describe(value)`.
+- It wraps only a message that production can skip: a string, a template with no `${}`
+  substitutions, or a function. Anything else, such as `` `Got ${count}.` ``, `error.message`, or a
+  call, can run code or throw, so it stays as written. To have it removed, pass a function:
+  `` () => `Got ${count}.` ``.
 - It reads `.js`, `.jsx`, `.ts`, and `.tsx` files and their `.m` and `.c` forms, and only ES
   `import` statements. It doesn't wrap calls in `.mdx` or `.vue` files, virtual modules without an
   extension, or `require("tiny-invariant")`.
 - It only sees direct calls. A message you build before the call, or a wrapper that passes one
-  to `invariant`, stays in the bundle. Move only the text formatting inside the call, and keep
-  work that must happen, such as logging the failure, before it.
+  to `invariant`, stays in the bundle. Move the text formatting into a message function, and keep
+  work that must happen, such as logging the failure, before the call.

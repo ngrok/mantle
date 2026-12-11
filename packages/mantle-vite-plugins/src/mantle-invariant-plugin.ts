@@ -4,6 +4,7 @@ import {
 	type BindingPattern,
 	type BindingRestElement,
 	type CallExpression,
+	type Expression,
 	type ImportDeclaration,
 	type ParamPattern,
 	parseSync,
@@ -21,11 +22,26 @@ import {
  */
 const GUARD = 'process.env.NODE_ENV !== "production"';
 
-/** A source range, as oxc reports it. */
-type Span = { start: number; end: number };
-
-/** Global conversions that a message can call with no effect, as in `` `Got ${String(value)}.` ``. */
-const PURE_CALLS = new Set(["String", "Number", "Boolean"]);
+/**
+ * Whether evaluating `message` can do nothing observable, so production can skip it: a string, a
+ * template with no substitutions, or a function. Any other expression can run a getter, a hook,
+ * a conversion, or a throw, so it stays as written.
+ */
+const isSkippable = (message: Expression): boolean => {
+	switch (message.type) {
+		case "ParenthesizedExpression":
+			return isSkippable(message.expression);
+		case "Literal":
+			return typeof message.value === "string";
+		case "TemplateLiteral":
+			return message.expressions.length === 0;
+		case "ArrowFunctionExpression":
+		case "FunctionExpression":
+			return true;
+		default:
+			return false;
+	}
+};
 
 /** A node that can declare names: an identifier, a destructuring pattern, or a parameter. */
 type Pattern = BindingPattern | ParamPattern | BindingRestElement | null | undefined;
@@ -68,11 +84,15 @@ const langOf = (id: string) => {
 	return extension.includes("ts") ? "ts" : "jsx";
 };
 
-/** Whether the node at `at` runs when `message` is evaluated: inside it, but in no function within it. */
-const isEager = (at: number, message: Span, functions: readonly Span[]) =>
-	at >= message.start &&
-	at < message.end &&
-	!functions.some((fn) => fn.start >= message.start && fn.start <= at && at < fn.end);
+/** Options for {@link guardInvariantMessages}. */
+type GuardOptions = {
+	/**
+	 * Also wrap a template with substitutions and a bare identifier. Only for source whose
+	 * substitutions are strings and whose identifiers are bound, as mantle's own messages are.
+	 * Calls stay as written either way.
+	 */
+	trustSubstitutions?: boolean;
+};
 
 /**
  * Makes each `tiny-invariant` message dev-only:
@@ -82,8 +102,8 @@ const isEager = (at: number, message: Span, functions: readonly Span[]) =>
  * `tiny-invariant` then throws a bare `Invariant failed`, as it did before in production.
  *
  * Returns `null` when the module has nothing to change. A module that declares a second binding
- * with the import's name or a binding named `process` stays as written. A message that does work
- * when evaluated, such as a call or an assignment, stays too, so the work runs in every build.
+ * with the import's name or a binding named `process` stays as written. Only a string, a template
+ * with no substitutions, or a function is wrapped, so production never skips observable work.
  *
  * @example
  * ```ts
@@ -91,7 +111,11 @@ const isEager = (at: number, message: Span, functions: readonly Span[]) =>
  * // { code: '…invariant(ok, process.env.NODE_ENV !== "production" ? ("Needs a Root.") : void 0);', map }
  * ```
  */
-export const guardInvariantMessages = (code: string, id: string) => {
+export const guardInvariantMessages = (
+	code: string,
+	id: string,
+	{ trustSubstitutions = false }: GuardOptions = {},
+) => {
 	if (!code.includes("tiny-invariant")) {
 		return null;
 	}
@@ -126,16 +150,7 @@ export const guardInvariantMessages = (code: string, id: string) => {
 	// Why declarations, not every identifier: a property key or a type query binds no name.
 	const declared: string[] = [];
 	const calls: CallExpression[] = [];
-	// Why: work in a message runs only in development behind the guard, so a message that calls
-	// anything, such as a hook or a logger, stays as written. A function body runs only on failure.
-	const effects: number[] = [];
-	const pureCalls: { start: number; name: string }[] = [];
-	const functions: Span[] = [];
-	const addEffect = (node: Span) => {
-		effects.push(node.start);
-	};
-	const addFunction = (node: Span & { id?: Pattern; params: ParamPattern[] }) => {
-		functions.push(node);
+	const addFunction = (node: { id?: Pattern; params: ParamPattern[] }) => {
 		addBindings(node.id, declared);
 		for (const param of node.params) {
 			addBindings(param, declared);
@@ -165,6 +180,8 @@ export const guardInvariantMessages = (code: string, id: string) => {
 				declared.push(node.id.name);
 			} else if (node.id.type === "Literal") {
 				declared.push(node.id.value);
+			} else {
+				declared.push(node.id.quasis.map((quasi) => quasi.value.cooked ?? "").join(""));
 			}
 		},
 		TSModuleDeclaration(node) {
@@ -179,41 +196,27 @@ export const guardInvariantMessages = (code: string, id: string) => {
 			}
 		},
 		CallExpression(node) {
-			const { callee } = node;
-			if (callee.type === "Identifier" && PURE_CALLS.has(callee.name)) {
-				pureCalls.push({ start: node.start, name: callee.name });
-				return;
-			}
-			addEffect(node);
-			if (callee.type === "Identifier" && names.has(callee.name)) {
+			if (node.callee.type === "Identifier" && names.has(node.callee.name)) {
 				calls.push(node);
 			}
 		},
-		NewExpression: addEffect,
-		TaggedTemplateExpression: addEffect,
-		ImportExpression: addEffect,
-		AwaitExpression: addEffect,
-		YieldExpression: addEffect,
-		AssignmentExpression: addEffect,
-		UpdateExpression: addEffect,
 	}).visit(program);
 	// Why `process`: a local binding with that name would capture the guard.
 	if (declared.some((name) => names.has(name) || name === "process")) {
 		return null;
-	}
-	// Why: a local `String` can do anything, so its calls count as work.
-	for (const call of pureCalls) {
-		if (declared.includes(call.name)) {
-			effects.push(call.start);
-		}
 	}
 	const s = new MagicString(code);
 	for (const call of calls) {
 		const message = call.arguments[1];
 		if (
 			message == null ||
+			message.type === "SpreadElement" ||
 			call.arguments.some((arg) => arg.type === "SpreadElement") ||
-			effects.some((at) => isEager(at, message, functions))
+			!(
+				isSkippable(message) ||
+				(trustSubstitutions &&
+					(message.type === "TemplateLiteral" || message.type === "Identifier"))
+			)
 		) {
 			continue;
 		}
@@ -225,25 +228,8 @@ export const guardInvariantMessages = (code: string, id: string) => {
 		: null;
 };
 
-/**
- * Drops `tiny-invariant` messages from your production build. It wraps the
- * message of each `invariant(ok, message)` call in your own modules in a
- * `NODE_ENV` check, so `vite build` removes the strings and the code that
- * builds them. `vite dev` and SSR in development still throw the full message.
- * mantle's own invariants need no plugin: its dist ships with the check.
- *
- * @example
- * ```ts
- * // vite.config.ts
- * import { mantleInvariantPlugin } from "@ngrok/mantle-vite-plugins";
- * import { defineConfig } from "vite";
- *
- * export default defineConfig({
- *   plugins: [mantleInvariantPlugin()],
- * });
- * ```
- */
-export const mantleInvariantPlugin = (): Plugin => ({
+/** Builds the plugin. `options` go to {@link guardInvariantMessages}. */
+const invariantPlugin = (options: GuardOptions): Plugin => ({
 	name: "mantle-invariant",
 	enforce: "pre",
 	// Why each environment: library mode leaves `process.env.NODE_ENV` as written, and a browser
@@ -258,6 +244,35 @@ export const mantleInvariantPlugin = (): Plugin => ({
 			},
 			code: "tiny-invariant",
 		},
-		handler: (code, id) => guardInvariantMessages(code, id),
+		handler: (code, id) => guardInvariantMessages(code, id, options),
 	},
 });
+
+/**
+ * Drops `tiny-invariant` messages from your production build. It wraps the
+ * message of each `invariant(ok, message)` call in your own modules in a
+ * `NODE_ENV` check, so `vite build` removes the strings. It wraps only a
+ * message that production can skip: a string, a template with no
+ * substitutions, or a function. `vite dev` and SSR in development still throw
+ * the full message. mantle's own invariants need no plugin: its dist ships
+ * with the check.
+ *
+ * @example
+ * ```ts
+ * // vite.config.ts
+ * import { mantleInvariantPlugin } from "@ngrok/mantle-vite-plugins";
+ * import { defineConfig } from "vite";
+ *
+ * export default defineConfig({
+ *   plugins: [mantleInvariantPlugin()],
+ * });
+ * ```
+ */
+export const mantleInvariantPlugin = (): Plugin => invariantPlugin({});
+
+/**
+ * The plugin mantle's own build runs. It also wraps templates and identifiers, because mantle's
+ * messages interpolate only strings. Not exported from the package.
+ */
+export const mantleSourceInvariantPlugin = (): Plugin =>
+	invariantPlugin({ trustSubstitutions: true });

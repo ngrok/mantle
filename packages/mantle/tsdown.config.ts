@@ -9,10 +9,11 @@ import { preserveUseClient } from "./scripts/preserve-use-client.ts";
 
 // Why a runtime import of the plugin's source: `@ngrok/mantle-vite-plugins` depends on this
 // package, so this build cannot depend on it, and the node tsconfig must not include its `src`.
-const { mantleInvariantPlugin }: { mantleInvariantPlugin: () => UserConfig["plugins"] } =
-	await import(
-		new URL("../mantle-vite-plugins/src/mantle-invariant-plugin.ts", import.meta.url).href
-	);
+const {
+	mantleSourceInvariantPlugin,
+}: { mantleSourceInvariantPlugin: () => UserConfig["plugins"] } = await import(
+	new URL("../mantle-vite-plugins/src/mantle-invariant-plugin.ts", import.meta.url).href
+);
 
 const MANTLE_CSS_SRC = new URL("./src/mantle.css", import.meta.url);
 const SOURCE_ALL_CSS_SRC = new URL("./src/source-all.css", import.meta.url);
@@ -180,7 +181,7 @@ export default defineConfig((options) => [
 			foldCxPlugin(),
 			// Why at build time: each call site keeps a plain `invariant(ok, message)`, and the dist
 			// guards the message, so a consumer's production build drops it with no plugin.
-			mantleInvariantPlugin(),
+			mantleSourceInvariantPlugin(),
 			reactCompiler(),
 			precompileGrammarRegexesPlugin(),
 		],

@@ -44,42 +44,50 @@ describe("guardInvariantMessages", () => {
 		expect(guard(source)).toContain(`invariant(ok, ${GUARD} ? ("ok") : void 0)`);
 	});
 
-	it("leaves a message that does work when evaluated, and wraps one that defers it to a function", () => {
-		const eager = [
+	it("wraps only a string, a plain template, or a function, and leaves any other message", () => {
+		const kept = [
 			"invariant(ok, useFieldError());",
-			"invariant(ok, read(pending));",
-			'invariant(ok, React["use"](pending));',
-			"invariant(ok, (React.use)(pending));",
-			"invariant(ok, `Got ${format(n)}.`);",
-			'invariant(ok, (count += 1, "counted"));',
+			"invariant(ok, error.message);",
+			"invariant(ok, `Got ${n}.`);",
+			"invariant(ok, String(query));",
+			"invariant(ok, (function () { return describe(n); })());",
+			'invariant(ok, (delete cache.key, "cleared"));',
+			"invariant(ok, message);",
+			'invariant(ok, process.env.NODE_ENV !== "production" ? "dev" : "prod");',
 		];
 		const source = [
 			'import invariant from "tiny-invariant";',
-			...eager,
+			...kept,
+			"invariant(ok, `plain`);",
 			"invariant(ok, () => describe(n));",
-			"invariant(ok, `Got ${String(n)}.`);",
+			"invariant(ok, function () { return describe(n); });",
 		].join("\n");
 
 		expect(guard(source)).toBe(
 			[
 				'import invariant from "tiny-invariant";',
-				...eager,
+				...kept,
+				`invariant(ok, ${GUARD} ? (\`plain\`) : void 0);`,
 				`invariant(ok, ${GUARD} ? (() => describe(n)) : void 0);`,
-				`invariant(ok, ${GUARD} ? (\`Got \${String(n)}.\`) : void 0);`,
+				`invariant(ok, ${GUARD} ? (function () { return describe(n); }) : void 0);`,
 			].join("\n"),
 		);
 	});
 
-	it("wraps a hand-written condition too, so production passes no message", () => {
+	it("also wraps a template with substitutions and an identifier when told the source is trusted", () => {
 		const source = [
 			'import invariant from "tiny-invariant";',
-			'invariant(ok, process.env.NODE_ENV !== "production" ? "dev" : "prod");',
+			"invariant(ok, `${part} must be rendered inside Tabs.Root.`);",
+			"invariant(ok, message);",
+			"invariant(ok, describe(n));",
 		].join("\n");
 
-		expect(guard(source)).toBe(
+		expect(guardInvariantMessages(source, "a.tsx", { trustSubstitutions: true })?.code).toBe(
 			[
 				'import invariant from "tiny-invariant";',
-				`invariant(ok, ${GUARD} ? (process.env.NODE_ENV !== "production" ? "dev" : "prod") : void 0);`,
+				`invariant(ok, ${GUARD} ? (\`\${part} must be rendered inside Tabs.Root.\`) : void 0);`,
+				`invariant(ok, ${GUARD} ? (message) : void 0);`,
+				"invariant(ok, describe(n));",
 			].join("\n"),
 		);
 	});
@@ -110,6 +118,10 @@ describe("guardInvariantMessages", () => {
 			'import inv from "tiny-invariant";',
 			'export enum Job { "process" = 0, done = (inv(true, "step"), 1) }',
 		].join("\n");
+		const templateEnumProcess = [
+			'import inv from "tiny-invariant";',
+			'export enum Job { [`process`] = 0, done = (inv(true, "step"), 1) }',
+		].join("\n");
 		const namespaceProcess = [
 			'import inv from "tiny-invariant";',
 			'export namespace A.process { export const value = (inv(true, "ok"), 1); }',
@@ -124,12 +136,13 @@ describe("guardInvariantMessages", () => {
 				importedProcess,
 				enumProcess,
 				quotedEnumProcess,
+				templateEnumProcess,
 				namespaceProcess,
 				importEquals,
 				spread,
 				other,
 			].map((source) => guard(source)),
-		).toEqual([null, null, null, null, null, null, null, null, null]);
+		).toEqual([null, null, null, null, null, null, null, null, null, null]);
 	});
 });
 
