@@ -936,14 +936,29 @@ describe("Chat", () => {
 		await nextFrame();
 		viewport().scrollTo({ top: 0, behavior: "instant" });
 		await waitFor(() => expect(root()).toHaveAttribute("data-scrolled-up"));
+		// Why a scroll listener and not a poll: a poll and the click's round trip let a slow runner's
+		// smooth scroll get near the end before the test sees it.
+		const interrupted = new Promise<{ topBefore: number; fromEnd: number; top: number }>(
+			(resolve) => {
+				const element = viewport();
+				const onScroll = () => {
+					if (element.scrollTop <= 20) {
+						return;
+					}
+					element.removeEventListener("scroll", onScroll);
+					const topBefore = element.scrollTop;
+					const fromEnd = distanceFromEnd(element);
+					element.scrollTo({ top: topBefore - 20, behavior: "instant" });
+					// Why read it back: Firefox stores a fractional scroll position at a lower
+					// precision than the number that set it.
+					resolve({ topBefore, fromEnd, top: element.scrollTop });
+				};
+				element.addEventListener("scroll", onScroll);
+			},
+		);
 		await browserUser.click(screen.getByRole("button", { name: "Scroll to the latest message" }));
-		await waitFor(() => expect(viewport().scrollTop).toBeGreaterThan(60));
-		expect(distanceFromEnd(viewport())).toBeGreaterThan(100);
-		const topBefore = viewport().scrollTop;
-		viewport().scrollTo({ top: topBefore - 20, behavior: "instant" });
-		// Why read it back: Firefox stores a fractional scroll position at a lower
-		// precision than the number that set it.
-		const interruptedTop = viewport().scrollTop;
+		const { topBefore, fromEnd, top: interruptedTop } = await interrupted;
+		expect(fromEnd).toBeGreaterThan(100);
 		expect(interruptedTop).toBeLessThan(topBefore - 10);
 		rerender(
 			<Transcript
