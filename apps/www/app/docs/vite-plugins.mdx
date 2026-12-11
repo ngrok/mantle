@@ -1,11 +1,11 @@
 ---
 title: Vite Plugins
-description: The @ngrok/mantle-vite-plugins package. mantleSourcesPlugin trims mantle's Tailwind scan to the files your client bundle contains. mantleCodeBlockPlugins highlights code blocks at build time.
+description: The @ngrok/mantle-vite-plugins package. mantleSourcesPlugin trims mantle's Tailwind scan to the files your client bundle contains. mantleCodeBlockPlugins highlights code blocks at build time. mantleInvariantPlugin removes tiny-invariant messages from your production build.
 ---
 
 # Vite Plugins
 
-`@ngrok/mantle-vite-plugins` ships three build-time integrations for apps built with mantle:
+`@ngrok/mantle-vite-plugins` ships four build-time integrations for apps built with mantle:
 
 - [`mantleSourcesPlugin`](#mantlesourcesplugin) trims your production stylesheet to the mantle
   components your bundle contains. On an app that renders `Badge` alone, that's 71 KB of CSS
@@ -15,6 +15,8 @@ description: The @ngrok/mantle-vite-plugins package. mantleSourcesPlugin trims m
   runs it for you.
 - [`mantleCodeBlockPlugins`](#mantlecodeblockplugins) highlights code at build time, so no
   highlighter runs in the browser.
+- [`mantleInvariantPlugin`](#mantleinvariantplugin) removes the messages of your own `tiny-invariant`
+  calls from your production build.
 
 All of them need Node.js 26 LTS, Vite 8.3 or later, and `@ngrok/mantle` in the same project. Install the package
 as a dev dependency:
@@ -226,3 +228,74 @@ Pass `{ runtime: false }` to skip the tagged-template transform, or `{ mdx: fals
 rehype plugin. The [Code Block](/components/data-display/code-block) page covers the components
 and the tagged templates. The [migration guide](/migrations/0001-code-block-migration) covers the
 move from the runtime highlighter.
+
+## mantleInvariantPlugin
+
+### Why it exists
+
+`tiny-invariant` throws a bare `Invariant failed` in production, but each message string stays in
+your bundle at the call site. In mantle's `bar-chart-with-line` bundle-size scenario, a
+production client build without React loads 818 B gzipped less JavaScript with the messages
+guarded, about 1.7%. `node ./scripts/bundle-size.ts` in `packages/mantle` measures it.
+
+mantle's dist already wraps its own messages in the same check, so your production client build
+leaves them out with or without this plugin. The exceptions are seven messages that convert a value
+with `String()`, which stay as written. Add the plugin to remove the messages of the `invariant` calls in your app too.
+
+### Setup
+
+Add the plugin to your Vite config. Its position in the array doesn't matter.
+
+```ts
+// vite.config.ts
+import { mantleInvariantPlugin } from "@ngrok/mantle-vite-plugins";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	plugins: [mantleInvariantPlugin()],
+});
+```
+
+Keep your calls as they are: `invariant(ok, "Tabs.List must be rendered inside Tabs.Root.")`.
+
+Vite builds web workers with their own plugin list. If a worker calls `invariant`, add the plugin
+there too:
+
+```ts
+export default defineConfig({
+	plugins: [mantleInvariantPlugin()],
+	worker: { plugins: () => [mantleInvariantPlugin()] },
+});
+```
+
+### What it does
+
+The plugin wraps the message of each `invariant(ok, message)` call in a
+`process.env.NODE_ENV !== "production"` check, the same one `tiny-invariant` reads. A production
+client build folds the check and removes the message, along with any code that builds it. A Node
+SSR build keeps the string behind the check, and `tiny-invariant` throws a bare `Invariant failed`
+there in production. An SSR build for a `webworker` target folds the check like a client build.
+`vite dev` and SSR in development throw the full message.
+
+- It follows the local name of the default import, so `import assert from "tiny-invariant"` works.
+- It wraps a message function, such as `` () => `Got ${count}.` ``, the same way. The function
+  runs only when the check fails.
+- It skips `node_modules`, because each package ships its own build.
+- It leaves a library build (`build.lib`) as written. Vite doesn't replace `process.env.NODE_ENV`
+  there, and a browser library can run where no `process` exists.
+
+### Limits
+
+- It skips a whole module that declares another binding with the import's name, such as a
+  parameter named `invariant`, or a binding named `process`. Rename the binding, and the plugin
+  wraps the module's messages again.
+- It wraps only a message that production can skip: a string, a template with no `${}`
+  substitutions, or a function. Anything else, such as `` `Got ${count}.` ``, `error.message`, or a
+  call, can run code or throw, so it stays as written. To have it removed, pass a function:
+  `` () => `Got ${count}.` ``.
+- It reads `.js`, `.jsx`, `.ts`, and `.tsx` files and their `.m` and `.c` forms, and only ES
+  `import` statements. It doesn't wrap calls in `.mdx` or `.vue` files, virtual modules without an
+  extension, or `require("tiny-invariant")`.
+- It only sees direct calls. A message you build before the call, or a wrapper that passes one
+  to `invariant`, stays in the bundle. Move the text formatting into a message function, and keep
+  work that must happen, such as logging the failure, before the call.

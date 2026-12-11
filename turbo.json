@@ -17,6 +17,19 @@
       "dependsOn": ["^build"],
       "outputs": ["**/build/**", "**/dist/**", "!**/node_modules/**"]
     },
+    "@ngrok/mantle#build": {
+      "cache": true,
+      // Why the plugin file: mantle's build loads it from source, so a change to it must rebuild the dist.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "!**/*.test.*",
+        "$TURBO_ROOT$/packages/mantle-vite-plugins/src/mantle-invariant-plugin.ts"
+      ],
+      "env": ["MEASURE_EXAMPLE_HEIGHTS"],
+      "dependsOn": ["^build"],
+      "outputs": ["**/build/**", "**/dist/**", "!**/node_modules/**"]
+    },
     "clean": {
       "cache": false
     },
