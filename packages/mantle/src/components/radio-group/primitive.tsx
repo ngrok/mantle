@@ -388,8 +388,11 @@ const Item = ({
 							).some((label) => label.htmlFor === radioId);
 							if (hasOwnLabel && name === nameId) {
 								input.removeAttribute("aria-labelledby");
-							} else if (!hasOwnLabel && name == null) {
-								input.setAttribute("aria-labelledby", nameId);
+							} else if (name == null && input.labels?.length === 0) {
+								// Why `labels` here: this branch runs only after a label goes away, so the search is rare.
+								// Why the title first: a mounted `Choice.Title` does not register again.
+								const title = input.parentElement?.querySelector('[data-slot~="choice-title"]');
+								input.setAttribute("aria-labelledby", title?.id || nameId);
 							}
 						}
 						// Why: hidden content still names the radio, but a control in it must stay reachable.

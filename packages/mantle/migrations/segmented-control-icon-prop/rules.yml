@@ -42,6 +42,7 @@ utils:
           - inside: { kind: arrow_function, field: parameter }
           - inside: { kind: catch_clause, field: parameter }
           - inside: { kind: for_in_statement, field: left }
+          - inside: { kind: internal_module, field: name }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
       - kind: type_identifier

@@ -193,7 +193,7 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
  * | ----------------- | --------------------- | ------------------------------------------- |
  * | `data-thumb-over` | present during a drag | The thumb is over this item. Presence-only. |
  * | `data-slot` | `"segmented-control-item-icon item-icon"` | Only with a truthy `icon`. The box around the icon, before the text. |
- * | `data-slot` | `"segmented-control-item-text"` | The `display: contents` `<span>` around `children`, after the icon. |
+ * | `data-slot` | `"segmented-control-item-text"` | The `display: contents` `<div>` around `children`, after the icon. |
  *
  * @see https://mantle.ngrok.com/components/forms/segmented-control#segmentedcontrolitem
  *
@@ -253,8 +253,9 @@ const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps
 			)}
 			{...props}
 			// Why the text alone names the radio: a name in the icon, such as an svg `<title>`, is not
-			// the label. The primitive still drops it for a `<label>` in the item.
-			fallbackLabelId={icon ? textId : undefined}
+			// the label. Why with no icon too: the id stays the same when `icon` comes and goes. The
+			// primitive still drops it for a `<label>` in the item.
+			fallbackLabelId={textId}
 		>
 			{/* Why no label: the item keeps one line in a fixed height, so the icon centers on it. */}
 			<ItemIcon
@@ -264,9 +265,10 @@ const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps
 				className={itemIconSizeClasses[size]}
 			/>
 			{/* Why the text span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-			<span id={textId} data-slot="segmented-control-item-text" className="contents">
+			{/* Why a div: the item is a div, so a child such as `Choice.Root` is valid flow content. */}
+			<div id={textId} data-slot="segmented-control-item-text" className="contents">
 				{children}
-			</span>
+			</div>
 		</RadioPrimitive.Item>
 	);
 };

@@ -35,7 +35,7 @@ The rule applies step 2. To preview its rewrites, run the mantle command with `-
 ## You are an agent migrating a codebase. Do this:
 
 1. Search for `SegmentedControl.Item`, and for each alias of `SegmentedControl` imported from `@ngrok/mantle/segmented-control`.
-2. For an item whose children are an icon and an `sr-only` span, check that no `aria-labelledby` points at the span's `id`. If one does, keep the span's text in the element it points at. Then remove both children, pass the icon as `icon={<ListIcon />}`, and pass the span's text as `aria-label`. Make the element self-closing.
+2. For an item whose children are an icon and an `sr-only` span, check that no `aria-labelledby` points at the span's `id`. If one does, keep the span's text in the element it points at. Then remove both children, and pass the icon as `icon={<ListIcon />}`. Pass the span's text as `aria-label` only when the item has no `aria-label` or `aria-labelledby` of its own; otherwise keep that name. Make the element self-closing.
 3. For an item whose children are an icon and a visible label, pass the icon as `icon` and keep the label as the only children.
 4. For an item whose only child is an icon, and that already has `aria-label` or `aria-labelledby`, move the icon to `icon` and keep the name as it is.
 5. Remove a `size-4` or `size-5` class from a moved icon when it matches the item's default for its `size`. Keep any other size class: it still wins.

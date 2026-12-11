@@ -357,10 +357,10 @@ One segment. It grows to share the row and keeps its label on one line, so keep 
 | `disabled?` | `boolean`      |         | When `true`, the segment cannot be checked.                                                                                                                                 |
 | `icon?`     | `ReactElement` |         | One icon element, such as an svg, before the label. The segment sizes it. With no children, the segment is square, and the type requires `aria-label` or `aria-labelledby`. |
 
-| Data Attribute    | Value                                     | Description                                                                     |
-| :---------------- | :---------------------------------------- | :------------------------------------------------------------------------------ |
-| `data-slot`       | `"segmented-control-item"`                | The segment: a `<div>` with its radio.                                          |
-| `data-slot`       | `"segmented-control-item-label"`          | The `display: contents` wrapper of the segment's icon and text.                 |
-| `data-slot`       | `"segmented-control-item-icon item-icon"` | Only with a truthy `icon`. The box around the icon, before the text.            |
-| `data-slot`       | `"segmented-control-item-text"`           | The `display: contents` `<span>` around the segment's children, after the icon. |
-| `data-thumb-over` | present during a drag                     | The thumb is over this segment. Presence-only.                                  |
+| Data Attribute    | Value                                     | Description                                                                    |
+| :---------------- | :---------------------------------------- | :----------------------------------------------------------------------------- |
+| `data-slot`       | `"segmented-control-item"`                | The segment: a `<div>` with its radio.                                         |
+| `data-slot`       | `"segmented-control-item-label"`          | The `display: contents` wrapper of the segment's icon and text.                |
+| `data-slot`       | `"segmented-control-item-icon item-icon"` | Only with a truthy `icon`. The box around the icon, before the text.           |
+| `data-slot`       | `"segmented-control-item-text"`           | The `display: contents` `<div>` around the segment's children, after the icon. |
+| `data-thumb-over` | present during a drag                     | The thumb is over this segment. Presence-only.                                 |

@@ -168,3 +168,16 @@ export function renderAbstractShadowed(Other: typeof AcmeSegmentedControl) {
 		</Segments.Item>
 	);
 }
+
+// Untouched: a namespace shadows the import in its body.
+export namespace Legacy {
+	export namespace Segments {
+		export const Item = "button";
+	}
+	export const view = (
+		<Segments.Item value="list">
+			<ListIcon />
+			<span className="sr-only">List</span>
+		</Segments.Item>
+	);
+}

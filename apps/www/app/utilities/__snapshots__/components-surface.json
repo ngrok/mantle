@@ -5981,7 +5981,7 @@
         "part": "SegmentedControl.Item",
         "name": "data-slot",
         "value": "`\"segmented-control-item-text\"`",
-        "description": "The `display: contents` `<span>` around the segment's children, after the icon."
+        "description": "The `display: contents` `<div>` around the segment's children, after the icon."
       },
       {
         "part": "SegmentedControl.Item",

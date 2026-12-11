@@ -152,6 +152,51 @@ describe("SegmentedControl.Item icon", () => {
 		expect(screen.getByRole("radio", { name: "Pro" })).toHaveAccessibleDescription("For teams");
 	});
 
+	test("a Choice.Title names the radio again when the item's label goes away", () => {
+		const item = (label: boolean) => (
+			<SegmentedControl.Root aria-label="Plan" defaultValue="pro">
+				<SegmentedControl.Item id="plan" value="pro" icon={<svg />}>
+					{label && <label htmlFor="plan">Pro plan</label>}
+					<Choice.Root>
+						<Choice.Title>Pro</Choice.Title>
+						<Choice.Description>For teams</Choice.Description>
+					</Choice.Root>
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>
+		);
+		const { rerender } = render(item(true));
+		expect(screen.getByRole("radio", { name: "Pro plan" })).toBeChecked();
+
+		rerender(item(false));
+
+		expect(screen.getByRole("radio", { name: "Pro" })).toBeChecked();
+	});
+
+	test("an explicit aria-labelledby holds when the icon comes and goes", () => {
+		const item = (icon: boolean) => (
+			<SegmentedControl.Root aria-label="Plan" defaultValue="pro">
+				<SegmentedControl.Item
+					value="pro"
+					icon={icon ? <svg /> : undefined}
+					aria-labelledby={icon ? "plan-title" : undefined}
+				>
+					<Choice.Root>
+						<Choice.Title id="plan-title">Pro</Choice.Title>
+						<Choice.Description>For teams</Choice.Description>
+					</Choice.Root>
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>
+		);
+		const { rerender } = render(item(false));
+
+		rerender(item(true));
+
+		expect(screen.getByRole("radio", { name: "Pro" })).toHaveAttribute(
+			"aria-labelledby",
+			"plan-title",
+		);
+	});
+
 	test("an icon-only item needs a name in its type", () => {
 		render(
 			<SegmentedControl.Root aria-label="Layout" defaultValue="list">
