@@ -502,7 +502,7 @@ const normalizeForHas = (selector) =>
 export function hasWrappedUniversalSubject(selector) {
 	return splitTopLevel(dropAttributes(selector)).some((part) => {
 		const subject = splitCompounds(part).compounds.at(-1) ?? "";
-		const wrapped = /^:(?:is|where)\((.*)\)(?:::?[\w-]+)*$/.exec(subject)?.[1];
+		const wrapped = /^:(?:is|where)\(([^]*)\)(?:::?[\w-]+)*$/i.exec(subject)?.[1];
 		if (wrapped == null) {
 			return false;
 		}
@@ -534,22 +534,54 @@ export function hasRootStateAnchor(selector) {
 	// Why theme state passes: a theme change restyles the whole page through the
 	// color tokens on the root, so a rule under it adds no style pass.
 	let themeless = selector.replace(
-		/\[data-(?:applied-)?theme(?:[~|^$*]?=[^\]]*)?\]|\.(?:dark|light)(?![\w-])/g,
+		/\[\s*data-(?:applied-)?theme\s*(?:[~|^$*]?=[^\]]*)?\]|\.(?:dark|light)(?![\w-])/g,
 		"",
 	);
 	for (let previous = ""; previous !== themeless;) {
 		previous = themeless;
 		themeless = themeless.replace(/:(?:not|is|where)\(\s*(?:,\s*)*\)/g, "");
 	}
-	return splitTopLevel(normalizeForHas(themeless)).some((part) => {
-		const { compounds } = splitCompounds(unwrapIs(part.trim()));
-		const first = (compounds[0] ?? "").replace(/^:(?:where|is)\(([^()]*)\)/, "$1");
-		return (
-			compounds.length > 1 &&
-			/^(?::root|html|body)(?![\w-])/i.test(first) &&
-			/\[|:not\(|:has\(/.test(first)
-		);
-	});
+	return splitTopLevel(normalizeForHas(themeless)).some(rootStateIn);
+}
+
+/** Whether a compound before the subject, or a selector that a wrapper of the subject holds, reads a root state. */
+function rootStateIn(selector) {
+	const { compounds } = splitCompounds(selector.trim());
+	return (
+		compounds.slice(0, -1).some(anchorsRootState) ||
+		wrapperArguments(compounds.at(-1) ?? "").some(rootStateIn)
+	);
+}
+
+/** Whether a compound before a combinator reads a root state, itself or in a selector that its `:is()` or `:where()` holds. */
+const anchorsRootState = (compound) =>
+	/^(?::root|html|body)(?![\w-])[^]*?(?:[[.]|:not\(|:has\()/i.test(compound) ||
+	wrapperArguments(compound).some((argument) =>
+		splitCompounds(argument).compounds.some(anchorsRootState),
+	);
+
+/** The arguments of each `:is()` and `:where()` in a compound, with nested parentheses kept whole. */
+function wrapperArguments(compound) {
+	const found = [];
+	for (let index = 0; index < compound.length; index++) {
+		const name = /^:(?:is|where)\(/.exec(compound.slice(index))?.[0];
+		if (name == null) {
+			continue;
+		}
+		const open = index + name.length - 1;
+		let depth = 0;
+		let end = open;
+		for (; end < compound.length; end++) {
+			if (compound[end] === "(") {
+				depth++;
+			} else if (compound[end] === ")" && --depth === 0) {
+				break;
+			}
+		}
+		found.push(...splitTopLevel(compound.slice(open + 1, end)));
+		index = end;
+	}
+	return found;
 }
 
 /**
@@ -682,7 +714,9 @@ function classifyVariants(token) {
 				composed = selector.replaceAll("&", composed);
 				const structural =
 					hasStructuralCombinator(selector) || (structuralBefore && addsCombinator);
-				const universal = hasUniversalSubjectTrap(composed);
+				const universal =
+					hasUniversalSubjectTrap(composed) ||
+					hasWrappedUniversalSubject(composed.replaceAll("&", ".x"));
 				const hasNext = selector.replaceAll("&", hasComposed);
 				const has = !hasCostlyHas(hasComposed) && hasCostlyHas(hasNext);
 				pageWide(variant, hasNext);

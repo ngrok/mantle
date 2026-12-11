@@ -139,7 +139,8 @@ const applyBoundary = (keep: readonly Element[] | null) => {
 		}
 	}
 	for (const element of hidden) {
-		if (!madeInert.has(element)) {
+		// Why the live value: another controller, such as `Chat.ScrollButton`, can clear `inert`.
+		if (!element.inert) {
 			element.inert = true;
 			madeInert.add(element);
 		}
@@ -158,7 +159,7 @@ const applyBoundary = (keep: readonly Element[] | null) => {
 			}
 		}
 		for (const element of added) {
-			if (!madeInert.has(element)) {
+			if (!element.inert) {
 				element.inert = true;
 				madeInert.add(element);
 			}

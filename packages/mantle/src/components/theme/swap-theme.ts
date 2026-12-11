@@ -96,6 +96,14 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 			html.dataset.themeTransitionMany = "";
 		}
 		applyAtOnce(update);
+		// Why again: the update can mount a part, such as a nav with a theme key,
+		// and the new snapshot must see its mark.
+		for (const element of document.querySelectorAll<HTMLElement>(MARKED_PARTS)) {
+			if (!marked.includes(element)) {
+				element.dataset.themeTransition = "";
+				marked.push(element);
+			}
+		}
 	});
 	activeTransition = transition;
 

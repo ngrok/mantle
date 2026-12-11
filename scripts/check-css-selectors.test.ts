@@ -119,21 +119,25 @@ describe("selectorProblems", () => {
 
 	it("flags a rule under a root state, and passes a theme state or a root subject", () => {
 		const css =
-			':root:not([data-swap]) [data-slot~="a"] { color: red; }\nhtml:has(dialog[open]) body { color: red; }\n:root:is(.dark, [data-theme="dark"]) .b { color: red; }\n:root[data-swap] { color: red; }\n:root:active-view-transition [data-slot~="c"]:not([data-swap]) { color: red; }\n:root[data-swap]::view-transition-old(root) { color: red; }\n';
+			':root:not([data-swap]) [data-slot~="a"] { color: red; }\nhtml:has(dialog[open]) body { color: red; }\n:root:is(.dark, [data-theme="dark"]) .b { color: red; }\n:root[data-swap] { color: red; }\n:root:active-view-transition [data-slot~="c"]:not([data-swap]) { color: red; }\n:root[data-swap]::view-transition-old(root) { color: red; }\n:root.locked .d { color: red; }\nhtml body[data-locked] .e { color: red; }\n:where(:root:not([data-swap])) .f { color: red; }\n:root[data-theme = "dark"] .g { color: red; }\n';
 
 		expect(selectorProblems(css)).toEqual([
 			{ line: 1, selector: ':root:not([data-swap]) [data-slot~="a"]', hint: rootStateHint },
 			{ line: 2, selector: "html:has(dialog[open]) body", hint: `${hasHint} ${rootStateHint}` },
+			{ line: 7, selector: ":root.locked .d", hint: rootStateHint },
+			{ line: 8, selector: "html body[data-locked] .e", hint: rootStateHint },
+			{ line: 9, selector: ":where(:root:not([data-swap])) .f", hint: rootStateHint },
 		]);
 	});
 
 	it("flags a whole selector with a universal subject inside the subject's :is() or :where()", () => {
 		const css =
-			":where(.space-y-2 > :not(:last-child)) { color: red; }\n:is(.a > *):first-child { color: red; }\n:where(.between) > :where(:not(:last-child)) { color: red; }\n:is(.b > *)[data-slot=c] { color: red; }\n.d:is(:where(.g)[data-x] *) { color: red; }\n";
+			":where(.space-y-2 > :not(:last-child)) { color: red; }\n:is(.a > *):first-child { color: red; }\n:where(.between) > :where(:not(:last-child)) { color: red; }\n:is(.b > *)[data-slot=c] { color: red; }\n.d:is(:where(.g)[data-x] *) { color: red; }\n:IS(.e > *) { color: red; }\n";
 
 		expect(selectorProblems(css)).toEqual([
 			{ line: 1, selector: ":where(.space-y-2 > :not(:last-child))", hint: wrappedHint },
 			{ line: 2, selector: ":is(.a > *):first-child", hint: wrappedHint },
+			{ line: 6, selector: ":IS(.e > *)", hint: wrappedHint },
 		]);
 	});
 

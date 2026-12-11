@@ -827,7 +827,7 @@ cure. Read the roster there rather than restating it here, because an enumerated
   - a whole selector with a universal subject inside the subject's `:is()` or `:where()`, as
     `space-*`, `divide-*`, and `*:` compile. Write `between:` or `[&>*]:`.
 
-  The last two make Chromium check the argument again for each node inserted under the anchor, and restyle
+  The two `:has()` cases make Chromium check the argument again for each node inserted under the anchor, and restyle
   each match of the rule under it. On a streamed 665-line code block they restyled about 3,700 elements for
   each insert (#1938, #1940, #1941). Set a data attribute from the component, use a sibling selector, test
   only a chain of children (`group-has-[>input:checked]:`), or put `:has()` on the subject (`has-[.x]:`).

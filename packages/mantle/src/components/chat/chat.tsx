@@ -425,6 +425,7 @@ function followEnd(
 	let lastTop = viewport.scrollTop;
 	let lastMax = viewport.scrollHeight - viewport.clientHeight;
 	let smoothTarget: number | null = null;
+	let reportFrame = 0;
 
 	const report = () => {
 		onScrolledUpChange(distanceFromEnd() > END_THRESHOLD);
@@ -474,6 +475,13 @@ function followEnd(
 		// reads the grown content after the browser's own layout, where the read is free.
 		if (isFollowing || smoothTarget != null) {
 			follow();
+		} else if (reportFrame === 0) {
+			// Why a frame: the content can grow out of view with no resize of an observed box,
+			// and the jump button must still show. One read a frame costs no forced layout.
+			reportFrame = requestAnimationFrame(() => {
+				reportFrame = 0;
+				report();
+			});
 		}
 	});
 	const onScroll = () => {
@@ -566,6 +574,7 @@ function followEnd(
 
 	return {
 		disconnect: () => {
+			cancelAnimationFrame(reportFrame);
 			mutations.disconnect();
 			resizes.disconnect();
 			viewport.removeEventListener("scroll", onScroll);

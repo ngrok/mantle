@@ -74,7 +74,13 @@ const observeKeyboardScroll = (body: HTMLDivElement | null): (() => void) | unde
 				}
 			}
 		}
-		updateInFrame();
+		// Why at once for an attribute: it can change which controls take focus, and a
+		// Tab press can come before the next frame. Text and child changes wait a frame.
+		if (records.some((record) => record.type === "attributes")) {
+			update();
+		} else {
+			updateInFrame();
+		}
 	});
 	mutation.observe(body, {
 		characterData: true,

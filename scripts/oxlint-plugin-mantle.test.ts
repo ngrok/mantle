@@ -458,6 +458,12 @@ describe("no-structural-combinator", () => {
 		// A root state before the part: the theme swap's rules restyled each `data-slot` element twice.
 		'cx("[:root:not([data-swap])_&]:p-2");',
 		'cx("in-[html[data-swap]]:p-2");',
+		// A class state, a later compound, and a nested wrapper hide the same root state.
+		'cx("[html.locked_&]:p-2");',
+		'cx("[html_body[data-locked]_&]:p-2");',
+		'cx("in-[:root:not([data-swap])]:p-2");',
+		// The selector the Chart grid used: Tailwind wraps it in `:where()` with a universal subject.
+		'cx("[:where(&>:not(:where(.absolute)))]:p-2");',
 	])("flags %s", (source) => {
 		expect(
 			lint({ rule: "no-structural-combinator", fileName: "a.ts", source }).length,
