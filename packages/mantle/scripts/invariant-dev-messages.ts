@@ -1,27 +1,68 @@
 import MagicString from "magic-string";
-import { type CallExpression, type ImportDeclaration, parseSync, Visitor } from "oxc-parser";
+import {
+	type BindingPattern,
+	type BindingRestElement,
+	type CallExpression,
+	type ImportDeclaration,
+	type ParamPattern,
+	parseSync,
+	Visitor,
+} from "oxc-parser";
 
 /**
  * The guard each message gets. Why `process.env.NODE_ENV`: Vite replaces it in client, SSR, and
  * production code, and `tiny-invariant` already reads it, so the guard adds no new requirement.
  * `import.meta.env.DEV` would throw on each call where no bundler defines it, such as Node SSR.
+ * Why `globalThis.` and `void 0`: a local binding named `process` or `undefined` cannot capture them.
  */
-const GUARD = 'process.env.NODE_ENV !== "production"';
+const GUARD = 'globalThis.process.env.NODE_ENV !== "production"';
+
+/** A node that can declare names: an identifier, a destructuring pattern, or a parameter. */
+type Pattern = BindingPattern | ParamPattern | BindingRestElement | null | undefined;
+
+/** Adds each name that `pattern` declares to `names`. */
+const addBindings = (pattern: Pattern, names: string[]): void => {
+	switch (pattern?.type) {
+		case undefined:
+			return;
+		case "Identifier":
+			names.push(pattern.name);
+			return;
+		case "ObjectPattern":
+			for (const property of pattern.properties) {
+				addBindings(property.type === "RestElement" ? property : property.value, names);
+			}
+			return;
+		case "ArrayPattern":
+			for (const element of pattern.elements) {
+				addBindings(element, names);
+			}
+			return;
+		case "AssignmentPattern":
+			addBindings(pattern.left, names);
+			return;
+		case "RestElement":
+			addBindings(pattern.argument, names);
+			return;
+		case "TSParameterProperty":
+			addBindings(pattern.parameter, names);
+	}
+};
 
 /**
  * Makes each `tiny-invariant` message dev-only:
  * `invariant(ok, message)` becomes
- * `invariant(ok, process.env.NODE_ENV !== "production" ? (message) : undefined)`.
+ * `invariant(ok, globalThis.process.env.NODE_ENV !== "production" ? (message) : void 0)`.
  * A production build folds the guard and drops the message, with the code that builds it.
  * `tiny-invariant` then throws a bare `Invariant failed`, as it did before in production.
  *
- * Returns `null` when the module has nothing to change. A module that uses the import's name for
- * anything but a call, such as a parameter that shadows it, stays as written.
+ * Returns `null` when the module has nothing to change. A module that declares a second binding
+ * with the import's name, such as a parameter that shadows it, stays as written.
  *
  * @example
  * ```ts
  * guardInvariantMessages('import invariant from "tiny-invariant";\ninvariant(ok, "Needs a Root.");', "a.ts");
- * // { code: '…invariant(ok, process.env.NODE_ENV !== "production" ? ("Needs a Root.") : undefined);', map }
+ * // { code: '…invariant(ok, globalThis.process.env.NODE_ENV !== "production" ? ("Needs a Root.") : void 0);', map }
  * ```
  */
 export const guardInvariantMessages = (code: string, id: string) => {
@@ -39,46 +80,58 @@ export const guardInvariantMessages = (code: string, id: string) => {
 			statement.importKind !== "type",
 	);
 	const names = new Set<string>();
-	const known = new Set<number>();
 	for (const declaration of imports) {
 		for (const specifier of declaration.specifiers) {
-			if (specifier.type === "ImportDefaultSpecifier") {
+			const isDefault =
+				specifier.type === "ImportDefaultSpecifier" ||
+				(specifier.type === "ImportSpecifier" &&
+					specifier.importKind !== "type" &&
+					(specifier.imported.type === "Identifier"
+						? specifier.imported.name
+						: specifier.imported.value) === "default");
+			if (isDefault) {
 				names.add(specifier.local.name);
-				known.add(specifier.local.start);
 			}
 		}
 	}
 	if (names.size === 0) {
 		return null;
 	}
+	// Why declarations, not every identifier: a property key or a type query binds no name.
+	const declared: string[] = [];
 	const calls: CallExpression[] = [];
-	let isShadowed = false;
+	const addFunction = (node: { id?: Pattern; params: ParamPattern[] }) => {
+		addBindings(node.id, declared);
+		for (const param of node.params) {
+			addBindings(param, declared);
+		}
+	};
 	new Visitor({
-		Identifier(node) {
-			isShadowed ||= names.has(node.name) && !known.has(node.start);
-		},
+		VariableDeclarator: (node) => addBindings(node.id, declared),
+		FunctionDeclaration: addFunction,
+		FunctionExpression: addFunction,
+		ArrowFunctionExpression: addFunction,
+		ClassDeclaration: (node) => addBindings(node.id, declared),
+		ClassExpression: (node) => addBindings(node.id, declared),
+		CatchClause: (node) => addBindings(node.param, declared),
+		TSEnumDeclaration: (node) => addBindings(node.id, declared),
 		CallExpression(node) {
 			if (node.callee.type === "Identifier" && names.has(node.callee.name)) {
-				known.add(node.callee.start);
 				calls.push(node);
 			}
 		},
 	}).visit(program);
-	if (isShadowed) {
+	if (declared.some((name) => names.has(name))) {
 		return null;
 	}
 	const s = new MagicString(code);
 	for (const call of calls) {
 		const message = call.arguments[1];
-		if (
-			message == null ||
-			call.arguments.some((arg) => arg.type === "SpreadElement") ||
-			code.startsWith(GUARD, message.start)
-		) {
+		if (message == null || call.arguments.some((arg) => arg.type === "SpreadElement")) {
 			continue;
 		}
 		s.appendLeft(message.start, `${GUARD} ? (`);
-		s.prependRight(message.end, ") : undefined");
+		s.prependRight(message.end, ") : void 0");
 	}
 	return s.hasChanged()
 		? { code: s.toString(), map: s.generateMap({ hires: true, source: id }) }
