@@ -204,7 +204,8 @@ test("a dropdown menu inside the split button menu anchors to its own trigger", 
 	const innerTrigger = screen.getByRole("button", { name: "Export" });
 
 	await expect.poll(() => inner.style.getPropertyValue("--anchor-width")).toBe("144px");
-	expect(width(innerTrigger)).toBe(144);
+	// Why a poll: the outer menu scales in, so its trigger reads narrower until the animation ends.
+	await expect.poll(() => width(innerTrigger)).toBe(144);
 });
 
 /** A menu that a parent rerender does not render again, as a hoisted element is not. */
@@ -252,7 +253,8 @@ test("the menu under a viewport-wide split button stays inside the viewport", as
 	const viewportWidth = document.documentElement.clientWidth;
 
 	await expect.poll(() => menu.getBoundingClientRect().left).toBe(8);
-	expect(menu.getBoundingClientRect().right).toBe(viewportWidth - 8);
+	// Why a poll: the menu scales in from its left edge, so the right edge settles last.
+	await expect.poll(() => menu.getBoundingClientRect().right).toBe(viewportWidth - 8);
 });
 
 test("a long primary label truncates inside its container, not past it", () => {

@@ -21,9 +21,10 @@ test("the streaming pulse stops when reduced motion is requested", async () => {
 		</>,
 	);
 	const trigger = screen.getByRole("button", { name: "Thinking…" });
-	await expect.poll(() => trigger.getAnimations().length).toBe(1);
+	await expect.poll(() => trigger.getAnimations({ subtree: true }).length).toBe(1);
+	expect(getComputedStyle(trigger).animationName).toBe("none");
 
 	await commands.emulateMedia({ reducedMotion: "reduce" });
 
-	await expect.poll(() => trigger.getAnimations().length).toBe(0);
+	await expect.poll(() => trigger.getAnimations({ subtree: true }).length).toBe(0);
 });

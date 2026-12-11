@@ -7,7 +7,7 @@ afterEach(async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 });
 
-test("the running pulse stops when reduced motion is requested", async () => {
+test("the running pulse stops, and the state word shows, when reduced motion is requested", async () => {
 	await commands.emulateMedia({ reducedMotion: "no-preference" });
 	// Why compiled CSS: the browser project loads no Tailwind stylesheet.
 	const css = await commands.tailwindCss("./tool-call.tsx");
@@ -23,11 +23,65 @@ test("the running pulse stops when reduced motion is requested", async () => {
 		</>,
 	);
 	const trigger = screen.getByRole("button", { name: "list_endpoints Running" });
+	const word = screen.getByText("Running");
 	await expect.poll(() => trigger.getAnimations({ subtree: true }).length).toBe(1);
+	// Why opacity only: an animation of a painted property, such as background-position, repaints each frame.
+	const animated = trigger
+		.getAnimations({ subtree: true })
+		.flatMap((animation) =>
+			animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [],
+		)
+		.flatMap((frame) => Object.keys(frame))
+		.filter((key) => !["offset", "easing", "composite", "computedOffset"].includes(key));
+	expect(new Set(animated)).toEqual(new Set(["opacity"]));
+	expect(word.getBoundingClientRect().width).toBeLessThanOrEqual(1);
 
 	await commands.emulateMedia({ reducedMotion: "reduce" });
 
 	await expect.poll(() => trigger.getAnimations({ subtree: true }).length).toBe(0);
+	await expect.poll(() => word.getBoundingClientRect().width).toBeGreaterThan(1);
+});
+
+test("a trigger with no label shows its state word", async () => {
+	// Why compiled CSS: the browser project loads no Tailwind stylesheet.
+	const css = await commands.tailwindCss("./tool-call.tsx");
+	render(
+		<>
+			<style>{css}</style>
+			<ToolCall.Root status="done">
+				<ToolCall.Trigger />
+			</ToolCall.Root>
+		</>,
+	);
+	expect(screen.getByText("Done").getBoundingClientRect().width).toBeGreaterThan(1);
+});
+
+test("a failed call with no label keeps the failure color", async () => {
+	// Why mantle.css: the color tokens live there, and without them every word inherits one color.
+	const css = await commands.tailwindCss("./tool-call.tsx", { mantleCss: true });
+	render(
+		<>
+			<style>{css}</style>
+			<ToolCall.Root status="failed">
+				<ToolCall.Trigger />
+			</ToolCall.Root>
+			<ToolCall.Root status="failed">
+				<ToolCall.Trigger>
+					<ToolCall.Name>get_usage</ToolCall.Name>
+				</ToolCall.Trigger>
+			</ToolCall.Root>
+			<ToolCall.Root status="interrupted">
+				<ToolCall.Trigger />
+			</ToolCall.Root>
+		</>,
+	);
+	const color = (text: string) =>
+		screen.getAllByText(text).map((word) => getComputedStyle(word).color);
+	const [unlabeled, labeled] = color("Failed");
+	const [muted] = color("Interrupted");
+
+	expect(unlabeled).toBe(labeled);
+	expect(unlabeled).not.toBe(muted);
 });
 
 describe("the caret", () => {

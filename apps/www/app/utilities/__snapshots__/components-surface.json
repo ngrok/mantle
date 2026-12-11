@@ -4263,7 +4263,7 @@
         "part": "Message.Pending",
         "name": "data-slot",
         "value": "`\"message-pending-label\"`",
-        "description": "The `display: contents` wrapper around the children."
+        "description": "The wrapper around the children, which pulses."
       }
     ]
   },
@@ -5530,7 +5530,7 @@
     ],
     "donts": [
       "Pass `isStreaming` or `duration` on the root, or `getThinkingMessage` on the trigger, as the Vercel AI SDK Elements `Reasoning` teaches. Pass `streaming` on the root and the label as the children of the trigger.",
-      "Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does. It starts closed, so the answer stays what the reader sees first. To show the steps of a multi-step answer while it streams, put them in `Work.Content` and set `streaming` on `Work.Root`."
+      "Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does. It starts closed, so the answer stays what the reader sees first. To group the steps of a multi-step answer, put them in `Work.Content`. The work stays closed too, and while `Work.Root` has `streaming`, its trigger names the step in progress."
     ],
     "dataAttributes": [
       {
@@ -7818,7 +7818,7 @@
         "part": "ToolCall.Trigger",
         "name": "data-slot",
         "value": "`\"tool-call-trigger-label\"`",
-        "description": "The `display: contents` wrapper around the children."
+        "description": "The wrapper around the children."
       }
     ]
   },
@@ -8106,11 +8106,11 @@
     "category": "AI",
     "status": "stable",
     "importPath": "@ngrok/mantle/work",
-    "summary": "The work behind one chat answer, its reasoning and its tool calls, under one \"Show work\" toggle that stays open while the answer streams.",
-    "jsdoc": "The work behind one chat answer, its reasoning and its tool calls, under one \"Show work\" toggle.",
+    "summary": "The work behind one chat answer, its reasoning and its tool calls, folded under one line that pulses with the step in progress and then sums up the work.",
+    "jsdoc": "The work behind one chat answer, its reasoning and its tool calls, folded under one line that names the step in progress, then sums up the work.",
     "examples": [
       "Composition:\n```\nWork.Root\n├── Work.Trigger\n└── Work.Content\n    ├── Reasoning.Root\n    └── ToolCall.Root\n```",
-      "```tsx\n<Work.Root streaming={answer.streaming}>\n  <Work.Trigger />\n  <Work.Content>\n    <Reasoning.Root>\n      <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>\n      <Reasoning.Content>{answer.reasoning}</Reasoning.Content>\n    </Reasoning.Root>\n    <ToolCall.Root status=\"done\">\n      <ToolCall.Trigger>\n        <ToolCall.Name>list_endpoints</ToolCall.Name>\n      </ToolCall.Trigger>\n      <ToolCall.Content>{result}</ToolCall.Content>\n    </ToolCall.Root>\n  </Work.Content>\n</Work.Root>\n```"
+      "```tsx\n<Work.Root streaming={answer.streaming}>\n  <Work.Trigger>{answer.streaming ? \"Running list_endpoints…\" : \"Thought for 4 seconds, ran 1 tool\"}</Work.Trigger>\n  <Work.Content>\n    <Reasoning.Root>\n      <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>\n      <Reasoning.Content>{answer.reasoning}</Reasoning.Content>\n    </Reasoning.Root>\n    <ToolCall.Root status=\"done\">\n      <ToolCall.Trigger>\n        <ToolCall.Name>list_endpoints</ToolCall.Name>\n      </ToolCall.Trigger>\n      <ToolCall.Content>{result}</ToolCall.Content>\n    </ToolCall.Root>\n  </Work.Content>\n</Work.Root>\n```"
     ],
     "aliases": [
       "agent steps",
@@ -8132,15 +8132,14 @@
         "boundary": "titled sections that are not part of a chat answer."
       }
     ],
-    "useWhen": "Fold the reasoning and the tool calls of one chat answer under one \"Show work\" / \"Hide work\" toggle that stays open while the answer streams.",
+    "useWhen": "Fold the reasoning and the tool calls of one chat answer under one line that pulses with the step in progress while the answer streams, then sums up the work.",
     "dos": [
-      "Set `streaming` on `Work.Root` while the model works on the answer. The work shows, and it folds away when `streaming` turns off.",
+      "Set `streaming` on `Work.Root` while a step runs, and pass `Work.Trigger` that step, such as \"Running list_endpoints…\". Pass a summary once no step runs, such as \"Thought for 4 seconds, ran 1 tool\".",
       "Put each `Reasoning.Root` and `ToolCall.Root` of the answer in `Work.Content`, above the text of the answer.",
       "Give each answer its own `Work.Root`, such as with a `key`, so the reader's choice on one answer stays with it."
     ],
     "donts": [
-      "Pass children to `Work.Trigger`. It takes none, and reads \"Show work\" or \"Hide work\".",
-      "Control its open state with `open` or `onOpenChange`, as an `Accordion` or a `Collapsible` teaches. `streaming` opens it, and a press by the reader wins over `streaming`.",
+      "Pass `open={streaming}` alone. The reader cannot open the finished work. To fold it when the answer ends, keep `open` in state, update it in `onOpenChange`, and set it to `false` at the end.",
       "Wrap a single step in `Work`. Use `Reasoning` or `ToolCall` alone when an answer has one step."
     ],
     "dataAttributes": [
@@ -8154,7 +8153,7 @@
         "part": "Work.Trigger",
         "name": "data-slot",
         "value": "`\"work-trigger-label\"`",
-        "description": "The `display: contents` wrapper around the label."
+        "description": "The wrapper around the line."
       }
     ]
   },

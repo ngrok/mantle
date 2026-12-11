@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
@@ -17,6 +18,17 @@ function Thoughts({ streaming, label }: { streaming?: boolean; label?: ReactNode
 }
 
 describe("Reasoning", () => {
+	test("a streaming trigger reads Thinking… without reading a pending child", () => {
+		render(
+			<Suspense fallback="loading">
+				<Reasoning.Root streaming>
+					<Reasoning.Trigger>{new Promise<string>(() => {})}</Reasoning.Trigger>
+				</Reasoning.Root>
+			</Suspense>,
+		);
+		expect(screen.getByRole("button", { name: "Thinking…" })).toBeInTheDocument();
+	});
+
 	test("reads Thinking… while it streams, then its children, and Reasoning with no children", () => {
 		const { rerender } = render(<Thoughts streaming label="Thought for 4 seconds" />);
 		expect(screen.getByRole("button", { name: "Thinking…" })).toBeInTheDocument();

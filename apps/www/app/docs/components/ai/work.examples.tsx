@@ -15,7 +15,7 @@ export function OverviewExample() {
 	return (
 		<PreviewCanvas>
 			<Work.Root className="w-full max-w-2xl">
-				<Work.Trigger />
+				<Work.Trigger>Thought for 4 seconds, ran 1 tool</Work.Trigger>
 				<Work.Content>
 					<Reasoning.Root>
 						<Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
@@ -39,7 +39,7 @@ export function OverviewExample() {
 	);
 }
 
-/** Work that streams: it shows while the answer streams and folds away when the button ends it. */
+/** Work that streams: its line pulses with the step in progress until the button ends the answer. */
 export function StreamingExample() {
 	const [streaming, setStreaming] = useState(true);
 	// Why a key: each answer gets a fresh Work, so the reader's choice on one answer stays with it.
@@ -48,7 +48,9 @@ export function StreamingExample() {
 	return (
 		<PreviewCanvas className="flex-col gap-4">
 			<Work.Root key={answer} streaming={streaming} className="w-full max-w-2xl">
-				<Work.Trigger />
+				<Work.Trigger>
+					{streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}
+				</Work.Trigger>
 				<Work.Content>
 					<Reasoning.Root streaming={streaming}>
 						<Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>

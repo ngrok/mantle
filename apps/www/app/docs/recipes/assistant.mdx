@@ -18,6 +18,7 @@ parts:
   - Markdown
   - CodeBlock
   - Empty
+  - Card
   - Alert
   - Toast
 aliases:
@@ -41,7 +42,17 @@ Every assistant at ngrok is built from the same parts: the dashboard assistant, 
 
 The assistant has two homes. On its own route it is the page. On every other route it sits beside the page in [`AppLayout.SidePanel`](/layouts/app-layout#side-panel). One conversation feeds both, and a navigation between them morphs the page into the panel with the answer still streaming, the draft in the composer, and the same text at the top of the transcript.
 
-Pick a starter prompt, or type a question and press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Ask anything with "fail" in it to see a failed answer. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
+Pick a starting point to put its prompt in the composer, then press Enter. The first message opens the side panel, so the conversation comes along when you leave. Click **Endpoints** while the answer streams, then **Assistant** to bring the page back. Scroll up while the answer streams, and the transcript stays where you put it until you press the button that goes back to the newest message. Ask three questions, and **Chat outline** shows in the header to jump back to any of them. Press **Stop answer** to keep the answer so far, and press **Retry** to ask again. Put "disconnect" in a message to see a failed answer. A mock writes the answers, so the demo runs with no network and answers the same way every time. Switch the demo to its mobile width to see the assistant on a phone.
+
+The starting points come from what people ask ngrok's MCP server most. The first four only read the account. **How close am I to my plan limits?** shows a tool call that fails, because the demo's role cannot view billing. The last two ask for a change, so the permission picker decides what happens:
+
+- **Read only:** the answer describes the change and offers **Switch to Ask for approval**, which asks again at that level.
+- **Ask for approval:** the answer ends with an approval request. **Approve** streams a new answer that makes the change. **Deny** changes nothing.
+- **Auto:** the assistant reserves the domain itself, because a new domain affects no traffic. It still asks before it applies the Traffic Policy, because the policy applies to live traffic.
+
+If you send a new message instead of a decision, the request counts as denied.
+
+To see every state without typing, press the flask button in the header. Its **Scenarios** menu starts each one in a new conversation at the right permission level, including the daily limit on each plan, the warning before it, and the burst limit. The menu is demo tooling, so the recipe leaves out its file, `assistant-scenarios.tsx`. When you copy the shell, drop its `ScenarioMenu` import and the two `<ScenarioMenu />` elements in the headers.
 
 <Example name="assistant" title="Assistant demo" />
 
@@ -54,13 +65,14 @@ Pick a starter prompt, or type a question and press Enter. The first message ope
 ## How it works
 
 - **The parts own the behavior, the app owns the state.** `useChat` holds the messages and streams each answer. `Chat.Root` and `PromptInput.Root` both take its `streaming` flag: the transcript follows the end and announces "Answering…" once, and the send button turns into stop. No mantle part holds the messages, because each app stores its messages in its own place (a route loader, a query cache, a store above the shell).
-- **One answer, one shape.** An answer is reasoning, tool calls, and text, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
-- **The work folds away when the answer ends.** `Work.Root` takes the answer's `streaming` flag, so the reasoning and the tool calls show while they arrive and fold under "Show work" once the text is done. A step the reader opened mid-answer stays open. Each step's caret shows on hover, focus, or open, and always on a touch screen.
-- **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
-- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again.
+- **One answer, one shape.** An answer is reasoning, tool calls, text, and at its end an optional change request, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
+- **The work is one line.** The reasoning and the tool calls stay folded under `Work.Trigger`, and only the reader opens them. While a step runs, the line names it, such as "Running get_traffic_policy…", and pulses. Once no step runs, the line sums up the work, such as "Thought for 2 seconds, ran 1 tool". Each step's caret shows on hover, focus, or open, and always on a touch screen.
+- **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages. When the level blocked a change at its approval, `retry` sends nothing: it sets the approval back to pending, so the person decides again.
+- **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When the server refuses the message with a known `x-ngrok-error-code`, `respond` throws `ChatRefusalError`, and the answer keeps the code in `refusal`: the notice says why and what to do, such as upgrade the plan or start a new conversation, and Retry shows only where a retry can help. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: a link to upgrade on Free and Hobbyist, a link to contact support on Pay-as-you-go, or the ngrok account manager on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person. The allowance and the daily limit belong to the account, not to one answer, so `useChat` keeps them apart from the messages: a new conversation keeps them, and the daily limit lifts at its reset time.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
+- **A change waits for the person.** The server ends an answer with an `approval` event when the level asks first, or with a `blocked` event when Read only forbids the change. Once the stream ends, the answer shows the change, its risk, and **Approve** and **Deny** in a [Card](/components/structure/card). `decide` records the choice for the request's `id`. An approval streams a new answer that makes the change, so the write shows as its own tool call. The server checks the permission level again when it runs the change, and it runs each `id` once, so a retry after a dropped connection never makes the change twice. A denial changes nothing, and so does a new message that skips the decision. Focus moves to the field when the buttons leave.
 - **One panel look at every size.** The page and the side panel render the same `AssistantChat`, built on [Panel](/components/structure/panel)'s parts: `Panel.Body` for the transcript and `Panel.Footer` for the composer. The page's header is `AppLayout.Header`; the panel's is `AppLayout.SidePanelHeader`, which renders `Panel.Header` and adds the swipe that closes it. Neither body scrolls: `Chat.Viewport` scrolls, so it can follow the answer as it streams.
-- **The empty state is the first screen.** Before the first message, [Empty](/components/feedback/empty) offers starter prompts in place of the transcript. The composer stays put, so the draft never moves, and a pressed starter or Retry hands focus to the field.
+- **The empty state is the first screen.** Before the first message, [Empty](/components/feedback/empty) offers starting points in place of the transcript. A narrow chat lists them. From `@xl`, the cards tilt and overlap like a dealt hand, each on top of the one to its left, and the card under the pointer or focus straightens and lifts. A card puts its prompt in the composer and hands focus to the field, so the person can edit the prompt before they send it. The composer stays put, so the draft never moves.
 - **The transcript lines up with the composer.** The transcript and the composer share one centered column, at every width. The transcript sits one corner radius inside the composer, so the edge of a code block or a table meets the composer where its rounded corner ends, as in Amp. The bottom fade ends at the composer. The column and the composer reserve the scrollbar's space alike, so they line up with a classic scrollbar too. The button that goes back to the newest message sits just inside the composer's right edge, as in Amp, not at the window's edge.
 - **The outline waits for a long chat.** From the third message the person sends, a [Chat Outline](/components/ai/chat-outline) button shows in the header, at every width. It lists their messages, and a press jumps to one. With fewer messages a scroll is faster, so the button stays hidden, and it renders before the header's other actions so they do not move. Each person's `Message.Root` takes its message `id` and `scroll-mt-4`, so a jump leaves room above it.
 - **Markdown streams as it arrives.** `Markdown` lexes only the unfinished block, renders at most once per frame, and renders a fence as a `CodeBlock` that highlights as the code arrives.
@@ -227,13 +239,17 @@ Match `mobileBreakpoint` to `Sidebar.Root`'s, so the sidebar and the panel chang
 
 ````tsx
 import { Alert } from "@ngrok/mantle/alert";
+import { Anchor } from "@ngrok/mantle/anchor";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Button, IconButton } from "@ngrok/mantle/button";
+import { Card } from "@ngrok/mantle/card";
 import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
 import { Chat } from "@ngrok/mantle/chat";
 import { ChatOutline } from "@ngrok/mantle/chat-outline";
+import { cx } from "@ngrok/mantle/cx";
 import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Empty } from "@ngrok/mantle/empty";
+import { Icon } from "@ngrok/mantle/icon";
 import { Markdown } from "@ngrok/mantle/markdown";
 import { Message } from "@ngrok/mantle/message";
 import { Panel } from "@ngrok/mantle/panel";
@@ -242,26 +258,119 @@ import { Reasoning } from "@ngrok/mantle/reasoning";
 import { type ScrollAnchor, useCopyToClipboard, useScrollAnchor } from "@ngrok/mantle/hooks";
 import { Toast, makeToast } from "@ngrok/mantle/toast";
 import { ToolCall } from "@ngrok/mantle/tool-call";
+import { Tooltip } from "@ngrok/mantle/tooltip";
 import { Work } from "@ngrok/mantle/work";
 import { ArrowClockwiseIcon } from "@ngrok/mantle-icons/ArrowClockwise";
+import { BugIcon } from "@ngrok/mantle-icons/Bug";
 import { ChatsCircleIcon } from "@ngrok/mantle-icons/ChatsCircle";
 import { CopyIcon } from "@ngrok/mantle-icons/Copy";
 import { EyeIcon } from "@ngrok/mantle-icons/Eye";
+import { GaugeIcon } from "@ngrok/mantle-icons/Gauge";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 import { HandIcon } from "@ngrok/mantle-icons/Hand";
 import { LightningAIcon } from "@ngrok/mantle-icons/LightningA";
+import { PlugsConnectedIcon } from "@ngrok/mantle-icons/PlugsConnected";
+import { ShieldCheckIcon } from "@ngrok/mantle-icons/ShieldCheck";
+import { SquaresFourIcon } from "@ngrok/mantle-icons/SquaresFour";
+import { WarningCircleIcon } from "@ngrok/mantle-icons/WarningCircle";
+import { WarningIcon } from "@ngrok/mantle-icons/Warning";
 import {
 	createContext,
+	memo,
 	useCallback,
 	useContext,
 	useId,
 	useRef,
 	useState,
 	type ReactNode,
+	type Ref,
+	type RefObject,
 } from "react";
-import { type ChatAnswer, type ChatToolCall, type ChatUserMessage, useChat } from "~/features/chat";
+import { flushSync } from "react-dom";
+import {
+	type ChatAllowance,
+	type ChatAnswer,
+	type ChatChangeRequest,
+	type ChatLimit,
+	type ChatRefusal,
+	type ChatPermission,
+	type ChatPlan,
+	type ChatToolCall,
+	type ChatUserMessage,
+	useChat,
+} from "~/features/chat";
 import { mockRespond } from "~/features/chat-mock";
 
-const starters = ["Which endpoints have no traffic policy?", "Why did my last request fail?"];
+/**
+ * The starting points on the empty state, from what people ask ngrok's MCP
+ * server most. The first four read the account; the last two change it, so the
+ * permission level decides what they do. A card puts its prompt in the
+ * composer, for the person to edit and send.
+ */
+const starters = [
+	{
+		label: "Why are requests to my endpoint failing?",
+		prompt:
+			"Requests to my endpoint are failing. Check my endpoints and recent errors, tell me the most likely cause, and walk me through the fix.",
+		icon: <BugIcon />,
+		accent: "bg-amber-600/10 text-amber-600",
+	},
+	{
+		label: "Is my agent connected and my endpoint online?",
+		prompt:
+			"Check whether my ngrok agents are connected and my endpoints are online. List each one with its status, and tell me how to fix any that are down.",
+		icon: <PlugsConnectedIcon />,
+		accent: "bg-sky-600/10 text-sky-600",
+	},
+	{
+		label: "Give me an overview of my account",
+		prompt:
+			"Give me an overview of my ngrok account: my plan, endpoints, domains, and agents, and anything that needs my attention.",
+		icon: <SquaresFourIcon />,
+		accent: "bg-purple-600/10 text-purple-600",
+	},
+	{
+		label: "How close am I to my plan limits?",
+		prompt:
+			"How close am I to my plan limits this billing period? Show my usage against each limit, and tell me which ones I'm likely to hit first.",
+		icon: <GaugeIcon />,
+		accent: "bg-lime-600/10 text-lime-600",
+	},
+	{
+		label: "Help me set up a stable domain for my app",
+		prompt:
+			"Help me set up a stable domain for my app, so its URL stays the same each time I start ngrok and I can share it. My app runs locally on port 3000.",
+		icon: <GlobeIcon />,
+		accent: "bg-fuchsia-600/10 text-fuchsia-600",
+	},
+	{
+		label: "Lock down my endpoint so only certain paths or IPs can reach it",
+		prompt:
+			"Help me lock down my endpoint with Traffic Policy: allow only requests to /api/* from 203.0.113.0/24, and block everything else.",
+		icon: <ShieldCheckIcon />,
+		accent: "bg-emerald-600/10 text-emerald-600",
+	},
+];
+
+/**
+ * Each card's resting tilt and vertical nudge, in deal order. No rule runs from
+ * one card to the next, so the deck reads as dealt by hand. Four degrees is the
+ * ceiling: past it, the corners of neighboring cards meet.
+ */
+const starterTilts = [
+	"@xl:rotate-[-3.5deg] @xl:-translate-y-1",
+	"@xl:rotate-[2.5deg] @xl:translate-y-0.5",
+	"@xl:rotate-[-1.5deg] @xl:-translate-y-1.5",
+	"@xl:-rotate-2 @xl:translate-y-1",
+	"@xl:rotate-3 @xl:-translate-y-px",
+	"@xl:rotate-1 @xl:translate-y-0.5",
+];
+
+/**
+ * Each card in a row sits on top of the one to its left, as a hand dealt left
+ * to right does. The other way, a card would cover its neighbor's icon.
+ */
+const starterDepths = ["@xl:z-10", "@xl:z-20", "@xl:z-30"];
 
 /** How much the assistant may do on the person's behalf, from least to most. */
 const permissions = [
@@ -287,7 +396,7 @@ const permissions = [
 		promise:
 			"The assistant reads your account. It makes safe changes itself and asks before risky ones.",
 	},
-];
+] as const satisfies ReadonlyArray<{ value: ChatPermission } & Record<string, unknown>>;
 
 /**
  * The chat state that outlives each place the chat shows. The assistant's page
@@ -298,7 +407,7 @@ const permissions = [
 function useChatSessionState() {
 	const chat = useChat({ respond: mockRespond });
 	const [draft, setDraft] = useState("");
-	const [permission, setPermission] = useState("ask");
+	const [permission, setPermission] = useState<ChatPermission>("ask");
 	// Why refs: each `AssistantChat` writes them as it unmounts and reads them as it mounts.
 	const scrollAnchorRef = useRef<ScrollAnchor | null>(null);
 	const caretRef = useRef<{ start: number; end: number } | null>(null);
@@ -306,10 +415,11 @@ function useChatSessionState() {
 	return {
 		...chat,
 		// Why: a new conversation starts with an empty composer, too.
-		reset: () => {
-			chat.reset();
+		reset: (options?: { account?: boolean }) => {
+			chat.reset(options);
 			setDraft("");
 		},
+
 		draft,
 		setDraft,
 		permission,
@@ -377,11 +487,12 @@ export function AssistantChatOutline() {
 }
 
 /**
- * A full chat: an empty state with starter prompts, a transcript that follows
+ * A full chat: an empty state with starting points, a transcript that follows
  * the answer as it streams, and a composer with a permission picker and one
- * send-or-stop button. It fills its container: a page, a
- * side panel, or a phone. The answer comes from a mock, so the demo runs with
- * no network. Ask anything with "fail" in it to see a failed answer.
+ * send-or-stop button. An answer that wants to change the account asks for
+ * approval, or says that Read only forbids the change. It fills its container:
+ * a page, a side panel, or a phone. The answer comes from a mock, so the demo
+ * runs with no network. Put "disconnect" in a message to see a failed answer.
  *
  * One gutter sets the layout at each width, as Amp does. The composer sits one
  * gutter in from the edge. The transcript sits 1rem further in, the composer's
@@ -398,6 +509,8 @@ export function AssistantChat({
 	const chat = useChatSession();
 	const { draft, setDraft, permission, setPermission, caretRef } = chat;
 	const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+	// Why: a retry that restores an approval moves focus to its Approve button, not past it.
+	const decisionRef = useRef<HTMLButtonElement | null>(null);
 	// Why: each place the chat shows mounts its own transcript at its own width.
 	// The transcript writes the reader's place as it unmounts, and the next one
 	// scrolls back to it before its first paint. A new message drops the place.
@@ -432,12 +545,22 @@ export function AssistantChat({
 		}
 		chat.send({ text, permission });
 		setDraft("");
-		// Why: a starter button leaves with the empty state, so focus must not fall to the page.
+		// Why: the send button turns into stop, so focus must not stay on it.
 		fieldRef.current?.focus();
 		onSend?.();
 	}
 
+	function selectStarter(prompt: string) {
+		setDraft(prompt);
+		// Why: the person edits the prompt and sends it from the field.
+		fieldRef.current?.focus();
+	}
+
 	const lastAnswer = chat.messages.findLast((message) => message.from === "assistant");
+	const dailyLimit = chat.dailyLimit;
+	const lowAllowance =
+		chat.allowance != null && chat.allowance.remaining <= 0.2 ? chat.allowance : null;
+	const allowanceWarningId = useId();
 
 	return (
 		<div className="@container flex min-h-0 flex-1 flex-col">
@@ -451,26 +574,18 @@ export function AssistantChat({
 						className="min-h-0 flex-1"
 					>
 						{chat.messages.length === 0 ? (
-							<Empty.Root className="m-auto">
-								<Empty.Icon svg={<ChatsCircleIcon />} />
-								<Empty.Title>Ask about your endpoints</Empty.Title>
-								<Empty.Description>
-									<p>{permissions.find((option) => option.value === permission)?.promise}</p>
-								</Empty.Description>
-								<Empty.Actions className="flex-wrap justify-center">
-									{starters.map((starter) => (
-										<Button
-											key={starter}
-											type="button"
-											appearance="outlined"
-											intent="neutral"
-											onClick={() => send(starter)}
-										>
-											{starter}
-										</Button>
-									))}
-								</Empty.Actions>
-							</Empty.Root>
+							// Why `m-auto` in a scroller: it centers the empty state, and a short chat still scrolls it from the top.
+							<div className="flex min-h-0 flex-1 overflow-y-auto">
+								<Empty.Root className="m-auto w-full max-w-3xl">
+									<Empty.Icon svg={<ChatsCircleIcon />} />
+									<Empty.Title>What are you working on?</Empty.Title>
+									<Empty.Description>
+										<p>{permissions.find((option) => option.value === permission)?.promise}</p>
+									</Empty.Description>
+									{/* Why: a locked composer cannot take a starter's prompt. */}
+									{dailyLimit == null && <StarterDeck onSelect={selectStarter} />}
+								</Empty.Root>
+							</div>
 						) : (
 							<Chat.Viewport>
 								<Chat.Content
@@ -503,6 +618,37 @@ export function AssistantChat({
 															}
 														: undefined
 												}
+												onAllowChanges={
+													message === lastAnswer
+														? () => {
+																// Why flushSync: a restored approval's buttons must exist before focus moves.
+																flushSync(() => {
+																	setPermission("ask");
+																	chat.retry({ permission: "ask" });
+																});
+																(decisionRef.current ?? fieldRef.current)?.focus();
+															}
+														: undefined
+												}
+												limitActive={message === lastAnswer && chat.dailyLimit != null}
+												decisionRef={message === lastAnswer ? decisionRef : undefined}
+												onNewChat={
+													message === lastAnswer
+														? () => {
+																chat.reset();
+																fieldRef.current?.focus();
+															}
+														: undefined
+												}
+												onDecide={
+													message === lastAnswer
+														? (id, approved) => {
+																chat.decide({ id, approved, permission });
+																// Why: the decision buttons leave, so focus moves to the field.
+																fieldRef.current?.focus();
+															}
+														: undefined
+												}
 											/>
 										),
 									)}
@@ -521,10 +667,17 @@ export function AssistantChat({
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
+					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} fieldRef={fieldRef} />}
+					{/* Why mounted while empty: a screen reader announces text added to a live region, not a region that mounts with it. */}
+					<div role="status">
+						{lowAllowance != null && dailyLimit == null && (
+							<AllowanceWarning allowance={lowAllowance} id={allowanceWarningId} />
+						)}
+					</div>
 					{/* Why a shared part: on a navigation between the page and the side panel, the composer glides to its new place. */}
 					<AppLayout.SharedPart name="composer">
 						<PromptInput.Root
-							className="mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]"
+							className={composerColumnClassName}
 							streaming={chat.streaming}
 							onStop={chat.stop}
 							onSubmit={(event) => {
@@ -535,14 +688,18 @@ export function AssistantChat({
 							<PromptInput.TextArea
 								ref={keepCaret}
 								aria-label="Message the assistant"
+								aria-describedby={
+									lowAllowance != null && dailyLimit == null ? allowanceWarningId : undefined
+								}
 								name="message"
 								placeholder="Ask about your endpoints…"
+								disabled={dailyLimit != null}
 								value={draft}
 								onChange={(event) => setDraft(event.target.value)}
 							/>
 							<PromptInput.Footer>
 								<PermissionPicker permission={permission} onPermissionChange={setPermission} />
-								<PromptInput.Submit />
+								<PromptInput.Submit disabled={dailyLimit != null} />
 							</PromptInput.Footer>
 						</PromptInput.Root>
 					</AppLayout.SharedPart>
@@ -561,8 +718,8 @@ function PermissionPicker({
 	permission,
 	onPermissionChange,
 }: {
-	permission: string;
-	onPermissionChange: (permission: string) => void;
+	permission: ChatPermission;
+	onPermissionChange: (permission: ChatPermission) => void;
 }) {
 	const labelId = useId();
 	const selected = permissions.find((option) => option.value === permission);
@@ -588,7 +745,13 @@ function PermissionPicker({
 					<DropdownMenu.RadioGroup
 						aria-labelledby={labelId}
 						value={permission}
-						onValueChange={onPermissionChange}
+						onValueChange={(value) => {
+							// Why: the menu reports a plain string, so only a listed level gets through.
+							const option = permissions.find((candidate) => candidate.value === value);
+							if (option != null) {
+								onPermissionChange(option.value);
+							}
+						}}
 					>
 						{permissions.map((option) => (
 							<DropdownMenu.RadioItem
@@ -610,34 +773,511 @@ function PermissionPicker({
 	);
 }
 
-/** One answer: its reasoning, its tool calls, its text, and how it ended. */
-function Answer({ answer, onRetry }: { answer: ChatAnswer; onRetry: (() => void) | undefined }) {
+/**
+ * The starting points: a list in a narrow chat, and from `@xl` a hand of
+ * tilted cards in two overlapping rows. The card under the pointer or focus
+ * straightens and lifts above its neighbors.
+ */
+function StarterDeck({ onSelect }: { onSelect: (prompt: string) => void }) {
+	return (
+		<ul
+			aria-label="Starting points"
+			className="mt-6 grid w-full grid-cols-1 gap-2 text-start @md:grid-cols-2 @xl:w-fit @xl:grid-cols-[repeat(3,minmax(0,12.5rem))] @xl:gap-x-0 @xl:gap-y-6 @xl:ps-10"
+		>
+			{starters.map((starter, index) => (
+				<li
+					key={starter.label}
+					className={cx(
+						"relative min-w-0 hover:z-10 focus-within:z-10 @xl:hover:z-40 @xl:focus-within:z-40",
+						starterDepths[index % 3],
+						// Why every card and the list's padding: each card widens over its left neighbor, and the first one over the padding, so all match.
+						"@xl:-ms-10",
+						"motion-safe:transition-[rotate] motion-safe:duration-200 motion-safe:ease-out-strong",
+						starterTilts[index],
+						"@xl:motion-safe:hover:rotate-0 @xl:motion-safe:focus-within:rotate-0",
+					)}
+				>
+					<Card.Root asChild className="border-card-muted h-full rounded-lg shadow-sm">
+						<button
+							type="button"
+							className={cx(
+								// Why `pe-14`: the next card covers 40px of this one at its inline end, in either direction, so the covered strip is padding, never text.
+								"flex w-full items-center gap-2 p-2 text-start @xl:flex-col @xl:items-start @xl:gap-3 @xl:p-4 @xl:pe-14",
+								"transition-[color,background-color,border-color,box-shadow,translate,scale] duration-200 ease-out-strong motion-reduce:transition-none",
+								"hover:bg-card-hover hover:border-neutral-500/40 hover:shadow-lg",
+								"motion-safe:hover:-translate-y-0.5 @xl:motion-safe:hover:-translate-y-1 @xl:motion-safe:hover:scale-[1.03]",
+								"focus-visible:border-accent-600 focus-visible:focus-ring",
+							)}
+							onClick={() => onSelect(starter.prompt)}
+						>
+							<span
+								className={cx(
+									"flex size-8 shrink-0 items-center justify-center rounded-md",
+									starter.accent,
+								)}
+							>
+								<Icon svg={starter.icon} className="size-4" />
+							</span>
+							{/* Why three lines, from the bottom: every card is one height, and a long label grows toward the icon. */}
+							<span className="text-strong min-w-0 text-sm leading-snug text-balance @xl:flex @xl:min-h-[3lh] @xl:flex-col @xl:justify-end">
+								{starter.label}
+							</span>
+						</button>
+					</Card.Root>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/**
+ * The box for a change the answer asks about. Why `leading-5`: the answer's
+ * relaxed leading spreads a short card's lines apart.
+ */
+const changeCardClassName = "flex flex-col gap-3 p-4 text-sm leading-5";
+
+/**
+ * An answer's approval request: the change, its risk, and Approve and Deny on
+ * the last answer. Once the person decides, one line says what they chose.
+ */
+function ApprovalRequest({
+	request,
+	onDecide,
+	decisionRef,
+}: {
+	request: Extract<ChatChangeRequest, { type: "approval" }>;
+	onDecide: ((id: string, approved: boolean) => void) | undefined;
+	decisionRef: Ref<HTMLButtonElement> | undefined;
+}) {
+	const changeId = useId();
+
+	if (request.decision !== "pending") {
+		return (
+			<p className="text-muted text-sm">
+				{request.decision === "approved"
+					? "You approved this change."
+					: "You didn't approve this change, so nothing changed."}
+			</p>
+		);
+	}
+
+	return (
+		<Card.Root role="group" aria-labelledby={changeId} className={changeCardClassName}>
+			<div>
+				<p className="text-muted mb-1 text-xs font-medium">Needs your approval</p>
+				<p id={changeId} className="text-strong font-medium">
+					{request.change}
+				</p>
+			</div>
+			{request.risk != null && (
+				<p className="text-body flex items-start gap-2">
+					<Icon svg={<WarningIcon />} className="text-warning-600 h-lh w-4 shrink-0" />
+					<span>{request.risk}</span>
+				</p>
+			)}
+			{onDecide != null && (
+				<div className="flex gap-2">
+					<Button
+						type="button"
+						appearance="filled"
+						intent="neutral"
+						size="sm"
+						ref={decisionRef}
+						onClick={() => onDecide(request.id, true)}
+					>
+						Approve
+					</Button>
+					<Button
+						type="button"
+						appearance="outlined"
+						intent="neutral"
+						size="sm"
+						onClick={() => onDecide(request.id, false)}
+					>
+						Deny
+					</Button>
+				</div>
+			)}
+		</Card.Root>
+	);
+}
+
+/**
+ * A change that Read only forbids. The last answer offers the switch to Ask for
+ * approval, which asks again at that level.
+ */
+function BlockedChange({
+	change,
+	onAllowChanges,
+}: {
+	change: string;
+	onAllowChanges: (() => void) | undefined;
+}) {
+	return (
+		<Card.Root className={changeCardClassName}>
+			<div>
+				<p className="text-muted mb-1 text-xs font-medium">Read only can&apos;t make changes</p>
+				<p className="text-strong font-medium">{change}</p>
+			</div>
+			<p className="text-body flex items-start gap-2">
+				<Icon svg={<EyeIcon />} className="text-muted h-lh w-4 shrink-0" />
+				<span>Switch to Ask for approval, and the assistant asks before it makes this change.</span>
+			</p>
+			{onAllowChanges != null && (
+				<Button
+					type="button"
+					appearance="outlined"
+					intent="neutral"
+					size="sm"
+					className="w-fit"
+					onClick={onAllowChanges}
+				>
+					Switch to Ask for approval
+				</Button>
+			)}
+		</Card.Root>
+	);
+}
+
+/** The centered column the composer sits in, for a notice above it. */
+const composerColumnClassName = "mx-auto w-full max-w-[calc(var(--container-3xl)-2*var(--gutter))]";
+
+/** True for the plans whose daily limit counts messages, not tokens. */
+function countsMessages(plan: ChatPlan): boolean {
+	return plan === "free" || plan === "hobbyist";
+}
+
+/** What each plan can do at the daily limit, after DXP-362, with the action as a link in the sentence. */
+function dailyLimitAdvice(plan: ChatPlan, when: string): ReactNode {
+	switch (plan) {
+		case "free":
+		case "hobbyist":
+			return (
+				<>
+					<span>{`They reset ${when}. `}</span>
+					<Anchor href="https://ngrok.com/pricing" target="_blank">
+						Upgrade your plan
+					</Anchor>
+					<span> for more.</span>
+				</>
+			);
+		case "paygo":
+			return (
+				<>
+					<span>{`It resets ${when}. Try again after the reset, or `}</span>
+					<Anchor href="mailto:support@ngrok.com">contact us</Anchor>
+					<span>.</span>
+				</>
+			);
+		case "contract":
+			return `It resets ${when}. To raise your limit, contact your ngrok account manager.`;
+	}
+}
+
+/**
+ * The notice above the composer at the daily limit: when the allowance
+ * resets, in the person's own time zone, and what their plan can do about it.
+ * The composer stays locked until then, and the conversation stays readable.
+ */
+function DailyLimitNotice({
+	limit,
+	fieldRef,
+}: {
+	limit: Extract<ChatLimit, { type: "daily" }>;
+	fieldRef: RefObject<HTMLTextAreaElement | null>;
+}) {
+	return (
+		<Alert.Root
+			// Why: the limit disables the focused field, so focus moves here, before the plan's link.
+			ref={(node) => {
+				const active = document.activeElement;
+				if (node != null && (active === document.body || active === fieldRef.current)) {
+					node.focus();
+				}
+			}}
+			tabIndex={-1}
+			intent="warning"
+			role="alert"
+			className={cx(composerColumnClassName, "mb-2")}
+		>
+			<Alert.Icon />
+			<Alert.Content>
+				<Alert.Title>
+					{countsMessages(limit.plan)
+						? "You've used today's assistant messages"
+						: "You've used today's assistant allowance"}
+				</Alert.Title>
+				<Alert.Description>
+					<p>{dailyLimitAdvice(limit.plan, formatReset(limit.resetsAt))}</p>
+				</Alert.Description>
+			</Alert.Content>
+		</Alert.Root>
+	);
+}
+
+/**
+ * The line above the composer once a fifth or less of today's allowance is
+ * left. Free and Hobbyist see the messages left; the paid plans see a share,
+ * because tokens, not messages, run out first there.
+ */
+function AllowanceWarning({ allowance, id }: { allowance: ChatAllowance; id: string }) {
+	const left = allowance.messagesLeft;
+	return (
+		<p
+			id={id}
+			className={cx(
+				composerColumnClassName,
+				"text-muted mb-2 flex items-center gap-1.5 px-1 text-sm",
+			)}
+		>
+			<Icon svg={<WarningCircleIcon />} className="size-4 shrink-0" />
+			<span>
+				{countsMessages(allowance.plan)
+					? `${left} ${left === 1 ? "message" : "messages"} left today`
+					: "You've used most of today's assistant allowance"}
+			</span>
+		</p>
+	);
+}
+
+/**
+ * The step in progress, for the work's line while it pulses: the tool that
+ * runs, or "Thinking…" while reasoning arrives, with a key for each step.
+ * `null` once no step runs.
+ */
+function workStep(
+	answer: Pick<ChatAnswer, "status" | "thinking" | "tools">,
+): { key: string; line: ReactNode } | null {
+	if (answer.status !== "streaming") {
+		return null;
+	}
+	// Why first: reasoning that arrives while a tool runs is the latest step.
+	if (answer.thinking) {
+		return { key: "thinking", line: "Thinking…" };
+	}
+	const running = answer.tools.findLast((tool) => tool.status === "running");
+	if (running != null) {
+		// Why `translate="no"`: the tool name is an identifier, as in the tool row.
+		return {
+			key: `running:${running.id}`,
+			line: (
+				<>
+					Running <span translate="no">{running.name}</span>…
+				</>
+			),
+		};
+	}
+	return null;
+}
+
+/**
+ * The work's line once no step runs, such as "Thought for 2 seconds, ran 1
+ * tool". `undefined` when there is nothing to sum up, so the line reads "Show work".
+ */
+function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): string | undefined {
+	const parts: string[] = [];
+	if (answer.reasoningSeconds != null) {
+		parts.push(
+			`thought for ${answer.reasoningSeconds} ${answer.reasoningSeconds === 1 ? "second" : "seconds"}`,
+		);
+	}
+	const toolCount = answer.tools.length;
+	if (toolCount > 0) {
+		parts.push(`ran ${toolCount} ${toolCount === 1 ? "tool" : "tools"}`);
+	}
+	const failedCount = answer.tools.filter((tool) => tool.status === "failed").length;
+	if (failedCount > 0) {
+		parts.push(`${failedCount} failed`);
+	}
+	// Why: a call stopped before its result may not have made its change, so the summary says so.
+	const interruptedCount = answer.tools.filter((tool) => tool.status === "interrupted").length;
+	if (interruptedCount > 0) {
+		parts.push(`${interruptedCount} interrupted`);
+	}
+	const summary = parts.join(", ");
+	return summary === "" ? undefined : summary.charAt(0).toUpperCase() + summary.slice(1);
+}
+
+/**
+ * What each refusal says, and whether it offers a new conversation. It follows
+ * the dashboard's notices. No notice shows the server's message.
+ */
+const refusalNotices = {
+	AI_ASSISTANT_ENTITLEMENT_DENIED: {
+		intent: "info",
+		title: "Your plan doesn't include the assistant",
+		description: (
+			<>
+				<Anchor href="https://ngrok.com/pricing" target="_blank">
+					Upgrade your plan
+				</Anchor>
+				<span> to use it.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_UNPAID_ACCOUNT_DENIED: {
+		intent: "warning",
+		title: "This account is suspended for non-payment",
+		description: (
+			<>
+				<Anchor href="https://dashboard.ngrok.com/billing" target="_blank">
+					Pay the outstanding bill
+				</Anchor>
+				<span> to use the assistant again.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED: {
+		intent: "warning",
+		title: "This account is suspended",
+		description: (
+			<>
+				<span>For help, contact </span>
+				<Anchor href="mailto:support@ngrok.com">support@ngrok.com</Anchor>
+				<span>.</span>
+			</>
+		),
+	},
+	AI_ASSISTANT_IMPERSONATION_DENIED: {
+		intent: "info",
+		title: "The assistant isn't available while you impersonate a user",
+	},
+	AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT: {
+		intent: "info",
+		title: "This conversation belongs to another account",
+		description: "Start a new conversation in this account.",
+		startsOver: true,
+	},
+	SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG: {
+		intent: "info",
+		title: "This conversation is too long for the assistant",
+		description: "Start a new conversation to keep going.",
+		startsOver: true,
+	},
+	SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED: {
+		intent: "warning",
+		title: "The assistant ran out of time",
+		description: "Ask a narrower question.",
+	},
+	SHIP_CHATBOT_RESTART_IN_PROGRESS: {
+		intent: "warning",
+		title: "The assistant restarted before it finished",
+		description: "Retry to get the full answer.",
+	},
+} as const satisfies Record<
+	ChatRefusal,
+	{
+		intent: "info" | "warning";
+		title: string;
+		description?: ReactNode;
+		startsOver?: boolean;
+	}
+>;
+
+/**
+ * Why an answer failed, and what to do next. A refusal gets its own notice;
+ * any other failure says the answer stopped, or never started.
+ */
+function FailureNotice({
+	refusal,
+	partial,
+	onNewChat,
+}: {
+	refusal: ChatRefusal | null;
+	/** True when some text arrived before the failure. */
+	partial: boolean;
+	onNewChat: (() => void) | undefined;
+}) {
+	if (refusal == null) {
+		return (
+			<Alert.Root intent="danger" role="alert">
+				<Alert.Icon />
+				<Alert.Content>
+					<Alert.Title>
+						{partial ? "The answer stopped partway" : "The assistant couldn't answer"}
+					</Alert.Title>
+					<Alert.Description>Retry to ask again.</Alert.Description>
+				</Alert.Content>
+			</Alert.Root>
+		);
+	}
+	const notice: {
+		intent: "info" | "warning";
+		title: string;
+		description?: ReactNode;
+		startsOver?: boolean;
+	} = refusalNotices[refusal];
+	return (
+		<Alert.Root intent={notice.intent} role="alert">
+			<Alert.Icon />
+			<Alert.Content>
+				<Alert.Title>{notice.title}</Alert.Title>
+				{notice.description != null && <Alert.Description>{notice.description}</Alert.Description>}
+			</Alert.Content>
+			{notice.startsOver === true && onNewChat != null && (
+				<Button type="button" appearance="outlined" intent="neutral" size="sm" onClick={onNewChat}>
+					Start a new conversation
+				</Button>
+			)}
+		</Alert.Root>
+	);
+}
+
+/**
+ * When a limited answer's allowance resets, in the person's own time zone:
+ * "on Dec 12 at 1:00 AM". Why a date, not "today" or "tomorrow": the notice
+ * does not render again at midnight, so a relative day can go stale.
+ */
+function formatReset(resetsAt: Date): string {
+	const date = resetsAt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+	const time = resetsAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+	return `on ${date} at ${time}`;
+}
+
+/**
+ * One answer: its reasoning, its tool calls, its text, and how it ended.
+ * Why `memo`: each delta renders the chat, and a finished answer keeps its
+ * props, so it renders once, not once per delta.
+ */
+const Answer = memo(function Answer({
+	answer,
+	onRetry,
+	onAllowChanges,
+	onDecide,
+	limitActive,
+	decisionRef,
+	onNewChat,
+}: {
+	answer: ChatAnswer;
+	onRetry: (() => void) | undefined;
+	/** Switches to Ask for approval and asks again. Set on the last answer only. */
+	onAllowChanges: (() => void) | undefined;
+	/** Decides the answer's approval request. Set on the last answer only. */
+	onDecide: ((id: string, approved: boolean) => void) | undefined;
+	/** True while the daily limit that refused this answer holds. */
+	limitActive: boolean;
+	/** The approval's Approve button, on the last answer only. */
+	decisionRef: Ref<HTMLButtonElement> | undefined;
+	/** Starts a new conversation, for a refusal that only a new one gets past. Set on the last answer only. */
+	onNewChat: (() => void) | undefined;
+}) {
 	const streaming = answer.status === "streaming";
-	const reasoningStreams = streaming && answer.reasoningSeconds == null;
 	const copy = useCopyToClipboard();
+	const hasWork = answer.reasoning !== "" || answer.tools.length > 0;
+	// Why: a retry meets the same refusal, except after a restart.
+	const retryable = answer.refusal == null || answer.refusal === "SHIP_CHATBOT_RESTART_IN_PROGRESS";
 
 	return (
 		<Message.Root from="assistant">
 			<Message.Content className="flex flex-col gap-3">
-				{(answer.reasoning !== "" || answer.tools.length > 0) && (
-					<Work.Root streaming={streaming}>
-						<Work.Trigger />
-						<Work.Content>
-							{answer.reasoning !== "" && (
-								<Reasoning.Root streaming={reasoningStreams}>
-									<Reasoning.Trigger>
-										{answer.reasoningSeconds == null
-											? "Reasoning"
-											: `Thought for ${answer.reasoningSeconds} ${answer.reasoningSeconds === 1 ? "second" : "seconds"}`}
-									</Reasoning.Trigger>
-									<Reasoning.Content>{answer.reasoning}</Reasoning.Content>
-								</Reasoning.Root>
-							)}
-							{answer.tools.map((tool) => (
-								<Tool key={tool.id} tool={tool} />
-							))}
-						</Work.Content>
-					</Work.Root>
+				{hasWork && (
+					<AnswerWork
+						status={answer.status}
+						thinking={answer.thinking}
+						reasoning={answer.reasoning}
+						reasoningSeconds={answer.reasoningSeconds}
+						tools={answer.tools}
+					/>
 				)}
 				{answer.text !== "" && (
 					<Markdown
@@ -647,14 +1287,35 @@ function Answer({ answer, onRetry }: { answer: ChatAnswer; onRetry: (() => void)
 						{answer.text}
 					</Markdown>
 				)}
+				{/* Why not while it streams: the approval ends the turn, and the server reads the decision in the next request. */}
+				{answer.request?.type === "approval" && answer.status === "done" && (
+					<ApprovalRequest request={answer.request} onDecide={onDecide} decisionRef={decisionRef} />
+				)}
+				{answer.request?.type === "blocked" && (
+					<BlockedChange
+						change={answer.request.change}
+						// Why done only: a switch aborts the stream, and an allowance report can still follow.
+						onAllowChanges={answer.status === "done" ? onAllowChanges : undefined}
+					/>
+				)}
 				{answer.status === "failed" && (
-					<Alert.Root intent="danger" role="alert">
+					<FailureNotice
+						refusal={answer.refusal}
+						partial={answer.text.trim() !== ""}
+						onNewChat={onNewChat}
+					/>
+				)}
+				{answer.limit?.type === "daily" && (
+					<p className="text-muted text-sm">
+						No answer: this message came after the day&apos;s assistant allowance ran out.
+					</p>
+				)}
+				{answer.limit?.type === "burst" && (
+					<Alert.Root intent="warning" role="alert">
 						<Alert.Icon />
 						<Alert.Content>
-							<Alert.Title>The answer stopped partway</Alert.Title>
-							<Alert.Description>
-								The connection to the model dropped. Retry to ask again.
-							</Alert.Description>
+							<Alert.Title>Wait a moment and try again</Alert.Title>
+							<Alert.Description>You sent several messages in the last minute.</Alert.Description>
 						</Alert.Content>
 					</Alert.Root>
 				)}
@@ -662,52 +1323,131 @@ function Answer({ answer, onRetry }: { answer: ChatAnswer; onRetry: (() => void)
 					<p className="text-muted text-sm">You stopped this answer.</p>
 				)}
 			</Message.Content>
-			{/* Why the reasoning check: Reasoning already reads "Thinking…" while it streams. */}
-			{streaming && !(reasoningStreams && answer.reasoning !== "") && (
-				<Message.Pending>Thinking…</Message.Pending>
+			{streaming && (
+				<AnswerPending status={answer.status} thinking={answer.thinking} tools={answer.tools} />
 			)}
-			{!streaming && (
+			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
+			{!streaming && !(answer.limit?.type === "daily" && (onRetry == null || limitActive)) && (
 				<Message.Actions>
-					<IconButton
-						type="button"
-						appearance="ghost"
-						intent="neutral"
-						size="sm"
-						label="Copy the answer"
-						icon={<CopyIcon />}
-						onClick={() => {
-							copy(answer.text).catch(() => {
-								makeToast(
-									<Toast.Root intent="danger">
-										<Toast.Icon />
-										<Toast.Message>Could not copy the answer.</Toast.Message>
-									</Toast.Root>,
-								);
-							});
-						}}
-					/>
-					{onRetry != null && (
-						<IconButton
-							type="button"
-							appearance="ghost"
-							intent="neutral"
-							size="sm"
-							label="Retry"
-							icon={<ArrowClockwiseIcon />}
-							onClick={onRetry}
-						/>
+					{/* Why trim: a paragraph break alone is no answer to copy. */}
+					{answer.text.trim() !== "" && (
+						<Tooltip.Root>
+							<Tooltip.Trigger asChild>
+								<IconButton
+									type="button"
+									appearance="ghost"
+									intent="neutral"
+									size="2xs"
+									label="Copy the answer"
+									icon={<CopyIcon />}
+									onClick={() => {
+										copy(answer.text).catch(() => {
+											makeToast(
+												<Toast.Root intent="danger">
+													<Toast.Icon />
+													<Toast.Message>Could not copy the answer.</Toast.Message>
+												</Toast.Root>,
+											);
+										});
+									}}
+								/>
+							</Tooltip.Trigger>
+							<Tooltip.Content>Copy</Tooltip.Content>
+						</Tooltip.Root>
+					)}
+					{onRetry != null && retryable && (
+						<Tooltip.Root>
+							<Tooltip.Trigger asChild>
+								<IconButton
+									type="button"
+									appearance="ghost"
+									intent="neutral"
+									size="2xs"
+									label="Retry"
+									icon={<ArrowClockwiseIcon />}
+									onClick={onRetry}
+								/>
+							</Tooltip.Trigger>
+							<Tooltip.Content>Retry</Tooltip.Content>
+						</Tooltip.Root>
 					)}
 				</Message.Actions>
 			)}
 		</Message.Root>
 	);
-}
+});
 
-/** One tool call, with its arguments and, once it ends, its result. */
-function Tool({ tool }: { tool: ChatToolCall }) {
+/**
+ * The answer's pending marker, while no step runs. Why: while a step runs, the
+ * work's line names it and pulses, so one marker shows. Why `memo`: a text
+ * delta keeps the parts it reads, so it does not rescan the tools.
+ */
+const AnswerPending = memo(function AnswerPending({
+	status,
+	thinking,
+	tools,
+}: Pick<ChatAnswer, "status" | "thinking" | "tools">) {
+	return (
+		workStep({ status, thinking, tools }) == null && <Message.Pending>Thinking…</Message.Pending>
+	);
+});
+
+/**
+ * An answer's work under its one line. Why `memo` on the parts it reads: a
+ * text delta keeps them, so it neither rescans the tools nor renders them again.
+ */
+const AnswerWork = memo(function AnswerWork({
+	status,
+	thinking,
+	reasoning,
+	reasoningSeconds,
+	tools,
+}: Pick<ChatAnswer, "status" | "thinking" | "reasoning" | "reasoningSeconds" | "tools">) {
+	const answer = { status, thinking, reasoning, reasoningSeconds, tools };
+	const step = workStep(answer);
+	const summary = workSummary(answer);
+
+	return (
+		<Work.Root streaming={step != null}>
+			<Work.Trigger>
+				{/* Why a keyed host for each step: a translator moves the line's text nodes, so React swaps the element, not the nodes. */}
+				{step != null ? (
+					<span key={step.key}>{step.line}</span>
+				) : (
+					summary != null && <span key="summary">{summary}</span>
+				)}
+			</Work.Trigger>
+			<Work.Content>
+				{reasoning !== "" && (
+					<Reasoning.Root
+						streaming={status === "streaming" && (reasoningSeconds == null || thinking)}
+					>
+						<Reasoning.Trigger>
+							{reasoningSeconds == null
+								? "Reasoning"
+								: `Thought for ${reasoningSeconds} ${reasoningSeconds === 1 ? "second" : "seconds"}`}
+						</Reasoning.Trigger>
+						<Reasoning.Content>{reasoning}</Reasoning.Content>
+					</Reasoning.Root>
+				)}
+				{tools.map((tool) => (
+					<Tool key={tool.id} tool={tool} />
+				))}
+			</Work.Content>
+		</Work.Root>
+	);
+});
+
+/**
+ * One tool call, with its arguments and, once it ends, its result. Why `memo`:
+ * an unchanged call keeps its object, so a reasoning delta does not highlight it again.
+ */
+const Tool = memo(function Tool({ tool }: { tool: ChatToolCall }) {
 	return (
 		<ToolCall.Root status={tool.status}>
 			<ToolCall.Trigger>
+				{/* Why no word while it runs: the trigger reads "Running" itself. */}
+				{tool.status !== "running" && <span className="text-muted">Ran</span>}
 				<ToolCall.Name>{tool.name}</ToolCall.Name>
 			</ToolCall.Trigger>
 			<ToolCall.Content>
@@ -734,7 +1474,7 @@ function Tool({ tool }: { tool: ChatToolCall }) {
 			</ToolCall.Content>
 		</ToolCall.Root>
 	);
-}
+});
 ````
 
 ## The shell
@@ -757,6 +1497,7 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { SparkleIcon } from "@ngrok/mantle-icons/Sparkle";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import { startTransition, useState, type ReactNode } from "react";
+import { ScenarioMenu } from "~/features/assistant-scenarios";
 import {
 	AssistantChat,
 	AssistantChatOutline,
@@ -1042,7 +1783,7 @@ function NewChatButton() {
 						size="sm"
 						icon={<PencilSimpleLineIcon />}
 						label="New chat"
-						onClick={reset}
+						onClick={() => reset()}
 					/>
 				</Tooltip.Trigger>
 				<Tooltip.Content>New chat</Tooltip.Content>
@@ -1080,6 +1821,7 @@ function AssistantPage() {
 				</AppLayout.HeaderContent>
 				<AppLayout.HeaderActions>
 					<AssistantChatOutline />
+					<ScenarioMenu onSend={() => setOpen(true)} />
 					<NewChatButton />
 				</AppLayout.HeaderActions>
 			</AppLayout.Header>
@@ -1118,6 +1860,7 @@ function AssistantPanel() {
 					<h2 className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</h2>
 				</AppLayout.SharedPart>
 				<AssistantChatOutline />
+				<ScenarioMenu />
 				<NewChatButton />
 				<AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
 			</AppLayout.SidePanelHeader>
@@ -1180,12 +1923,55 @@ export function AssistantDemo() {
 ````ts
 import { useEffect, useRef, useState } from "react";
 
-/** One piece of an answer as it streams. Text arrives as deltas. */
+/**
+ * One piece of an answer as it streams, in the order docs/chat-streaming.md
+ * sets. Text arrives as deltas. An answer that wants to change the account
+ * ends with `approval`, which asks the person first, or with `blocked`, when
+ * the permission level forbids the change. `allowance` reports the account's
+ * allowance, not the answer's, so `useChat` keeps it apart from the answer.
+ */
 export type ChatEvent =
 	| { type: "reasoning"; text: string }
 	| { type: "tool-start"; id: string; name: string; args: unknown }
 	| { type: "tool-end"; id: string; result: unknown; failed?: boolean }
-	| { type: "text"; text: string };
+	| { type: "text"; text: string }
+	| { type: "approval"; id: string; change: string; risk: string | null }
+	| { type: "blocked"; change: string }
+	| { type: "allowance"; allowance: ChatAllowance };
+
+/**
+ * How much the assistant may do on the person's behalf, from least to most:
+ * read only, ask before each change, or make safe changes itself.
+ */
+export type ChatPermission = "read-only" | "ask" | "auto";
+
+/** The account's plan, which decides the assistant's daily limits and what a person sees at them. */
+export type ChatPlan = "free" | "hobbyist" | "paygo" | "contract";
+
+/**
+ * How much of today's assistant allowance the account has left, which the
+ * server reports after an answer.
+ */
+export type ChatAllowance = {
+	plan: ChatPlan;
+	/** The share of today's allowance left, from 0 to 1. */
+	remaining: number;
+	/** The messages left today. */
+	messagesLeft: number;
+};
+
+/** A limit that refused a message: the account's daily allowance, or a burst of messages. */
+export type ChatLimit =
+	| {
+			type: "daily";
+			plan: ChatPlan;
+			/** When the allowance resets: the next 00:00 UTC. */
+			resetsAt: Date;
+	  }
+	| {
+			/** Too many messages in one minute. A short wait fixes it. */
+			type: "burst";
+	  };
 
 /** A tool call in an answer, with the status `ToolCall.Root` takes. */
 export type ChatToolCall = {
@@ -1201,17 +1987,116 @@ export type ChatToolCall = {
 /** A message the person sent. */
 export type ChatUserMessage = { id: string; from: "user"; text: string };
 
+/** A change to the account that an answer asks about, at its end. */
+export type ChatChangeRequest =
+	| {
+			type: "approval";
+			/** The server's id for the change. The decision names it, so the server runs it once. */
+			id: string;
+			/** The change in one line, such as "Reserve app.example.ngrok.app". */
+			change: string;
+			/** Why the change needs care, or `null` for a safe change. */
+			risk: string | null;
+			decision: "pending" | "approved" | "denied";
+	  }
+	| {
+			/** The permission level forbids the change, so the answer only describes it. */
+			type: "blocked";
+			change: string;
+	  };
+
 /** An answer, with where its stream is. */
 export type ChatAnswer = {
 	id: string;
 	from: "assistant";
 	reasoning: string;
-	/** How long the model reasoned, once its reasoning ends. */
+	/** When the first reasoning delta arrived, in ms after the send. */
+	reasoningStartedMs: number | null;
+	/** How long the model reasoned, from its first delta to the first other event. */
 	reasoningSeconds: number | null;
+	/** True while the last event was reasoning. A provider can reason again after text. */
+	thinking: boolean;
 	tools: ChatToolCall[];
 	text: string;
-	status: "streaming" | "done" | "stopped" | "failed";
+	request: ChatChangeRequest | null;
+	/** `limited` when `respond` threw `ChatLimitError`, and a limit refused the message. */
+	status: "streaming" | "done" | "stopped" | "failed" | "limited";
+	/** The limit that refused the message, for a `limited` answer. `null` in every other status. */
+	limit: ChatLimit | null;
+	/**
+	 * The code the server refused the message with, for a `failed` answer.
+	 * `null` when it failed another way, such as a dropped stream, and in every other status.
+	 */
+	refusal: ChatRefusal | null;
 };
+
+/**
+ * The codes the dashboard assistant refuses a message with, in the RPC's
+ * `x-ngrok-error-code` header. Each one has its own notice, so the view never
+ * shows the server's message, which can hold upstream detail.
+ */
+export const chatRefusals = [
+	"AI_ASSISTANT_ENTITLEMENT_DENIED",
+	"AI_ASSISTANT_UNPAID_ACCOUNT_DENIED",
+	"AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED",
+	"AI_ASSISTANT_IMPERSONATION_DENIED",
+	"AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT",
+	"SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG",
+	"SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED",
+	"SHIP_CHATBOT_RESTART_IN_PROGRESS",
+] as const;
+
+export type ChatRefusal = (typeof chatRefusals)[number];
+
+/** True when `code` is a refusal the view has a notice for. Read the header once, in `respond`. */
+export function isChatRefusal(code: string | null | undefined): code is ChatRefusal {
+	return chatRefusals.some((refusal) => refusal === code);
+}
+
+/**
+ * Thrown by `respond` when the server refuses the message with a known code.
+ * The answer ends as `"failed"` and keeps the code in `refusal`, so the view
+ * says why and what to do, and offers Retry only where a retry can help.
+ *
+ * @example
+ * ```ts
+ * } catch (error) {
+ *   const code = ConnectError.from(error).metadata.get("x-ngrok-error-code");
+ *   throw isChatRefusal(code) ? new ChatRefusalError(code) : error;
+ * }
+ * ```
+ */
+export class ChatRefusalError extends Error {
+	readonly refusal: ChatRefusal;
+
+	constructor(refusal: ChatRefusal) {
+		super(`The assistant refused the message: ${refusal}.`);
+		this.name = "ChatRefusalError";
+		this.refusal = refusal;
+	}
+}
+
+/**
+ * Thrown by `respond` when a limit refuses the message: the account's daily
+ * allowance, or too many messages in one minute. The answer ends as
+ * `"limited"`, not `"failed"`, so the view can say what to do instead of retry.
+ *
+ * @example
+ * ```ts
+ * if (response.status === 429) {
+ *   throw new ChatLimitError({ type: "daily", plan: "paygo", resetsAt: new Date(body.resets_at) });
+ * }
+ * ```
+ */
+export class ChatLimitError extends Error {
+	readonly limit: ChatLimit;
+
+	constructor(limit: ChatLimit) {
+		super(`The assistant's ${limit.type} limit is reached.`);
+		this.name = "ChatLimitError";
+		this.limit = limit;
+	}
+}
 
 export type ChatMessage = ChatUserMessage | ChatAnswer;
 
@@ -1219,7 +2104,7 @@ export type ChatMessage = ChatUserMessage | ChatAnswer;
 export type Respond = (request: {
 	messages: ChatMessage[];
 	/** The permission level the person picked. Enforce it on the server: the client only reports it. */
-	permission: string;
+	permission: ChatPermission;
 	signal: AbortSignal;
 }) => AsyncIterable<ChatEvent>;
 
@@ -1232,17 +2117,41 @@ export function applyChatEvent(
 	event: ChatEvent,
 	elapsedMs: number,
 ): ChatAnswer {
-	const endReasoning =
-		event.type !== "reasoning" && answer.reasoning !== "" && answer.reasoningSeconds == null
-			? { reasoningSeconds: Math.max(1, Math.round(elapsedMs / 1000)) }
-			: null;
+	// Why: the contract ignores an end with no start, so it does not stop the reasoning clock, and an
+	// empty reasoning delta, so it does not hide the pending marker with no work line in its place.
+	if (
+		(event.type === "tool-end" && !answer.tools.some((tool) => tool.id === event.id)) ||
+		(event.type === "reasoning" && event.text === "")
+	) {
+		return answer;
+	}
+	const next = applyEvent(answer, event, elapsedMs);
+	const thinking = event.type === "reasoning";
+	return next.thinking === thinking ? next : { ...next, thinking };
+}
+
+/** Stops the reasoning clock, once: the first step after reasoning, or the end of the answer. */
+function stopReasoningClock(answer: ChatAnswer, elapsedMs: number): ChatAnswer {
+	if (answer.reasoning === "" || answer.reasoningSeconds != null) {
+		return answer;
+	}
+	const startedMs = answer.reasoningStartedMs ?? elapsedMs;
+	return { ...answer, reasoningSeconds: Math.max(1, Math.round((elapsedMs - startedMs) / 1000)) };
+}
+
+function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): ChatAnswer {
+	// Why: any step after reasoning ends it.
+	const base = event.type === "reasoning" ? answer : stopReasoningClock(answer, elapsedMs);
 	switch (event.type) {
 		case "reasoning":
-			return { ...answer, reasoning: answer.reasoning + event.text };
-		case "tool-start":
 			return {
 				...answer,
-				...endReasoning,
+				reasoning: answer.reasoning + event.text,
+				reasoningStartedMs: answer.reasoningStartedMs ?? elapsedMs,
+			};
+		case "tool-start":
+			return {
+				...base,
 				tools: [
 					...answer.tools,
 					{ id: event.id, name: event.name, args: event.args, result: null, status: "running" },
@@ -1250,8 +2159,7 @@ export function applyChatEvent(
 			};
 		case "tool-end":
 			return {
-				...answer,
-				...endReasoning,
+				...base,
 				tools: answer.tools.map((tool) =>
 					tool.id === event.id
 						? { ...tool, result: event.result, status: event.failed ? "failed" : "done" }
@@ -1259,7 +2167,22 @@ export function applyChatEvent(
 				),
 			};
 		case "text":
-			return { ...answer, ...endReasoning, text: answer.text + event.text };
+			return { ...base, text: answer.text + event.text };
+		case "approval":
+			return {
+				...base,
+				request: {
+					type: "approval",
+					id: event.id,
+					change: event.change,
+					risk: event.risk,
+					decision: "pending",
+				},
+			};
+		case "blocked":
+			return { ...base, request: { type: "blocked", change: event.change } };
+		case "allowance":
+			return answer;
 	}
 }
 
@@ -1288,15 +2211,40 @@ function endAnswer(answer: ChatAnswer, status: ChatAnswer["status"]): ChatAnswer
 	};
 }
 
+/**
+ * Ends the last answer when the person sends a new message: a stream stops, as
+ * the stop button would, and an approval they did not give counts as denied.
+ */
+function settleAnswer(answer: ChatAnswer): ChatAnswer {
+	const ended = answer.status === "streaming" ? endAnswer(answer, "stopped") : answer;
+	if (ended.request?.type === "approval" && ended.request.decision === "pending") {
+		return { ...ended, request: { ...ended.request, decision: "denied" } };
+	}
+	return ended;
+}
+
+/** True for a message that an answer follows: a question, or an approved change. */
+function expectsAnswer(message: ChatMessage | undefined): boolean {
+	if (message?.from === "assistant") {
+		return message.request?.type === "approval" && message.request.decision === "approved";
+	}
+	return message?.from === "user";
+}
+
 function newAnswer(): ChatAnswer {
 	return {
 		id: crypto.randomUUID(),
 		from: "assistant",
 		reasoning: "",
+		reasoningStartedMs: null,
 		reasoningSeconds: null,
+		thinking: false,
 		tools: [],
 		text: "",
+		request: null,
 		status: "streaming",
+		limit: null,
+		refusal: null,
 	};
 }
 
@@ -1306,7 +2254,10 @@ function newAnswer(): ChatAnswer {
  * One answer streams at a time. `stop` keeps the text so far, `retry`
  * replaces the last answer with a new one, and a new message, a stop, a
  * retry, or an unmount aborts the stream in flight. An answer whose stream
- * throws ends as `"failed"` with its text so far.
+ * throws ends as `"failed"` with its text so far. An answer that asks to
+ * change the account waits for `decide`, and a new message denies it.
+ * `allowance` and `dailyLimit` belong to the account, so a new conversation
+ * keeps them, and the daily limit ends at its reset time.
  *
  * @example
  * ```tsx
@@ -1319,8 +2270,28 @@ export function useChat({ respond }: { respond: Respond }) {
 	// Why a ref too: two sends before a render must each build on the other, not on the rendered array.
 	const messagesRef = useRef<ChatMessage[]>([]);
 	const abortRef = useRef<AbortController | null>(null);
+	const [allowance, setAllowance] = useState<ChatAllowance | null>(null);
+	// Why a ref set with the event: the reset is the midnight after the report, not after a late render.
+	const allowanceResetsAt = useRef(0);
+	const [dailyLimit, setDailyLimit] = useState<Extract<ChatLimit, { type: "daily" }> | null>(null);
 
 	useEffect(() => () => abortRef.current?.abort(), []);
+
+	// Why a timer: the allowance resets at 00:00 UTC, and no event says so.
+	useEffect(() => {
+		if (dailyLimit == null && allowance == null) {
+			return;
+		}
+		const resetsAt = dailyLimit?.resetsAt.getTime() ?? allowanceResetsAt.current;
+		const timer = setTimeout(
+			() => {
+				setDailyLimit(null);
+				setAllowance(null);
+			},
+			Math.max(0, resetsAt - Date.now()),
+		);
+		return () => clearTimeout(timer);
+	}, [dailyLimit, allowance]);
 
 	function commit(next: ChatMessage[]) {
 		messagesRef.current = next;
@@ -1336,7 +2307,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 	}
 
-	async function stream(history: ChatMessage[], permission: string) {
+	async function stream(history: ChatMessage[], permission: ChatPermission) {
 		abortRef.current?.abort();
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -1344,21 +2315,62 @@ export function useChat({ respond }: { respond: Respond }) {
 
 		const startedAt = Date.now();
 		let status: ChatAnswer["status"] = "done";
+		let limit: ChatLimit | null = null;
+		let refusal: ChatRefusal | null = null;
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
-				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
+				(event) => {
+					if (event.type === "allowance") {
+						const now = new Date();
+						allowanceResetsAt.current = Date.UTC(
+							now.getUTCFullYear(),
+							now.getUTCMonth(),
+							now.getUTCDate() + 1,
+						);
+						setAllowance(event.allowance);
+						return;
+					}
+					updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt));
+				},
 				controller.signal,
 			);
-		} catch {
-			status = "failed";
+		} catch (error) {
+			if (error instanceof ChatLimitError) {
+				status = "limited";
+				limit = error.limit;
+			} else {
+				status = "failed";
+				// Why keep the code: the notice and whether Retry can help depend on it.
+				refusal = error instanceof ChatRefusalError ? error.refusal : null;
+			}
 		}
-		// Why: a stop or a newer message already ended this answer.
+		// Why: a stop or a newer message already ended this answer, so its late error is stale too.
 		if (controller.signal.aborted) {
 			return;
 		}
 		abortRef.current = null;
-		updateAnswer((answer) => endAnswer(answer, status));
+		if (limit?.type === "daily") {
+			setDailyLimit(limit);
+		}
+		const endedMs = Date.now() - startedAt;
+		updateAnswer((streamed) => {
+			// Why: an answer can end on reasoning, and its work line still sums up how long it took.
+			const answer = stopReasoningClock(streamed, endedMs);
+			// Why: an answer with no text, no reasoning, and no request says nothing, so the dashboard counts
+			// it failed. A gateway model can spend its whole budget on reasoning, and that answer stands.
+			const empty =
+				status === "done" &&
+				answer.text.trim() === "" &&
+				answer.reasoning.trim() === "" &&
+				answer.request == null;
+			// Why a blank answer: a limit refused the turn, so it shows only the notice, with no half
+			// answer, work, or card, and the next request sends none of them.
+			if (status === "limited") {
+				return { ...newAnswer(), id: answer.id, status, limit };
+			}
+			return { ...endAnswer(answer, empty ? "failed" : status), limit, refusal };
+		});
 	}
 
 	const last = messages.at(-1);
@@ -1368,17 +2380,57 @@ export function useChat({ respond }: { respond: Respond }) {
 		messages,
 		/** True while an answer streams. Hand it to `Chat.Root` and `PromptInput.Root`. */
 		streaming,
+		/** The account's allowance from the server's latest report, or `null` before one. */
+		allowance,
+		/** The daily limit that refused the latest message, until it resets. */
+		dailyLimit,
 		/** Sends a message and streams its answer. */
-		send: ({ text, permission }: { text: string; permission: string }) => {
+		send: ({ text, permission }: { text: string; permission: ChatPermission }) => {
 			const message: ChatUserMessage = { id: crypto.randomUUID(), from: "user", text };
 			const current = messagesRef.current;
 			const previous = current.at(-1);
-			// Why: a message sent mid-answer keeps that answer as stopped, as the stop button would.
 			const history =
-				previous?.from === "assistant" && previous.status === "streaming"
-					? [...current.slice(0, -1), endAnswer(previous, "stopped")]
+				previous?.from === "assistant"
+					? [...current.slice(0, -1), settleAnswer(previous)]
 					: current;
 			void stream([...history, message], permission);
+		},
+		/**
+		 * Answers the approval request `id` on the last answer, once its stream
+		 * ends. An approval streams a new answer that makes the change; a denial
+		 * changes nothing.
+		 */
+		decide: ({
+			id,
+			approved,
+			permission,
+		}: {
+			id: string;
+			approved: boolean;
+			permission: ChatPermission;
+		}) => {
+			const current = messagesRef.current;
+			const last = current.at(-1);
+			if (
+				last?.from !== "assistant" ||
+				// Why done only: a turn that failed or hit a limit never finished its request.
+				last.status !== "done" ||
+				last.request?.type !== "approval" ||
+				last.request.id !== id ||
+				last.request.decision !== "pending"
+			) {
+				return;
+			}
+			const decided: ChatAnswer = {
+				...last,
+				request: { ...last.request, decision: approved ? "approved" : "denied" },
+			};
+			const history = [...current.slice(0, -1), decided];
+			if (approved) {
+				void stream(history, permission);
+			} else {
+				commit(history);
+			}
 		},
 		/** Stops the answer and keeps its text so far. */
 		stop: () => {
@@ -1388,19 +2440,48 @@ export function useChat({ respond }: { respond: Respond }) {
 				answer.status === "streaming" ? endAnswer(answer, "stopped") : answer,
 			);
 		},
-		/** Streams a new answer in place of the last one. */
-		retry: ({ permission }: { permission: string }) => {
+		/**
+		 * Streams a new answer in place of the last one. A change that the level
+		 * blocked at its approval asks again: the approval returns to pending, so
+		 * it never runs without a new decision, and the answers before it stay.
+		 */
+		retry: ({ permission }: { permission: ChatPermission }) => {
 			const current = messagesRef.current;
-			const history = current.at(-1)?.from === "assistant" ? current.slice(0, -1) : current;
-			if (history.at(-1)?.from === "user") {
+			const last = current.at(-1);
+			const previous = current.at(-2);
+			if (
+				last?.from === "assistant" &&
+				last.request?.type === "blocked" &&
+				previous?.from === "assistant" &&
+				previous.request?.type === "approval"
+			) {
+				// Why: a late event or error from the blocked stream must not reach the restored approval.
+				abortRef.current?.abort();
+				abortRef.current = null;
+				commit([
+					...current.slice(0, -2),
+					{ ...previous, request: { ...previous.request, decision: "pending" } },
+				]);
+				return;
+			}
+			const history = last?.from === "assistant" ? current.slice(0, -1) : current;
+			if (expectsAnswer(history.at(-1))) {
 				void stream(history, permission);
 			}
 		},
-		/** Drops the answer in flight and every message, for a new conversation. */
-		reset: () => {
+		/**
+		 * Drops the answer in flight and every message, for a new conversation.
+		 * The account's allowance stays, unless `account` asks for a new one, as
+		 * the demo's scenarios do.
+		 */
+		reset: ({ account = false }: { account?: boolean } = {}) => {
 			abortRef.current?.abort();
 			abortRef.current = null;
 			commit([]);
+			if (account) {
+				setAllowance(null);
+				setDailyLimit(null);
+			}
 		},
 	};
 }
@@ -1408,47 +2489,349 @@ export function useChat({ respond }: { respond: Respond }) {
 
 ## The mock
 
-The mock streams the same events an endpoint would: reasoning deltas, a tool call with its result, and Markdown text deltas. It honors the abort signal, so stop and a new message end it at once.
+The mock streams the events in [the chat streaming contract](https://github.com/ngrok/mantle/blob/main/docs/chat-streaming.md). **Why are requests to my endpoint failing?** streams what the dashboard assistant sends today: text, a pause while tools run on the server, then more text. The other starters also show events that are planned, not live: reasoning from the AI Gateway's providers, tool calls, and an `approval` or `blocked` event at the end of a change. The mock honors the abort signal, so stop and a new message end it at once. A real server enforces the permission level the same way: it decides which changes run, which ask first, and which it refuses, and it runs each approved change once.
 
 ```ts
-import type { ChatEvent, Respond } from "~/features/chat";
+import {
+	type ChatEvent,
+	ChatLimitError,
+	type ChatPlan,
+	type ChatRefusal,
+	ChatRefusalError,
+	type Respond,
+} from "~/features/chat";
 
-const reasoning =
-	"The user wants endpoints with no traffic policy. List the endpoints, check each one for a policy, then suggest a rule for each gap.";
+/** A tool call the mock streams, with the result it returns. */
+type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean };
 
-const endpoints = [
-	{ url: "https://api.example.com", policy: null },
-	{ url: "https://app.example.com", policy: "rate-limit" },
-	{ url: "tcp://1.tcp.ngrok.io:20012", policy: null },
-];
+/** A question that only reads the account, so every permission level answers it the same. */
+type ReadScenario = {
+	kind: "read";
+	match: RegExp;
+	/** `null` for an answer the dashboard can stream today: text only, with no reasoning. */
+	reasoning: string | null;
+	/**
+	 * `null` for a dashboard answer: its tools run on the server and show only as
+	 * a pause between two paragraphs.
+	 */
+	tool: MockTool | null;
+	answer: string;
+};
 
-const answer = `Two of your three endpoints have **no traffic policy**:
+/** A request to change the account, so the permission level decides what happens. */
+type ChangeScenario = {
+	kind: "change";
+	match: RegExp;
+	reasoning: string;
+	/** The read that finds what to change. */
+	tool: MockTool;
+	/** The text before the change runs or asks. */
+	plan: string;
+	/** The change in one line, for the approval request. */
+	change: string;
+	/** Why the change needs care. `null` marks a safe change that Auto makes itself. */
+	risk: string | null;
+	write: MockTool;
+	/** The text after the change runs. */
+	done: string;
+};
 
-| Endpoint | Policy | Risk |
+const overview: ReadScenario = {
+	kind: "read",
+	match: /overview/i,
+	reasoning:
+		"The user wants an overview. Read the plan, the endpoints, the domains, and the agents, then flag what needs attention.",
+	tool: {
+		name: "get_account_overview",
+		args: {},
+		result: { plan: "Pay-as-you-go", endpoints: 5, domains: 3, agents: 2 },
+	},
+	answer: `You're on the **Pay-as-you-go** plan, with 5 endpoints, 3 domains, and 2 agents. Three things need your attention:
+
+- **The agent \`orders-vm\` is offline**, so \`https://orders.internal\` serves no traffic.
+- **\`billing.acme-demo.com\` has no certificate yet.** ngrok issues it once the domain's CNAME record resolves.
+- **Three endpoints have no Traffic Policy**, \`https://nimble-otter-1423.ngrok.app\` among them, so anyone can reach every path.`,
+};
+
+/** Also the read behind the near-limit scenarios, so their answer matches its tool result. */
+const agentStatus: ReadScenario = {
+	kind: "read",
+	match: /agent/i,
+	reasoning: "Read each agent's session and each endpoint's status, then flag anything down.",
+	tool: {
+		name: "list_agents",
+		args: {},
+		result: [
+			{ hostname: "build-box", status: "connected" },
+			{ hostname: "orders-vm", status: "disconnected", last_seen: "3 hours ago" },
+		],
+	},
+	answer: `One of your two agents is offline:
+
+| Agent | Status | Endpoint |
 | --- | --- | --- |
-| \`https://api.example.com\` | none | One client can use up its capacity. |
-| \`tcp://1.tcp.ngrok.io:20012\` | none | Anyone on the internet can reach it. |
+| \`build-box\` | Connected | \`https://nimble-otter-1423.ngrok.app\` |
+| \`orders-vm\` | Offline for 3 hours | \`https://orders.internal\` |
 
-Add a rate limit by client IP to the API endpoint:
+Sign in to \`orders-vm\` and start the agent again, and \`https://orders.internal\` comes back online.`,
+};
+
+/** The starters, in the order the mock matches them. A question that matches none gets the overview. */
+const scenarios: ReadonlyArray<ReadScenario | ChangeScenario> = [
+	overview,
+	{
+		kind: "change",
+		match: /lock down/i,
+		reasoning:
+			"Read the endpoint's Traffic Policy, then write rules that allow /api/* from 203.0.113.0/24 and deny the rest.",
+		tool: {
+			name: "get_traffic_policy",
+			args: { endpoint: "https://api.acme-demo.ngrok.app" },
+			result: {
+				endpoint: "https://api.acme-demo.ngrok.app",
+				policy: { on_http_request: [{ actions: [{ type: "forward-internal" }] }] },
+			},
+		},
+		plan: `\`https://api.acme-demo.ngrok.app\` forwards every request to \`https://orders.internal\`, so anyone can reach every path. This policy keeps that route, allows only requests to \`/api/*\` from \`203.0.113.0/24\`, and denies the rest:
 
 \`\`\`yaml
 on_http_request:
   - actions:
-      - type: rate-limit
+      - type: restrict-ips
         config:
-          name: per-client
-          algorithm: sliding_window
-          capacity: 100
-          rate: 60s
-          bucket_key:
-            - conn.client_ip
+          enforce: true
+          allow:
+            - 203.0.113.0/24
+  - expressions:
+      - "!req.url.path.startsWith('/api/')"
+    actions:
+      - type: deny
+        config:
+          status_code: 403
+  - actions:
+      - type: forward-internal
+        config:
+          url: https://orders.internal
+\`\`\``,
+		change: "Apply this Traffic Policy to https://api.acme-demo.ngrok.app",
+		risk: "It applies to live traffic at once. A request from another IP, or to another path, gets a 403.",
+		write: {
+			name: "update_traffic_policy",
+			args: {
+				endpoint: "https://api.acme-demo.ngrok.app",
+				actions: ["restrict-ips", "deny", "forward-internal"],
+			},
+			result: { endpoint: "https://api.acme-demo.ngrok.app", updated: true },
+		},
+		done: "Done. The policy is live on `https://api.acme-demo.ngrok.app`.",
+	},
+	{
+		kind: "read",
+		match: /plan limits/i,
+		reasoning: "Read this billing period's usage, and compare each meter with its limit.",
+		tool: {
+			name: "get_usage",
+			args: { period: "current" },
+			result: { error: "permission_denied", message: "Only account admins can view billing." },
+			failed: true,
+		},
+		answer:
+			"I can't read your usage: your role can't view billing, so ngrok refused the request. Ask an account admin to check **Billing**, or to give your role access to it.",
+	},
+	{
+		kind: "read",
+		match: /failing/i,
+		// Why no reasoning and no tool: this is what the dashboard assistant streams today.
+		reasoning: null,
+		tool: null,
+		answer: `Requests to \`https://nimble-otter-1423.ngrok.app\` fail with **ERR_NGROK_8012**, 212 times in the last hour.
+
+The agent is online, but it can't reach your app at \`localhost:3000\`. Your app has stopped, or it listens on another port. Check that it answers:
+
+\`\`\`sh
+curl http://localhost:3000
 \`\`\`
 
-Then restrict the TCP endpoint to your office network with a \`restrict-ips\` action. \`https://app.example.com\` already has a policy, so it needs no change.`;
+If it listens on another port, start the agent with that port instead.`,
+	},
+	agentStatus,
+	{
+		kind: "change",
+		match: /domain/i,
+		reasoning:
+			"Check for a reserved domain that points at the app. If there is none, reserve one, then show how to start the agent on it.",
+		tool: {
+			name: "list_domains",
+			args: {},
+			result: ["api.acme-demo.ngrok.app", "checkout.acme-demo.com", "billing.acme-demo.com"],
+		},
+		plan: "None of your domains serves your app on port 3000. A reserved domain keeps one URL each time you start ngrok, so I can reserve `app.acme-demo.ngrok.app` for it.",
+		change: "Reserve app.acme-demo.ngrok.app",
+		risk: null,
+		write: {
+			name: "reserve_domain",
+			args: { domain: "app.acme-demo.ngrok.app" },
+			result: { id: "rd_31xK", domain: "app.acme-demo.ngrok.app" },
+		},
+		done: `Done. \`app.acme-demo.ngrok.app\` is yours. Start the agent on it:
 
-/** Waits like a network chunk, and rejects when the request aborts. */
+\`\`\`sh
+ngrok http 3000 --url https://app.acme-demo.ngrok.app
+\`\`\``,
+	},
+];
+
+/** A short answer for the near-limit scenarios, which names no plan, so the plan-specific warning under it stands alone. */
+const nearLimitAnswer =
+	"Your endpoints are online, apart from `https://orders.internal`: its agent, `orders-vm`, has been offline for 3 hours.";
+
+/**
+ * The refusal scenarios, as a dashboard stream sends them: an RPC error with
+ * an `x-ngrok-error-code`. Each matches the words of its prompt.
+ */
+const refusals: ReadonlyArray<{ match: RegExp; refusal: ChatRefusal }> = [
+	{ match: /without the assistant/i, refusal: "AI_ASSISTANT_ENTITLEMENT_DENIED" },
+	{ match: /unpaid/i, refusal: "AI_ASSISTANT_UNPAID_ACCOUNT_DENIED" },
+	{ match: /suspended/i, refusal: "AI_ASSISTANT_SUSPENDED_ACCOUNT_DENIED" },
+	{ match: /impersonat/i, refusal: "AI_ASSISTANT_IMPERSONATION_DENIED" },
+	{ match: /another account/i, refusal: "AI_ASSISTANT_CONVERSATION_ACCOUNT_CONFLICT" },
+	{ match: /too long/i, refusal: "SHIP_CHATBOT_CONVERSATION_HISTORY_TOO_LONG" },
+	{ match: /out of time/i, refusal: "SHIP_CHATBOT_ANSWER_TIME_LIMIT_EXCEEDED" },
+	{ match: /restarts/i, refusal: "SHIP_CHATBOT_RESTART_IN_PROGRESS" },
+];
+
+/** The plan a limit scenario names, or Pay-as-you-go when it names none. */
+function planIn(question: string): ChatPlan {
+	if (/hobbyist/i.test(question)) {
+		return "hobbyist";
+	}
+	if (/free/i.test(question)) {
+		return "free";
+	}
+	return /contract/i.test(question) ? "contract" : "paygo";
+}
+
+/**
+ * An allowance under the warning line for each plan. Free and Hobbyist count
+ * messages (20 and 100 a day); the paid plans run out of tokens first.
+ */
+const lowAllowance = {
+	free: { plan: "free", remaining: 0.1, messagesLeft: 2 },
+	hobbyist: { plan: "hobbyist", remaining: 0.1, messagesLeft: 10 },
+	paygo: { plan: "paygo", remaining: 0.15, messagesLeft: 412 },
+	contract: { plan: "contract", remaining: 0.15, messagesLeft: 1650 },
+} as const satisfies Record<ChatPlan, { plan: ChatPlan; remaining: number; messagesLeft: number }>;
+
+/**
+ * What the mock server remembers between requests, as a real one does: the
+ * message each proposed change answers, the messages whose change ran, so a
+ * retry never runs a change twice at any level, when each daily refusal
+ * lifts, and the account's burst window.
+ */
+const server = {
+	/** Each approval id, with the message it answers and the change it proposed. */
+	proposed: new Map<string, { turn: string; scenario: ChangeScenario }>(),
+	/** Each message whose change runs now: the attempt's signal, and a promise that settles when it ends or aborts. */
+	running: new Map<string, { signal: AbortSignal; done: Promise<undefined> }>(),
+	applied: new Set<string>(),
+	/** The messages that showed the daily limit, so a retry of one does not move the reset. */
+	dailyMessages: new Set<string>(),
+	/** The account's daily refusal, which holds for every message until it resets. */
+	daily: null as { plan: ChatPlan; resetsAt: number } | null,
+	burstMessages: new Set<string>(),
+	burstUntil: 0,
+	/** The messages a restart refused once, so a retry of one answers, as after a real restart. */
+	restarted: new Set<string>(),
+};
+
+/** Starts the mock account over, as the demo's scenarios do. A new conversation keeps it. */
+export function resetMockAccount() {
+	server.proposed.clear();
+	server.running.clear();
+	server.applied.clear();
+	server.dailyMessages.clear();
+	server.daily = null;
+	server.burstMessages.clear();
+	server.burstUntil = 0;
+	server.restarted.clear();
+}
+
+/**
+ * Runs the change that answers message `turn`, once. Why the record right
+ * before the success: a canceled request runs nothing, and a stream that
+ * closes after the success never runs the change again.
+ */
+async function* writeOnce(
+	turn: string,
+	scenario: ChangeScenario,
+	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
+): AsyncGenerator<ChatEvent> {
+	// Why wait: a retry can start before the attempt it replaced lets go of the turn, and only
+	// that attempt's outcome says whether the change ran. A canceled attempt never commits, so its
+	// abort frees the turn, even when no one pulls its stream again to run its `finally`.
+	for (
+		let held = server.running.get(turn);
+		held != null && !held.signal.aborted;
+		held = server.running.get(turn)
+	) {
+		await until(held.done, signal);
+	}
+	signal.throwIfAborted();
+	if (server.applied.has(turn)) {
+		yield* alreadyLive(signal);
+		return;
+	}
+	// Why the constructor: `Promise.withResolvers` is newer than mantle's Safari 16.4 floor.
+	let release: ((value: undefined) => void) | undefined;
+	const claim = {
+		signal,
+		done: new Promise<undefined>((resolve) => {
+			release = resolve;
+			signal.addEventListener("abort", () => resolve(undefined), { once: true });
+		}),
+	};
+	server.running.set(turn, claim);
+	try {
+		const { write } = scenario;
+		yield { type: "tool-start", id: "call-2", name: write.name, args: write.args };
+		await wait(700, signal);
+		// Why the check: a request canceled during the call never commits the change.
+		signal.throwIfAborted();
+		server.applied.add(turn);
+	} finally {
+		// Why the check: a retry can hold the turn by now, once this attempt aborted.
+		if (server.running.get(turn) === claim) {
+			server.running.delete(turn);
+		}
+		release?.(undefined);
+	}
+	yield { type: "tool-end", id: "call-2", result: scenario.write.result };
+	yield* say(scenario.done, { signal, drops });
+}
+
+/** Says a change already ran, in place of running it again. */
+function alreadyLive(signal: AbortSignal): AsyncGenerator<ChatEvent> {
+	return say("That change is already live, so I didn't make it again.", { signal });
+}
+
+/** Waits for `promise`, and rejects when the request aborts, or already has. */
+function until(promise: Promise<undefined>, signal: AbortSignal): Promise<undefined> {
+	return Promise.race([
+		promise,
+		new Promise<never>((_, reject) => {
+			signal.throwIfAborted();
+			signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+		}),
+	]);
+}
+
+/** Waits like a network chunk, and rejects when the request aborts, or already has. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
+		if (signal.aborted) {
+			reject(signal.reason);
+			return;
+		}
 		const onAbort = () => {
 			clearTimeout(timer);
 			reject(signal.reason);
@@ -1466,36 +2849,215 @@ function deltas(text: string): string[] {
 	return text.match(/\S+\s*|\s+/g) ?? [];
 }
 
-/**
- * A stand-in for the chat endpoint. It streams reasoning, one tool call, and a
- * Markdown answer with a table and a code block, and honors the abort signal.
- * A message that contains "fail" drops the stream partway, as a lost
- * connection would. The real endpoint sends the messages to a model through
- * the ngrok.ai gateway, which routes the inference.
- */
-export const mockRespond: Respond = async function* ({
-	messages,
-	signal,
-}): AsyncGenerator<ChatEvent> {
-	const question = messages.findLast((message) => message.from === "user");
-	const fails = question?.text.toLowerCase().includes("fail") === true;
-
+async function* think(reasoning: string, signal: AbortSignal): AsyncGenerator<ChatEvent> {
 	for (const text of deltas(reasoning)) {
 		await wait(25, signal);
 		yield { type: "reasoning", text };
 	}
+}
 
-	yield { type: "tool-start", id: "call-1", name: "list_endpoints", args: { online: true } };
+async function* call(
+	tool: MockTool,
+	{ id, signal }: { id: string; signal: AbortSignal },
+): AsyncGenerator<ChatEvent> {
+	yield { type: "tool-start", id, name: tool.name, args: tool.args };
 	await wait(700, signal);
-	yield { type: "tool-end", id: "call-1", result: endpoints };
+	yield { type: "tool-end", id, result: tool.result, failed: tool.failed === true };
+}
 
+/** Streams text. With `drops`, the stream throws a third of the way in, as a lost connection would. */
+async function* say(
+	answer: string,
+	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
+): AsyncGenerator<ChatEvent> {
 	const words = deltas(answer);
 	for (const [index, text] of words.entries()) {
-		if (fails && index === Math.floor(words.length / 3)) {
+		if (drops && index === Math.floor(words.length / 3)) {
 			throw new Error("The connection to the model dropped.");
 		}
 		await wait(30, signal);
 		yield { type: "text", text };
+	}
+}
+
+/**
+ * A stand-in for the chat endpoint. It matches the question to a starter and
+ * streams reasoning, a tool call, and a Markdown answer. A request to change
+ * the account follows the permission level: Read only blocks it, Ask for
+ * approval asks first, and Auto makes a safe change itself and asks before a
+ * risky one. An approved change streams as a new answer. A message that
+ * contains "disconnect" drops the stream partway, as a lost connection would.
+ * A message that asks for a "refusal" throws `ChatRefusalError` with the code
+ * its words name, as an RPC error with `x-ngrok-error-code` would.
+ * The limit scenarios name what they show: "burst limit" and "daily limit"
+ * refuse the message at once, and "near the daily limit" answers and then
+ * reports a low allowance. Each reads the plan from "Free", "Hobbyist", or
+ * "contract" in the message, and is Pay-as-you-go when none is named.
+ * The real endpoint sends the messages to a model through the ngrok.ai
+ * gateway, which routes the inference.
+ *
+ * The mock follows docs/chat-streaming.md. The dashboard assistant streams only
+ * text today. Tool calls, `approval`, and `blocked` are planned in DXP-286, and
+ * `allowance` and `ChatLimitError` in DXP-363. Reasoning comes from the
+ * playground's providers.
+ */
+export const mockRespond: Respond = async function* ({
+	messages,
+	permission,
+	signal,
+}): AsyncGenerator<ChatEvent> {
+	// Why first: a canceled request changes no server state, not even the burst window.
+	signal.throwIfAborted();
+	// Why: a newer turn that carries a proposal as denied voids it here too, so an older copy
+	// of the conversation cannot approve it later.
+	for (const message of messages) {
+		if (message.from === "assistant" && message.request?.type === "approval") {
+			if (message.request.decision === "denied") {
+				server.proposed.delete(message.request.id);
+			}
+		}
+	}
+	const asked = messages.findLast((message) => message.from === "user");
+	const question = asked?.text ?? "";
+	const plan = planIn(question);
+	const nearLimit = /near the daily limit/i.test(question);
+	const scenario = nearLimit
+		? agentStatus
+		: (scenarios.find((candidate) => candidate.match.test(question)) ?? overview);
+	const drops = /disconnect/i.test(question);
+
+	// Why before the limits: the server checks who may ask before it counts the message.
+	const refused = /refusal/i.test(question)
+		? refusals.find((candidate) => candidate.match.test(question))
+		: undefined;
+	const restart = refused?.refusal === "SHIP_CHATBOT_RESTART_IN_PROGRESS";
+	if (refused != null && !(restart && asked != null && server.restarted.has(asked.id))) {
+		await wait(400, signal);
+		if (restart && asked != null) {
+			server.restarted.add(asked.id);
+		}
+		throw new ChatRefusalError(refused.refusal);
+	}
+	// Why for the account: a limit holds for every message, and a retry of the message that
+	// showed it answers once it lifts, so each scenario message starts its limit only once.
+	// Why the records after the wait: a request canceled in flight leaves the account as it was.
+	const now = new Date();
+	const startsBurst =
+		asked != null &&
+		!nearLimit &&
+		/burst limit/i.test(question) &&
+		!server.burstMessages.has(asked.id);
+	if (startsBurst || now.getTime() < server.burstUntil) {
+		await wait(400, signal);
+		if (startsBurst) {
+			server.burstMessages.add(asked.id);
+			server.burstUntil = now.getTime() + 60_000;
+		}
+		throw new ChatLimitError({ type: "burst" });
+	}
+	const startsDaily =
+		asked != null &&
+		!nearLimit &&
+		/daily limit/i.test(question) &&
+		!server.dailyMessages.has(asked.id);
+	// Why a local copy: another request can replace the account's limit during the wait.
+	const daily = startsDaily
+		? {
+				plan,
+				resetsAt: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+			}
+		: server.daily;
+	if (daily != null && now.getTime() < daily.resetsAt) {
+		await wait(400, signal);
+		if (startsDaily) {
+			server.dailyMessages.add(asked.id);
+			server.daily = daily;
+		}
+		throw new ChatLimitError({
+			type: "daily",
+			plan: daily.plan,
+			resetsAt: new Date(daily.resetsAt),
+		});
+	}
+
+	// Why: the messages end with an answer only after the person approves its change.
+	const approved = messages.at(-1);
+	if (approved?.from === "assistant") {
+		const request = approved.request;
+		// Why: only a change this server proposed for this message, and the person approved, runs.
+		const proposal = request?.type === "approval" ? server.proposed.get(request.id) : undefined;
+		if (
+			asked == null ||
+			request?.type !== "approval" ||
+			request.decision !== "approved" ||
+			proposal?.turn !== asked.id
+		) {
+			throw new Error("The server has no approved change with this id.");
+		}
+		// Why the stored change: the server runs what the person approved, not what the text says now.
+		const approvedChange = proposal.scenario;
+		// Why the record first: a change that already ran reports itself at any level.
+		if (server.applied.has(asked.id)) {
+			yield* alreadyLive(signal);
+			return;
+		}
+		// Why the level next: the server checks it when it runs the change, not when it asked.
+		if (permission === "read-only") {
+			yield { type: "blocked", change: approvedChange.change };
+			return;
+		}
+		yield* writeOnce(asked.id, approvedChange, { signal, drops });
+		return;
+	}
+
+	if (scenario.reasoning != null) {
+		yield* think(scenario.reasoning, signal);
+	}
+	if (scenario.tool != null) {
+		yield* call(scenario.tool, { id: "call-1", signal });
+	}
+
+	if (scenario.kind === "read" && scenario.tool == null) {
+		// Why the pause: the dashboard's tools run on the server, between two paragraphs.
+		const [first = "", ...rest] = scenario.answer.split("\n\n");
+		yield* say(first, { signal, drops });
+		await wait(1500, signal);
+		yield* say(`\n\n${rest.join("\n\n")}`, { signal });
+		return;
+	}
+	if (scenario.kind === "read") {
+		yield* say(nearLimit ? nearLimitAnswer : scenario.answer, { signal, drops });
+		if (nearLimit) {
+			yield { type: "allowance", allowance: lowAllowance[plan] };
+		}
+		return;
+	}
+
+	yield* say(scenario.plan, { signal, drops });
+	if (asked == null) {
+		return;
+	}
+	yield* say("\n\n", { signal });
+	// Why first: a retry of a turn whose change ran, at any level, must not offer or run it again.
+	if (server.applied.has(asked.id)) {
+		yield* alreadyLive(signal);
+	} else if (permission === "read-only") {
+		yield { type: "blocked", change: scenario.change };
+	} else if (permission === "auto" && scenario.risk == null) {
+		yield* writeOnce(asked.id, scenario, { signal });
+	} else {
+		// Why: a request canceled at the last yield must not leave an approval on the server.
+		signal.throwIfAborted();
+		// Why: one live proposal for each message, so a retry voids the one it replaces, even one
+		// the person denied in a history the server never received.
+		for (const [stale, proposal] of server.proposed) {
+			if (proposal.turn === asked.id) {
+				server.proposed.delete(stale);
+			}
+		}
+		const id = crypto.randomUUID();
+		server.proposed.set(id, { turn: asked.id, scenario });
+		yield { type: "approval", id, change: scenario.change, risk: scenario.risk };
 	}
 };
 ```

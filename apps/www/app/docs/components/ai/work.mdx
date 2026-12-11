@@ -1,6 +1,6 @@
 ---
 title: Work
-description: The work behind one chat answer, its reasoning and its tool calls, under one "Show work" toggle that stays open while the answer streams.
+description: The work behind one chat answer, its reasoning and its tool calls, folded under one line that pulses with the step in progress and then sums up the work.
 category: AI
 aliases: [agent steps, tool calls and reasoning, ai work, answer steps]
 ---
@@ -9,7 +9,7 @@ import { Example } from "~/components/example";
 
 # Work
 
-The work behind one chat answer, its reasoning and its tool calls, under one "Show work" toggle that stays open while the answer streams. When the answer ends, the work folds away, so the answer is what the reader sees.
+The work behind one chat answer, its reasoning and its tool calls, folded under one line. While the answer streams, the line names the step in progress and pulses. When the answer ends, the line sums up the work. The work stays closed until the reader opens it, so the answer is what the reader sees.
 
 <Example name="components/ai/work/overview" title="Work example">
 
@@ -25,7 +25,7 @@ const reasoning =
 function AnswerWork() {
 	return (
 		<Work.Root className="w-full max-w-2xl">
-			<Work.Trigger />
+			<Work.Trigger>Thought for 4 seconds, ran 1 tool</Work.Trigger>
 			<Work.Content>
 				<Reasoning.Root>
 					<Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
@@ -53,7 +53,7 @@ function AnswerWork() {
 
 ## When to use
 
-- Fold the reasoning and the tool calls of one chat answer under one toggle, above the answer's text.
+- Fold the reasoning and the tool calls of one chat answer under one line, above the answer's text.
 - Use [Reasoning](/components/ai/reasoning) or [Tool Call](/components/ai/tool-call) alone when an answer has one step.
 - Prefer [Accordion](/components/data-display/accordion) for titled sections that are not part of a chat answer.
 
@@ -63,9 +63,9 @@ function AnswerWork() {
 
 ## While it streams
 
-Set `streaming` on `Work.Root` while the model works on the answer. The work shows, so the reader sees each step arrive, and the trigger reads "Hide work". When `streaming` turns off, the work folds away and the trigger reads "Show work".
+Set `streaming` on `Work.Root` while the model works on the answer, and pass `Work.Trigger` the step in progress, such as "Running list_endpoints…". The line pulses while `streaming` is set. Under reduced motion it stays still. When the answer ends, pass a summary of the work instead, such as "Thought for 4 seconds, ran 1 tool".
 
-The reader's choice wins. When they press the trigger, the work stays the way they left it. When they press a step while the answer streams, such as to open a tool call, or find-in-page reveals a match in one, the work stays open when the answer ends.
+The work stays closed while it streams, and only the reader opens it. In browsers that support `hidden="until-found"`, find-in-page reaches the steps while the work is closed, and a match opens it. In other browsers, the reader opens the work to search it. A trigger with no children reads "Show work" or "Hide work".
 
 <Example name="components/ai/work/streaming" title="Work streaming example">
 
@@ -87,7 +87,9 @@ function StreamingWork() {
 	return (
 		<div className="flex flex-col items-center gap-4">
 			<Work.Root key={answer} streaming={streaming} className="w-full max-w-2xl">
-				<Work.Trigger />
+				<Work.Trigger>
+					{streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}
+				</Work.Trigger>
 				<Work.Content>
 					<Reasoning.Root streaming={streaming}>
 						<Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
@@ -143,13 +145,16 @@ No part takes `asChild`. Each one renders more than one element, or an element b
 
 ### Work.Root
 
-The work disclosure. It is open while `streaming` is set, until the reader chooses.
+The work disclosure. It starts closed, and streaming never opens it.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop         | Type      | Default | Description                                                                            |
-| ------------ | --------- | ------- | -------------------------------------------------------------------------------------- |
-| `streaming?` | `boolean` | `false` | True while the model works on the answer. The work shows, and folds away when it ends. |
+| Prop            | Type                      | Default | Description                                                                                                        |
+| --------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `streaming?`    | `boolean`                 | `false` | True while the model works on the answer. `Work.Trigger` then pulses. It does not open the work.                   |
+| `open?`         | `boolean`                 |         | Whether the work is open, for controlled work. Pair it with `onOpenChange`. Leave it unset so the reader opens it. |
+| `defaultOpen?`  | `boolean`                 | `false` | Whether the work is open on the first render, for uncontrolled work.                                               |
+| `onOpenChange?` | `(open: boolean) => void` |         | Runs when the reader, or a find-in-page match, opens or closes the work.                                           |
 
 | Data Attribute   | Value                     | Description                                  |
 | ---------------- | ------------------------- | -------------------------------------------- |
@@ -157,16 +162,20 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### Work.Trigger
 
-The toggle reads "Show work" while the work is closed and "Hide work" while it is open, with a caret. It takes no children.
+The work's one line, with a caret. The caller writes the line: the step in progress while the answer streams, then a summary. It pulses while `Work.Root` streams, and truncates to one line.
 
-All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes) except `type` and `children`.
+All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes) except `type`, plus:
 
-| Data Attribute | Value                  | Description                                       |
-| -------------- | ---------------------- | ------------------------------------------------- |
-| `data-slot`    | `"work-trigger-label"` | The `display: contents` wrapper around the label. |
+| Prop        | Type        | Default | Description                                                                                                       |
+| ----------- | ----------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `children?` | `ReactNode` |         | The one line. When omitted, the line reads "Show work" while the work is closed and "Hide work" while it is open. |
+
+| Data Attribute | Value                  | Description                  |
+| -------------- | ---------------------- | ---------------------------- |
+| `data-slot`    | `"work-trigger-label"` | The wrapper around the line. |
 
 ### Work.Content
 
-The steps of the answer in a column. A press in a step, or a find-in-page match in one, keeps the work open when the answer ends. Find-in-page reaches it while it is closed.
+The steps of the answer in a column. In browsers that support `hidden="until-found"`, find-in-page reaches them while the work is closed, and a match opens it.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes).

@@ -767,4 +767,6 @@ export {
 	TriggerIcon,
 	Content,
 	Body,
+	// Why: parts built on an item, such as `Work.Trigger`, read its open state. Not in accordion-parts.
+	useAccordionItemContext,
 };

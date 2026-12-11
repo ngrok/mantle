@@ -1,0 +1,59 @@
+---
+title: Work and Tool Call One Line Migration
+description: "Work starts closed and takes the caller's line as children, and ToolCall.Trigger drops its state icons. Pass Work.Trigger a line, and update tests that queried the icons or the old Code-less name."
+---
+
+# Mantle Work and Tool Call One Line Migration Guide
+
+`Work` no longer opens while its answer streams. It starts closed, only the reader opens it, and `Work.Trigger` takes the line it folds under as children: the step in progress while the answer streams, then a summary. A trigger with no children still reads "Show work" or "Hide work". `ToolCall.Trigger` drops its state icons: a `done` call shows no word, a `running` call's label pulses (and shows "Running" under reduced motion), and a `failed` call shows "Failed" in the danger color. `ToolCall.Name` renders as an inline `Code`, so its `data-slot` reads `tool-call-name code`.
+
+**TL;DR:** Pass `Work.Trigger` a line, such as `{streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}`. Remove app code that expected the work to open while it streams. In tests, query the work trigger by its new line, and stop querying the tool-call state icons.
+
+## Codemod
+
+Codemod: manual: the line each answer shows comes from the app's own stream state, and the other steps change behavior and test queries, not syntax.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for `Work` from `@ngrok/mantle/work`, with any alias, and for `ToolCall` from `@ngrok/mantle/tool-call`.
+2. For each `<Work.Trigger />`, pass the line as children: the step in progress while the answer streams, and a summary once no step runs. Set `Work.Root`'s `streaming` only while a step runs, because the line pulses while it is set. Keep `<Work.Trigger />` with no children only where "Show work" / "Hide work" is the line you want.
+3. Where the app needs the steps to show as they arrive, pass `defaultOpen` to `Work.Root`; the reader can still close them. Where it also folded them when the answer ended, keep `open` in state, update it in `onOpenChange` so the reader's toggle works, and set it to `false` when the answer ends. Never pass `open={streaming}` alone: the reader could not open the finished work. Otherwise, remove app code that depended on the work opening while it streamed, such as a scroll to a step that only showed while the answer streamed. The reader opens the work. In browsers that support `hidden="until-found"`, a find-in-page match opens it too.
+4. Leave `ToolCall.Trigger` children as they are. Remove any class that sized or colored the old state icon through `[data-slot~=tool-call-trigger] svg`.
+5. In tests:
+   - The work trigger's name is the line, not "Hide work". Before: `getByRole("button", { name: "Hide work" })`. After: `getByRole("button", { name: "Running list_endpoints…" })`.
+   - The work is closed while it streams. Before: `expect(trigger).toHaveAttribute("aria-expanded", "true")` during a stream. After: `expect(trigger).toHaveAttribute("aria-expanded", "false")`, then press the trigger to open it.
+   - A test that found the tool-call state icon now reads the state word from the trigger's accessible name. Before: `trigger.querySelector("svg")`. After: `getByRole("button", { name: /list_endpoints Failed/ })`.
+6. Run your formatter, linter, type checker, and tests.
+
+> **Why one line?** Steps that opened while an answer streamed pushed the answer down, and then folded away under the reader. One line that names the step in progress shows what the assistant does without moving the answer, and the reader opens the steps when they want them. The state icons made a column of calls read as a status list, not as the quiet record of work it is.
+
+## Before → after
+
+### An answer's work
+
+```tsx
+// BEFORE
+<Work.Root streaming={answer.streaming}>
+	<Work.Trigger />
+	<Work.Content>{steps}</Work.Content>
+</Work.Root>
+```
+
+```tsx
+// AFTER
+<Work.Root streaming={step != null}>
+	<Work.Trigger>{step ?? summary}</Work.Trigger>
+	<Work.Content>{steps}</Work.Content>
+</Work.Root>
+```
+
+## Edge cases & gotchas
+
+- A `Work.Trigger` with `false`, `null`, or `""` as children reads "Show work" or "Hide work", as one with no children does.
+- `ToolCall.Name` keeps the row's font size, not the `0.8em` that `Code` uses in prose.
+
+## How to verify
+
+Run your tests after step 5, then open a streaming answer: the work stays closed, and its line pulses while a step runs.
