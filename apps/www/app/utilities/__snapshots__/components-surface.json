@@ -5530,7 +5530,7 @@
     ],
     "donts": [
       "Pass `isStreaming` or `duration` on the root, or `getThinkingMessage` on the trigger, as the Vercel AI SDK Elements `Reasoning` teaches. Pass `streaming` on the root and the label as the children of the trigger.",
-      "Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does. It starts closed, so the answer stays what the reader sees first. To show the steps of a multi-step answer while it streams, put them in `Work.Content` and set `streaming` on `Work.Root`."
+      "Expect the reasoning to open while it streams, as the Vercel AI SDK Elements `Reasoning` does. It starts closed, so the answer stays what the reader sees first. To group the steps of a multi-step answer, put them in `Work.Content`. The work stays closed too, and while `Work.Root` has `streaming`, its trigger names the step in progress."
     ],
     "dataAttributes": [
       {

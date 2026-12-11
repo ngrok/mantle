@@ -283,7 +283,10 @@ import {
 	useRef,
 	useState,
 	type ReactNode,
+	type Ref,
+	type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import {
 	type ChatAllowance,
 	type ChatAnswer,
@@ -505,6 +508,8 @@ export function AssistantChat({
 	const chat = useChatSession();
 	const { draft, setDraft, permission, setPermission, caretRef } = chat;
 	const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+	// Why: a retry that restores an approval moves focus to its Approve button, not past it.
+	const decisionRef = useRef<HTMLButtonElement | null>(null);
 	// Why: each place the chat shows mounts its own transcript at its own width.
 	// The transcript writes the reader's place as it unmounts, and the next one
 	// scrolls back to it before its first paint. A new message drops the place.
@@ -576,7 +581,8 @@ export function AssistantChat({
 									<Empty.Description>
 										<p>{permissions.find((option) => option.value === permission)?.promise}</p>
 									</Empty.Description>
-									<StarterDeck onSelect={selectStarter} />
+									{/* Why: a locked composer cannot take a starter's prompt. */}
+									{dailyLimit == null && <StarterDeck onSelect={selectStarter} />}
 								</Empty.Root>
 							</div>
 						) : (
@@ -614,13 +620,17 @@ export function AssistantChat({
 												onAllowChanges={
 													message === lastAnswer
 														? () => {
-																setPermission("ask");
-																chat.retry({ permission: "ask" });
-																fieldRef.current?.focus();
+																// Why flushSync: a restored approval's buttons must exist before focus moves.
+																flushSync(() => {
+																	setPermission("ask");
+																	chat.retry({ permission: "ask" });
+																});
+																(decisionRef.current ?? fieldRef.current)?.focus();
 															}
 														: undefined
 												}
 												limitActive={message === lastAnswer && chat.dailyLimit != null}
+												decisionRef={message === lastAnswer ? decisionRef : undefined}
 												onDecide={
 													message === lastAnswer
 														? (id, approved) => {
@@ -648,7 +658,7 @@ export function AssistantChat({
 				{/* Why the gutters: the footer reserves the scrollbar's space as the viewport does, so the composer's edges line up with the transcript's. */}
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
-					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} />}
+					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} fieldRef={fieldRef} />}
 					{/* Why mounted while empty: a screen reader announces text added to a live region, not a region that mounts with it. */}
 					<div role="status">
 						{lowAllowance != null && dailyLimit == null && (
@@ -824,9 +834,11 @@ const changeCardClassName = "flex flex-col gap-3 p-4 text-sm leading-5";
 function ApprovalRequest({
 	request,
 	onDecide,
+	decisionRef,
 }: {
 	request: Extract<ChatChangeRequest, { type: "approval" }>;
 	onDecide: ((id: string, approved: boolean) => void) | undefined;
+	decisionRef: Ref<HTMLButtonElement> | undefined;
 }) {
 	const changeId = useId();
 
@@ -861,6 +873,7 @@ function ApprovalRequest({
 						appearance="filled"
 						intent="neutral"
 						size="sm"
+						ref={decisionRef}
 						onClick={() => onDecide(request.id, true)}
 					>
 						Approve
@@ -957,9 +970,27 @@ function dailyLimitAdvice(plan: ChatPlan, when: string): ReactNode {
  * resets, in the person's own time zone, and what their plan can do about it.
  * The composer stays locked until then, and the conversation stays readable.
  */
-function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily" }> }) {
+function DailyLimitNotice({
+	limit,
+	fieldRef,
+}: {
+	limit: Extract<ChatLimit, { type: "daily" }>;
+	fieldRef: RefObject<HTMLTextAreaElement | null>;
+}) {
 	return (
-		<Alert.Root intent="warning" role="alert" className={cx(composerColumnClassName, "mb-2")}>
+		<Alert.Root
+			// Why: the limit disables the focused field, so focus moves here, before the plan's link.
+			ref={(node) => {
+				const active = document.activeElement;
+				if (node != null && (active === document.body || active === fieldRef.current)) {
+					node.focus();
+				}
+			}}
+			tabIndex={-1}
+			intent="warning"
+			role="alert"
+			className={cx(composerColumnClassName, "mb-2")}
+		>
 			<Alert.Icon />
 			<Alert.Content>
 				<Alert.Title>
@@ -1004,7 +1035,7 @@ function AllowanceWarning({ allowance, id }: { allowance: ChatAllowance; id: str
  * The step in progress, for the work's line while it pulses: the tool that
  * runs, or "Thinking…" while reasoning arrives. `null` once no step runs.
  */
-function workStep(answer: Pick<ChatAnswer, "status" | "thinking" | "tools">): string | null {
+function workStep(answer: Pick<ChatAnswer, "status" | "thinking" | "tools">): ReactNode {
 	if (answer.status !== "streaming") {
 		return null;
 	}
@@ -1014,7 +1045,12 @@ function workStep(answer: Pick<ChatAnswer, "status" | "thinking" | "tools">): st
 	}
 	const running = answer.tools.findLast((tool) => tool.status === "running");
 	if (running != null) {
-		return `Running ${running.name}…`;
+		// Why `translate="no"`: the tool name is an identifier, as in the tool row.
+		return (
+			<>
+				Running <span translate="no">{running.name}</span>…
+			</>
+		);
 	}
 	return null;
 }
@@ -1069,6 +1105,7 @@ const Answer = memo(function Answer({
 	onAllowChanges,
 	onDecide,
 	limitActive,
+	decisionRef,
 }: {
 	answer: ChatAnswer;
 	onRetry: (() => void) | undefined;
@@ -1078,6 +1115,8 @@ const Answer = memo(function Answer({
 	onDecide: ((id: string, approved: boolean) => void) | undefined;
 	/** True while the daily limit that refused this answer holds. */
 	limitActive: boolean;
+	/** The approval's Approve button, on the last answer only. */
+	decisionRef: Ref<HTMLButtonElement> | undefined;
 }) {
 	const streaming = answer.status === "streaming";
 	const copy = useCopyToClipboard();
@@ -1105,7 +1144,7 @@ const Answer = memo(function Answer({
 				)}
 				{/* Why not while it streams: the approval ends the turn, and the server reads the decision in the next request. */}
 				{answer.request?.type === "approval" && answer.status === "done" && (
-					<ApprovalRequest request={answer.request} onDecide={onDecide} />
+					<ApprovalRequest request={answer.request} onDecide={onDecide} decisionRef={decisionRef} />
 				)}
 				{answer.request?.type === "blocked" && (
 					<BlockedChange

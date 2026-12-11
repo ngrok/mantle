@@ -62,7 +62,7 @@ answer.
   whole paragraphs. A view must render the same for each size. `Markdown` renders at most once per frame.
 - **No client throttles.** Each event updates state. Keep the cost of each event small: an event must not
   re-render a finished answer.
-- **The first event can take seconds.** Show `Message.Pending` from the send until the answer ends.
+- **The first event can take seconds.** Show `Message.Pending` from the send until the answer ends. While a step runs before any text, the work line can name the step in its place, so only one marker shows.
 - **Tools pause the text.** The dashboard sends `keepalive` every 15 seconds while tools run, and the client
   aborts after 45 seconds with no event. Keep `Message.Pending` under text that already arrived.
 - **A mock waits like a network.** Word-sized deltas about 30ms apart and a tool call of about 700ms are
@@ -70,13 +70,13 @@ answer.
 
 ## Answer states
 
-| State       | How it starts                                         | What the view shows                                                 |
-| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
-| `streaming` | The send. The client makes the empty answer at once.  | `Message.Pending` until the answer ends; the text as it arrives.    |
-| `done`      | The stream ends with no error.                        | The answer and its actions. The dashboard treats no text as failed. |
-| `stopped`   | `stop`, or a new message sent mid-answer.             | The text so far, and "You stopped this answer."                     |
-| `failed`    | The stream throws or ends before `done`.              | The text so far, and an alert with Retry.                           |
-| `limited`   | `respond` throws `ChatLimitError` (planned, DXP-363). | No answer; the limit notice.                                        |
+| State       | How it starts                                         | What the view shows                                                                        |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `streaming` | The send. The client makes the empty answer at once.  | `Message.Pending`, or the work line while a step runs before text; the text as it arrives. |
+| `done`      | The stream ends with no error.                        | The answer and its actions. The dashboard treats no text as failed.                        |
+| `stopped`   | `stop`, or a new message sent mid-answer.             | The text so far, and "You stopped this answer."                                            |
+| `failed`    | The stream throws or ends before `done`.              | The text so far, and an alert with Retry.                                                  |
+| `limited`   | `respond` throws `ChatLimitError` (planned, DXP-363). | No answer; the limit notice.                                                               |
 
 There is no `submitted` state between the send and the first event.
 
