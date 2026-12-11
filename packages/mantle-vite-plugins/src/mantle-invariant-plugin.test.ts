@@ -4,7 +4,11 @@ import path from "node:path";
 import { build } from "vite";
 import { describe, expect, it, vi } from "vitest";
 
-import { guardInvariantMessages, mantleInvariantPlugin } from "./mantle-invariant-plugin.js";
+import {
+	guardInvariantMessages,
+	mantleInvariantPlugin,
+	mantleSourceInvariantPlugin,
+} from "./mantle-invariant-plugin.js";
 
 const guard = (source: string) => guardInvariantMessages(source, "a.tsx")?.code ?? null;
 
@@ -213,6 +217,18 @@ describe("mantleInvariantPlugin", () => {
 	it("drops an app's message from a production build and keeps it in a development build", async () => {
 		expect(await bundle("production")).not.toContain("app-sentinel");
 		expect(await bundle("development")).toContain("app-sentinel");
+	});
+
+	it("trusts substitutions only in mantle source, whatever the query", () => {
+		const { transform } = mantleSourceInvariantPlugin() as unknown as {
+			transform: { handler: (code: string, id: string) => { code: string } | null };
+		};
+		const source = 'import inv from "tiny-invariant";\ninv(ok, `read ${state.title}`);';
+
+		expect(transform.handler(source, "/repo/packages/mantle/src/a.tsx")).not.toBeNull();
+		expect(
+			transform.handler(source, "/repo/apps/www/app/route.ts?from=/repo/packages/mantle/src/a.ts"),
+		).toBeNull();
 	});
 
 	it("leaves a library build as written, since it can run with no `process`", async () => {

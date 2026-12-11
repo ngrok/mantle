@@ -234,8 +234,9 @@ move from the runtime highlighter.
 ### Why it exists
 
 `tiny-invariant` throws a bare `Invariant failed` in production, but each message string stays in
-your bundle at the call site. In mantle's chart example, those strings came to 818 B gzipped,
-about 1.7% of its JavaScript without React.
+your bundle at the call site. In mantle's `bar-chart-with-line` bundle-size scenario, a
+production client build without React loads 818 B gzipped less JavaScript with the messages
+guarded, about 1.7%. `node ./scripts/bundle-size.ts` in `packages/mantle` measures it.
 
 mantle's dist already wraps its own messages in the same check, so your production client build
 leaves them out with or without this plugin. The exceptions are seven messages that convert a value

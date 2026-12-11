@@ -246,8 +246,10 @@ const invariantPlugin = (isTrusted: (id: string) => boolean): Plugin => ({
 	name: "mantle-invariant",
 	enforce: "pre",
 	// Why each environment: library mode leaves `process.env.NODE_ENV` as written, and a browser
-	// library can run with no `process`. An app's build can hold a library environment.
-	applyToEnvironment: (environment) => !environment.config.build.lib,
+	// library can run with no `process`. An app's build can hold a library environment. Why the
+	// top-level config too: with `builder.sharedConfigBuild`, Vite decides the define from it.
+	applyToEnvironment: (environment) =>
+		!environment.config.build.lib && !environment.getTopLevelConfig().build.lib,
 	transform: {
 		filter: {
 			// Why not node_modules: a package ships its own build, and mantle's already has the check.
@@ -292,4 +294,5 @@ const MANTLE_SOURCE_RE = /[\\/]packages[\\/]mantle[\\/]src[\\/]/;
  * docs app's routes, get the public rules. Not exported from the package.
  */
 export const mantleSourceInvariantPlugin = (): Plugin =>
-	invariantPlugin((id) => MANTLE_SOURCE_RE.test(id));
+	// Why the path only: a query can name any file.
+	invariantPlugin((id) => MANTLE_SOURCE_RE.test(id.split("?")[0] ?? id));
