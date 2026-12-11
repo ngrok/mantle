@@ -82,27 +82,23 @@ type SegmentedControlRootProps = RadioPrimitive.RootProps & {
  * including `value` and `disabled`, plus `icon`. An item with an `icon` and
  * no children must have `aria-label` or `aria-labelledby`.
  */
-type SegmentedControlItemProps = Omit<RadioPrimitive.ItemProps, "children" | "aria-label"> & {
+type SegmentedControlItemProps = Omit<RadioPrimitive.ItemProps, "children"> & {
 	/**
-	 * The radio's name, when the item has no visible label. An item with an
-	 * `icon` and no children requires it, or `aria-labelledby`.
+	 * An icon to render before the item's label: one element, such as an svg.
+	 *
+	 * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
+	 * A size class on the icon element wins. With no children, the item is
+	 * square, like an `IconButton`, in a root with `w-fit`: name it with
+	 * `aria-label`.
 	 */
-	"aria-label"?: string;
+	icon?: ReactElement | undefined;
 } & (
 		| { icon?: undefined; children?: ReactNode }
-		| { icon?: ItemIconElement; children: ReactNode }
-		| { icon: ItemIconElement; children?: undefined; "aria-label": string }
-		| { icon: ItemIconElement; children?: undefined; "aria-labelledby": string }
+		// Why no null, undefined, or boolean: they render no text, so they cannot name an icon item.
+		| { children: Exclude<ReactNode, null | undefined | boolean> }
+		| { children?: ReactNode; "aria-label": string }
+		| { children?: ReactNode; "aria-labelledby": string }
 	);
-
-/**
- * An icon to render before the item's label: one element, such as an svg.
- *
- * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
- * A size class on the icon element wins. With no children, the item is
- * square, like an `IconButton`, in a root with `w-fit`.
- */
-type ItemIconElement = ReactElement;
 
 /**
  * A row of segments, one checked at a time, in a bordered track. A tinted

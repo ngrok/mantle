@@ -378,13 +378,18 @@ const Item = ({
 						// Why the item and not `input.labels`: `labels` searches the whole document for each radio.
 						// Why `getElementsByTagName` and not a selector: parsing a selector for each radio made
 						// hydration about 12% slower.
-						if (
-							input.getAttribute("aria-labelledby") === nameId &&
-							Array.from(input.parentElement?.getElementsByTagName("label") ?? []).some(
-								(label) => label.htmlFor === radioId,
-							)
-						) {
-							input.removeAttribute("aria-labelledby");
+						// Why it sets the name back when the label goes away: React does not write an unchanged prop
+						// again. Why only a missing name: `Choice.Title` points the radio at itself.
+						if (ariaLabelledBy == null && ariaLabel == null) {
+							const name = input.getAttribute("aria-labelledby");
+							const hasOwnLabel = Array.from(
+								input.parentElement?.getElementsByTagName("label") ?? [],
+							).some((label) => label.htmlFor === radioId);
+							if (hasOwnLabel && name === nameId) {
+								input.removeAttribute("aria-labelledby");
+							} else if (!hasOwnLabel && name == null) {
+								input.setAttribute("aria-labelledby", nameId);
+							}
 						}
 						// Why: hidden content still names the radio, but a control in it must stay reachable.
 						// The item's own title label is not a control: it only names the radio.

@@ -149,14 +149,15 @@ export function renderVarShadowed({ Other }: { Other: typeof AcmeSegmentedContro
 }
 
 // Untouched: a class expression's own name shadows the import in its body.
-export const ClassShadowed = class Segments {
-	Item = AcmeSegmentedControl.Item;
-	view() {
-		return (
-			<Segments.Item value="list">
-				<ListIcon />
-				<span className="sr-only">List</span>
-			</Segments.Item>
-		);
-	}
-};
+export const classShadowed = (Other: typeof AcmeSegmentedControl) =>
+	class Segments {
+		static Item = Other.Item;
+		view() {
+			return (
+				<Segments.Item value="list">
+					<ListIcon />
+					<span className="sr-only">List</span>
+				</Segments.Item>
+			);
+		}
+	};

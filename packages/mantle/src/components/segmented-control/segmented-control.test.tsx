@@ -114,7 +114,7 @@ describe("SegmentedControl.Item icon", () => {
 	});
 
 	test("a label for the radio still names it when the item has an icon", () => {
-		render(
+		const { rerender } = render(
 			<SegmentedControl.Root aria-label="Layout" defaultValue="grid">
 				<SegmentedControl.Item id="grid" value="grid" icon={<svg />}>
 					<label htmlFor="grid">Grid</label>
@@ -124,6 +124,16 @@ describe("SegmentedControl.Item icon", () => {
 		);
 
 		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+
+		rerender(
+			<SegmentedControl.Root aria-label="Layout" defaultValue="grid">
+				<SegmentedControl.Item id="grid" value="grid" icon={<svg />}>
+					Tiles
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>,
+		);
+
+		expect(screen.getByRole("radio", { name: "Tiles" })).toBeChecked();
 	});
 
 	test("an icon-only item needs a name in its type", () => {
