@@ -798,6 +798,11 @@ function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): st
 	if (failedCount > 0) {
 		parts.push(`${failedCount} failed`);
 	}
+	// Why: a call stopped before its result may not have made its change, so the summary says so.
+	const interruptedCount = answer.tools.filter((tool) => tool.status === "interrupted").length;
+	if (interruptedCount > 0) {
+		parts.push(`${interruptedCount} interrupted`);
+	}
 	const summary = parts.join(", ");
 	return summary === "" ? undefined : summary.charAt(0).toUpperCase() + summary.slice(1);
 }

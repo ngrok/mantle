@@ -438,6 +438,7 @@ test("a near-limit scenario answers, then reports a low allowance", async () => 
 function contractBreaks(events: ChatEvent[]): string[] {
 	const breaks: string[] = [];
 	const running = new Set<string>();
+	const seen = new Set<string>();
 	let started = false;
 	let ended = false;
 	for (const [index, event] of events.entries()) {
@@ -455,9 +456,10 @@ function contractBreaks(events: ChatEvent[]): string[] {
 				break;
 			case "tool-start":
 				started = true;
-				if (running.has(event.id)) {
-					breaks.push(`tool-start for ${event.id}, which is still running`);
+				if (seen.has(event.id)) {
+					breaks.push(`tool-start for ${event.id}, which the answer already used`);
 				}
+				seen.add(event.id);
 				running.add(event.id);
 				break;
 			case "tool-end":

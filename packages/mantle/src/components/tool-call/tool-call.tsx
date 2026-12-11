@@ -162,7 +162,8 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 					"flex min-w-0 items-center gap-2",
 					// Why opacity: the compositor runs it, so a call that waits paints no frame.
 					// Why strong text: the pulse fades it, and the name must stay legible at its faintest.
-					status === "running" && "motion-safe:animate-pending motion-safe:[&_*]:text-strong",
+					status === "running" &&
+						"motion-safe:animate-pending motion-safe:text-strong motion-safe:[&_*]:text-strong",
 				)}
 			>
 				{children}

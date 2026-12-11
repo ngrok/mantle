@@ -466,6 +466,9 @@ export function useChat({ respond }: { respond: Respond }) {
 				previous?.from === "assistant" &&
 				previous.request?.type === "approval"
 			) {
+				// Why: a late event or error from the blocked stream must not reach the restored approval.
+				abortRef.current?.abort();
+				abortRef.current = null;
 				commit([
 					...current.slice(0, -2),
 					{ ...previous, request: { ...previous.request, decision: "pending" } },

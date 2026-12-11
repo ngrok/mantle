@@ -361,6 +361,21 @@ test("retry after a change blocked at its approval asks for the decision again",
 	});
 });
 
+test("a retry of a blocked change cancels its stream, so a late error leaves the approval", async () => {
+	const stream = controlledStream();
+	const result = await askForApproval(stream);
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "read-only" }));
+	await stream.push({ type: "blocked", change: "Reserve a domain" });
+
+	act(() => result.current.retry({ permission: "ask" }));
+	await stream.fail();
+
+	expect(lastAnswer(result.current.messages)).toMatchObject({
+		status: "done",
+		request: { id: "r1", decision: "pending" },
+	});
+});
+
 test("a paragraph break alone ends as failed", async () => {
 	const stream = controlledStream();
 	const { result } = renderHook(() => useChat({ respond: stream.respond }));

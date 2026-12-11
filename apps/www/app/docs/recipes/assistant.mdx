@@ -67,7 +67,7 @@ To see every state without typing, press the flask button in the header. Its **S
 - **The parts own the behavior, the app owns the state.** `useChat` holds the messages and streams each answer. `Chat.Root` and `PromptInput.Root` both take its `streaming` flag: the transcript follows the end and announces "Answering…" once, and the send button turns into stop. No mantle part holds the messages, because each app stores its messages in its own place (a route loader, a query cache, a store above the shell).
 - **One answer, one shape.** An answer is reasoning, tool calls, text, and at its end an optional change request, each built from stream events by the pure `applyChatEvent`. Reasoning reads "Thinking…" until the first other event, then "Thought for N seconds". A tool call runs until its result arrives, and a stop or a failure marks it interrupted. `Message.Pending` sits after `Message.Content` and pulses until the answer ends.
 - **The work is one line.** The reasoning and the tool calls stay folded under `Work.Trigger`, and only the reader opens them. While a step runs, the line names it, such as "Running get_traffic_policy…", and pulses. Once no step runs, the line sums up the work, such as "Thought for 2 seconds, ran 1 tool". Each step's caret shows on hover, focus, or open, and always on a touch screen.
-- **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages.
+- **Stop keeps the text.** `stop` aborts the stream and ends the answer as stopped, so the reader keeps what arrived. A new message sent mid-answer does the same. `retry` replaces the last answer with a new one from the same messages. When the level blocked a change at its approval, `retry` sends nothing: it sets the approval back to pending, so the person decides again.
 - **A failure is a notice, not a dead end.** When the stream throws, the answer keeps its text so far and shows an [Alert](/components/feedback/alert) with `role="alert"` under it, so a screen reader hears it, and the retry action asks again. When `respond` throws `ChatLimitError`, a limit refused the message, and the answer ends as `"limited"`. At the daily limit, which resets at 00:00 UTC, the composer locks, and a notice above it shows the reset time in the person's own time zone and what their plan can do: a link to upgrade on Free and Hobbyist, a link to contact support on Pay-as-you-go, or the ngrok account manager on a contract. At the burst limit, the answer says to wait a moment and offers Retry. An `allowance` event reports what is left, and once a fifth or less is left, a line above the composer warns the person. The allowance and the daily limit belong to the account, not to one answer, so `useChat` keeps them apart from the messages: a new conversation keeps them, and the daily limit lifts at its reset time.
 - **The permission picker says how much the assistant may do.** It follows Claude's: a quiet button names the level, and its menu lists each level with an icon, a muted description, and a check on the pick. Read only lets the assistant read and answer. Ask for approval makes it ask before each change. Auto lets it judge the risk: it makes safe changes itself and asks before a risky one, such as a change that affects live traffic. The empty state states the level's promise, so the person reads it before the first message. The level lives in the session, so it stays across the page and the side panel, and a new conversation keeps it. `send` and `retry` hand the level to `respond`, so the server can enforce it: the picker only reports the choice. A hidden input carries the level for a form that posts.
 - **A change waits for the person.** The server ends an answer with an `approval` event when the level asks first, or with a `blocked` event when Read only forbids the change. Once the stream ends, the answer shows the change, its risk, and **Approve** and **Deny** in a [Card](/components/structure/card). `decide` records the choice for the request's `id`. An approval streams a new answer that makes the change, so the write shows as its own tool call. The server checks the permission level again when it runs the change, and it runs each `id` once, so a retry after a dropped connection never makes the change twice. A denial changes nothing, and so does a new message that skips the decision. Focus moves to the field when the buttons leave.
@@ -1037,6 +1037,11 @@ function workSummary(answer: Pick<ChatAnswer, "reasoningSeconds" | "tools">): st
 	const failedCount = answer.tools.filter((tool) => tool.status === "failed").length;
 	if (failedCount > 0) {
 		parts.push(`${failedCount} failed`);
+	}
+	// Why: a call stopped before its result may not have made its change, so the summary says so.
+	const interruptedCount = answer.tools.filter((tool) => tool.status === "interrupted").length;
+	if (interruptedCount > 0) {
+		parts.push(`${interruptedCount} interrupted`);
 	}
 	const summary = parts.join(", ");
 	return summary === "" ? undefined : summary.charAt(0).toUpperCase() + summary.slice(1);
@@ -2182,6 +2187,9 @@ export function useChat({ respond }: { respond: Respond }) {
 				previous?.from === "assistant" &&
 				previous.request?.type === "approval"
 			) {
+				// Why: a late event or error from the blocked stream must not reach the restored approval.
+				abortRef.current?.abort();
+				abortRef.current = null;
 				commit([
 					...current.slice(0, -2),
 					{ ...previous, request: { ...previous.request, decision: "pending" } },

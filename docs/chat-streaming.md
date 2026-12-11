@@ -48,7 +48,8 @@ It ignores a `tool-end` with no `tool-start` before it, so a producer must keep 
    measured from the first reasoning delta to the first text. So the work line names the step that arrived last, not the first one.
 2. Text and tool calls interleave. The dashboard sends text, a pause while tools run, `"\n\n"`, then more
    text. Show text before a tool call and more text after it.
-3. Each `tool-end` names a `tool-start` id. Each started call ends, unless the stream stops or fails.
+3. Each `tool-end` names a `tool-start` id, and each `tool-start` has an id new in the answer. Each started call
+   ends, unless the stream stops or fails.
 4. `approval` or `blocked` is the last answer event. Nothing but `allowance` follows it.
 5. `allowance` comes last, after the answer.
 
@@ -84,7 +85,8 @@ There is no `submitted` state between the send and the first event.
 - `stop` aborts the request, keeps the text, and marks running tools `interrupted`. The abort reaches the
   server and ends the turn. The client ignores events that arrive after it.
 - `retry` sends the same history again in place of the last answer. A retry is a new request, so the server
-  must make it safe: see [Changes](#changes-and-approvals).
+  must make it safe: see [Changes](#changes-and-approvals). One retry sends nothing: when the level blocked a
+  change at its approval, `retry` sets that approval back to pending, and only a new approval sends its id.
 - No stream resumes. A reload loses an answer in flight.
 
 ## Errors and limits
