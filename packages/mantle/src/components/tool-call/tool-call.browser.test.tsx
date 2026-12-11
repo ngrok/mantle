@@ -56,6 +56,29 @@ test("a trigger with no label shows its state word", async () => {
 	expect(screen.getByText("Done").getBoundingClientRect().width).toBeGreaterThan(1);
 });
 
+test("a failed call with no label keeps the failure color", async () => {
+	// Why compiled CSS: the browser project loads no Tailwind stylesheet.
+	const css = await commands.tailwindCss("./tool-call.tsx");
+	render(
+		<>
+			<style>{css}</style>
+			<ToolCall.Root status="failed">
+				<ToolCall.Trigger />
+			</ToolCall.Root>
+			<ToolCall.Root status="failed">
+				<ToolCall.Trigger>
+					<ToolCall.Name>get_usage</ToolCall.Name>
+				</ToolCall.Trigger>
+			</ToolCall.Root>
+		</>,
+	);
+	const [unlabeled, labeled] = screen
+		.getAllByText("Failed")
+		.map((word) => getComputedStyle(word).color);
+
+	expect(unlabeled).toBe(labeled);
+});
+
 describe("the caret", () => {
 	/** The caret's opacity. Poll it: a 200ms transition moves it. */
 	function caretOpacity() {

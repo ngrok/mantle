@@ -4,6 +4,7 @@ import { Tooltip } from "@ngrok/mantle/tooltip";
 import { FlaskIcon } from "@ngrok/mantle-icons/Flask";
 import { Fragment } from "react";
 import type { ChatPermission } from "~/features/chat";
+import { resetMockAccount } from "~/features/chat-mock";
 import { useChatSession } from "~/features/chat-view";
 
 /** One state the demo can show: the prompt that reaches it, at a permission level. */
@@ -116,7 +117,7 @@ export function ScenarioMenu({
 	/** Runs after a scenario sends its message. The assistant's page opens the side panel here. */
 	onSend?: () => void;
 }) {
-	const { runScenario } = useChatSession();
+	const chat = useChatSession();
 
 	return (
 		<DropdownMenu.Root>
@@ -147,7 +148,11 @@ export function ScenarioMenu({
 								<DropdownMenu.Item
 									key={scenario.label}
 									onSelect={() => {
-										runScenario(scenario);
+										// Why a new account: each scenario starts from the same limits and changes.
+										chat.reset({ account: true });
+										resetMockAccount();
+										chat.setPermission(scenario.permission);
+										chat.send({ text: scenario.prompt, permission: scenario.permission });
 										onSend?.();
 									}}
 								>

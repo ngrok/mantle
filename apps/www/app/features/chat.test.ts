@@ -340,7 +340,7 @@ test("a replaced stream's late daily limit changes nothing", async () => {
 	expect(result.current.dailyLimit).toBeNull();
 });
 
-test("retry after a blocked change asks again from the question, past an earlier approval", async () => {
+test("retry after a change blocked at its approval asks for the decision again", async () => {
 	const stream = controlledStream();
 	const spy = vi.fn<Respond>(stream.respond);
 	const result = await askForApproval(stream, spy);
@@ -349,9 +349,16 @@ test("retry after a blocked change asks again from the question, past an earlier
 	await stream.end();
 	await waitFor(() => expect(result.current.streaming).toBe(false));
 
+	const calls = spy.mock.calls.length;
+
 	act(() => result.current.retry({ permission: "ask" }));
 
-	expect(spy.mock.lastCall?.[0].messages.map((message) => message.from)).toEqual(["user"]);
+	expect(spy.mock.calls.length).toBe(calls);
+	expect(result.current.messages.map((message) => message.from)).toEqual(["user", "assistant"]);
+	expect(lastAnswer(result.current.messages).request).toMatchObject({
+		id: "r1",
+		decision: "pending",
+	});
 });
 
 test("a paragraph break alone ends as failed", async () => {

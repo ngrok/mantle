@@ -299,7 +299,7 @@ function NewChatButton() {
 						size="sm"
 						icon={<PencilSimpleLineIcon />}
 						label="New chat"
-						onClick={reset}
+						onClick={() => reset()}
 					/>
 				</Tooltip.Trigger>
 				<Tooltip.Content>New chat</Tooltip.Content>

@@ -167,7 +167,13 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 			>
 				{children}
 			</span>
-			<span className={cx(labeled && statusLabelClassNames[status], !labeled && "text-muted")}>
+			{/* Why: with no label, the word always shows, and only a failure keeps its color. */}
+			<span
+				className={cx(
+					(labeled || status === "failed") && statusLabelClassNames[status],
+					!labeled && status !== "failed" && "text-muted",
+				)}
+			>
 				{statusLabels[status]}
 			</span>
 			{/* Why w-3 only: size-3 would drop the icon's h-lh, which centers it in the first line. */}

@@ -452,18 +452,27 @@ export function useChat({ respond }: { respond: Respond }) {
 			);
 		},
 		/**
-		 * Streams a new answer in place of the last one. A blocked change asks
-		 * again from the question, so an earlier approval of it never runs.
+		 * Streams a new answer in place of the last one. A change that the level
+		 * blocked at its approval asks again: the approval returns to pending, so
+		 * it never runs without a new decision, and the answers before it stay.
 		 */
 		retry: ({ permission }: { permission: ChatPermission }) => {
 			const current = messagesRef.current;
 			const last = current.at(-1);
-			let history = current;
-			if (last?.from === "assistant" && last.request?.type === "blocked") {
-				history = current.slice(0, current.findLastIndex((message) => message.from === "user") + 1);
-			} else if (last?.from === "assistant") {
-				history = current.slice(0, -1);
+			const previous = current.at(-2);
+			if (
+				last?.from === "assistant" &&
+				last.request?.type === "blocked" &&
+				previous?.from === "assistant" &&
+				previous.request?.type === "approval"
+			) {
+				commit([
+					...current.slice(0, -2),
+					{ ...previous, request: { ...previous.request, decision: "pending" } },
+				]);
+				return;
 			}
+			const history = last?.from === "assistant" ? current.slice(0, -1) : current;
 			if (expectsAnswer(history.at(-1))) {
 				void stream(history, permission);
 			}

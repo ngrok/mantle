@@ -515,6 +515,13 @@ export const mockRespond: Respond = async function* ({
 	} else {
 		// Why: a request canceled at the last yield must not leave an approval on the server.
 		signal.throwIfAborted();
+		// Why: one live proposal for each message, so a retry voids the one it replaces, even one
+		// the person denied in a history the server never received.
+		for (const [stale, proposal] of server.proposed) {
+			if (proposal.turn === asked.id) {
+				server.proposed.delete(stale);
+			}
+		}
 		const id = crypto.randomUUID();
 		server.proposed.set(id, { turn: asked.id, scenario });
 		yield { type: "approval", id, change: scenario.change, risk: scenario.risk };

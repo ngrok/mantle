@@ -55,7 +55,7 @@ import {
 	type ChatUserMessage,
 	useChat,
 } from "~/features/chat";
-import { mockRespond, resetMockAccount } from "~/features/chat-mock";
+import { mockRespond } from "~/features/chat-mock";
 
 /**
  * The starting points on the empty state, from what people ask ngrok's MCP
@@ -171,24 +171,11 @@ function useChatSessionState() {
 	return {
 		...chat,
 		// Why: a new conversation starts with an empty composer, too.
-		reset: () => {
-			chat.reset();
+		reset: (options?: { account?: boolean }) => {
+			chat.reset(options);
 			setDraft("");
 		},
-		/** Starts a new conversation at a permission level and sends a prompt, as the demo's scenarios do. */
-		runScenario: ({
-			prompt,
-			permission: level,
-		}: {
-			prompt: string;
-			permission: ChatPermission;
-		}) => {
-			chat.reset({ account: true });
-			resetMockAccount();
-			setDraft("");
-			setPermission(level);
-			chat.send({ text: prompt, permission: level });
-		},
+
 		draft,
 		setDraft,
 		permission,
@@ -422,9 +409,12 @@ export function AssistantChat({
 				{/* Why the negative margin: a hidden overflow would clip the composer's focus ring. */}
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
 					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} />}
-					{lowAllowance != null && dailyLimit == null && (
-						<AllowanceWarning allowance={lowAllowance} id={allowanceWarningId} />
-					)}
+					{/* Why mounted while empty: a screen reader announces text added to a live region, not a region that mounts with it. */}
+					<div role="status">
+						{lowAllowance != null && dailyLimit == null && (
+							<AllowanceWarning allowance={lowAllowance} id={allowanceWarningId} />
+						)}
+					</div>
 					{/* Why a shared part: on a navigation between the page and the side panel, the composer glides to its new place. */}
 					<AppLayout.SharedPart name="composer">
 						<PromptInput.Root
@@ -552,8 +542,8 @@ function StarterDeck({ onSelect }: { onSelect: (prompt: string) => void }) {
 						<button
 							type="button"
 							className={cx(
-								// Why `pr-14`: the next card covers 40px of this one, so the covered strip is padding, never text.
-								"flex w-full items-center gap-2 p-2 text-start @xl:flex-col @xl:items-start @xl:gap-3 @xl:p-4 @xl:pr-14",
+								// Why `pe-14`: the next card covers 40px of this one at its inline end, in either direction, so the covered strip is padding, never text.
+								"flex w-full items-center gap-2 p-2 text-start @xl:flex-col @xl:items-start @xl:gap-3 @xl:p-4 @xl:pe-14",
 								"transition-[color,background-color,border-color,box-shadow,translate,scale] duration-200 ease-out-strong motion-reduce:transition-none",
 								"hover:bg-card-hover hover:border-neutral-500/40 hover:shadow-lg",
 								"motion-safe:hover:-translate-y-0.5 @xl:motion-safe:hover:-translate-y-1 @xl:motion-safe:hover:scale-[1.03]",
@@ -753,10 +743,8 @@ function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily"
 function AllowanceWarning({ allowance, id }: { allowance: ChatAllowance; id: string }) {
 	const left = allowance.messagesLeft;
 	return (
-		// Why a status: it appears after an answer, away from the composer that a screen reader is in.
 		<p
 			id={id}
-			role="status"
 			className={cx(
 				composerColumnClassName,
 				"text-muted mb-2 flex items-center gap-1.5 px-1 text-sm",
@@ -875,7 +863,11 @@ const Answer = memo(function Answer({
 					<ApprovalRequest request={answer.request} onDecide={onDecide} />
 				)}
 				{answer.request?.type === "blocked" && (
-					<BlockedChange change={answer.request.change} onAllowChanges={onAllowChanges} />
+					<BlockedChange
+						change={answer.request.change}
+						// Why done only: a switch aborts the stream, and an allowance report can still follow.
+						onAllowChanges={answer.status === "done" ? onAllowChanges : undefined}
+					/>
 				)}
 				{answer.status === "failed" && (
 					<Alert.Root intent="danger" role="alert">

@@ -186,6 +186,18 @@ test("a proposal a newer turn denied cannot run from an older copy of the chat",
 	);
 });
 
+test("a retry's new proposal voids the one it replaced, even one denied only locally", async () => {
+	const approved = await approve(stableDomain);
+	await collect(
+		ask(stableDomain).map((message) => ({ ...message, id: approved[0]?.id ?? "" })),
+		"ask",
+	);
+
+	await expect(collect(approved, "ask")).rejects.toThrow(
+		"The server has no approved change with this id.",
+	);
+});
+
 test("a plan canceled at its last yield leaves no approval on the server", async () => {
 	vi.useFakeTimers();
 	const history = ask(stableDomain);
@@ -443,6 +455,9 @@ function contractBreaks(events: ChatEvent[]): string[] {
 				break;
 			case "tool-start":
 				started = true;
+				if (running.has(event.id)) {
+					breaks.push(`tool-start for ${event.id}, which is still running`);
+				}
 				running.add(event.id);
 				break;
 			case "tool-end":
