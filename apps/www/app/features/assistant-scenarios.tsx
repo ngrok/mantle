@@ -15,133 +15,134 @@ type Scenario = {
 	permission: ChatPermission;
 };
 
-const scenarioGroups: ReadonlyArray<{ label: string; scenarios: ReadonlyArray<Scenario> }> = [
-	{
-		label: "Answers",
-		scenarios: [
-			{
-				label: "Read the account",
-				prompt: "Give me an overview of my account",
-				permission: "ask",
-			},
-			{
-				label: "A tool call fails",
-				prompt: "How close am I to my plan limits?",
-				permission: "ask",
-			},
-			{
-				label: "The connection drops",
-				prompt: "Give me an overview of my account, and disconnect partway",
-				permission: "ask",
-			},
-		],
-	},
-	{
-		label: "Changes",
-		scenarios: [
-			{
-				label: "Ask before a change",
-				prompt: "Help me lock down my endpoint",
-				permission: "ask",
-			},
-			{
-				label: "Auto makes a safe change",
-				prompt: "Help me set up a stable domain for my app",
-				permission: "auto",
-			},
-			{
-				label: "Auto asks before a risky change",
-				prompt: "Help me lock down my endpoint",
-				permission: "auto",
-			},
-			{
-				label: "Read only blocks a change",
-				prompt: "Help me set up a stable domain for my app",
-				permission: "read-only",
-			},
-		],
-	},
-	{
-		label: "Limits",
-		scenarios: [
-			{
-				label: "Near the daily limit, Pay-as-you-go",
-				prompt: "Show the warning near the daily limit on Pay-as-you-go",
-				permission: "ask",
-			},
-			{
-				label: "Near the daily limit, Free",
-				prompt: "Show the warning near the daily limit on the Free plan",
-				permission: "ask",
-			},
-			{
-				label: "Daily limit, Pay-as-you-go",
-				prompt: "Show the daily limit on Pay-as-you-go",
-				permission: "ask",
-			},
-			{
-				label: "Daily limit, Free or Hobbyist",
-				prompt: "Show the daily limit on the Free plan",
-				permission: "ask",
-			},
-			{
-				label: "Daily limit, contract",
-				prompt: "Show the daily limit on a contract plan",
-				permission: "ask",
-			},
-			{
-				label: "Burst limit",
-				prompt: "Show the burst limit",
-				permission: "ask",
-			},
-		],
-	},
-	{
-		label: "Refusals",
-		scenarios: [
-			{
-				label: "Plan without the assistant",
-				prompt: "Show the refusal for a plan without the assistant",
-				permission: "ask",
-			},
-			{
-				label: "Unpaid account",
-				prompt: "Show the refusal for an unpaid account",
-				permission: "ask",
-			},
-			{
-				label: "Suspended account",
-				prompt: "Show the refusal for a suspended account",
-				permission: "ask",
-			},
-			{
-				label: "Impersonating a user",
-				prompt: "Show the refusal while impersonating a user",
-				permission: "ask",
-			},
-			{
-				label: "Conversation from another account",
-				prompt: "Show the refusal for a conversation from another account",
-				permission: "ask",
-			},
-			{
-				label: "Conversation too long",
-				prompt: "Show the refusal for a conversation that is too long",
-				permission: "ask",
-			},
-			{
-				label: "Answer ran out of time",
-				prompt: "Show the refusal when the answer runs out of time",
-				permission: "ask",
-			},
-			{
-				label: "Assistant restarted",
-				prompt: "Show the refusal when the assistant restarts",
-				permission: "ask",
-			},
-		],
-	},
-];
+export const scenarioGroups: ReadonlyArray<{ label: string; scenarios: ReadonlyArray<Scenario> }> =
+	[
+		{
+			label: "Answers",
+			scenarios: [
+				{
+					label: "Read the account",
+					prompt: "Give me an overview of my account",
+					permission: "ask",
+				},
+				{
+					label: "A tool call fails",
+					prompt: "How close am I to my plan limits?",
+					permission: "ask",
+				},
+				{
+					label: "The connection drops",
+					prompt: "Give me an overview of my account, and disconnect partway",
+					permission: "ask",
+				},
+			],
+		},
+		{
+			label: "Changes",
+			scenarios: [
+				{
+					label: "Ask before a change",
+					prompt: "Help me lock down my endpoint",
+					permission: "ask",
+				},
+				{
+					label: "Auto makes a safe change",
+					prompt: "Help me set up a stable domain for my app",
+					permission: "auto",
+				},
+				{
+					label: "Auto asks before a risky change",
+					prompt: "Help me lock down my endpoint",
+					permission: "auto",
+				},
+				{
+					label: "Read only blocks a change",
+					prompt: "Help me set up a stable domain for my app",
+					permission: "read-only",
+				},
+			],
+		},
+		{
+			label: "Limits",
+			scenarios: [
+				{
+					label: "Near the daily limit, Pay-as-you-go",
+					prompt: "Show the warning near the daily limit on Pay-as-you-go",
+					permission: "ask",
+				},
+				{
+					label: "Near the daily limit, Free",
+					prompt: "Show the warning near the daily limit on the Free plan",
+					permission: "ask",
+				},
+				{
+					label: "Daily limit, Pay-as-you-go",
+					prompt: "Show the daily limit on Pay-as-you-go",
+					permission: "ask",
+				},
+				{
+					label: "Daily limit, Free or Hobbyist",
+					prompt: "Show the daily limit on the Free plan",
+					permission: "ask",
+				},
+				{
+					label: "Daily limit, contract",
+					prompt: "Show the daily limit on a contract plan",
+					permission: "ask",
+				},
+				{
+					label: "Burst limit",
+					prompt: "Show the burst limit",
+					permission: "ask",
+				},
+			],
+		},
+		{
+			label: "Refusals",
+			scenarios: [
+				{
+					label: "Plan without the assistant",
+					prompt: "Show the refusal for a plan without the assistant",
+					permission: "ask",
+				},
+				{
+					label: "Unpaid account",
+					prompt: "Show the refusal for an unpaid account",
+					permission: "ask",
+				},
+				{
+					label: "Suspended account",
+					prompt: "Show the refusal for a suspended account",
+					permission: "ask",
+				},
+				{
+					label: "Impersonating a user",
+					prompt: "Show the refusal while impersonating a user",
+					permission: "ask",
+				},
+				{
+					label: "Conversation from another account",
+					prompt: "Show the refusal for a conversation from another account",
+					permission: "ask",
+				},
+				{
+					label: "Conversation too long",
+					prompt: "Show the refusal for a conversation that is too long",
+					permission: "ask",
+				},
+				{
+					label: "Answer ran out of time",
+					prompt: "Show the refusal when the answer runs out of time",
+					permission: "ask",
+				},
+				{
+					label: "Assistant restarted",
+					prompt: "Show the refusal when the assistant restarts",
+					permission: "ask",
+				},
+			],
+		},
+	];
 
 /**
  * The demo's list of every state the assistant can reach. A pick starts a new

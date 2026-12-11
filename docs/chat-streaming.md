@@ -5,7 +5,7 @@ This file is the contract between mantle's chat parts (`Chat`, `Message`, `Work`
 A mock can show a state that no real stream can reach. This file says what a real stream sends, so a design
 stays on what ships.
 
-Read it before you change `apps/www/app/features/chat*.ts*`, the assistant recipe, or a chat part's streaming
+[chat-states.md](./chat-states.md) lists what the chat shows in each state. Read both before you change `apps/www/app/features/chat*.ts*`, the assistant recipe, or a chat part's streaming
 behavior.
 
 ## Sources
