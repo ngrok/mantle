@@ -530,6 +530,16 @@ function trackFloat({
 	window.addEventListener("scroll", schedule, { capture: true, passive: true });
 	window.addEventListener("resize", schedule, { passive: true });
 	const stopObservingMove = observeMove(anchor, schedule);
+	// Why the end of a transition or an animation: the move observer misses the
+	// last fraction of a pixel, so an anchor inside a parent that scales in,
+	// such as an open menu, keeps the size it had partway through.
+	const onMotionEnd = (event: Event) => {
+		if (event.target instanceof Node && event.target.contains(anchor)) {
+			schedule();
+		}
+	};
+	window.addEventListener("transitionend", onMotionEnd, { capture: true, passive: true });
+	window.addEventListener("animationend", onMotionEnd, { capture: true, passive: true });
 
 	return () => {
 		cancelAnimationFrame(frame);
@@ -537,6 +547,8 @@ function trackFloat({
 		stopObservingMove();
 		window.removeEventListener("scroll", schedule, { capture: true });
 		window.removeEventListener("resize", schedule);
+		window.removeEventListener("transitionend", onMotionEnd, { capture: true });
+		window.removeEventListener("animationend", onMotionEnd, { capture: true });
 	};
 }
 
