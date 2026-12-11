@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 
-import type { ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
+import type { Argument, ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
 
 const require = createRequire(import.meta.url);
@@ -191,7 +191,8 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
  *
  * Why it also lists each other use of `react`: the check cannot see which
  * values it reads. These are `export * from "react"`, a re-export of the
- * default, `import("react")`, a computed key such as `React[key]`, a rest
+ * default, `import("react")`, `require("react")`, a dynamic import or a
+ * `require` with a computed specifier, a computed key such as `React[key]`, a rest
  * element in `const { ...rest } = React`, and the default or namespace used
  * as a value, such as `const R = React`. A type import is gone after the
  * transform, so it does not count. `fileName` sets the parser's language.
@@ -241,7 +242,11 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 					check(name === "default" ? undefined : name, 'export { default } from "react"');
 				}
 			}
-		} else if (node.type === "ExportAllDeclaration" && node.source.value === "react") {
+		} else if (
+			node.type === "ExportAllDeclaration" &&
+			node.source.value === "react" &&
+			node.exportKind !== "type"
+		) {
 			found.push('export * from "react"');
 		}
 	}
@@ -254,14 +259,29 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		}
 	};
 	new Visitor({
+		// Why reject a computed specifier: the bundler can fold `import(pkg)` into `import("react")`.
 		ImportExpression: (node) => {
-			const { source } = node;
-			const isStaticTemplate = source.type === "TemplateLiteral" && source.expressions.length === 0;
+			const specifier = staticString(node.source);
+			if (specifier == null || specifier === "react") {
+				found.push(`import(${specifier == null ? "…" : '"react"'})`);
+			}
+		},
+		CallExpression: (node) => {
+			if (node.callee.type === "Identifier" && node.callee.name === "require") {
+				const [source] = node.arguments;
+				const specifier = source == null ? undefined : staticString(source);
+				if (specifier == null || specifier === "react") {
+					found.push(`require(${specifier == null ? "…" : '"react"'})`);
+				}
+			}
+		},
+		TSImportEqualsDeclaration: (node) => {
 			if (
-				(source.type === "Literal" && source.value === "react") ||
-				(isStaticTemplate && source.quasis[0]?.value.cooked === "react")
+				node.importKind !== "type" &&
+				node.moduleReference.type === "TSExternalModuleReference" &&
+				node.moduleReference.expression.value === "react"
 			) {
-				found.push('import("react")');
+				found.push('import = require("react")');
 			}
 		},
 		MemberExpression: (node) => {
@@ -316,6 +336,13 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		ExportSpecifier: (node) => {
 			checked.add(node.exported);
 		},
+		// Why: a type annotation is gone after the transform, but `.mts` and `.cts` modules skip it.
+		TSQualifiedName: (node) => {
+			checked.add(node.left);
+		},
+		TSTypeQuery: (node) => {
+			checked.add(node.exprName);
+		},
 		Identifier: (node) => {
 			if (namespaces.has(node.name)) {
 				references.push(node);
@@ -329,6 +356,17 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 	}
 	return found;
 }
+
+/** Returns the value of a string literal or a template literal with no substitutions, such as `"react"` or `` `react` ``. */
+const staticString = (node: Argument): string | undefined => {
+	if (node.type === "Literal") {
+		return typeof node.value === "string" ? node.value : undefined;
+	}
+	if (node.type === "TemplateLiteral" && node.expressions.length === 0) {
+		return node.quasis[0]?.value.cooked ?? undefined;
+	}
+	return undefined;
+};
 
 /**
  * Returns the name that a property key reads when it is static: `a` in

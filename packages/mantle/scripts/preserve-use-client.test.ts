@@ -320,6 +320,27 @@ describe("findClientOnlyReactImports", () => {
 		).toEqual(["React[…]", "a computed or rest element of React", "React as a value"]);
 	});
 
+	it("finds a dynamic import or require it cannot resolve, and a require of React", () => {
+		expect(
+			findClientOnlyReactImports(
+				'const pkg = "react"; export const load = () => import(pkg); export const C = require("react").createContext(null); export const D = require(pkg);',
+				"module.ts",
+			),
+		).toEqual(["import(…)", 'require("react")', "require(…)"]);
+		expect(findClientOnlyReactImports('import React = require("react");', "module.ts")).toEqual([
+			'import = require("react")',
+		]);
+	});
+
+	it("keeps a type annotation and a type-only star re-export in a module the transform skips", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import React from "react"; export type * from "react"; export const wrap = (x: React.ReactNode, y: typeof React) => React.createElement(React.Fragment, null, x);',
+				"wrap.mts",
+			),
+		).toEqual([]);
+	});
+
 	it("keeps a name that only looks like the namespace, and a JSX member that the server build has", () => {
 		expect(
 			findClientOnlyReactImports(
