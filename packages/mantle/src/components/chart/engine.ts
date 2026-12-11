@@ -45,6 +45,7 @@ import {
 	bandHitRegion,
 	bandStart,
 	computeBandLayout,
+	inPlotSpan,
 	invertBand,
 	linearCoefficients,
 	linearTicks,
@@ -209,6 +210,37 @@ const BACKWARD_KEYS = new Set(["ArrowLeft", "PageDown", "End"]);
 const bandPadding = (step: number): number => {
 	const gap = BAND_GAP_STEPS.find((entry) => step >= entry.minStep)?.gap ?? 0;
 	return step > 0 ? gap / step : 0;
+};
+
+/** The gap between `Number.MAX_VALUE` and the next smaller number. */
+const LARGEST_STEP = 2 ** 971;
+
+/**
+ * A y domain that runs low to high. A free end that meets or passes a fixed
+ * end, as `["auto", 100]` does over data above 100, moves past it by half the
+ * fixed end's size, by `minStep` if that is more, or by one at zero. Why half
+ * the size: a step of one is lost to rounding past about 1e16. Why the free
+ * end moves: a fixed end is the consumer's.
+ */
+const ascendingYDomain = (
+	min: number,
+	max: number,
+	minOverride: YDomain[0],
+	minStep = 0,
+): [number, number] => {
+	if (min < max) {
+		return [min, max];
+	}
+	// Why the largest number: half the size can overflow, and the end stays on
+	// its own side. Why one step the other way at the largest number itself:
+	// no finite number lies past it, and every other value lies past the
+	// fixed end, so it draws off the plot.
+	if (typeof minOverride === "number") {
+		const end = Math.min(min + (Math.max(Math.abs(min) / 2, minStep) || 1), Number.MAX_VALUE);
+		return end > min ? [min, end] : [min - LARGEST_STEP, min];
+	}
+	const start = Math.max(max - (Math.max(Math.abs(max) / 2, minStep) || 1), -Number.MAX_VALUE);
+	return start < max ? [start, max] : [max, max + LARGEST_STEP];
 };
 
 class ChartEngine {
@@ -1665,27 +1697,36 @@ class ChartEngine {
 		if (typeof maxOverride === "number") {
 			max = maxOverride;
 		}
+		// Why unchanged: both ends are the consumer's, even an equal or a reversed pair.
+		if (typeof minOverride === "number" && typeof maxOverride === "number") {
+			return [minOverride, maxOverride];
+		}
 		if (this.#rowCount === 0) {
 			return this.#emptyYDomain(references, [minOverride, maxOverride], zeroAnchored);
 		}
 		if (this.#kind === "bar" && !this.#hasTicks()) {
 			// Why no nice step: with no tick to land on, a nice maximum only adds a
 			// headroom that changes from chart to chart.
-			return [
+			return ascendingYDomain(
 				typeof minOverride === "number" ? minOverride : min * BAR_HEADROOM,
 				// Why the fallback only at a zero minimum: negative-only bars keep
 				// zero as their top edge, and only an all-zero domain needs a span.
 				typeof maxOverride === "number" ? maxOverride : max * BAR_HEADROOM || (min < 0 ? 0 : 1),
-			];
+				minOverride,
+			);
 		}
-		const niced = zeroAnchored
+		const nicedDomain = zeroAnchored
 			? niceZeroAnchoredDomain([min, max], Y_TICK_COUNT)
 			: niceDomain([min, max], Y_TICK_COUNT);
+		// Why the raw ends: nicing an end near the largest number can overflow.
+		const niced: [number, number] =
+			Number.isFinite(nicedDomain[0]) && Number.isFinite(nicedDomain[1]) ? nicedDomain : [min, max];
 		// Never let niceness move an explicit override or re-cross a zero baseline.
-		return [
+		return ascendingYDomain(
 			typeof minOverride === "number" ? minOverride : niced[0],
 			typeof maxOverride === "number" ? maxOverride : niced[1],
-		];
+			minOverride,
+		);
 	}
 
 	#targetXDomain(): [number, number] {
@@ -1811,8 +1852,11 @@ class ChartEngine {
 	}
 
 	/** The fixed ends of one side's domain, from its `YAxis` part. */
+	/** Why `AUTO_DOMAIN` in 3D: the cube ignores axis parts and fits its own data. */
 	#fixedEnds(side: YAxisSide): YDomain {
-		return this.#store.getSnapshot().yAxes[side]?.domain ?? AUTO_DOMAIN;
+		return this.#is3d()
+			? AUTO_DOMAIN
+			: (this.#store.getSnapshot().yAxes[side]?.domain ?? AUTO_DOMAIN);
 	}
 
 	/**
@@ -1970,13 +2014,14 @@ class ChartEngine {
 		const low = Math.min(anchor, references.min);
 		const high = Math.max(zeroAnchored ? 0 : low, references.max);
 		const niced = niceDomain([low, high > low ? high : low + 1], Y_TICK_COUNT);
-		const min = typeof minOverride === "number" ? minOverride : niced[0];
-		const max = typeof maxOverride === "number" ? maxOverride : niced[1];
-		if (min < max) {
-			return [min, max];
-		}
-		// Why the free end moves: a fixed end is the consumer's.
-		return typeof minOverride === "number" ? [min, min + 1] : [max - 1, max];
+		// Why a step of at least one: with no rows, the ticks are whole numbers,
+		// and a smaller step can leave no tick to label.
+		return ascendingYDomain(
+			typeof minOverride === "number" ? minOverride : niced[0],
+			typeof maxOverride === "number" ? maxOverride : niced[1],
+			minOverride,
+			1,
+		);
 	}
 
 	/** Whether the plot keeps its full padding: a chart with ticks, or a 3D frame. A world map never does. */
@@ -2123,6 +2168,10 @@ class ChartEngine {
 			this.#needsLayout = false;
 			const now = performance.now();
 			let animating = false;
+			// Why: a glide moves every mark, so a pixel that a pointer hit cached mid-glide goes stale.
+			if (this.#yTweens.left.active || this.#yTweens.right.active || this.#xTween.active) {
+				this.#activeScreen = null;
+			}
 			const valueExtent = this.#horizontalBars() ? this.#plot.width : this.#plot.height;
 			animating =
 				this.#yTweens.left.tick(now, this.#settleDistance(this.#yTweens.left, valueExtent)) ||
@@ -2163,13 +2212,14 @@ class ChartEngine {
 	/**
 	 * How far a domain bound is from its target, in domain units, when no mark
 	 * is more than half a device pixel from its end position. `extent` is the
-	 * length in CSS pixels of the axis the domain maps onto. While the plot has
-	 * no size, the result is `0`, which sets no floor.
+	 * length in CSS pixels of the axis the domain maps onto. While the axis has
+	 * no length, the result is `undefined`, so the chase snaps at a share of its
+	 * journey: no pixel shows the difference.
 	 */
-	#settleDistance(chase: ChaseTween, extent: number): number {
+	#settleDistance(chase: ChaseTween, extent: number): number | undefined {
 		const domain = chase.values();
 		const span = Math.abs((domain[1] ?? 0) - (domain[0] ?? 0));
-		return extent > 0 && Number.isFinite(span) ? (span * 0.5) / (extent * this.#dpr) : 0;
+		return extent > 0 && Number.isFinite(span) ? (span * 0.5) / (extent * this.#dpr) : undefined;
 	}
 
 	#currentDpr(): number {
@@ -2794,6 +2844,13 @@ class ChartEngine {
 				outside = vertical
 					? position < plot.left - 1e-6 || position > plot.left + plot.width + 1e-6
 					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6;
+				// Why the domain too: a flat domain projects every value to its
+				// middle, and a wide one can round a value past its end inside the
+				// pixel tolerance. Why a share of the span: an aligned or a log end
+				// rounds a hair off the value it labels.
+				const [start = 0, end = 1] = this.#yTweens[reference.yAxis].values();
+				const slack = Math.abs(end - start) * 1e-9;
+				outside ||= y < Math.min(start, end) - slack || y > Math.max(start, end) + slack;
 			}
 			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
 			if (Number.isNaN(position) || outside) {
@@ -2838,31 +2895,26 @@ class ChartEngine {
 						text: entry.text,
 						alpha: entry.alpha,
 					}))
-				: this.#xLabelsToDraw(ctx, categoryPosition, colors.fontFamily());
+				: this.#xLabelsToDraw(ctx, this.#xLabelFade, categoryPosition, colors.fontFamily());
 		}
 		// Why only here: the clamp below measures text, and a chart with no value
 		// axis must not read the font.
 		if (horizontal && this.#drawnYAxis("left") != null && !frameless) {
 			ctx.font = `${AXIS_FONT_SIZE}px ${colors.fontFamily()}`;
 		}
-		const valueLabels =
-			this.#drawnYAxis("left") == null || frameless
-				? []
-				: [...this.#yLabelFade.entries()].map(([key, entry]) => ({
-						// Why the clamp: horizontal bars center their value labels along x.
-						position: horizontal
-							? this.#xLabelCenter(valuePosition(key), this.#textWidth(ctx, entry.text) / 2)
-							: valuePosition(key),
-						text: entry.text,
-						alpha: entry.alpha,
-					}));
+		let valueLabels: Array<{ position: number; text: string; alpha: number }> = [];
+		if (this.#drawnYAxis("left") != null && !frameless) {
+			// Why the x thinning: horizontal bars place their value labels along x.
+			valueLabels = horizontal
+				? this.#xLabelsToDraw(ctx, this.#yLabelFade, valuePosition, colors.fontFamily())
+				: stackedLabelsToDraw(this.#yLabelFade, valuePosition);
+		}
 		const xLabels = horizontal ? valueLabels : categoryLabels;
 		const yLabels = horizontal ? categoryLabels : valueLabels;
-		const rightLabels = [...this.#rightLabelFade.entries()].map(([key, entry]) => ({
-			position: key * yCos.right.k + yCos.right.b,
-			text: entry.text,
-			alpha: entry.alpha,
-		}));
+		const rightLabels = stackedLabelsToDraw(
+			this.#rightLabelFade,
+			(key) => key * yCos.right.k + yCos.right.b,
+		);
 		if (xLabels.length > 0 || yLabels.length > 0 || rightLabels.length > 0) {
 			drawAxisLabels(ctx, {
 				plot,
@@ -2884,13 +2936,14 @@ class ChartEngine {
 	 */
 	#xLabelsToDraw(
 		ctx: PaintContext,
+		fade: ReadonlyMap<number, { alpha: number; target: number; text: string }>,
 		position: (key: number) => number,
 		fontFamily: string,
 	): Array<{ position: number; text: string; alpha: number }> {
 		ctx.font = `${AXIS_FONT_SIZE}px ${fontFamily}`;
 		const placed: Array<{ position: number; text: string; alpha: number; half: number }> = [];
 		for (const exiting of [false, true]) {
-			for (const [key, entry] of this.#xLabelFade) {
+			for (const [key, entry] of fade) {
 				if ((entry.target === 0) !== exiting) {
 					continue;
 				}
@@ -3561,6 +3614,17 @@ class ChartEngine {
 					dot.style.top = `calc(${size} / -2)`;
 				}
 				dot.style.transform = `translate(${screen.x}px, ${screen.y}px)`;
+				// Why not on a map: a map places every point inside the plot. A cube
+				// gliding in from 2D can put its point outside. Why the clip inset:
+				// the highlight shows where the point paints.
+				const xCo = this.#xCoefficients();
+				const yCo = this.#yCoefficients(active?.yAxis);
+				const inset = this.#marksClipInset();
+				const inside =
+					this.#scatter?.kind === "geo" ||
+					(inPlotSpan(screen.x, xCo.b, plot.left - inset, plot.width + 2 * inset) &&
+						inPlotSpan(screen.y, yCo.b, plot.top - inset, plot.height + 2 * inset));
+				dot.style.display = inside ? "" : "none";
 			}
 			// Why the wider gap: a sized world map point outgrows the default gap, and the readout would cover it.
 			this.#positionTooltip(screen.x, screen.y, Math.max(12, radius + 8));
@@ -3628,10 +3692,18 @@ class ChartEngine {
 				dot.style.opacity = "0";
 				return;
 			}
-			dot.style.opacity = "1";
-			styleMarkerDot(dot, series.shape, series.color);
 			const yCo = yCos[series.yAxis];
-			dot.style.transform = `translate(${xPx}px, ${painted * yCo.k + yCo.b}px)`;
+			const y = painted * yCo.k + yCo.b;
+			// Why the plot test: a value past a fixed end paints no dot, so the
+			// active dot must not float over the content around the chart. Why
+			// `display`: a hidden dot far off the plot still grows the page's
+			// scroll range. The tooltip still reads the row.
+			dot.style.opacity = "1";
+			// Why no x test: the row is in the x window, and an epoch projection
+			// of its x can round past the plot edge.
+			dot.style.display = inPlotSpan(y, yCo.b, plot.top, plot.height) ? "" : "none";
+			styleMarkerDot(dot, series.shape, series.color);
+			dot.style.transform = `translate(${xPx}px, ${y}px)`;
 		});
 
 		if (isBar && horizontal && this.#bandLayout != null) {
@@ -3707,6 +3779,32 @@ const sameCategory = (previous: XValue | undefined, next: XValue | undefined): b
 	previous instanceof Date && next instanceof Date
 		? Object.is(previous.getTime(), next.getTime())
 		: Object.is(previous, next);
+
+/**
+ * The labels of a vertical axis to draw this frame: each held or entering
+ * label, and each exiting label that overlaps no label placed before it by
+ * line height. Why: a zoom slides the exiting labels together faster than
+ * they fade, so they would pile up as one smear of text.
+ */
+const stackedLabelsToDraw = (
+	fade: ReadonlyMap<number, { alpha: number; target: number; text: string }>,
+	position: (key: number) => number,
+): Array<{ position: number; text: string; alpha: number }> => {
+	const placed: Array<{ position: number; text: string; alpha: number }> = [];
+	for (const exiting of [false, true]) {
+		for (const [key, entry] of fade) {
+			if ((entry.target === 0) !== exiting) {
+				continue;
+			}
+			const at = position(key);
+			if (exiting && placed.some((label) => Math.abs(label.position - at) < AXIS_FONT_SIZE + 2)) {
+				continue;
+			}
+			placed.push({ position: at, text: entry.text, alpha: entry.alpha });
+		}
+	}
+	return placed;
+};
 
 /**
  * Advance a tick-label fade map toward its desired set: wanted labels fade in,

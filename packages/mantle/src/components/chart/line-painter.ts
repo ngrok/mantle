@@ -13,7 +13,7 @@ import {
 	MARKER_RING,
 	POINT_SHAPE_EXTENTS,
 } from "./renderer.js";
-import { bandCenter, linearCoefficients } from "./scales.js";
+import { bandCenter, inPlotSpan, linearCoefficients } from "./scales.js";
 import { farEnd } from "./stack.js";
 import type { SeriesMark } from "./types.js";
 import { easeOutStrong } from "./tween.js";
@@ -38,11 +38,6 @@ const zeroColumns = (columnCount: number): DecimatedColumns => {
 		outValue: zeros,
 	};
 };
-
-// Why the tolerance: a projection of a fixed end, such as a large or a log
-// value, lands a hair outside the plot. A value past that end gets no dot.
-const inPlotHeight = (y: number, plot: { top: number; height: number }): boolean =>
-	y >= plot.top - 1e-3 && y <= plot.top + plot.height + 1e-3;
 
 /** Make the line and area painter of one engine. */
 const createLinePainter = (host: MarkHost): MarkPainter => {
@@ -238,7 +233,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 				const y = value * yCo.k + yCo.b;
 				// Why: a value past a fixed end has no line to end, so it gets no dot.
 				// Why no x test: the row is in the x window, and its dot can glide in from the edge.
-				if (!inPlotHeight(y, plot)) {
+				if (!inPlotSpan(y, yCo.b, plot.top, plot.height)) {
 					return;
 				}
 				paintMarkers({
@@ -351,7 +346,7 @@ const createLinePainter = (host: MarkHost): MarkPainter => {
 					definedAt: (index) =>
 						definedAt(index) &&
 						(window == null || (index >= window[0] && index <= window[1])) &&
-						inPlotHeight(yAt(index), plot),
+						inPlotSpan(yAt(index), yCo.b, plot.top, plot.height),
 				});
 			}
 			markLast({

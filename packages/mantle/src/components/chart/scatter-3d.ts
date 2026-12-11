@@ -291,6 +291,12 @@ class Scatter3d {
 					normalizeToCube(z, domains.z) * collapseZ,
 					matrix,
 				);
+				// Why: a domain still gliding in from 2D can put a point behind or on
+				// the camera, where its radius turns negative or infinite and the
+				// canvas throws.
+				if (!(point.scale > 0 && point.scale < Number.POSITIVE_INFINITY)) {
+					continue;
+				}
 				projected.screenX[count] = centerX + point.x * cubeRadius;
 				projected.screenY[count] = centerY - point.y * cubeRadius;
 				projected.radius[count] = MARKER_RADIUS * point.scale;
@@ -371,13 +377,19 @@ class Scatter3d {
 	}
 
 	/** The projected screen position of a datum, for keyboard stepping and a controlled `activeIndex`. */
-	screenFor(index: number): { x: number; y: number } | null {
+	screenFor(index: number, seriesKey: string | null = null): { x: number; y: number } | null {
 		const projected = this.#projected;
 		if (projected == null) {
 			return null;
 		}
+		// Why the series: a hover names one point, and the row's first point can be another series'.
+		const seriesIndex = this.#host.specs().findIndex((spec) => spec.dataKey === seriesKey);
+		// Why no other series' point: the readout names the requested series, so a culled point shows no dot.
 		for (let slot = 0; slot < projected.count; slot++) {
-			if ((projected.pointIndex[slot] ?? -1) === index) {
+			if (
+				(projected.pointIndex[slot] ?? -1) === index &&
+				(seriesIndex < 0 || projected.seriesIndex[slot] === seriesIndex)
+			) {
 				return { x: projected.screenX[slot] ?? 0, y: projected.screenY[slot] ?? 0 };
 			}
 		}

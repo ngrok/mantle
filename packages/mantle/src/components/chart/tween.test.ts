@@ -369,6 +369,79 @@ describe("ChaseTween", () => {
 		}
 		expect(ticks).toBe(40);
 	});
+
+	/** Chase `from` to `to` with the engine's half-pixel floor on a 100px axis; returns the high ends per frame. */
+	const chaseDomain = (from: [number, number], to: [number, number]): number[] => {
+		const chase = new ChaseTween({ speed: 0.16 });
+		chase.jump(from);
+		chase.aim(to, 0);
+		const highs: number[] = [];
+		let time = 0;
+		while (
+			chase.tick(
+				(time += 16.67),
+				Math.abs((chase.values()[1] ?? 0) - (chase.values()[0] ?? 0)) / 200,
+			) &&
+			highs.length < 1000
+		) {
+			highs.push(chase.values()[1] ?? 0);
+		}
+		return highs;
+	};
+
+	test("a domain chase to a flat target settles as fast as a chase with no floor", () => {
+		expect(chaseDomain([0, 100], [0, 0]).length).toBeLessThanOrEqual(40);
+	});
+
+	test("a wide value axis ends its chase within half a device pixel", () => {
+		const chase = new ChaseTween({ speed: 0.16 });
+		chase.jump([0, 1000]);
+		chase.aim([0, 100], 0);
+		let time = 0;
+		let previous = 1000;
+		// Why 2400: a 1200px axis at a device pixel ratio of 2.
+		while (
+			chase.tick(
+				(time += 16.67),
+				Math.abs((chase.values()[1] ?? 0) - (chase.values()[0] ?? 0)) / 4800,
+			)
+		) {
+			previous = chase.values()[1] ?? 0;
+		}
+		expect(((previous - 100) / 100) * 2400).toBeLessThan(0.6);
+	});
+
+	test("a domain that opens from flat glides to a tiny span", () => {
+		const chase = new ChaseTween({ speed: 0.16 });
+		chase.jump([0, 0]);
+		chase.aim([0, 1e-18], 0);
+		expect(chase.tick(16.67, 0)).toBe(true);
+	});
+
+	test("a domain chase into a tiny target domain crosses it, not past it in one frame", () => {
+		const highs = chaseDomain([0, 1e-15], [5e-20, 1e-19]);
+		// A value of 2e-19 crosses the top edge while the high end runs from 1e-18 to 2e-19.
+		expect(highs.some((high) => high > 2e-19 && high < 1e-18)).toBe(true);
+	});
+
+	test("a zoom far into a narrow domain glides through it, not past it in one frame", () => {
+		const chase = new ChaseTween();
+		chase.jump([0, 1e6]);
+		chase.aim([50, 100], 0);
+		const highs: number[] = [];
+		let time = 0;
+		// Why this floor: half a pixel of the current span on a 100px axis, as the engine passes.
+		while (
+			chase.tick(
+				(time += 16.67),
+				Math.abs((chase.values()[1] ?? 0) - (chase.values()[0] ?? 0)) / 200,
+			)
+		) {
+			highs.push(chase.values()[1] ?? 0);
+		}
+		// A value of 120 crosses the top edge while the high end runs from 1,000 to 120.
+		expect(highs.some((high) => high > 120 && high < 1000)).toBe(true);
+	});
 });
 
 describe("ChaseTween glide", () => {

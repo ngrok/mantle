@@ -4057,6 +4057,529 @@ describe("ChartEngine sparkline", () => {
 		expect(paintedPaths(mount).length).toBeGreaterThan(1);
 	});
 
+	test.each([
+		{ hidden: true, domain: ["auto", 100] as YDomain, values: [110, 120] },
+		{ hidden: false, domain: ["auto", 100] as YDomain, values: [110, 120] },
+		{ hidden: true, domain: [100, "auto"] as YDomain, values: [80, 90] },
+		{ hidden: false, domain: [100, "auto"] as YDomain, values: [80, 90] },
+	])(
+		"a YAxis with hidden=$hidden and domain=$domain over $values paints no last dot",
+		({ hidden, domain, values }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers: "last" })],
+				rows: values.map((a, x) => ({ x, a })),
+				options: { animate: false },
+				size: { width: 200, height: 100 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain,
+			});
+			mount.engine.commitNow();
+
+			// Why: the free end met the fixed end, so every value projected to the middle.
+			expect(markerPaths(mount)).toEqual([]);
+		},
+	);
+
+	test.each([
+		{ domain: ["auto", 1e16] as YDomain, values: [1e16 + 20, 1e16 + 40], edge: 5 },
+		{ domain: [1e16, "auto"] as YDomain, values: [1e16 - 20, 1e16 - 40], edge: 95 },
+	])(
+		"a YAxis with domain=$domain keeps a value past its large fixed end at the edge",
+		({ domain, values, edge }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers: "last" })],
+				rows: values.map((a, x) => ({ x, a })),
+				options: { animate: false },
+				size: { width: 200, height: 100 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden: true,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain,
+			});
+			mount.engine.commitNow();
+
+			// Why the edge, not mid-plot: 20 past 1e16 is far under a pixel, so the
+			// dot draws at the limit. A collapsed domain drew it at y = 50.
+			expect(markerPaths(mount)).toHaveLength(2);
+			for (const path of markerPaths(mount)) {
+				expect(vertices(path)[0]?.[1]).toBeCloseTo(edge, 0);
+			}
+		},
+	);
+
+	test("the active dot hides for a value past a fixed end, so it stays inside the chart", async () => {
+		const mount = mountEngine({
+			kind: "line",
+			series: [makeSeries("a", "line")],
+			rows: [80, 90].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [100, "auto"],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+		});
+	});
+
+	test("the active point of a 2D scatter plot hides for a value past a fixed end", async () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [80, 90].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [100, "auto"],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+		});
+	});
+
+	test('a YAxis with domain={["auto", 1e-9]} paints no dot for values above the cap', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [2e-9, 3e-9].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: ["auto", 1e-9],
+		});
+		mount.engine.commitNow();
+
+		expect(markerPaths(mount)).toEqual([]);
+	});
+
+	test("an empty chart with a flat fixed y domain paints only the reference line at its value", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [],
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 0],
+		});
+		for (const y of [0, 100]) {
+			mount.store.registerReferenceLine(`limit-${y}`, {
+				y,
+				label: `Limit ${y}`,
+				color: undefined,
+				yAxis: "left",
+			});
+		}
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toEqual(["Limit 0"]);
+	});
+
+	test('an empty chart with domain={[1.1, "auto"]} keeps a tick and a gridline while it waits for data', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [],
+			options: { animate: false },
+			yDomain: [1.1, "auto"],
+			size: { width: 400, height: 200 },
+		});
+		mount.store.registerGrid(undefined);
+		mount.engine.commitNow();
+
+		// Why: an empty chart labels whole numbers, and a domain of 1.1 to 1.65 holds none.
+		expect(texts(mount)).toContain("2");
+	});
+
+	test("a chart too short to draw its y axis settles a new y domain as fast as a tall chart", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [
+				{ x: 10, a: 10 },
+				{ x: 20, a: 20 },
+			],
+			options: { animate: true },
+			yDomain: [10, 20],
+			xDomain: [10, 20],
+			size: { width: 400, height: 32 },
+		});
+		frames.settle();
+		setYDomain(mount, [0, 20]);
+
+		// Why the bound: a plot with no height has no pixel to settle on, and the
+		// chase ran for thousands of frames.
+		expect(frames.settle()).toBeLessThan(100);
+	});
+
+	test("the active point of a scatter plot with hidden axes shows where the point paints in the padding", async () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [50, 100.5, 50].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 200 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 100],
+		});
+		mount.engine.commitNow();
+		mount.engine.handlePointerMove(100, 7);
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("");
+		});
+	});
+
+	test("the active dot on a time axis shows at the last row when its x rounds past the plot edge", async () => {
+		const mount = mountEngine({
+			kind: "line",
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [
+				{ x: 1760000000000, a: 10 },
+				{ x: 1760000000001, a: 12 },
+			],
+			options: { animate: false, xScale: "time" },
+			size: { width: 200.046875, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("");
+		});
+	});
+
+	test("a scatter point that a pointer hits mid-glide hides once the glide moves it off the plot", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [80, 90].map((a, x) => ({ x, a })),
+			options: { animate: true },
+			yDomain: [80, 90],
+			size: { width: 200, height: 100 },
+		});
+		frames.settle();
+		setYDomain(mount, [100, "auto"]);
+		frames.step();
+		mount.engine.handleKeyDown("End");
+		frames.step();
+		const [dot] = hoverOf(mount).markers.children;
+		if (dot == null) {
+			throw new Error("expected the active dot of the last point");
+		}
+		const pixel = dotPosition(dot);
+		mount.engine.handlePointerMove(pixel.x, pixel.y);
+		frames.settle();
+
+		expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+	});
+
+	test("a zoom paints no exiting y label within a line of a held one", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "line")],
+			rows: [110, 120].map((a, x) => ({ x, a })),
+			options: { animate: true },
+			yDomain: ["auto", 100],
+			size: { width: 200, height: 100 },
+		});
+		frames.settle();
+		mount.engine.setRows([0, 120].map((a, x) => ({ x, a })));
+		mount.engine.flushIngest();
+		for (let frame = 0; frame < 30; frame++) {
+			frames.step();
+			const ys = [...mount.elements.plot.querySelectorAll("svg text")]
+				.map((text) => Number(text.getAttribute("y")))
+				.toSorted((a, b) => a - b);
+			for (let index = 1; index < ys.length; index++) {
+				expect((ys[index] ?? 0) - (ys[index - 1] ?? 0)).toBeGreaterThanOrEqual(11);
+			}
+		}
+	});
+
+	test.each([
+		{ domain: [Number.MAX_VALUE, "auto"] as YDomain, values: [1.7976931348623155e308, 0] },
+		{ domain: ["auto", -Number.MAX_VALUE] as YDomain, values: [-1.7976931348623155e308, 0] },
+	])(
+		"a YAxis with domain=$domain keeps data past its fixed end off the middle",
+		({ domain, values }) => {
+			const mount = mountEngine({
+				kind: "line",
+				backend: createSvgBackend,
+				interactive: false,
+				series: [makeSeries("a", "line", { markers: "last" })],
+				rows: values.map((a, x) => ({ x, a })),
+				options: { animate: false },
+				size: { width: 200, height: 100 },
+			});
+			mount.store.registerYAxis("left", {
+				hidden: true,
+				tickFormat: undefined,
+				tickCount: undefined,
+				domain,
+			});
+			mount.engine.commitNow();
+
+			for (const [, y] of vertices(paintedPaths(mount)[0])) {
+				expect(Math.abs(y - 50)).toBeGreaterThan(30);
+			}
+			expect(markerPaths(mount)).toEqual([]);
+		},
+	);
+
+	test("a zoom on horizontal bars paints no exiting value label on top of a held one", () => {
+		const frames = installFrameClock();
+		const mount = mountEngine({
+			kind: "bar",
+			backend: createSvgBackend,
+			series: [makeSeries("a", "bar")],
+			rows: [1, 2].map((a, x) => ({ x: String(x), a })),
+			options: { animate: true, xScale: "band", orientation: "horizontal" },
+			yDomain: ["auto", 0],
+			size: { width: 200, height: 100 },
+		});
+		frames.settle();
+		mount.engine.setRows([-1000, 2].map((a, x) => ({ x: String(x), a })));
+		mount.engine.flushIngest();
+		for (let frame = 0; frame < 30; frame++) {
+			frames.step();
+			const labels = [...mount.elements.plot.querySelectorAll("svg text")].filter(
+				(text) =>
+					text.getAttribute("y") ===
+					mount.elements.plot.querySelector("svg text")?.getAttribute("y"),
+			);
+			const xs = labels.map((text) => Number(text.getAttribute("x"))).toSorted((a, b) => a - b);
+			for (let index = 1; index < xs.length; index++) {
+				expect((xs[index] ?? 0) - (xs[index - 1] ?? 0)).toBeGreaterThan(4);
+			}
+		}
+	});
+
+	test("a YAxis domain at an extreme end paints no NaN and never recurses", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [0, -Number.MAX_VALUE].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: ["auto", -Number.MAX_VALUE],
+		});
+		mount.store.registerReferenceLine("floor", {
+			y: -Number.MAX_VALUE,
+			label: "Floor",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+		// Why no label check: a domain one step wide at the largest number cannot project within a pixel.
+		expect(paintedPaths(mount).join("")).not.toContain("NaN");
+
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [Number.MIN_VALUE, "auto"],
+		});
+		mount.engine.setRows([0, Number.MIN_VALUE].map((a, x) => ({ x, a })));
+		mount.engine.flushIngest();
+		expect(() => mount.engine.commitNow()).not.toThrow();
+	});
+
+	test("a reference line past a wide fixed end does not paint", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [1e16 + 20, 1e16 + 40].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: ["auto", 1e16],
+		});
+		mount.store.registerReferenceLine("outside", {
+			y: 1e16 + 1e7,
+			label: "Outside",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toEqual([]);
+	});
+
+	test("the active point of a 2D scatter plot shows at a time endpoint that rounds past the plot edge", async () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			series: [makeSeries("a", "scatter")],
+			rows: [
+				{ x: 1760000000000, a: 10 },
+				{ x: 1760000000001, a: 12 },
+			],
+			options: { animate: false, xScale: "time" },
+			size: { width: 200.046875, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("");
+		});
+	});
+
+	test('a constant series with domain={[7, "auto"]} keeps the niced maximum of main', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [7, 7].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [7, "auto"],
+			size: { width: 200, height: 200 },
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toContain("12");
+	});
+
+	test("a reference line at a fixed end that rounds off its value still paints", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [0, 0.1].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [0, 0.3],
+		});
+		mount.store.registerReferenceLine("limit", {
+			y: 0.1 + 0.2,
+			label: "Limit",
+			color: undefined,
+			yAxis: "left",
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toEqual(["Limit"]);
+	});
+
+	test('a YAxis with domain={[1.7e308, "auto"]} keeps a value below its minimum off the plot', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [0, 0.75 * Number.MAX_VALUE].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [1.7e308, "auto"],
+		});
+		mount.engine.commitNow();
+
+		expect(markerPaths(mount)).toEqual([]);
+	});
+
+	test("the active dot hides for a value well past a narrow domain around a large number", async () => {
+		const mount = mountEngine({
+			kind: "line",
+			series: [makeSeries("a", "line")],
+			rows: [1e16, 1e16 + 6].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [1e16, 1e16 + 4],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+		});
+	});
+
+	test("a YAxis with both ends fixed to one value keeps them, so a flat line stays mid-plot", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [100, 100].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [100, 100],
+		});
+		mount.engine.commitNow();
+
+		expect(vertices(paintedPaths(mount)[0])[0]?.[1]).toBeCloseTo(50, 0);
+	});
+
 	test("a scatter plot with a y axis clips its points to the plot", () => {
 		const mount = mountEngine({
 			kind: "scatter",
