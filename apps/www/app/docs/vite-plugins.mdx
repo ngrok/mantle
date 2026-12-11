@@ -234,10 +234,11 @@ move from the runtime highlighter.
 ### Why it exists
 
 `tiny-invariant` throws a bare `Invariant failed` in production, but each message string stays in
-your bundle at the call site. Across mantle's own 120-odd calls, that came to about 7 KB gzipped.
+your bundle at the call site. On a mantle chart page, those strings came to 835 B gzipped, about
+1.8% of the page.
 
-mantle's build already removes its own messages, so your production build leaves them out with or
-without this plugin. Add the plugin to remove the messages of the `invariant` calls in your app too.
+mantle's dist already wraps its own messages in the same check, so your production client build
+leaves them out with or without this plugin. Add the plugin to remove the messages of the `invariant` calls in your app too.
 
 ### Setup
 
@@ -255,11 +256,23 @@ export default defineConfig({
 
 Keep your calls as they are: `invariant(ok, "Tabs.List must be rendered inside Tabs.Root.")`.
 
+Vite builds web workers with their own plugin list. If a worker calls `invariant`, add the plugin
+there too:
+
+```ts
+export default defineConfig({
+	plugins: [mantleInvariantPlugin()],
+	worker: { plugins: () => [mantleInvariantPlugin()] },
+});
+```
+
 ### What it does
 
 The plugin wraps the message of each `invariant(ok, message)` call in a
-`process.env.NODE_ENV !== "production"` check. `vite build` folds the check and removes the message,
-along with any code that builds it. `vite dev` and SSR in development still throw the full message.
+`process.env.NODE_ENV !== "production"` check, the same one `tiny-invariant` reads. A production
+client build folds the check and removes the message, along with any code that builds it. An SSR
+or library build keeps the string behind the check, and `tiny-invariant` throws a bare
+`Invariant failed` there in production. `vite dev` and SSR in development throw the full message.
 
 - It follows the local name of the default import, so `import assert from "tiny-invariant"` works.
 - It wraps a message function, such as `` () => `Got ${count}.` ``, the same way.
@@ -268,6 +281,12 @@ along with any code that builds it. `vite dev` and SSR in development still thro
 ### Limits
 
 - It skips a whole module that declares another binding with the import's name, such as a
-  parameter named `invariant`. Rename the binding, and the plugin wraps the module's messages again.
+  parameter named `invariant`, or a binding named `process`. Rename the binding, and the plugin
+  wraps the module's messages again.
+- It leaves a message that calls a hook, such as `invariant(ok, useFieldError())`, so the hook
+  runs in every build.
+- It reads `.js`, `.jsx`, `.ts`, and `.tsx` files and their `.m` and `.c` forms, and only ES
+  `import` statements. It doesn't wrap calls in `.mdx` or `.vue` files, virtual modules without an
+  extension, or `require("tiny-invariant")`.
 - It only sees direct calls. A message you build before the call, or a wrapper that passes one
   to `invariant`, stays in the bundle. Build the message inside the call instead.

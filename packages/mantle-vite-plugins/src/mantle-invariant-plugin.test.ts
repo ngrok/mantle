@@ -8,7 +8,7 @@ import { guardInvariantMessages, mantleInvariantPlugin } from "./mantle-invarian
 
 const guard = (source: string) => guardInvariantMessages(source, "a.tsx")?.code ?? null;
 
-const GUARD = 'globalThis.process.env.NODE_ENV !== "production"';
+const GUARD = 'process.env.NODE_ENV !== "production"';
 
 describe("guardInvariantMessages", () => {
 	it("guards a message, a message function, and both spellings of the default import", () => {
@@ -33,15 +33,31 @@ describe("guardInvariantMessages", () => {
 		);
 	});
 
-	it("guards a module with a same-named property key, type query, or local `process`", () => {
+	it("guards a module with a same-named property key or type query", () => {
 		const source = [
 			'import invariant from "tiny-invariant";',
 			"export const flags = { invariant: true };",
 			"type Check = typeof invariant;",
-			'export const run = (process: () => void) => { invariant(true, "ok"); process(); };',
+			'invariant(ok, "ok");',
 		].join("\n");
 
-		expect(guard(source)).toContain(`invariant(true, ${GUARD} ? ("ok") : void 0)`);
+		expect(guard(source)).toContain(`invariant(ok, ${GUARD} ? ("ok") : void 0)`);
+	});
+
+	it("leaves a message that calls a hook, and guards the others", () => {
+		const source = [
+			'import invariant from "tiny-invariant";',
+			"invariant(ok, useFieldError());",
+			'invariant(ok, "plain");',
+		].join("\n");
+
+		expect(guard(source)).toBe(
+			[
+				'import invariant from "tiny-invariant";',
+				"invariant(ok, useFieldError());",
+				`invariant(ok, ${GUARD} ? ("plain") : void 0);`,
+			].join("\n"),
+		);
 	});
 
 	it("keeps a production message that a hand-written condition chooses", () => {
@@ -53,16 +69,27 @@ describe("guardInvariantMessages", () => {
 		expect(guard(source)).toContain(`${GUARD} ? (process.env.NODE_ENV`);
 	});
 
-	it("leaves a module whose import a parameter shadows, a spread call, and another library", () => {
+	it("leaves a module that shadows the import or `process`, a spread call, and another library", () => {
 		const shadowed = [
 			'import invariant from "tiny-invariant";',
 			'invariant(ok, "kept");',
 			'const check = (invariant: (ok: boolean, why: string) => void) => invariant(ok, "argument");',
 		].join("\n");
+		const localProcess = [
+			'import invariant from "tiny-invariant";',
+			'export const run = (process: () => void) => { invariant(true, "ok"); process(); };',
+		].join("\n");
+		const importEquals = [
+			'import check from "tiny-invariant";',
+			'check(true, "outer");',
+			'export namespace Local { import check = Values.field; export const value = check(true, "wanted"); }',
+		].join("\n");
 		const spread = ['import invariant from "tiny-invariant";', "invariant(...args);"].join("\n");
 		const other = ['import invariant from "other-invariant";', 'invariant(ok, "m");'].join("\n");
 
-		expect([guard(shadowed), guard(spread), guard(other)]).toEqual([null, null, null]);
+		expect(
+			[shadowed, localProcess, importEquals, spread, other].map((source) => guard(source)),
+		).toEqual([null, null, null, null, null]);
 	});
 });
 

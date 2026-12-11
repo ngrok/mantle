@@ -11,12 +11,16 @@ import {
 } from "oxc-parser";
 
 /**
- * The guard each message gets. Why `process.env.NODE_ENV`: Vite replaces it in client, SSR, and
- * production code, and `tiny-invariant` already reads it, so the guard adds no new requirement.
- * `import.meta.env.DEV` would throw on each call where no bundler defines it, such as Node SSR.
- * Why `globalThis.` and `void 0`: a local binding named `process` or `undefined` cannot capture them.
+ * The guard each message gets. Why the exact expression `tiny-invariant` reads: every bundler
+ * that defines it for `tiny-invariant` folds the guard too, so the guard adds no new requirement.
+ * `globalThis.process` would throw in a browser bundle that defines only `process.env.NODE_ENV`,
+ * and `import.meta.env.DEV` would throw where no bundler defines it, such as Node SSR.
+ * Why `void 0`: a local binding named `undefined` cannot capture it.
  */
-const GUARD = 'globalThis.process.env.NODE_ENV !== "production"';
+const GUARD = 'process.env.NODE_ENV !== "production"';
+
+/** Matches a React hook name, which must not move behind the guard's condition. */
+const HOOK_RE = /^use[A-Z0-9]/;
 
 /** A node that can declare names: an identifier, a destructuring pattern, or a parameter. */
 type Pattern = BindingPattern | ParamPattern | BindingRestElement | null | undefined;
@@ -62,17 +66,18 @@ const langOf = (id: string) => {
 /**
  * Makes each `tiny-invariant` message dev-only:
  * `invariant(ok, message)` becomes
- * `invariant(ok, globalThis.process.env.NODE_ENV !== "production" ? (message) : void 0)`.
+ * `invariant(ok, process.env.NODE_ENV !== "production" ? (message) : void 0)`.
  * A production build folds the guard and drops the message, with the code that builds it.
  * `tiny-invariant` then throws a bare `Invariant failed`, as it did before in production.
  *
  * Returns `null` when the module has nothing to change. A module that declares a second binding
- * with the import's name, such as a parameter that shadows it, stays as written.
+ * with the import's name or a binding named `process` stays as written. A message that calls a
+ * hook stays too, so the hook runs in every build.
  *
  * @example
  * ```ts
  * guardInvariantMessages('import invariant from "tiny-invariant";\ninvariant(ok, "Needs a Root.");', "a.ts");
- * // { code: '…invariant(ok, globalThis.process.env.NODE_ENV !== "production" ? ("Needs a Root.") : void 0);', map }
+ * // { code: '…invariant(ok, process.env.NODE_ENV !== "production" ? ("Needs a Root.") : void 0);', map }
  * ```
  */
 export const guardInvariantMessages = (code: string, id: string) => {
@@ -110,6 +115,8 @@ export const guardInvariantMessages = (code: string, id: string) => {
 	// Why declarations, not every identifier: a property key or a type query binds no name.
 	const declared: string[] = [];
 	const calls: CallExpression[] = [];
+	// Why: a hook in the message would run only in development, which breaks the rules of hooks.
+	const hookStarts: number[] = [];
 	const addFunction = (node: { id?: Pattern; params: ParamPattern[] }) => {
 		addBindings(node.id, declared);
 		for (const param of node.params) {
@@ -125,19 +132,35 @@ export const guardInvariantMessages = (code: string, id: string) => {
 		ClassExpression: (node) => addBindings(node.id, declared),
 		CatchClause: (node) => addBindings(node.param, declared),
 		TSEnumDeclaration: (node) => addBindings(node.id, declared),
+		TSImportEqualsDeclaration: (node) => addBindings(node.id, declared),
+		TSModuleDeclaration(node) {
+			if (node.id.type === "Identifier") {
+				declared.push(node.id.name);
+			}
+		},
 		CallExpression(node) {
-			if (node.callee.type === "Identifier" && names.has(node.callee.name)) {
+			if (node.callee.type !== "Identifier") {
+				return;
+			}
+			if (names.has(node.callee.name)) {
 				calls.push(node);
+			} else if (HOOK_RE.test(node.callee.name)) {
+				hookStarts.push(node.start);
 			}
 		},
 	}).visit(program);
-	if (declared.some((name) => names.has(name))) {
+	// Why `process`: a local binding with that name would capture the guard.
+	if (declared.some((name) => names.has(name) || name === "process")) {
 		return null;
 	}
 	const s = new MagicString(code);
 	for (const call of calls) {
 		const message = call.arguments[1];
-		if (message == null || call.arguments.some((arg) => arg.type === "SpreadElement")) {
+		if (
+			message == null ||
+			call.arguments.some((arg) => arg.type === "SpreadElement") ||
+			hookStarts.some((start) => start >= message.start && start < message.end)
+		) {
 			continue;
 		}
 		s.appendLeft(message.start, `${GUARD} ? (`);
