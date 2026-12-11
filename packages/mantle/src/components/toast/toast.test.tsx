@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect } from "react";
+import { createContext, useEffect, useLayoutEffect } from "react";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import { preventCloseOnPromptInteraction } from "./prevent-close-on-prompt-interaction.js";
 import * as Toast from "./toast-parts.js";
@@ -103,6 +103,54 @@ describe("Toast", () => {
 				(toast) => toast.textContent,
 			);
 		}
+
+		describe("with an older copy of mantle", () => {
+			const storeKey = Symbol.for("@ngrok/mantle/toast-store");
+			const host = globalThis as typeof globalThis & Record<symbol, unknown>;
+			let saved: unknown;
+
+			beforeEach(() => {
+				saved = host[storeKey];
+			});
+
+			afterEach(() => {
+				host[storeKey] = saved;
+			});
+
+			test("dismisses a toast from the ID context that the older copy created", async () => {
+				const olderContext = createContext<string | number>("");
+				host[storeKey] = {
+					toasts: [],
+					listeners: new Set(),
+					count: 0,
+					updates: 0,
+					idContext: olderContext,
+				};
+				const copy = await importUnloadedToast();
+				render(<copy.Toaster />);
+				copy.makeToast(<p>Saved</p>, { id: "saved" });
+				expect(await screen.findByText("Saved")).toBeInTheDocument();
+
+				// Why the older provider: an older copy's stack renders the toast's parts in it.
+				render(
+					<olderContext.Provider value="saved">
+						<copy.Action>Dismiss</copy.Action>
+					</olderContext.Provider>,
+				);
+				await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+				await waitFor(() => {
+					expect(screen.queryByText("Saved")).toBeNull();
+				});
+			});
+
+			test("leaves an ID context on the store for an older copy that loads later", async () => {
+				host[storeKey] = undefined;
+				const copy = await importUnloadedToast();
+
+				expect((host[storeKey] as { idContext?: unknown }).idContext).toBe(copy.ToastIdContext);
+			});
+		});
 
 		test("shows the toasts made before the chunk loads and while it loads, newest first", async () => {
 			const unloaded = await importUnloadedToast();

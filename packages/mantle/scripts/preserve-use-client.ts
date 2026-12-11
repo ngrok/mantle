@@ -174,37 +174,58 @@ function findInlineHandlers(code: string): string[] {
  */
 const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
 	const reactPackage = require.resolve("react/package.json");
-	const { exports } = JSON.parse(fs.readFileSync(reactPackage, "utf8")) as {
-		exports: { ".": { "react-server": string } };
-	};
-	return new Set(
-		Object.keys(require(path.join(path.dirname(reactPackage), exports["."]["react-server"]))),
+	const reactPackageJson: { exports: { ".": { "react-server": string } } } = JSON.parse(
+		fs.readFileSync(reactPackage, "utf8"),
 	);
+	const serverEntry: object = require(
+		path.join(path.dirname(reactPackage), reactPackageJson.exports["."]["react-server"]),
+	);
+	return new Set(Object.keys(serverEntry));
 })();
 
 /**
- * Lists the values that a module imports from `react` and that React's server
- * build does not export. A type import is gone after the transform, so it
- * does not count.
+ * Lists the values that a module reads from `react` and that React's server
+ * build does not export: a named import, or a member of a default or
+ * namespace import, such as `React.createContext`. A type import is gone after
+ * the transform, so it does not count.
  *
  * @example
  * findClientOnlyReactImports('import { createContext, memo } from "react";'); // => ["createContext"]
  */
 function findClientOnlyReactImports(code: string): string[] {
 	const found: string[] = [];
-	for (const node of parseSync("module.js", code).program.body) {
+	const program = parseSync("module.js", code).program;
+	/** The local names of `import React from "react"` and `import * as React from "react"`. */
+	const namespaces = new Set<string>();
+	for (const node of program.body) {
 		if (node.type !== "ImportDeclaration" || node.source.value !== "react") {
 			continue;
 		}
 		for (const specifier of node.specifiers) {
-			if (specifier.type !== "ImportSpecifier" || specifier.importKind === "type") {
-				continue;
-			}
-			const name = specifierName(specifier.imported);
-			if (!REACT_SERVER_EXPORTS.has(name)) {
-				found.push(name);
+			if (specifier.type !== "ImportSpecifier") {
+				namespaces.add(specifier.local.name);
+			} else if (
+				specifier.importKind !== "type" &&
+				!REACT_SERVER_EXPORTS.has(specifierName(specifier.imported))
+			) {
+				found.push(specifierName(specifier.imported));
 			}
 		}
+	}
+	if (namespaces.size > 0) {
+		new Visitor({
+			MemberExpression: (node) => {
+				if (
+					node.object.type === "Identifier" &&
+					namespaces.has(node.object.name) &&
+					!node.computed &&
+					node.property.type === "Identifier" &&
+					!REACT_SERVER_EXPORTS.has(node.property.name)
+				) {
+					found.push(node.property.name);
+				}
+			},
+		}).visit(program);
 	}
 	return found;
 }

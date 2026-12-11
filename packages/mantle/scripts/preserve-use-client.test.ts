@@ -281,6 +281,14 @@ describe("findClientOnlyReactImports", () => {
 		).toEqual(["createContext", "useState"]);
 	});
 
+	it("finds a member of a default or namespace import that the server build lacks", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import * as React from "react"; import R from "react"; React.createContext(null); React.memo(f); R.useState(0);',
+			),
+		).toEqual(["createContext", "useState"]);
+	});
+
 	it("ignores a type import and another package", () => {
 		expect(
 			findClientOnlyReactImports(
