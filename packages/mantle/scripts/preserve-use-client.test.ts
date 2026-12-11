@@ -40,6 +40,8 @@ describe("hasUseClientDirective", () => {
 		expect(hasUseClientDirective('"use client"\n  .trim();')).toBe(false);
 		expect(hasUseClientDirective('"use strict"; "use client" /* note */.trim();')).toBe(false);
 		expect(hasUseClientDirective('"use client"\rexport {};')).toBe(true);
+		expect(hasUseClientDirective('"use no memo"; "use client";')).toBe(true);
+		expect(hasUseClientDirective('"use client" // note\n.trim();')).toBe(false);
 	});
 });
 
@@ -441,6 +443,25 @@ describe("findClientOnlyReactImports", () => {
 		).toEqual(['import getBuiltinModule from "node:process"', 'getBuiltinModule("node:module")']);
 		expect(
 			findClientOnlyReactImports(
+				'import load = process.getBuiltinModule; export const m = process[`getBuiltinModule`]("module"); export const r = module.require.bind(module);',
+				"loader.cts",
+			),
+		).toEqual(["getBuiltinModule as a value", 'getBuiltinModule("module")', "require as a value"]);
+		expect(
+			findClientOnlyReactImports(
+				"export type Inspect = ({ getBuiltinModule }: typeof process) => void; declare function f(...require: unknown[]): void; export const version = 1;",
+				"loader.mts",
+			),
+		).toEqual([]);
+		expect(
+			findClientOnlyReactImports(
+				'if (process.platform === "win32") { module.exports = () => 1; return; } module.exports = () => 2;',
+				"feature.js",
+				"cjs",
+			),
+		).toEqual([]);
+		expect(
+			findClientOnlyReactImports(
 				'export { getBuiltinModule as builtin } from "node:process"; const { getBuiltinModule } = process; export const m = globalThis.process.getBuiltinModule("module"); export const g = process.getBuiltinModule;',
 				"loader.mts",
 			),
@@ -522,10 +543,12 @@ describe("preserveUseClient", () => {
 	/** Parses the menu, the client entry of its bundled `leaf` dependency, and leaf's private module. */
 	const parse = ({
 		entry = "/r/node_modules/leaf/src/index.ts",
+		entryFormat = "es",
 		context,
 		code,
 	}: {
 		entry?: string;
+		entryFormat?: "es" | "cjs";
 		context: string;
 		code: string;
 	}) => {
@@ -548,15 +571,19 @@ describe("preserveUseClient", () => {
 			{ id: context, code, importedIds: [] },
 		];
 		for (const module of modules) {
-			plugin.moduleParsed({ ...module, isEntry: module.id === menu });
+			plugin.moduleParsed({
+				...module,
+				isEntry: module.id === menu,
+				inputFormat: module.id === entry ? entryFormat : "es",
+			});
 		}
 		return { plugin, entry, moduleIds: modules.map(({ id }) => id) };
 	};
 
 	/** Checks a bundle in which the entry chunk loads leaf's client chunk, plus the given edges to leaf's private chunk. */
 	const generate = (
-		module: { context: string; code: string; entry?: string },
-		edges: { imports?: string[]; dynamicImports?: string[] } = {},
+		module: { context: string; code: string; entry?: string; entryFormat?: "es" | "cjs" },
+		edges: { imports?: string[]; dynamicImports?: string[]; entryModuleIds?: string[] } = {},
 	) => {
 		const { plugin, entry, moduleIds } = parse(module);
 		plugin.generateBundle.call({ getModuleIds: () => moduleIds }, undefined, {
@@ -567,13 +594,13 @@ describe("preserveUseClient", () => {
 				imports: ["leaf.js", ...(edges.imports ?? [])],
 				dynamicImports: edges.dynamicImports ?? [],
 				exports: ["Menu"],
-				moduleIds: [menu],
+				moduleIds: [menu, ...(edges.entryModuleIds ?? [])],
 			},
 			"leaf.js": {
 				type: "chunk",
 				code: '"use client";\nimport"./context.js";',
 				imports: ["context.js"],
-				moduleIds: [entry],
+				moduleIds: edges.entryModuleIds == null ? [entry] : [],
 			},
 			"context.js": { type: "chunk", code: "", imports: [], moduleIds: [module.context] },
 		});
@@ -608,17 +635,24 @@ describe("preserveUseClient", () => {
 	});
 
 	it("fails when server code loads a dependency's client entry that cannot keep its boundary", () => {
-		for (const entry of ["/r/node_modules/leaf/index.mts", "/r/node_modules/leaf/src/index.cts"]) {
+		for (const entry of [
+			"/r/node_modules/leaf/index.mts",
+			"/r/node_modules/leaf/src/index.cts",
+			"/home/dev/src/project/node_modules/leaf/dist/button.ts",
+		]) {
 			expect(() => generate({ ...tsContext, entry })).toThrow(`${entry}: "use client"`);
 		}
+		expect(() => generate({ ...tsContext, entryFormat: "cjs" })).toThrow(
+			'/r/node_modules/leaf/src/index.ts: "use client"',
+		);
 	});
 
-	it("keeps a CommonJS client entry out of the client chunks", () => {
-		const entry = "/r/node_modules/leaf/index.cts";
-		const [clientModules] = parse({ ...tsContext, entry }).plugin.outputOptions({}).codeSplitting
-			.groups;
-		expect(clientModules?.test(entry)).toBe(false);
-		expect(clientModules?.test(menu)).toBe(false);
+	it("fails when rolldown leaves a server-loaded client entry out of every chunk", () => {
+		const entry = "/r/node_modules/leaf/index.js";
+		// Why: the entry only re-exports the component, so rolldown puts the component's module in the server chunk.
+		expect(() =>
+			generate({ ...tsContext, entry }, { entryModuleIds: [tsContext.context] }),
+		).toThrow(`${entry}: "use client"`);
 	});
 });
 
