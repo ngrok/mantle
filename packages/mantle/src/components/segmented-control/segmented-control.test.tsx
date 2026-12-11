@@ -113,6 +113,32 @@ describe("SegmentedControl.Item icon", () => {
 		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
 	});
 
+	test("a label for the radio still names it when the item has an icon", () => {
+		render(
+			<SegmentedControl.Root aria-label="Layout" defaultValue="grid">
+				<SegmentedControl.Item id="grid" value="grid" icon={<svg />}>
+					<label htmlFor="grid">Grid</label>
+					<span>12</span>
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>,
+		);
+
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+	});
+
+	test("an icon-only item needs a name in its type", () => {
+		render(
+			<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+				{/* @ts-expect-error -- an icon with no children and no name leaves the radio unnamed. */}
+				<SegmentedControl.Item value="list" icon={<svg />} />
+				<SegmentedControl.Item value="grid" icon={<svg />} aria-labelledby="grid-name" />
+				<span id="grid-name">Grid</span>
+			</SegmentedControl.Root>,
+		);
+
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeInTheDocument();
+	});
+
 	// Why: the icon mounts before the label, so the label needs its own element after a translation.
 	test("an icon can come and go beside a translated label", () => {
 		const Control = ({ withIcon }: { withIcon: boolean }) => (

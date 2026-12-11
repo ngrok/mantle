@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, useRef } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import invariant from "tiny-invariant";
 import { useComposedRefs } from "../../utils/compose-refs/index.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -79,19 +79,30 @@ type SegmentedControlRootProps = RadioPrimitive.RootProps & {
 
 /**
  * The props of `SegmentedControl.Item`: the same props as `RadioGroup.Item`,
- * including `value` and `disabled`, plus `icon`.
+ * including `value` and `disabled`, plus `icon`. An item with an `icon` and
+ * no children must have `aria-label` or `aria-labelledby`.
  */
-type SegmentedControlItemProps = RadioPrimitive.ItemProps & {
+type SegmentedControlItemProps = Omit<RadioPrimitive.ItemProps, "children" | "aria-label"> & {
 	/**
-	 * An icon to render before the item's label: one element, such as an svg.
-	 *
-	 * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
-	 * A size class on the icon element wins. With no children, the item is
-	 * square, like an `IconButton`, in a root with `w-fit`: name it with
-	 * `aria-label`.
+	 * The radio's name, when the item has no visible label. An item with an
+	 * `icon` and no children requires it, or `aria-labelledby`.
 	 */
-	icon?: ReactNode;
-};
+	"aria-label"?: string;
+} & (
+		| { icon?: undefined; children?: ReactNode }
+		| { icon?: ItemIconElement; children: ReactNode }
+		| { icon: ItemIconElement; children?: undefined; "aria-label": string }
+		| { icon: ItemIconElement; children?: undefined; "aria-labelledby": string }
+	);
+
+/**
+ * An icon to render before the item's label: one element, such as an svg.
+ *
+ * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
+ * A size class on the icon element wins. With no children, the item is
+ * square, like an `IconButton`, in a root with `w-fit`.
+ */
+type ItemIconElement = ReactElement;
 
 /**
  * A row of segments, one checked at a time, in a bordered track. A tinted
@@ -214,9 +225,6 @@ const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps
 	const textId = useId();
 	// Why `""` counts as no label: React renders no text for it.
 	const iconOnly = Boolean(icon) && (children === "" || !hasLabel(children));
-	// Why the text alone names the radio: a name in the icon, such as an svg `<title>`, is not the label.
-	const labelledBy =
-		props["aria-labelledby"] ?? (icon && props["aria-label"] == null ? textId : undefined);
 	return (
 		<RadioPrimitive.Item
 			part="segmented-control-item"
@@ -248,7 +256,9 @@ const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps
 				className,
 			)}
 			{...props}
-			aria-labelledby={labelledBy}
+			// Why the text alone names the radio: a name in the icon, such as an svg `<title>`, is not
+			// the label. The primitive still drops it for a `<label>` in the item.
+			fallbackLabelId={icon ? textId : undefined}
 		>
 			{/* Why no label: the item keeps one line in a fixed height, so the icon centers on it. */}
 			<ItemIcon

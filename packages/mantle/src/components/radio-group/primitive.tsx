@@ -234,6 +234,12 @@ type ItemProps = Omit<ComponentProps<"div">, "children"> & {
 type PrimitiveItemProps = ItemProps & {
 	/** The item's own `data-slot`. The wrapper of its children takes `<part>-label`. */
 	part: string;
+	/**
+	 * The element that names the radio when the item has no `aria-label`, no
+	 * `aria-labelledby`, and no `<label>` for the radio. Default: all of the
+	 * item's content.
+	 */
+	fallbackLabelId?: string;
 };
 
 /**
@@ -265,6 +271,7 @@ const Item = ({
 	id,
 	onClick,
 	part,
+	fallbackLabelId,
 	value,
 	...props
 }: PrimitiveItemProps) => {
@@ -276,6 +283,7 @@ const Item = ({
 	const titleId = `${generatedId}-title`;
 	const descriptionId = `${generatedId}-description`;
 	const contentId = `${generatedId}-content`;
+	const nameId = fallbackLabelId ?? contentId;
 	const radioRef = useRef<HTMLInputElement | null>(null);
 	const forwardingClick = useRef(false);
 	const {
@@ -341,7 +349,7 @@ const Item = ({
 					// oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- Why: see `aria-errormessage` above.
 					aria-invalid={fieldControl?.["aria-invalid"] ?? ariaInvalid}
 					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledBy ?? (ariaLabel == null ? contentId : undefined)}
+					aria-labelledby={ariaLabelledBy ?? (ariaLabel == null ? nameId : undefined)}
 					// oxlint-disable-next-line jsx-a11y/no-autofocus -- Why: the item passes the consumer's own `autoFocus` to its radio.
 					autoFocus={autoFocus}
 					{...radioProps}
@@ -371,7 +379,7 @@ const Item = ({
 						// Why `getElementsByTagName` and not a selector: parsing a selector for each radio made
 						// hydration about 12% slower.
 						if (
-							input.getAttribute("aria-labelledby") === contentId &&
+							input.getAttribute("aria-labelledby") === nameId &&
 							Array.from(input.parentElement?.getElementsByTagName("label") ?? []).some(
 								(label) => label.htmlFor === radioId,
 							)

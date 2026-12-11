@@ -351,11 +351,11 @@ It also takes:
 
 One segment. It grows to share the row and keeps its label on one line, so keep labels to one or two words. Inside `Field.Control`, the segment picks up `aria-invalid`, `aria-errormessage`, and `aria-describedby`.
 
-| Prop        | Type        | Default | Description                                                                                                         |
-| :---------- | :---------- | :------ | :------------------------------------------------------------------------------------------------------------------ |
-| `value`     | `string`    |         | The value the control reports when this segment is checked.                                                         |
-| `disabled?` | `boolean`   |         | When `true`, the segment cannot be checked.                                                                         |
-| `icon?`     | `ReactNode` |         | An icon before the label. The segment sizes it. With no children, the segment is square: name it with `aria-label`. |
+| Prop        | Type           | Default | Description                                                                                                                                                                 |
+| :---------- | :------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`     | `string`       |         | The value the control reports when this segment is checked.                                                                                                                 |
+| `disabled?` | `boolean`      |         | When `true`, the segment cannot be checked.                                                                                                                                 |
+| `icon?`     | `ReactElement` |         | One icon element, such as an svg, before the label. The segment sizes it. With no children, the segment is square, and the type requires `aria-label` or `aria-labelledby`. |
 
 | Data Attribute    | Value                                     | Description                                                                     |
 | :---------------- | :---------------------------------------- | :------------------------------------------------------------------------------ |

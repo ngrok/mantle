@@ -17,6 +17,8 @@ utils:
       - kind: arrow_function
       - kind: method_definition
       - kind: class_body
+      # A class expression: its own name binds in its body, beside the body.
+      - kind: class
       - kind: for_statement
       - kind: for_in_statement
       - kind: catch_clause
@@ -42,6 +44,9 @@ utils:
           - inside: { kind: for_in_statement, field: left }
       - kind: type_identifier
         inside: { kind: class_declaration, field: name }
+      # A class expression's own name binds inside its body.
+      - kind: type_identifier
+        inside: { kind: class, field: name }
   # A function declaration opens a scope, so the search above stops at it and
   # never reads its name. This matches the declaration itself instead.
   function-declaration:
