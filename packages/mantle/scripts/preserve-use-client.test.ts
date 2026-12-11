@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	chunkNeedsUseClient,
@@ -280,6 +282,23 @@ describe("findClientOnlyReactImports", () => {
 				"module.ts",
 			),
 		).toEqual(["createContext", "useState"]);
+	});
+
+	it("finds a value that the oldest React of the peer range lacks on the server", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import React, { Activity } from "react"; export const A = () => <React.ViewTransition />;',
+				"module.tsx",
+			),
+		).toEqual(["Activity", "ViewTransition"]);
+	});
+
+	it("pins react-server-floor to the oldest React of the peer range", () => {
+		const { peerDependencies, devDependencies } = JSON.parse(
+			readFileSync(path.resolve(import.meta.dirname, "../package.json"), "utf8"),
+		);
+		const major = /^\^(\d+)$/.exec(peerDependencies.react)?.[1];
+		expect(devDependencies["react-server-floor"]).toBe(`npm:react@${major}.0.0`);
 	});
 
 	it("finds each way to read a member of a default or namespace import", () => {

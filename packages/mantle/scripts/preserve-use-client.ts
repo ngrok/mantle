@@ -166,14 +166,9 @@ function findInlineHandlers(code: string): string[] {
 	return found;
 }
 
-/**
- * The values that the installed React's `react-server` build exports. A
- * server module that imports any other value from `react`, such as
- * `createContext` or `useState`, gets `undefined` in an RSC app and throws when
- * it loads. Why read it, not list it: a list goes stale on the next React release.
- */
-const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
-	const reactPackage = require.resolve("react/package.json");
+/** Returns the names that a React package's `react-server` build exports. */
+function reactServerExports(packageName: string): Set<string> {
+	const reactPackage = require.resolve(`${packageName}/package.json`);
 	const reactPackageJson: { exports: { ".": { "react-server": string } } } = JSON.parse(
 		fs.readFileSync(reactPackage, "utf8"),
 	);
@@ -181,7 +176,19 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
 		path.join(path.dirname(reactPackage), reactPackageJson.exports["."]["react-server"]),
 	);
 	return new Set(Object.keys(serverEntry));
-})();
+}
+
+/**
+ * The values that React's `react-server` build exports in both the installed
+ * React and the oldest React of the `^19` peer range, which
+ * `react-server-floor` pins. A server module that imports any other value
+ * from `react`, such as `createContext` or `useState`, gets `undefined` in an
+ * RSC app on one of them and throws when it loads. Why read it, not list it:
+ * a list goes stale on the next React release.
+ */
+const REACT_SERVER_EXPORTS: ReadonlySet<string> = reactServerExports("react").intersection(
+	reactServerExports("react-server-floor"),
+);
 
 /**
  * Lists the values that a module reads from `react` and that React's server
