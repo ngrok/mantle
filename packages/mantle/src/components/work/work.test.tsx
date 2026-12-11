@@ -34,6 +34,44 @@ describe("Work", () => {
 		expectWork(true);
 	});
 
+	test("defaultOpen opens it on the first render, and the reader still closes it", async () => {
+		const user = userEvent.setup();
+		render(
+			<Work.Root defaultOpen streaming>
+				<Work.Trigger />
+				<Work.Content>steps</Work.Content>
+			</Work.Root>,
+		);
+		expectWork(true);
+
+		await user.click(screen.getByRole("button", { name: "Hide work" }));
+
+		expectWork(false);
+	});
+
+	test("open controls it, and onOpenChange reports the reader's toggle", async () => {
+		const user = userEvent.setup();
+		const onOpenChange = vi.fn<(open: boolean) => void>();
+		const { rerender } = render(
+			<Work.Root open={false} onOpenChange={onOpenChange}>
+				<Work.Trigger />
+				<Work.Content>steps</Work.Content>
+			</Work.Root>,
+		);
+
+		await user.click(screen.getByRole("button", { name: "Show work" }));
+		expect(onOpenChange).toHaveBeenLastCalledWith(true);
+		expectWork(false);
+
+		rerender(
+			<Work.Root open onOpenChange={onOpenChange}>
+				<Work.Trigger />
+				<Work.Content>steps</Work.Content>
+			</Work.Root>,
+		);
+		expectWork(true);
+	});
+
 	test("a trigger whose conditional children render nothing reads Show work", () => {
 		render(
 			<Work.Root>

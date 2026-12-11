@@ -23,6 +23,12 @@ function useWorkContext(part: string) {
 /**
  * The props for `Work.Root`.
  */
+/** The value of the work's one accordion item. */
+const itemValue = "work";
+
+/** The accordion's open items for an open state. */
+const openValue = (open: boolean): string[] => (open ? [itemValue] : []);
+
 type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
 	WithDataSlot & {
 		/**
@@ -32,12 +38,25 @@ type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
 		 * @default false
 		 */
 		streaming?: boolean;
+		/**
+		 * Whether the work is open, for controlled work. Pair it with
+		 * `onOpenChange`. Most callers leave it unset, so the reader opens it.
+		 */
+		open?: boolean;
+		/**
+		 * Whether the work is open on the first render, for uncontrolled work.
+		 * @default false
+		 */
+		defaultOpen?: boolean;
+		/** Runs when the reader, or a find-in-page match, opens or closes the work. */
+		onOpenChange?: (open: boolean) => void;
 	};
 
 /**
  * The work behind one answer: its reasoning and its tool calls, folded under
  * one line that names the step in progress, then sums up the work. It starts
- * closed, and only the reader opens it.
+ * closed, and only the reader opens it, unless `open` or `defaultOpen` says
+ * otherwise. Streaming never opens it.
  *
  * | Data Attribute   | Value                     | Description                                  |
  * | ---------------- | ------------------------- | -------------------------------------------- |
@@ -70,6 +89,9 @@ function Root({
 	children,
 	className,
 	streaming = false,
+	open,
+	defaultOpen = false,
+	onOpenChange,
 	...props
 }: WorkRootProps) {
 	return (
@@ -78,9 +100,14 @@ function Root({
 				data-slot={joinDataSlot(dataSlot, "work")}
 				className={cx("group/work w-full", className)}
 				{...props}
+				value={open == null ? undefined : openValue(open)}
+				defaultValue={openValue(defaultOpen)}
+				onValueChange={
+					onOpenChange == null ? undefined : (value) => onOpenChange(value.includes(itemValue))
+				}
 				data-streaming={streaming ? "" : undefined}
 			>
-				<Accordion.Item value="work">{children}</Accordion.Item>
+				<Accordion.Item value={itemValue}>{children}</Accordion.Item>
 			</Accordion.Root>
 		</WorkContext>
 	);

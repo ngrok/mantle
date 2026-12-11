@@ -19,7 +19,7 @@ Codemod: manual: the line each answer shows comes from the app's own stream stat
 
 1. Search for `Work` from `@ngrok/mantle/work`, with any alias, and for `ToolCall` from `@ngrok/mantle/tool-call`.
 2. For each `<Work.Trigger />`, pass the line as children: the step in progress while the answer streams, and a summary once no step runs. Set `Work.Root`'s `streaming` only while a step runs, because the line pulses while it is set. Keep `<Work.Trigger />` with no children only where "Show work" / "Hide work" is the line you want.
-3. Remove app code that depended on the work opening while it streamed, such as a scroll to a step that only showed while the answer streamed. The reader opens the work. In browsers that support `hidden="until-found"`, a find-in-page match opens it too.
+3. Where the app needs the steps to show as they arrive, pass `open={streaming}` to `Work.Root`, or `defaultOpen`. Otherwise, remove app code that depended on the work opening while it streamed, such as a scroll to a step that only showed while the answer streamed. The reader opens the work. In browsers that support `hidden="until-found"`, a find-in-page match opens it too.
 4. Leave `ToolCall.Trigger` children as they are. Remove any class that sized or colored the old state icon through `[data-slot~=tool-call-trigger] svg`.
 5. In tests:
    - The work trigger's name is the line, not "Hide work". Before: `getByRole("button", { name: "Hide work" })`. After: `getByRole("button", { name: "Running list_endpoints…" })`.

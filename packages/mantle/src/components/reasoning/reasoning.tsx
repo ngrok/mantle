@@ -7,6 +7,7 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { hasChildren } from "../../utils/has-children.js";
 import * as Accordion from "../accordion/accordion-parts.js";
 import { FadingText, useRevealedText } from "../markdown/use-reveal.js";
 
@@ -100,7 +101,7 @@ type ReasoningTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSl
 // Why no asChild: the trigger renders its caret beside the label.
 function Trigger({ "data-slot": dataSlot, children, className, ...props }: ReasoningTriggerProps) {
 	const streaming = useReasoningStreaming("Trigger");
-	const label = typeof children === "boolean" || children === "" ? undefined : children;
+	const label = hasChildren(children) ? children : undefined;
 
 	return (
 		<Accordion.Trigger
@@ -110,7 +111,6 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: Reaso
 				// Why: a pointer that hovers sees the caret on hover, focus, or open. A device with any
 				// touch input always sees it, because a tap has no hover to reveal it first.
 				"[@media(hover:hover)_and_(not_(any-pointer:coarse))]:[&:not(:hover,:focus-visible)[aria-expanded=false]>[data-slot~=accordion-trigger-icon]]:opacity-0",
-				streaming && "animate-pulse motion-reduce:animate-none",
 				className,
 			)}
 			{...props}
@@ -119,7 +119,9 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: Reaso
 			<span
 				key={streaming ? "thinking" : "label"}
 				data-slot="reasoning-trigger-label"
-				className="contents"
+				// Why the label, not the trigger: the caret stays still. Why opacity: the compositor runs it.
+				// Why strong while it pulses: the pulse fades it, and it must stay legible.
+				className={cx(streaming && "motion-safe:animate-pending motion-safe:text-strong")}
 			>
 				{streaming ? "Thinking…" : (label ?? "Reasoning")}
 			</span>

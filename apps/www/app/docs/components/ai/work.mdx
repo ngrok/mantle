@@ -149,9 +149,12 @@ The work disclosure. It starts closed, and only the reader opens it.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop         | Type      | Default | Description                                                           |
-| ------------ | --------- | ------- | --------------------------------------------------------------------- |
-| `streaming?` | `boolean` | `false` | True while the model works on the answer. `Work.Trigger` then pulses. |
+| Prop            | Type                      | Default | Description                                                                                                        |
+| --------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `streaming?`    | `boolean`                 | `false` | True while the model works on the answer. `Work.Trigger` then pulses. It does not open the work.                   |
+| `open?`         | `boolean`                 |         | Whether the work is open, for controlled work. Pair it with `onOpenChange`. Leave it unset so the reader opens it. |
+| `defaultOpen?`  | `boolean`                 | `false` | Whether the work is open on the first render, for uncontrolled work.                                               |
+| `onOpenChange?` | `(open: boolean) => void` |         | Runs when the reader, or a find-in-page match, opens or closes the work.                                           |
 
 | Data Attribute   | Value                     | Description                                  |
 | ---------------- | ------------------------- | -------------------------------------------- |
