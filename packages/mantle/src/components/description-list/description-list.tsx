@@ -99,7 +99,12 @@ const Item = ({
 		<Component
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "description-list-item")}
-			className={cx("rounded-sm col-span-full grid grid-cols-subgrid items-center", className)}
+			className={cx(
+				// Why 0.4375rem: the list radius (12px) less its border (1px) and padding (4px).
+				// A tinted row then follows the list corner.
+				"rounded-[0.4375rem] col-span-full grid grid-cols-subgrid items-center",
+				className,
+			)}
 			{...rest}
 		>
 			{children}
