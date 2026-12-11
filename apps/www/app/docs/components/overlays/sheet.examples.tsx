@@ -98,7 +98,7 @@ export function OverviewExample() {
 							your data from our servers.
 						</Sheet.Description>
 					</Sheet.Header>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<p>
 							Consequat do voluptate culpa fugiat consequat nostrud duis aliqua minim. Tempor
 							voluptate cillum elit velit. Voluptate aliqua ipsum aliqua dolore in nisi ea fugiat
@@ -185,7 +185,7 @@ export function SettingAPreferredWidthOfTheSheetExample() {
 							</Sheet.Actions>
 						</Sheet.TitleGroup>
 					</Sheet.Header>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<p>
 							Consequat do voluptate culpa fugiat consequat nostrud duis aliqua minim. Tempor
 							voluptate cillum elit velit. Voluptate aliqua ipsum aliqua dolore in nisi ea fugiat

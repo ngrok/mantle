@@ -88,7 +88,7 @@ export function StyleTheHeadAndTheTailExample() {
 		<PreviewCanvas>
 			<div className="w-full max-w-md">
 				<TruncatedText
-					className="font-mono text-sm *:data-[slot=truncated-text-head]:text-muted *:data-[slot=truncated-text-tail]:text-body"
+					className="font-mono text-sm [&>[data-slot=truncated-text-head]]:text-muted [&>[data-slot=truncated-text-tail]]:text-body"
 					head={4}
 					value="mem_21h80N9qQuAmhSB8nlTA8KImPbQ"
 				/>

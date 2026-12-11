@@ -5,8 +5,14 @@
  */
 const stack: Array<{ keep: readonly Element[] }> = [];
 
-/** Undoes the boundary that is applied now. */
-let undoApplied = () => {};
+/** The elements that the boundary made inert. */
+const madeInert = new Set<HTMLElement>();
+
+/** Sees elements that mount beside the path while a boundary is applied. */
+let observer: MutationObserver | null = null;
+
+/** Puts back the root styles of the scroll lock, while a modal is open. */
+let unlockRoot: (() => void) | null = null;
 
 /**
  * Sets an inline style property and returns the cleanup that puts back the
@@ -22,6 +28,25 @@ const setStyle = (element: HTMLElement, property: string, value: string): (() =>
 			return;
 		}
 		element.style.setProperty(property, previous, priority);
+	};
+};
+
+/**
+ * Stops the page scroll and keeps the root's scrollbar gutter. Why once for
+ * the whole stack: the gutter is read before any write, so the read forces no
+ * layout of a page that the boundary just changed.
+ */
+const lockRoot = (): (() => void) => {
+	const root = document.documentElement;
+	const gutter = window.innerWidth - root.clientWidth;
+	const cleanups = [setStyle(root, "overflow", "hidden")];
+	if (gutter > 0) {
+		cleanups.push(setStyle(root, "padding-right", `${gutter}px`));
+	}
+	return () => {
+		for (const cleanup of cleanups.toReversed()) {
+			cleanup();
+		}
 	};
 };
 
@@ -54,86 +79,112 @@ const labelsWithin = (element: Element): Element[] => {
 	return found;
 };
 
-/** Makes the page inert around `keep`, and returns the cleanup that undoes it. */
-const apply = (keep: readonly Element[]): (() => void) => {
-	const root = document.documentElement;
-	const cleanups: Array<() => void> = [];
-	const gutter = window.innerWidth - root.clientWidth;
-	cleanups.push(setStyle(root, "overflow", "hidden"));
-	if (gutter > 0) {
-		cleanups.push(setStyle(root, "padding-right", `${gutter}px`));
+/** Makes `node` inert for the boundary, unless it is exposed or inert already. */
+const hide = (node: Node, exposed: ReadonlySet<Element>, hidden: Set<HTMLElement>) => {
+	if (!(node instanceof HTMLElement) || exposed.has(node)) {
+		return;
 	}
-	// Why only labels outside: a label inside a kept popup, such as a group
-	// label, would otherwise make its sibling options inert.
-	const outside = (element: Element) => !keep.some((kept) => kept.contains(element));
-	// Why walk from each kept element up: the siblings along the path are the
-	// rest of the page, and an ancestor of a kept element must stay live.
+	if (madeInert.has(node) || !node.inert) {
+		hidden.add(node);
+	}
+};
+
+/**
+ * Makes the page inert around `keep`, or makes nothing inert when `keep` is
+ * `null`. Why a diff: an element that stays inert from one boundary to the
+ * next gets no write, so its subtree is not styled again.
+ */
+const applyBoundary = (keep: readonly Element[] | null) => {
+	observer?.disconnect();
+	observer = null;
+	const hidden = new Set<HTMLElement>();
 	const exposed = new Set<Element>();
-	const expose = (element: Element) => {
-		for (let node: Element | null = element; node != null && node !== document.body;) {
-			exposed.add(node);
-			node = node.parentElement;
-		}
-	};
-	for (const element of [...keep, ...keep.flatMap(labelsWithin).filter(outside)]) {
-		expose(element);
-	}
-	// Why: an ancestor, such as a dialog, keeps its name only while its title stays live.
-	for (const ancestor of exposed) {
-		for (const referenced of referencesOf(ancestor)) {
-			expose(referenced);
-		}
-	}
-	const hide = (sibling: Node) => {
-		if (!(sibling instanceof HTMLElement) || exposed.has(sibling) || sibling.inert) {
-			return;
-		}
-		sibling.inert = true;
-		cleanups.push(() => {
-			sibling.inert = false;
-		});
-	};
 	const parents = new Set<Element>();
-	for (const node of exposed) {
-		if (node.parentElement != null) {
-			parents.add(node.parentElement);
+	if (keep != null) {
+		// Why only labels outside: a label inside a kept popup, such as a group
+		// label, would otherwise make its sibling options inert.
+		const outside = (element: Element) => !keep.some((kept) => kept.contains(element));
+		// Why walk from each kept element up: the siblings along the path are the
+		// rest of the page, and an ancestor of a kept element must stay live.
+		const expose = (element: Element) => {
+			for (let node: Element | null = element; node != null && node !== document.body;) {
+				exposed.add(node);
+				node = node.parentElement;
+			}
+		};
+		for (const element of [...keep, ...keep.flatMap(labelsWithin).filter(outside)]) {
+			expose(element);
+		}
+		// Why: an ancestor, such as a dialog, keeps its name only while its title stays live.
+		for (const ancestor of exposed) {
+			for (const referenced of referencesOf(ancestor)) {
+				expose(referenced);
+			}
+		}
+		for (const node of exposed) {
+			if (node.parentElement != null) {
+				parents.add(node.parentElement);
+			}
+		}
+		for (const parent of parents) {
+			for (const sibling of parent.children) {
+				hide(sibling, exposed, hidden);
+			}
 		}
 	}
-	for (const parent of parents) {
-		for (const sibling of parent.children) {
-			hide(sibling);
+	for (const element of madeInert) {
+		if (!hidden.has(element)) {
+			element.inert = false;
+			madeInert.delete(element);
 		}
+	}
+	for (const element of hidden) {
+		if (!madeInert.has(element)) {
+			element.inert = true;
+			madeInert.add(element);
+		}
+	}
+	if (keep == null) {
+		return;
 	}
 	// Why an observer: an element that mounts beside the path later, such as a
 	// toast, is part of the page behind the popup too. A modal that opens later
 	// applies its own boundary first, so it owns the popup it mounts.
-	const observer = new MutationObserver((records) => {
+	const watcher = new MutationObserver((records) => {
+		const added = new Set<HTMLElement>();
 		for (const record of records) {
-			for (const added of record.addedNodes) {
-				hide(added);
+			for (const node of record.addedNodes) {
+				hide(node, exposed, added);
+			}
+		}
+		for (const element of added) {
+			if (!madeInert.has(element)) {
+				element.inert = true;
+				madeInert.add(element);
 			}
 		}
 	});
 	for (const parent of parents) {
-		observer.observe(parent, { childList: true });
+		watcher.observe(parent, { childList: true });
 	}
-	cleanups.push(() => observer.disconnect());
-	return () => {
-		for (const cleanup of cleanups.toReversed()) {
-			cleanup();
-		}
-	};
+	observer = watcher;
 };
 
 /**
- * Applies the newest modal's boundary again. Why undo first: the boundary
- * restores the values it found, and a modal that opened later can find
- * elements that an older boundary made inert, such as its own popup.
+ * Applies the newest modal's boundary, and locks the root while a modal is
+ * open. Why the newest: it makes the rest of the page inert, older modals
+ * included, so a stack of boundaries adds nothing to it.
  */
 const sync = () => {
-	undoApplied();
 	const newest = stack.at(-1);
-	undoApplied = newest == null ? () => {} : apply(newest.keep);
+	if (newest != null && unlockRoot == null) {
+		unlockRoot = lockRoot();
+	}
+	applyBoundary(newest?.keep ?? null);
+	if (newest == null && unlockRoot != null) {
+		unlockRoot();
+		unlockRoot = null;
+	}
 };
 
 /**

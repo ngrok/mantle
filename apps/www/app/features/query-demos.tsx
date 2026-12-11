@@ -152,7 +152,7 @@ export function QueryExample() {
 	const rows = table.getRowModel().rows;
 
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<Query.Root
 				grammar={projectFilterGrammar}
 				items={projects}
@@ -289,7 +289,7 @@ export function RemoteQueryExample() {
 
 	return (
 		<form
-			className="w-full max-w-xl space-y-3"
+			className="w-full max-w-xl between:mbe-3"
 			onSubmit={(event) => {
 				event.preventDefault();
 				setSubmittedQuery(query);

@@ -54,7 +54,10 @@ export function FullPageDialogDemo() {
 							</Field.Label>
 						</Field.Item>
 					</div>
-					<div translate="no" className="divide-card-muted divide-y font-mono text-sm">
+					<div
+						translate="no"
+						className="between:border-card-muted between:border-b font-mono text-sm"
+					>
 						{requestLog.map((request) => (
 							<div
 								key={request.id}

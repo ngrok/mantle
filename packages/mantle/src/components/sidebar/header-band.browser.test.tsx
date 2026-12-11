@@ -71,7 +71,7 @@ const STYLE = `
 	.px-4 { padding-inline: calc(var(--spacing) * 4); }
 	.pt-1\\.5 { padding-top: calc(var(--spacing) * 1.5); }
 	.pb-4 { padding-bottom: calc(var(--spacing) * 4); }
-	:is(:where(.group\\/app-layout):has(:is([data-slot~=sidebar-header]:not([data-mobile] *))) .group-has-\\[\\[data-slot\\~\\=sidebar-header\\]\\:not\\(\\[data-mobile\\]_\\*\\)\\]\\/app-layout\\:h-\\[calc\\(var\\(--sidebar-header-height\\,4\\.5rem\\)-2\\*var\\(--app-layout-card-gutter\\,0\\.5rem\\)-2px\\)\\]) {
+	:is(:where(.group\\/app-layout):has(:is([data-slot~=sidebar-header]:not([data-mobile] [data-slot~=sidebar-header]))) .group-has-\\[\\[data-slot\\~\\=sidebar-header\\]\\:not\\(\\[data-mobile\\]_\\[data-slot\\~\\=sidebar-header\\]\\)\\]\\/app-layout\\:h-\\[calc\\(var\\(--sidebar-header-height\\,4\\.5rem\\)-2\\*var\\(--app-layout-card-gutter\\,0\\.5rem\\)-2px\\)\\]) {
 		height: calc(var(--sidebar-header-height,4.5rem) - 2 * var(--app-layout-card-gutter,0.5rem) - 2px);
 	}
 	.group-data-expanded\\/sidebar-nav\\:pr-1:is(:where(.group\\/sidebar-nav)[data-expanded] *) {

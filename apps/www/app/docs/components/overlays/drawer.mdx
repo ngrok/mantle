@@ -120,7 +120,7 @@ The button that opens the drawer. All props of a `<button>`, plus `asChild`.
 
 The panel: a modal `<dialog>` that slides up from the bottom edge, with a grab handle at its top. All props of a `<div>`, plus `onOpenAutoFocus`, `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`, and `onInteractOutside`.
 
-It sets the CSS variables `--drawer-swipe` (how far a drag has moved the panel, from `0` to `1`) and `--drawer-keyboard-inset` (the height of the on-screen keyboard) on the `<dialog>`.
+It sets the CSS variables `--drawer-swipe` (how far a drag has moved the panel, from `0` to `1`) and `--drawer-keyboard-inset` (the height of the on-screen keyboard) on the `<dialog>`. Read `--drawer-swipe` on the `<dialog>` or its `::backdrop`: the children of the `<dialog>` reset it to `0`, so a drag frame does not restyle the content.
 
 | Data Attribute              | Value                        | Description                                                                           |
 | --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |

@@ -36,8 +36,8 @@ function SignInCard() {
 
 function PlanPicker() {
 	return (
-		<div className="space-y-8 p-4">
-			<div className="space-y-2">
+		<div className="between:mbe-8 p-4">
+			<div className="between:mbe-2">
 				<p className="text-strong text-3xl font-medium">Choose a plan</p>
 				<p className="text-body text-lg">
 					Scale your fake apps. None of these plans, prices, or features are real.
@@ -106,7 +106,7 @@ function PlanPicker() {
 						</div>
 						<div className="text-body flex flex-1 flex-col gap-4 text-xs">
 							<p className="text-strong text-sm italic">{plan.tagline}</p>
-							<ul className="space-y-1.5">
+							<ul className="between:mbe-1.5">
 								{plan.features.map((feature) => (
 									<li key={feature} className="flex gap-2">
 										<CheckIcon className="text-muted size-4 shrink-0" />
@@ -122,13 +122,13 @@ function PlanPicker() {
 				))}
 			</div>
 			<Card.Root className="bg-card-hover shadow-inner">
-				<Card.Body className="space-y-3">
+				<Card.Body className="between:mbe-3">
 					<p className="text-strong text-sm font-medium">Wait, is any of this real?</p>
 					<p className="text-body text-sm">
 						No. Every plan, price, and feature on this page is made up to demonstrate the
 						CenteredLayout composition. Scroll this frame to see the sticky header stay put.
 					</p>
-					<ul className="text-body list-disc space-y-1.5 pl-5 text-sm">
+					<ul className="text-body list-disc between:mbe-1.5 pl-5 text-sm">
 						<li>Can I upgrade from Sandbox to Pretend Pro? Only in your imagination.</li>
 						<li>
 							Do fake credits roll over? Forever. They aren&apos;t real, so they never expire.
@@ -246,7 +246,7 @@ export function CenteredLayoutNoticeDemo() {
 				<span className="text-strong text-lg font-semibold">acme</span>
 				<Main className="w-full max-w-80">
 					<Card.Root>
-						<Card.Body className="space-y-3">
+						<Card.Body className="between:mbe-3">
 							<p className="text-body text-sm">
 								The notice strip pushes everything down (the header included) and collapses to
 								nothing when empty.

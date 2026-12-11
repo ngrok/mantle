@@ -1260,7 +1260,7 @@ export function SubRowsDemo() {
 		getRowId: (row) => row.id,
 	});
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<DataTable.Root table={table}>
 				<DataTable.Head />
 				<DataTable.Body>

@@ -24,7 +24,7 @@ export const DynamicColorsDemo = () => {
 	}
 
 	return (
-		<form className="space-y-4">
+		<form className="between:mbe-4">
 			<ProgressDonut.Root
 				aria-label="Task progress"
 				value={value}
@@ -33,7 +33,7 @@ export const DynamicColorsDemo = () => {
 			>
 				<ProgressDonut.Indicator className={computeColor()} />
 			</ProgressDonut.Root>
-			<div className="space-y-1">
+			<div className="between:mbe-1">
 				<p>Value: {value}%</p>
 				<Slider
 					aria-label="Progress value"

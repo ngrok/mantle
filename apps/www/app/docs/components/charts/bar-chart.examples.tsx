@@ -720,7 +720,7 @@ export const requestsByEndpoint = [
 export function LogScaleBarChartExample() {
 	const [scale, setScale] = useState<"linear" | "log">("log");
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<SegmentedControl.Root
 				aria-label="Y-axis scale"
 				value={scale}

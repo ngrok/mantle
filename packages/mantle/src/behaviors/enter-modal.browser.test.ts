@@ -35,6 +35,30 @@ describe("enterModal", () => {
 		exitOuter();
 	});
 
+	test("a new owner for an open popup writes no inert or root style to the page that stays behind it", async () => {
+		const { trigger, next, popup } = page();
+		const exit = enterModal([trigger, popup]);
+		const writes: string[] = [];
+		const watcher = new MutationObserver((records) => {
+			for (const record of records) {
+				writes.push(
+					`${(record.target as Element).id || record.target.nodeName}:${record.attributeName}`,
+				);
+			}
+		});
+		watcher.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["inert", "style"],
+			subtree: true,
+		});
+		exit.update([next, popup]);
+		await Promise.resolve();
+		watcher.disconnect();
+		// Only the old owner, its label, and the new owner change: the rest of the page keeps its state.
+		expect(writes.toSorted()).toEqual(["LABEL:inert", "next:inert", "trigger:inert"]);
+		exit();
+	});
+
 	test("an element that mounts beside the page while the popup is open is inert too", async () => {
 		const { trigger, popup } = page();
 		const exit = enterModal([trigger, popup]);

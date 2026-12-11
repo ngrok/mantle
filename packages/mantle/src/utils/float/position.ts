@@ -397,12 +397,17 @@ function trackFloat({
 	let placedFor = "";
 	/** The float or the arrow changed size since the last placement. */
 	let resized = false;
+	/** The float and arrow sizes that the last placement read. */
+	let placedSize = "";
 	const place = () => {
 		resized = false;
 		// Why the arrow's height, read on each placement: the arrow sticks out of
 		// the float toward the anchor, so `sideOffset` is the gap between its tip
 		// and the anchor, and the arrow can change size while the float is open.
 		const gap = sideOffset + (arrow?.offsetHeight ?? 0);
+		// Why here, with the height: a read after this placement's writes would
+		// force a second style and layout pass. `offsetWidth` ignores the arrow's rotate.
+		const arrowWidth = arrow?.offsetWidth ?? 0;
 		const rect = anchor.getBoundingClientRect();
 		placedFor = keyOf(rect);
 		// Why the zoom: `left`, `top`, and sizes on the float are in its own CSS
@@ -430,6 +435,7 @@ function trackFloat({
 		);
 		const width = floating.offsetWidth;
 		const height = floating.offsetHeight;
+		placedSize = `${width}x${height} ${arrowWidth}x${arrow?.offsetHeight ?? 0}`;
 		// Why a scroll child, found on each placement: a popup with a fixed part, such
 		// as a footer, scrolls an inner element marked `data-float-scroll`, which an
 		// `asChild` list can replace while the popup stays open.
@@ -490,10 +496,7 @@ function trackFloat({
 			const vertical = placed.side === "top" || placed.side === "bottom";
 			const length = vertical ? width : height;
 			const center = vertical ? anchorCenterX : anchorCenterY;
-			const offset = Math.max(
-				0,
-				Math.min(center - arrow.offsetWidth / 2, length - arrow.offsetWidth),
-			);
+			const offset = Math.max(0, Math.min(center - arrowWidth / 2, length - arrowWidth));
 			arrow.style.position = "absolute";
 			arrow.style.inset = "auto";
 			arrow.style.setProperty(style.edge, "0");
@@ -518,6 +521,13 @@ function trackFloat({
 		typeof ResizeObserver === "undefined"
 			? undefined
 			: new ResizeObserver(() => {
+					// Why the compare: the observer always reports once on attach, and
+					// a size that the last placement read needs no second placement.
+					// The read is free here: the observer runs after layout.
+					const size = `${floating.offsetWidth}x${floating.offsetHeight} ${arrow?.offsetWidth ?? 0}x${arrow?.offsetHeight ?? 0}`;
+					if (size === placedSize) {
+						return;
+					}
 					resized = true;
 					schedule();
 				});

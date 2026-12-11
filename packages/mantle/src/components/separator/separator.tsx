@@ -87,7 +87,7 @@ type SeparatorProps = ComponentProps<"div"> &
  *
  * Rendered in the shared `separator` color token (`gray-500/20` in light,
  * `gray-600/20` in dark). Reuse that exact color on
- * your own dividers with `bg-separator` / `border-separator` / `divide-separator`
+ * your own dividers with `bg-separator` / `border-separator` / `between:border-separator`
  * so they stay consistent with separators across the system.
  *
  * The separator does not shrink (`shrink-0`), so it keeps its 1px in a flex
@@ -119,7 +119,7 @@ type SeparatorProps = ComponentProps<"div"> &
  * `<Divider>OR</Divider>`. A `Separator` renders no text: put the label beside it in a
  * `HorizontalSeparatorGroup`.
  * @dont Draw a divider with `<hr>` or a hard-coded gray border. Use `Separator`, or the `separator`
- * color token, such as `border-separator` or `divide-separator`, on your own lines.
+ * color token, such as `border-separator` or `between:border-separator`, on your own lines.
  *
  * @see https://mantle.ngrok.com/components/structure/separator
  *

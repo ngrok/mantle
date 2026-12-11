@@ -62,7 +62,7 @@ export function ToastOverOverlaysDemo() {
 					<Sheet.Header>
 						<Sheet.Title>Are you absolutely sure?</Sheet.Title>
 					</Sheet.Header>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<Button
 							type="button"
 							appearance="outlined"

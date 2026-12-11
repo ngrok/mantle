@@ -13,7 +13,7 @@ export function QueryFromUrlSubmitDemo() {
 	});
 
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();
@@ -36,7 +36,7 @@ export function QueryFromUrlSubmitDemo() {
 					</Query.Content>
 				</Query.Root>
 			</form>
-			<ul className="text-body space-y-1 text-sm">
+			<ul className="text-body between:mbe-1 text-sm">
 				{visibleProjects.map((project) => (
 					<li key={project.id} translate="no">
 						{project.name}

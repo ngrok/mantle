@@ -91,7 +91,7 @@ export function CustomRowsDemo() {
 export function ControlledDemo() {
 	const [selected, setSelected] = useState(["onboarding"]);
 	return (
-		<div className="w-full max-w-md space-y-3">
+		<div className="w-full max-w-md between:mbe-3">
 			<SelectableList.Root options={keyOptions} value={selected} onValueChange={setSelected}>
 				<SelectableList.SelectAll>Select all</SelectableList.SelectAll>
 				<SelectableList.Viewport aria-label="Access keys" className="max-h-72" />
@@ -128,7 +128,7 @@ export function ControlledQueryExample() {
 	const [query, setQuery] = useState("ng-3f");
 	const [selected, setSelected] = useState(["prod"]);
 	return (
-		<div className="w-full max-w-md space-y-3">
+		<div className="w-full max-w-md between:mbe-3">
 			<SelectableList.Root
 				options={keyOptions}
 				value={selected}

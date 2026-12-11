@@ -1116,7 +1116,7 @@ export function AppShellDemo() {
 							</AppLayout.HeaderActions>
 						</AppLayout.Header>
 						<AppLayout.Body>
-							<div className="space-y-4 p-6">
+							<div className="between:mbe-4 p-6">
 								{Array.from({ length: 12 }, (_, index) => (
 									<div key={index} className="border-card-muted rounded-lg border p-4">
 										<p className="text-strong text-sm font-medium">

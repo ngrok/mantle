@@ -16,7 +16,7 @@ Visually or semantically separates content.
 import { Separator } from "@ngrok/mantle/separator";
 
 <div className="w-full max-w-sm">
-	<div className="space-y-1">
+	<div className="between:mbe-1">
 		<h4 className="text-sm font-medium leading-none">mantle</h4>
 		<p className="text-muted text-sm">An open-source UI component library.</p>
 	</div>
@@ -87,7 +87,7 @@ Wrap a label and one or two separators in a `HorizontalSeparatorGroup` to put th
 import { RadioGroup } from "@ngrok/mantle/radio-group";
 import { HorizontalSeparatorGroup, Separator } from "@ngrok/mantle/separator";
 
-<div className="w-full max-w-sm space-y-4">
+<div className="w-full max-w-sm between:mbe-4">
 	<HorizontalSeparatorGroup>
 		<Separator />
 		<h3>ngrok mantle</h3>
@@ -116,7 +116,7 @@ To render _something else_ as a `HorizontalSeparatorGroup` or `Separator`, use t
 import { HorizontalSeparatorGroup, Separator } from "@ngrok/mantle/separator";
 
 <form>
-	<fieldset className="space-y-4">
+	<fieldset className="between:mbe-4">
 		<HorizontalSeparatorGroup className="w-full" asChild>
 			<legend>
 				Choose your favorite fruit!
@@ -125,7 +125,7 @@ import { HorizontalSeparatorGroup, Separator } from "@ngrok/mantle/separator";
 				</Separator>
 			</legend>
 		</HorizontalSeparatorGroup>
-		<RadioGroup.Root name="fruit" aria-label="Favorite fruit" className="space-y-2">
+		<RadioGroup.Root name="fruit" aria-label="Favorite fruit" className="between:mbe-2">
 			<RadioGroup.Item value="apple">
 				<RadioGroup.Indicator />
 				<RadioGroup.ItemContent>Apple</RadioGroup.ItemContent>
@@ -142,7 +142,7 @@ import { HorizontalSeparatorGroup, Separator } from "@ngrok/mantle/separator";
 	</fieldset>
 </form>
 
-<div className="flex h-5 items-center space-x-4 text-sm">
+<div className="flex h-5 items-center between:me-4 text-sm">
 	<div>Blog</div>
 	<Separator orientation="vertical" asChild>
 		<span />
@@ -169,7 +169,7 @@ Reuse the same color on your own dividers instead of hard-coding it:
 
 ```tsx
 <div className="border-separator w-full border-b" />
-<ul className="divide-separator w-full divide-y">
+<ul className="between:border-separator w-full between:border-b">
 	<li className="py-1">Blog</li>
 	<li className="py-1">Docs</li>
 	<li className="py-1">Source</li>

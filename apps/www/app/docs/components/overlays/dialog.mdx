@@ -305,7 +305,7 @@ function RequestLogDialog() {
 							</Field.Label>
 						</Field.Item>
 					</div>
-					<div className="divide-card-muted divide-y font-mono text-sm">
+					<div className="between:border-card-muted between:border-b font-mono text-sm">
 						{requestLog.map((request) => (
 							<div
 								key={request.id}
@@ -415,7 +415,7 @@ import { Button } from "@ngrok/mantle/button";
 			<Dialog.Title>Dialog</Dialog.Title>
 			<Dialog.CloseIconButton />
 		</Dialog.Header>
-		<Dialog.Body className="space-y-4">
+		<Dialog.Body className="between:mbe-4">
 			<p>Open the sheet below. It stacks on top of this dialog.</p>
 			<Sheet.Root>
 				<Sheet.Trigger asChild>
@@ -537,7 +537,7 @@ function Example() {
 						void form.handleSubmit();
 					}}
 				>
-					<Dialog.Body className="space-y-4">
+					<Dialog.Body className="between:mbe-4">
 						<form.Field name="email">
 							{(field) => (
 								<Field.Item name={field.name}>

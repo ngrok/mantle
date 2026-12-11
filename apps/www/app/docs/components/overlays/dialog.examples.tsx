@@ -197,7 +197,7 @@ export function StackingASheetOverADialogExample() {
 						<Dialog.Title>Dialog</Dialog.Title>
 						<Dialog.CloseIconButton />
 					</Dialog.Header>
-					<Dialog.Body className="space-y-4">
+					<Dialog.Body className="between:mbe-4">
 						<p>Open the sheet below. It stacks on top of this dialog.</p>
 						<Sheet.Root>
 							<Sheet.Trigger asChild>

@@ -197,18 +197,18 @@ type UserDetailsLoadingProps = {
 /** Mirrors the successful layout so the overlay body does not jump when data arrives. */
 function UserDetailsLoading({ failureCount }: UserDetailsLoadingProps) {
 	return (
-		<div className="space-y-4" aria-busy="true" aria-label="Loading user details">
+		<div className="between:mbe-4" aria-busy="true" aria-label="Loading user details">
 			<MediaObject.Root className="items-center">
 				<MediaObject.Media>
 					<Skeleton className="size-12 rounded-full" />
 				</MediaObject.Media>
-				<MediaObject.Content className="space-y-2">
+				<MediaObject.Content className="between:mbe-2">
 					<Skeleton className="h-4 w-40" />
 					<Skeleton className="h-3 w-56" />
 				</MediaObject.Content>
 			</MediaObject.Root>
 			<Separator />
-			<div className="space-y-2">
+			<div className="between:mbe-2">
 				<Skeleton className="h-3 w-full" />
 				<Skeleton className="h-3 w-5/6" />
 				<Skeleton className="h-3 w-3/4" />
@@ -319,7 +319,7 @@ type UserDetailsProps = {
 /** Renders the successful data state. */
 function UserDetails({ user }: UserDetailsProps) {
 	return (
-		<div className="space-y-4">
+		<div className="between:mbe-4">
 			<MediaObject.Root className="items-center">
 				<MediaObject.Media>
 					<div className="flex size-12 items-center justify-center rounded-full bg-accent-500 font-mono text-on-filled">
@@ -557,7 +557,7 @@ export function UserDialog({ onClose, scenario, userId }: UserOverlayProps) {
 					<Dialog.Title>User details</Dialog.Title>
 					<Dialog.CloseIconButton />
 				</Dialog.Header>
-				<Dialog.Body className="space-y-4">
+				<Dialog.Body className="between:mbe-4">
 					<Dialog.Description>
 						Loading <span className="font-mono">{userId}</span> through the{" "}
 						{scenarioLabels[scenario]} case.

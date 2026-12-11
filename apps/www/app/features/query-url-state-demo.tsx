@@ -39,7 +39,7 @@ export function QueryFromUrlDemo() {
 	const rows = table.getRowModel().rows;
 
 	return (
-		<div className="w-full space-y-3">
+		<div className="w-full between:mbe-3">
 			<Query.Root
 				grammar={projectFilterGrammar}
 				items={projects}

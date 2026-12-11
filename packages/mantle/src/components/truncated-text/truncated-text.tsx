@@ -876,7 +876,7 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) 
  * show one more narrow glyph before the ellipsis.
  *
  * **Segment styles.** Style the head and the tail from the root with
- * `*:data-[slot=truncated-text-head]:` and `*:data-[slot=truncated-text-tail]:`
+ * `[&>[data-slot=truncated-text-head]]:` and `[&>[data-slot=truncated-text-tail]]:`
  * classes. CSS draws the ellipsis at the end of the head, so the ellipsis takes
  * the head's color. A value no longer than `tail` has an empty head, so its
  * tail draws the ellipsis in the tail's color. The two segments render when the
@@ -971,7 +971,7 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) 
  *
  * // Mute the type prefix and the ellipsis, and keep the tail at body color.
  * <TruncatedText
- *   className="font-mono text-sm *:data-[slot=truncated-text-head]:text-muted *:data-[slot=truncated-text-tail]:text-body"
+ *   className="font-mono text-sm [&>[data-slot=truncated-text-head]]:text-muted [&>[data-slot=truncated-text-tail]]:text-body"
  *   head={4}
  *   value="mem_21h80N9qQuAmhSB8nlTA8KImPbQ"
  * />

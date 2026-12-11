@@ -19,7 +19,7 @@ import { Slot } from "../slot/index.js";
  */
 const headerBandClassName =
 	// oxlint-disable-next-line mantle/no-structural-combinator -- Why: the rule styles the header band of each panel, so a recheck of the `:has()` restyles that element only. A streamed answer measured no added restyle.
-	"h-14 group-has-[[data-slot~=sidebar-header]:not([data-mobile]_*)]/app-layout:h-[calc(var(--sidebar-header-height,4.5rem)-2*var(--app-layout-card-gutter,0.5rem)-2px)]";
+	"h-14 group-has-[[data-slot~=sidebar-header]:not([data-mobile]_[data-slot~=sidebar-header])]/app-layout:h-[calc(var(--sidebar-header-height,4.5rem)-2*var(--app-layout-card-gutter,0.5rem)-2px)]";
 
 /**
  * The props for `Panel.Root`: an `<aside>`'s props, `asChild`, and `data-slot`.

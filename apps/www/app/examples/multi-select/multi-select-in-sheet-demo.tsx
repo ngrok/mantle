@@ -63,7 +63,7 @@ export function InSheetDemo() {
 						void form.handleSubmit();
 					}}
 				>
-					<Sheet.Body className="space-y-4">
+					<Sheet.Body className="between:mbe-4">
 						<form.Field name="favorites">
 							{(field) => (
 								<Field.Item name={field.name}>

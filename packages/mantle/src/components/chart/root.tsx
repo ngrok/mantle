@@ -800,7 +800,7 @@ const ChartRootPrimitive = ({
 				// its parent's span to cross the parent's grid, and the span does nothing outside a grid.
 				"[--_chart-display:initial] [--_chart-plot-area:initial] [--_chart-plot-self:initial]",
 				"[&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-display:grid] [&:where(:has(>[data-slot*=-axis-title]))]:grid-cols-[auto_minmax(0,1fr)_auto] [&:where(:has(>[data-slot*=-axis-title]))]:grid-rows-[minmax(0,1fr)] [&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-span:1/-1] [&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-plot-area:1/2] [&:where(:has(>[data-slot*=-axis-title]))]:[--_chart-plot-self:stretch]",
-				"[:where(&>:not(:where(.absolute)))]:col-(--_chart-span)",
+				"[:where(&)>:not(:where(.absolute))]:col-(--_chart-span)",
 				className,
 			)}
 			// A decorative chart is a placeholder backdrop, not information: hide the

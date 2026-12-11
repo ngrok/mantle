@@ -1455,21 +1455,21 @@ MARK: CUSTOM VARIANTS
 	 * `utils/interactive-target.ts`, but for `label`, which toggles the input.
 	 *
 	 * Why the base layer and `:where()`: a position or z-index utility on the control wins.
+	 * Why one `:where()` for each control: Chromium files a rule under the tag or
+	 * attribute of a one-item `:where()`, and tries a rule whose `:where()` lists
+	 * more than one on each element of the page.
 	 */
-	:where(.covered-item-content)
-		:where(
-			a[href],
-			button,
-			details,
-			input,
-			select,
-			textarea,
-			[role="button"],
-			[role="link"],
-			[role="menuitem"],
-			[tabindex]:not([tabindex="-1"]),
-			[contenteditable="true"]
-		) {
+	:where(.covered-item-content) :where(a[href]),
+	:where(.covered-item-content) :where(button),
+	:where(.covered-item-content) :where(details),
+	:where(.covered-item-content) :where(input),
+	:where(.covered-item-content) :where(select),
+	:where(.covered-item-content) :where(textarea),
+	:where(.covered-item-content) :where([role="button"]),
+	:where(.covered-item-content) :where([role="link"]),
+	:where(.covered-item-content) :where([role="menuitem"]),
+	:where(.covered-item-content) :where([tabindex]:not([tabindex="-1"])),
+	:where(.covered-item-content) :where([contenteditable="true"]) {
 		position: relative;
 		z-index: 2;
 	}
@@ -2698,6 +2698,7 @@ pre[data-slot~="code-block-code"][data-foldable]
 		padding-inline-start: 1.5em;
 	}
 
+	/* structural-selector-ok: `p + *` must reach each block after a paragraph in a list item, and the rule costs 0.32 ms of a 40 ms full style pass on the Data Table docs page. */
 	:where([data-slot~="markdown"]) li + li,
 	:where([data-slot~="markdown"]) li > :is(ul, ol, p + *) {
 		margin-block-start: 0.25em;
@@ -3072,7 +3073,7 @@ pre[data-slot~="code-block-code"] .te {
 }
 
 /* `AppLayout.SidePanelTrigger` sets the name inside a morphing panel. A theme swap leaves it in the root's reveal. */
-:root:not([data-theme-transition]) [data-slot~="app-layout-side-panel-trigger"] {
+:root [data-slot~="app-layout-side-panel-trigger"]:not([data-theme-transition]) {
 	view-transition-name: var(--_app-layout-close-name, none);
 	view-transition-class: app-layout-side-panel-close;
 }
@@ -3084,14 +3085,14 @@ pre[data-slot~="code-block-code"] .te {
  * `max-width`: a change to `flex-basis` would run the panel's slide. Why not in
  * a theme swap: a panel that is still sliding open would lose its gutter.
  */
-:root:active-view-transition:not([data-theme-transition])
-	[data-slot~="app-layout-side-panel"][data-open] {
+:root:active-view-transition
+	[data-slot~="app-layout-side-panel"][data-open]:not([data-theme-transition]) {
 	max-width: var(--_side-panel-content-width);
 	margin-right: var(--_side-panel-content-inset);
 }
 
-:root:active-view-transition:not([data-theme-transition])
-	[data-slot~="app-layout-side-panel"][data-open]
+:root:active-view-transition
+	[data-slot~="app-layout-side-panel"][data-open]:not([data-theme-transition])
 	> div {
 	right: 0;
 }
@@ -3101,7 +3102,7 @@ pre[data-slot~="code-block-code"] .te {
  * open: the live sheet plays its own close on top, and the card never covers it.
  */
 /* Why not in a theme swap: the sheet changes theme inside the root's reveal, with the rest of the page. */
-:root:not([data-theme-transition]) dialog[data-slot~="sidebar-positioner"]:modal {
+:root dialog[data-slot~="sidebar-positioner"]:modal:not([data-theme-transition]) {
 	view-transition-name: mantle-sidebar-sheet;
 }
 
@@ -3125,8 +3126,8 @@ pre[data-slot~="code-block-code"] .te {
  * fade out on top of the new ones. It paints above the page and below the
  * moving card.
  */
-:root:active-view-transition:not([data-theme-transition])
-	div[data-slot~="sidebar-nav"]:not([data-mobile]) {
+:root:active-view-transition
+	div[data-slot~="sidebar-nav"]:not([data-mobile]):not([data-theme-transition]) {
 	/* `Sidebar.Nav` sets a name for each nav, so two sidebars do not repeat one. */
 	view-transition-name: var(--_sidebar-nav-name, none);
 	view-transition-class: mantle-sidebar-nav;

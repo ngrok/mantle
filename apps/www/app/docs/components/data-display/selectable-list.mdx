@@ -232,7 +232,7 @@ function Example() {
 	const [selected, setSelected] = useState<string[]>(["onboarding"]);
 
 	return (
-		<div className="space-y-3">
+		<div className="between:mbe-3">
 			<SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
 				<SelectableList.SelectAll>Select all</SelectableList.SelectAll>
 				<SelectableList.Viewport aria-label="Access keys" className="max-h-72" />
@@ -303,7 +303,7 @@ function Example() {
 	const [selected, setSelected] = useState(["prod"]);
 
 	return (
-		<div className="space-y-3">
+		<div className="between:mbe-3">
 			<SelectableList.Root
 				options={options}
 				value={selected}

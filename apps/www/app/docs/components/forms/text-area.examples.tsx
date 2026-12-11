@@ -25,7 +25,7 @@ export function FormExample() {
 
 	return (
 		<form
-			className="space-y-4 w-full"
+			className="between:mbe-4 w-full"
 			onSubmit={(event) => {
 				event.preventDefault();
 				event.stopPropagation();

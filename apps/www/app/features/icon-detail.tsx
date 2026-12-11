@@ -147,7 +147,7 @@ export function IconDetail({
 						</CodeBlock.Body>
 					</CodeBlock.Root>
 
-					<dl className="text-body mt-6 space-y-2 text-sm">
+					<dl className="text-body mt-6 between:mbe-2 text-sm">
 						<div>
 							<dt className="text-strong font-medium">Categories</dt>
 							<dd className="capitalize">{detail.categories.join(", ")}</dd>

@@ -27,7 +27,7 @@ export function TanStackFormExample() {
 
 	return (
 		<form
-			className="w-full max-w-sm space-y-4"
+			className="w-full max-w-sm between:mbe-4"
 			onSubmit={(event) => {
 				event.preventDefault();
 				event.stopPropagation();

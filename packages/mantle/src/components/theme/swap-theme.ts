@@ -9,15 +9,23 @@ import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.
 let activeTransition: ReturnType<Document["startViewTransition"]> | null = null;
 
 /**
- * The surfaces that can close as a swap starts, such as a command palette.
- * `mantle.css` stops the exit animation of a marked one, so it unmounts before
- * the old snapshot and does not freeze outside the circle.
+ * The parts that the swap marks, so that `mantle.css` reads the mark on the
+ * part and not on `<html>`.
+ * - A surface that can close as a swap starts, such as a command palette:
+ *   `mantle.css` stops its exit animation, so it unmounts before the old
+ *   snapshot and does not freeze outside the circle.
+ * - A part that names itself for the `AppLayout` morph: a swap keeps it in the
+ *   root's reveal.
  */
-const EXIT_SURFACES = [
+const MARKED_PARTS = [
 	'[data-slot~="dialog-content"]',
 	'[data-slot~="dialog-positioner"]',
 	'[data-slot~="dropdown-menu-content"]',
 	'[data-slot~="dropdown-menu-sub-content"]',
+	'[data-slot~="app-layout-side-panel"]',
+	'[data-slot~="app-layout-side-panel-trigger"]',
+	'[data-slot~="sidebar-nav"]',
+	'[data-slot~="sidebar-positioner"]',
 ].join(", ");
 
 /** The parts whose descendants keep their own motion during a swap: the icon of a switcher. */
@@ -41,9 +49,11 @@ const SAMPLE_SIZE = 256;
  * `update` at once when the browser has no view transitions, when the user
  * prefers reduced motion, or when the page is hidden.
  *
- * Why each open surface gets the attribute and no rule hangs under `<html>`:
+ * Why each marked part gets the attribute and no rule hangs under `<html>`:
  * a root attribute with a descendant rule restyles every element that the
- * rule can match, when the attribute comes and again when it goes.
+ * rule can match, when the attribute comes and again when it goes. A rule
+ * under `:root:not([data-theme-transition])` restyled each element with a
+ * `data-slot`: about 2,100 elements and 39 ms on the Data Table docs page.
  *
  * Why the click listener: while a view transition runs, the browser sends each
  * pointer event to `<html>`, so a click on the page would be lost. A click ends
@@ -75,7 +85,7 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 	const circle = revealCircle(revealOrigin(origin, viewport), viewport);
 
 	const many = holdsManyTransitions();
-	const marked = [html, ...document.querySelectorAll<HTMLElement>(EXIT_SURFACES)];
+	const marked = [html, ...document.querySelectorAll<HTMLElement>(MARKED_PARTS)];
 	for (const element of marked) {
 		element.dataset.themeTransition = "";
 	}

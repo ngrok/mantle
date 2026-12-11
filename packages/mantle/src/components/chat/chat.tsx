@@ -469,7 +469,12 @@ function followEnd(
 			observeChildren();
 		}
 		// Read a clamped position before another mutation grows the content and hides the clamp.
-		follow();
+		// Why only while following: the read forces a layout of the whole transcript on each
+		// streamed commit. A reader who scrolled up stays put, and the `ResizeObserver`
+		// reads the grown content after the browser's own layout, where the read is free.
+		if (isFollowing || smoothTarget != null) {
+			follow();
+		}
 	});
 	const onScroll = () => {
 		const max = viewport.scrollHeight - viewport.clientHeight;

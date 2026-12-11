@@ -43,7 +43,7 @@ export function loader() {
 export default function McpSetupPage() {
 	return (
 		<PageContainer>
-			<Main className="mx-auto max-w-3xl space-y-16 pb-16 sm:px-8">
+			<Main className="mx-auto max-w-3xl between:mbe-16 pb-16 sm:px-8">
 				<header>
 					<h1 className="text-strong text-4xl font-medium sm:text-5xl">{title}</h1>
 					<p className="text-body mt-5 text-lg leading-relaxed text-pretty">
@@ -128,7 +128,7 @@ export default function McpSetupPage() {
 					<p className="text-body mt-2 leading-relaxed text-pretty">
 						The server tells the agent when to call each tool, so you don&apos;t have to.
 					</p>
-					<ul className="text-body mt-4 list-disc space-y-3 pl-5 leading-relaxed">
+					<ul className="text-body mt-4 list-disc between:mbe-3 pl-5 leading-relaxed">
 						<li>
 							<Code>find</Code> ranks components, hooks, utilities, and docs pages for an intent,
 							such as &ldquo;confirm before delete&rdquo;, or a name, such as &ldquo;modal&rdquo;.
@@ -160,7 +160,7 @@ export default function McpSetupPage() {
 					<h2 id="prompts-title" className="text-strong text-2xl font-medium">
 						Then ask it something
 					</h2>
-					<ul className="text-body mt-4 list-disc space-y-3 pl-5 leading-relaxed">
+					<ul className="text-body mt-4 list-disc between:mbe-3 pl-5 leading-relaxed">
 						<li>Build a settings page with a form and a confirm dialog before delete.</li>
 						<li>Upgrade mantle to the latest version, and run the codemods.</li>
 						<li>Check this file for mantle imports that don&apos;t exist.</li>
@@ -171,7 +171,7 @@ export default function McpSetupPage() {
 					<h2 id="limits-title" className="text-strong text-2xl font-medium">
 						What to know before you rely on it
 					</h2>
-					<ul className="text-body mt-4 list-disc space-y-3 pl-5 leading-relaxed">
+					<ul className="text-body mt-4 list-disc between:mbe-3 pl-5 leading-relaxed">
 						<li>
 							The agent passes the exact version you installed, from the lockfile. The server
 							supports 0.90.0 and later.

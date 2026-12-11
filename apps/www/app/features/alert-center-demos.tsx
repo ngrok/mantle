@@ -212,7 +212,7 @@ export function AlertCenterShellDemo() {
 							</Button>
 						</AppLayout.Header>
 						<AppLayout.Body>
-							<div className="space-y-4 p-6">
+							<div className="between:mbe-4 p-6">
 								<p className="text-muted text-sm">
 									The alert bar is composed in the top-of-window notice slot. Choose the
 									count-and-caret control to expand or collapse the other alert banners.
@@ -581,7 +581,7 @@ const demoRoutes: ReadonlyArray<{ label: string; path: DemoRoutePath }> = [
  */
 function EndpointsRoute() {
 	return (
-		<div className="space-y-2 p-6">
+		<div className="between:mbe-2 p-6">
 			<AlertCenter.Item id="dns-error" intent="warning">
 				<Alert.Icon />
 				<Alert.Content>
