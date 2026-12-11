@@ -6,6 +6,10 @@ export {
 } from "./mantle-code-block-plugins.js";
 export {
 	//,
+	mantleInvariantPlugin,
+} from "./mantle-invariant-plugin.js";
+export {
+	//,
 	mantleSourcesPlugin,
 } from "./mantle-sources-plugin.js";
 export {

@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { build } from "vite";
+import { describe, expect, it, vi } from "vitest";
 
-import { guardInvariantMessages } from "./invariant-dev-messages.ts";
+import { guardInvariantMessages, mantleInvariantPlugin } from "./mantle-invariant-plugin.js";
 
 const guard = (source: string) => guardInvariantMessages(source, "a.tsx")?.code ?? null;
 
@@ -59,5 +63,46 @@ describe("guardInvariantMessages", () => {
 		const other = ['import invariant from "other-invariant";', 'invariant(ok, "m");'].join("\n");
 
 		expect([guard(shadowed), guard(spread), guard(other)]).toEqual([null, null, null]);
+	});
+});
+
+describe("mantleInvariantPlugin", () => {
+	const bundle = async (nodeEnv: string) => {
+		// Why stub: Vite reads `NODE_ENV` before the mode, and Vitest sets it to `test`.
+		vi.stubEnv("NODE_ENV", nodeEnv);
+		const root = await realpath(await mkdtemp(path.join(tmpdir(), "mantle-invariant-")));
+		await writeFile(
+			path.join(root, "entry.ts"),
+			'import invariant from "tiny-invariant";\nexport const check = (ok: boolean) => invariant(ok, "app-sentinel");\n',
+		);
+		try {
+			const result = await build({
+				root,
+				configFile: false,
+				envDir: false,
+				logLevel: "silent",
+				plugins: [mantleInvariantPlugin()],
+				build: {
+					write: false,
+					rolldownOptions: {
+						input: path.join(root, "entry.ts"),
+						external: ["tiny-invariant"],
+						preserveEntrySignatures: "strict",
+					},
+				},
+			});
+			const outputs = Array.isArray(result) ? result : [result];
+			return outputs
+				.flatMap((output) => ("output" in output ? output.output : []))
+				.map((file) => (file.type === "chunk" ? file.code : ""))
+				.join("");
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	};
+
+	it("drops an app's message from a production build and keeps it in a development build", async () => {
+		expect(await bundle("production")).not.toContain("app-sentinel");
+		expect(await bundle("development")).toContain("app-sentinel");
 	});
 });

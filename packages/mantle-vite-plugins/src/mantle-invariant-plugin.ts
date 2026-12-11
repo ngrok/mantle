@@ -1,4 +1,5 @@
 import MagicString from "magic-string";
+import type { Plugin } from "vite";
 import {
 	type BindingPattern,
 	type BindingRestElement,
@@ -49,6 +50,15 @@ const addBindings = (pattern: Pattern, names: string[]): void => {
 	}
 };
 
+/** The parser language for a module id, which can end in a query such as `?v=1`. */
+const langOf = (id: string) => {
+	const extension = /\.([cm]?[jt]sx?)(?:$|\?)/.exec(id)?.[1] ?? "";
+	if (extension.endsWith("tsx")) {
+		return "tsx";
+	}
+	return extension.includes("ts") ? "ts" : "jsx";
+};
+
 /**
  * Makes each `tiny-invariant` message dev-only:
  * `invariant(ok, message)` becomes
@@ -69,7 +79,7 @@ export const guardInvariantMessages = (code: string, id: string) => {
 	if (!code.includes("tiny-invariant")) {
 		return null;
 	}
-	const { program, errors } = parseSync(id, code, { lang: id.endsWith(".ts") ? "ts" : "tsx" });
+	const { program, errors } = parseSync(id, code, { lang: langOf(id) });
 	if (errors.length > 0) {
 		return null;
 	}
@@ -138,17 +148,36 @@ export const guardInvariantMessages = (code: string, id: string) => {
 		: null;
 };
 
-/** A rolldown and Vite plugin that runs {@link guardInvariantMessages} over mantle source. */
-export const invariantDevMessagesPlugin = () => ({
-	name: "invariant-dev-messages",
+/**
+ * Drops `tiny-invariant` messages from your production build. It wraps the
+ * message of each `invariant(ok, message)` call in your own modules in a
+ * `NODE_ENV` check, so `vite build` removes the strings and the code that
+ * builds them. `vite dev` and SSR in development still throw the full message.
+ * mantle's own invariants need no plugin: its dist ships with the check.
+ *
+ * @example
+ * ```ts
+ * // vite.config.ts
+ * import { mantleInvariantPlugin } from "@ngrok/mantle-vite-plugins";
+ * import { defineConfig } from "vite";
+ *
+ * export default defineConfig({
+ *   plugins: [mantleInvariantPlugin()],
+ * });
+ * ```
+ */
+export const mantleInvariantPlugin = (): Plugin => ({
+	name: "mantle-invariant",
+	enforce: "pre",
 	transform: {
 		filter: {
+			// Why not node_modules: a package ships its own build, and mantle's already has the check.
 			id: {
-				include: /[\\/]src[\\/].+\.tsx?$/,
-				exclude: /\.(?:test|bench|stories)\.tsx?$|\.d\.[cm]?ts$/,
+				include: /\.[cm]?[jt]sx?(?:$|\?)/,
+				exclude: /[\\/]node_modules[\\/]|\.d\.[cm]?ts(?:$|\?)/,
 			},
 			code: "tiny-invariant",
 		},
-		handler: (code: string, id: string) => guardInvariantMessages(code, id),
+		handler: (code, id) => guardInvariantMessages(code, id),
 	},
 });
