@@ -50,7 +50,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "7.0.2009",
-    "tsrs": "7.1.0-rc.2",
+    "tsrs": "7.1.0-rc.3",
     "turbo": "2.11.14",
     "typescript": "catalog:",
     "vitest": "5.1.2"
@@ -58,5 +58,5 @@
   "engines": {
     "node": "^26.0.0"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }
