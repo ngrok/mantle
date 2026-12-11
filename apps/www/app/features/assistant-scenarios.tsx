@@ -3,6 +3,7 @@ import { DropdownMenu } from "@ngrok/mantle/dropdown-menu";
 import { Tooltip } from "@ngrok/mantle/tooltip";
 import { FlaskIcon } from "@ngrok/mantle-icons/Flask";
 import { Fragment } from "react";
+import type { ChatPermission } from "~/features/chat";
 import { useChatSession } from "~/features/chat-view";
 
 /** One state the demo can show: the prompt that reaches it, at a permission level. */
@@ -10,7 +11,7 @@ type Scenario = {
 	label: string;
 	/** The message the scenario sends. The mock matches its words to a scenario. */
 	prompt: string;
-	permission: "read-only" | "ask" | "auto";
+	permission: ChatPermission;
 };
 
 const scenarioGroups: ReadonlyArray<{ label: string; scenarios: ReadonlyArray<Scenario> }> = [

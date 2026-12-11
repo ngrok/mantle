@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * One piece of an answer as it streams. Text arrives as deltas. An answer that
- * wants to change the account ends with `approval`, which asks the person
- * first, or with `blocked`, when the permission level forbids the change.
+ * One piece of an answer as it streams, in the order docs/chat-streaming.md
+ * sets. Text arrives as deltas. An answer that wants to change the account
+ * ends with `approval`, which asks the person first, or with `blocked`, when
+ * the permission level forbids the change. `allowance` reports the account's
+ * allowance, not the answer's, so `useChat` keeps it apart from the answer.
  */
 export type ChatEvent =
 	| { type: "reasoning"; text: string }
 	| { type: "tool-start"; id: string; name: string; args: unknown }
 	| { type: "tool-end"; id: string; result: unknown; failed?: boolean }
 	| { type: "text"; text: string }
-	| { type: "approval"; change: string; risk: string | null }
+	| { type: "approval"; id: string; change: string; risk: string | null }
 	| { type: "blocked"; change: string }
 	| { type: "allowance"; allowance: ChatAllowance };
+
+/**
+ * How much the assistant may do on the person's behalf, from least to most:
+ * read only, ask before each change, or make safe changes itself.
+ */
+export type ChatPermission = "read-only" | "ask" | "auto";
 
 /** The account's plan, which decides the assistant's daily limits and what a person sees at them. */
 export type ChatPlan = "free" | "hobbyist" | "paygo" | "contract";
@@ -60,6 +68,8 @@ export type ChatUserMessage = { id: string; from: "user"; text: string };
 export type ChatChangeRequest =
 	| {
 			type: "approval";
+			/** The server's id for the change. The decision names it, so the server runs it once. */
+			id: string;
 			/** The change in one line, such as "Reserve app.example.ngrok.app". */
 			change: string;
 			/** Why the change needs care, or `null` for a safe change. */
@@ -82,8 +92,6 @@ export type ChatAnswer = {
 	tools: ChatToolCall[];
 	text: string;
 	request: ChatChangeRequest | null;
-	/** What the server said is left of today's allowance after this answer. */
-	allowance: ChatAllowance | null;
 	/** `limited` when `respond` threw `ChatLimitError`, and a limit refused the message. */
 	status: "streaming" | "done" | "stopped" | "failed" | "limited";
 	/** The limit that refused the message, for a `limited` answer. `null` in every other status. */
@@ -118,7 +126,7 @@ export type ChatMessage = ChatUserMessage | ChatAnswer;
 export type Respond = (request: {
 	messages: ChatMessage[];
 	/** The permission level the person picked. Enforce it on the server: the client only reports it. */
-	permission: string;
+	permission: ChatPermission;
 	signal: AbortSignal;
 }) => AsyncIterable<ChatEvent>;
 
@@ -163,12 +171,18 @@ export function applyChatEvent(
 			return {
 				...answer,
 				...endReasoning,
-				request: { type: "approval", change: event.change, risk: event.risk, decision: "pending" },
+				request: {
+					type: "approval",
+					id: event.id,
+					change: event.change,
+					risk: event.risk,
+					decision: "pending",
+				},
 			};
 		case "blocked":
 			return { ...answer, ...endReasoning, request: { type: "blocked", change: event.change } };
 		case "allowance":
-			return { ...answer, allowance: event.allowance };
+			return answer;
 	}
 }
 
@@ -202,13 +216,11 @@ function endAnswer(answer: ChatAnswer, status: ChatAnswer["status"]): ChatAnswer
  * the stop button would, and an approval they did not give counts as denied.
  */
 function settleAnswer(answer: ChatAnswer): ChatAnswer {
-	if (answer.status === "streaming") {
-		return endAnswer(answer, "stopped");
+	const ended = answer.status === "streaming" ? endAnswer(answer, "stopped") : answer;
+	if (ended.request?.type === "approval" && ended.request.decision === "pending") {
+		return { ...ended, request: { ...ended.request, decision: "denied" } };
 	}
-	if (answer.request?.type === "approval" && answer.request.decision === "pending") {
-		return { ...answer, request: { ...answer.request, decision: "denied" } };
-	}
-	return answer;
+	return ended;
 }
 
 /** True for a message that an answer follows: a question, or an approved change. */
@@ -228,7 +240,6 @@ function newAnswer(): ChatAnswer {
 		tools: [],
 		text: "",
 		request: null,
-		allowance: null,
 		status: "streaming",
 		limit: null,
 	};
@@ -242,6 +253,8 @@ function newAnswer(): ChatAnswer {
  * retry, or an unmount aborts the stream in flight. An answer whose stream
  * throws ends as `"failed"` with its text so far. An answer that asks to
  * change the account waits for `decide`, and a new message denies it.
+ * `allowance` and `dailyLimit` belong to the account, so a new conversation
+ * keeps them, and the daily limit ends at its reset time.
  *
  * @example
  * ```tsx
@@ -254,8 +267,22 @@ export function useChat({ respond }: { respond: Respond }) {
 	// Why a ref too: two sends before a render must each build on the other, not on the rendered array.
 	const messagesRef = useRef<ChatMessage[]>([]);
 	const abortRef = useRef<AbortController | null>(null);
+	const [allowance, setAllowance] = useState<ChatAllowance | null>(null);
+	const [dailyLimit, setDailyLimit] = useState<Extract<ChatLimit, { type: "daily" }> | null>(null);
 
 	useEffect(() => () => abortRef.current?.abort(), []);
+
+	// Why a timer: the server lifts the daily limit at its reset, and no event says so.
+	useEffect(() => {
+		if (dailyLimit == null) {
+			return;
+		}
+		const timer = setTimeout(() => {
+			setDailyLimit(null);
+			setAllowance(null);
+		}, dailyLimit.resetsAt.getTime() - Date.now());
+		return () => clearTimeout(timer);
+	}, [dailyLimit]);
 
 	function commit(next: ChatMessage[]) {
 		messagesRef.current = next;
@@ -271,7 +298,7 @@ export function useChat({ respond }: { respond: Respond }) {
 		}
 	}
 
-	async function stream(history: ChatMessage[], permission: string) {
+	async function stream(history: ChatMessage[], permission: ChatPermission) {
 		abortRef.current?.abort();
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -283,13 +310,22 @@ export function useChat({ respond }: { respond: Respond }) {
 		try {
 			await readAnswer(
 				respond({ messages: history, permission, signal: controller.signal }),
-				(event) => updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt)),
+				(event) => {
+					if (event.type === "allowance") {
+						setAllowance(event.allowance);
+						return;
+					}
+					updateAnswer((answer) => applyChatEvent(answer, event, Date.now() - startedAt));
+				},
 				controller.signal,
 			);
 		} catch (error) {
 			if (error instanceof ChatLimitError) {
 				status = "limited";
 				limit = error.limit;
+				if (error.limit.type === "daily") {
+					setDailyLimit(error.limit);
+				}
 			} else {
 				status = "failed";
 			}
@@ -309,8 +345,12 @@ export function useChat({ respond }: { respond: Respond }) {
 		messages,
 		/** True while an answer streams. Hand it to `Chat.Root` and `PromptInput.Root`. */
 		streaming,
+		/** The account's allowance from the server's latest report, or `null` before one. */
+		allowance,
+		/** The daily limit that refused the latest message, until it resets. */
+		dailyLimit,
 		/** Sends a message and streams its answer. */
-		send: ({ text, permission }: { text: string; permission: string }) => {
+		send: ({ text, permission }: { text: string; permission: ChatPermission }) => {
 			const message: ChatUserMessage = { id: crypto.randomUUID(), from: "user", text };
 			const current = messagesRef.current;
 			const previous = current.at(-1);
@@ -321,15 +361,26 @@ export function useChat({ respond }: { respond: Respond }) {
 			void stream([...history, message], permission);
 		},
 		/**
-		 * Answers the last answer's approval request. An approval streams a new
-		 * answer that makes the change; a denial changes nothing.
+		 * Answers the approval request `id` on the last answer, once its stream
+		 * ends. An approval streams a new answer that makes the change; a denial
+		 * changes nothing.
 		 */
-		decide: ({ approved, permission }: { approved: boolean; permission: string }) => {
+		decide: ({
+			id,
+			approved,
+			permission,
+		}: {
+			id: string;
+			approved: boolean;
+			permission: ChatPermission;
+		}) => {
 			const current = messagesRef.current;
 			const last = current.at(-1);
 			if (
 				last?.from !== "assistant" ||
+				last.status === "streaming" ||
 				last.request?.type !== "approval" ||
+				last.request.id !== id ||
 				last.request.decision !== "pending"
 			) {
 				return;
@@ -354,7 +405,7 @@ export function useChat({ respond }: { respond: Respond }) {
 			);
 		},
 		/** Streams a new answer in place of the last one. */
-		retry: ({ permission }: { permission: string }) => {
+		retry: ({ permission }: { permission: ChatPermission }) => {
 			const current = messagesRef.current;
 			const history = current.at(-1)?.from === "assistant" ? current.slice(0, -1) : current;
 			if (expectsAnswer(history.at(-1))) {

@@ -44,7 +44,30 @@ const overview: ReadScenario = {
 
 - **The agent \`orders-vm\` is offline**, so \`https://orders.internal\` serves no traffic.
 - **\`billing.acme-demo.com\` has no certificate yet.** ngrok issues it once the domain's CNAME record resolves.
-- **Three endpoints have no Traffic Policy**, \`https://billing.acme-demo.com\` among them, so anyone can reach every path.`,
+- **Three endpoints have no Traffic Policy**, \`https://nimble-otter-1423.ngrok.app\` among them, so anyone can reach every path.`,
+};
+
+/** Also the read behind the near-limit scenarios, so their answer matches its tool result. */
+const agentStatus: ReadScenario = {
+	kind: "read",
+	match: /agent/i,
+	reasoning: "Read each agent's session and each endpoint's status, then flag anything down.",
+	tool: {
+		name: "list_agents",
+		args: {},
+		result: [
+			{ hostname: "build-box", status: "connected" },
+			{ hostname: "orders-vm", status: "disconnected", last_seen: "3 hours ago" },
+		],
+	},
+	answer: `One of your two agents is offline:
+
+| Agent | Status | Endpoint |
+| --- | --- | --- |
+| \`build-box\` | Connected | \`https://nimble-otter-1423.ngrok.app\` |
+| \`orders-vm\` | Offline for 3 hours | \`https://orders.internal\` |
+
+Sign in to \`orders-vm\` and start the agent again, and \`https://orders.internal\` comes back online.`,
 };
 
 /** The starters, in the order the mock matches them. A question that matches none gets the overview. */
@@ -57,10 +80,10 @@ const scenarios: ReadonlyArray<ReadScenario | ChangeScenario> = [
 			"Read the endpoint's Traffic Policy, then write rules that allow /api/* from 203.0.113.0/24 and deny the rest.",
 		tool: {
 			name: "get_traffic_policy",
-			args: { endpoint: "https://billing.acme-demo.com" },
-			result: { endpoint: "https://billing.acme-demo.com", policy: null },
+			args: { endpoint: "https://nimble-otter-1423.ngrok.app" },
+			result: { endpoint: "https://nimble-otter-1423.ngrok.app", policy: null },
 		},
-		plan: `\`https://billing.acme-demo.com\` has no Traffic Policy, so anyone can reach every path. This policy allows only requests to \`/api/*\` from \`203.0.113.0/24\`, and denies the rest:
+		plan: `\`https://nimble-otter-1423.ngrok.app\` has no Traffic Policy, so anyone can reach every path. This policy allows only requests to \`/api/*\` from \`203.0.113.0/24\`, and denies the rest:
 
 \`\`\`yaml
 on_http_request:
@@ -77,14 +100,14 @@ on_http_request:
         config:
           status_code: 403
 \`\`\``,
-		change: "Apply this Traffic Policy to https://billing.acme-demo.com",
+		change: "Apply this Traffic Policy to https://nimble-otter-1423.ngrok.app",
 		risk: "It applies to live traffic at once. A request from another IP, or to another path, gets a 403.",
 		write: {
 			name: "update_traffic_policy",
-			args: { endpoint: "https://billing.acme-demo.com", actions: ["restrict-ips", "deny"] },
-			result: { endpoint: "https://billing.acme-demo.com", updated: true },
+			args: { endpoint: "https://nimble-otter-1423.ngrok.app", actions: ["restrict-ips", "deny"] },
+			result: { endpoint: "https://nimble-otter-1423.ngrok.app", updated: true },
 		},
-		done: "Done. The policy is live on `https://billing.acme-demo.com`.",
+		done: "Done. The policy is live on `https://nimble-otter-1423.ngrok.app`.",
 	},
 	{
 		kind: "read",
@@ -121,27 +144,7 @@ curl http://localhost:3000
 
 If it listens on another port, start the agent with that port instead.`,
 	},
-	{
-		kind: "read",
-		match: /agent/i,
-		reasoning: "Read each agent's session and each endpoint's status, then flag anything down.",
-		tool: {
-			name: "list_agents",
-			args: {},
-			result: [
-				{ hostname: "build-box", status: "connected" },
-				{ hostname: "orders-vm", status: "disconnected", last_seen: "3 hours ago" },
-			],
-		},
-		answer: `One of your two agents is offline:
-
-| Agent | Status | Endpoint |
-| --- | --- | --- |
-| \`build-box\` | Connected | \`https://nimble-otter-1423.ngrok.app\` |
-| \`orders-vm\` | Offline for 3 hours | \`https://orders.internal\` |
-
-Sign in to \`orders-vm\` and start the agent again, and \`https://orders.internal\` comes back online.`,
-	},
+	agentStatus,
 	{
 		kind: "change",
 		match: /domain/i,
@@ -193,6 +196,13 @@ const lowAllowance = {
 	paygo: { plan: "paygo", remaining: 0.15, messagesLeft: 412 },
 	contract: { plan: "contract", remaining: 0.15, messagesLeft: 1650 },
 } as const satisfies Record<ChatPlan, { plan: ChatPlan; remaining: number; messagesLeft: number }>;
+
+/**
+ * What the mock server remembers between requests, as a real one does: the
+ * approvals it already ran, so a retry never runs a change twice, and when the
+ * burst limit lifts.
+ */
+const server = { applied: new Set<string>(), burstUntil: new Map<string, number>() };
 
 /** Waits like a network chunk, and rejects when the request aborts. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -264,16 +274,23 @@ export const mockRespond: Respond = async function* ({
 	permission,
 	signal,
 }): AsyncGenerator<ChatEvent> {
-	const question = messages.findLast((message) => message.from === "user")?.text ?? "";
-	const scenario = scenarios.find((candidate) => candidate.match.test(question)) ?? overview;
-	const drops = /disconnect/i.test(question);
-
+	const asked = messages.findLast((message) => message.from === "user");
+	const question = asked?.text ?? "";
 	const plan = planIn(question);
 	const nearLimit = /near the daily limit/i.test(question);
+	const scenario = nearLimit
+		? agentStatus
+		: (scenarios.find((candidate) => candidate.match.test(question)) ?? overview);
+	const drops = /disconnect/i.test(question);
 
-	if (!nearLimit && /burst limit/i.test(question)) {
-		await wait(400, signal);
-		throw new ChatLimitError({ type: "burst" });
+	// Why a window per message: the burst limit counts the last minute, so a retry after it answers.
+	if (asked != null && !nearLimit && /burst limit/i.test(question)) {
+		const until = server.burstUntil.get(asked.id) ?? Date.now() + 60_000;
+		server.burstUntil.set(asked.id, until);
+		if (Date.now() < until) {
+			await wait(400, signal);
+			throw new ChatLimitError({ type: "burst" });
+		}
 	}
 	if (!nearLimit && /daily limit/i.test(question)) {
 		await wait(400, signal);
@@ -286,8 +303,23 @@ export const mockRespond: Respond = async function* ({
 	}
 
 	// Why: the messages end with an answer only after the person approves its change.
-	if (scenario.kind === "change" && messages.at(-1)?.from === "assistant") {
+	const approved = messages.at(-1);
+	if (
+		scenario.kind === "change" &&
+		approved?.from === "assistant" &&
+		approved.request?.type === "approval"
+	) {
+		// Why: the server checks the level when it runs the change, not when it asked.
+		if (permission === "read-only") {
+			yield { type: "blocked", change: scenario.change };
+			return;
+		}
+		if (server.applied.has(approved.request.id)) {
+			yield* say("That change is already live, so I didn't make it again.", { signal });
+			return;
+		}
 		yield* call(scenario.write, { id: "call-2", signal });
+		server.applied.add(approved.request.id);
 		yield* say(scenario.done, { signal, drops });
 		return;
 	}
@@ -310,6 +342,11 @@ export const mockRespond: Respond = async function* ({
 		yield* call(scenario.write, { id: "call-2", signal });
 		yield* say(`\n\n${scenario.done}`, { signal });
 	} else {
-		yield { type: "approval", change: scenario.change, risk: scenario.risk };
+		yield {
+			type: "approval",
+			id: crypto.randomUUID(),
+			change: scenario.change,
+			risk: scenario.risk,
+		};
 	}
 };

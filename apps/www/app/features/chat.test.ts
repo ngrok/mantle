@@ -84,7 +84,6 @@ const emptyAnswer: ChatAnswer = {
 	text: "",
 	request: null,
 	status: "streaming",
-	allowance: null,
 	limit: null,
 };
 
@@ -95,7 +94,7 @@ async function askForApproval(
 ) {
 	const hook = renderHook(() => useChat({ respond }));
 	act(() => hook.result.current.send({ text: "change it", permission: "ask" }));
-	await stream.push({ type: "approval", change: "Reserve a domain", risk: null });
+	await stream.push({ type: "approval", id: "r1", change: "Reserve a domain", risk: null });
 	await stream.end();
 	await waitFor(() => expect(hook.result.current.streaming).toBe(false));
 	return hook.result;
@@ -140,11 +139,12 @@ test("a tool end updates only its own call, and marks a failure", () => {
 test("an approval event ends the answer with a pending request", () => {
 	const answer = applyChatEvent(
 		emptyAnswer,
-		{ type: "approval", change: "Reserve a domain", risk: "Live traffic" },
+		{ type: "approval", id: "r1", change: "Reserve a domain", risk: "Live traffic" },
 		0,
 	);
 	expect(answer.request).toEqual({
 		type: "approval",
+		id: "r1",
 		change: "Reserve a domain",
 		risk: "Live traffic",
 		decision: "pending",
@@ -156,18 +156,40 @@ test("a blocked event ends the answer with the change it could not make", () => 
 	expect(answer.request).toEqual({ type: "blocked", change: "Reserve a domain" });
 });
 
-test("an allowance event records what is left of today's allowance", () => {
+test("the account's allowance outlives the conversation that reported it", async () => {
+	const stream = controlledStream();
+	const { result } = renderHook(() => useChat({ respond: stream.respond }));
 	const allowance = { plan: "free", remaining: 0.1, messagesLeft: 2 } as const;
-	expect(applyChatEvent(emptyAnswer, { type: "allowance", allowance }, 0).allowance).toEqual(
-		allowance,
-	);
+
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+	await stream.push({ type: "allowance", allowance });
+	await stream.end();
+	act(() => result.current.reset());
+
+	expect(result.current.allowance).toEqual(allowance);
+});
+
+test("the daily limit outlives a new conversation and lifts at its reset time", async () => {
+	const resetsAt = new Date(Date.now() + 200);
+	const limited: Respond = async function* () {
+		yield* [];
+		throw new ChatLimitError({ type: "daily", plan: "free", resetsAt });
+	};
+	const { result } = renderHook(() => useChat({ respond: limited }));
+
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+	await waitFor(() => expect(result.current.dailyLimit).toMatchObject({ resetsAt }));
+	act(() => result.current.reset());
+	expect(result.current.dailyLimit).not.toBeNull();
+
+	await waitFor(() => expect(result.current.dailyLimit).toBeNull());
 });
 
 test("an approval streams a new answer that follows the approved one", async () => {
 	const stream = controlledStream();
 	const result = await askForApproval(stream);
 
-	act(() => result.current.decide({ approved: true, permission: "auto" }));
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "auto" }));
 	await stream.push({ type: "text", text: "Done." });
 	await stream.end();
 
@@ -178,7 +200,16 @@ test("an approval streams a new answer that follows the approved one", async () 
 			),
 		).toEqual([
 			"change it",
-			["", { type: "approval", change: "Reserve a domain", risk: null, decision: "approved" }],
+			[
+				"",
+				{
+					type: "approval",
+					id: "r1",
+					change: "Reserve a domain",
+					risk: null,
+					decision: "approved",
+				},
+			],
 			["Done.", null],
 		]),
 	);
@@ -189,7 +220,7 @@ test("a denial marks the request denied and streams nothing", async () => {
 	const spy = vi.fn<Respond>(stream.respond);
 	const result = await askForApproval(stream, spy);
 
-	act(() => result.current.decide({ approved: false, permission: "ask" }));
+	act(() => result.current.decide({ id: "r1", approved: false, permission: "ask" }));
 
 	expect(spy).toHaveBeenCalledTimes(1);
 	expect(lastAnswer(result.current.messages).request).toMatchObject({ decision: "denied" });
@@ -204,10 +235,30 @@ test("a new message denies the approval the person did not give", async () => {
 	expect(skipped?.from === "assistant" && skipped.request).toMatchObject({ decision: "denied" });
 });
 
-test("retry after an approval makes the change again and keeps the approval", async () => {
+test("a new message mid-stream stops the answer and denies its approval, which no button can decide later", async () => {
+	const stream = controlledStream();
+	const spy = vi.fn<Respond>(stream.respond);
+	const { result } = renderHook(() => useChat({ respond: spy }));
+	act(() => result.current.send({ text: "change it", permission: "ask" }));
+	await stream.push({ type: "approval", id: "r1", change: "Reserve a domain", risk: null });
+
+	// Why before the end: the decision waits for the turn to end, as the server reads it in a new request.
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "ask" }));
+	act(() => result.current.send({ text: "never mind", permission: "ask" }));
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "ask" }));
+
+	const [, first] = result.current.messages;
+	expect(first?.from === "assistant" && [first.status, first.request]).toEqual([
+		"stopped",
+		expect.objectContaining({ decision: "denied" }),
+	]);
+	expect(spy).toHaveBeenCalledTimes(2);
+});
+
+test("retry after an approval asks again with the same approval", async () => {
 	const stream = controlledStream();
 	const result = await askForApproval(stream);
-	act(() => result.current.decide({ approved: true, permission: "ask" }));
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "ask" }));
 	await stream.fail();
 	await waitFor(() => expect(result.current.streaming).toBe(false));
 

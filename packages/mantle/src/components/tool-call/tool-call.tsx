@@ -34,10 +34,11 @@ const statusLabels = {
 
 /**
  * How each state's word shows. A call that runs or ends well needs no word to
- * see: the label shimmers while it runs. A screen reader still reads the word.
+ * see: the label shimmers while it runs. Under reduced motion the shimmer
+ * stops, so "Running" shows. A screen reader reads the word in every state.
  */
 const statusLabelClassNames = {
-	running: "sr-only",
+	running: "text-muted motion-safe:sr-only",
 	done: "sr-only",
 	failed: "text-danger-600",
 	interrupted: "text-muted",
@@ -111,8 +112,9 @@ type ToolCallTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSlo
 /**
  * The disclosure row shows its children, a state word, and a caret. The word
  * shows for a call that failed, was interrupted, or was only requested. A
- * running call's children shimmer instead, and a done call shows no word. A
- * screen reader reads the word in every state.
+ * running call's children shimmer instead, or show "Running" under reduced
+ * motion, and a done call shows no word. A screen reader reads the word in
+ * every state.
  *
  * The children sit in a wrapper, `data-slot="tool-call-trigger-label"`, so a
  * translated page survives a change to them.
@@ -157,8 +159,9 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 					"flex min-w-0 items-center gap-2",
 					// Why motion-safe on the fill too: a still gradient would park a bright band mid-label.
 					// Why `[&_*]`: the name and any word the caller colors would paint over the shimmer.
+					// Why `[&_svg]`: the clip paints only text, so an icon keeps a color of its own.
 					status === "running" &&
-						"motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent motion-safe:[&_*]:text-transparent",
+						"motion-safe:animate-[mantle-shimmer_2s_linear_infinite] motion-safe:bg-[linear-gradient(90deg,var(--text-color-muted)_45%,var(--text-color-strong)_50%,var(--text-color-muted)_55%)] motion-safe:bg-size-[250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent motion-safe:[&_*]:text-transparent motion-safe:[&_svg]:text-muted",
 				)}
 			>
 				{children}

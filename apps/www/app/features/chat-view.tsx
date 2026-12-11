@@ -48,6 +48,7 @@ import {
 	type ChatAnswer,
 	type ChatChangeRequest,
 	type ChatLimit,
+	type ChatPermission,
 	type ChatPlan,
 	type ChatToolCall,
 	type ChatUserMessage,
@@ -150,7 +151,7 @@ const permissions = [
 		promise:
 			"The assistant reads your account. It makes safe changes itself and asks before risky ones.",
 	},
-];
+] as const satisfies ReadonlyArray<{ value: ChatPermission } & Record<string, unknown>>;
 
 /**
  * The chat state that outlives each place the chat shows. The assistant's page
@@ -161,7 +162,7 @@ const permissions = [
 function useChatSessionState() {
 	const chat = useChat({ respond: mockRespond });
 	const [draft, setDraft] = useState("");
-	const [permission, setPermission] = useState("ask");
+	const [permission, setPermission] = useState<ChatPermission>("ask");
 	// Why refs: each `AssistantChat` writes them as it unmounts and reads them as it mounts.
 	const scrollAnchorRef = useRef<ScrollAnchor | null>(null);
 	const caretRef = useRef<{ start: number; end: number } | null>(null);
@@ -174,7 +175,13 @@ function useChatSessionState() {
 			setDraft("");
 		},
 		/** Starts a new conversation at a permission level and sends a prompt, as the demo's scenarios do. */
-		runScenario: ({ prompt, permission: level }: { prompt: string; permission: string }) => {
+		runScenario: ({
+			prompt,
+			permission: level,
+		}: {
+			prompt: string;
+			permission: ChatPermission;
+		}) => {
 			chat.reset();
 			setDraft("");
 			setPermission(level);
@@ -315,12 +322,9 @@ export function AssistantChat({
 	}
 
 	const lastAnswer = chat.messages.findLast((message) => message.from === "assistant");
-	// Why the last answer: the newest word from the server on the account's allowance wins.
-	const dailyLimit = lastAnswer?.limit?.type === "daily" ? lastAnswer.limit : null;
+	const dailyLimit = chat.dailyLimit;
 	const lowAllowance =
-		lastAnswer?.allowance != null && lastAnswer.allowance.remaining <= 0.2
-			? lastAnswer.allowance
-			: null;
+		chat.allowance != null && chat.allowance.remaining <= 0.2 ? chat.allowance : null;
 
 	return (
 		<div className="@container flex min-h-0 flex-1 flex-col">
@@ -386,11 +390,15 @@ export function AssistantChat({
 															}
 														: undefined
 												}
-												onDecide={(approved) => {
-													chat.decide({ approved, permission });
-													// Why: the decision buttons leave, so focus moves to the field.
-													fieldRef.current?.focus();
-												}}
+												onDecide={
+													message === lastAnswer
+														? (id, approved) => {
+																chat.decide({ id, approved, permission });
+																// Why: the decision buttons leave, so focus moves to the field.
+																fieldRef.current?.focus();
+															}
+														: undefined
+												}
 											/>
 										),
 									)}
@@ -454,8 +462,8 @@ function PermissionPicker({
 	permission,
 	onPermissionChange,
 }: {
-	permission: string;
-	onPermissionChange: (permission: string) => void;
+	permission: ChatPermission;
+	onPermissionChange: (permission: ChatPermission) => void;
 }) {
 	const labelId = useId();
 	const selected = permissions.find((option) => option.value === permission);
@@ -481,7 +489,13 @@ function PermissionPicker({
 					<DropdownMenu.RadioGroup
 						aria-labelledby={labelId}
 						value={permission}
-						onValueChange={onPermissionChange}
+						onValueChange={(value) => {
+							// Why: the menu reports a plain string, so only a listed level gets through.
+							const option = permissions.find((candidate) => candidate.value === value);
+							if (option != null) {
+								onPermissionChange(option.value);
+							}
+						}}
 					>
 						{permissions.map((option) => (
 							<DropdownMenu.RadioItem
@@ -567,15 +581,15 @@ function StarterDeck({ onSelect }: { onSelect: (prompt: string) => void }) {
 const changeCardClassName = "flex flex-col gap-3 p-4 text-sm leading-5";
 
 /**
- * An answer's approval request: the change, its risk, and Approve and Deny.
- * Once the person decides, one line says what they chose.
+ * An answer's approval request: the change, its risk, and Approve and Deny on
+ * the last answer. Once the person decides, one line says what they chose.
  */
 function ApprovalRequest({
 	request,
 	onDecide,
 }: {
 	request: Extract<ChatChangeRequest, { type: "approval" }>;
-	onDecide: (approved: boolean) => void;
+	onDecide: ((id: string, approved: boolean) => void) | undefined;
 }) {
 	const changeId = useId();
 
@@ -603,26 +617,28 @@ function ApprovalRequest({
 					<span>{request.risk}</span>
 				</p>
 			)}
-			<div className="flex gap-2">
-				<Button
-					type="button"
-					appearance="filled"
-					intent="neutral"
-					size="sm"
-					onClick={() => onDecide(true)}
-				>
-					Approve
-				</Button>
-				<Button
-					type="button"
-					appearance="outlined"
-					intent="neutral"
-					size="sm"
-					onClick={() => onDecide(false)}
-				>
-					Deny
-				</Button>
-			</div>
+			{onDecide != null && (
+				<div className="flex gap-2">
+					<Button
+						type="button"
+						appearance="filled"
+						intent="neutral"
+						size="sm"
+						onClick={() => onDecide(request.id, true)}
+					>
+						Approve
+					</Button>
+					<Button
+						type="button"
+						appearance="outlined"
+						intent="neutral"
+						size="sm"
+						onClick={() => onDecide(request.id, false)}
+					>
+						Deny
+					</Button>
+				</div>
+			)}
 		</Card.Root>
 	);
 }
@@ -806,7 +822,8 @@ function Answer({
 	onRetry: (() => void) | undefined;
 	/** Switches to Ask for approval and asks again. Set on the last answer only. */
 	onAllowChanges: (() => void) | undefined;
-	onDecide: (approved: boolean) => void;
+	/** Decides the answer's approval request. Set on the last answer only. */
+	onDecide: ((id: string, approved: boolean) => void) | undefined;
 }) {
 	const streaming = answer.status === "streaming";
 	const reasoningStreams = streaming && answer.reasoningSeconds == null;
@@ -846,7 +863,8 @@ function Answer({
 						{answer.text}
 					</Markdown>
 				)}
-				{answer.request?.type === "approval" && (
+				{/* Why not while it streams: the approval ends the turn, and the server reads the decision in the next request. */}
+				{answer.request?.type === "approval" && !streaming && (
 					<ApprovalRequest request={answer.request} onDecide={onDecide} />
 				)}
 				{answer.request?.type === "blocked" && (
