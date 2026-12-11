@@ -163,6 +163,64 @@ function findInlineHandlers(code: string): string[] {
 }
 
 /**
+ * The values that React's `react-server` build exports. A server module that
+ * imports any other value from `react`, such as `createContext` or `useState`,
+ * gets `undefined` in an RSC app and throws when it loads.
+ */
+const REACT_SERVER_EXPORTS = new Set([
+	"Activity",
+	"Children",
+	"Fragment",
+	"Profiler",
+	"StrictMode",
+	"Suspense",
+	"ViewTransition",
+	"cache",
+	"cacheSignal",
+	"captureOwnerStack",
+	"cloneElement",
+	"createElement",
+	"createRef",
+	"forwardRef",
+	"isValidElement",
+	"lazy",
+	"memo",
+	"use",
+	"useCallback",
+	"useDebugValue",
+	"useId",
+	"useMemo",
+	"version",
+]);
+
+/**
+ * Lists the values that a module imports from `react` and that React's server
+ * build does not export. A type import is gone after the transform, so it
+ * does not count.
+ *
+ * @example
+ * findClientOnlyReactImports('import { createContext, memo } from "react";'); // => ["createContext"]
+ */
+function findClientOnlyReactImports(code: string): string[] {
+	const found: string[] = [];
+	for (const node of parseSync("module.js", code).program.body) {
+		if (node.type !== "ImportDeclaration" || node.source.value !== "react") {
+			continue;
+		}
+		for (const specifier of node.specifiers) {
+			if (specifier.type !== "ImportSpecifier" || specifier.importKind === "type") {
+				continue;
+			}
+			const name = specifierName(specifier.imported);
+			if (!REACT_SERVER_EXPORTS.has(name)) {
+				found.push(name);
+			}
+		}
+	}
+	return found;
+}
+
+/**
  * Returns the chunk group name for a module: the directory that owns it, so
  * each group chunk holds one component's code (see `owningComponentDir` in
  * `tsdown.config.ts`).
@@ -440,6 +498,8 @@ function preserveUseClient({
 	const entryModuleIds = new Set<string>();
 	/** The inline handlers of each server module, which fail the build. */
 	const serverHandlersById = new Map<string, string[]>();
+	/** The client-only React values that each server module imports, which fail the build. */
+	const serverReactImportsById = new Map<string, string[]>();
 	let clientDependencyIds: Set<string> | undefined;
 	/** The modules that a client module imports, directly or through other modules. */
 	const isClientDependency = (moduleId: string) => {
@@ -477,6 +537,7 @@ function preserveUseClient({
 			) {
 				clientModuleIds.add(info.id);
 				serverHandlersById.delete(info.id);
+				serverReactImportsById.delete(info.id);
 			} else {
 				clientModuleIds.delete(info.id);
 				// Why only `.tsx`: a `.ts` helper, such as a slider's behavior, builds props for client callers.
@@ -485,6 +546,15 @@ function preserveUseClient({
 					serverHandlersById.set(info.id, handlers);
 				} else {
 					serverHandlersById.delete(info.id);
+				}
+				const reactImports =
+					SOURCE_RE.test(info.id) && !DECLARATION_RE.test(info.id)
+						? findClientOnlyReactImports(info.code ?? "")
+						: [];
+				if (reactImports.length > 0) {
+					serverReactImportsById.set(info.id, reactImports);
+				} else {
+					serverReactImportsById.delete(info.id);
 				}
 			}
 			// Why: a watch rebuild parses a module again when its directive or its imports change.
@@ -537,6 +607,15 @@ function preserveUseClient({
 					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
 				);
 			}
+			if (serverReactImportsById.size > 0) {
+				const found = Array.from(
+					serverReactImportsById,
+					([id, names]) => `${id}: ${names.join(", ")}`,
+				);
+				throw new Error(
+					`A server module imports a React value that React's server build does not export, so it throws in an RSC app:\n${found.join("\n")}\nAdd "use client" to the module, or move the value into a "use client" module, as Toast does with ToastIdContext.`,
+				);
+			}
 			for (const entry of serverEntries) {
 				const path = findClientImport(entry, bundle);
 				if (path != null) {
@@ -578,6 +657,7 @@ export {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findClientOnlyReactImports,
 	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,

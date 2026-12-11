@@ -4,6 +4,7 @@ import {
 	diffServerExports,
 	findClientHelperExports,
 	findClientImport,
+	findClientOnlyReactImports,
 	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
@@ -268,6 +269,24 @@ describe("diffServerExports", () => {
 			"card-parts.js: Root is no longer a server export",
 			"badge.js: Badge is server code but server-exports.json omits it",
 		]);
+	});
+});
+
+describe("findClientOnlyReactImports", () => {
+	it("finds a React value that the server build lacks, and keeps the ones it has", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import { createContext, memo, useId, useState } from "react"; import { cx } from "./cx.js";',
+			),
+		).toEqual(["createContext", "useState"]);
+	});
+
+	it("ignores a type import and another package", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import { type Context } from "react"; import { createPortal } from "react-dom";',
+			),
+		).toEqual([]);
 	});
 });
 

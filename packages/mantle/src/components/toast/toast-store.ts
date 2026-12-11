@@ -1,4 +1,4 @@
-import { type Context, type ReactNode, createContext } from "react";
+import type { ReactNode } from "react";
 
 /** A toast that `makeToast` created, as the stack renders it. */
 type ToastRecord = {
@@ -20,15 +20,12 @@ type ToastStore = {
 	count: number;
 	/** The number of `makeToast` calls, which gives each record its `version`. */
 	updates: number;
-	/** The ID of the toast that renders a part, which `Toast.Action` dismisses. */
-	idContext: Context<string | number>;
 };
 
 /**
  * The key of the toast store on `globalThis`. Every copy of this module (a
- * second install, a hot reload) shares one store and one ID context, so a
- * toast from one copy shows in the `Toaster` of another, and its
- * `Toast.Action` still dismisses it.
+ * second install, a hot reload) shares one store, so a toast from one copy
+ * shows in the `Toaster` of another.
  */
 const TOAST_STORE_KEY = Symbol.for("@ngrok/mantle/toast-store");
 // Why the assertion: `globalThis` has no type for a symbol key.
@@ -38,7 +35,6 @@ const store = (storeHost[TOAST_STORE_KEY] ??= {
 	listeners: new Set(),
 	count: 0,
 	updates: 0,
-	idContext: createContext<string | number>(""),
 });
 
 /**
@@ -124,15 +120,12 @@ function dismissToast(id?: string | number) {
 	}, TOAST_EXIT_MS);
 }
 
-const ToastIdContext = store.idContext;
-
 export {
 	//,
 	dismissToast,
 	getToasts,
 	nextGeneratedToastId,
 	subscribeToToasts,
-	ToastIdContext,
 	upsertToast,
 };
 

@@ -6,6 +6,7 @@ import { WarningDiamondFillIcon } from "@ngrok/mantle-icons/WarningDiamondFill";
 import { WarningFillIcon } from "@ngrok/mantle-icons/WarningFill";
 import {
 	type ComponentProps,
+	type Context,
 	type MouseEvent,
 	type ReactNode,
 	createContext,
@@ -26,7 +27,6 @@ import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
 import type * as Stack from "./toast-stack.js";
 import {
-	ToastIdContext,
 	dismissToast,
 	getToasts,
 	nextGeneratedToastId,
@@ -324,6 +324,20 @@ const intents = [
  */
 type ToastIntent = (typeof intents)[number];
 
+/**
+ * The ID of the toast that renders a part, which `Toast.Action` dismisses.
+ *
+ * Why here and not in `toast-store.ts`: a server component can import the store through
+ * `dismissToast`, and React's server build has no `createContext`. Why on `globalThis`: every
+ * copy of mantle (a second install, a hot reload) shares one context, as it shares the store.
+ */
+const TOAST_ID_CONTEXT_KEY = Symbol.for("@ngrok/mantle/toast-id-context");
+// Why the assertion: `globalThis` has no type for a symbol key.
+const contextHost = globalThis as typeof globalThis & {
+	[TOAST_ID_CONTEXT_KEY]?: Context<string | number>;
+};
+const ToastIdContext = (contextHost[TOAST_ID_CONTEXT_KEY] ??= createContext<string | number>(""));
+
 /** The intent of the nearest `Toast.Root`, which `Toast.Icon` reads. */
 const ToastIntentContext = createContext<ToastIntent>("info");
 
@@ -542,6 +556,7 @@ export {
 	Icon,
 	Message,
 	Toaster,
+	ToastIdContext,
 };
 
 export type {
