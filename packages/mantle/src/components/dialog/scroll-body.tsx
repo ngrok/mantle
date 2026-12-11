@@ -37,19 +37,6 @@ const observeKeyboardScroll = (body: HTMLDivElement | null): (() => void) | unde
 			body.removeAttribute("tabindex");
 		}
 	};
-	// Why a frame for a mutation: the read in `update` forces a layout of the
-	// body, and a body whose content changes in each commit, such as streamed
-	// text, would lay out once for each commit. The resize callback runs after
-	// layout, so its read is free and it updates at once.
-	let frame = 0;
-	const updateInFrame = () => {
-		if (frame === 0) {
-			frame = requestAnimationFrame(() => {
-				frame = 0;
-				update();
-			});
-		}
-	};
 	const resize = new ResizeObserver(update);
 	resize.observe(body);
 	for (const child of body.children) {
@@ -74,13 +61,7 @@ const observeKeyboardScroll = (body: HTMLDivElement | null): (() => void) | unde
 				}
 			}
 		}
-		// Why at once for an attribute: it can change which controls take focus, and a
-		// Tab press can come before the next frame. Text and child changes wait a frame.
-		if (records.some((record) => record.type === "attributes")) {
-			update();
-		} else {
-			updateInFrame();
-		}
+		update();
 	});
 	mutation.observe(body, {
 		characterData: true,
@@ -92,7 +73,6 @@ const observeKeyboardScroll = (body: HTMLDivElement | null): (() => void) | unde
 	update();
 	return () => {
 		body.removeEventListener("focusout", update);
-		cancelAnimationFrame(frame);
 		mutation.disconnect();
 		resize.disconnect();
 	};

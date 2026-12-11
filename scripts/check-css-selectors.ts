@@ -89,7 +89,8 @@ export function selectorProblems(text: string): Problem[] {
 				hasCostlyHas(resolved) &&
 				hasHint,
 			hasBareRootPseudo(resolved) && rootPseudoHint,
-			hasWrappedUniversalSubject(resolved) && wrappedHint,
+			// Why `.x`: a custom variant's `&` is the utility's class.
+			hasWrappedUniversalSubject(resolved.replaceAll("&", ".x")) && wrappedHint,
 			// Why the parent test: a parent that fails is already reported once.
 			(parent == null || !hasRootStateAnchor(parent)) &&
 				hasRootStateAnchor(resolved) &&

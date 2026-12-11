@@ -79,7 +79,6 @@ const fixHint =
 const hasHint =
 	"A `:has()` that tests a sibling, or one before a combinator whose argument reaches past the anchor's children, makes Chromium restyle each match of the rule under the anchor for each node inserted under it, such as each line of a streamed answer. Set a data attribute from the component, test only children (`:has(> a > b)`), or put `:has()` on the subject.";
 
-/** The message for a selector whose subject has no class, id, attribute, or tag. */
 /** The message for a rule that reads a state of the root before a combinator. */
 const rootStateHint =
 	"A rule under a state of `:root`, `html`, or `body` restyles each element it can match when that state changes, and a `:has()` there is checked again on each DOM change. Put the state on the part that the rule styles, as a data attribute the component sets, or make the root the subject.";
@@ -549,22 +548,28 @@ function rootStateIn(selector) {
 	const { compounds } = splitCompounds(selector.trim());
 	return (
 		compounds.slice(0, -1).some(anchorsRootState) ||
-		wrapperArguments(compounds.at(-1) ?? "").some(rootStateIn)
+		wrapperArguments(compounds.at(-1) ?? "", "not|is|where").some(rootStateIn)
 	);
 }
 
 /** Whether a compound before a combinator reads a root state, itself or in a selector that its `:is()` or `:where()` holds. */
 const anchorsRootState = (compound) =>
-	/^(?::root|html|body)(?![\w-])[^]*?(?:[[.]|:not\(|:has\()/i.test(compound) ||
+	// Why the unwrap: CSS nesting resolves `:root { &[data-x] .a {} }` to `:is(:root)[data-x] .a`.
+	/^(?::root|html|body)(?![\w-])[^]*?(?:[[.]|:not\(|:has\()/i.test(
+		compound.replace(/^:(?:is|where)\(\s*(:root|html|body)\s*\)/i, "$1"),
+	) ||
 	wrapperArguments(compound).some((argument) =>
 		splitCompounds(argument).compounds.some(anchorsRootState),
 	);
 
-/** The arguments of each `:is()` and `:where()` in a compound, with nested parentheses kept whole. */
-function wrapperArguments(compound) {
+/**
+ * The arguments of each `:is()` and `:where()` in a compound, or of each
+ * pseudo-class that `names` lists, with nested parentheses kept whole.
+ */
+function wrapperArguments(compound, names = "is|where") {
 	const found = [];
 	for (let index = 0; index < compound.length; index++) {
-		const name = /^:(?:is|where)\(/.exec(compound.slice(index))?.[0];
+		const name = new RegExp(`^:(?:${names})\\(`, "i").exec(compound.slice(index))?.[0];
 		if (name == null) {
 			continue;
 		}

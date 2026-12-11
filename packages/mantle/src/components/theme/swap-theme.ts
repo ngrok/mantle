@@ -85,10 +85,21 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 	const circle = revealCircle(revealOrigin(origin, viewport), viewport);
 
 	const many = holdsManyTransitions();
-	const marked = [html, ...document.querySelectorAll<HTMLElement>(MARKED_PARTS)];
-	for (const element of marked) {
-		element.dataset.themeTransition = "";
-	}
+	const marked: HTMLElement[] = [];
+	const markParts = () => {
+		for (const element of [html, ...document.querySelectorAll<HTMLElement>(MARKED_PARTS)]) {
+			if (!marked.includes(element)) {
+				element.dataset.themeTransition = "";
+				marked.push(element);
+			}
+		}
+	};
+	markParts();
+	// Why an observer until the update ends: the browser takes the old snapshot
+	// at the next frame, so a part that mounts before it, or in the update, must
+	// carry the mark in both snapshots.
+	const mounts = new MutationObserver(markParts);
+	mounts.observe(document.body, { childList: true, subtree: true });
 	const transition = document.startViewTransition(() => {
 		if (many) {
 			// Why here: the rule that this attribute turns on restyles every
@@ -96,14 +107,8 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 			html.dataset.themeTransitionMany = "";
 		}
 		applyAtOnce(update);
-		// Why again: the update can mount a part, such as a nav with a theme key,
-		// and the new snapshot must see its mark.
-		for (const element of document.querySelectorAll<HTMLElement>(MARKED_PARTS)) {
-			if (!marked.includes(element)) {
-				element.dataset.themeTransition = "";
-				marked.push(element);
-			}
-		}
+		markParts();
+		mounts.disconnect();
 	});
 	activeTransition = transition;
 
@@ -136,6 +141,7 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 		// Why cancel: a skip ends the transition, not the animation. The animation
 		// would then clip the new root of the next transition.
 		(await reveal)?.cancel();
+		mounts.disconnect();
 		document.removeEventListener("click", onClick, { capture: true });
 		activeTransition = null;
 		delete html.dataset.themeTransitionMany;

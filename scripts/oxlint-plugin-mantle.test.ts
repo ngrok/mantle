@@ -462,6 +462,8 @@ describe("no-structural-combinator", () => {
 		'cx("[html.locked_&]:p-2");',
 		'cx("[html_body[data-locked]_&]:p-2");',
 		'cx("in-[:root:not([data-swap])]:p-2");',
+		'cx("not-in-[html[data-swap]]:p-2");',
+		'cx("[:where(:root)[data-swap]_&]:p-2");',
 		// The selector the Chart grid used: Tailwind wraps it in `:where()` with a universal subject.
 		'cx("[:where(&>:not(:where(.absolute)))]:p-2");',
 	])("flags %s", (source) => {
