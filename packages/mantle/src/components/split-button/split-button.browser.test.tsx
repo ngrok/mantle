@@ -297,7 +297,8 @@ test("under large text, the menu still stays inside the viewport", async () => {
 		const viewportWidth = document.documentElement.clientWidth;
 
 		await expect.poll(() => menu.getBoundingClientRect().left).toBe(8);
-		expect(menu.getBoundingClientRect().right).toBe(viewportWidth - 8);
+		// Why close to: Firefox lays out in 1/60px units, and in CI it put the edge at 405.983px.
+		expect(menu.getBoundingClientRect().right).toBeCloseTo(viewportWidth - 8, 1);
 	} finally {
 		document.documentElement.style.fontSize = "";
 	}
