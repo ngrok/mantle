@@ -327,6 +327,7 @@ export function AssistantChat({
 	const dailyLimit = chat.dailyLimit;
 	const lowAllowance =
 		chat.allowance != null && chat.allowance.remaining <= 0.2 ? chat.allowance : null;
+	const allowanceWarningId = useId();
 
 	return (
 		<div className="@container flex min-h-0 flex-1 flex-col">
@@ -422,7 +423,7 @@ export function AssistantChat({
 				<Panel.Footer className="scrollbar-gutter-both -mt-1 overflow-y-hidden px-(--gutter) pt-1 pb-(--gutter)">
 					{dailyLimit != null && <DailyLimitNotice limit={dailyLimit} />}
 					{lowAllowance != null && dailyLimit == null && (
-						<AllowanceWarning allowance={lowAllowance} />
+						<AllowanceWarning allowance={lowAllowance} id={allowanceWarningId} />
 					)}
 					{/* Why a shared part: on a navigation between the page and the side panel, the composer glides to its new place. */}
 					<AppLayout.SharedPart name="composer">
@@ -438,6 +439,9 @@ export function AssistantChat({
 							<PromptInput.TextArea
 								ref={keepCaret}
 								aria-label="Message the assistant"
+								aria-describedby={
+									lowAllowance != null && dailyLimit == null ? allowanceWarningId : undefined
+								}
 								name="message"
 								placeholder="Ask about your endpoints…"
 								disabled={dailyLimit != null}
@@ -746,10 +750,13 @@ function DailyLimitNotice({ limit }: { limit: Extract<ChatLimit, { type: "daily"
  * left. Free and Hobbyist see the messages left; the paid plans see a share,
  * because tokens, not messages, run out first there.
  */
-function AllowanceWarning({ allowance }: { allowance: ChatAllowance }) {
+function AllowanceWarning({ allowance, id }: { allowance: ChatAllowance; id: string }) {
 	const left = allowance.messagesLeft;
 	return (
+		// Why a status: it appears after an answer, away from the composer that a screen reader is in.
 		<p
+			id={id}
+			role="status"
 			className={cx(
 				composerColumnClassName,
 				"text-muted mb-2 flex items-center gap-1.5 px-1 text-sm",

@@ -169,6 +169,41 @@ test("a request canceled before it starts never uses up its approval", async () 
 	expect(outline(await collect(history, "ask")).tools).toEqual(["reserve_domain"]);
 });
 
+test("a proposal a newer turn denied cannot run from an older copy of the chat", async () => {
+	const approved = await approve(stableDomain);
+	const [question, proposal] = approved;
+	if (proposal?.from !== "assistant" || proposal.request?.type !== "approval") {
+		throw new Error("The mock proposed no change.");
+	}
+	const denied = { ...proposal, request: { ...proposal.request, decision: "denied" as const } };
+	await collect(
+		[question as ChatMessage, denied, ...ask("Give me an overview of my account")],
+		"ask",
+	);
+
+	await expect(collect(approved, "ask")).rejects.toThrow(
+		"The server has no approved change with this id.",
+	);
+});
+
+test("a plan canceled at its last yield leaves no approval on the server", async () => {
+	vi.useFakeTimers();
+	const history = ask(stableDomain);
+	const controller = new AbortController();
+	const stream = mockRespond({ messages: history, permission: "ask", signal: controller.signal })[
+		Symbol.asyncIterator
+	]();
+	let event: IteratorResult<ChatEvent> | null = null;
+	while (!(event?.value?.type === "text" && event.value.text === "\n\n")) {
+		const next = stream.next();
+		await vi.runAllTimersAsync();
+		event = await next;
+	}
+	controller.abort();
+
+	await expect(stream.next()).rejects.toMatchObject({ name: "AbortError" });
+});
+
 test("an approval id runs only the change it was proposed for", async () => {
 	const [, domainAnswer] = await approve(stableDomain);
 	await expect(collect([...ask(lockDown), domainAnswer as ChatMessage], "ask")).rejects.toThrow(

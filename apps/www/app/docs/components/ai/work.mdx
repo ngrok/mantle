@@ -65,7 +65,7 @@ function AnswerWork() {
 
 Set `streaming` on `Work.Root` while the model works on the answer, and pass `Work.Trigger` the step in progress, such as "Running list_endpoints…". The line pulses while `streaming` is set. Under reduced motion it stays still. When the answer ends, pass a summary of the work instead, such as "Thought for 4 seconds, ran 1 tool".
 
-The work stays closed while it streams, and only the reader opens it. Find-in-page reaches the steps while the work is closed, and a match opens it. A trigger with no children reads "Show work" or "Hide work".
+The work stays closed while it streams, and only the reader opens it. In browsers that support `hidden="until-found"`, find-in-page reaches the steps while the work is closed, and a match opens it. In other browsers, the reader opens the work to search it. A trigger with no children reads "Show work" or "Hide work".
 
 <Example name="components/ai/work/streaming" title="Work streaming example">
 
@@ -173,6 +173,6 @@ All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Elemen
 
 ### Work.Content
 
-The steps of the answer in a column. Find-in-page reaches them while the work is closed, and a match opens it.
+The steps of the answer in a column. In browsers that support `hidden="until-found"`, find-in-page reaches them while the work is closed, and a match opens it.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes).

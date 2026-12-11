@@ -145,6 +145,7 @@ describe("Message", () => {
 		undefined,
 		false,
 		"",
+		" ",
 		[false, false],
 		<>
 			{false}

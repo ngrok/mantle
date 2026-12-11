@@ -229,6 +229,7 @@ const server = {
 /** Starts the mock account over, as the demo's scenarios do. A new conversation keeps it. */
 export function resetMockAccount() {
 	server.proposed.clear();
+	server.running.clear();
 	server.applied.clear();
 	server.dailyMessages.clear();
 	server.daily = null;
@@ -386,6 +387,15 @@ export const mockRespond: Respond = async function* ({
 }): AsyncGenerator<ChatEvent> {
 	// Why first: a canceled request changes no server state, not even the burst window.
 	signal.throwIfAborted();
+	// Why: a newer turn that carries a proposal as denied voids it here too, so an older copy
+	// of the conversation cannot approve it later.
+	for (const message of messages) {
+		if (message.from === "assistant" && message.request?.type === "approval") {
+			if (message.request.decision === "denied") {
+				server.proposed.delete(message.request.id);
+			}
+		}
+	}
 	const asked = messages.findLast((message) => message.from === "user");
 	const question = asked?.text ?? "";
 	const plan = planIn(question);
@@ -503,6 +513,8 @@ export const mockRespond: Respond = async function* ({
 	} else if (permission === "auto" && scenario.risk == null) {
 		yield* writeOnce(asked.id, scenario, { signal });
 	} else {
+		// Why: a request canceled at the last yield must not leave an approval on the server.
+		signal.throwIfAborted();
 		const id = crypto.randomUUID();
 		server.proposed.set(id, { turn: asked.id, scenario });
 		yield { type: "approval", id, change: scenario.change, risk: scenario.risk };

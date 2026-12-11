@@ -158,8 +158,8 @@ type WorkContentProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
  * The steps of the answer, such as a `Reasoning` and each `ToolCall`, in a
- * column. Find-in-page reaches them while the work is closed, and a match
- * opens it.
+ * column. In browsers that support `hidden="until-found"`, find-in-page
+ * reaches them while the work is closed, and a match opens it.
  *
  * @see https://mantle.ngrok.com/components/ai/work#workcontent
  *

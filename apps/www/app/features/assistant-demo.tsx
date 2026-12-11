@@ -337,7 +337,7 @@ function AssistantPage() {
 				</AppLayout.HeaderContent>
 				<AppLayout.HeaderActions>
 					<AssistantChatOutline />
-					<ScenarioMenu />
+					<ScenarioMenu onSend={() => setOpen(true)} />
 					<NewChatButton />
 				</AppLayout.HeaderActions>
 			</AppLayout.Header>

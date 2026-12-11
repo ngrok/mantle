@@ -110,7 +110,12 @@ const scenarioGroups: ReadonlyArray<{ label: string; scenarios: ReadonlyArray<Sc
  * </AppLayout.HeaderActions>
  * ```
  */
-export function ScenarioMenu() {
+export function ScenarioMenu({
+	onSend,
+}: {
+	/** Runs after a scenario sends its message. The assistant's page opens the side panel here. */
+	onSend?: () => void;
+}) {
 	const { runScenario } = useChatSession();
 
 	return (
@@ -139,7 +144,13 @@ export function ScenarioMenu() {
 								{group.label}
 							</DropdownMenu.Label>
 							{group.scenarios.map((scenario) => (
-								<DropdownMenu.Item key={scenario.label} onSelect={() => runScenario(scenario)}>
+								<DropdownMenu.Item
+									key={scenario.label}
+									onSelect={() => {
+										runScenario(scenario);
+										onSend?.();
+									}}
+								>
 									{scenario.label}
 								</DropdownMenu.Item>
 							))}
