@@ -543,33 +543,61 @@ export function hasRootStateAnchor(selector) {
 	return splitTopLevel(normalizeForHas(themeless)).some(rootStateIn);
 }
 
-/** Whether a compound before the subject, or a selector that a wrapper of the subject holds, reads a root state. */
+/**
+ * Whether a selector reads a root state before its subject: in a compound
+ * before a combinator, or in a `:not()`, `:is()`, or `:where()` of any compound,
+ * as `.a:not(html[data-x] *)` does.
+ */
 function rootStateIn(selector) {
 	const { compounds } = splitCompounds(selector.trim());
 	return (
 		compounds.slice(0, -1).some(anchorsRootState) ||
-		wrapperArguments(compounds.at(-1) ?? "", "not|is|where").some(rootStateIn)
+		compounds.some((compound) =>
+			wrappers(compound, "not|is|where").some(({ args }) => args.some(rootStateIn)),
+		)
 	);
 }
 
-/** Whether a compound before a combinator reads a root state, itself or in a selector that its `:is()` or `:where()` holds. */
-const anchorsRootState = (compound) =>
-	// Why the unwrap: CSS nesting resolves `:root { &[data-x] .a {} }` to `:is(:root)[data-x] .a`.
-	/^(?::root|html|body)(?![\w-])[^]*?(?:[[.]|:not\(|:has\()/i.test(
-		compound.replace(/^:(?:is|where)\(\s*(:root|html|body)\s*\)/i, "$1"),
-	) ||
-	wrapperArguments(compound).some((argument) =>
-		splitCompounds(argument).compounds.some(anchorsRootState),
-	);
+/** A root element in a compound, but not a class or id named after one, such as `.html`. */
+const ROOT = /(?<![\w.#-])(?::root|html|body)(?![\w-])/i;
 
 /**
- * The arguments of each `:is()` and `:where()` in a compound, or of each
- * pseudo-class that `names` lists, with nested parentheses kept whole.
+ * Whether a compound before a combinator reads a root state: the root and a
+ * state in any order (`[x]:root`), a root in an `:is()` or `:where()` beside the
+ * state (`:is(html, body)[x]`, as CSS nesting resolves `html, body { &[x] … }`),
+ * or a root state inside such a wrapper.
  */
-function wrapperArguments(compound, names = "is|where") {
+function anchorsRootState(compound) {
+	const found = wrappers(compound, "is|where");
+	let outside = compound;
+	for (const { text } of found) {
+		outside = outside.replace(text, "");
+	}
+	const rooted =
+		ROOT.test(outside) ||
+		found.some(({ args }) =>
+			args.some((argument) => {
+				const parts = splitCompounds(argument).compounds;
+				return parts.length === 1 && ROOT.test(parts[0] ?? "");
+			}),
+		);
+	return (
+		(rooted && /[[.]|:not\(|:has\(/.test(outside)) ||
+		found.some(({ args }) =>
+			args.some((argument) => splitCompounds(argument).compounds.some(anchorsRootState)),
+		)
+	);
+}
+
+/**
+ * Each pseudo-class that `names` lists in a compound, with its whole text and
+ * its arguments, nested parentheses kept whole.
+ */
+function wrappers(compound, names) {
 	const found = [];
+	const pattern = new RegExp(`^:(?:${names})\\(`, "i");
 	for (let index = 0; index < compound.length; index++) {
-		const name = new RegExp(`^:(?:${names})\\(`, "i").exec(compound.slice(index))?.[0];
+		const name = pattern.exec(compound.slice(index))?.[0];
 		if (name == null) {
 			continue;
 		}
@@ -583,7 +611,10 @@ function wrapperArguments(compound, names = "is|where") {
 				break;
 			}
 		}
-		found.push(...splitTopLevel(compound.slice(open + 1, end)));
+		found.push({
+			text: compound.slice(index, end + 1),
+			args: splitTopLevel(compound.slice(open + 1, end)),
+		});
 		index = end;
 	}
 	return found;

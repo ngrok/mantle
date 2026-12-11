@@ -22,10 +22,15 @@ beforeAll(async () => {
 		await commands.tailwindCss("../../utils/float/use-float.ts"),
 	].join("\n");
 	document.head.appendChild(styleElement);
+	// Why reduced motion: the open transition scales each menu from 95%, and
+	// `getBoundingClientRect` reads the scaled box. A slow WebKit run measured a
+	// menu at 96% of its width after the poll gave up. These tests check placement.
+	await commands.emulateMedia({ reducedMotion: "reduce" });
 });
 
-afterAll(() => {
+afterAll(async () => {
 	styleElement.remove();
+	await commands.emulateMedia({ reducedMotion: "no-preference" });
 });
 
 function OpenSplitButton({

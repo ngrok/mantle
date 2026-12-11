@@ -9,19 +9,26 @@ import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.
 let activeTransition: ReturnType<Document["startViewTransition"]> | null = null;
 
 /**
- * The parts that the swap marks, so that `mantle.css` reads the mark on the
- * part and not on `<html>`.
- * - A surface that can close as a swap starts, such as a command palette:
- *   `mantle.css` stops its exit animation, so it unmounts before the old
- *   snapshot and does not freeze outside the circle.
- * - A part that names itself for the `AppLayout` morph: a swap keeps it in the
- *   root's reveal.
+ * The surfaces that the swap marks as it starts, so that `mantle.css` reads the
+ * mark on the part and not on `<html>`. A surface that can close as a swap
+ * starts, such as a command palette: `mantle.css` stops its exit animation, so
+ * it unmounts before the old snapshot and does not freeze outside the circle.
+ * Why only at the start: a surface that opens during the swap keeps its enter
+ * animation.
  */
-const MARKED_PARTS = [
+const CLOSING_PARTS = [
 	'[data-slot~="dialog-content"]',
 	'[data-slot~="dialog-positioner"]',
 	'[data-slot~="dropdown-menu-content"]',
 	'[data-slot~="dropdown-menu-sub-content"]',
+].join(", ");
+
+/**
+ * The parts that name themselves for the `AppLayout` morph. The swap marks each
+ * one until it ends, also one that mounts during the swap, so that it stays in
+ * the root's reveal, as it did under a mark on `<html>`.
+ */
+const LAYOUT_PARTS = [
 	'[data-slot~="app-layout-side-panel"]',
 	'[data-slot~="app-layout-side-panel-trigger"]',
 	'[data-slot~="sidebar-nav"]',
@@ -86,19 +93,20 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 
 	const many = holdsManyTransitions();
 	const marked: HTMLElement[] = [];
-	const markParts = () => {
-		for (const element of [html, ...document.querySelectorAll<HTMLElement>(MARKED_PARTS)]) {
+	const mark = (elements: Iterable<HTMLElement>) => {
+		for (const element of elements) {
 			if (!marked.includes(element)) {
 				element.dataset.themeTransition = "";
 				marked.push(element);
 			}
 		}
 	};
-	markParts();
-	// Why an observer until the update ends: the browser takes the old snapshot
-	// at the next frame, so a part that mounts before it, or in the update, must
-	// carry the mark in both snapshots.
-	const mounts = new MutationObserver(markParts);
+	const markLayoutParts = () => mark(document.querySelectorAll<HTMLElement>(LAYOUT_PARTS));
+	mark([html, ...document.querySelectorAll<HTMLElement>(CLOSING_PARTS)]);
+	markLayoutParts();
+	// Why an observer until the end: a layout part can mount before the old
+	// snapshot, in the update, or while the reveal runs, and each must carry the mark.
+	const mounts = new MutationObserver(markLayoutParts);
 	mounts.observe(document.body, { childList: true, subtree: true });
 	const transition = document.startViewTransition(() => {
 		if (many) {
@@ -107,8 +115,7 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 			html.dataset.themeTransitionMany = "";
 		}
 		applyAtOnce(update);
-		markParts();
-		mounts.disconnect();
+		markLayoutParts();
 	});
 	activeTransition = transition;
 

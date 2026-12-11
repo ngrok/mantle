@@ -119,7 +119,7 @@ describe("selectorProblems", () => {
 
 	it("flags a rule under a root state, and passes a theme state or a root subject", () => {
 		const css =
-			':root:not([data-swap]) [data-slot~="a"] { color: red; }\nhtml:has(dialog[open]) body { color: red; }\n:root:is(.dark, [data-theme="dark"]) .b { color: red; }\n:root[data-swap] { color: red; }\n:root:active-view-transition [data-slot~="c"]:not([data-swap]) { color: red; }\n:root[data-swap]::view-transition-old(root) { color: red; }\n:root.locked .d { color: red; }\nhtml body[data-locked] .e { color: red; }\n:where(:root:not([data-swap])) .f { color: red; }\n:root[data-theme = "dark"] .g { color: red; }\n:root { &[data-swap] .h { color: red; } }\n.i:not(html[data-swap] *) { color: red; }\n';
+			':root:not([data-swap]) [data-slot~="a"] { color: red; }\nhtml:has(dialog[open]) body { color: red; }\n:root:is(.dark, [data-theme="dark"]) .b { color: red; }\n:root[data-swap] { color: red; }\n:root:active-view-transition [data-slot~="c"]:not([data-swap]) { color: red; }\n:root[data-swap]::view-transition-old(root) { color: red; }\n:root.locked .d { color: red; }\nhtml body[data-locked] .e { color: red; }\n:where(:root:not([data-swap])) .f { color: red; }\n:root[data-theme = "dark"] .g { color: red; }\n:root { &[data-swap] .h { color: red; } }\n.i:not(html[data-swap] *) { color: red; }\n[data-swap]:root .j { color: red; }\nhtml, body { &[data-swap] .k { color: red; } }\n.l:not(html[data-swap] *) .m { color: red; }\n.html[data-x] .n { color: red; }\n';
 
 		expect(selectorProblems(css)).toEqual([
 			{ line: 1, selector: ':root:not([data-swap]) [data-slot~="a"]', hint: rootStateHint },
@@ -129,6 +129,9 @@ describe("selectorProblems", () => {
 			{ line: 9, selector: ":where(:root:not([data-swap])) .f", hint: rootStateHint },
 			{ line: 11, selector: "&[data-swap] .h", hint: rootStateHint },
 			{ line: 12, selector: ".i:not(html[data-swap] *)", hint: rootStateHint },
+			{ line: 13, selector: "[data-swap]:root .j", hint: rootStateHint },
+			{ line: 14, selector: "&[data-swap] .k", hint: rootStateHint },
+			{ line: 15, selector: ".l:not(html[data-swap] *) .m", hint: rootStateHint },
 		]);
 	});
 
