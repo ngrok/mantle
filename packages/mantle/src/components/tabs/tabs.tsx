@@ -12,6 +12,7 @@ import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
 import { hasLabel, ItemIcon } from "../icon/item-icon.js";
 import { Separator } from "../separator/separator.js";
+import invariant from "tiny-invariant";
 import { SlotLabel, useSlotContent, useSlotHost } from "../slot/slot.js";
 import * as HeadlessTabs from "./headless-tabs.js";
 
@@ -19,15 +20,6 @@ type Appearance = "classic" | "pill";
 
 /** The root's `appearance`, which the styled parts read. */
 const TabsAppearanceContext = createContext<Appearance>("classic");
-
-/**
- * Reads the root's orientation and `appearance` for a styled part. Throws with
- * the part's name when the part renders outside `Tabs.Root`.
- */
-function useTabsStyle(partName: string) {
-	const tabs = HeadlessTabs.useTabsBehavior(partName);
-	return { tabs, orientation: tabs.orientation, appearance: useContext(TabsAppearanceContext) };
-}
 
 /** Where the active-tab indicator is drawn, which tabs a drag skips, and how a drag lands. */
 const thumbOptions: SlidingThumbOptions = {
@@ -232,7 +224,10 @@ const horizontalListAppearanceClasses = {
  * ```
  */
 const List = ({ className, ref, ...props }: HeadlessTabs.ListProps) => {
-	const { tabs, orientation, appearance } = useTabsStyle("Tabs.List");
+	const tabs = HeadlessTabs.useTabsBehavior();
+	const appearance = useContext(TabsAppearanceContext);
+	invariant(tabs != null, "Tabs.List must be rendered inside Tabs.Root.");
+	const { orientation } = tabs;
 	const listRef = useRef<HTMLDivElement>(null);
 	useSlidingThumb(listRef, tabs.value, thumbOptions);
 	return (
@@ -302,7 +297,9 @@ type TabsSeparatorProps = Omit<
  * ```
  */
 const TabsSeparator = ({ className, "data-slot": dataSlot, ...props }: TabsSeparatorProps) => {
-	const { orientation } = useTabsStyle("Tabs.Separator");
+	const tabs = HeadlessTabs.useTabsBehavior();
+	invariant(tabs != null, "Tabs.Separator must be rendered inside Tabs.Root.");
+	const { orientation } = tabs;
 
 	// Why the parent selector: the root lays its children out with `gap`, so
 	// only a separator that is the root's direct child has a gap to cancel.
@@ -466,7 +463,10 @@ const Trigger = ({
 	ref,
 	...props
 }: TabsTriggerProps) => {
-	const { orientation, appearance } = useTabsStyle("Tabs.Trigger");
+	const tabs = HeadlessTabs.useTabsBehavior();
+	const appearance = useContext(TabsAppearanceContext);
+	invariant(tabs != null, "Tabs.Trigger must be rendered inside Tabs.Root.");
+	const { orientation } = tabs;
 	// Why the slotted child's children under `asChild`: the label is what the host holds, not the host.
 	// Why resolve: React Flight can send the host lazy or keyed, and its label is inside it.
 	const slotChild = useSlotHost(children, { enabled: asChild });

@@ -29,19 +29,12 @@ const TabsContext = createContext<TabsBehavior | null>(null);
 const TabsLoopContext = createContext(true);
 
 /**
- * Reads the tab state of the nearest `Tabs.Root` or `HeadlessTabs.Root`.
- * Throws with the part's name, such as `HeadlessTabs.List`, when the part
- * renders outside a root that it accepts.
+ * Reads the tab state of the nearest `Tabs.Root` or `HeadlessTabs.Root`, or
+ * `null` outside both. Why each part checks with its own `invariant`: the
+ * build drops a message only when the call holds it, so no part name ships.
  */
-function useTabsBehavior(part: string): TabsBehavior {
-	const context = useContext(TabsContext);
-	// Why the message is built in the call: the build drops the whole argument in production.
-	invariant(
-		context != null,
-		() =>
-			`${part} must be rendered inside ${part.startsWith("HeadlessTabs.") ? "HeadlessTabs.Root or Tabs.Root" : "Tabs.Root"}.`,
-	);
-	return context;
+function useTabsBehavior(): TabsBehavior | null {
+	return useContext(TabsContext);
 }
 
 type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "dir"> &
@@ -238,7 +231,12 @@ const List = ({
 	onPointerUp,
 	...props
 }: ListProps) => {
-	const listProps = getTabListProps(useTabsBehavior("HeadlessTabs.List"));
+	const tabs = useTabsBehavior();
+	invariant(
+		tabs != null,
+		"HeadlessTabs.List must be rendered inside HeadlessTabs.Root or Tabs.Root.",
+	);
+	const listProps = getTabListProps(tabs);
 	const Component = asChild ? Slot : "div";
 	return (
 		<TabsLoopContext.Provider value={loop}>
@@ -315,7 +313,11 @@ const Trigger = ({
 	...props
 }: TriggerProps) => {
 	const children = useSlotChild(childrenProp, asChild);
-	const tabs = useTabsBehavior("HeadlessTabs.Trigger");
+	const tabs = useTabsBehavior();
+	invariant(
+		tabs != null,
+		"HeadlessTabs.Trigger must be rendered inside HeadlessTabs.Root or Tabs.Root.",
+	);
 	const disabled = parseBooleanish(_ariaDisabled ?? _disabled);
 	// Why the end of the `asChild` chain: a disabled tab puts the label of the element that
 	// renders, such as the link in `Button asChild`, in its own `<button>`, which must not
@@ -452,7 +454,11 @@ const Content = ({
 	value,
 	...props
 }: ContentProps) => {
-	const tabs = useTabsBehavior("HeadlessTabs.Content");
+	const tabs = useTabsBehavior();
+	invariant(
+		tabs != null,
+		"HeadlessTabs.Content must be rendered inside HeadlessTabs.Root or Tabs.Root.",
+	);
 	const { shown, panelProps, revealRef } = getTabPanelProps(tabs, {
 		value,
 		forceMount,
