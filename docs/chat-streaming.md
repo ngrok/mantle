@@ -41,7 +41,8 @@ Neither app uses the Vercel AI SDK. Neither app parses a tool call today.
 ## Order in one answer
 
 A producer (a server or a mock) sends one answer's events in this order. A consumer (`applyChatEvent`, the
-view) accepts any order, because a provider can break each rule below.
+view) accepts reasoning, text, and tool calls in any interleaving, because a provider can break rules 1 and 2.
+It ignores a `tool-end` with no `tool-start` before it, so a producer must keep rule 3.
 
 1. Reasoning comes first. The playground appends reasoning that arrives after text, and keeps the duration it
    measured from the first reasoning delta to the first text. So the work line names the step that arrived last, not the first one.

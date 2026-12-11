@@ -192,6 +192,67 @@ test("the dashboard-shaped starter streams only text, on both sides of a paragra
 	expect(text.split("\n\n").filter((part) => part.trim() !== "").length).toBeGreaterThan(1);
 });
 
+/** Counts the successful writes in a stream's events. */
+function writes(events: ChatEvent[]): number {
+	return events.filter((event) => event.type === "tool-end" && event.id === "call-2").length;
+}
+
+test("overlapping retries of one Auto turn make its change once", async () => {
+	vi.useFakeTimers();
+	const history = ask(stableDomain);
+	const drain = async () => {
+		const events: ChatEvent[] = [];
+		for await (const event of mockRespond({
+			messages: history,
+			permission: "auto",
+			signal: new AbortController().signal,
+		})) {
+			events.push(event);
+		}
+		return events;
+	};
+	const both = Promise.all([drain(), drain()]);
+	await vi.runAllTimersAsync();
+
+	expect((await both).map(writes)).toEqual(expect.arrayContaining([1, 0]));
+});
+
+test("a request canceled after the write starts never commits it", async () => {
+	vi.useFakeTimers();
+	const history = ask(stableDomain);
+	const controller = new AbortController();
+	const stream = mockRespond({ messages: history, permission: "auto", signal: controller.signal })[
+		Symbol.asyncIterator
+	]();
+	let event: IteratorResult<ChatEvent> | null = null;
+	while (!(event?.value?.type === "tool-start" && event.value.id === "call-2")) {
+		const next = stream.next();
+		await vi.runAllTimersAsync();
+		event = await next;
+	}
+	controller.abort();
+	// Why the catch first: the pull rejects at once, before the assertion awaits it.
+	const after = stream.next().then(
+		() => "resolved",
+		() => "rejected",
+	);
+	await vi.runAllTimersAsync();
+	expect(await after).toBe("rejected");
+
+	expect(writes(await collect(history, "auto"))).toBe(1);
+});
+
+test("a canceled burst request starts no burst window", async () => {
+	const stream = mockRespond({
+		messages: ask("Show the burst limit"),
+		permission: "ask",
+		signal: AbortSignal.abort(),
+	});
+	await expect(stream[Symbol.asyncIterator]().next()).rejects.toBeDefined();
+
+	expect(await collect(ask("Give me an overview of my account"), "ask")).not.toEqual([]);
+});
+
 test("the burst window holds every message on the account, and lifts a minute later", async () => {
 	vi.useFakeTimers();
 	// Why in the past: the window then ends before the real clock that later tests run on.

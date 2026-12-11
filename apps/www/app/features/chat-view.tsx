@@ -973,7 +973,9 @@ const AnswerWork = memo(function AnswerWork({
 			<Work.Trigger>{step ?? workSummary(answer)}</Work.Trigger>
 			<Work.Content>
 				{reasoning !== "" && (
-					<Reasoning.Root streaming={status === "streaming" && reasoningSeconds == null}>
+					<Reasoning.Root
+						streaming={status === "streaming" && (reasoningSeconds == null || thinking)}
+					>
 						<Reasoning.Trigger>
 							{reasoningSeconds == null
 								? "Reasoning"
@@ -990,8 +992,11 @@ const AnswerWork = memo(function AnswerWork({
 	);
 });
 
-/** One tool call, with its arguments and, once it ends, its result. */
-function Tool({ tool }: { tool: ChatToolCall }) {
+/**
+ * One tool call, with its arguments and, once it ends, its result. Why `memo`:
+ * an unchanged call keeps its object, so a reasoning delta does not highlight it again.
+ */
+const Tool = memo(function Tool({ tool }: { tool: ChatToolCall }) {
 	return (
 		<ToolCall.Root status={tool.status}>
 			<ToolCall.Trigger>
@@ -1023,4 +1028,4 @@ function Tool({ tool }: { tool: ChatToolCall }) {
 			</ToolCall.Content>
 		</ToolCall.Root>
 	);
-}
+});

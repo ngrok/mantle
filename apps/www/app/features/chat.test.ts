@@ -364,6 +364,28 @@ test("an approval in a turn that then failed cannot be decided", async () => {
 	expect(spy).toHaveBeenCalledTimes(1);
 });
 
+test("a turn a limit refused late keeps no half answer and no change card", async () => {
+	const limited: Respond = async function* () {
+		yield { type: "text", text: "partial plan" };
+		yield { type: "blocked", change: "Reserve a domain" };
+		throw new ChatLimitError({
+			type: "daily",
+			plan: "free",
+			resetsAt: new Date(Date.now() + 60_000),
+		});
+	};
+	const { result } = renderHook(() => useChat({ respond: limited }));
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+
+	await waitFor(() =>
+		expect(lastAnswer(result.current.messages)).toMatchObject({
+			status: "limited",
+			text: "",
+			request: null,
+		}),
+	);
+});
+
 test("an answer streams its events and ends as done", async () => {
 	const stream = controlledStream();
 	const { result } = renderHook(() => useChat({ respond: stream.respond }));
