@@ -219,19 +219,23 @@ const bandPadding = (step: number): number => {
  * lost to rounding past about 1e16. Why the free end moves: a fixed end is the
  * consumer's.
  */
+/** The gap between `Number.MAX_VALUE` and the next smaller number. */
+const LARGEST_STEP = 2 ** 971;
+
 const ascendingYDomain = (min: number, max: number, minOverride: YDomain[0]): [number, number] => {
 	if (min < max) {
 		return [min, max];
 	}
-	// Why the other side at the largest number: no finite number lies past it,
-	// so the domain spans half the size the other way. Data past the fixed end
-	// then draws at that edge or off the plot, never mid-plot.
+	// Why the largest number: half the size can overflow, and the end stays on
+	// its own side. Why one step the other way at the largest number itself:
+	// no finite number lies past it, and every other value lies past the
+	// fixed end, so it draws off the plot.
 	if (typeof minOverride === "number") {
-		const end = min + (Math.abs(min) / 2 || 1);
-		return Number.isFinite(end) ? [min, end] : [min - Math.abs(min) / 2, min];
+		const end = Math.min(min + (Math.abs(min) / 2 || 1), Number.MAX_VALUE);
+		return end > min ? [min, end] : [min - LARGEST_STEP, min];
 	}
-	const start = max - (Math.abs(max) / 2 || 1);
-	return Number.isFinite(start) ? [start, max] : [max, max + Math.abs(max) / 2];
+	const start = Math.max(max - (Math.abs(max) / 2 || 1), -Number.MAX_VALUE);
+	return start < max ? [start, max] : [max, max + LARGEST_STEP];
 };
 
 class ChartEngine {
@@ -1706,11 +1710,6 @@ class ChartEngine {
 				minOverride,
 			);
 		}
-		// Why before nicing: one fixed end can leave the raw ends equal, and a
-		// flat domain around an extreme value pads past the finite numbers.
-		if (typeof minOverride === "number" || typeof maxOverride === "number") {
-			[min, max] = ascendingYDomain(min, max, minOverride);
-		}
 		const nicedDomain = zeroAnchored
 			? niceZeroAnchoredDomain([min, max], Y_TICK_COUNT)
 			: niceDomain([min, max], Y_TICK_COUNT);
@@ -2838,9 +2837,11 @@ class ChartEngine {
 					: position < plot.top - 1e-6 || position > plot.top + plot.height + 1e-6;
 				// Why the domain too: a flat domain projects every value to its
 				// middle, and a wide one can round a value past its end inside the
-				// pixel tolerance.
+				// pixel tolerance. Why a share of the span: an aligned or a log end
+				// rounds a hair off the value it labels.
 				const [start = 0, end = 1] = this.#yTweens[reference.yAxis].values();
-				outside ||= y < Math.min(start, end) || y > Math.max(start, end);
+				const slack = Math.abs(end - start) * 1e-9;
+				outside ||= y < Math.min(start, end) - slack || y > Math.max(start, end) + slack;
 			}
 			// Why `NaN`: a scale can have no place for a value, as a log axis has none for 0.
 			if (Number.isNaN(position) || outside) {
@@ -3607,7 +3608,7 @@ class ChartEngine {
 				// Why not on a map: a map places every point inside the plot. A cube
 				// gliding in from 2D can put its point outside.
 				const xCo = this.#xCoefficients();
-				const yCo = this.#yCoefficients();
+				const yCo = this.#yCoefficients(active?.yAxis);
 				const inside =
 					this.#scatter?.kind === "geo" ||
 					(inPlotSpan(screen.x, xCo.b, plot.left, plot.width) &&

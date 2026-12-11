@@ -384,18 +384,16 @@ class Scatter3d {
 		}
 		// Why the series: a hover names one point, and the row's first point can be another series'.
 		const seriesIndex = this.#host.specs().findIndex((spec) => spec.dataKey === seriesKey);
-		let first: { x: number; y: number } | null = null;
+		// Why no other series' point: the readout names the requested series, so a culled point shows no dot.
 		for (let slot = 0; slot < projected.count; slot++) {
-			if ((projected.pointIndex[slot] ?? -1) !== index) {
-				continue;
+			if (
+				(projected.pointIndex[slot] ?? -1) === index &&
+				(seriesIndex < 0 || projected.seriesIndex[slot] === seriesIndex)
+			) {
+				return { x: projected.screenX[slot] ?? 0, y: projected.screenY[slot] ?? 0 };
 			}
-			const screen = { x: projected.screenX[slot] ?? 0, y: projected.screenY[slot] ?? 0 };
-			if (seriesIndex < 0 || projected.seriesIndex[slot] === seriesIndex) {
-				return screen;
-			}
-			first ??= screen;
 		}
-		return first;
+		return null;
 	}
 }
 

@@ -376,11 +376,11 @@ class ChaseTween {
 	 * progress snaps to the target, so rounding can never wedge the chase into
 	 * ticking forever.
 	 *
-	 * @param settleDistance A floor for the snap threshold, in the units of the
-	 * values. A caller that knows how far one pixel is passes it, so the chase
-	 * stops when no pixel is left to move. Default `0`.
+	 * @param settleDistance How far half a device pixel is, in the units of the
+	 * values. A caller that knows it passes it, so the chase stops when no
+	 * pixel is left to move. Omit it to snap at a share of the journey.
 	 */
-	tick(now: number, settleDistance = 0): boolean {
+	tick(now: number, settleDistance?: number): boolean {
 		if (!this.#active) {
 			return false;
 		}
@@ -393,24 +393,21 @@ class ChaseTween {
 		const dt = Math.min(50, Math.max(0, now - this.#lastTime));
 		this.#lastTime = now;
 		const factor = 1 - Math.pow(1 - this.#speed, dt / 16.67);
-		// Why the target span cap with a pixel floor: a share of a long journey
-		// can span the whole target domain, as a zoom from a million to a range
-		// of fifty does, and the chase would land in one frame. A flat target
-		// keeps the share, since the pixel floor shrinks with the span. Why no
-		// absolute floor then: the stall check ends the chase, and a fixed floor
-		// can pass a tiny target domain in one step.
-		let journeyShare = this.#journey * this.#epsilon;
-		if (settleDistance > 0) {
-			const span = this.#targetSpan();
-			if (span > 0) {
-				journeyShare = Math.min(journeyShare, span * this.#epsilon);
-			}
+		// Why the pixel distance alone for a domain with span: a share of a long
+		// journey can pass a whole narrow target in one frame, or snap a wide
+		// axis by more than half a device pixel. A flat target keeps the share,
+		// since the pixel distance shrinks with the span. Why no fixed floor
+		// with a pixel distance: the stall check ends the chase, and a fixed
+		// floor can pass a tiny target domain in one step.
+		const journeyShare = this.#journey * this.#epsilon;
+		let snapDistance: number;
+		if (settleDistance == null) {
+			snapDistance = Math.max(journeyShare, Number.EPSILON);
+		} else if (this.#targetSpan() > 0) {
+			snapDistance = settleDistance;
+		} else {
+			snapDistance = Math.max(journeyShare, settleDistance);
 		}
-		const snapDistance = Math.max(
-			journeyShare,
-			settleDistance,
-			settleDistance > 0 ? 0 : Number.EPSILON,
-		);
 		let settled = true;
 		for (let index = 0; index < this.#current.length; index++) {
 			const target = this.#target[index] ?? Number.NaN;

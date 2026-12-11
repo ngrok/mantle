@@ -393,6 +393,31 @@ describe("ChaseTween", () => {
 		expect(chaseDomain([0, 100], [0, 0]).length).toBeLessThanOrEqual(40);
 	});
 
+	test("a wide value axis ends its chase within half a device pixel", () => {
+		const chase = new ChaseTween({ speed: 0.16 });
+		chase.jump([0, 1000]);
+		chase.aim([0, 100], 0);
+		let time = 0;
+		let previous = 1000;
+		// Why 2400: a 1200px axis at a device pixel ratio of 2.
+		while (
+			chase.tick(
+				(time += 16.67),
+				Math.abs((chase.values()[1] ?? 0) - (chase.values()[0] ?? 0)) / 4800,
+			)
+		) {
+			previous = chase.values()[1] ?? 0;
+		}
+		expect(((previous - 100) / 100) * 2400).toBeLessThan(0.6);
+	});
+
+	test("a domain that opens from flat glides to a tiny span", () => {
+		const chase = new ChaseTween({ speed: 0.16 });
+		chase.jump([0, 0]);
+		chase.aim([0, 1e-18], 0);
+		expect(chase.tick(16.67, 0)).toBe(true);
+	});
+
 	test("a domain chase into a tiny target domain crosses it, not past it in one frame", () => {
 		const highs = chaseDomain([0, 1e-15], [5e-20, 1e-19]);
 		// A value of 2e-19 crosses the top edge while the high end runs from 1e-18 to 2e-19.

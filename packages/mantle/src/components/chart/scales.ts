@@ -200,7 +200,11 @@ const linearCoefficients = (
  * ```
  */
 const inPlotSpan = (position: number, intercept: number, start: number, size: number): boolean => {
-	const slack = 1e-3 + 4 * Number.EPSILON * (Math.abs(position) + 2 * Math.abs(intercept));
+	// Why the cap: a narrow domain around a huge value must not admit a point well outside.
+	const slack = Math.min(
+		0.5,
+		1e-3 + 4 * Number.EPSILON * (Math.abs(position) + 2 * Math.abs(intercept)),
+	);
 	return position >= start - slack && position <= start + size + slack;
 };
 

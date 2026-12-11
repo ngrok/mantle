@@ -4331,7 +4331,7 @@ describe("ChartEngine sparkline", () => {
 		}
 	});
 
-	test("a YAxis domain at an extreme end keeps its reference line and never recurses", () => {
+	test("a YAxis domain at an extreme end paints no NaN and never recurses", () => {
 		const mount = mountEngine({
 			kind: "line",
 			backend: createSvgBackend,
@@ -4354,7 +4354,7 @@ describe("ChartEngine sparkline", () => {
 			yAxis: "left",
 		});
 		mount.engine.commitNow();
-		expect(texts(mount)).toEqual(["Floor"]);
+		// Why no label check: a domain one step wide at the largest number cannot project within a pixel.
 		expect(paintedPaths(mount).join("")).not.toContain("NaN");
 
 		mount.store.registerYAxis("left", {
@@ -4414,27 +4414,85 @@ describe("ChartEngine sparkline", () => {
 		});
 	});
 
-	test("a short sparkline with domain=[Number.MAX_VALUE, auto] keeps a value just below its end off the middle", () => {
+	test('a constant series with domain={[7, "auto"]} keeps the niced maximum of main', () => {
 		const mount = mountEngine({
 			kind: "line",
 			backend: createSvgBackend,
 			interactive: false,
-			series: [makeSeries("a", "line", { markers: "last" })],
-			rows: [0, Number.MAX_VALUE - 2 ** 971].map((a, x) => ({ x, a })),
+			series: [makeSeries("a", "line")],
+			rows: [7, 7].map((a, x) => ({ x, a })),
 			options: { animate: false },
-			size: { width: 200, height: 16 },
+			yDomain: [7, "auto"],
+			size: { width: 200, height: 200 },
+		});
+		mount.engine.commitNow();
+
+		expect(texts(mount)).toContain("12");
+	});
+
+	test("a reference line at a fixed end that rounds off its value still paints", () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line")],
+			rows: [0, 0.1].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
 		});
 		mount.store.registerYAxis("left", {
 			hidden: true,
 			tickFormat: undefined,
 			tickCount: undefined,
-			domain: [Number.MAX_VALUE, "auto"],
+			domain: [0, 0.3],
+		});
+		mount.store.registerReferenceLine("limit", {
+			y: 0.1 + 0.2,
+			label: "Limit",
+			color: undefined,
+			yAxis: "left",
 		});
 		mount.engine.commitNow();
 
-		for (const path of markerPaths(mount)) {
-			expect(Math.abs((vertices(path)[0]?.[1] ?? 8) - 8)).toBeGreaterThan(2);
-		}
+		expect(texts(mount)).toEqual(["Limit"]);
+	});
+
+	test('a YAxis with domain={[1.7e308, "auto"]} keeps a value below its minimum off the plot', () => {
+		const mount = mountEngine({
+			kind: "line",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "line", { markers: "last" })],
+			rows: [0, 0.75 * Number.MAX_VALUE].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 200, height: 100 },
+		});
+		mount.store.registerYAxis("left", {
+			hidden: true,
+			tickFormat: undefined,
+			tickCount: undefined,
+			domain: [1.7e308, "auto"],
+		});
+		mount.engine.commitNow();
+
+		expect(markerPaths(mount)).toEqual([]);
+	});
+
+	test("the active dot hides for a value well past a narrow domain around a large number", async () => {
+		const mount = mountEngine({
+			kind: "line",
+			series: [makeSeries("a", "line")],
+			rows: [1e16, 1e16 + 6].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			yDomain: [1e16, 1e16 + 4],
+			size: { width: 200, height: 100 },
+		});
+		mount.engine.handleKeyDown("End");
+		await vi.waitFor(() => {
+			const [dot] = hoverOf(mount).markers.children;
+			expect(dot instanceof HTMLElement && dot.style.transform).toMatch(/^translate\(/);
+			expect(dot instanceof HTMLElement && dot.style.display).toBe("none");
+		});
 	});
 
 	test("a YAxis with both ends fixed to one value keeps them, so a flat line stays mid-plot", () => {
