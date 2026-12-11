@@ -44,29 +44,39 @@ describe("guardInvariantMessages", () => {
 		expect(guard(source)).toContain(`invariant(ok, ${GUARD} ? ("ok") : void 0)`);
 	});
 
-	it("leaves a message that calls a hook, and guards the others", () => {
+	it("leaves a message that calls a hook, a namespace hook, or `use`, and guards the others", () => {
+		const hooks = [
+			"invariant(ok, useFieldError());",
+			"invariant(ok, React.useId());",
+			"invariant(ok, use(promise));",
+		];
 		const source = [
 			'import invariant from "tiny-invariant";',
-			"invariant(ok, useFieldError());",
+			...hooks,
 			'invariant(ok, "plain");',
 		].join("\n");
 
 		expect(guard(source)).toBe(
 			[
 				'import invariant from "tiny-invariant";',
-				"invariant(ok, useFieldError());",
+				...hooks,
 				`invariant(ok, ${GUARD} ? ("plain") : void 0);`,
 			].join("\n"),
 		);
 	});
 
-	it("keeps a production message that a hand-written condition chooses", () => {
+	it("wraps a hand-written condition too, so production passes no message", () => {
 		const source = [
 			'import invariant from "tiny-invariant";',
 			'invariant(ok, process.env.NODE_ENV !== "production" ? "dev" : "prod");',
 		].join("\n");
 
-		expect(guard(source)).toContain(`${GUARD} ? (process.env.NODE_ENV`);
+		expect(guard(source)).toBe(
+			[
+				'import invariant from "tiny-invariant";',
+				`invariant(ok, ${GUARD} ? (process.env.NODE_ENV !== "production" ? "dev" : "prod") : void 0);`,
+			].join("\n"),
+		);
 	});
 
 	it("leaves a module that shadows the import or `process`, a spread call, and another library", () => {
@@ -84,17 +94,37 @@ describe("guardInvariantMessages", () => {
 			'check(true, "outer");',
 			'export namespace Local { import check = Values.field; export const value = check(true, "wanted"); }',
 		].join("\n");
+		const importedProcess = ['import process from "tiny-invariant";', 'process(true, "ok");'].join(
+			"\n",
+		);
+		const enumProcess = [
+			'import inv from "tiny-invariant";',
+			'export enum E { process = 0, value = (inv(true, "ok"), 1) }',
+		].join("\n");
+		const namespaceProcess = [
+			'import inv from "tiny-invariant";',
+			'export namespace A.process { export const value = (inv(true, "ok"), 1); }',
+		].join("\n");
 		const spread = ['import invariant from "tiny-invariant";', "invariant(...args);"].join("\n");
 		const other = ['import invariant from "other-invariant";', 'invariant(ok, "m");'].join("\n");
 
 		expect(
-			[shadowed, localProcess, importEquals, spread, other].map((source) => guard(source)),
-		).toEqual([null, null, null, null, null]);
+			[
+				shadowed,
+				localProcess,
+				importedProcess,
+				enumProcess,
+				namespaceProcess,
+				importEquals,
+				spread,
+				other,
+			].map((source) => guard(source)),
+		).toEqual([null, null, null, null, null, null, null, null]);
 	});
 });
 
 describe("mantleInvariantPlugin", () => {
-	const bundle = async (nodeEnv: string) => {
+	const bundle = async (nodeEnv: string, { library = false } = {}) => {
 		// Why stub: Vite reads `NODE_ENV` before the mode, and Vitest sets it to `test`.
 		vi.stubEnv("NODE_ENV", nodeEnv);
 		const root = await realpath(await mkdtemp(path.join(tmpdir(), "mantle-invariant-")));
@@ -111,6 +141,7 @@ describe("mantleInvariantPlugin", () => {
 				plugins: [mantleInvariantPlugin()],
 				build: {
 					write: false,
+					lib: library ? { entry: path.join(root, "entry.ts"), formats: ["es"] } : false,
 					rolldownOptions: {
 						input: path.join(root, "entry.ts"),
 						external: ["tiny-invariant"],
@@ -131,5 +162,12 @@ describe("mantleInvariantPlugin", () => {
 	it("drops an app's message from a production build and keeps it in a development build", async () => {
 		expect(await bundle("production")).not.toContain("app-sentinel");
 		expect(await bundle("development")).toContain("app-sentinel");
+	});
+
+	it("leaves a library build as written, since it can run with no `process`", async () => {
+		const code = await bundle("production", { library: true });
+
+		expect(code).toContain("app-sentinel");
+		expect(code).not.toContain("process.env");
 	});
 });

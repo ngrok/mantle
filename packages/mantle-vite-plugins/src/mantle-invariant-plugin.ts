@@ -7,6 +7,8 @@ import {
 	type ImportDeclaration,
 	type ParamPattern,
 	parseSync,
+	type TSModuleDeclaration,
+	type TSQualifiedName,
 	Visitor,
 } from "oxc-parser";
 
@@ -20,7 +22,7 @@ import {
 const GUARD = 'process.env.NODE_ENV !== "production"';
 
 /** Matches a React hook name, which must not move behind the guard's condition. */
-const HOOK_RE = /^use[A-Z0-9]/;
+const HOOK_RE = /^use(?:[A-Z0-9]|$)/;
 
 /** A node that can declare names: an identifier, a destructuring pattern, or a parameter. */
 type Pattern = BindingPattern | ParamPattern | BindingRestElement | null | undefined;
@@ -133,18 +135,42 @@ export const guardInvariantMessages = (code: string, id: string) => {
 		CatchClause: (node) => addBindings(node.param, declared),
 		TSEnumDeclaration: (node) => addBindings(node.id, declared),
 		TSImportEqualsDeclaration: (node) => addBindings(node.id, declared),
-		TSModuleDeclaration(node) {
+		ImportDeclaration(node) {
+			// Why only `process`: the module's own `tiny-invariant` import shares its name with the calls.
+			for (const specifier of node.specifiers) {
+				if (specifier.local.name === "process") {
+					declared.push("process");
+				}
+			}
+		},
+		TSEnumMember(node) {
+			// Why: a member is in scope in later initializers, so it can capture the guard.
 			if (node.id.type === "Identifier") {
 				declared.push(node.id.name);
 			}
 		},
+		TSModuleDeclaration(node) {
+			// Why each part of `namespace A.process`: each one declares a binding.
+			let name: TSModuleDeclaration["id"] | TSQualifiedName["left"] = node.id;
+			while (name.type === "TSQualifiedName") {
+				declared.push(name.right.name);
+				name = name.left;
+			}
+			if (name.type === "Identifier") {
+				declared.push(name.name);
+			}
+		},
 		CallExpression(node) {
-			if (node.callee.type !== "Identifier") {
+			const { callee } = node;
+			if (callee.type === "Identifier" && names.has(callee.name)) {
+				calls.push(node);
 				return;
 			}
-			if (names.has(node.callee.name)) {
-				calls.push(node);
-			} else if (HOOK_RE.test(node.callee.name)) {
+			const name =
+				callee.type === "MemberExpression" && callee.property.type === "Identifier"
+					? callee.property.name
+					: callee.type === "Identifier" && callee.name;
+			if (name && HOOK_RE.test(name)) {
 				hookStarts.push(node.start);
 			}
 		},
@@ -189,18 +215,25 @@ export const guardInvariantMessages = (code: string, id: string) => {
  * });
  * ```
  */
-export const mantleInvariantPlugin = (): Plugin => ({
-	name: "mantle-invariant",
-	enforce: "pre",
-	transform: {
-		filter: {
-			// Why not node_modules: a package ships its own build, and mantle's already has the check.
-			id: {
-				include: /\.[cm]?[jt]sx?(?:$|\?)/,
-				exclude: /[\\/]node_modules[\\/]|\.d\.[cm]?ts(?:$|\?)/,
-			},
-			code: "tiny-invariant",
+export const mantleInvariantPlugin = (): Plugin => {
+	let isLibrary = false;
+	return {
+		name: "mantle-invariant",
+		enforce: "pre",
+		configResolved(config) {
+			// Why: library mode leaves `process.env.NODE_ENV` as written, and a browser library can run with no `process`.
+			isLibrary = Boolean(config.build.lib);
 		},
-		handler: (code, id) => guardInvariantMessages(code, id),
-	},
-});
+		transform: {
+			filter: {
+				// Why not node_modules: a package ships its own build, and mantle's already has the check.
+				id: {
+					include: /\.[cm]?[jt]sx?(?:$|\?)/,
+					exclude: /[\\/]node_modules[\\/]|\.d\.[cm]?ts(?:$|\?)/,
+				},
+				code: "tiny-invariant",
+			},
+			handler: (code, id) => (isLibrary ? null : guardInvariantMessages(code, id)),
+		},
+	};
+};

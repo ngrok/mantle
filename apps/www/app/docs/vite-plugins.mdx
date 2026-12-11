@@ -270,23 +270,28 @@ export default defineConfig({
 
 The plugin wraps the message of each `invariant(ok, message)` call in a
 `process.env.NODE_ENV !== "production"` check, the same one `tiny-invariant` reads. A production
-client build folds the check and removes the message, along with any code that builds it. An SSR
-or library build keeps the string behind the check, and `tiny-invariant` throws a bare
-`Invariant failed` there in production. `vite dev` and SSR in development throw the full message.
+client build folds the check and removes the message, along with any code that builds it. A Node
+SSR build keeps the string behind the check, and `tiny-invariant` throws a bare `Invariant failed`
+there in production. An SSR build for a `webworker` target folds the check like a client build.
+`vite dev` and SSR in development throw the full message.
 
 - It follows the local name of the default import, so `import assert from "tiny-invariant"` works.
 - It wraps a message function, such as `` () => `Got ${count}.` ``, the same way.
 - It skips `node_modules`, because each package ships its own build.
+- It leaves a library build (`build.lib`) as written. Vite doesn't replace `process.env.NODE_ENV`
+  there, and a browser library can run where no `process` exists.
 
 ### Limits
 
 - It skips a whole module that declares another binding with the import's name, such as a
   parameter named `invariant`, or a binding named `process`. Rename the binding, and the plugin
   wraps the module's messages again.
-- It leaves a message that calls a hook, such as `invariant(ok, useFieldError())`, so the hook
-  runs in every build.
+- It leaves a message that calls a hook, such as `useFieldError()`, `React.useId()`, or `use()`,
+  so the hook runs in every build.
 - It reads `.js`, `.jsx`, `.ts`, and `.tsx` files and their `.m` and `.c` forms, and only ES
   `import` statements. It doesn't wrap calls in `.mdx` or `.vue` files, virtual modules without an
   extension, or `require("tiny-invariant")`.
 - It only sees direct calls. A message you build before the call, or a wrapper that passes one
-  to `invariant`, stays in the bundle. Build the message inside the call instead.
+  to `invariant`, stays in the bundle. Move only the text formatting inside the call. Code in the
+  message doesn't run in production, so keep work that must happen, such as logging the failure,
+  before the call.
