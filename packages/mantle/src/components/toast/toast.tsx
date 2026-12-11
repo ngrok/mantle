@@ -27,10 +27,10 @@ import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
 import type * as Stack from "./toast-stack.js";
 import {
 	dismissToast,
+	ensureToastStore,
 	getToasts,
 	nextGeneratedToastId,
 	subscribeToToasts,
-	toastStore,
 	upsertToast,
 } from "./toast-store.js";
 
@@ -330,7 +330,7 @@ type ToastIntent = (typeof intents)[number];
  * `dismissToast`, and React's server build has no `createContext`. Why on the store: each copy
  * of mantle, at this version or an older one, shares one context.
  */
-const ToastIdContext = (toastStore.idContext ??= createContext<string | number>(""));
+const ToastIdContext = ensureToastStore(() => createContext<string | number>("")).idContext;
 
 /** The intent of the nearest `Toast.Root`, which `Toast.Icon` reads. */
 const ToastIntentContext = createContext<ToastIntent>("info");

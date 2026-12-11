@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 
-import type { ImportDeclarationSpecifier } from "oxc-parser";
+import type { ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
 
 const require = createRequire(import.meta.url);
@@ -185,50 +185,96 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
 
 /**
  * Lists the values that a module reads from `react` and that React's server
- * build does not export: a named import, or a member of a default or
- * namespace import, such as `React.createContext`. A type import is gone after
- * the transform, so it does not count.
+ * build does not export: a named import or re-export, or a member of a default
+ * or namespace import, such as `React.createContext`, `React["createContext"]`,
+ * or `const { createContext } = React`. A type import is gone after the
+ * transform, so it does not count. `fileName` sets the parser's language.
  *
  * @example
- * findClientOnlyReactImports('import { createContext, memo } from "react";'); // => ["createContext"]
+ * findClientOnlyReactImports('import { createContext, memo } from "react";', "module.ts"); // => ["createContext"]
  */
-function findClientOnlyReactImports(code: string): string[] {
+function findClientOnlyReactImports(code: string, fileName: string): string[] {
 	const found: string[] = [];
-	const program = parseSync("module.js", code).program;
+	const { program, errors } = parseSync(fileName, code);
+	// Why throw: a module that does not parse gives an empty program, which would pass the check.
+	if (errors.length > 0) {
+		throw new Error(`${fileName} does not parse: ${errors[0]?.message}`);
+	}
+	const check = (name: string | undefined) => {
+		if (name != null && !REACT_SERVER_EXPORTS.has(name)) {
+			found.push(name);
+		}
+	};
 	/** The local names of `import React from "react"` and `import * as React from "react"`. */
 	const namespaces = new Set<string>();
 	for (const node of program.body) {
-		if (node.type !== "ImportDeclaration" || node.source.value !== "react") {
-			continue;
-		}
-		for (const specifier of node.specifiers) {
-			if (specifier.type !== "ImportSpecifier") {
-				namespaces.add(specifier.local.name);
-			} else if (
-				specifier.importKind !== "type" &&
-				!REACT_SERVER_EXPORTS.has(specifierName(specifier.imported))
-			) {
-				found.push(specifierName(specifier.imported));
+		if (
+			node.type === "ImportDeclaration" &&
+			node.source.value === "react" &&
+			node.importKind !== "type"
+		) {
+			for (const specifier of node.specifiers) {
+				const name = importedName(specifier);
+				if (name === "default" || name === "*") {
+					namespaces.add(specifier.local.name);
+				} else if (specifier.type !== "ImportSpecifier" || specifier.importKind !== "type") {
+					check(name);
+				}
+			}
+		} else if (
+			node.type === "ExportNamedDeclaration" &&
+			node.source?.value === "react" &&
+			node.exportKind !== "type"
+		) {
+			for (const specifier of node.specifiers) {
+				if (specifier.exportKind !== "type") {
+					check(specifierName(specifier.local));
+				}
 			}
 		}
 	}
 	if (namespaces.size > 0) {
 		new Visitor({
 			MemberExpression: (node) => {
+				if (node.object.type === "Identifier" && namespaces.has(node.object.name)) {
+					check(staticKeyName({ key: node.property, computed: node.computed }));
+				}
+			},
+			VariableDeclarator: (node) => {
 				if (
-					node.object.type === "Identifier" &&
-					namespaces.has(node.object.name) &&
-					!node.computed &&
-					node.property.type === "Identifier" &&
-					!REACT_SERVER_EXPORTS.has(node.property.name)
+					node.init?.type === "Identifier" &&
+					namespaces.has(node.init.name) &&
+					node.id.type === "ObjectPattern"
 				) {
-					found.push(node.property.name);
+					for (const property of node.id.properties) {
+						if (property.type === "Property") {
+							check(staticKeyName(property));
+						}
+					}
 				}
 			},
 		}).visit(program);
 	}
 	return found;
 }
+
+/**
+ * Returns the name that a property key reads when it is static: `a` in
+ * `x.a`, `x["a"]`, or `{ a } = x`. Returns `undefined` for a computed key
+ * such as `x[name]`.
+ */
+const staticKeyName = ({
+	key,
+	computed,
+}: {
+	key: PropertyKey;
+	computed: boolean;
+}): string | undefined => {
+	if (!computed && key.type === "Identifier") {
+		return key.name;
+	}
+	return key.type === "Literal" && typeof key.value === "string" ? key.value : undefined;
+};
 
 /**
  * Returns the chunk group name for a module: the directory that owns it, so
@@ -559,7 +605,7 @@ function preserveUseClient({
 				}
 				const reactImports =
 					SOURCE_RE.test(info.id) && !DECLARATION_RE.test(info.id)
-						? findClientOnlyReactImports(info.code ?? "")
+						? findClientOnlyReactImports(info.code ?? "", info.id)
 						: [];
 				if (reactImports.length > 0) {
 					serverReactImportsById.set(info.id, reactImports);
@@ -607,23 +653,27 @@ function preserveUseClient({
 			}
 			return `"use client";\n${code}`;
 		},
-		generateBundle: (_options: unknown, bundle: Record<string, OutputChunkLike>) => {
-			if (serverHandlersById.size > 0) {
-				const found = Array.from(
-					serverHandlersById,
-					([id, handlers]) => `${id}: ${handlers.join(", ")}`,
-				);
+		generateBundle(
+			this: { getModuleIds: () => Iterable<string> },
+			_options: unknown,
+			bundle: Record<string, OutputChunkLike>,
+		) {
+			// Why the current graph: a watch rebuild does not parse a module that left it, so its finding stays in the map.
+			const moduleIds = new Set(this.getModuleIds());
+			const inGraph = (findings: Map<string, string[]>) =>
+				Array.from(findings)
+					.filter(([id]) => moduleIds.has(id))
+					.map(([id, names]) => `${id}: ${names.join(", ")}`);
+			const handlers = inGraph(serverHandlersById);
+			if (handlers.length > 0) {
 				throw new Error(
-					`A server module cannot write an event handler, because React Flight cannot send a function:\n${found.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
+					`A server module cannot write an event handler, because React Flight cannot send a function:\n${handlers.join("\n")}\nPass a handler from a "use client" module by reference, as Button does with blockClick. To compose handlers, use a client leaf, as Label does with LabelElement.`,
 				);
 			}
-			if (serverReactImportsById.size > 0) {
-				const found = Array.from(
-					serverReactImportsById,
-					([id, names]) => `${id}: ${names.join(", ")}`,
-				);
+			const reactImports = inGraph(serverReactImportsById);
+			if (reactImports.length > 0) {
 				throw new Error(
-					`A server module imports a React value that React's server build does not export, so it throws in an RSC app:\n${found.join("\n")}\nAdd "use client" to the module, or move the value into a "use client" module, as Toast does with ToastIdContext.`,
+					`A server module imports a React value that React's server build does not export, so it throws in an RSC app:\n${reactImports.join("\n")}\nAdd "use client" to the module, or move the value into a "use client" module, as Toast does with ToastIdContext.`,
 				);
 			}
 			for (const entry of serverEntries) {

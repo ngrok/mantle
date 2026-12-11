@@ -20,13 +20,8 @@ type ToastStore = {
 	count: number;
 	/** The number of `makeToast` calls, which gives each record its `version`. */
 	updates: number;
-	/**
-	 * The ID of the toast that renders a part, which `Toast.Action` dismisses.
-	 * The `"use client"` toast module creates it, because React's server build
-	 * has no `createContext`. It stays on the store so that an older copy of
-	 * mantle, which created it here, shares it.
-	 */
-	idContext?: Context<string | number>;
+	/** The ID of the toast that renders a part, which `Toast.Action` dismisses. */
+	idContext: Context<string | number>;
 };
 
 /**
@@ -38,12 +33,36 @@ type ToastStore = {
 const TOAST_STORE_KEY = Symbol.for("@ngrok/mantle/toast-store");
 // Why the assertion: `globalThis` has no type for a symbol key.
 const storeHost = globalThis as typeof globalThis & { [TOAST_STORE_KEY]?: ToastStore };
-const store = (storeHost[TOAST_STORE_KEY] ??= {
-	toasts: [],
-	listeners: new Set(),
-	count: 0,
-	updates: 0,
-});
+
+/**
+ * Returns the shared store, and creates it with an ID context from
+ * `createIdContext` when no copy of mantle has made one yet. Only the
+ * `"use client"` toast module calls it, when it loads, because React's server
+ * build has no `createContext`. Why not create the store here: an older copy
+ * reads `idContext` from the store when it loads, and a bundle that imports
+ * only `dismissToast` can leave the toast module out.
+ */
+function ensureToastStore(createIdContext: () => Context<string | number>): ToastStore {
+	return (storeHost[TOAST_STORE_KEY] ??= {
+		toasts: [],
+		listeners: new Set(),
+		count: 0,
+		updates: 0,
+		idContext: createIdContext(),
+	});
+}
+
+/**
+ * The shared store. `ensureToastStore` creates it before the toast module can
+ * make, list, or subscribe to a toast. Only `dismissToast` runs without it.
+ */
+function toastStore(): ToastStore {
+	const store = storeHost[TOAST_STORE_KEY];
+	if (store == null) {
+		throw new Error("The toast store does not exist until the toast module loads.");
+	}
+	return store;
+}
 
 /**
  * The time in milliseconds that a dismissed toast stays mounted for its exit.
@@ -51,7 +70,7 @@ const store = (storeHost[TOAST_STORE_KEY] ??= {
  */
 const TOAST_EXIT_MS = 200;
 
-function setToasts(toasts: readonly ToastRecord[]) {
+function setToasts(store: ToastStore, toasts: readonly ToastRecord[]) {
 	store.toasts = toasts;
 	for (const listener of store.listeners) {
 		listener();
@@ -60,6 +79,7 @@ function setToasts(toasts: readonly ToastRecord[]) {
 
 /** Subscribes to the toast store. Returns the function that removes the subscription. */
 function subscribeToToasts(onChange: () => void): () => void {
+	const store = toastStore();
 	store.listeners.add(onChange);
 	return () => {
 		store.listeners.delete(onChange);
@@ -68,11 +88,12 @@ function subscribeToToasts(onChange: () => void): () => void {
 
 /** The toasts, newest first. */
 function getToasts(): readonly ToastRecord[] {
-	return store.toasts;
+	return toastStore().toasts;
 }
 
 /** Returns the next generated toast ID: `-1`, then `-2`, and so on, page-wide. */
 function nextGeneratedToastId(): number {
+	const store = toastStore();
 	store.count -= 1;
 	return store.count;
 }
@@ -82,10 +103,12 @@ function nextGeneratedToastId(): number {
  * place: it keeps its spot and its timer, and a closing one opens again.
  */
 function upsertToast(record: Omit<ToastRecord, "closing" | "version">) {
+	const store = toastStore();
 	store.updates += 1;
 	const open = { ...record, closing: false, version: store.updates };
 	const exists = store.toasts.some((toast) => toast.id === record.id);
 	setToasts(
+		store,
 		exists
 			? store.toasts.map((toast) => (toast.id === record.id ? open : toast))
 			: [open, ...store.toasts],
@@ -110,8 +133,13 @@ function upsertToast(record: Omit<ToastRecord, "closing" | "version">) {
  * ```
  */
 function dismissToast(id?: string | number) {
+	const store = storeHost[TOAST_STORE_KEY];
+	// Why return: with no store, no copy of mantle has a toast to dismiss.
+	if (store == null) {
+		return;
+	}
 	if (id == null) {
-		setToasts([]);
+		setToasts(store, []);
 		return;
 	}
 	const target = store.toasts.find((toast) => toast.id === id && !toast.closing);
@@ -119,11 +147,17 @@ function dismissToast(id?: string | number) {
 		return;
 	}
 	const closing = { ...target, closing: true };
-	setToasts(store.toasts.map((toast) => (toast === target ? closing : toast)));
+	setToasts(
+		store,
+		store.toasts.map((toast) => (toast === target ? closing : toast)),
+	);
 	setTimeout(() => {
 		// Why the identity check: a `makeToast` with the same ID during the exit opens the toast again.
 		if (store.toasts.includes(closing)) {
-			setToasts(store.toasts.filter((toast) => toast !== closing));
+			setToasts(
+				store,
+				store.toasts.filter((toast) => toast !== closing),
+			);
 		}
 	}, TOAST_EXIT_MS);
 }
@@ -131,7 +165,7 @@ function dismissToast(id?: string | number) {
 export {
 	//,
 	dismissToast,
-	store as toastStore,
+	ensureToastStore,
 	getToasts,
 	nextGeneratedToastId,
 	subscribeToToasts,

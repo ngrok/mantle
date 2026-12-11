@@ -115,6 +115,8 @@ describe("Toast", () => {
 
 			afterEach(() => {
 				host[storeKey] = saved;
+				// Why: a module that loaded during the test keeps the ID context of the test's store.
+				vi.resetModules();
 			});
 
 			test("dismisses a toast from the ID context that the older copy created", async () => {
@@ -142,6 +144,17 @@ describe("Toast", () => {
 				await waitFor(() => {
 					expect(screen.queryByText("Saved")).toBeNull();
 				});
+			});
+
+			test("creates no store without an ID context when a bundle loads only dismissToast", async () => {
+				host[storeKey] = undefined;
+				vi.resetModules();
+				const store = await import("./toast-store.js");
+				store.dismissToast("saved");
+				store.dismissToast();
+
+				// Why: an older copy that loads later would read `idContext` from that store as `undefined`.
+				expect(host[storeKey]).toBeUndefined();
 			});
 
 			test("leaves an ID context on the store for an older copy that loads later", async () => {

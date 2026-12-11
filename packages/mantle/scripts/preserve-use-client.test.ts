@@ -277,22 +277,49 @@ describe("findClientOnlyReactImports", () => {
 		expect(
 			findClientOnlyReactImports(
 				'import { createContext, memo, useId, useState } from "react"; import { cx } from "./cx.js";',
+				"module.ts",
 			),
 		).toEqual(["createContext", "useState"]);
 	});
 
-	it("finds a member of a default or namespace import that the server build lacks", () => {
+	it("finds each way to read a member of a default or namespace import", () => {
 		expect(
 			findClientOnlyReactImports(
-				'import * as React from "react"; import R from "react"; React.createContext(null); React.memo(f); R.useState(0);',
+				'import * as React from "react"; import R from "react"; import { default as D } from "react"; React.createContext(null); React.memo(f); R["useState"](0); const { useRef, version } = D;',
+				"module.ts",
 			),
-		).toEqual(["createContext", "useState"]);
+		).toEqual(["createContext", "useState", "useRef"]);
+	});
+
+	it("finds a value that a module re-exports from React", () => {
+		expect(
+			findClientOnlyReactImports(
+				'export { createContext as makeContext, memo } from "react";',
+				"module.ts",
+			),
+		).toEqual(["createContext"]);
+	});
+
+	it("checks a server component that renders JSX", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import { createContext } from "react"; export const C = createContext(null); export const Heading = () => <h1 />;',
+				"heading.tsx",
+			),
+		).toEqual(["createContext"]);
+	});
+
+	it("fails on a module that does not parse, so the check never skips it", () => {
+		expect(() =>
+			findClientOnlyReactImports('import { createContext } from "react"; <h1 />;', "module.ts"),
+		).toThrow("module.ts does not parse");
 	});
 
 	it("ignores a type import and another package", () => {
 		expect(
 			findClientOnlyReactImports(
-				'import { type Context } from "react"; import { createPortal } from "react-dom";',
+				'import { type Context } from "react"; import type { Ref } from "react"; import { createPortal } from "react-dom";',
+				"module.ts",
 			),
 		).toEqual([]);
 	});
