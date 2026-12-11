@@ -1,5 +1,13 @@
 # @ngrok/mantle-vite-plugins
 
+## 1.4.1
+
+### Patch Changes
+
+- [#2141](https://github.com/ngrok/mantle/pull/2141) [`46d858b`](https://github.com/ngrok/mantle/commit/46d858b36cc799727eec4f48959191d447423ab8) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `mantleInvariantPlugin`. It removes the messages of your own `tiny-invariant` calls from a Vite production client build. Add `mantleInvariantPlugin()` to the `plugins` of your Vite config and keep each call as `invariant(ok, message)`. Development, including development SSR, still throws the full message. mantle's own messages need no plugin: its dist already wraps them in the same `process.env.NODE_ENV` check, except seven that convert a value with `String()`.
+- Updated dependencies [[`17a30d0`](https://github.com/ngrok/mantle/commit/17a30d09cb603f2e27124512da94717018c203a1)]:
+  - @ngrok/mantle-server-syntax-highlighter@1.2.3
+
 ## 1.4.0
 
 ### Minor Changes
