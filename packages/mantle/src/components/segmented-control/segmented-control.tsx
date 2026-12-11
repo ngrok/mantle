@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useId, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 import invariant from "tiny-invariant";
 import { useComposedRefs } from "../../utils/compose-refs/index.js";
@@ -87,7 +87,8 @@ type SegmentedControlItemProps = RadioPrimitive.ItemProps & {
 	 *
 	 * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
 	 * A size class on the icon element wins. With no children, the item is
-	 * square, like an `IconButton`: name it with `aria-label`.
+	 * square, like an `IconButton`, in a root with `w-fit`: name it with
+	 * `aria-label`.
 	 */
 	icon?: ReactNode;
 };
@@ -173,8 +174,8 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
  * One segment of a `SegmentedControl.Root`: a `<div>` with a native
  * radio that grows to share the row and keeps its label on one line. Keep the label to one or
  * two words. Pass an icon through `icon`, not as a child. An item with an
- * `icon` and no children is square, like an `IconButton`: name it with
- * `aria-label`.
+ * `icon` and no children is square, like an `IconButton`, in a root with
+ * `w-fit`: name it with `aria-label`.
  *
  * Inside `Field.Control`, the item picks up `aria-invalid`,
  * `aria-errormessage`, and `aria-describedby`.
@@ -196,7 +197,10 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
  *   <SegmentedControl.Item value="staging">Staging</SegmentedControl.Item>
  *   <SegmentedControl.Item value="production">Prod</SegmentedControl.Item>
  * </SegmentedControl.Root>
+ * ```
  *
+ * @example
+ * ```tsx
  * <SegmentedControl.Root aria-label="Layout" defaultValue="list" className="w-fit">
  *   <SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
  *   <SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
@@ -207,12 +211,18 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
 const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps) => {
 	const size = useContext(SizeContext);
 	invariant(size != null, "SegmentedControl.Item must be rendered inside SegmentedControl.Root.");
+	const textId = useId();
 	const iconOnly = Boolean(icon) && !hasLabel(children);
+	// Why the text alone names the radio: a name in the icon, such as an svg `<title>`, is not the label.
+	const labelledBy =
+		props["aria-labelledby"] ?? (icon && props["aria-label"] == null ? textId : undefined);
 	return (
 		<RadioPrimitive.Item
 			part="segmented-control-item"
 			className={cx(
-				"group/radio [&_label]:cursor-inherit text-muted font-medium relative flex flex-1 select-none items-center justify-center gap-1.5 rounded-xs",
+				"group/radio [&_label]:cursor-inherit text-muted font-medium relative flex flex-1 select-none items-center justify-center rounded-xs",
+				// Why 6px beside an icon: the same gap as a `Button` with an icon.
+				icon ? "gap-1.5" : "gap-2",
 				itemSizeClasses[size],
 				Boolean(icon) && !iconOnly && itemIconPaddingStart[size],
 				// Why: an icon with no label makes a square item, like an `IconButton`, at every size.
@@ -237,15 +247,17 @@ const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps
 				className,
 			)}
 			{...props}
+			aria-labelledby={labelledBy}
 		>
+			{/* Why no label: the item keeps one line in a fixed height, so the icon centers on it. */}
 			<ItemIcon
 				icon={icon}
 				slot="segmented-control-item-icon"
-				label={children}
+				label={null}
 				className={itemIconSizeClasses[size]}
 			/>
 			{/* Why the text span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-			<span data-slot="segmented-control-item-text" className="contents">
+			<span id={textId} data-slot="segmented-control-item-text" className="contents">
 				{children}
 			</span>
 		</RadioPrimitive.Item>

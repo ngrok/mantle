@@ -5933,7 +5933,7 @@
     "dos": [
       "Name the control with `aria-label` on `SegmentedControl.Root`, or with `aria-labelledby` that points at a visible label.",
       "Set `size` on `SegmentedControl.Root`. The items take no `size`, so all items share one height.",
-      "Name an icon-only `SegmentedControl.Item` with a `<span className=\"sr-only\">` beside the icon, and set `w-fit` on `SegmentedControl.Root`. The items are then square, like an `IconButton`."
+      "Pass an icon through `icon` on `SegmentedControl.Item`. For an icon-only item, pass no children, name it with `aria-label`, and set `w-fit` on `SegmentedControl.Root`. The items are then square, like an `IconButton`."
     ],
     "donts": [
       "Pass an `options` or `data` array, as Ant Design's `Segmented` and Mantine's `SegmentedControl` teach. Compose one `SegmentedControl.Item` for each option.",

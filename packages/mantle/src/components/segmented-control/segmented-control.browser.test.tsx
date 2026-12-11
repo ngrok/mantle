@@ -114,6 +114,20 @@ describe("SegmentedControl size", () => {
 		expect(getComputedStyle(item("Grid")).paddingInlineEnd).toBe("12px");
 	});
 
+	test("an icon beside a label centers on the label line in an xl item", () => {
+		render(
+			<SegmentedControl.Root aria-label="View" defaultValue="grid" size="xl">
+				<SegmentedControl.Item value="grid" icon={<svg data-testid="grid-icon" aria-hidden />}>
+					<span data-testid="grid-text">Grid</span>
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>,
+		);
+		const icon = screen.getByTestId("grid-icon").getBoundingClientRect();
+		const text = screen.getByTestId("grid-text").getBoundingClientRect();
+
+		expect(icon.top + icon.height / 2).toBeCloseTo(text.top + text.height / 2, 0);
+	});
+
 	test.each(["xs", "sm", "md", "lg", "xl"] as const)(
 		"a %s control matches the height of an IconButton and the padding of a Button, and its labels have room",
 		(size) => {

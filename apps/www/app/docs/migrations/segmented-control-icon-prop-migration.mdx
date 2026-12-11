@@ -5,7 +5,7 @@ description: SegmentedControl.Item takes an icon prop and is square only when it
 
 # Mantle Segmented Control Icon Prop Migration Guide
 
-`SegmentedControl.Item` adds an `icon` prop. The item renders the icon before its label, sizes it (`size-4` at `xs` and `sm`, `size-5` from `md` up), and takes 2px off its start padding when a label follows. An item with an `icon` and no children is square, like an `IconButton`. The item no longer reads its children with CSS to decide that it is icon-only, so an item whose children are an svg and `sr-only` text now keeps its text padding and is not square.
+`SegmentedControl.Item` adds an `icon` prop. The item renders the icon before its label, sizes it (`size-4` at `xs` and `sm`, `size-5` from `md` up), and takes 2px off its start padding when a label follows. An item with an `icon` and no children is square, like an `IconButton`, in a root with `w-fit`. The item no longer reads its children with CSS to decide that it is icon-only, so an item whose children are an svg and `sr-only` text now keeps its text padding and is not square.
 
 **TL;DR:** Where a `SegmentedControl.Item` holds an icon and `<span className="sr-only">Name</span>`, remove both children and pass `icon={<Icon />}` and `aria-label="Name"`. Where it holds an icon beside a visible label, move the icon to `icon` and keep the label as the children.
 
@@ -23,11 +23,13 @@ In a project that installs `@ngrok/mantle`:
 npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/segmented-control-icon-prop.yml --update-all <path>
 ```
 
-The rule applies step 2. It matches a `SegmentedControl.Item` from `@ngrok/mantle/segmented-control`, under its own name or an alias, whose children are one self-closing icon element and one `<span className="sr-only">` with plain text. Pass `--dry-run` first, and run your formatter after. These stay manual:
+The rule applies step 2. To preview its rewrites, run the mantle command with `--dry-run`, or run the consumer command without `--update-all`. It matches a `SegmentedControl.Item` from `@ngrok/mantle/segmented-control`, under its own name or an alias, whose children are one self-closing icon element and one `<span className="sr-only">` with plain text. Run your formatter after. These stay manual:
 
 - An icon or a name that is an expression, such as `{option.icon}` or `{option.label}`, because the rule cannot tell a string from an element.
 - An item with a spread, or one that already has `icon`, `aria-label`, or `aria-labelledby`.
 - An icon beside a visible label (step 3).
+- An icon with no text child that the item names with `aria-label` or `aria-labelledby` (step 4).
+- An icon or a name in a line comment's tag, an intrinsic element such as an `<input>`, or a name over more than one line.
 - A name that a parameter or a local shadows.
 
 ## You are an agent migrating a codebase. Do this:
@@ -35,9 +37,11 @@ The rule applies step 2. It matches a `SegmentedControl.Item` from `@ngrok/mantl
 1. Search for `SegmentedControl.Item`, and for each alias of `SegmentedControl` imported from `@ngrok/mantle/segmented-control`.
 2. For an item whose children are an icon and an `sr-only` span, remove both children, pass the icon as `icon={<ListIcon />}`, and pass the span's text as `aria-label`. Make the element self-closing.
 3. For an item whose children are an icon and a visible label, pass the icon as `icon` and keep the label as the only children.
-4. Remove a `size-4` or `size-5` class from a moved icon when it matches the item's default for its `size`. Keep any other size class: it still wins.
-5. In tests: `getByText("List")` on an `sr-only` span finds nothing now. Query the radio by its name instead: `getByRole("radio", { name: "List" })`.
-6. Run the formatter, the linter, the type checker, and the tests.
+4. For an item whose only child is an icon, and that already has `aria-label` or `aria-labelledby`, move the icon to `icon` and keep the name as it is.
+5. Remove a `size-4` or `size-5` class from a moved icon when it matches the item's default for its `size`. Keep any other size class: it still wins.
+6. Move a CSS selector that reads a direct child of `[data-slot=segmented-control-item-label]`, such as `[data-slot=segmented-control-item-label] > .badge`, to `[data-slot=segmented-control-item-text] > .badge`. Each item now wraps its children in that `display: contents` span, with or without an icon.
+7. In tests: `getByText("List")` on an `sr-only` span finds nothing now. Query the radio by its name instead: `getByRole("radio", { name: "List" })`.
+8. Run the formatter, the linter, the type checker, and the tests.
 
 > **Why a prop?** CSS cannot see a text node, so the old check squared an icon beside bare text, missed a name given with `aria-label`, and ran three `:has()` rules on each item. The `icon` prop decides it at render, sizes the icon for the control's size, and renders the icon before its own label span, so a browser translation engine cannot break React's next update.
 
@@ -101,4 +105,4 @@ import { SegmentedControl as Segments } from "@ngrok/mantle/segmented-control";
 
 ## How to verify
 
-Run `pnpm -w run migrate segmented-control-icon-prop --dry-run <path>` and read each match. After the migration, run your tests, with the query change in step 5, and check that each icon-only segment is square.
+Run `pnpm -w run migrate segmented-control-icon-prop --dry-run <path>` and read each match. After the migration, run your tests, with the query change in step 7, and check that each icon-only segment is square.

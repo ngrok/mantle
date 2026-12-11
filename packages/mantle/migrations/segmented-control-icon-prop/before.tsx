@@ -66,3 +66,64 @@ export function Shadowed({ SegmentedControl }: { SegmentedControl: typeof AcmeSe
 		</SegmentedControl.Item>
 	);
 }
+
+// Moved: other spellings of the sr-only class.
+export const Quotes = () => (
+	<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+		<SegmentedControl.Item value="list">
+			<ListIcon />
+			<span className='sr-only'>List</span>
+		</SegmentedControl.Item>
+		<SegmentedControl.Item value="grid">
+			<SquaresFourIcon />
+			<span className={"sr-only"}>Grid</span>
+		</SegmentedControl.Item>
+	</SegmentedControl.Root>
+);
+
+// Untouched: a line comment in the tag.
+export const Commented = () => (
+	<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+		<SegmentedControl.Item value="list" // keep
+		>
+			<ListIcon />
+			<span className="sr-only">List</span>
+		</SegmentedControl.Item>
+	</SegmentedControl.Root>
+);
+
+// Untouched: an intrinsic element is a control, not an icon.
+export const Control = () => (
+	<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+		<SegmentedControl.Item value="list">
+			<input type="button" value="Help" />
+			<span className="sr-only">Option</span>
+		</SegmentedControl.Item>
+	</SegmentedControl.Root>
+);
+
+// Untouched: a name over two lines.
+export const Multiline = () => (
+	<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+		<SegmentedControl.Item value="list">
+			<ListIcon />
+			<span className="sr-only">
+				Show every endpoint in this account as a grid of cards, grouped by the region that serves it
+			</span>
+		</SegmentedControl.Item>
+	</SegmentedControl.Root>
+);
+
+// Untouched: a `var` in a block shadows the import in the whole function.
+/* oxlint-disable no-var, block-scoped-var -- the fixture pins a function-wide `var` binding. */
+export function renderVarShadowed({ Other }: { Other: typeof AcmeSegmentedControl }) {
+	if (Other) {
+		var Segments = Other;
+	}
+	return (
+		<Segments.Item value="list">
+			<ListIcon />
+			<span className="sr-only">List</span>
+		</Segments.Item>
+	);
+}

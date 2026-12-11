@@ -48,6 +48,24 @@ utils:
     any:
       - kind: function_declaration
       - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
   segmented-control-import:
     kind: import_statement
     all:
@@ -75,12 +93,17 @@ utils:
                 pattern: $PART
 rule:
   all:
-    - pattern: <$PART.Item $$$ATTRS>$ICON<span className="sr-only">$TEXT</span></$PART.Item>
+    - any:
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className="sr-only">$TEXT</span></$PART.Item>
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className='sr-only'>$TEXT</span></$PART.Item>
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className={"sr-only"}>$TEXT</span></$PART.Item>
+    # Why: a line comment in the tag would swallow the props the fix appends.
     - not:
         has:
           field: open_tag
           has:
             any:
+              - kind: comment
               - kind: jsx_expression
               - kind: jsx_attribute
                 has:
@@ -101,15 +124,48 @@ rule:
                 has:
                   field: name
                   pattern: $PART
+    # Why: a `var` binds in the whole function, even from inside a block.
+    - not:
+        inside:
+          stopBy: end
+          matches: function-scope
+          has:
+            stopBy:
+              matches: function-scope
+            matches: var-declaration
+            any:
+              - has:
+                  kind: variable_declarator
+                  has:
+                    field: name
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+              - has:
+                  field: left
+                  any:
+                    - pattern: $PART
+                    - kind: object_pattern
+                      has: { stopBy: end, matches: binding-name, pattern: $PART }
+                    - kind: array_pattern
+                      has: { stopBy: end, matches: binding-name, pattern: $PART }
     - inside:
         stopBy: end
         kind: program
         has:
           matches: segmented-control-import
 constraints:
+  # Why a capital name: an intrinsic element, such as an input, is a control, not an icon.
   ICON:
     kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^[A-Z]
+  # Why one line: JSX folds a line break in text to a space, and an attribute keeps it.
   TEXT:
     kind: jsx_text
-    regex: ^[^"{}]+$
+    regex: ^[^"{}&<>\n]+$
 fix: <$PART.Item $$$ATTRS icon={$ICON} aria-label="$TEXT" />
