@@ -24,6 +24,8 @@ beforeAll(async () => {
 		"*, ::before, ::after { box-sizing: border-box; }",
 		await commands.tailwindCss("./segmented-control.tsx"),
 		await commands.tailwindCss("../radio-group/primitive.tsx"),
+		await commands.tailwindCss("../icon/item-icon.tsx"),
+		await commands.tailwindCss("../icon/icon.tsx"),
 		await commands.tailwindCss("../button/icon-button-variants.ts"),
 		await commands.tailwindCss("../button/button.tsx"),
 		await commands.tailwindCss("./segmented-control.browser.test.tsx"),
@@ -86,17 +88,17 @@ describe("SegmentedControl size", () => {
 		);
 	});
 
-	test("an icon-only item is square, and an item with a visible label keeps the button padding", () => {
+	test("an icon-only item is square, and an icon beside a label takes 2px off the start padding", () => {
 		render(
 			<div style={{ display: "flex", alignItems: "center" }}>
 				<SegmentedControl.Root aria-label="Layout" defaultValue="list" className="w-fit">
-					<SegmentedControl.Item value="list">
-						<svg aria-hidden width={20} height={20} />
-						<span className="sr-only">List</span>
-					</SegmentedControl.Item>
-					<SegmentedControl.Item value="grid">
-						<svg aria-hidden width={20} height={20} />
-						<span>Grid</span>
+					<SegmentedControl.Item
+						value="list"
+						aria-label="List"
+						icon={<svg data-testid="list-icon" aria-hidden />}
+					/>
+					<SegmentedControl.Item value="grid" icon={<svg aria-hidden />}>
+						Grid
 					</SegmentedControl.Item>
 				</SegmentedControl.Root>
 				<IconButton appearance="ghost" intent="neutral" size="sm" label="Copy" icon={<svg />} />
@@ -106,7 +108,10 @@ describe("SegmentedControl size", () => {
 		const list = item("List").getBoundingClientRect();
 		const button = screen.getByRole("button", { name: "Copy" }).getBoundingClientRect();
 		expect([list.width, list.height]).toEqual([button.width, button.height]);
-		expect(getComputedStyle(item("Grid")).paddingInlineStart).toBe("12px");
+		expect(screen.getByTestId("list-icon").getBoundingClientRect().width).toBe(20);
+		// Why a bare text label: the item reads `children`, so text with no element around it counts.
+		expect(getComputedStyle(item("Grid")).paddingInlineStart).toBe("10px");
+		expect(getComputedStyle(item("Grid")).paddingInlineEnd).toBe("12px");
 	});
 
 	test.each(["xs", "sm", "md", "lg", "xl"] as const)(
@@ -122,14 +127,12 @@ describe("SegmentedControl size", () => {
 					</SegmentedControl.Root>
 					{/* Why icon segments: a text line can give the track its height with no height class. */}
 					<SegmentedControl.Root aria-label="Layout" defaultValue="list" size={size}>
-						<SegmentedControl.Item value="list">
-							<svg aria-hidden width={16} height={16} />
-							<span className="sr-only">List</span>
-						</SegmentedControl.Item>
-						<SegmentedControl.Item value="grid">
-							<svg aria-hidden width={16} height={16} />
-							<span className="sr-only">Grid</span>
-						</SegmentedControl.Item>
+						<SegmentedControl.Item
+							value="list"
+							aria-label="List"
+							icon={<svg data-testid="list-icon" aria-hidden />}
+						/>
+						<SegmentedControl.Item value="grid" aria-label="Grid" icon={<svg aria-hidden />} />
 					</SegmentedControl.Root>
 					<IconButton appearance="ghost" intent="neutral" size={size} label="Copy" icon={<svg />} />
 					<Button appearance="outlined" intent="neutral" size={size}>
@@ -149,6 +152,9 @@ describe("SegmentedControl size", () => {
 				const { width, height } = item(name).getBoundingClientRect();
 				expect(width).toBe(height);
 			}
+			expect(screen.getByTestId("list-icon").getBoundingClientRect().width).toBe(
+				size === "xs" || size === "sm" ? 16 : 20,
+			);
 			const buttonPadding = getComputedStyle(
 				screen.getByRole("button", { name: "Save" }),
 			).paddingInlineStart;

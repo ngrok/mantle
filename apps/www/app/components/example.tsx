@@ -96,10 +96,12 @@ function Frame({ name, title, height }: FrameProps) {
 					}}
 				>
 					{viewportOptions.map((option) => (
-						<SegmentedControl.Item key={option.value} value={option.value} className="px-2.5">
-							{option.icon}
-							<span className="sr-only">{option.label}</span>
-						</SegmentedControl.Item>
+						<SegmentedControl.Item
+							key={option.value}
+							value={option.value}
+							icon={option.icon}
+							aria-label={option.label}
+						/>
 					))}
 				</SegmentedControl.Root>
 				<div className="ml-auto flex items-center gap-1">

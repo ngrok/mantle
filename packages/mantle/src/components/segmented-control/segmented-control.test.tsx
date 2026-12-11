@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as SegmentedControl from "./segmented-control-parts.js";
 
 describe("SegmentedControl.Root", () => {
@@ -27,7 +28,7 @@ describe("SegmentedControl.Root", () => {
 		expect(refSpy).toHaveBeenLastCalledWith(control);
 		const item = screen.getByRole("radio", { name: "List" }).parentElement;
 		expect(item).toHaveAttribute("data-slot", "segmented-control-item");
-		expect(screen.getByText("List")).toHaveAttribute("data-slot", "segmented-control-item-label");
+		expect(screen.getByText("List")).toHaveAttribute("data-slot", "segmented-control-item-text");
 	});
 
 	test("arrow keys check the next enabled item and report its value", async () => {
@@ -79,5 +80,35 @@ describe("SegmentedControl.Item", () => {
 		expect(() => render(<SegmentedControl.Item value="list">List</SegmentedControl.Item>)).toThrow(
 			"SegmentedControl.Item must be rendered inside SegmentedControl.Root.",
 		);
+	});
+});
+
+describe("SegmentedControl.Item icon", () => {
+	test("an icon-only item takes its name from aria-label", () => {
+		render(
+			<SegmentedControl.Root aria-label="Layout" defaultValue="list">
+				<SegmentedControl.Item value="list" aria-label="List" icon={<svg />} />
+			</SegmentedControl.Root>,
+		);
+
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+	});
+
+	// Why: the icon mounts before the label, so the label needs its own element after a translation.
+	test("an icon can come and go beside a translated label", () => {
+		const Control = ({ withIcon }: { withIcon: boolean }) => (
+			<SegmentedControl.Root aria-label="Layout" defaultValue="grid">
+				<SegmentedControl.Item value="grid" icon={withIcon ? <svg /> : undefined}>
+					Grid
+				</SegmentedControl.Item>
+			</SegmentedControl.Root>
+		);
+		const { rerender } = render(<Control withIcon={false} />);
+		translateTextNodes(document.body);
+
+		rerender(<Control withIcon />);
+		rerender(<Control withIcon={false} />);
+
+		expect(screen.getByRole("radio").parentElement).toHaveTextContent("Grid");
 	});
 });

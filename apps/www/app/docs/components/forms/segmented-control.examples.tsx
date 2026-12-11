@@ -106,14 +106,8 @@ export function IconSegmentsExample() {
 	return (
 		<PreviewCanvas>
 			<SegmentedControl.Root aria-label="Layout" defaultValue="list" className="w-fit">
-				<SegmentedControl.Item value="list">
-					<ListIcon aria-hidden className="size-5" />
-					<span className="sr-only">List</span>
-				</SegmentedControl.Item>
-				<SegmentedControl.Item value="grid">
-					<SquaresFourIcon aria-hidden className="size-5" />
-					<span className="sr-only">Grid</span>
-				</SegmentedControl.Item>
+				<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+				<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
 			</SegmentedControl.Root>
 		</PreviewCanvas>
 	);
@@ -142,14 +136,8 @@ export function SizeExample() {
 							size="xs"
 							className="w-fit"
 						>
-							<SegmentedControl.Item value="list">
-								<ListIcon aria-hidden className="size-4" />
-								<span className="sr-only">List</span>
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="grid">
-								<SquaresFourIcon aria-hidden className="size-4" />
-								<span className="sr-only">Grid</span>
-							</SegmentedControl.Item>
+							<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+							<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
 						</SegmentedControl.Root>
 						<IconButton
 							appearance="ghost"
@@ -178,14 +166,8 @@ export function SizeExample() {
 							size="sm"
 							className="w-fit"
 						>
-							<SegmentedControl.Item value="list">
-								<ListIcon aria-hidden className="size-4" />
-								<span className="sr-only">List</span>
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="grid">
-								<SquaresFourIcon aria-hidden className="size-4" />
-								<span className="sr-only">Grid</span>
-							</SegmentedControl.Item>
+							<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+							<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
 						</SegmentedControl.Root>
 						<IconButton
 							appearance="ghost"
@@ -214,14 +196,8 @@ export function SizeExample() {
 							size="md"
 							className="w-fit"
 						>
-							<SegmentedControl.Item value="list">
-								<ListIcon aria-hidden className="size-5" />
-								<span className="sr-only">List</span>
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="grid">
-								<SquaresFourIcon aria-hidden className="size-5" />
-								<span className="sr-only">Grid</span>
-							</SegmentedControl.Item>
+							<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+							<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
 						</SegmentedControl.Root>
 						<IconButton
 							appearance="ghost"
@@ -250,14 +226,8 @@ export function SizeExample() {
 							size="lg"
 							className="w-fit"
 						>
-							<SegmentedControl.Item value="list">
-								<ListIcon aria-hidden className="size-5" />
-								<span className="sr-only">List</span>
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="grid">
-								<SquaresFourIcon aria-hidden className="size-5" />
-								<span className="sr-only">Grid</span>
-							</SegmentedControl.Item>
+							<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+							<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
 						</SegmentedControl.Root>
 						<IconButton
 							appearance="ghost"
@@ -286,14 +256,8 @@ export function SizeExample() {
 							size="xl"
 							className="w-fit"
 						>
-							<SegmentedControl.Item value="list">
-								<ListIcon aria-hidden className="size-5" />
-								<span className="sr-only">List</span>
-							</SegmentedControl.Item>
-							<SegmentedControl.Item value="grid">
-								<SquaresFourIcon aria-hidden className="size-5" />
-								<span className="sr-only">Grid</span>
-							</SegmentedControl.Item>
+							<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+							<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
 						</SegmentedControl.Root>
 						<IconButton
 							appearance="ghost"

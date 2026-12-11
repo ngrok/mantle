@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef } from "react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import invariant from "tiny-invariant";
 import { useComposedRefs } from "../../utils/compose-refs/index.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -9,6 +9,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { useSlidingThumb } from "../../utils/sliding-thumb.js";
 import type { SlidingThumbOptions } from "../../utils/sliding-thumb.js";
 import type { ButtonSize } from "../button/sizes.js";
+import { hasLabel, ItemIcon } from "../icon/item-icon.js";
 import * as RadioPrimitive from "../radio-group/primitive.js";
 
 /**
@@ -40,6 +41,24 @@ const itemSizeClasses = {
 	xl: "px-4 text-sm",
 } as const satisfies Record<SegmentedControlSize, string>;
 
+// Why 0.125rem less: as on `Button`, the glyph has its own inset, so it lines up with the text.
+const itemIconPaddingStart = {
+	xs: "ps-1.5",
+	sm: "ps-2",
+	md: "ps-2.5",
+	lg: "ps-3",
+	xl: "ps-3.5",
+} as const satisfies Record<SegmentedControlSize, string>;
+
+// Why `size-4` at xs and sm: the thumb there is 16px and 20px high, so a 20px icon would not fit.
+const itemIconSizeClasses = {
+	xs: "size-4",
+	sm: "size-4",
+	md: undefined,
+	lg: undefined,
+	xl: undefined,
+} as const satisfies Record<SegmentedControlSize, string | undefined>;
+
 /**
  * The props of `SegmentedControl.Root`: the same props as `RadioGroup.Root`,
  * including `value`, `defaultValue`, `onValueChange`, `name`, `form`, and
@@ -60,9 +79,18 @@ type SegmentedControlRootProps = RadioPrimitive.RootProps & {
 
 /**
  * The props of `SegmentedControl.Item`: the same props as `RadioGroup.Item`,
- * including `value` and `disabled`.
+ * including `value` and `disabled`, plus `icon`.
  */
-type SegmentedControlItemProps = RadioPrimitive.ItemProps;
+type SegmentedControlItemProps = RadioPrimitive.ItemProps & {
+	/**
+	 * An icon to render before the item's label.
+	 *
+	 * The item sizes it: `size-4` at `xs` and `sm`, and `size-5` from `md` up.
+	 * A size class on the icon element wins. With no children, the item is
+	 * square, like an `IconButton`: name it with `aria-label`.
+	 */
+	icon?: ReactNode;
+};
 
 /**
  * A row of segments, one checked at a time, in a bordered track. A tinted
@@ -144,9 +172,9 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
 /**
  * One segment of a `SegmentedControl.Root`: a `<div>` with a native
  * radio that grows to share the row and keeps its label on one line. Keep the label to one or
- * two words. An icon-only item needs its name in `sr-only` text or
- * `aria-label`. An item whose children are an `svg` and `sr-only` text is
- * square, like an `IconButton`.
+ * two words. Pass an icon through `icon`, not as a child. An item with an
+ * `icon` and no children is square, like an `IconButton`: name it with
+ * `aria-label`.
  *
  * Inside `Field.Control`, the item picks up `aria-invalid`,
  * `aria-errormessage`, and `aria-describedby`.
@@ -156,6 +184,8 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
  * | Data Attribute    | Value                 | Description                                 |
  * | ----------------- | --------------------- | ------------------------------------------- |
  * | `data-thumb-over` | present during a drag | The thumb is over this item. Presence-only. |
+ * | `data-slot` | `"segmented-control-item-icon item-icon"` | Only with a truthy `icon`. The box around the icon, before the text. |
+ * | `data-slot` | `"segmented-control-item-text"` | The `display: contents` `<span>` around `children`, after the icon. |
  *
  * @see https://mantle.ngrok.com/components/forms/segmented-control#segmentedcontrolitem
  *
@@ -166,25 +196,29 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
  *   <SegmentedControl.Item value="staging">Staging</SegmentedControl.Item>
  *   <SegmentedControl.Item value="production">Prod</SegmentedControl.Item>
  * </SegmentedControl.Root>
+ *
+ * <SegmentedControl.Root aria-label="Layout" defaultValue="list" className="w-fit">
+ *   <SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+ *   <SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
+ * </SegmentedControl.Root>
  * ```
  */
 // Why no asChild: the item is the `<div>` that holds its native radio.
-const Item = ({ className, ...props }: SegmentedControlItemProps) => {
+const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps) => {
 	const size = useContext(SizeContext);
 	invariant(size != null, "SegmentedControl.Item must be rendered inside SegmentedControl.Root.");
+	const iconOnly = Boolean(icon) && !hasLabel(children);
 	return (
 		<RadioPrimitive.Item
 			part="segmented-control-item"
 			className={cx(
-				"group/radio [&_label]:cursor-inherit text-muted font-medium relative flex flex-1 select-none items-center justify-center gap-2 rounded-xs",
+				"group/radio [&_label]:cursor-inherit text-muted font-medium relative flex flex-1 select-none items-center justify-center gap-1.5 rounded-xs",
 				itemSizeClasses[size],
+				Boolean(icon) && !iconOnly && itemIconPaddingStart[size],
+				// Why: an icon with no label makes a square item, like an `IconButton`, at every size.
+				iconOnly && "aspect-square basis-auto px-0",
 				// Why nowrap: `SegmentedControl.Root` has a fixed height, so a wrapped label spills out of the item.
 				"whitespace-nowrap",
-				// Why: an icon and its `sr-only` name make a square item, like an `IconButton`, at every size.
-				// CSS cannot see a text node, so a visible label beside an icon needs an element around it.
-				"has-[>[data-slot=segmented-control-item-label]>svg]:not-has-[>[data-slot=segmented-control-item-label]>:not(svg,.sr-only)]:aspect-square",
-				"has-[>[data-slot=segmented-control-item-label]>svg]:not-has-[>[data-slot=segmented-control-item-label]>:not(svg,.sr-only)]:basis-auto",
-				"has-[>[data-slot=segmented-control-item-label]>svg]:not-has-[>[data-slot=segmented-control-item-label]>:not(svg,.sr-only)]:px-0",
 				"has-[>input:focus-visible]:focus-ring has-[>input:focus-visible]:z-1",
 				"cursor-pointer has-[>input:disabled]:cursor-default has-[>input:disabled]:opacity-50",
 				"not-has-[>input:disabled]:hover:text-strong",
@@ -203,7 +237,18 @@ const Item = ({ className, ...props }: SegmentedControlItemProps) => {
 				className,
 			)}
 			{...props}
-		/>
+		>
+			<ItemIcon
+				icon={icon}
+				slot="segmented-control-item-icon"
+				label={children}
+				className={itemIconSizeClasses[size]}
+			/>
+			{/* Why the text span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+			<span data-slot="segmented-control-item-text" className="contents">
+				{children}
+			</span>
+		</RadioPrimitive.Item>
 	);
 };
 
