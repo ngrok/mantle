@@ -238,7 +238,8 @@ your bundle at the call site. In mantle's chart example, those strings came to 8
 about 1.7% of its JavaScript without React.
 
 mantle's dist already wraps its own messages in the same check, so your production client build
-leaves them out with or without this plugin. Add the plugin to remove the messages of the `invariant` calls in your app too.
+leaves them out with or without this plugin. The exceptions are seven messages that convert a value
+with `String()`, which stay as written. Add the plugin to remove the messages of the `invariant` calls in your app too.
 
 ### Setup
 

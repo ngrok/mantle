@@ -8,8 +8,7 @@ import { guardInvariantMessages, mantleInvariantPlugin } from "./mantle-invarian
 
 const guard = (source: string) => guardInvariantMessages(source, "a.tsx")?.code ?? null;
 
-const GUARD = "__invariantDev";
-const DECL = 'var __invariantDev = process.env.NODE_ENV !== "production";';
+const GUARD = 'process.env.NODE_ENV !== "production"';
 
 describe("guardInvariantMessages", () => {
 	it("guards a message, a message function, and both spellings of the default import", () => {
@@ -24,7 +23,6 @@ describe("guardInvariantMessages", () => {
 
 		expect(guard(source)).toBe(
 			[
-				DECL,
 				'import assert from "tiny-invariant";',
 				'import { default as check } from "tiny-invariant";',
 				`assert(ok, ${GUARD} ? ("Needs a Root.") : void 0);`,
@@ -67,7 +65,6 @@ describe("guardInvariantMessages", () => {
 
 		expect(guard(source)).toBe(
 			[
-				DECL,
 				'import invariant from "tiny-invariant";',
 				...kept,
 				`invariant(ok, ${GUARD} ? (\`plain\`) : void 0);`,
@@ -87,7 +84,6 @@ describe("guardInvariantMessages", () => {
 
 		expect(guardInvariantMessages(source, "a.tsx", { trustSubstitutions: true })?.code).toBe(
 			[
-				DECL,
 				'import invariant from "tiny-invariant";',
 				`invariant(ok, ${GUARD} ? (\`\${part} must be rendered inside Tabs.Root.\`) : void 0);`,
 				`invariant(ok, ${GUARD} ? (message) : void 0);`,
@@ -96,17 +92,20 @@ describe("guardInvariantMessages", () => {
 		);
 	});
 
-	it("declares the flag once, after a directive, and only reads names in trusted templates", () => {
+	it("keeps a leading JSX pragma first, and only reads names in trusted templates", () => {
 		const source = [
-			'"use client";',
+			"/** @jsxImportSource preact */",
 			'import invariant from "tiny-invariant";',
 			'invariant(ok, "a");',
-			'invariant(ok, "b");',
 		].join("\n");
-		const code = guard(source) ?? "";
 
-		expect(code.startsWith(`"use client";\n${DECL}`)).toBe(true);
-		expect(code.split(DECL)).toHaveLength(2);
+		expect(guard(source)).toBe(
+			[
+				"/** @jsxImportSource preact */",
+				'import invariant from "tiny-invariant";',
+				`invariant(ok, ${GUARD} ? ("a") : void 0);`,
+			].join("\n"),
+		);
 
 		const trusted = [
 			'import invariant from "tiny-invariant";',

@@ -13,19 +13,17 @@ import {
 	Visitor,
 } from "oxc-parser";
 
-/** The module-level flag that each guard reads. */
-const FLAG = "__invariantDev";
-
 /**
- * The flag's declaration. Why the exact expression `tiny-invariant` reads: every bundler that
- * defines it for `tiny-invariant` folds the flag too, so the guard adds no new requirement.
+ * The guard each message gets. Why the exact expression `tiny-invariant` reads: every bundler
+ * that defines it for `tiny-invariant` folds the guard too, so the guard adds no new requirement.
  * `globalThis.process` would throw in a browser bundle that defines only `process.env.NODE_ENV`,
  * and `import.meta.env.DEV` would throw where no bundler defines it, such as Node SSR.
- * Why once per module: `tiny-invariant` also reads the mode once, when its module loads, so a
- * server that sets `NODE_ENV` later keeps the same mode for both. Why `var`: a call during a
- * circular import reads `undefined` and drops the message, where a `const` would throw.
+ * Why inline at each call: a module-level flag must go above the module's first statement,
+ * where it can displace a `@jsxImportSource` pragma, and an unminified build keeps the message
+ * behind a `var` that it does not fold. Why `void 0`: a local binding named `undefined` cannot
+ * capture it.
  */
-const DECLARATION = `var ${FLAG} = process.env.NODE_ENV !== "production";`;
+const GUARD = 'process.env.NODE_ENV !== "production"';
 
 /** Whether `node` reads a name or a property, as in `${part}` or `${alert.id}`. */
 const isNameRead = (node: Expression): boolean =>
@@ -110,8 +108,7 @@ type GuardOptions = {
 /**
  * Makes each `tiny-invariant` message dev-only:
  * `invariant(ok, message)` becomes
- * `invariant(ok, __invariantDev ? (message) : void 0)`, with
- * `var __invariantDev = process.env.NODE_ENV !== "production";` at the top of the module.
+ * `invariant(ok, process.env.NODE_ENV !== "production" ? (message) : void 0)`.
  * A production build folds the guard and drops the message, with the code that builds it.
  * `tiny-invariant` then throws a bare `Invariant failed`, as it did before in production.
  *
@@ -122,7 +119,7 @@ type GuardOptions = {
  * @example
  * ```ts
  * guardInvariantMessages('import invariant from "tiny-invariant";\ninvariant(ok, "Needs a Root.");', "a.ts");
- * // { code: 'var __invariantDev = …;\n…invariant(ok, __invariantDev ? ("Needs a Root.") : void 0);', map }
+ * // { code: '…invariant(ok, process.env.NODE_ENV !== "production" ? ("Needs a Root.") : void 0);', map }
  * ```
  */
 export const guardInvariantMessages = (
@@ -216,8 +213,8 @@ export const guardInvariantMessages = (
 			}
 		},
 	}).visit(program);
-	// Why `process` and the flag: a local binding with either name would capture the guard.
-	if (declared.some((name) => names.has(name) || name === "process" || name === FLAG)) {
+	// Why `process`: a local binding with that name would capture the guard.
+	if (declared.some((name) => names.has(name) || name === "process")) {
 		return null;
 	}
 	const s = new MagicString(code);
@@ -236,26 +233,16 @@ export const guardInvariantMessages = (
 		) {
 			continue;
 		}
-		s.appendLeft(message.start, `${FLAG} ? (`);
+		s.appendLeft(message.start, `${GUARD} ? (`);
 		s.prependRight(message.end, ") : void 0");
 	}
-	if (!s.hasChanged()) {
-		return null;
-	}
-	// Why after the directives and a hashbang: `"use client"` and `#!` must stay first.
-	const prologue = program.body.findLast(
-		(statement) =>
-			statement.type === "ExpressionStatement" && typeof statement.directive === "string",
-	);
-	const at = prologue?.end ?? program.hashbang?.end ?? 0;
-	s.appendLeft(at, at === 0 ? `${DECLARATION}\n` : `\n${DECLARATION}`);
 	return s.hasChanged()
 		? { code: s.toString(), map: s.generateMap({ hires: true, source: id }) }
 		: null;
 };
 
-/** Builds the plugin. `options` go to {@link guardInvariantMessages}. */
-const invariantPlugin = (options: GuardOptions): Plugin => ({
+/** Builds the plugin. `isTrusted` says which modules get `trustSubstitutions`. */
+const invariantPlugin = (isTrusted: (id: string) => boolean): Plugin => ({
 	name: "mantle-invariant",
 	enforce: "pre",
 	// Why each environment: library mode leaves `process.env.NODE_ENV` as written, and a browser
@@ -270,7 +257,7 @@ const invariantPlugin = (options: GuardOptions): Plugin => ({
 			},
 			code: "tiny-invariant",
 		},
-		handler: (code, id) => guardInvariantMessages(code, id, options),
+		handler: (code, id) => guardInvariantMessages(code, id, { trustSubstitutions: isTrusted(id) }),
 	},
 });
 
@@ -294,11 +281,15 @@ const invariantPlugin = (options: GuardOptions): Plugin => ({
  * });
  * ```
  */
-export const mantleInvariantPlugin = (): Plugin => invariantPlugin({});
+export const mantleInvariantPlugin = (): Plugin => invariantPlugin(() => false);
+
+/** mantle's own source, the only code whose messages interpolate only strings. */
+const MANTLE_SOURCE_RE = /[\\/]packages[\\/]mantle[\\/]src[\\/]/;
 
 /**
- * The plugin mantle's own build runs. It also wraps templates and identifiers, because mantle's
- * messages interpolate only strings. Not exported from the package.
+ * The plugin mantle's own build and the docs app run. In mantle's source it also wraps templates
+ * and identifiers, because those messages interpolate only strings. Other modules, such as the
+ * docs app's routes, get the public rules. Not exported from the package.
  */
 export const mantleSourceInvariantPlugin = (): Plugin =>
-	invariantPlugin({ trustSubstitutions: true });
+	invariantPlugin((id) => MANTLE_SOURCE_RE.test(id));
