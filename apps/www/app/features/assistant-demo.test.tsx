@@ -146,7 +146,7 @@ describe("AssistantDemo", () => {
 			await vi.advanceTimersByTimeAsync(30_000);
 		});
 		const request = screen.getByRole("group", {
-			name: "Apply this Traffic Policy to https://nimble-otter-1423.ngrok.app",
+			name: "Apply this Traffic Policy to https://api.acme-demo.ngrok.app",
 		});
 		await user.click(within(request).getByRole("button", { name: "Approve" }));
 		await act(async () => {

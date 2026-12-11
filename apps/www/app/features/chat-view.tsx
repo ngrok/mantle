@@ -183,7 +183,7 @@ function useChatSessionState() {
 			prompt: string;
 			permission: ChatPermission;
 		}) => {
-			chat.reset();
+			chat.reset({ account: true });
 			setDraft("");
 			setPermission(level);
 			chat.send({ text: prompt, permission: level });
@@ -391,6 +391,7 @@ export function AssistantChat({
 															}
 														: undefined
 												}
+												limitActive={message === lastAnswer && chat.dailyLimit != null}
 												onDecide={
 													message === lastAnswer
 														? (id, approved) => {
@@ -822,6 +823,7 @@ const Answer = memo(function Answer({
 	onRetry,
 	onAllowChanges,
 	onDecide,
+	limitActive,
 }: {
 	answer: ChatAnswer;
 	onRetry: (() => void) | undefined;
@@ -829,6 +831,8 @@ const Answer = memo(function Answer({
 	onAllowChanges: (() => void) | undefined;
 	/** Decides the answer's approval request. Set on the last answer only. */
 	onDecide: ((id: string, approved: boolean) => void) | undefined;
+	/** True while the daily limit that refused this answer holds. */
+	limitActive: boolean;
 }) {
 	const streaming = answer.status === "streaming";
 	const reasoningStreams = streaming && answer.reasoningSeconds == null;
@@ -905,9 +909,12 @@ const Answer = memo(function Answer({
 				)}
 			</Message.Content>
 			{/* Why the work check: the work's line already names the step in progress. */}
-			{streaming && !(hasWork && step != null) && <Message.Pending>Thinking…</Message.Pending>}
+			{/* Why the text check: before text arrives, the work's line names the step. After it, the marker stays under the text. */}
+			{streaming && !(hasWork && step != null && answer.text === "") && (
+				<Message.Pending>Thinking…</Message.Pending>
+			)}
 			{/* Why not at the daily limit: nothing to copy, and a retry meets the same limit until it resets. */}
-			{!streaming && answer.limit?.type !== "daily" && (
+			{!streaming && !(answer.limit?.type === "daily" && (onRetry == null || limitActive)) && (
 				<Message.Actions>
 					{answer.text !== "" && (
 						<Tooltip.Root>
@@ -961,7 +968,8 @@ function Tool({ tool }: { tool: ChatToolCall }) {
 	return (
 		<ToolCall.Root status={tool.status}>
 			<ToolCall.Trigger>
-				<span className="text-muted">{tool.status === "running" ? "Running" : "Ran"}</span>
+				{/* Why no word while it runs: the trigger reads "Running" itself. */}
+				{tool.status !== "running" && <span className="text-muted">Ran</span>}
 				<ToolCall.Name>{tool.name}</ToolCall.Name>
 			</ToolCall.Trigger>
 			<ToolCall.Content>

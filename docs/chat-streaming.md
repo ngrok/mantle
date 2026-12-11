@@ -44,7 +44,7 @@ A producer (a server or a mock) sends one answer's events in this order. A consu
 view) accepts any order, because a provider can break each rule below.
 
 1. Reasoning comes first. The playground appends reasoning that arrives after text, and keeps the duration it
-   measured at the first text. So the work line names the step that arrived last, not the first one.
+   measured from the first reasoning delta to the first text. So the work line names the step that arrived last, not the first one.
 2. Text and tool calls interleave. The dashboard sends text, a pause while tools run, `"\n\n"`, then more
    text. Show text before a tool call and more text after it.
 3. Each `tool-end` names a `tool-start` id. Each started call ends, unless the stream stops or fails.
@@ -116,5 +116,10 @@ one.
 
 - A mock sends only the events in [Events](#events), in the order in [Order in one answer](#order-in-one-answer).
 - A mock that shows a planned event names its ticket in a comment.
-- A mock keeps the server's state that a real server keeps: the approvals it ran and the burst window.
+- A mock keeps the server's state that a real server keeps: the changes it proposed, the writes it ran (by
+  approval `id`, or by the message an Auto write answered), and the account's burst window.
+- A mock records a write before it reports the write's success, so a stream that closes after the success
+  never runs the write twice.
+- A mock shows at least one answer that the dashboard streams today: text, a silent pause while tools run, then
+  `"\n\n"` and more text, with no reasoning and no tool rows.
 - A test of the view drives it with these events, not with state a stream cannot reach.

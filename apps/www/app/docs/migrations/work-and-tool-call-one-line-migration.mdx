@@ -52,7 +52,7 @@ Codemod: manual: the line each answer shows comes from the app's own stream stat
 ## Edge cases & gotchas
 
 - A `Work.Trigger` with `false`, `null`, or `""` as children reads "Show work" or "Hide work", as one with no children does.
-- `ToolCall.Name` inherits `Code`'s font size, `0.8em` of the row.
+- `ToolCall.Name` keeps the row's font size, not the `0.8em` that `Code` uses in prose.
 
 ## How to verify
 

@@ -292,6 +292,15 @@ in a plain stylesheet (a third-party widget override) resolves to nothing.
 	/* One damped shake when a form control enters the error state.
 	   The first swing eases out, so the control answers at once. The other swings
 	   ease in and out, so the control settles like a spring and not in steps. */
+	/* A label that waits on a stream, such as `Message.Pending`. Only opacity moves, so the
+	   compositor runs it and the label paints no frame. Why 0.75 on strong text: at its faintest the
+	   label stays as legible as `text-muted` at rest. Gate it with `motion-safe:`. */
+	--animate-pending: pending 2s ease-in-out infinite;
+	@keyframes pending {
+		50% {
+			opacity: 0.75;
+		}
+	}
 	--animate-shake: shake 300ms ease-in-out;
 	@keyframes shake {
 		0% {

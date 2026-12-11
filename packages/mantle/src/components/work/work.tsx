@@ -75,7 +75,7 @@ function Root({
 		<WorkContext value>
 			<Accordion.Root
 				data-slot={joinDataSlot(dataSlot, "work")}
-				className={cx("w-full", className)}
+				className={cx("group/work w-full", className)}
 				{...props}
 				data-streaming={streaming ? "" : undefined}
 			>
@@ -137,9 +137,10 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: WorkT
 			<span
 				key={label == null ? fallback : "label"}
 				data-slot="work-trigger-label"
-				// Why CSS from the root's `data-streaming`: a change to `streaming` renders nothing again.
-				// Why opacity: the compositor runs it, so a label that waits paints no frame.
-				className="in-data-streaming:motion-safe:animate-pulse min-w-0 truncate"
+				// Why CSS from this root's `data-streaming`: a change to `streaming` renders nothing again,
+				// and a streaming `Chat.Root` above a finished answer does not match.
+				// Why strong while it pulses: the pulse fades it, and it must stay legible.
+				className="group-data-streaming/work:motion-safe:animate-pending group-data-streaming/work:motion-safe:text-strong min-w-0 truncate"
 			>
 				{label ?? fallback}
 			</span>

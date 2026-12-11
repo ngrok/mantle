@@ -79,6 +79,7 @@ const emptyAnswer: ChatAnswer = {
 	id: "a",
 	from: "assistant",
 	reasoning: "",
+	reasoningStartedMs: null,
 	reasoningSeconds: null,
 	thinking: false,
 	tools: [],
@@ -287,6 +288,56 @@ test("retry after an approval asks again with the same approval", async () => {
 		]),
 	);
 	expect(lastAnswer(result.current.messages)).toMatchObject({ text: "Done.", status: "done" });
+});
+
+test("an answer with no text and no request ends as failed", async () => {
+	const stream = controlledStream();
+	const { result } = renderHook(() => useChat({ respond: stream.respond }));
+
+	act(() => result.current.send({ text: "hi", permission: "ask" }));
+	await stream.end();
+
+	await waitFor(() => expect(lastAnswer(result.current.messages).status).toBe("failed"));
+});
+
+test("a replaced stream's late daily limit changes nothing", async () => {
+	let reject: (error: Error) => void = () => {};
+	let calls = 0;
+	const respond: Respond = async function* () {
+		calls += 1;
+		if (calls === 1) {
+			await new Promise((_, fail) => {
+				reject = fail;
+			});
+		}
+		yield { type: "text", text: "OK" };
+	};
+	const { result } = renderHook(() => useChat({ respond }));
+	act(() => result.current.send({ text: "first", permission: "ask" }));
+	act(() => result.current.send({ text: "second", permission: "ask" }));
+	await waitFor(() => expect(result.current.streaming).toBe(false));
+
+	await act(async () => {
+		reject(
+			new ChatLimitError({ type: "daily", plan: "free", resetsAt: new Date(Date.now() + 60_000) }),
+		);
+	});
+
+	expect(result.current.dailyLimit).toBeNull();
+});
+
+test("retry after a blocked change asks again from the question, past an earlier approval", async () => {
+	const stream = controlledStream();
+	const spy = vi.fn<Respond>(stream.respond);
+	const result = await askForApproval(stream, spy);
+	act(() => result.current.decide({ id: "r1", approved: true, permission: "read-only" }));
+	await stream.push({ type: "blocked", change: "Reserve a domain" });
+	await stream.end();
+	await waitFor(() => expect(result.current.streaming).toBe(false));
+
+	act(() => result.current.retry({ permission: "ask" }));
+
+	expect(spy.mock.lastCall?.[0].messages.map((message) => message.from)).toEqual(["user"]);
 });
 
 test("an answer streams its events and ends as done", async () => {

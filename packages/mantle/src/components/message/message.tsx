@@ -275,7 +275,8 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
  * A marker that an answer is on its way, such as "Thinking…", that pulses
- * and stays still under reduced motion. With no children it reads "Thinking…". Keep it under the part of the answer
+ * and stays still under reduced motion. With no children, `false`, or `""`, it
+ * reads "Thinking…". Keep it under the part of the answer
  * that arrived until the answer ends: a first sentence can come before
  * seconds of tool calls.
  *
@@ -317,9 +318,14 @@ function Pending({ "data-slot": dataSlot, children, className, ...props }: Messa
 			className={cx("text-muted flex items-center text-sm", className)}
 			{...props}
 		>
-			{/* Why opacity: the compositor runs it, so a marker that waits paints no frame. */}
-			<span data-slot="message-pending-label" className="min-w-0 motion-safe:animate-pulse">
-				{children ?? "Thinking…"}
+			{/* Why strong while it pulses: the pulse fades it, and it must stay legible. */}
+			<span
+				data-slot="message-pending-label"
+				className="motion-safe:animate-pending motion-safe:text-strong min-w-0"
+			>
+				{children == null || typeof children === "boolean" || children === ""
+					? "Thinking…"
+					: children}
 			</span>
 		</div>
 	);

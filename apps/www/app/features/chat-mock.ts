@@ -7,8 +7,13 @@ type MockTool = { name: string; args: unknown; result: unknown; failed?: boolean
 type ReadScenario = {
 	kind: "read";
 	match: RegExp;
-	reasoning: string;
-	tool: MockTool;
+	/** `null` for an answer the dashboard can stream today: text only, with no reasoning. */
+	reasoning: string | null;
+	/**
+	 * `null` for a dashboard answer: its tools run on the server and show only as
+	 * a pause between two paragraphs.
+	 */
+	tool: MockTool | null;
 	answer: string;
 };
 
@@ -80,10 +85,13 @@ const scenarios: ReadonlyArray<ReadScenario | ChangeScenario> = [
 			"Read the endpoint's Traffic Policy, then write rules that allow /api/* from 203.0.113.0/24 and deny the rest.",
 		tool: {
 			name: "get_traffic_policy",
-			args: { endpoint: "https://nimble-otter-1423.ngrok.app" },
-			result: { endpoint: "https://nimble-otter-1423.ngrok.app", policy: null },
+			args: { endpoint: "https://api.acme-demo.ngrok.app" },
+			result: {
+				endpoint: "https://api.acme-demo.ngrok.app",
+				policy: { on_http_request: [{ actions: [{ type: "forward-internal" }] }] },
+			},
 		},
-		plan: `\`https://nimble-otter-1423.ngrok.app\` has no Traffic Policy, so anyone can reach every path. This policy allows only requests to \`/api/*\` from \`203.0.113.0/24\`, and denies the rest:
+		plan: `\`https://api.acme-demo.ngrok.app\` forwards every request to \`https://orders.internal\`, so anyone can reach every path. This policy keeps that route, allows only requests to \`/api/*\` from \`203.0.113.0/24\`, and denies the rest:
 
 \`\`\`yaml
 on_http_request:
@@ -99,15 +107,22 @@ on_http_request:
       - type: deny
         config:
           status_code: 403
+  - actions:
+      - type: forward-internal
+        config:
+          url: https://orders.internal
 \`\`\``,
-		change: "Apply this Traffic Policy to https://nimble-otter-1423.ngrok.app",
+		change: "Apply this Traffic Policy to https://api.acme-demo.ngrok.app",
 		risk: "It applies to live traffic at once. A request from another IP, or to another path, gets a 403.",
 		write: {
 			name: "update_traffic_policy",
-			args: { endpoint: "https://nimble-otter-1423.ngrok.app", actions: ["restrict-ips", "deny"] },
-			result: { endpoint: "https://nimble-otter-1423.ngrok.app", updated: true },
+			args: {
+				endpoint: "https://api.acme-demo.ngrok.app",
+				actions: ["restrict-ips", "deny", "forward-internal"],
+			},
+			result: { endpoint: "https://api.acme-demo.ngrok.app", updated: true },
 		},
-		done: "Done. The policy is live on `https://nimble-otter-1423.ngrok.app`.",
+		done: "Done. The policy is live on `https://api.acme-demo.ngrok.app`.",
 	},
 	{
 		kind: "read",
@@ -125,15 +140,9 @@ on_http_request:
 	{
 		kind: "read",
 		match: /failing/i,
-		reasoning:
-			"Requests fail. List the recent errors, find the endpoint they hit, then read what the error code means.",
-		tool: {
-			name: "list_recent_errors",
-			args: { since: "1h" },
-			result: [
-				{ endpoint: "https://nimble-otter-1423.ngrok.app", code: "ERR_NGROK_8012", count: 212 },
-			],
-		},
+		// Why no reasoning and no tool: this is what the dashboard assistant streams today.
+		reasoning: null,
+		tool: null,
 		answer: `Requests to \`https://nimble-otter-1423.ngrok.app\` fail with **ERR_NGROK_8012**, 212 times in the last hour.
 
 The agent is online, but it can't reach your app at \`localhost:3000\`. Your app has stopped, or it listens on another port. Check that it answers:
@@ -199,10 +208,34 @@ const lowAllowance = {
 
 /**
  * What the mock server remembers between requests, as a real one does: the
- * approvals it already ran, so a retry never runs a change twice, and when the
- * burst limit lifts.
+ * changes it proposed, the writes it ran (by approval id, or by the message an
+ * Auto write answered), so a retry never runs a change twice, and the
+ * account's burst window.
  */
-const server = { applied: new Set<string>(), burstUntil: new Map<string, number>() };
+const server = {
+	proposed: new Set<string>(),
+	applied: new Set<string>(),
+	burstMessages: new Set<string>(),
+	burstUntil: 0,
+};
+
+/**
+ * Runs a write once for `key`. Why the record before the call: a stream that
+ * closes right after the success must not leave the write unrecorded.
+ */
+async function* writeOnce(
+	key: string,
+	scenario: ChangeScenario,
+	{ signal, drops = false }: { signal: AbortSignal; drops?: boolean },
+): AsyncGenerator<ChatEvent> {
+	if (server.applied.has(key)) {
+		yield* say("That change is already live, so I didn't make it again.", { signal });
+		return;
+	}
+	server.applied.add(key);
+	yield* call(scenario.write, { id: "call-2", signal });
+	yield* say(scenario.done, { signal, drops });
+}
 
 /** Waits like a network chunk, and rejects when the request aborts. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -288,14 +321,16 @@ export const mockRespond: Respond = async function* ({
 		: (scenarios.find((candidate) => candidate.match.test(question)) ?? overview);
 	const drops = /disconnect/i.test(question);
 
-	// Why a window per message: the burst limit counts the last minute, so a retry after it answers.
+	// Why one window for the account: the burst limit counts its last minute, for every message.
 	if (asked != null && !nearLimit && /burst limit/i.test(question)) {
-		const until = server.burstUntil.get(asked.id) ?? Date.now() + 60_000;
-		server.burstUntil.set(asked.id, until);
-		if (Date.now() < until) {
-			await wait(400, signal);
-			throw new ChatLimitError({ type: "burst" });
+		if (!server.burstMessages.has(asked.id)) {
+			server.burstMessages.add(asked.id);
+			server.burstUntil = Date.now() + 60_000;
 		}
+	}
+	if (Date.now() < server.burstUntil) {
+		await wait(400, signal);
+		throw new ChatLimitError({ type: "burst" });
 	}
 	if (!nearLimit && /daily limit/i.test(question)) {
 		await wait(400, signal);
@@ -309,29 +344,42 @@ export const mockRespond: Respond = async function* ({
 
 	// Why: the messages end with an answer only after the person approves its change.
 	const approved = messages.at(-1);
-	if (
-		scenario.kind === "change" &&
-		approved?.from === "assistant" &&
-		approved.request?.type === "approval"
-	) {
-		// Why: the server checks the level when it runs the change, not when it asked.
-		if (permission === "read-only") {
+	if (approved?.from === "assistant") {
+		const request = approved.request;
+		// Why: only a change this server proposed, and the person approved, runs.
+		if (
+			scenario.kind !== "change" ||
+			request?.type !== "approval" ||
+			request.decision !== "approved" ||
+			!server.proposed.has(request.id)
+		) {
+			throw new Error("The server has no approved change with this id.");
+		}
+		// Why the record first: a change that already ran reports itself at any level.
+		// Why the level next: the server checks it when it runs the change, not when it asked.
+		if (!server.applied.has(request.id) && permission === "read-only") {
 			yield { type: "blocked", change: scenario.change };
 			return;
 		}
-		if (server.applied.has(approved.request.id)) {
-			yield* say("That change is already live, so I didn't make it again.", { signal });
-			return;
-		}
-		yield* call(scenario.write, { id: "call-2", signal });
-		server.applied.add(approved.request.id);
-		yield* say(scenario.done, { signal, drops });
+		yield* writeOnce(request.id, scenario, { signal, drops });
 		return;
 	}
 
-	yield* think(scenario.reasoning, signal);
-	yield* call(scenario.tool, { id: "call-1", signal });
+	if (scenario.reasoning != null) {
+		yield* think(scenario.reasoning, signal);
+	}
+	if (scenario.tool != null) {
+		yield* call(scenario.tool, { id: "call-1", signal });
+	}
 
+	if (scenario.kind === "read" && scenario.tool == null) {
+		// Why the pause: the dashboard's tools run on the server, between two paragraphs.
+		const [first = "", ...rest] = scenario.answer.split("\n\n");
+		yield* say(first, { signal, drops });
+		await wait(1500, signal);
+		yield* say(`\n\n${rest.join("\n\n")}`, { signal });
+		return;
+	}
 	if (scenario.kind === "read") {
 		yield* say(nearLimit ? nearLimitAnswer : scenario.answer, { signal, drops });
 		if (nearLimit) {
@@ -343,15 +391,13 @@ export const mockRespond: Respond = async function* ({
 	yield* say(scenario.plan, { signal, drops });
 	if (permission === "read-only") {
 		yield { type: "blocked", change: scenario.change };
-	} else if (permission === "auto" && scenario.risk == null) {
-		yield* call(scenario.write, { id: "call-2", signal });
-		yield* say(`\n\n${scenario.done}`, { signal });
+	} else if (permission === "auto" && scenario.risk == null && asked != null) {
+		yield* say("\n\n", { signal });
+		// Why the message id: a retry of the same turn must not make the change again.
+		yield* writeOnce(`auto:${asked.id}`, scenario, { signal });
 	} else {
-		yield {
-			type: "approval",
-			id: crypto.randomUUID(),
-			change: scenario.change,
-			risk: scenario.risk,
-		};
+		const id = crypto.randomUUID();
+		server.proposed.add(id);
+		yield { type: "approval", id, change: scenario.change, risk: scenario.risk };
 	}
 };

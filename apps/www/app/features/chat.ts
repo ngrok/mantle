@@ -87,7 +87,9 @@ export type ChatAnswer = {
 	id: string;
 	from: "assistant";
 	reasoning: string;
-	/** How long the model reasoned, once its reasoning ends. */
+	/** When the first reasoning delta arrived, in ms after the send. */
+	reasoningStartedMs: number | null;
+	/** How long the model reasoned, from its first delta to the first other event. */
 	reasoningSeconds: number | null;
 	/** True while the last event was reasoning. A provider can reason again after text. */
 	thinking: boolean;
@@ -149,11 +151,20 @@ export function applyChatEvent(
 function applyEvent(answer: ChatAnswer, event: ChatEvent, elapsedMs: number): ChatAnswer {
 	const endReasoning =
 		event.type !== "reasoning" && answer.reasoning !== "" && answer.reasoningSeconds == null
-			? { reasoningSeconds: Math.max(1, Math.round(elapsedMs / 1000)) }
+			? {
+					reasoningSeconds: Math.max(
+						1,
+						Math.round((elapsedMs - (answer.reasoningStartedMs ?? elapsedMs)) / 1000),
+					),
+				}
 			: null;
 	switch (event.type) {
 		case "reasoning":
-			return { ...answer, reasoning: answer.reasoning + event.text };
+			return {
+				...answer,
+				reasoning: answer.reasoning + event.text,
+				reasoningStartedMs: answer.reasoningStartedMs ?? elapsedMs,
+			};
 		case "tool-start":
 			return {
 				...answer,
@@ -244,6 +255,7 @@ function newAnswer(): ChatAnswer {
 		id: crypto.randomUUID(),
 		from: "assistant",
 		reasoning: "",
+		reasoningStartedMs: null,
 		reasoningSeconds: null,
 		thinking: false,
 		tools: [],
@@ -281,17 +293,21 @@ export function useChat({ respond }: { respond: Respond }) {
 
 	useEffect(() => () => abortRef.current?.abort(), []);
 
-	// Why a timer: the server lifts the daily limit at its reset, and no event says so.
+	// Why a timer: the allowance resets at 00:00 UTC, and no event says so.
 	useEffect(() => {
-		if (dailyLimit == null) {
+		if (dailyLimit == null && allowance == null) {
 			return;
 		}
+		const now = new Date();
+		const resetsAt =
+			dailyLimit?.resetsAt.getTime() ??
+			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
 		const timer = setTimeout(() => {
 			setDailyLimit(null);
 			setAllowance(null);
-		}, dailyLimit.resetsAt.getTime() - Date.now());
+		}, resetsAt - now.getTime());
 		return () => clearTimeout(timer);
-	}, [dailyLimit]);
+	}, [dailyLimit, allowance]);
 
 	function commit(next: ChatMessage[]) {
 		messagesRef.current = next;
@@ -332,19 +348,23 @@ export function useChat({ respond }: { respond: Respond }) {
 			if (error instanceof ChatLimitError) {
 				status = "limited";
 				limit = error.limit;
-				if (error.limit.type === "daily") {
-					setDailyLimit(error.limit);
-				}
 			} else {
 				status = "failed";
 			}
 		}
-		// Why: a stop or a newer message already ended this answer.
+		// Why: a stop or a newer message already ended this answer, so its late error is stale too.
 		if (controller.signal.aborted) {
 			return;
 		}
 		abortRef.current = null;
-		updateAnswer((answer) => ({ ...endAnswer(answer, status), limit }));
+		if (limit?.type === "daily") {
+			setDailyLimit(limit);
+		}
+		updateAnswer((answer) => {
+			// Why: an answer with no text and no request says nothing, so the dashboard counts it failed.
+			const empty = status === "done" && answer.text === "" && answer.request == null;
+			return { ...endAnswer(answer, empty ? "failed" : status), limit };
+		});
 	}
 
 	const last = messages.at(-1);
@@ -413,19 +433,36 @@ export function useChat({ respond }: { respond: Respond }) {
 				answer.status === "streaming" ? endAnswer(answer, "stopped") : answer,
 			);
 		},
-		/** Streams a new answer in place of the last one. */
+		/**
+		 * Streams a new answer in place of the last one. A blocked change asks
+		 * again from the question, so an earlier approval of it never runs.
+		 */
 		retry: ({ permission }: { permission: ChatPermission }) => {
 			const current = messagesRef.current;
-			const history = current.at(-1)?.from === "assistant" ? current.slice(0, -1) : current;
+			const last = current.at(-1);
+			let history = current;
+			if (last?.from === "assistant" && last.request?.type === "blocked") {
+				history = current.slice(0, current.findLastIndex((message) => message.from === "user") + 1);
+			} else if (last?.from === "assistant") {
+				history = current.slice(0, -1);
+			}
 			if (expectsAnswer(history.at(-1))) {
 				void stream(history, permission);
 			}
 		},
-		/** Drops the answer in flight and every message, for a new conversation. */
-		reset: () => {
+		/**
+		 * Drops the answer in flight and every message, for a new conversation.
+		 * The account's allowance stays, unless `account` asks for a new one, as
+		 * the demo's scenarios do.
+		 */
+		reset: ({ account = false }: { account?: boolean } = {}) => {
 			abortRef.current?.abort();
 			abortRef.current = null;
 			commit([]);
+			if (account) {
+				setAllowance(null);
+				setDailyLimit(null);
+			}
 		},
 	};
 }

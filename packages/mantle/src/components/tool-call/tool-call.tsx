@@ -158,7 +158,7 @@ function Trigger({ "data-slot": dataSlot, children, className, ...props }: ToolC
 				className={cx(
 					"flex min-w-0 items-center gap-2",
 					// Why opacity: the compositor runs it, so a call that waits paints no frame.
-					status === "running" && "motion-safe:animate-pulse",
+					status === "running" && "motion-safe:animate-pending",
 				)}
 			>
 				{children}
