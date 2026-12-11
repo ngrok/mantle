@@ -161,6 +161,8 @@ describe("Toast", () => {
 				host[storeKey] = undefined;
 				const copy = await importUnloadedToast();
 
+				// Why `Provider`: an older copy renders it, so the context must exist, not only match.
+				expect(copy.ToastIdContext.Provider).toBeDefined();
 				expect((host[storeKey] as { idContext?: unknown }).idContext).toBe(copy.ToastIdContext);
 			});
 		});

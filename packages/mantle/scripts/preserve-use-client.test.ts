@@ -294,10 +294,28 @@ describe("findClientOnlyReactImports", () => {
 	it("finds a value that a module re-exports from React", () => {
 		expect(
 			findClientOnlyReactImports(
-				'export { createContext as makeContext, memo } from "react";',
+				'export { createContext as makeContext, memo, default as React } from "react";',
 				"module.ts",
 			),
 		).toEqual(["createContext"]);
+	});
+
+	it("finds a read through an alias of the namespace or a destructuring assignment", () => {
+		expect(
+			findClientOnlyReactImports(
+				'import * as React from "react"; const R = React; const S = R; R.createContext(null); S.memo(f); let make; ({ useState: make } = React);',
+				"module.ts",
+			),
+		).toEqual(["createContext", "useState"]);
+	});
+
+	it("finds a star re-export and a dynamic import, whose reads it cannot see", () => {
+		expect(
+			findClientOnlyReactImports(
+				'export * from "react"; export const load = () => import("react");',
+				"module.ts",
+			),
+		).toEqual(['export * from "react"', 'import("react")']);
 	});
 
 	it("checks a server component that renders JSX", () => {

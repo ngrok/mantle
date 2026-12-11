@@ -3,7 +3,13 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 
-import type { ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
+import type {
+	AssignmentTarget,
+	BindingPattern,
+	Expression,
+	ImportDeclarationSpecifier,
+	PropertyKey,
+} from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
 
 const require = createRequire(import.meta.url);
@@ -187,8 +193,11 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = (() => {
  * Lists the values that a module reads from `react` and that React's server
  * build does not export: a named import or re-export, or a member of a default
  * or namespace import, such as `React.createContext`, `React["createContext"]`,
- * or `const { createContext } = React`. A type import is gone after the
- * transform, so it does not count. `fileName` sets the parser's language.
+ * `const { createContext } = React`, or the same reads through an alias such
+ * as `const R = React`. It also lists `export * from "react"` and
+ * `import("react")`, because the check cannot see which values they read. A
+ * type import is gone after the transform, so it does not count. `fileName`
+ * sets the parser's language.
  *
  * @example
  * findClientOnlyReactImports('import { createContext, memo } from "react";', "module.ts"); // => ["createContext"]
@@ -227,34 +236,58 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			node.exportKind !== "type"
 		) {
 			for (const specifier of node.specifiers) {
-				if (specifier.exportKind !== "type") {
-					check(specifierName(specifier.local));
+				const name = specifierName(specifier.local);
+				// Why skip `default`: ESM gives React's CommonJS build a default export.
+				if (specifier.exportKind !== "type" && name !== "default") {
+					check(name);
+				}
+			}
+		} else if (node.type === "ExportAllDeclaration" && node.source.value === "react") {
+			found.push('export * from "react"');
+		}
+	}
+	const isNamespace = (node: Expression | null) =>
+		node?.type === "Identifier" && namespaces.has(node.name);
+	/** Checks the keys of `{ a } = React`, in a declaration or an assignment. */
+	const checkPattern = (target: BindingPattern | AssignmentTarget, value: Expression | null) => {
+		if (target.type === "ObjectPattern" && isNamespace(value)) {
+			for (const property of target.properties) {
+				if (property.type === "Property") {
+					check(staticKeyName(property));
 				}
 			}
 		}
-	}
-	if (namespaces.size > 0) {
+	};
+	// Why a loop: an alias of an alias, such as `const A = React; const B = A;`, needs another pass.
+	for (let size = -1; size !== namespaces.size;) {
+		size = namespaces.size;
 		new Visitor({
-			MemberExpression: (node) => {
-				if (node.object.type === "Identifier" && namespaces.has(node.object.name)) {
-					check(staticKeyName({ key: node.property, computed: node.computed }));
+			VariableDeclarator: (node) => {
+				if (node.id.type === "Identifier" && isNamespace(node.init)) {
+					namespaces.add(node.id.name);
 				}
 			},
-			VariableDeclarator: (node) => {
-				if (
-					node.init?.type === "Identifier" &&
-					namespaces.has(node.init.name) &&
-					node.id.type === "ObjectPattern"
-				) {
-					for (const property of node.id.properties) {
-						if (property.type === "Property") {
-							check(staticKeyName(property));
-						}
-					}
+			AssignmentExpression: (node) => {
+				if (node.left.type === "Identifier" && isNamespace(node.right)) {
+					namespaces.add(node.left.name);
 				}
 			},
 		}).visit(program);
 	}
+	new Visitor({
+		ImportExpression: (node) => {
+			if (node.source.type === "Literal" && node.source.value === "react") {
+				found.push('import("react")');
+			}
+		},
+		MemberExpression: (node) => {
+			if (isNamespace(node.object)) {
+				check(staticKeyName({ key: node.property, computed: node.computed }));
+			}
+		},
+		VariableDeclarator: (node) => checkPattern(node.id, node.init),
+		AssignmentExpression: (node) => checkPattern(node.left, node.right),
+	}).visit(program);
 	return found;
 }
 
