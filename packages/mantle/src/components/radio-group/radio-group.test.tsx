@@ -91,6 +91,24 @@ describe("RadioGroup", () => {
 		}
 	});
 
+	test("a label that moves out of the item still names its radio", () => {
+		const view = (inside: boolean) => (
+			<>
+				{!inside && <label htmlFor="plan">Pro</label>}
+				<RadioGroup.Root aria-label="Plan" defaultValue="pro">
+					<RadioGroup.Item id="plan" value="pro">
+						{inside && <label htmlFor="plan">Pro</label>}
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+			</>
+		);
+		const { rerender } = render(view(true));
+
+		rerender(view(false));
+
+		expect(screen.getByRole("radio", { name: "Pro" })).toBeChecked();
+	});
+
 	test("aria-label on an item names its radio", () => {
 		render(
 			<RadioGroup.Root aria-label="Plan">

@@ -1,0 +1,181 @@
+# Binds $PART to the local name of `SegmentedControl` from
+# `@ngrok/mantle/segmented-control`, so an aliased import matches and another
+# library's part does not. It moves an icon element and its `sr-only` name
+# into `icon` and `aria-label`. The item then has no children, so a second
+# run matches nothing.
+id: segmented-control-icon-prop
+language: tsx
+message: pass the icon through icon and its name through aria-label
+utils:
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      # A class expression: its own name binds in its body, beside the body.
+      - kind: class
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+          - inside: { kind: internal_module, field: name }
+      - kind: type_identifier
+        inside: { kind: class_declaration, field: name }
+      - kind: type_identifier
+        inside: { kind: abstract_class_declaration, field: name }
+      # A class expression's own name binds inside its body.
+      - kind: type_identifier
+        inside: { kind: class, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # A node whose body holds the bindings of a `var`.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A `var` declaration or a `for (var … of/in …)` loop. Its name binds in
+  # the whole enclosing function, outside the block that holds it.
+  var-declaration:
+    any:
+      - kind: variable_declaration
+      - kind: for_in_statement
+        has:
+          field: kind
+          regex: ^var$
+  segmented-control-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/segmented-control["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^SegmentedControl$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $PART
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $PART
+rule:
+  all:
+    - any:
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className="sr-only">$TEXT</span></$PART.Item>
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className='sr-only'>$TEXT</span></$PART.Item>
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className={"sr-only"}>$TEXT</span></$PART.Item>
+        - pattern: <$PART.Item $$$ATTRS>$ICON<span className={'sr-only'}>$TEXT</span></$PART.Item>
+    # Why: a line comment in the tag would swallow the props the fix appends.
+    - not:
+        has:
+          field: open_tag
+          has:
+            any:
+              - kind: comment
+              - kind: jsx_expression
+              - kind: jsx_attribute
+                has:
+                  kind: property_identifier
+                  regex: ^(icon|aria-label|aria-labelledby)$
+    # Why: a parameter or a local under the import's name shadows it.
+    - not:
+        inside:
+          stopBy: end
+          matches: scope
+          has:
+            stopBy:
+              matches: scope
+            any:
+              - matches: binding-name
+                pattern: $PART
+              - matches: function-declaration
+                has:
+                  field: name
+                  pattern: $PART
+    # Why: a `var` binds in the whole function, even from inside a block.
+    - not:
+        inside:
+          stopBy: end
+          matches: function-scope
+          has:
+            stopBy:
+              matches: function-scope
+            matches: var-declaration
+            any:
+              - has:
+                  kind: variable_declarator
+                  has:
+                    field: name
+                    any:
+                      - pattern: $PART
+                      - kind: object_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+                      - kind: array_pattern
+                        has: { stopBy: end, matches: binding-name, pattern: $PART }
+              - has:
+                  field: left
+                  any:
+                    - pattern: $PART
+                    - kind: object_pattern
+                      has: { stopBy: end, matches: binding-name, pattern: $PART }
+                    - kind: array_pattern
+                      has: { stopBy: end, matches: binding-name, pattern: $PART }
+    - inside:
+        stopBy: end
+        kind: program
+        has:
+          matches: segmented-control-import
+constraints:
+  # Why a name that ends in `Icon`: another component, or an intrinsic element such as an
+  # input, can be a control, and the `icon` slot hides it from assistive technology.
+  ICON:
+    kind: jsx_self_closing_element
+    has:
+      field: name
+      regex: ^([A-Z]\w*\.)?([A-Z]\w*)?Icon$
+  # Why one line: JSX folds a line break in text to a space, and an attribute keeps it.
+  TEXT:
+    kind: jsx_text
+    regex: ^[^"{}&<>\n]+$
+fix: <$PART.Item $$$ATTRS icon={$ICON} aria-label="$TEXT" />

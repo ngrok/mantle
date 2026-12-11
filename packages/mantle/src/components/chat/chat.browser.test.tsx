@@ -934,12 +934,12 @@ describe("Chat", () => {
 			<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />,
 		);
 		await nextFrame();
-		viewport().scrollTo({ top: 0, behavior: "instant" });
+		viewport().scrollTo({ top: 100, behavior: "instant" });
 		await waitFor(() => expect(root()).toHaveAttribute("data-scrolled-up"));
-		await browserUser.click(screen.getByRole("button", { name: "Scroll to the latest message" }));
-		await waitFor(() => expect(viewport().scrollTop).toBeGreaterThan(60));
-		expect(distanceFromEnd(viewport())).toBeGreaterThan(100);
 		const topBefore = viewport().scrollTop;
+		// Why a DOM click and a scroll in the same task: the smooth scroll has no frame yet, so a
+		// slow runner cannot finish it before the scroll up.
+		screen.getByRole("button", { name: "Scroll to the latest message" }).click();
 		viewport().scrollTo({ top: topBefore - 20, behavior: "instant" });
 		// Why read it back: Firefox stores a fractional scroll position at a lower
 		// precision than the number that set it.

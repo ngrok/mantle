@@ -133,6 +133,50 @@ describe("DropdownMenu icon size (browser)", () => {
 	);
 });
 
+test.each(["CheckboxItem", "RadioItem"] as const)(
+	"%s centers its check on the first line of a two-line label",
+	async (part) => {
+		const css = await commands.tailwindCss([
+			"./dropdown-menu.tsx",
+			"../icon/icon.tsx",
+			"./dropdown-menu.browser.test.tsx",
+		]);
+		const label = (
+			<span className="flex flex-col">
+				<span data-testid="title">Ask for approval</span>
+				<span>Asks before every change</span>
+			</span>
+		);
+		render(
+			<>
+				<style>{css}</style>
+				<DropdownMenu.Root open modal={false}>
+					<DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+					<DropdownMenu.Content>
+						{part === "CheckboxItem" ? (
+							<DropdownMenu.CheckboxItem checked>{label}</DropdownMenu.CheckboxItem>
+						) : (
+							<DropdownMenu.RadioGroup value="ask">
+								<DropdownMenu.RadioItem value="ask">{label}</DropdownMenu.RadioItem>
+							</DropdownMenu.RadioGroup>
+						)}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</>,
+		);
+
+		const title = screen.getByTestId("title");
+		const titleRect = title.getBoundingClientRect();
+		const check = title.closest("[role^=menuitem]")?.querySelector("svg");
+		const checkRect = check?.getBoundingClientRect();
+
+		expect(checkRect && checkRect.top + checkRect.height / 2).toBeCloseTo(
+			titleRect.top + titleRect.height / 2,
+			0,
+		);
+	},
+);
+
 test("an Item with no icon lets a caller's [&>svg]:size-4 resize a child icon", async () => {
 	// Why compiled CSS: the browser project loads no Tailwind stylesheet. This file
 	// carries the caller's class.

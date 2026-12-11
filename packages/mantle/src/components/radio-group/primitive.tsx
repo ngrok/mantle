@@ -234,6 +234,12 @@ type ItemProps = Omit<ComponentProps<"div">, "children"> & {
 type PrimitiveItemProps = ItemProps & {
 	/** The item's own `data-slot`. The wrapper of its children takes `<part>-label`. */
 	part: string;
+	/**
+	 * The element that names the radio when the item has no `aria-label`, no
+	 * `aria-labelledby`, and no `<label>` for the radio. Default: all of the
+	 * item's content.
+	 */
+	fallbackLabelId?: string;
 };
 
 /**
@@ -265,6 +271,7 @@ const Item = ({
 	id,
 	onClick,
 	part,
+	fallbackLabelId,
 	value,
 	...props
 }: PrimitiveItemProps) => {
@@ -276,6 +283,7 @@ const Item = ({
 	const titleId = `${generatedId}-title`;
 	const descriptionId = `${generatedId}-description`;
 	const contentId = `${generatedId}-content`;
+	const nameId = fallbackLabelId ?? contentId;
 	const radioRef = useRef<HTMLInputElement | null>(null);
 	const forwardingClick = useRef(false);
 	const {
@@ -288,8 +296,9 @@ const Item = ({
 		disabled: disabledProp,
 	});
 	const itemContext = useMemo(
-		() => ({ titleId, descriptionId, radioId, contentId, checked, disabled }),
-		[titleId, descriptionId, radioId, contentId, checked, disabled],
+		// Why `nameId`: `Choice.Title` takes the name over only from the id the radio points at.
+		() => ({ titleId, descriptionId, radioId, contentId: nameId, checked, disabled }),
+		[titleId, descriptionId, radioId, nameId, checked, disabled],
 	);
 
 	return (
@@ -341,7 +350,7 @@ const Item = ({
 					// oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- Why: see `aria-errormessage` above.
 					aria-invalid={fieldControl?.["aria-invalid"] ?? ariaInvalid}
 					aria-label={ariaLabel}
-					aria-labelledby={ariaLabelledBy ?? (ariaLabel == null ? contentId : undefined)}
+					aria-labelledby={ariaLabelledBy ?? (ariaLabel == null ? nameId : undefined)}
 					// oxlint-disable-next-line jsx-a11y/no-autofocus -- Why: the item passes the consumer's own `autoFocus` to its radio.
 					autoFocus={autoFocus}
 					{...radioProps}
@@ -370,13 +379,21 @@ const Item = ({
 						// Why the item and not `input.labels`: `labels` searches the whole document for each radio.
 						// Why `getElementsByTagName` and not a selector: parsing a selector for each radio made
 						// hydration about 12% slower.
-						if (
-							input.getAttribute("aria-labelledby") === contentId &&
-							Array.from(input.parentElement?.getElementsByTagName("label") ?? []).some(
-								(label) => label.htmlFor === radioId,
-							)
-						) {
-							input.removeAttribute("aria-labelledby");
+						// Why it sets the name back when the label goes away: React does not write an unchanged prop
+						// again. Why only a missing name: `Choice.Title` points the radio at itself.
+						if (ariaLabelledBy == null && ariaLabel == null) {
+							const name = input.getAttribute("aria-labelledby");
+							const hasOwnLabel = Array.from(
+								input.parentElement?.getElementsByTagName("label") ?? [],
+							).some((label) => label.htmlFor === radioId);
+							if (hasOwnLabel && name === nameId) {
+								input.removeAttribute("aria-labelledby");
+							} else if (name == null && input.labels?.length === 0) {
+								// Why `labels` here: this branch runs only after a label goes away, so the search is rare.
+								// Why the title first: a mounted `Choice.Title` does not register again.
+								const title = input.parentElement?.querySelector('[data-slot~="choice-title"]');
+								input.setAttribute("aria-labelledby", title?.id || nameId);
+							}
 						}
 						// Why: hidden content still names the radio, but a control in it must stay reachable.
 						// The item's own title label is not a control: it only names the radio.

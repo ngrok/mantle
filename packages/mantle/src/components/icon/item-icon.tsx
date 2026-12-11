@@ -18,6 +18,11 @@ type ItemIconProps = {
 	 * the icon centers in the part.
 	 */
 	label: ReactNode;
+	/**
+	 * The default size of the icon, such as `"size-4"` in a short control.
+	 * A size class on the icon element still wins. Default `size-5`.
+	 */
+	className?: string;
 };
 
 /**
@@ -44,7 +49,7 @@ const hasLabel = (label: ReactNode): boolean =>
  * `Avatar`. `Icon` gives it `size-5` and `shrink-0`, and `aria-hidden` unless
  * it has a name. A size class on the element wins.
  */
-const ItemIcon = ({ icon, slot, label }: ItemIconProps) =>
+const ItemIcon = ({ icon, slot, label, className }: ItemIconProps) =>
 	icon ? (
 		<span
 			// Why `item-icon` too: `shownText` skips the box, so an svg `<title>` is not label text.
@@ -54,7 +59,7 @@ const ItemIcon = ({ icon, slot, label }: ItemIconProps) =>
 				hasLabel(label) ? "self-start" : "self-center",
 			)}
 		>
-			<Icon svg={icon} />
+			<Icon svg={icon} className={className} />
 		</span>
 	) : null;
 

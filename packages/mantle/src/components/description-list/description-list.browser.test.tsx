@@ -2,6 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { commands } from "vitest/browser";
 import * as DescriptionList from "./description-list-parts.js";
 
 /**
@@ -85,4 +86,28 @@ describe("DescriptionList value column", () => {
 		// The span clips its own text, which is what paints the ellipsis.
 		expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
 	});
+});
+
+test("a row corner follows the list corner", async () => {
+	// Why compiled CSS: the radius, the border, and the padding come from the theme and the part classes.
+	const css = await commands.tailwindCss("./description-list.tsx", { theme: true });
+	render(
+		<>
+			<style>{css}</style>
+			<DescriptionList.Root data-testid="root">
+				<DescriptionList.Item data-testid="row">
+					<DescriptionList.Label>Region</DescriptionList.Label>
+					<DescriptionList.Value>us-east-1</DescriptionList.Value>
+				</DescriptionList.Item>
+			</DescriptionList.Root>
+		</>,
+	);
+	const px = (value: string) => Number.parseFloat(value);
+	const root = getComputedStyle(screen.getByTestId("root"));
+	const row = getComputedStyle(screen.getByTestId("row"));
+
+	expect(px(root.borderTopLeftRadius)).toBeGreaterThan(0);
+	expect(px(row.borderTopLeftRadius)).toBe(
+		px(root.borderTopLeftRadius) - px(root.borderTopWidth) - px(root.paddingTop),
+	);
 });

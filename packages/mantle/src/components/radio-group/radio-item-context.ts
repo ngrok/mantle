@@ -16,7 +16,7 @@ type RadioItemContextValue = {
 	descriptionId: string;
 	/** The id of the item's native radio, which `Choice.Label` points `htmlFor` at. */
 	radioId: string;
-	/** The id of the item's content, which names the radio when no title does. */
+	/** The id of the text that names the radio when no title does: the item's content, or its label text. */
 	contentId: string;
 	/** Whether the item's radio is checked. */
 	checked: boolean;

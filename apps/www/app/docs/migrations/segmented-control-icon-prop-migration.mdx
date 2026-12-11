@@ -1,0 +1,110 @@
+---
+title: Segmented Control Icon Prop Migration
+description: SegmentedControl.Item takes an icon prop and is square only when it has an icon and no children. Move an icon child and its sr-only name into icon and aria-label.
+---
+
+# Mantle Segmented Control Icon Prop Migration Guide
+
+`SegmentedControl.Item` adds an `icon` prop. The item renders the icon before its label, sizes it (`size-4` at `xs` and `sm`, `size-5` from `md` up), and takes 2px off its start padding when a label follows. An item with an `icon` and no children is square, like an `IconButton`, in a root with `w-fit`. The item no longer reads its children with CSS to decide that it is icon-only, so an item whose children are an svg and `sr-only` text now keeps its text padding and is not square.
+
+**TL;DR:** Where a `SegmentedControl.Item` holds an icon and `<span className="sr-only">Name</span>`, remove both children and pass `icon={<Icon />}` and `aria-label="Name"`. Where it holds an icon beside a visible label, move the icon to `icon` and keep the label as the children.
+
+## Codemod
+
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate segmented-control-icon-prop <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/segmented-control-icon-prop.yml --update-all <path>
+```
+
+The rule applies step 2. To preview its rewrites, run the mantle command with `--dry-run`, or run the consumer command without `--update-all`. It matches a `SegmentedControl.Item` from `@ngrok/mantle/segmented-control`, under its own name or an alias, whose children are one self-closing element with a name that ends in `Icon` and one `<span className="sr-only">` with plain text. Run your formatter after. These stay manual:
+
+- An icon or a name that is an expression, such as `{option.icon}` or `{option.label}`, because the rule cannot tell a string from an element.
+- An item with a spread, or one that already has `icon`, `aria-label`, or `aria-labelledby`.
+- An icon beside a visible label (step 3).
+- An icon with no text child that the item names with `aria-label` or `aria-labelledby` (step 4).
+- A tag with a line comment, a first child whose name does not end in `Icon` (it can be a control), or a name over more than one line.
+- A name that a parameter or a local shadows.
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for `SegmentedControl.Item`, and for each alias of `SegmentedControl` imported from `@ngrok/mantle/segmented-control`.
+2. For an item whose children are an icon and an `sr-only` span, check that no `aria-labelledby` points at the span's `id`. If one does, keep the span's text in the element it points at. Then remove both children, and pass the icon as `icon={<ListIcon />}`. Pass the span's text as `aria-label` only when the item has no `aria-label` or `aria-labelledby` of its own; otherwise keep that name. Make the element self-closing.
+3. For an item whose children are an icon and a visible label, pass the icon as `icon` and keep the label as the only children.
+4. For an item whose only child is an icon, and that already has `aria-label` or `aria-labelledby`, move the icon to `icon` and keep the name as it is.
+5. Remove a `size-4` or `size-5` class from a moved icon when it matches the item's default for its `size`. Keep any other size class: it still wins.
+6. Move a CSS selector that reads a direct child of `[data-slot=segmented-control-item-label]`. For a child that stays in the children, such as `> .badge`, use `[data-slot=segmented-control-item-text] > .badge`. For an icon you moved to `icon`, use `[data-slot~=segmented-control-item-icon] > svg`. The item sets its own `data-slot` on the icon, so a `data-slot` on the icon element is replaced: select it through the icon slot.
+7. In tests: `getByText("List")` on an `sr-only` span finds nothing now. Query the radio by its name instead: `getByRole("radio", { name: "List" })`.
+8. In a wrapper type: the item's props are now a union, so a wrapper that names an icon item without children must pass `aria-label` or `aria-labelledby`. `Omit<ComponentProps<typeof SegmentedControl.Item>, "value">` merges the union and no longer type-checks against the item. Omit from each member with a generic helper, because only a type parameter distributes over a union: `type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never; type WrapperProps = OmitEach<ComponentProps<typeof SegmentedControl.Item>, "value">;`. An `interface` cannot extend a union: use a type intersection.
+9. Run the formatter, the linter, the type checker, and the tests.
+
+> **Why a prop?** CSS cannot see a text node, so the old check squared an icon beside bare text, missed a name given with `aria-label`, and ran three `:has()` rules on each item. The `icon` prop decides it at render, sizes the icon for the control's size, and renders the icon before its own label span, so a browser translation engine cannot break React's next update.
+
+## Before → after
+
+### An icon-only item
+
+```tsx
+// BEFORE
+<SegmentedControl.Item value="list">
+	<ListIcon aria-hidden className="size-5" />
+	<span className="sr-only">List</span>
+</SegmentedControl.Item>
+```
+
+```tsx
+// AFTER
+<SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
+```
+
+### An icon beside a label
+
+```tsx
+// BEFORE
+<SegmentedControl.Item value="grid">
+	<SquaresFourIcon aria-hidden />
+	<span>Grid</span>
+</SegmentedControl.Item>
+```
+
+```tsx
+// AFTER
+<SegmentedControl.Item value="grid" icon={<SquaresFourIcon />}>
+	Grid
+</SegmentedControl.Item>
+```
+
+### An aliased import
+
+```tsx
+// BEFORE
+import { SegmentedControl as Segments } from "@ngrok/mantle/segmented-control";
+
+<Segments.Item value="list">
+	<ListIcon />
+	<span className="sr-only">List</span>
+</Segments.Item>;
+```
+
+```tsx
+// AFTER
+import { SegmentedControl as Segments } from "@ngrok/mantle/segmented-control";
+
+<Segments.Item value="list" icon={<ListIcon />} aria-label="List" />;
+```
+
+## Edge cases & gotchas
+
+- The codemod keeps every class on a moved icon. A `size-5` class on an icon in an `xs` or `sm` control keeps the icon at 20px, as before. Remove it to get the item's `size-4`.
+- A wrapper type that uses `Omit` or `interface extends` on the item's props stops compiling, even when its callers pass no icon. Step 8 shows the fix.
+- An item that keeps an icon as a child, beside `sr-only` text, still renders and is still named, but it is as wide as a text item and not square.
+
+## How to verify
+
+Run `pnpm -w run migrate segmented-control-icon-prop --dry-run <path>` and read each match. After the migration, run your tests, with the query change in step 7, and check that each icon-only segment in a `w-fit` root is square. An icon that keeps a size class larger than the item's default makes its segment wider than it is high.
