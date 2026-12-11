@@ -12,11 +12,14 @@ let styleElement: HTMLStyleElement;
 beforeAll(async () => {
 	styleElement = document.createElement("style");
 	// Why border-box: Tailwind's preflight sets it, and the menu's width holds
-	// its border and padding only under it.
+	// its border and padding only under it. Why the float's utilities: without
+	// its `transition-[…]` rule, `duration-200` transitions all properties, and
+	// a reopened menu glides from its old width, which a WebKit runner can stall.
 	styleElement.textContent = [
 		"*, ::before, ::after { box-sizing: border-box; }",
 		await commands.tailwindCss("./split-button.tsx"),
 		await commands.tailwindCss("../dropdown-menu/dropdown-menu.tsx"),
+		await commands.tailwindCss("../../utils/float/use-float.ts"),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });
