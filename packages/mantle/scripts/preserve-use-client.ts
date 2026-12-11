@@ -3,7 +3,14 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 
-import type { Argument, ImportDeclarationSpecifier, PropertyKey } from "oxc-parser";
+import type {
+	Argument,
+	ExportAllDeclaration,
+	ExportNamedDeclaration,
+	ImportDeclaration,
+	ImportDeclarationSpecifier,
+	PropertyKey,
+} from "oxc-parser";
 import { parseSync, Visitor } from "oxc-parser";
 
 const require = createRequire(import.meta.url);
@@ -11,17 +18,23 @@ const require = createRequire(import.meta.url);
 /** Matches an import of the React Compiler runtime in an output chunk. */
 const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
 
-/** Matches a module whose first statement is `"use client"`, after any comments. */
-const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
+/**
+ * Matches a module whose first statement is `"use client"`, after any
+ * comments. Why a comment body cannot hold `*\/`: otherwise the match runs on
+ * to a later comment and finds a directive in a function body.
+ */
+const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*(?!\/))*\*\/)*["']use client["']/;
 
-/** Matches the source modules that the build transforms, but not their declarations. */
-const SOURCE_RE = /[\\/]src[\\/].+\.(?:tsx?|[cm]ts)$/;
+/** Matches the source modules that the build transforms, and a bundled dependency's TypeScript at any path, but not their declarations. */
+const SOURCE_RE = /[\\/](?:src|node_modules)[\\/].+\.(?:tsx?|[cm]ts)$/;
 /** Matches the package's own JavaScript source modules, which the build does not transform. */
 const OWN_JS_SOURCE_RE = /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/].+\.[cm]?jsx?$/;
 /** Whether a module is source that the plugin sorts into client and server modules. */
 const isSourceModule = (id: string) =>
 	(SOURCE_RE.test(id) || OWN_JS_SOURCE_RE.test(id)) && !DECLARATION_RE.test(id);
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
+/** Matches a module of a bundled dependency. */
+const DEPENDENCY_RE = /[\\/]node_modules[\\/]/;
 
 /**
  * Reports whether a source module starts with the `"use client"` directive.
@@ -205,12 +218,14 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = reactServerExports("react").in
  *
  * Why it also lists each other use of `react`: the check cannot see which
  * values it reads. These are `export * from "react"`, a re-export of the
- * default, `import("react")`, `require("react")`, a dynamic import or a
- * `require` with a computed specifier, `require` as a value, an import,
- * re-export, or `require` of Node's `module` package, a computed key such as
+ * default, `import("react")`, `require("react")` or `module.require("react")`,
+ * a dynamic import or a `require` with a computed specifier, `require` as a
+ * value, an import, re-export, `require`, or `process.getBuiltinModule` of
+ * Node's `module` package, a computed key such as
  * `React[key]`, a rest element in `const { ...rest } = React`, and the
  * default or namespace used as a value, such as `const R = React`. A type
- * import is gone after the transform, so it does not count. `fileName` sets the parser's language.
+ * import is gone after the transform, so it does not count. `fileName` sets
+ * the parser's language.
  *
  * @example
  * findClientOnlyReactImports('import { createContext, memo } from "react";', "module.ts"); // => ["createContext"]
@@ -263,7 +278,7 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 				node.type === "ExportAllDeclaration") &&
 			node.source != null &&
 			NODE_MODULE_SPECIFIERS.has(node.source.value) &&
-			(node.type === "ImportDeclaration" ? node.importKind : node.exportKind) !== "type"
+			!isTypeOnly(node)
 		) {
 			// Why: a loader from `createRequire` can load React under a name the check cannot follow.
 			// A re-export passes that loader to a module that imports it from a path the check does not know.
@@ -294,14 +309,26 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 				found.push(`import(${specifier == null ? "…" : JSON.stringify(specifier)})`);
 			}
 		},
+		// Why `module.require` and `process.getBuiltinModule`: each loads a package or Node's `module` without an import.
 		CallExpression: (node) => {
-			if (node.callee.type === "Identifier" && node.callee.name === "require") {
-				checked.add(node.callee);
-				const [source] = node.arguments;
-				const specifier = source == null ? undefined : staticString(source);
-				if (specifier == null || specifier === "react" || NODE_MODULE_SPECIFIERS.has(specifier)) {
-					found.push(`require(${specifier == null ? "…" : JSON.stringify(specifier)})`);
-				}
+			const { callee } = node;
+			const loader =
+				callee.type === "MemberExpression" && !callee.computed ? callee.property : callee;
+			if (
+				loader.type !== "Identifier" ||
+				(loader.name !== "require" && loader.name !== "getBuiltinModule")
+			) {
+				return;
+			}
+			checked.add(loader);
+			const [source] = node.arguments;
+			const specifier = source == null ? undefined : staticString(source);
+			if (
+				specifier == null ||
+				(loader.name === "require" && specifier === "react") ||
+				NODE_MODULE_SPECIFIERS.has(specifier)
+			) {
+				found.push(`${loader.name}(${specifier == null ? "…" : JSON.stringify(specifier)})`);
 			}
 		},
 		TSImportEqualsDeclaration: (node) => {
@@ -368,6 +395,8 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		},
 		MethodDefinition: skipKey,
 		PropertyDefinition: skipKey,
+		TSMethodSignature: skipKey,
+		TSPropertySignature: skipKey,
 		ImportSpecifier: (node) => {
 			checked.add(node.local).add(node.imported);
 		},
@@ -404,6 +433,33 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 
 /** The specifiers of Node's `module` package, whose `createRequire` makes a loader for any package. */
 const NODE_MODULE_SPECIFIERS: ReadonlySet<string> = new Set(["module", "node:module"]);
+
+/**
+ * Whether an import or export declaration loads only types, such as
+ * `import type { X } from "m"` or `export { type X } from "m"`.
+ *
+ * @example
+ * isTypeOnly(parseSync("m.ts", 'export { type X } from "m";').program.body[0]); // => true
+ */
+const isTypeOnly = (
+	node: ImportDeclaration | ExportNamedDeclaration | ExportAllDeclaration,
+): boolean => {
+	if (node.type === "ImportDeclaration") {
+		return (
+			node.importKind === "type" ||
+			(node.specifiers.length > 0 &&
+				node.specifiers.every(
+					(specifier) => specifier.type === "ImportSpecifier" && specifier.importKind === "type",
+				))
+		);
+	}
+	return (
+		node.exportKind === "type" ||
+		(node.type === "ExportNamedDeclaration" &&
+			node.specifiers.length > 0 &&
+			node.specifiers.every((specifier) => specifier.exportKind === "type"))
+	);
+};
 
 /** Returns the value of a string literal or a template literal with no substitutions, such as `"react"` or `` `react` ``. */
 const staticString = (node: Argument): string | undefined => {
@@ -639,9 +695,6 @@ function findServerModuleIds(bundle: Readonly<Record<string, OutputChunkLike>>):
 	return found;
 }
 
-/** Matches a module of a bundled dependency. */
-const DEPENDENCY_RE = /[\\/]node_modules[\\/]/;
-
 /** The server exports of each entry, sorted, as `server-exports.json` stores them. */
 type ServerExports = Record<string, string[]>;
 
@@ -783,7 +836,8 @@ function preserveUseClient({
 				entryModuleIds.add(info.id);
 			}
 			if (
-				isSourceModule(info.id) &&
+				// Why a dependency's JavaScript: its client entry is a boundary, though the guard does not scan it for React reads.
+				(isSourceModule(info.id) || DEPENDENCY_RE.test(info.id)) &&
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
