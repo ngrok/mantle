@@ -10,6 +10,7 @@ import {
 	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
+	isSourceModule,
 	isClientModule,
 } from "./preserve-use-client.ts";
 
@@ -274,6 +275,20 @@ describe("diffServerExports", () => {
 	});
 });
 
+describe("isSourceModule", () => {
+	it("sorts own source and a bundled dependency's TypeScript source, but not declarations or bundled JavaScript", () => {
+		expect(
+			[
+				"/r/packages/mantle/src/toast/toast.tsx",
+				"/r/packages/mantle/src/toast/context.js",
+				"/r/node_modules/leaf/src/leaf.tsx",
+				"/r/node_modules/d3-array/src/max.js",
+				"/r/packages/mantle/src/toast/toast.d.ts",
+			].map(isSourceModule),
+		).toEqual([true, true, true, false, false]);
+	});
+});
+
 describe("findClientOnlyReactImports", () => {
 	it("finds a React value that the server build lacks, and keeps the ones it has", () => {
 		expect(
@@ -360,7 +375,19 @@ describe("findClientOnlyReactImports", () => {
 				'import { createRequire } from "node:module"; const load = createRequire(import.meta.url); export const C = load("react").createContext(null);',
 				"context.mjs",
 			),
-		).toEqual(['createRequire from "node:module"']);
+		).toEqual(['import from "node:module"']);
+		expect(
+			findClientOnlyReactImports(
+				'import { Module } from "module"; export const load = () => import("node:module");',
+				"context.mjs",
+			),
+		).toEqual(['import from "module"', 'import("node:module")']);
+		expect(
+			findClientOnlyReactImports(
+				'const req = require; module.exports = req("react");',
+				"context.cjs",
+			),
+		).toEqual(["require as a value"]);
 	});
 
 	it("keeps a type annotation and a type-only star re-export in a module the transform skips", () => {

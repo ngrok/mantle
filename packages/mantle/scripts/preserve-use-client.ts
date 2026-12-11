@@ -14,8 +14,13 @@ const COMPILER_RUNTIME_IMPORT_RE = /["']react\/compiler-runtime["']/;
 /** Matches a module whose first statement is `"use client"`, after any comments. */
 const USE_CLIENT_RE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 
-/** Matches the package's own source modules, in TypeScript or JavaScript, but not their declarations. */
-const SOURCE_RE = /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/].+\.[cm]?[jt]sx?$/;
+/** Matches the source modules that the build transforms, but not their declarations. */
+const SOURCE_RE = /[\\/]src[\\/].+\.tsx?$/;
+/** Matches the package's own JavaScript source modules, which the build does not transform. */
+const OWN_JS_SOURCE_RE = /^(?!.*[\\/]node_modules[\\/]).*[\\/]src[\\/].+\.[cm]?jsx?$/;
+/** Whether a module is source that the plugin sorts into client and server modules. */
+const isSourceModule = (id: string) =>
+	(SOURCE_RE.test(id) || OWN_JS_SOURCE_RE.test(id)) && !DECLARATION_RE.test(id);
 const DECLARATION_RE = /\.d\.[cm]?ts$/;
 
 /**
@@ -199,7 +204,8 @@ const REACT_SERVER_EXPORTS: ReadonlySet<string> = reactServerExports("react").in
  * Why it also lists each other use of `react`: the check cannot see which
  * values it reads. These are `export * from "react"`, a re-export of the
  * default, `import("react")`, `require("react")`, a dynamic import or a
- * `require` with a computed specifier, `createRequire`, a computed key such as `React[key]`, a rest
+ * `require` with a computed specifier, `require` as a value, an import of
+ * Node's `module` package, a computed key such as `React[key]`, a rest
  * element in `const { ...rest } = React`, and the default or namespace used
  * as a value, such as `const R = React`. A type import is gone after the
  * transform, so it does not count. `fileName` sets the parser's language.
@@ -251,14 +257,11 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			}
 		} else if (
 			node.type === "ImportDeclaration" &&
-			(node.source.value === "module" || node.source.value === "node:module") &&
-			node.importKind !== "type" &&
-			node.specifiers.some((specifier) =>
-				["createRequire", "default", "*"].includes(importedName(specifier)),
-			)
+			NODE_MODULE_SPECIFIERS.has(node.source.value) &&
+			node.importKind !== "type"
 		) {
 			// Why: a loader from `createRequire` can load React under a name the check cannot follow.
-			found.push(`createRequire from "${node.source.value}"`);
+			found.push(`import from "${node.source.value}"`);
 		} else if (
 			node.type === "ExportAllDeclaration" &&
 			node.source.value === "react" &&
@@ -267,7 +270,7 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 			found.push('export * from "react"');
 		}
 	}
-	/** The identifiers named like a namespace, and the ones that are a checked read or not a reference. */
+	/** The identifiers named like a namespace or `require`, and the ones that are a checked read or not a reference. */
 	const references: { name: string }[] = [];
 	const checked = new Set<object>();
 	const skipKey = (node: { key: object; computed: boolean }) => {
@@ -279,12 +282,13 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		// Why reject a computed specifier: the bundler can fold `import(pkg)` into `import("react")`.
 		ImportExpression: (node) => {
 			const specifier = staticString(node.source);
-			if (specifier == null || specifier === "react") {
-				found.push(`import(${specifier == null ? "…" : '"react"'})`);
+			if (specifier == null || specifier === "react" || NODE_MODULE_SPECIFIERS.has(specifier)) {
+				found.push(`import(${specifier == null ? "…" : JSON.stringify(specifier)})`);
 			}
 		},
 		CallExpression: (node) => {
 			if (node.callee.type === "Identifier" && node.callee.name === "require") {
+				checked.add(node.callee);
 				const [source] = node.arguments;
 				const specifier = source == null ? undefined : staticString(source);
 				if (specifier == null || specifier === "react") {
@@ -374,8 +378,9 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 		TSTypeQuery: (node) => {
 			checked.add(node.exprName);
 		},
+		// Why `require`: an alias of it loads React under a name the check cannot follow.
 		Identifier: (node) => {
-			if (namespaces.has(node.name)) {
+			if (namespaces.has(node.name) || node.name === "require") {
 				references.push(node);
 			}
 		},
@@ -387,6 +392,9 @@ function findClientOnlyReactImports(code: string, fileName: string): string[] {
 	}
 	return found;
 }
+
+/** The specifiers of Node's `module` package, whose `createRequire` makes a loader for any package. */
+const NODE_MODULE_SPECIFIERS: ReadonlySet<string> = new Set(["module", "node:module"]);
 
 /** Returns the value of a string literal or a template literal with no substitutions, such as `"react"` or `` `react` ``. */
 const staticString = (node: Argument): string | undefined => {
@@ -728,8 +736,7 @@ function preserveUseClient({
 				entryModuleIds.add(info.id);
 			}
 			if (
-				SOURCE_RE.test(info.id) &&
-				!DECLARATION_RE.test(info.id) &&
+				isSourceModule(info.id) &&
 				isClientModule({ code: info.code ?? "", importedIds: info.importedIds })
 			) {
 				clientModuleIds.add(info.id);
@@ -744,10 +751,9 @@ function preserveUseClient({
 				} else {
 					serverHandlersById.delete(info.id);
 				}
-				const reactImports =
-					SOURCE_RE.test(info.id) && !DECLARATION_RE.test(info.id)
-						? findClientOnlyReactImports(info.code ?? "", info.id)
-						: [];
+				const reactImports = isSourceModule(info.id)
+					? findClientOnlyReactImports(info.code ?? "", info.id)
+					: [];
 				if (reactImports.length > 0) {
 					serverReactImportsById.set(info.id, reactImports);
 				} else {
@@ -862,6 +868,7 @@ export {
 	findInlineHandlers,
 	findServerExports,
 	hasUseClientDirective,
+	isSourceModule,
 	isClientModule,
 	preserveUseClient,
 };
