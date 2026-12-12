@@ -1,5 +1,11 @@
 # @ngrok/mantle
 
+## 0.102.1
+
+### Patch Changes
+
+- [#2152](https://github.com/ngrok/mantle/pull/2152) [`ddf746a`](https://github.com/ngrok/mantle/commit/ddf746ac7a5abcb293ac934ccfdbec4ecf4bc5ec) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - In the `DisclosureNav` mobile overlay, a newly opened panel now starts at the top of the list. Before, a switch kept the list's scroll offset, so a panel that closed above the new trigger lifted the trigger and the first links of its panel above the view. A trigger that stays in view does not move the list. See https://mantle.ngrok.com/components/navigation/disclosure-nav.
+
 ## 0.102.0
 
 ### Minor Changes
