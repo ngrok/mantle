@@ -598,7 +598,7 @@ describe("mobile overlay", () => {
 		);
 	});
 
-	test("a switch past an open panel above scrolls the new trigger to the top, and a switch to a trigger above it leaves the list still", async () => {
+	test("a switch past an open panel above scrolls the new trigger to the top at once, also in a scaled nav, and a switch to a trigger in view leaves the list still", async () => {
 		await page.viewport(400, 600);
 		const links = (name: string) =>
 			Array.from({ length: 30 }, (_, index) => (
@@ -606,10 +606,12 @@ describe("mobile overlay", () => {
 					<DisclosureNav.Link href={`#${name}-${index}`}>{`${name} ${index}`}</DisclosureNav.Link>
 				</DisclosureNav.Item>
 			));
+		// Why a scale: the client rect then holds the transform, and the scroll offset does not.
 		render(
-			<DisclosureNav.Root aria-label="Main">
+			<DisclosureNav.Root aria-label="Main" style={{ scale: 0.8, transformOrigin: "top left" }}>
 				<DisclosureNav.ListTrigger aria-label="Site navigation" />
-				<DisclosureNav.List>
+				{/* Why a smooth scroll: the switch must still show the new panel at the top on its first frame. */}
+				<DisclosureNav.List className="scroll-smooth">
 					{/* Why links above: a switch to Resources then needs a scroll to keep it still, not a scroll to the top. */}
 					{links("Docs").slice(0, 15)}
 					{["Products", "Resources"].map((name) => (
@@ -634,12 +636,12 @@ describe("mobile overlay", () => {
 			Math.round(trigger(name).getBoundingClientRect().top - list.getBoundingClientRect().top);
 
 		// Why the bottom: Resources then shows under the open Products, and the closed Products lifts it above the view.
-		list.scrollTop = list.scrollHeight;
+		list.scrollTo({ top: list.scrollHeight, behavior: "instant" });
 		await userEvent.click(trigger("Resources"));
-		expect(offset("Resources")).toBe(0);
+		expect(offset("Resources")).toBeCloseTo(0, 0);
 
 		// Why: a panel that closes below the trigger moves nothing above it, so the list stays still.
-		list.scrollTop -= 200;
+		list.scrollBy({ top: -200, behavior: "instant" });
 		const scrollTop = list.scrollTop;
 		const before = offset("Products");
 		await userEvent.click(trigger("Products"));
