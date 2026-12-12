@@ -478,6 +478,19 @@ function connectDisclosureNav(nav: HTMLElement): () => void {
 		if (content != null) {
 			fitDisclosureNavPanel(content);
 		}
+		// Why: in the mobile overlay, the list keeps its scroll offset, so a panel that closes above the
+		// trigger lifts the trigger and the start of its new panel out of view. The new panel starts at the top.
+		// Why the document order: it needs no layout read before the writes. Why no smooth scroll: the closed
+		// panel leaves at once, with no motion.
+		const list =
+			current != null &&
+			(current.compareDocumentPosition(next) & current.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+			inline()
+				? topList()
+				: null;
+		if (list != null) {
+			list.scrollTop += next.getBoundingClientRect().top - list.getBoundingClientRect().top;
+		}
 		markViewport();
 	};
 

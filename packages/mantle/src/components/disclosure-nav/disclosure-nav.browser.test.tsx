@@ -598,6 +598,54 @@ describe("mobile overlay", () => {
 		);
 	});
 
+	test("a switch past an open panel above scrolls the new trigger to the top, and a switch to a trigger above it leaves the list still", async () => {
+		await page.viewport(400, 600);
+		const links = (name: string) =>
+			Array.from({ length: 30 }, (_, index) => (
+				<DisclosureNav.Item key={index}>
+					<DisclosureNav.Link href={`#${name}-${index}`}>{`${name} ${index}`}</DisclosureNav.Link>
+				</DisclosureNav.Item>
+			));
+		render(
+			<DisclosureNav.Root aria-label="Main">
+				<DisclosureNav.ListTrigger aria-label="Site navigation" />
+				<DisclosureNav.List>
+					{/* Why links above: a switch to Resources then needs a scroll to keep it still, not a scroll to the top. */}
+					{links("Docs").slice(0, 15)}
+					{["Products", "Resources"].map((name) => (
+						<DisclosureNav.Item key={name}>
+							<DisclosureNav.Trigger>{name}</DisclosureNav.Trigger>
+							<DisclosureNav.Content>
+								<DisclosureNav.List>{links(name)}</DisclosureNav.List>
+							</DisclosureNav.Content>
+						</DisclosureNav.Item>
+					))}
+				</DisclosureNav.List>
+			</DisclosureNav.Root>,
+		);
+		await userEvent.click(menu());
+		await userEvent.click(trigger("Products"));
+		await settled();
+		const list = trigger("Products").closest("ul");
+		if (list == null) {
+			throw new Error("The overlay list must hold the Products trigger.");
+		}
+		const offset = (name: string) =>
+			Math.round(trigger(name).getBoundingClientRect().top - list.getBoundingClientRect().top);
+
+		// Why the bottom: Resources then shows under the open Products, and the closed Products lifts it above the view.
+		list.scrollTop = list.scrollHeight;
+		await userEvent.click(trigger("Resources"));
+		expect(offset("Resources")).toBe(0);
+
+		// Why: a panel that closes below the trigger moves nothing above it, so the list stays still.
+		list.scrollTop -= 200;
+		const scrollTop = list.scrollTop;
+		const before = offset("Products");
+		await userEvent.click(trigger("Products"));
+		expect([list.scrollTop, offset("Products")]).toEqual([scrollTop, before]);
+	});
+
 	test("a padding class on a panel applies in the overlay too", async () => {
 		render(
 			<DisclosureNav.Root aria-label="Main">
