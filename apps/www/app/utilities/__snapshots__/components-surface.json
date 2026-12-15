@@ -6054,7 +6054,25 @@
       },
       {
         "part": "SearchInput",
-        "name": "data-1p-ignore`, `data-bwignore`, `data-lpignore`, `data-protonpass-ignore",
+        "name": "data-1p-ignore",
+        "value": "`\"true\"`",
+        "description": "On the `<input>`, from `passwordManagerIgnoreProps`."
+      },
+      {
+        "part": "SearchInput",
+        "name": "data-bwignore",
+        "value": "`\"true\"`",
+        "description": "On the `<input>`, from `passwordManagerIgnoreProps`."
+      },
+      {
+        "part": "SearchInput",
+        "name": "data-lpignore",
+        "value": "`\"true\"`",
+        "description": "On the `<input>`, from `passwordManagerIgnoreProps`."
+      },
+      {
+        "part": "SearchInput",
+        "name": "data-protonpass-ignore",
         "value": "`\"true\"`",
         "description": "On the `<input>`, from `passwordManagerIgnoreProps`."
       },

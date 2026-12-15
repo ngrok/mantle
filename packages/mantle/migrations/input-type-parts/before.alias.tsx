@@ -58,3 +58,13 @@ export function NestedCompound() {
 		/>
 	);
 }
+
+// Negative: a site in a prop of a field that does not migrate stays manual.
+export function NestedInPlainField() {
+	return (
+		<Field
+			aria-label="Name"
+			onFocus={() => preview(<TextField type="search" aria-label="Search" />)}
+		/>
+	);
+}

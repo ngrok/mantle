@@ -147,3 +147,6 @@ export function SearchCommented() {
 		</Input>
 	);
 }
+
+// Negative: a comment before the name defeats the rename, so the site stays manual.
+export const Commented = < /* units */ Input type="number" aria-label="Units" />;

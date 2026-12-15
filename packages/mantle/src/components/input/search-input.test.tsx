@@ -111,13 +111,12 @@ describe("SearchInput", () => {
 		expect(input.style.textAlign).toBe("right");
 	});
 
-	test("a false child renders no actions wrapper", () => {
-		const showClear = false;
-		render(
-			<SearchInput aria-label="Search">
-				{showClear && <button type="button">Clear</button>}
-			</SearchInput>,
-		);
+	test.each([
+		["false", false],
+		["an empty string", ""],
+		["an empty list", []],
+	])("%s child renders no actions wrapper", (_, child) => {
+		render(<SearchInput aria-label="Search">{child}</SearchInput>);
 
 		const input = screen.getByRole("searchbox", { name: "Search" });
 		expect(input.parentElement?.querySelector('[data-slot="search-input-actions"]')).toBeNull();

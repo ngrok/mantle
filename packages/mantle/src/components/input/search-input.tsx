@@ -1,4 +1,5 @@
 import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { Children } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -41,7 +42,10 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  * | `data-slot` | `"search-input-actions"` | On the `span` that wraps the children, after the `<input>`. It has `display: contents`, so each child lays out in the row. Omitted with no children. |
  * | `data-disabled` | present when disabled | On the chrome. Style with `data-disabled:`. |
  * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | On the chrome and the `<input>`. Omitted when unset. |
- * | `data-1p-ignore`, `data-bwignore`, `data-lpignore`, `data-protonpass-ignore` | `"true"` | On the `<input>`, from `passwordManagerIgnoreProps`. |
+ * | `data-1p-ignore` | `"true"` | On the `<input>`, from `passwordManagerIgnoreProps`. |
+ * | `data-bwignore` | `"true"` | On the `<input>`, from `passwordManagerIgnoreProps`. |
+ * | `data-lpignore` | `"true"` | On the `<input>`, from `passwordManagerIgnoreProps`. |
+ * | `data-protonpass-ignore` | `"true"` | On the `<input>`, from `passwordManagerIgnoreProps`. |
  * | `data-form-type` | `"other"` | On the `<input>`, from `passwordManagerIgnoreProps`. |
  *
  * @useWhen Accept a search term that filters a list, a table, or a page of results.
@@ -105,9 +109,9 @@ const SearchInput = ({
 		<InputCapture style={style} />
 		{/* Why the wrapper: the icon and the input are permanent siblings, so a bare text
 		    child that a translation engine reparents would throw on the consumer's next swap.
-		    Why only with children: an empty wrapper, also from a `false` child, would stop the
-		    input being last and shift the end padding. */}
-		{children != null && typeof children !== "boolean" && (
+		    Why only with rendered children: an empty wrapper, also from a `false`, `""`, or empty
+		    list child, would stop the input being last and shift the end padding. */}
+		{Children.toArray(children).some((child) => child !== "") && (
 			<span data-slot="search-input-actions" className="contents">
 				{children}
 			</span>

@@ -40,9 +40,9 @@ The codemod leaves no `type="search"` or `type="number"` it can rewrite, so it i
 
 1. Search for `type=` on `Input` and `InputCapture`, through the import from `@ngrok/mantle/input` and any alias of it (`import { Input as MantleInput }`). Leave `type="text"`, `"email"`, `"url"`, and `"tel"` alone.
 2. Replace `<Input type="search" … />` with `<SearchInput … />`, and import `SearchInput` from `@ngrok/mantle/input`.
-   - Remove a `MagnifyingGlassIcon` child and the bare `InputCapture` beside it: `SearchInput` renders both.
+   - Remove a `MagnifyingGlassIcon` child: `SearchInput` renders it.
+   - Remove each `InputCapture` child, and move its props onto `SearchInput`, whichever part set the type. `SearchInput` renders its own `<input>`, so a kept capture renders a second field. Move a `className` that styles the chrome to `SearchInput`.
    - Move any other child, such as `<FocusShortcut.Hint />`, into `SearchInput` as a child. It renders after the `<input>`.
-   - Move the props of an `InputCapture` with `type="search"` onto `SearchInput`, and remove the `Input` around it. Move a `className` that styles the chrome to `SearchInput`.
    - Remove `{...passwordManagerIgnoreProps}` and `autoComplete="off"`: `SearchInput` sets both.
 3. Remove your own CSS for `::-webkit-search-cancel-button`, such as a `cursor: pointer` rule. `mantle.css` sets it now.
 4. Replace `<Input type="number" … />` with `<NumberInput … />`, and import `NumberInput` from `@ngrok/mantle/input`. Then read each call site:
@@ -129,12 +129,9 @@ import { Input, SearchInput } from "@ngrok/mantle/input";
 ```
 
 ```tsx
-// AFTER
-<NumberInput
-	min={1}
-	value={field.state.value}
-	onValueChange={(value) => field.handleChange(value ?? 0)}
-/>
+// AFTER: the form holds `number | null`, so a cleared field stays empty, and the
+// form's validation, not the field, rejects an empty value.
+<NumberInput min={1} value={field.state.value} onValueChange={field.handleChange} />
 ```
 
 ### An aliased import
