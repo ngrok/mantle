@@ -108,7 +108,7 @@
   "hover-card.js": ["HoverCard"],
   "icon.js": ["Icon", "SvgOnly"],
   "icons.js": ["NgrokLettermarkIcon", "NgrokWordmarkIcon", "SortIcon", "TrafficPolicyFileIcon"],
-  "input.js": ["isInput", "passwordManagerIgnoreProps"],
+  "input.js": ["SearchInput", "isInput", "passwordManagerIgnoreProps"],
   "kbd.js": ["Kbd"],
   "label.js": ["Label"],
   "line-chart.js": ["LineChart", "logScale"],

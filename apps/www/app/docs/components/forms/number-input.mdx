@@ -1,0 +1,139 @@
+---
+title: Number Input
+description: A field for a number, with the browser's own steppers, arrow keys, and range validation.
+aliases: [number field, numeric input, spinbutton]
+---
+
+import { Example } from "~/components/example";
+
+# Number Input
+
+A field for a number, with the browser's own steppers, arrow keys, and range validation. Its value is a `number`, or `null` for an empty field, and `onValueChange` gets the parsed value.
+
+<Example name="components/forms/number-input/overview" title="Number Input example">
+
+```tsx
+import { Field } from "@ngrok/mantle/field";
+import { NumberInput } from "@ngrok/mantle/input";
+import { useState } from "react";
+
+function Replicas() {
+	const [replicas, setReplicas] = useState<number | null>(3);
+
+	return (
+		<Field.Item className="max-w-40" name="replicas">
+			<Field.Label>Replicas</Field.Label>
+			<Field.Control>
+				<NumberInput min={1} max={10} value={replicas} onValueChange={setReplicas} />
+			</Field.Control>
+		</Field.Item>
+	);
+}
+```
+
+</Example>
+
+## When to use
+
+- Accept a number that the user types or steps, such as a count, a port, a timeout, or a limit.
+- Prefer [`Input`](/components/forms/input) with `inputMode="numeric"` when the value is text made of digits, such as a phone number, a postal code, or an ID. A stepper and a lost leading zero are wrong there.
+- Prefer [`Slider`](/components/forms/slider) when the user picks a value in a range by dragging.
+- Prefer [`OtpInput`](/components/forms/otp-input) when the value is a one-time passcode.
+
+## Do and don't
+
+<DosAndDonts />
+
+## Range and step
+
+Set `min`, `max`, and `step`. The steppers and the Arrow Up and Arrow Down keys move by `step` and stop at the range. A typed value outside the range fails native validation, so a form with `Field` shows it when the user submits.
+
+<Example name="components/forms/number-input/range-and-step" title="Number Input range and step example">
+
+```tsx
+import { Field } from "@ngrok/mantle/field";
+import { NumberInput } from "@ngrok/mantle/input";
+
+<Field.Item className="max-w-40" name="timeout">
+	<Field.Label>Timeout (seconds)</Field.Label>
+	<Field.Control>
+		<NumberInput defaultValue={30} min={5} max={300} step={5} />
+	</Field.Control>
+	<Field.Description>From 5 to 300, in steps of 5.</Field.Description>
+</Field.Item>;
+```
+
+</Example>
+
+## An empty value
+
+An empty field is `null`, not `0`. Keep `null` in your state, so a user who clears the field to type a new number does not see a `0` come back. While the user types text that is not a number yet, such as `-`, `onValueChange` gets `null` and the field keeps the text.
+
+<Example name="components/forms/number-input/empty-value" title="Number Input empty value example">
+
+```tsx
+import { Field } from "@ngrok/mantle/field";
+import { NumberInput } from "@ngrok/mantle/input";
+import { useState } from "react";
+
+function RateLimit() {
+	const [limit, setLimit] = useState<number | null>(null);
+
+	return (
+		<Field.Item className="max-w-56" name="rate-limit">
+			<Field.Label>Requests per minute</Field.Label>
+			<Field.Control>
+				<NumberInput min={1} placeholder="No limit" value={limit} onValueChange={setLimit} />
+			</Field.Control>
+			<Field.Description>{limit == null ? "No limit" : `${limit} per minute`}</Field.Description>
+		</Field.Item>
+	);
+}
+```
+
+</Example>
+
+## Validation
+
+Set `validation` to show the validation status of the field.
+
+<Example name="components/forms/number-input/validation" title="Number Input validation example">
+
+```tsx
+import { Field } from "@ngrok/mantle/field";
+import { NumberInput } from "@ngrok/mantle/input";
+
+<Field.Item className="max-w-40" name="port">
+	<Field.Label>Port</Field.Label>
+	<Field.Control>
+		<NumberInput defaultValue={70000} validation="error" />
+	</Field.Control>
+	<Field.Errors messages={["Use a port from 1 to 65535."]} />
+</Field.Item>;
+```
+
+</Example>
+
+## API Reference
+
+### NumberInput
+
+The `NumberInput` accepts the following props in addition to the [standard HTML input attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input), except `type` and `children`: the part sets `type="number"` and renders its own `<input>`. `value` and `defaultValue` take a number in place of a string.
+
+| Prop            | Type                                                                                                     | Default | Description                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `value`         | `number` \| `null`                                                                                       |         | The controlled value. `null` shows an empty field. When omitted, the field is uncontrolled.                                  |
+| `defaultValue`  | `number` \| `null`                                                                                       |         | The value the field starts with when it is uncontrolled.                                                                     |
+| `onValueChange` | `(value: number \| null) => void`                                                                        |         | Called with the new value on each edit: a number, or `null` while the field is empty or holds text that is not a number yet. |
+| `validation`    | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | The validation status. It changes the border and the focus ring. `"error"` also sets `aria-invalid` on the `<input>`.        |
+
+The native `onChange` still fires with the event, before `onValueChange`.
+
+#### Data attributes
+
+| Data Attribute    | Value                                   | Description                                                      |
+| ----------------- | --------------------------------------- | ---------------------------------------------------------------- |
+| `data-slot`       | `"number-input input"`                  | The chrome around the input, joined ahead of `Input`'s own slot. |
+| `data-slot`       | `"input-capture"`                       | The `<input>` element.                                           |
+| `data-disabled`   | present when disabled                   | On the chrome. Style with `data-disabled:`.                      |
+| `data-validation` | `"error"` \| `"success"` \| `"warning"` | On the chrome and the `<input>`. Omitted when unset.             |

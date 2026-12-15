@@ -1,7 +1,7 @@
 import { Button, IconButton } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
 import { CenteredLayout } from "@ngrok/mantle/centered-layout";
-import { Input } from "@ngrok/mantle/input";
+import { Input, PasswordInput } from "@ngrok/mantle/input";
 import { Label } from "@ngrok/mantle/label";
 import { Main } from "@ngrok/mantle/main";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
@@ -24,7 +24,11 @@ function SignInCard() {
 				</div>
 				<div className="flex flex-col gap-1.5">
 					<Label htmlFor="centered-layout-password">Password</Label>
-					<Input id="centered-layout-password" type="password" placeholder="Your password" />
+					<PasswordInput
+						id="centered-layout-password"
+						autoComplete="current-password"
+						placeholder="Your password"
+					/>
 				</div>
 				<Button type="button" intent="neutral" appearance="filled">
 					Sign in

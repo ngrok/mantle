@@ -9,7 +9,7 @@ import {
 	type MantleCodeBlockValue,
 } from "@ngrok/mantle/code-block";
 import { Field } from "@ngrok/mantle/field";
-import { Input } from "@ngrok/mantle/input";
+import { Input, NumberInput } from "@ngrok/mantle/input";
 import { Select } from "@ngrok/mantle/select";
 import { Switch } from "@ngrok/mantle/switch";
 import { TextArea } from "@ngrok/mantle/text-area";
@@ -389,14 +389,11 @@ export function ServerRenderedHighlightingDemo() {
 							<Field.Item name={field.name}>
 								<Field.Label>Line number start</Field.Label>
 								<Field.Control>
-									<Input
-										type="number"
+									<NumberInput
 										min={1}
-										value={String(field.state.value)}
+										value={field.state.value}
 										onBlur={field.handleBlur}
-										onChange={(event) => {
-											field.handleChange(Number(event.currentTarget.value) || 1);
-										}}
+										onValueChange={(value) => field.handleChange(value ?? 1)}
 									/>
 								</Field.Control>
 							</Field.Item>

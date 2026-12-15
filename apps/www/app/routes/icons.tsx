@@ -1,9 +1,8 @@
 import { FocusShortcut } from "@ngrok/mantle/focus-shortcut";
 import { useIsHydrated } from "@ngrok/mantle/hooks";
-import { Input, InputCapture } from "@ngrok/mantle/input";
+import { SearchInput } from "@ngrok/mantle/input";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { cx } from "@ngrok/mantle/cx";
-import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import { useQuery } from "@tanstack/react-query";
 import {
 	type KeyboardEvent,
@@ -254,29 +253,27 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 
 								<search className="mt-8">
 									<FocusShortcut.Root>
-										<Input className="max-w-xl">
-											<MagnifyingGlassIcon />
-											<FocusShortcut.Field>
-												<InputCapture
-													id="icon-search"
-													type="search"
-													aria-label="Search icons"
-													aria-controls="icon-grid"
-													placeholder={`Search ${names.length} icons by name, tag, or category`}
-													autoComplete="off"
-													value={shownQuery}
-													onChange={(event) => writeQuery(event.target.value)}
-													onKeyDown={(event) => {
-														// Why `isComposing`: ArrowDown picks an IME candidate while the user composes.
-														if (event.key === "ArrowDown" && !event.nativeEvent.isComposing) {
-															event.preventDefault();
-															document.querySelector<HTMLAnchorElement>("#icon-grid a")?.focus();
-														}
-													}}
-												/>
-											</FocusShortcut.Field>
-											<FocusShortcut.Hint />
-										</Input>
+										<FocusShortcut.Field>
+											<SearchInput
+												className="max-w-xl"
+												id="icon-search"
+												aria-label="Search icons"
+												aria-controls="icon-grid"
+												placeholder={`Search ${names.length} icons by name, tag, or category`}
+												autoComplete="off"
+												value={shownQuery}
+												onChange={(event) => writeQuery(event.target.value)}
+												onKeyDown={(event) => {
+													// Why `isComposing`: ArrowDown picks an IME candidate while the user composes.
+													if (event.key === "ArrowDown" && !event.nativeEvent.isComposing) {
+														event.preventDefault();
+														document.querySelector<HTMLAnchorElement>("#icon-grid a")?.focus();
+													}
+												}}
+											>
+												<FocusShortcut.Hint />
+											</SearchInput>
+										</FocusShortcut.Field>
 									</FocusShortcut.Root>
 								</search>
 

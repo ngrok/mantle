@@ -165,8 +165,9 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		"error message under a field": "Field",
 		"avatar initials from name": "Avatar",
 		"cancel dialog": "Dialog",
-		"text search query": "Query",
-		"search filter": "Query",
+		// Why two answers: `Query` filters with `key:value` qualifiers, and `SearchInput` takes a plain term.
+		"text search query": ["Query", "Search Input"],
+		"search filter": ["Query", "Search Input"],
 		breadcrumbs: "Breadcrumb",
 		"unsaved changes bar": "Sandbar",
 		"truncate long url keep end visible": "Truncated Text",

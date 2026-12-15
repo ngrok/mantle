@@ -2,7 +2,7 @@ import { Button } from "@ngrok/mantle/button";
 import { Field, toErrorMessages } from "@ngrok/mantle/field";
 import { Input, InputCapture } from "@ngrok/mantle/input";
 import { InfoIcon } from "@ngrok/mantle-icons/Info";
-import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { GlobeIcon } from "@ngrok/mantle-icons/Globe";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 
@@ -127,60 +127,89 @@ export function WithTanstackFormExample() {
 export function ChildElementsExample() {
 	return (
 		<PreviewCanvas className="grid grid-cols-2 place-items-center gap-6">
-			<Field.Item className="max-w-80" name="search-start">
-				<Field.Label>Search with start icon</Field.Label>
+			<Field.Item className="max-w-80" name="url-start">
+				<Field.Label>URL with start icon</Field.Label>
 				<Field.Control>
-					<Input className="max-w-64" placeholder="Search...">
-						<MagnifyingGlassIcon />
+					<Input className="max-w-64" type="url" placeholder="https://example.com">
+						<GlobeIcon />
 						<InputCapture />
 					</Input>
 				</Field.Control>
 			</Field.Item>
-			<Field.Item className="max-w-80" name="search-end">
-				<Field.Label>Search with end icon</Field.Label>
+			<Field.Item className="max-w-80" name="url-end">
+				<Field.Label>URL with end icon</Field.Label>
 				<Field.Control>
-					<Input className="max-w-64" placeholder="Search...">
+					<Input className="max-w-64" type="url" placeholder="https://example.com">
 						<InputCapture />
 						<InfoIcon />
 					</Input>
 				</Field.Control>
 			</Field.Item>
-			<Field.Item className="max-w-80" name="search-both">
-				<Field.Label>Search with start and end icons</Field.Label>
+			<Field.Item className="max-w-80" name="url-both">
+				<Field.Label>URL with start and end icons</Field.Label>
 				<Field.Control>
-					<Input className="max-w-64" placeholder="Search...">
-						<MagnifyingGlassIcon />
+					<Input className="max-w-64" type="url" placeholder="https://example.com">
+						<GlobeIcon />
 						<InputCapture />
 						<InfoIcon />
 					</Input>
 				</Field.Control>
 			</Field.Item>
-			<Field.Item className="max-w-80" name="search-start-error">
-				<Field.Label>Search with start icon (error)</Field.Label>
+			<Field.Item className="max-w-80" name="url-start-error">
+				<Field.Label>URL with start icon (error)</Field.Label>
 				<Field.Control>
-					<Input className="max-w-64" placeholder="Search..." validation="error">
-						<MagnifyingGlassIcon />
+					<Input
+						className="max-w-64"
+						type="url"
+						placeholder="https://example.com"
+						validation="error"
+					>
+						<GlobeIcon />
 						<InputCapture />
 					</Input>
 				</Field.Control>
 			</Field.Item>
-			<Field.Item className="max-w-80" name="search-end-error">
-				<Field.Label>Search with end icon (error)</Field.Label>
+			<Field.Item className="max-w-80" name="url-end-error">
+				<Field.Label>URL with end icon (error)</Field.Label>
 				<Field.Control>
-					<Input className="max-w-64" placeholder="Search..." validation="error">
+					<Input
+						className="max-w-64"
+						type="url"
+						placeholder="https://example.com"
+						validation="error"
+					>
 						<InputCapture />
 						<InfoIcon />
 					</Input>
 				</Field.Control>
 			</Field.Item>
-			<Field.Item className="max-w-80" name="search-both-error">
-				<Field.Label>Search with start and end icons (error)</Field.Label>
+			<Field.Item className="max-w-80" name="url-both-error">
+				<Field.Label>URL with start and end icons (error)</Field.Label>
 				<Field.Control>
-					<Input className="max-w-64" validation="error" placeholder="Search...">
-						<MagnifyingGlassIcon />
+					<Input
+						className="max-w-64"
+						validation="error"
+						type="url"
+						placeholder="https://example.com"
+					>
+						<GlobeIcon />
 						<InputCapture />
 						<InfoIcon />
 					</Input>
+				</Field.Control>
+			</Field.Item>
+		</PreviewCanvas>
+	);
+}
+
+/** The "Type" example on the Input docs page. */
+export function TypeExample() {
+	return (
+		<PreviewCanvas>
+			<Field.Item className="max-w-80" name="contact-email">
+				<Field.Label>Email</Field.Label>
+				<Field.Control>
+					<Input type="email" autoComplete="email" placeholder="you@example.com" />
 				</Field.Control>
 			</Field.Item>
 		</PreviewCanvas>

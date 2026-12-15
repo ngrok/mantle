@@ -394,7 +394,7 @@ type RadioInputSandboxProps = ComponentProps<"div"> & WithDataSlot;
  *     <RadioGroup.ItemContent>
  *       <Text>Custom amount</Text>
  *       <RadioGroup.InputSandbox>
- *         <Input type="number" placeholder="Enter amount" />
+ *         <NumberInput placeholder="Enter amount" />
  *       </RadioGroup.InputSandbox>
  *     </RadioGroup.ItemContent>
  *   </RadioGroup.Item>

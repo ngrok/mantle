@@ -1,7 +1,7 @@
 import { Button } from "@ngrok/mantle/button";
 import { Checkbox } from "@ngrok/mantle/checkbox";
 import { Field } from "@ngrok/mantle/field";
-import { Input } from "@ngrok/mantle/input";
+import { NumberInput } from "@ngrok/mantle/input";
 import { Label } from "@ngrok/mantle/label";
 import { Select } from "@ngrok/mantle/select";
 import type { Config } from "./config";
@@ -105,15 +105,15 @@ export const Controls = ({ config }: { config: Config }) => {
 			<Field.Item name="n" className="w-auto">
 				<Field.Label>Charts or rows</Field.Label>
 				<Field.Control>
-					<Input name="n" type="number" min={1} defaultValue={config.n} className="w-28" />
+					<NumberInput name="n" min={1} defaultValue={config.n} className="w-28" />
 				</Field.Control>
 			</Field.Item>
 			<Field.Item name="points" className="w-auto">
 				<Field.Label>Rows per chart</Field.Label>
 				<Field.Control>
-					<Input
+					<NumberInput
 						name="points"
-						type="number"
+
 						min={1}
 						defaultValue={config.points}
 						className="w-28"

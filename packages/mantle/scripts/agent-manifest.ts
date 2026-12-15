@@ -321,7 +321,9 @@ function sourceHash(
  */
 const importPathOverrides: Record<string, string> = {
 	"components/actions/icon-button": "@ngrok/mantle/button",
+	"components/forms/number-input": "@ngrok/mantle/input",
 	"components/forms/password-input": "@ngrok/mantle/input",
+	"components/forms/search-input": "@ngrok/mantle/input",
 	"components/feedback/progress-bar": "@ngrok/mantle/progress",
 	"components/feedback/progress-donut": "@ngrok/mantle/progress",
 };
