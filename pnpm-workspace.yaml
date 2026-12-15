@@ -48,6 +48,9 @@ catalog:
   "oxc-transform-react": "0.163.0"
   "oxfmt": "0.83.0"
   "oxlint": "1.98.0"
+  # Hold on 1.65.2. In 1.66.0 (Firefox 162), the renderer-parity test
+  # "axis labels sit in the same box through both backends" fails: the SVG
+  # and canvas label boxes differ by 2 px, and the test allows 1 px.
   "playwright-core": "1.65.2"
   "playwright": "1.65.2"
   "react-dom": "19.3.1"
