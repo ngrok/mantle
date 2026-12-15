@@ -5,7 +5,6 @@ import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Breadcrumb } from "@ngrok/mantle/breadcrumb";
 import { Button } from "@ngrok/mantle/button";
 import { useIsHydrated, useSessionStorage } from "@ngrok/mantle/hooks";
-import { SegmentedControl } from "@ngrok/mantle/segmented-control";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { GearIcon } from "@ngrok/mantle-icons/Gear";
@@ -639,23 +638,18 @@ export function AlertCenterRouteAlertExample() {
 					<AppLayout.Workspace>
 						<AppLayout.Content>
 							<AppLayout.Header>
-								<SegmentedControl.Root
-									aria-label="Page"
-									size="sm"
-									value={pathname}
-									onValueChange={(value: string) => {
-										const candidate = demoRoutes.find((option) => option.path === value);
-										if (candidate) {
-											setPathname(candidate.path);
-										}
-									}}
-								>
-									{demoRoutes.map((candidate) => (
-										<SegmentedControl.Item key={candidate.path} value={candidate.path}>
-											{candidate.label}
-										</SegmentedControl.Item>
-									))}
-								</SegmentedControl.Root>
+								{demoRoutes.map((route) => (
+									<Button
+										key={route.path}
+										type="button"
+										appearance={pathname === route.path ? "filled" : "outlined"}
+										intent="neutral"
+										size="sm"
+										onClick={() => setPathname(route.path)}
+									>
+										{route.label}
+									</Button>
+								))}
 							</AppLayout.Header>
 							{/* Why asChild: the docs page already owns the main landmark. */}
 							<AppLayout.Body asChild>

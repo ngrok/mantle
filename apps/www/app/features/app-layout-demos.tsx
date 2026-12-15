@@ -1,7 +1,6 @@
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Breadcrumb } from "@ngrok/mantle/breadcrumb";
 import { Button, IconButton } from "@ngrok/mantle/button";
-import { SegmentedControl } from "@ngrok/mantle/segmented-control";
 import { Sidebar } from "@ngrok/mantle/sidebar";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
 import { TextArea } from "@ngrok/mantle/text-area";
@@ -290,25 +289,20 @@ export function AppLayoutPageShapesExample() {
 				<AppLayout.Workspace>
 					<AppLayout.Content>
 						<AppLayout.Header>
-							{/* Why overflow-x-auto: on a phone, the segmented control scrolls instead of clipping. */}
+							{/* Why overflow-x-auto: on a phone, the buttons scroll instead of clipping. */}
 							<AppLayout.HeaderContent className="scrollbar overflow-x-auto py-1">
-								<SegmentedControl.Root
-									aria-label="Page shape"
-									size="sm"
-									value={shape}
-									onValueChange={(value: string) => {
-										const candidate = pageShapes.find((option) => option.id === value);
-										if (candidate) {
-											setShape(candidate.id);
-										}
-									}}
-								>
-									{pageShapes.map((candidate) => (
-										<SegmentedControl.Item key={candidate.id} value={candidate.id}>
-											{candidate.label}
-										</SegmentedControl.Item>
-									))}
-								</SegmentedControl.Root>
+								{pageShapes.map((candidate) => (
+									<Button
+										key={candidate.id}
+										type="button"
+										size="sm"
+										appearance={candidate.id === shape ? "filled" : "outlined"}
+										intent={candidate.id === shape ? "accent" : "neutral"}
+										onClick={() => setShape(candidate.id)}
+									>
+										{candidate.label}
+									</Button>
+								))}
 							</AppLayout.HeaderContent>
 						</AppLayout.Header>
 						{/* Why asChild: the docs page already owns the main landmark. */}
@@ -436,18 +430,18 @@ export function AppLayoutScrollResetExample() {
 				<AppLayout.Workspace>
 					<AppLayout.Content>
 						<AppLayout.Header>
-							<SegmentedControl.Root
-								aria-label="Page"
-								size="sm"
-								value={pathname}
-								onValueChange={setPathname}
-							>
-								{scrollResetRoutes.map((candidate) => (
-									<SegmentedControl.Item key={candidate.path} value={candidate.path}>
-										{candidate.label}
-									</SegmentedControl.Item>
-								))}
-							</SegmentedControl.Root>
+							{scrollResetRoutes.map((route) => (
+								<Button
+									key={route.path}
+									type="button"
+									size="sm"
+									appearance={route.path === pathname ? "filled" : "outlined"}
+									intent={route.path === pathname ? "accent" : "neutral"}
+									onClick={() => setPathname(route.path)}
+								>
+									{route.label}
+								</Button>
+							))}
 							<p className="text-muted ml-auto text-xs">Scroll down, then switch pages</p>
 						</AppLayout.Header>
 						{/* Why asChild: the docs page already owns the main landmark. */}
