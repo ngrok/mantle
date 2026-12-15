@@ -82,8 +82,16 @@ const registerOnServer = (
 	serverStore: ChartStore | null,
 	register: (store: ChartStore) => unknown,
 ): void => {
-	if (serverStore != null) {
+	if (serverStore == null) {
+		return;
+	}
+	// Why a catch: a Suspense boundary renders its fallback into the same store,
+	// so a Level there can clash with one in the content it replaces. The
+	// server table is best effort, and the client layout effect keeps the check.
+	try {
 		register(serverStore);
+	} catch {
+		// Why empty: the table leaves out a registration it cannot hold.
 	}
 };
 

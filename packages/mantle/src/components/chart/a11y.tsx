@@ -505,23 +505,11 @@ const ChartDataTable = ({
  * from the server's, such as a date built in local time. A compared table
  * would fail hydration and render the whole page again.
  */
-const ChartDataTableGate = ({
-	engaged,
-	serverRendered,
-	children,
-}: {
-	engaged: boolean;
-	/**
-	 * Whether a server render mounts the table. A chart inside a List does
-	 * not: the List is the page of many charts that the focus gate is for.
-	 */
-	serverRendered: boolean;
-	children: ReactNode;
-}) => {
+const ChartDataTableGate = ({ engaged, children }: { engaged: boolean; children: ReactNode }) => {
 	const hydrated = useIsHydrated();
 	// Why a latch from the first render: the server and the hydration pass read
 	// `hydrated` as false, and a client mount reads it as true.
-	const [rendered] = useState(serverRendered && !hydrated);
+	const [rendered] = useState(!hydrated);
 	if (rendered && !hydrated) {
 		// Why `contents`: the wrapper adds no box to the Root's flex or grid layout.
 		return !canUseDOM() ? (

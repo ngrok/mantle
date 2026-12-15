@@ -536,6 +536,38 @@ describe("server render", () => {
 		cleanup();
 	});
 
+	test("a Level in a Suspense fallback that clashes with the content does not fail the server render", () => {
+		const pending = new Promise<never>(() => {});
+		const Wait = (): null => {
+			throw pending;
+		};
+		const html = serverHTML(
+			<BarChart.Root data={[{ month: "January", requests: 42 }]} xKey="month" aria-label="Requests">
+				<BarChart.Bar dataKey="requests" label="Requests">
+					<BarChart.Level label="OK" color="blue" />
+					<Suspense fallback={<BarChart.Level from={40} label="Elevated" color="blue" />}>
+						<BarChart.Level from={40} label="High" color="red" />
+						<Wait />
+					</Suspense>
+				</BarChart.Bar>
+			</BarChart.Root>,
+		);
+		expect(html).toContain("<table>");
+	});
+
+	test("a chart inside a List mounts no table before focus, and one on focus", async () => {
+		render(
+			<LineChart.List>
+				<LineChart.Root data={latency} xKey="time" aria-label="Request latency">
+					<LineChart.Line dataKey="p50" label="p50" color="blue" />
+				</LineChart.Root>
+			</LineChart.List>,
+		);
+		expect(screen.queryByRole("table")).toBeNull();
+		await userEvent.setup().tab();
+		expect(await screen.findByRole("table")).toBeInTheDocument();
+	});
+
 	test("a row whose cells change shape between the server and the client hydrates", () => {
 		const chart = (requests: number | null) => (
 			<BarChart.Root data={[{ month: "January", requests }]} xKey="month" aria-label="Requests">

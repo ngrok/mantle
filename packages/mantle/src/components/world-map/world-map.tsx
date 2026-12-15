@@ -753,20 +753,26 @@ const MapDataTable = ({
 }: ChartDataTableProps & { labelKey: string | undefined; sizeKey: string | undefined }) => {
 	const series = useStoreSeries(store);
 	const resolvedLabel = useResolvedChartLabel(label, labelledBy);
-	const points = data
-		.flatMap((datum, rowIndex) => {
-			const longitude = datumValue(datum, xKey);
-			if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
-				return [];
-			}
-			return series.flatMap(({ dataKey, label: seriesLabel }) => {
-				const latitude = datumValue(datum, dataKey);
-				return typeof latitude === "number" && Number.isFinite(latitude)
-					? [{ datum, rowIndex, dataKey, seriesLabel, longitude, latitude }]
-					: [];
-			});
-		})
-		.toSorted((a, b) => a.longitude - b.longitude || a.rowIndex - b.rowIndex);
+	// Why a memo: a server-rendered map holds its table while dormant, and a
+	// parent render must not scan and sort every row again for the same data.
+	const points = useMemo(
+		() =>
+			data
+				.flatMap((datum, rowIndex) => {
+					const longitude = datumValue(datum, xKey);
+					if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
+						return [];
+					}
+					return series.flatMap(({ dataKey, label: seriesLabel }) => {
+						const latitude = datumValue(datum, dataKey);
+						return typeof latitude === "number" && Number.isFinite(latitude)
+							? [{ datum, rowIndex, dataKey, seriesLabel, longitude, latitude }]
+							: [];
+					});
+				})
+				.toSorted((a, b) => a.longitude - b.longitude || a.rowIndex - b.rowIndex),
+		[data, series, xKey],
+	);
 	if (points.length === 0) {
 		return null;
 	}

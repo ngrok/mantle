@@ -1082,8 +1082,23 @@ const ChartRootPrimitive = ({
 				)}
 				{/* Why last: the table mounts as an append, which a translation engine
 				    cannot break, and the series parts register before it renders. */}
-				{interactive && (
-					<ChartDataTableGate engaged={engaged} serverRendered={list == null}>
+				{/* Why no gate inside a List: the List is the page of many charts that
+				    the focus gate is for, so its charts mount the table on focus alone. */}
+				{interactive && list != null && engaged && (
+					<DataTable
+						data={data}
+						label={ariaLabel}
+						labelledBy={ariaLabelledBy}
+						slotName={slotName}
+						store={store}
+						xHasTimeOfDay={xHasTimeOfDay}
+						xKey={xKey}
+						xScale={resolvedXScale}
+						zKey={zKey}
+					/>
+				)}
+				{interactive && list == null && (
+					<ChartDataTableGate engaged={engaged}>
 						<DataTable
 							data={data}
 							label={ariaLabel}
