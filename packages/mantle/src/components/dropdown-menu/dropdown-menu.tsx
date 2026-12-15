@@ -206,6 +206,7 @@ const Trigger = ({
 	onKeyDown,
 	onPointerDown,
 	ref,
+	type,
 	...props
 }: ComponentProps<"button"> & WithAsChild & WithDataSlot) => {
 	const state = useRootState("Trigger");
@@ -225,7 +226,8 @@ const Trigger = ({
 			disabled={disabled}
 			ref={composedRef}
 			// Why also under `asChild`: a slotted `<button>` with no type would submit its form.
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? "button"}
 			{...props}
 			{...handlers}
 		/>

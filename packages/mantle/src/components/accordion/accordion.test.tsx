@@ -770,3 +770,19 @@ describe("Accordion Root context", () => {
 		);
 	});
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test("Accordion.Trigger", () => {
+		const forwarded = { type: undefined };
+		render(
+			<form aria-label="Settings">
+				<Accordion.Root type="single">
+					<Accordion.Item value="a">
+						<Accordion.Trigger {...forwarded}>Shipping</Accordion.Trigger>
+					</Accordion.Item>
+				</Accordion.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Shipping" })).toHaveAttribute("type", "button");
+	});
+});

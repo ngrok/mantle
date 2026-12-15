@@ -424,8 +424,10 @@ const Trigger = ({
 	return (
 		<button
 			ref={ref}
-			type="button"
 			{...props}
+			// Why after the spread: a `type: undefined` in spread props would drop the
+			// type, and a typeless button in a form submits it.
+			type="button"
 			data-slot={joinDataSlot(dataSlot, "accordion-trigger")}
 			aria-expanded={open}
 			aria-controls={contentId}

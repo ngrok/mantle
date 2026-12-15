@@ -522,7 +522,7 @@ function useClickToOpen({
 }
 
 /** A button that opens the dialog. */
-const Trigger = ({ asChild, onClick, ref, scope, ...props }: ButtonProps) => {
+const Trigger = ({ asChild, onClick, ref, scope, type, ...props }: ButtonProps) => {
 	const root = useRootState(scope, "Trigger");
 	const Component = asChild ? Slot : "button";
 	const handleClick = useClickToOpen({ onClick, open: true, root });
@@ -548,7 +548,8 @@ const Trigger = ({ asChild, onClick, ref, scope, ...props }: ButtonProps) => {
 	return (
 		<Component
 			ref={composedRef}
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? "button"}
 			aria-controls={root.contentId}
 			aria-expanded="false"
 			aria-haspopup="dialog"
@@ -560,14 +561,15 @@ const Trigger = ({ asChild, onClick, ref, scope, ...props }: ButtonProps) => {
 };
 
 /** A button that closes the dialog. */
-const Close = ({ asChild, onClick, scope, ...props }: ButtonProps) => {
+const Close = ({ asChild, onClick, scope, type, ...props }: ButtonProps) => {
 	const root = useRootState(scope, "Close");
 	const Component = asChild ? Slot : "button";
 	const handleClick = useClickToOpen({ onClick, open: false, root });
 
 	return (
 		<Component
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? "button"}
 			{...commandAttributes(root, "close")}
 			{...props}
 			onClick={handleClick}

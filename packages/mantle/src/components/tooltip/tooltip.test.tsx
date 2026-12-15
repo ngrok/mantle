@@ -205,3 +205,21 @@ describe("Tooltip.Root", () => {
 		expect(screen.queryByText("Second tip")).not.toBeInTheDocument();
 	});
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Copy: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<TooltipProvider>
+					<Tooltip.Root>
+						<Tooltip.Trigger type={type}>Copy</Tooltip.Trigger>
+					</Tooltip.Root>
+				</TooltipProvider>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Copy" })).toHaveAttribute("type", expected);
+	});
+});

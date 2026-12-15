@@ -228,3 +228,42 @@ test("a translated trigger label swaps from text to an element without a crash",
 	rerender(<Nav label={<span>Platform</span>} />);
 	expect(screen.getByRole("button", { name: "Platform" })).toBeInTheDocument();
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Products: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.List>
+						<DisclosureNav.Item>
+							<DisclosureNav.Trigger type={type}>Products</DisclosureNav.Trigger>
+							<DisclosureNav.Content />
+						</DisclosureNav.Item>
+					</DisclosureNav.List>
+				</DisclosureNav.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Products" })).toHaveAttribute("type", expected);
+	});
+
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Site navigation: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<DisclosureNav.Root aria-label="Main">
+					<DisclosureNav.ListTrigger aria-label="Site navigation" type={type} />
+					<DisclosureNav.List />
+				</DisclosureNav.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Site navigation" })).toHaveAttribute(
+			"type",
+			expected,
+		);
+	});
+});

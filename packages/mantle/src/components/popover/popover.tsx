@@ -624,6 +624,7 @@ const Trigger = ({
 	onPointerLeave,
 	openOnHover = false,
 	ref,
+	type,
 	...props
 }: PopoverTriggerProps) => {
 	const state = usePopoverState("Trigger");
@@ -648,7 +649,8 @@ const Trigger = ({
 			id={state.triggerId}
 			ref={composedRef}
 			// Why also under `asChild`: a slotted `<button>` with no type would submit its form.
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? "button"}
 			{...props}
 			onPointerEnter={(event: PointerEvent<HTMLButtonElement>) => {
 				onPointerEnter?.(event);
@@ -763,6 +765,7 @@ const Close = ({
 	asChild = false,
 	"data-slot": dataSlot,
 	onClick,
+	type,
 	...props
 }: ComponentProps<"button"> & WithAsChild & WithDataSlot) => {
 	const state = usePopoverState("Close");
@@ -771,7 +774,8 @@ const Close = ({
 		<Component
 			data-slot={joinDataSlot(dataSlot, "popover-close")}
 			// Why also under `asChild`: a slotted `<button>` with no type would submit its form.
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? "button"}
 			{...props}
 			onClick={(event: MouseEvent<HTMLButtonElement>) => {
 				onClick?.(event);

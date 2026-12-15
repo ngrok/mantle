@@ -1030,3 +1030,25 @@ describe("useCodeBlockStream", () => {
 		expect(container.querySelector("[data-slot='code-block-code'] code")?.textContent).toBe("A\nB");
 	});
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('a.yml: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<CodeBlock.Root defaultTab="a">
+					<CodeBlock.Header>
+						<CodeBlock.TabList>
+							<CodeBlock.TabTrigger value="a" type={type}>
+								a.yml
+							</CodeBlock.TabTrigger>
+						</CodeBlock.TabList>
+					</CodeBlock.Header>
+				</CodeBlock.Root>
+			</form>,
+		);
+		expect(screen.getByRole("tab", { name: "a.yml" })).toHaveAttribute("type", expected);
+	});
+});

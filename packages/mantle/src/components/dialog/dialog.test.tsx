@@ -828,3 +828,35 @@ export function typeLevelContracts({ fullBleed }: { fullBleed: boolean }) {
 		</>
 	);
 }
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	it.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Open dialog: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<Dialog.Root>
+					<Dialog.Trigger type={type}>Open dialog</Dialog.Trigger>
+				</Dialog.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Open dialog" })).toHaveAttribute("type", expected);
+	});
+
+	it.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Done: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<Dialog.Root open>
+					<Dialog.Content>
+						<Dialog.Close type={type}>Done</Dialog.Close>
+					</Dialog.Content>
+				</Dialog.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Done" })).toHaveAttribute("type", expected);
+	});
+});

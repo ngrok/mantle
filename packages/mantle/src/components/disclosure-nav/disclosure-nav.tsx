@@ -238,6 +238,9 @@ const Trigger = ({
 	...props
 }: TriggerProps) => {
 	const contentId = useContentId("Trigger");
+	// Why `??` and not a `type` before the spread: a `type: undefined` in `props`
+	// would drop the default, and a typeless button in a form submits it.
+	const type = props.type ?? "button";
 	const triggerProps = {
 		"aria-expanded": false,
 		"aria-controls": contentId,
@@ -248,19 +251,17 @@ const Trigger = ({
 			className,
 		),
 		...props,
+		type,
 	};
 
 	if (asChild) {
 		// Why `type` also under `asChild`: a slotted `<button>` in a form would submit it.
-		return (
-			<Slot type="button" {...triggerProps}>
-				{children}
-			</Slot>
-		);
+		return <Slot {...triggerProps}>{children}</Slot>;
 	}
 
 	return (
-		<button type="button" {...triggerProps}>
+		// oxlint-disable-next-line react/button-has-type -- `type` falls back to "button".
+		<button {...triggerProps} type={type}>
 			{children != null && (
 				<span data-slot="disclosure-nav-trigger-label" className="contents">
 					{children}

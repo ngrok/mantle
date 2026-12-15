@@ -1289,3 +1289,42 @@ test("HeadlessTabs.Trigger asChild takes a keyed child in a one-item array, as R
 	);
 	expect(screen.getByRole("tab", { name: "Tab A" })).toHaveAttribute("aria-selected", "true");
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Overview: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<HeadlessTabs.Root defaultValue="a">
+					<HeadlessTabs.List>
+						<HeadlessTabs.Trigger value="a" type={type}>
+							Overview
+						</HeadlessTabs.Trigger>
+					</HeadlessTabs.List>
+				</HeadlessTabs.Root>
+			</form>,
+		);
+		expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("type", expected);
+	});
+
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Usage asChild: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<Tabs.Root defaultValue="a">
+					<Tabs.List>
+						<Tabs.Trigger value="a" asChild type={type}>
+							{/* oxlint-disable-next-line react/button-has-type -- the slot must supply the type */}
+							<button>Usage</button>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			</form>,
+		);
+		expect(screen.getByRole("tab", { name: "Usage" })).toHaveAttribute("type", expected);
+	});
+});

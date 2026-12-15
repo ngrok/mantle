@@ -325,12 +325,16 @@ const Trigger = ({
 	const host = useSlotHost(children, { enabled: asChild && disabled });
 	const tabProps = getTabProps(tabs, { value, disabled, loop: useContext(TabsLoopContext) });
 
+	// Why `??` and not a `type` before the spread: a `type: undefined` in `props`
+	// would drop the default, and a typeless button in a form submits it.
+	const type = props.type ?? "button";
 	const triggerProps = {
 		...tabProps,
 		"aria-disabled": _ariaDisabled ?? _disabled,
 		className: cx("outline-hidden focus-visible:focus-ring", className),
 		"data-slot": joinDataSlot(dataSlot, "tabs-trigger"),
 		...props,
+		type,
 		// Why only `asChild`: the click handler serves a link child. React gives an
 		// element with `onClick` a DOM listener of its own.
 		onClick: asChild ? composeHandlers(onClick, tabProps.onClick) : onClick,
@@ -358,7 +362,7 @@ const Trigger = ({
 		return (
 			// Why `type`: a `<button>` child inside a form would submit it. The
 			// child's own `type` wins.
-			<Slot type="button" {...triggerProps}>
+			<Slot {...triggerProps}>
 				{/* Why a button: `<a>` has no `disabled` attribute and would stay
 				    navigable. `pointer-events-none` would also block a tooltip. */}
 				{disabled ? (
@@ -384,7 +388,8 @@ const Trigger = ({
 	}
 
 	return (
-		<button type="button" {...triggerProps}>
+		// oxlint-disable-next-line react/button-has-type -- `type` falls back to "button".
+		<button {...triggerProps} type={type}>
 			{children}
 		</button>
 	);

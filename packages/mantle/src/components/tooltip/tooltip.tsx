@@ -384,6 +384,7 @@ function Trigger({
 	onPointerLeave,
 	onPointerMove,
 	ref,
+	type,
 	...props
 }: ComponentProps<"button"> & WithAsChild & WithDataSlot) {
 	const state = useTooltipState("Trigger");
@@ -401,7 +402,8 @@ function Trigger({
 			data-slot={joinDataSlot(dataSlot, "tooltip-trigger")}
 			ref={composedRef}
 			// Why also under `asChild`: a slotted `<button>` with no type would submit its form.
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? "button"}
 			{...props}
 			onPointerMove={(event: PointerEvent<HTMLButtonElement>) => {
 				onPointerMove?.(event);
