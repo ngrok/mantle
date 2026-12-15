@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -100,36 +100,38 @@ const List = ({
 	const Comp = asChild ? Slot : "ol";
 	const scrollRef = useRef<HTMLOListElement>(null);
 	const composedRef = useComposedRefs(scrollRef, ref);
-	// The end offset the trail last pinned at, which is what tells a commit that
-	// swapped the crumbs apart from one that changed nothing about them.
-	const pinnedEnd = useRef<number | undefined>(undefined);
 
-	// A navigation swaps the crumbs without touching the row's own size, so only a
-	// fresh measurement after the commit can see the end move.
+	// Why observers: a read in each commit forces a synchronous layout of the page
+	// on every re-render of the header. The end moves only when the row or a crumb
+	// resizes or the crumbs change, and an observer reads after the browser's own layout.
+	// Why a layout effect: the first report then lands before the first paint.
 	useIsomorphicLayoutEffect(() => {
 		const element = scrollRef.current;
-		if (element != null) {
-			pinnedEnd.current = pinTrailToEnd(element, pinnedEnd.current);
-		}
-	});
-
-	useEffect(() => {
-		const element = scrollRef.current;
-		if (element == null) {
+		// Why the check: jsdom has no ResizeObserver, and a throw here would break
+		// the whole header in a consumer's test. The trail then stays at its start.
+		if (element == null || typeof ResizeObserver === "undefined") {
 			return;
 		}
-
-		// Why an observer: a window drag, a sidebar collapse, or a zoom change moves
-		// the end with no render to hang a measurement off, and a narrower row moves
-		// the end further away. That leaves the current page off to the right, out
-		// of view, until something else re-renders.
-		const observer = new ResizeObserver(() => {
-			pinnedEnd.current = pinTrailToEnd(element, pinnedEnd.current);
+		let pinnedEnd: number | undefined;
+		const resizes = new ResizeObserver(() => {
+			pinnedEnd = pinTrailToEnd(element, pinnedEnd);
 		});
-		observer.observe(element);
+		// Why observe again from scratch: a new crumb has no observation yet, and a
+		// removed one must not stay observed, which would keep its node alive.
+		const observeTrail = () => {
+			resizes.disconnect();
+			resizes.observe(element);
+			for (const crumb of element.children) {
+				resizes.observe(crumb);
+			}
+		};
+		const mutations = new MutationObserver(observeTrail);
+		mutations.observe(element, { childList: true });
+		observeTrail();
 
 		return () => {
-			observer.disconnect();
+			mutations.disconnect();
+			resizes.disconnect();
 		};
 	}, []);
 

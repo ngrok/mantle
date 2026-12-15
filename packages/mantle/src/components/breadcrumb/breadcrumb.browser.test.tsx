@@ -2,7 +2,7 @@
 
 import { render } from "@testing-library/react";
 import { Fragment } from "react";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import * as Breadcrumb from "./breadcrumb-parts.js";
 
 /**
@@ -197,12 +197,14 @@ describe("Breadcrumb overflow", () => {
 		expect(separator.getBoundingClientRect().height).toBeLessThanOrEqual(LINE_HEIGHT);
 	});
 
-	test("the trail starts at its end, so the current page is in view", () => {
+	test("the trail starts at its end, so the current page is in view", async () => {
 		const { container } = render(<Header crumbs={LONG_TRAIL} />);
 		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
 		const currentPage = queryElement(container, "[data-slot~=breadcrumb-page]");
 
-		expect(distanceFromEnd(list)).toBeLessThan(1);
+		// Why poll: the trail pins in the frame's observer step, after layout and
+		// before paint, not inside the commit.
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
 		expect(list.scrollLeft).toBeGreaterThan(0);
 		// Sub-pixel slack: the current page is flush with the scrollport's end.
 		expect(currentPage.getBoundingClientRect().right).toBeLessThanOrEqual(
@@ -210,21 +212,55 @@ describe("Breadcrumb overflow", () => {
 		);
 	});
 
-	test("a longer trail re-pins to its new end", () => {
+	test("a longer trail re-pins to its new end", async () => {
 		const { container, rerender } = render(<Header crumbs={LONG_TRAIL} />);
 		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
 		const firstEnd = list.scrollWidth - list.clientWidth;
 
 		rerender(<Header crumbs={[...LONG_TRAIL, "Configuration History"]} />);
 
 		const secondEnd = list.scrollWidth - list.clientWidth;
 		expect(secondEnd).toBeGreaterThan(firstEnd);
-		expect(distanceFromEnd(list)).toBeLessThan(1);
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+	});
+
+	test("a shorter trail re-pins to its new end", async () => {
+		const { container, rerender } = render(<Header crumbs={[...LONG_TRAIL, "Configuration"]} />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		// The reader scrolled back to the root. A shorter trail that still overflows
+		// leaves every remaining crumb and the row at the same size.
+		list.scrollLeft = 0;
+
+		rerender(<Header crumbs={LONG_TRAIL} />);
+
+		expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+	});
+
+	test("a re-render that keeps the crumbs reads no layout", async () => {
+		const { container, rerender } = render(<Header crumbs={LONG_TRAIL} />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		// Why a spy on the getter: a layout read during the commit is the bug, and
+		// it has no other trace a test can see. Every re-render of the dashboard
+		// header forced a synchronous layout of the whole page this way.
+		const scrollWidth = vi.spyOn(Element.prototype, "scrollWidth", "get");
+		const listReads = () => scrollWidth.mock.contexts.filter((context) => context === list).length;
+
+		for (let index = 0; index < 5; index += 1) {
+			rerender(<Header crumbs={LONG_TRAIL} />);
+		}
+
+		expect(listReads()).toBe(0);
 	});
 
 	test("a crumb the reader tabs to lands clear of the fade zone", async () => {
 		const { container } = render(<Header crumbs={LONG_TRAIL} />);
 		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		// The first pin lands after the commit, so it settles before the reader scrolls.
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
 		const crumb = hangOffEndEdge(list, "Traffic Policy");
 
 		// Focus is the browser's own scroll trigger, and scroll padding is what tells
@@ -239,12 +275,30 @@ describe("Breadcrumb overflow", () => {
 			.toBeGreaterThanOrEqual(FADE_ZONE);
 	});
 
+	test("a crumb under focus keeps its place when the trail changes around it", async () => {
+		const { container, rerender } = render(<Header crumbs={LONG_TRAIL} />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		const home = queryElement(list, "[href='/Home']");
+		home.focus();
+		await expect.poll(() => list.scrollLeft).toBeLessThan(1);
+
+		rerender(<Header crumbs={[...LONG_TRAIL, "Configuration History"]} />);
+		// Why two frames: the observers report in the next frame's rendering step,
+		// so a pin, if one ran, has moved the trail before the second frame starts.
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+
+		expect(home).toHaveFocus();
+		expect(list.scrollLeft).toBeLessThan(1);
+	});
+
 	test("a narrower row re-pins the trail so the current page stays in view", async () => {
 		const { container } = render(<Header crumbs={LONG_TRAIL} />);
 		const header = queryElement(container, ".test-header");
 		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
 		const currentPage = queryElement(container, "[data-slot~=breadcrumb-page]");
-		expect(distanceFromEnd(list)).toBeLessThan(1);
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
 
 		// A window drag or a sidebar collapse resizes the row with no re-render, and
 		// a narrower row puts the end further away than where the reader was left.
@@ -256,9 +310,10 @@ describe("Breadcrumb overflow", () => {
 		);
 	});
 
-	test("the row reserves room inside the scrollport for a crumb's focus ring", () => {
+	test("the row reserves room inside the scrollport for a crumb's focus ring", async () => {
 		const { container } = render(<Header crumbs={LONG_TRAIL} />);
 		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
 		const page = queryElement(container, "[data-slot~=breadcrumb-page]");
 		const listBox = list.getBoundingClientRect();
 		const pageBox = page.getBoundingClientRect();
