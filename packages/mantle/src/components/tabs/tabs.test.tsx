@@ -1312,13 +1312,14 @@ describe("a forwarded `type: undefined` keeps the default button type", () => {
 	test.each([
 		{ type: undefined, expected: "button" },
 		{ type: "submit" as const, expected: "submit" },
-	])('Usage: type $type renders type="$expected"', ({ type, expected }) => {
+	])('Usage asChild: type $type renders type="$expected"', ({ type, expected }) => {
 		render(
 			<form aria-label="Settings">
 				<Tabs.Root defaultValue="a">
 					<Tabs.List>
-						<Tabs.Trigger value="a" type={type}>
-							Usage
+						<Tabs.Trigger value="a" asChild type={type}>
+							{/* oxlint-disable-next-line react/button-has-type -- the slot must supply the type */}
+							<button>Usage</button>
 						</Tabs.Trigger>
 					</Tabs.List>
 				</Tabs.Root>

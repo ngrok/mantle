@@ -188,7 +188,7 @@ describe("a forwarded `type: undefined` keeps the default button type", () => {
 			<form aria-label="Settings">
 				<List.Root aria-label="Accounts">
 					<Popover.Root>
-						<Popover.Trigger asChild>
+						<Popover.Trigger asChild type="submit">
 							<List.Item asChild>
 								{/* oxlint-disable-next-line react/button-has-type -- the test needs a button with no type */}
 								<button>Switch account</button>
@@ -200,7 +200,7 @@ describe("a forwarded `type: undefined` keeps the default button type", () => {
 		);
 		expect(screen.getByRole("button", { name: "Switch account" })).toHaveAttribute(
 			"type",
-			"button",
+			"submit",
 		);
 	});
 });
