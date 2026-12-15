@@ -1341,7 +1341,9 @@ test("mantleSourcesPlugin rewrites the CSS a @vitejs/plugin-rsc build processes 
 		),
 	).toHaveLength(2);
 	expect(logs.warn.filter((line) => line.includes("mantle sources"))).toEqual([]);
-});
+	// Why 60 s: two full plugin-rsc and Tailwind builds take about 2.6 s on an idle
+	// 4-core machine and more than 5 s under CPU load. The work is CPU-bound, not a race.
+}, 60_000);
 
 test("mantleSourcesPlugin does not read a server CSS from an earlier build as the CSS of a later client build", async () => {
 	const rscRoot = await createFixture({
