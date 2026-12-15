@@ -27,8 +27,9 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  * leading magnifying glass icon. Children render after the `<input>`.
  *
  * The browser owns the clear behavior. Chromium and Safari draw a clear
- * button, with a pointer cursor from `mantle.css`, and Escape clears the
- * value. Each clear fires `input`, so `onChange` reports the empty value.
+ * button, with a pointer cursor from `mantle.css`. Escape clears the value in
+ * Chromium and Firefox, not in Safari. Each clear fires `input`, so
+ * `onChange` reports the empty value.
  *
  * Password managers skip the field, and the browser shows no list of earlier
  * entries (`autoComplete="off"`). Pass `autoComplete` to change that.
@@ -52,13 +53,12 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  * @do Import `SearchInput` from `@ngrok/mantle/input`, and give it an accessible name with
  * `aria-label` or a `Field.Label`.
  * @do Read the text with the native `onChange` and `event.target.value`. A click on the clear
- * button and Escape fire it too, with an empty value.
+ * button fires it too, with an empty value, and so does Escape where the browser clears on it.
  * @do Wrap `SearchInput` in `FocusShortcut.Field` to let `/` focus it, and pass
  * `FocusShortcut.Hint` as a child.
  * @dont Build a search field from `Input` and a `MagnifyingGlassIcon` child, as MUI's
  * `InputAdornment` and Ant Design's `Input.Search` teach. `SearchInput` has the icon built in.
- * @dont Add your own clear button beside the native one. The browser draws it, and Escape clears
- * the value too.
+ * @dont Add your own clear button beside the native one. The browser draws it.
  * @dont Spread `passwordManagerIgnoreProps` on a `SearchInput`. It sets them already.
  *
  * @see https://mantle.ngrok.com/components/forms/search-input
@@ -77,22 +77,30 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  */
 // Why no "use client": the part holds no state or handler, so a server page renders it with no
 // JavaScript of its own.
+// Why no asChild: the part owns a native `<input type="search">`, its icon, and `Input`'s chrome,
+// as `Input` does.
 const SearchInput = ({
+	autoComplete = "off",
 	children,
 	className,
 	"data-slot": dataSlot,
+	style,
 	...props
 }: SearchInputProps) => (
 	<InputControl
 		{...passwordManagerIgnoreProps}
-		autoComplete="off"
+		autoComplete={autoComplete}
 		className={cx("[&>[data-slot=search-input-actions]>*]:shrink-0", className)}
 		data-slot={joinDataSlot(dataSlot, "search-input")}
-		type="search"
+		style={style}
 		{...props}
+		// Why after the spread: an object wider than the props type can still carry `type`.
+		type="search"
 	>
 		<MagnifyingGlassIcon aria-hidden />
-		<InputCapture />
+		{/* Why `style` here too: a self-closing `Input` styled both the chrome and the
+		    `<input>`, so a migrated `textAlign` keeps working. */}
+		<InputCapture style={style} />
 		{/* Why the wrapper: the icon and the input are permanent siblings, so a bare text
 		    child that a translation engine reparents would throw on the consumer's next swap.
 		    Why only with children: an empty wrapper would stop the input being last and

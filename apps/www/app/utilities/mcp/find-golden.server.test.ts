@@ -140,6 +140,7 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		"focus the search box with a keyboard shortcut": "Focus Shortcut",
 		"cmd+k search": "Command",
 		"cmd k search everything": "Command",
+		"ctrl+k search": "Command",
 		"keyboard first search": "Command",
 		"cmd+k shortcut to focus the search field": "Command",
 		"⌘K shortcut to focus search": "Command",
@@ -168,6 +169,7 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		// Why two answers: `Query` filters with `key:value` qualifiers, and `SearchInput` takes a plain term.
 		"text search query": ["Query", "Search Input"],
 		"search filter": ["Query", "Search Input"],
+		"search input with key:value qualifiers": "Query",
 		breadcrumbs: "Breadcrumb",
 		"unsaved changes bar": "Sandbar",
 		"truncate long url keep end visible": "Truncated Text",

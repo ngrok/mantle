@@ -8,7 +8,7 @@
  *
  * @example
  * ```tsx
- * <Input type="search" aria-label="Search" {...passwordManagerIgnoreProps} />
+ * <Input aria-label="Filter by tag" {...passwordManagerIgnoreProps} />
  * ```
  */
 export const passwordManagerIgnoreProps = {

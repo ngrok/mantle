@@ -18,20 +18,29 @@ type NumberInputProps = Omit<
 	WithValidation &
 	WithDataSlot & {
 		/**
-		 * The controlled value. `null` shows an empty field. When omitted, the field is
-		 * uncontrolled.
-		 */
-		value?: number | null;
-		/**
-		 * The value the field starts with when it is uncontrolled.
-		 */
-		defaultValue?: number | null;
-		/**
-		 * Called with the new value on each edit: a number, or `null` while the field is empty
-		 * or holds text that is not a number yet, such as `-`.
+		 * Called with the new value on each change the browser reports: a number, or `null`
+		 * when the field becomes empty or holds text that is not a number yet, such as `1e`.
+		 * Text typed into an empty field that is not a number yet, such as `-`, changes no
+		 * value, so it reports nothing.
 		 */
 		onValueChange?: (value: number | null) => void;
-	};
+	} & (
+		| {
+				/**
+				 * The controlled value. `null` shows an empty field. When omitted, the field is
+				 * uncontrolled.
+				 */
+				value?: number | null;
+				defaultValue?: never;
+		  }
+		| {
+				value?: undefined;
+				/**
+				 * The value the field starts with when it is uncontrolled.
+				 */
+				defaultValue?: number | null;
+		  }
+	);
 
 /**
  * A field for a number. Renders a native `<input type="number">`, so the
@@ -81,11 +90,14 @@ type NumberInputProps = Omit<
  * />
  * ```
  */
+// Why no asChild: the part owns a native `<input type="number">`, which `valueAsNumber` reads,
+// and `Input`'s chrome, as `Input` does.
 const NumberInput = ({
 	"data-slot": dataSlot,
 	defaultValue,
 	onChange,
 	onValueChange,
+	style,
 	value,
 	...props
 }: NumberInputProps) => (
@@ -99,13 +111,17 @@ const NumberInput = ({
 			}
 			onValueChange?.(parseNumberValue(event.currentTarget.valueAsNumber));
 		}}
-		type="number"
 		// Why `?? ""`: `null` must keep the field controlled and empty. Only an omitted `value`
 		// leaves it uncontrolled.
 		value={value === undefined ? undefined : (value ?? "")}
+		style={style}
 		{...props}
+		// Why after the spread: an object wider than the props type can still carry `type`.
+		type="number"
 	>
-		<InputCapture />
+		{/* Why `style` here too: a self-closing `Input` styled both the chrome and the
+		    `<input>`, so a migrated `textAlign` keeps working. */}
+		<InputCapture style={style} />
 	</InputControl>
 );
 

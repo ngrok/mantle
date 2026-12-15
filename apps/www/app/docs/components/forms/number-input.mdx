@@ -67,7 +67,7 @@ import { NumberInput } from "@ngrok/mantle/input";
 
 ## An empty value
 
-An empty field is `null`, not `0`. Keep `null` in your state, so a user who clears the field to type a new number does not see a `0` come back. While the user types text that is not a number yet, such as `-`, `onValueChange` gets `null` and the field keeps the text.
+An empty field is `null`, not `0`. Keep `null` in your state, so a user who clears the field to type a new number does not see a `0` come back. When an edit leaves text that is not a number yet, such as `1e`, `onValueChange` gets `null` and the field keeps the text. A `-` typed into an empty field changes no value, so `onValueChange` does not run.
 
 <Example name="components/forms/number-input/empty-value" title="Number Input empty value example">
 
@@ -120,12 +120,12 @@ import { NumberInput } from "@ngrok/mantle/input";
 
 The `NumberInput` accepts the following props in addition to the [standard HTML input attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input), except `type` and `children`: the part sets `type="number"` and renders its own `<input>`. `value` and `defaultValue` take a number in place of a string.
 
-| Prop            | Type                                                                                                     | Default | Description                                                                                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `value`         | `number` \| `null`                                                                                       |         | The controlled value. `null` shows an empty field. When omitted, the field is uncontrolled.                                  |
-| `defaultValue`  | `number` \| `null`                                                                                       |         | The value the field starts with when it is uncontrolled.                                                                     |
-| `onValueChange` | `(value: number \| null) => void`                                                                        |         | Called with the new value on each edit: a number, or `null` while the field is empty or holds text that is not a number yet. |
-| `validation`    | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | The validation status. It changes the border and the focus ring. `"error"` also sets `aria-invalid` on the `<input>`.        |
+| Prop            | Type                                                                                                     | Default | Description                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `value`         | `number` \| `null`                                                                                       |         | The controlled value. `null` shows an empty field. When omitted, the field is uncontrolled.                                                            |
+| `defaultValue`  | `number` \| `null`                                                                                       |         | The value the field starts with when it is uncontrolled. Pass `value` or `defaultValue`, not both.                                                     |
+| `onValueChange` | `(value: number \| null) => void`                                                                        |         | Called with the new value on each change the browser reports: a number, or `null` when the field becomes empty or holds text that is not a number yet. |
+| `validation`    | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | The validation status. It changes the border and the focus ring. `"error"` also sets `aria-invalid` on the `<input>`.                                  |
 
 The native `onChange` still fires with the event, before `onValueChange`.
 

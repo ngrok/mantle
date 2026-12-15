@@ -84,6 +84,20 @@ utils:
           field: name
           kind: identifier
           pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -111,6 +125,11 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
   input-import-search:
     kind: import_statement
@@ -143,6 +162,17 @@ utils:
           field: name
           kind: identifier
           pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $SEARCH_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -167,6 +197,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
   input-import-number:
     kind: import_statement
@@ -199,6 +233,17 @@ utils:
           field: name
           kind: identifier
           pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $NUMBER_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -223,6 +268,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # `type="search"`, `type='search'`, or `type={"search"}`.
   type-search:
     kind: jsx_attribute
@@ -298,11 +347,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^SearchInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   # The file binds `NumberInput` to something other than the part: a local, a
   # parameter, a function, a class, or an import from another module. The
   # rewritten tag would read that binding, so the sites stay manual.
@@ -324,11 +378,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^NumberInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   search-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -349,18 +408,23 @@ utils:
       - has:
           matches: bare-search-icon
           precedes: { matches: bare-capture }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
       - not:
           has:
-            any:
-              - kind: jsx_element
-              - kind: jsx_expression
-              - kind: jsx_text
-                regex: \S
-              - kind: jsx_self_closing_element
-                not:
-                  any:
-                    - matches: bare-search-icon
-                    - matches: bare-capture
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
   number-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -371,19 +435,25 @@ utils:
   search-input-import:
     kind: import_specifier
     has: { field: name, regex: ^SearchInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   number-input-import:
     kind: import_specifier
     has: { field: name, regex: ^NumberInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   needs-search:
     kind: program
     all:
@@ -509,6 +579,20 @@ utils:
           field: name
           kind: identifier
           pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -536,6 +620,11 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
   input-import-search:
     kind: import_statement
@@ -568,6 +657,17 @@ utils:
           field: name
           kind: identifier
           pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $SEARCH_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -592,6 +692,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
   input-import-number:
     kind: import_statement
@@ -624,6 +728,17 @@ utils:
           field: name
           kind: identifier
           pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $NUMBER_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -648,6 +763,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # `type="search"`, `type='search'`, or `type={"search"}`.
   type-search:
     kind: jsx_attribute
@@ -723,11 +842,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^SearchInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   # The file binds `NumberInput` to something other than the part: a local, a
   # parameter, a function, a class, or an import from another module. The
   # rewritten tag would read that binding, so the sites stay manual.
@@ -749,11 +873,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^NumberInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   search-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -774,18 +903,23 @@ utils:
       - has:
           matches: bare-search-icon
           precedes: { matches: bare-capture }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
       - not:
           has:
-            any:
-              - kind: jsx_element
-              - kind: jsx_expression
-              - kind: jsx_text
-                regex: \S
-              - kind: jsx_self_closing_element
-                not:
-                  any:
-                    - matches: bare-search-icon
-                    - matches: bare-capture
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
   number-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -796,19 +930,25 @@ utils:
   search-input-import:
     kind: import_specifier
     has: { field: name, regex: ^SearchInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   number-input-import:
     kind: import_specifier
     has: { field: name, regex: ^NumberInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   needs-search:
     kind: program
     all:
@@ -941,6 +1081,20 @@ utils:
           field: name
           kind: identifier
           pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -968,6 +1122,11 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
   input-import-search:
     kind: import_statement
@@ -1000,6 +1159,17 @@ utils:
           field: name
           kind: identifier
           pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $SEARCH_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1024,6 +1194,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
   input-import-number:
     kind: import_statement
@@ -1056,6 +1230,17 @@ utils:
           field: name
           kind: identifier
           pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $NUMBER_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1080,6 +1265,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # `type="search"`, `type='search'`, or `type={"search"}`.
   type-search:
     kind: jsx_attribute
@@ -1155,11 +1344,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^SearchInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   # The file binds `NumberInput` to something other than the part: a local, a
   # parameter, a function, a class, or an import from another module. The
   # rewritten tag would read that binding, so the sites stay manual.
@@ -1181,11 +1375,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^NumberInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   search-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -1206,18 +1405,23 @@ utils:
       - has:
           matches: bare-search-icon
           precedes: { matches: bare-capture }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
       - not:
           has:
-            any:
-              - kind: jsx_element
-              - kind: jsx_expression
-              - kind: jsx_text
-                regex: \S
-              - kind: jsx_self_closing_element
-                not:
-                  any:
-                    - matches: bare-search-icon
-                    - matches: bare-capture
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
   number-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -1228,19 +1432,25 @@ utils:
   search-input-import:
     kind: import_specifier
     has: { field: name, regex: ^SearchInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   number-input-import:
     kind: import_specifier
     has: { field: name, regex: ^NumberInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   needs-search:
     kind: program
     all:
@@ -1366,6 +1576,20 @@ utils:
           field: name
           kind: identifier
           pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1393,6 +1617,11 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
   input-import-search:
     kind: import_statement
@@ -1425,6 +1654,17 @@ utils:
           field: name
           kind: identifier
           pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $SEARCH_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1449,6 +1689,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
   input-import-number:
     kind: import_statement
@@ -1481,6 +1725,17 @@ utils:
           field: name
           kind: identifier
           pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $NUMBER_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1505,6 +1760,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # `type="search"`, `type='search'`, or `type={"search"}`.
   type-search:
     kind: jsx_attribute
@@ -1580,11 +1839,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^SearchInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   # The file binds `NumberInput` to something other than the part: a local, a
   # parameter, a function, a class, or an import from another module. The
   # rewritten tag would read that binding, so the sites stay manual.
@@ -1606,11 +1870,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^NumberInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   search-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -1631,18 +1900,23 @@ utils:
       - has:
           matches: bare-search-icon
           precedes: { matches: bare-capture }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
       - not:
           has:
-            any:
-              - kind: jsx_element
-              - kind: jsx_expression
-              - kind: jsx_text
-                regex: \S
-              - kind: jsx_self_closing_element
-                not:
-                  any:
-                    - matches: bare-search-icon
-                    - matches: bare-capture
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
   number-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -1653,19 +1927,25 @@ utils:
   search-input-import:
     kind: import_specifier
     has: { field: name, regex: ^SearchInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   number-input-import:
     kind: import_specifier
     has: { field: name, regex: ^NumberInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   needs-search:
     kind: program
     all:
@@ -1779,6 +2059,20 @@ utils:
           field: name
           kind: identifier
           pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1806,6 +2100,11 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
   input-import-search:
     kind: import_statement
@@ -1838,6 +2137,17 @@ utils:
           field: name
           kind: identifier
           pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $SEARCH_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1862,6 +2172,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
   input-import-number:
     kind: import_statement
@@ -1894,6 +2208,17 @@ utils:
           field: name
           kind: identifier
           pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $NUMBER_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -1918,6 +2243,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # `type="search"`, `type='search'`, or `type={"search"}`.
   type-search:
     kind: jsx_attribute
@@ -1993,11 +2322,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^SearchInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   # The file binds `NumberInput` to something other than the part: a local, a
   # parameter, a function, a class, or an import from another module. The
   # rewritten tag would read that binding, so the sites stay manual.
@@ -2019,11 +2353,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^NumberInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   search-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -2044,18 +2383,23 @@ utils:
       - has:
           matches: bare-search-icon
           precedes: { matches: bare-capture }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
       - not:
           has:
-            any:
-              - kind: jsx_element
-              - kind: jsx_expression
-              - kind: jsx_text
-                regex: \S
-              - kind: jsx_self_closing_element
-                not:
-                  any:
-                    - matches: bare-search-icon
-                    - matches: bare-capture
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
   number-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -2066,19 +2410,25 @@ utils:
   search-input-import:
     kind: import_specifier
     has: { field: name, regex: ^SearchInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   number-input-import:
     kind: import_specifier
     has: { field: name, regex: ^NumberInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   needs-search:
     kind: program
     all:
@@ -2192,6 +2542,20 @@ utils:
           field: name
           kind: identifier
           pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -2219,6 +2583,11 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
   input-import-search:
     kind: import_statement
@@ -2251,6 +2620,17 @@ utils:
           field: name
           kind: identifier
           pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $SEARCH_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -2275,6 +2655,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
   input-import-number:
     kind: import_statement
@@ -2307,6 +2691,17 @@ utils:
           field: name
           kind: identifier
           pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has: { field: name, pattern: $NUMBER_INPUT }
       - inside:
           stopBy: end
           kind: program
@@ -2331,6 +2726,10 @@ utils:
             kind: jsx_expression
             has:
               kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
   # `type="search"`, `type='search'`, or `type={"search"}`.
   type-search:
     kind: jsx_attribute
@@ -2406,11 +2805,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^SearchInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   # The file binds `NumberInput` to something other than the part: a local, a
   # parameter, a function, a class, or an import from another module. The
   # rewritten tag would read that binding, so the sites stay manual.
@@ -2432,11 +2836,16 @@ utils:
             - all:
                 - has: { field: name, regex: ^NumberInput$ }
                 - not: { has: { field: alias, kind: identifier } }
-                - not:
-                    inside:
-                      stopBy: end
-                      kind: import_statement
-                      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type\s' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
   search-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -2457,18 +2866,23 @@ utils:
       - has:
           matches: bare-search-icon
           precedes: { matches: bare-capture }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
       - not:
           has:
-            any:
-              - kind: jsx_element
-              - kind: jsx_expression
-              - kind: jsx_text
-                regex: \S
-              - kind: jsx_self_closing_element
-                not:
-                  any:
-                    - matches: bare-search-icon
-                    - matches: bare-capture
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
   number-self-closing:
     kind: jsx_self_closing_element
     all:
@@ -2479,19 +2893,25 @@ utils:
   search-input-import:
     kind: import_specifier
     has: { field: name, regex: ^SearchInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   number-input-import:
     kind: import_specifier
     has: { field: name, regex: ^NumberInput$ }
-    not: { has: { field: alias, kind: identifier } }
-    inside:
-      stopBy: end
-      kind: import_statement
-      has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type\s' }
   needs-search:
     kind: program
     all:

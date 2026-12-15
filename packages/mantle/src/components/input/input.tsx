@@ -8,7 +8,6 @@ import type {
 	ComponentRef,
 	InputHTMLAttributes,
 	PropsWithChildren,
-	ReactNode,
 	Ref,
 	RefObject,
 } from "react";
@@ -114,7 +113,7 @@ const InputControl = ({ children, className, ref, ...props }: InputControlProps)
  * />
  * ```
  */
-const Input: (props: InputProps) => ReactNode = InputControl;
+const Input: (props: InputProps) => ReturnType<typeof InputControl> = InputControl;
 
 type InputCaptureProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
 	BaseProps &
@@ -187,7 +186,8 @@ const InputCaptureControl = ({
  * </Input>
  * ```
  */
-const InputCapture: (props: InputCaptureProps) => ReactNode = InputCaptureControl;
+const InputCapture: (props: InputCaptureProps) => ReturnType<typeof InputCaptureControl> =
+	InputCaptureControl;
 
 type InputContextType = Omit<InputHTMLAttributes<HTMLInputElement>, "autoComplete" | "type"> &
 	ControlBaseProps & {

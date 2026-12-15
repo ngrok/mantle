@@ -2193,6 +2193,7 @@
       "cmdk",
       "cmd k",
       "cmd k search",
+      "ctrl k search",
       "ctrl k",
       "cmd k shortcut",
       "ctrl k shortcut",
@@ -5343,7 +5344,9 @@
     "aliases": [
       "search bar",
       "filter bar",
-      "filter syntax"
+      "filter syntax",
+      "key value search",
+      "search qualifiers"
     ],
     "siblings": [
       {
@@ -6010,12 +6013,12 @@
     "useWhen": "Accept a search term that filters a list, a table, or a page of results.",
     "dos": [
       "Import `SearchInput` from `@ngrok/mantle/input`, and give it an accessible name with `aria-label` or a `Field.Label`.",
-      "Read the text with the native `onChange` and `event.target.value`. A click on the clear button and Escape fire it too, with an empty value.",
+      "Read the text with the native `onChange` and `event.target.value`. A click on the clear button fires it too, with an empty value, and so does Escape where the browser clears on it.",
       "Wrap `SearchInput` in `FocusShortcut.Field` to let `/` focus it, and pass `FocusShortcut.Hint` as a child."
     ],
     "donts": [
       "Build a search field from `Input` and a `MagnifyingGlassIcon` child, as MUI's `InputAdornment` and Ant Design's `Input.Search` teach. `SearchInput` has the icon built in.",
-      "Add your own clear button beside the native one. The browser draws it, and Escape clears the value too.",
+      "Add your own clear button beside the native one. The browser draws it.",
       "Spread `passwordManagerIgnoreProps` on a `SearchInput`. It sets them already."
     ],
     "dataAttributes": [

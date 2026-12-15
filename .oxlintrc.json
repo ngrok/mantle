@@ -347,6 +347,18 @@
       }
     },
     {
+      // Why: the codemod's negative cases model consumer code that a rewrite must leave alone: a
+      // block-scoped `var` that shadows the import, and a `children` prop. The fixture never
+      // renders, and the codemod test pins its bytes.
+      "files": ["packages/mantle/migrations/input-type-parts/**"],
+      "rules": {
+        "block-scoped-var": "off",
+        "no-var": "off",
+        "react/no-children-prop": "off",
+        "react/todo": "off"
+      }
+    },
+    {
       // Why: the codemod renames a hook to a plain function, so its shadow case needs a local
       // under the hook's name. The fixture never renders, and any such local breaks a hooks rule.
       "files": ["packages/mantle/migrations/initial-html-theme-props/**"],

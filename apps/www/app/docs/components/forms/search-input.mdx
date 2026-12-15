@@ -89,7 +89,7 @@ import { SearchInput } from "@ngrok/mantle/input";
 
 ## Clear button
 
-The browser owns the clear behavior. Chromium and Safari draw a clear button at the end of a field with text, with a pointer cursor, and Escape clears the value. Firefox draws no button. Each clear fires `input`, so `onChange` reports the empty value and a controlled field needs no extra handler.
+The browser owns the clear behavior. Chromium and Safari draw a clear button at the end of a field with text, with a pointer cursor. Firefox draws no button. Escape clears the value in Chromium and Firefox, not in Safari. Each clear fires `input`, so `onChange` reports the empty value and a controlled field needs no extra handler.
 
 ## Password managers and history
 

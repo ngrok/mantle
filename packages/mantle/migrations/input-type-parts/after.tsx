@@ -76,3 +76,30 @@ export function Email() {
 export function Shadowed({ Input }: { Input: (props: { type: string }) => null }) {
 	return <Input type="search" />;
 }
+
+// Negative: a `children` prop needs a choice, since the part renders its own `<input>`.
+export function SearchChildrenProp() {
+	return <Input type="search" aria-label="Search" children={<InputCapture name="q" />} />;
+}
+
+// Negative: a second capture is not part of the pair the rewrite removes.
+export function SearchTwoCaptures() {
+	return (
+		<Input type="search" aria-label="Search">
+			<MagnifyingGlassIcon />
+			<InputCapture />
+			<InputCapture />
+		</Input>
+	);
+}
+
+// Negative: an entity after the pair would be lost.
+export function SearchEntity() {
+	return (
+		<Input type="search" aria-label="Search">
+			<MagnifyingGlassIcon />
+			<InputCapture />
+			&hellip;
+		</Input>
+	);
+}

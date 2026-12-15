@@ -100,4 +100,14 @@ describe("SearchInput", () => {
 			"3 results",
 		);
 	});
+
+	test("a spread type cannot replace search, and an undefined autoComplete stays off", () => {
+		const shared: Record<string, unknown> = { type: "text", autoComplete: undefined };
+		render(<SearchInput aria-label="Search" style={{ textAlign: "right" }} {...shared} />);
+
+		const input = screen.getByRole("searchbox", { name: "Search" });
+		expect(input).toHaveAttribute("type", "search");
+		expect(input).toHaveAttribute("autocomplete", "off");
+		expect(input.style.textAlign).toBe("right");
+	});
 });

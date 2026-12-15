@@ -92,4 +92,30 @@ describe("NumberInput", () => {
 		render(<Input aria-label="Email" type="email" />);
 		expect(screen.getByRole("textbox", { name: "Email" })).toHaveAttribute("type", "email");
 	});
+
+	test("a spread type cannot replace number, and style reaches the input", () => {
+		const shared: Record<string, unknown> = { type: "text" };
+		render(<NumberInput aria-label="Amount" style={{ textAlign: "right" }} {...shared} />);
+
+		const input = screen.getByRole("spinbutton", { name: "Amount" });
+		expect(input).toHaveAttribute("type", "number");
+		expect(input.style.textAlign).toBe("right");
+	});
 });
+
+/**
+ * Type-level contracts, owned by `pnpm typecheck` and not by a `test()`. A
+ * `@ts-expect-error` that compiles is the assertion.
+ *
+ * A field is controlled or uncontrolled, so `value` and `defaultValue` do not combine.
+ */
+export function valueTypeContracts() {
+	return (
+		<>
+			<NumberInput aria-label="Controlled" value={null} />
+			<NumberInput aria-label="Uncontrolled" defaultValue={3} />
+			{/* @ts-expect-error -- a field is controlled or uncontrolled, not both */}
+			<NumberInput aria-label="Both" value={null} defaultValue={3} />
+		</>
+	);
+}
