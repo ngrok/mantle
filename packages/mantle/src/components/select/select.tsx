@@ -696,6 +696,7 @@ const Trigger = ({
 	onClick,
 	onKeyDown,
 	ref,
+	type,
 	validation: propValidation,
 	...props
 }: SelectTriggerProps) => {
@@ -758,6 +759,8 @@ const Trigger = ({
 			aria-required={ctx.required || undefined}
 			ref={triggerRef}
 			{...props}
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			type={type ?? triggerProps.type}
 			onClick={composeHandlers(onClick, triggerProps.onClick)}
 			onKeyDown={composeHandlers(onKeyDown, triggerProps.onKeyDown)}
 			onBlur={(event: FocusEvent<HTMLButtonElement>) => {

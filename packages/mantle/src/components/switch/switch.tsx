@@ -117,6 +117,7 @@ const Switch = ({
 	readOnly: _readOnly,
 	ref,
 	required,
+	type,
 	validation: _validation,
 	value = "on",
 	...props
@@ -149,7 +150,9 @@ const Switch = ({
 	return (
 		<>
 			<button
-				type="button"
+				// Why `??`: an explicit `type: undefined` must not drop the default.
+				// oxlint-disable-next-line react/button-has-type -- the `??` fallback makes it "button".
+				type={type ?? "button"}
 				role="switch"
 				aria-checked={checked}
 				aria-invalid={ariaInvalid}

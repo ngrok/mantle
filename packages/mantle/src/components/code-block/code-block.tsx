@@ -1530,13 +1530,16 @@ const TabTrigger = ({
 	onKeyDown,
 	onMouseDown,
 	ref,
+	type,
 	value,
 	...props
 }: CodeBlockTabTriggerProps) => {
 	const tabProps = getTabProps(useCodeBlockTabs("CodeBlock.TabTrigger"), { value, disabled });
 	return (
 		<button
-			type="button"
+			// Why `??`: an explicit `type: undefined` must not drop the default.
+			// oxlint-disable-next-line react/button-has-type -- the `??` fallback makes it "button".
+			type={type ?? "button"}
 			{...tabProps}
 			data-slot={joinDataSlot(dataSlot, "code-block-tab-trigger")}
 			className={cx(

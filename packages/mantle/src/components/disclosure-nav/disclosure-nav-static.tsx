@@ -252,6 +252,9 @@ const ListTrigger = ({
 	ref,
 	...props
 }: ListTriggerProps) => {
+	// Why `??` and not a `type` before the spread: a `type: undefined` in `props`
+	// would drop the default, and a typeless button in a form submits it.
+	const type = props.type ?? "button";
 	const triggerProps = {
 		ref,
 		"aria-expanded": false,
@@ -261,18 +264,20 @@ const ListTrigger = ({
 			className,
 		),
 		...props,
+		type,
 	};
 
 	if (asChild) {
 		// Why `type` also under `asChild`: a slotted `<button>` in a form would submit it.
-		return <Slot type="button" {...triggerProps} />;
+		return <Slot {...triggerProps} />;
 	}
 
 	// Why two icons in one grid cell: they cross-fade on `aria-expanded`, with no render.
 	const icon =
 		"col-start-1 row-start-1 ease-out-strong duration-150 motion-safe:transition-[opacity,scale] motion-reduce:transition-opacity";
 	return (
-		<button type="button" {...triggerProps}>
+		// oxlint-disable-next-line react/button-has-type -- `type` falls back to "button".
+		<button {...triggerProps} type={type}>
 			<span aria-hidden className="grid size-5">
 				<span className={cx(icon, "in-aria-expanded:scale-75 in-aria-expanded:opacity-0")}>
 					<ListIcon className="size-full" />

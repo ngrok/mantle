@@ -218,7 +218,7 @@ const Item = ({
 				// link.
 				{...(asChild
 					? { "aria-disabled": disabled || undefined, tabIndex: disabled ? -1 : undefined }
-					: { type: "button", disabled })}
+					: { disabled })}
 				// Why: the asChild union (Slot | "button") no longer infers a single
 				// event type; React event handlers are bivariant, so pin the param.
 				onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -241,6 +241,9 @@ const Item = ({
 					className,
 				)}
 				{...props}
+				// Why after the spread: a `type: undefined` in spread props would drop the
+				// type, and a typeless button in a form submits it.
+				type={asChild ? undefined : "button"}
 				// After the spread so a consumer's own capture handler can't shadow the
 				// disabled guard. `Slot` composes the child's own onClick FIRST (in
 				// the bubble phase), so the bubble-phase swallow above lands too late to
