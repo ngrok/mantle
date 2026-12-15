@@ -895,3 +895,36 @@ describe("Popover", () => {
 		expect(trigger).toHaveFocus();
 	});
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Details: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<Popover.Root>
+					<Popover.Trigger type={type}>Details</Popover.Trigger>
+				</Popover.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute("type", expected);
+	});
+
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Dismiss: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<Popover.Root open>
+					<Popover.Trigger>Details</Popover.Trigger>
+					<Popover.Content>
+						<Popover.Close type={type}>Dismiss</Popover.Close>
+					</Popover.Content>
+				</Popover.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Dismiss" })).toHaveAttribute("type", expected);
+	});
+});

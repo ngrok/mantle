@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import * as Popover from "../popover/popover-parts.js";
 import * as List from "./list-parts.js";
 
 /** The Tailwind `font-weight` utilities. */
@@ -165,6 +166,41 @@ describe("List.ItemTitle / List.ItemDescription", () => {
 		expect(description.tagName).toBe("SPAN");
 		expect(Array.from(description.classList).filter((name) => name.startsWith("leading-"))).toEqual(
 			["leading-6"],
+		);
+	});
+});
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test("List.Item", () => {
+		const forwarded = { type: undefined };
+		render(
+			<form aria-label="Settings">
+				<List.Root aria-label="Accounts">
+					<List.Item {...forwarded}>Account</List.Item>
+				</List.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Account" })).toHaveAttribute("type", "button");
+	});
+
+	test("List.Item asChild passes an enclosing slot's type through", () => {
+		render(
+			<form aria-label="Settings">
+				<List.Root aria-label="Accounts">
+					<Popover.Root>
+						<Popover.Trigger asChild>
+							<List.Item asChild>
+								{/* oxlint-disable-next-line react/button-has-type -- the test needs a button with no type */}
+								<button>Switch account</button>
+							</List.Item>
+						</Popover.Trigger>
+					</Popover.Root>
+				</List.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Switch account" })).toHaveAttribute(
+			"type",
+			"button",
 		);
 	});
 });

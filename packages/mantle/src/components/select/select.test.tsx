@@ -1709,3 +1709,19 @@ describe("Select.Item function child", () => {
 		expect(container.querySelector("[data-slot=select-item-label]")).toHaveTextContent("apple");
 	});
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Region: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<Select.Root>
+					<Select.Trigger aria-label="Region" type={type} />
+				</Select.Root>
+			</form>,
+		);
+		expect(screen.getByRole("combobox", { name: "Region" })).toHaveAttribute("type", expected);
+	});
+});

@@ -1075,3 +1075,19 @@ describe("asChild on the parts that wrap their children", () => {
 		expect(ref.current).toBe(item);
 	});
 });
+
+describe("a forwarded `type: undefined` keeps the default button type", () => {
+	test.each([
+		{ type: undefined, expected: "button" },
+		{ type: "submit" as const, expected: "submit" },
+	])('Actions: type $type renders type="$expected"', ({ type, expected }) => {
+		render(
+			<form aria-label="Settings">
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger type={type}>Actions</DropdownMenu.Trigger>
+				</DropdownMenu.Root>
+			</form>,
+		);
+		expect(screen.getByRole("button", { name: "Actions" })).toHaveAttribute("type", expected);
+	});
+});

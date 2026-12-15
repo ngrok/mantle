@@ -242,8 +242,9 @@ const Item = ({
 				)}
 				{...props}
 				// Why after the spread: a `type: undefined` in spread props would drop the
-				// type, and a typeless button in a form submits it.
-				type={asChild ? undefined : "button"}
+				// type, and a typeless button in a form submits it. Why not under `asChild`:
+				// a `type` from an enclosing slot, such as `Popover.Trigger`, must pass through.
+				{...(!asChild && { type: "button" })}
 				// After the spread so a consumer's own capture handler can't shadow the
 				// disabled guard. `Slot` composes the child's own onClick FIRST (in
 				// the bubble phase), so the bubble-phase swallow above lands too late to
