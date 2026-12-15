@@ -103,3 +103,38 @@ export function SearchEntity() {
 		</Input>
 	);
 }
+
+// Negative: a parameter can hand in another capture.
+const defaultCapture = InputCapture;
+export function SearchInjectedCapture({
+	InputCapture = defaultCapture,
+}: {
+	InputCapture?: typeof defaultCapture;
+}) {
+	return (
+		<Input type="search" aria-label="Search">
+			<MagnifyingGlassIcon />
+			<InputCapture />
+		</Input>
+	);
+}
+
+// Negative: with children, `Input` styles only the chrome, and `SearchInput` styles the input too.
+export function SearchStyled() {
+	return (
+		<Input type="search" aria-label="Search" style={{ padding: 20 }}>
+			<MagnifyingGlassIcon />
+			<InputCapture />
+		</Input>
+	);
+}
+
+// A line comment before the last attribute keeps its newline.
+export function SearchCommented() {
+	return (
+		<SearchInput
+			aria-label="Search"
+			// Use the native clear button.
+		/>
+	);
+}

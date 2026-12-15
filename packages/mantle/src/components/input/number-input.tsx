@@ -104,13 +104,19 @@ const NumberInput = ({
 	<InputControl
 		data-slot={joinDataSlot(dataSlot, "number-input")}
 		defaultValue={defaultValue ?? undefined}
-		onChange={(event) => {
-			onChange?.(event);
-			if (event.defaultPrevented) {
-				return;
-			}
-			onValueChange?.(parseNumberValue(event.currentTarget.valueAsNumber));
-		}}
+		// Why pass `onChange` through without `onValueChange`: a wrapper would hide React's
+		// warning for a controlled field with no handler.
+		onChange={
+			onValueChange == null
+				? onChange
+				: (event) => {
+						onChange?.(event);
+						if (event.defaultPrevented) {
+							return;
+						}
+						onValueChange(parseNumberValue(event.currentTarget.valueAsNumber));
+					}
+		}
 		// Why `?? ""`: `null` must keep the field controlled and empty. Only an omitted `value`
 		// leaves it uncontrolled.
 		value={value === undefined ? undefined : (value ?? "")}

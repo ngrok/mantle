@@ -110,4 +110,17 @@ describe("SearchInput", () => {
 		expect(input).toHaveAttribute("autocomplete", "off");
 		expect(input.style.textAlign).toBe("right");
 	});
+
+	test("a false child renders no actions wrapper", () => {
+		const showClear = false;
+		render(
+			<SearchInput aria-label="Search">
+				{showClear && <button type="button">Clear</button>}
+			</SearchInput>,
+		);
+
+		const input = screen.getByRole("searchbox", { name: "Search" });
+		expect(input.parentElement?.querySelector('[data-slot="search-input-actions"]')).toBeNull();
+		expect(input.nextElementSibling).toBeNull();
+	});
 });

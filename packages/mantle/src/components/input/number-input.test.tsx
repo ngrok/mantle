@@ -101,6 +101,14 @@ describe("NumberInput", () => {
 		expect(input).toHaveAttribute("type", "number");
 		expect(input.style.textAlign).toBe("right");
 	});
+
+	test("a controlled field with no handler keeps React's missing-handler warning", () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		render(<NumberInput aria-label="Fixed" value={4} />);
+
+		expect(error.mock.calls.some((args) => String(args[0]).includes("onChange"))).toBe(true);
+		error.mockRestore();
+	});
 });
 
 /**

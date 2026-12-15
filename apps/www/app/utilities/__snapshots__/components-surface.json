@@ -5350,7 +5350,7 @@
     ],
     "siblings": [
       {
-        "name": "Input",
+        "name": "SearchInput",
         "boundary": "a plain search box with no query language."
       },
       {
@@ -6051,6 +6051,18 @@
         "name": "data-validation",
         "value": "`\"error\"` \\| `\"success\"` \\| `\"warning\"`",
         "description": "On the chrome and the `<input>`. Omitted when unset."
+      },
+      {
+        "part": "SearchInput",
+        "name": "data-1p-ignore`, `data-bwignore`, `data-lpignore`, `data-protonpass-ignore",
+        "value": "`\"true\"`",
+        "description": "On the `<input>`, from `passwordManagerIgnoreProps`."
+      },
+      {
+        "part": "SearchInput",
+        "name": "data-form-type",
+        "value": "`\"other\"`",
+        "description": "On the `<input>`, from `passwordManagerIgnoreProps`."
       }
     ]
   },

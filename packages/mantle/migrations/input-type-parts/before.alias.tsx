@@ -41,3 +41,20 @@ export function SearchWithLocalCapture() {
 		</TextField>
 	);
 }
+
+// Only the outer field migrates; the nested compound field keeps its type.
+export function NestedCompound() {
+	return (
+		<TextField
+			type="search"
+			aria-label="Search"
+			onFocus={() =>
+				preview(
+					<Field type="number">
+						<InputCapture name="port" />
+					</Field>,
+				)
+			}
+		/>
+	);
+}
