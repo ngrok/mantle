@@ -11,6 +11,7 @@ const makeSeries = (dataKey: string, overrides: Partial<SeriesSpec> = {}): Serie
 	markers: false,
 	connectNulls: false,
 	shape: "circle",
+	size: "md",
 	texture: "solid",
 	lineStyle: "solid",
 	yAxis: "left",

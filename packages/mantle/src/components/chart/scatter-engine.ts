@@ -4,6 +4,7 @@ import type { PlotRect } from "./renderer.js";
 import { MARKER_RADIUS } from "./renderer.js";
 import type { Scatter3d } from "./scatter-3d.js";
 import { drawScatterPoints } from "./scatter-renderer.js";
+import type { TrendLineSpec } from "./store.js";
 import type { ChartDatum, PointShape, SeriesSpec, YAxisSide } from "./types.js";
 
 /**
@@ -61,6 +62,8 @@ type ScatterHost = {
 	animates: () => boolean;
 	/** Whether a grid part is composed. */
 	grid: () => boolean;
+	/** The composed `ScatterPlot.TrendLine` parts, in mount order. */
+	trendLines: () => readonly TrendLineSpec[];
 	/** The plot's offset inside the Root, for elements the Root positions over the plot. */
 	plotOffset: () => { left: number; top: number };
 };
@@ -94,6 +97,9 @@ type DragEnd = "none" | "tap" | "rotated";
 
 /** The pointer must land within this distance of a scatter point to hit it. */
 const SCATTER_HIT_RADIUS = 24;
+
+/** The radius of a `size="sm"` point, in CSS pixels. */
+const SMALL_POINT_RADIUS = 2;
 
 /** A 3D press must move this many CSS pixels before it rotates the camera. */
 const DRAG_THRESHOLD = 3;
@@ -387,6 +393,7 @@ class ScatterView implements PointView {
 		}
 		const seriesIndexes = cached.indexes;
 		const totalPointCount = cached.total;
+		const xAt = (index: number) => (xs[index] ?? 0) * xCo.k + xCo.b;
 		specs.forEach((spec, seriesIndex) => {
 			const reveal = host.reveal(spec.dataKey);
 			// Why skip: a chart nobody has seen holds its reveal at 0. Each point
@@ -398,18 +405,42 @@ class ScatterView implements PointView {
 			const yCo = host.yCoefficients(spec.yAxis);
 			ctx.save();
 			ctx.globalAlpha = reveal;
+			// Why no ring on a small point: a 2px ring covers most of a 2px dot.
+			const small = spec.size === "sm";
 			drawScatterPoints(ctx, {
 				color: colors.series.get(spec.dataKey) ?? "currentColor",
 				surface: colors.chrome.surface,
 				shape: host.shape(spec.dataKey),
 				totalPointCount,
+				ring: !small,
 				indexes: seriesIndexes[seriesIndex] ?? [],
-				xAt: (index) => (xs[index] ?? 0) * xCo.k + xCo.b,
+				xAt,
 				yAt: (index) => (values[index] ?? 0) * yCo.k + yCo.b,
-				radiusAt: () => MARKER_RADIUS,
+				radiusAt: () => (small ? SMALL_POINT_RADIUS : MARKER_RADIUS),
 			});
 			ctx.restore();
 		});
+		// Why after every series: a fit line reads over each cloud, also over a later series.
+		for (const trend of host.trendLines()) {
+			const seriesIndex = specs.findIndex((spec) => spec.dataKey === trend.dataKey);
+			const spec = specs[seriesIndex];
+			const reveal = spec == null ? 0 : host.reveal(spec.dataKey);
+			if (spec == null || reveal < MIN_VISIBLE_ALPHA) {
+				continue;
+			}
+			const yCo = host.yCoefficients(spec.yAxis);
+			ctx.save();
+			ctx.globalAlpha = reveal;
+			trend.paint(ctx, {
+				xs,
+				values: host.paintedValues(spec, seriesIndex),
+				indexes: seriesIndexes[seriesIndex] ?? [],
+				xAt: (x) => x * xCo.k + xCo.b,
+				yAt: (y) => y * yCo.k + yCo.b,
+				color: colors.series.get(spec.dataKey) ?? "currentColor",
+			});
+			ctx.restore();
+		}
 		return null;
 	}
 

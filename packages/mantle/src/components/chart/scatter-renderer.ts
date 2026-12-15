@@ -32,13 +32,25 @@ const drawScatterPoints = (
 		shape: PointShape;
 		/** Total points across ALL series this paint: the degradation input. */
 		totalPointCount: number;
+		/** Whether the points may wear the surface ring. Defaults to `true`; the count can still drop it. */
+		ring?: boolean;
 		indexes: readonly number[];
 		xAt: (index: number) => number;
 		yAt: (index: number) => number;
 		radiusAt: (index: number) => number;
 	},
 ): void => {
-	const { color, surface, shape, totalPointCount, indexes, xAt, yAt, radiusAt } = options;
+	const {
+		color,
+		surface,
+		shape,
+		totalPointCount,
+		ring = true,
+		indexes,
+		xAt,
+		yAt,
+		radiusAt,
+	} = options;
 	ctx.fillStyle = color;
 	if (totalPointCount > SCATTER_RECT_LIMIT) {
 		ctx.beginPath();
@@ -51,7 +63,7 @@ const drawScatterPoints = (
 		ctx.fill();
 		return;
 	}
-	const drawRing = totalPointCount <= SCATTER_RING_LIMIT;
+	const drawRing = ring && totalPointCount <= SCATTER_RING_LIMIT;
 	ctx.strokeStyle = surface;
 	ctx.lineWidth = MARKER_RING;
 	for (const index of indexes) {

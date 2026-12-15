@@ -31,6 +31,7 @@ const seriesSpec = (dataKey: string): SeriesSpec => ({
 	markers: false,
 	connectNulls: false,
 	shape: "circle",
+	size: "md",
 	texture: "solid",
 	lineStyle: "solid",
 	yAxis: "left",
@@ -104,6 +105,7 @@ const hostAt = (reveals: { a: number; b: number }): ScatterHost => ({
 	sourceRow: () => undefined,
 	animates: () => false,
 	grid: () => false,
+	trendLines: () => [],
 	plotOffset: () => ({ left: 0, top: 0 }),
 });
 

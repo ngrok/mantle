@@ -4,6 +4,7 @@ import type { PaintBackend, PaintContext, ResolvedPaint } from "./paint-backend.
 import type { ScatterHit, ScatterHost } from "./scatter-engine.js";
 import { createScatterView } from "./scatter-engine.js";
 import { ChartStore } from "./store.js";
+import { TREND_PAINTS } from "./trend-line.js";
 import type { ChartDatumEvent, SeriesSpec } from "./types.js";
 
 /**
@@ -54,6 +55,7 @@ const seriesSpec = (dataKey: string): SeriesSpec => ({
 	markers: false,
 	connectNulls: false,
 	shape: "circle",
+	size: "md",
 	texture: "solid",
 	lineStyle: "solid",
 	yAxis: "left",
@@ -139,6 +141,7 @@ const hostOf = (cloud: Cloud, overrides: Partial<ScatterHost> = {}): ScatterHost
 		sourceRow: () => undefined,
 		animates: () => false,
 		grid: () => false,
+		trendLines: () => [],
 		plotOffset: () => ({ left: 0, top: 0 }),
 		...overrides,
 	};
@@ -630,5 +633,42 @@ describe("ScatterView 2D paint", () => {
 		{ at: "1", reveal: 1 },
 	])("a series traces one arc for each point at a reveal of $at", ({ reveal }) => {
 		expect(drawCallsAt(reveal).filter((name) => name === "arc")).toHaveLength(3);
+	});
+
+	test("a small point draws no surface ring", () => {
+		const draw = (size: "sm" | "md") => {
+			const { context, calls } = recordingContext();
+			const specs = [{ ...seriesSpec("y"), size }];
+			createScatterView(hostOf(cloud, { specs: () => specs })).paint(context);
+			return calls.filter((name) => name === "stroke").length;
+		};
+		// Why the stroke count: a ring is one stroke for each point, and a fill is the dot.
+		expect(draw("md")).toBe(3);
+		expect(draw("sm")).toBe(0);
+	});
+
+	test("a trend line strokes once, after every series' points", () => {
+		const twoSeries: Cloud = {
+			...cloud,
+			columns: [...cloud.columns, { dataKey: "z", values: Float64Array.from([3, 2, 1]) }],
+		};
+		const { context, calls } = recordingContext();
+		const trendLines = [{ dataKey: "y", paint: TREND_PAINTS.linear }];
+		createScatterView(hostOf(twoSeries, { trendLines: () => trendLines })).paint(context);
+		const draws = calls.filter((name) => ["arc", "moveTo", "lineTo"].includes(name));
+		// Why the order: a fit drawn before a later series hides under that cloud.
+		expect(draws).toEqual(["arc", "arc", "arc", "arc", "arc", "arc", "moveTo", "lineTo"]);
+	});
+
+	test.each([
+		{ case: "a key that matches no series", dataKey: "missing", reveal: 1 },
+		{ case: "a series that is not revealed yet", dataKey: "y", reveal: 0 },
+	])("a trend line draws nothing for $case", ({ dataKey, reveal }) => {
+		const { context, calls } = recordingContext();
+		const trendLines = [{ dataKey, paint: TREND_PAINTS.linear }];
+		createScatterView(hostOf(cloud, { trendLines: () => trendLines, reveal: () => reveal })).paint(
+			context,
+		);
+		expect(calls.filter((name) => name === "lineTo")).toEqual([]);
 	});
 });

@@ -631,6 +631,7 @@ class ChartEngine {
 				sourceRow: (index) => this.#rows[this.#toSourceIndex(index)],
 				animates: () => this.#seen && this.#tweenDuration() > 0,
 				grid: () => this.#store.getSnapshot().grid != null,
+				trendLines: () => this.#store.getSnapshot().trendLines,
 				plotOffset: () => ({
 					left: this.#elements.plot.offsetLeft,
 					top: this.#elements.plot.offsetTop,

@@ -30,13 +30,18 @@ import type {
 	ChartDatum,
 	ChartDatumEvent,
 	PointShape,
+	PointSize,
 	SeriesColor,
 	YAxisSide,
 	YDomain,
 } from "../chart/types.js";
 import { createCanvasBackend } from "../chart/canvas-backend.js";
 import { createScatterView, preloadScatter3d } from "../chart/scatter-engine.js";
-import { useEffect } from "react";
+import { useChartContext } from "../chart/context.js";
+import { TREND_PAINTS } from "../chart/trend-line.js";
+import type { TrendFit } from "../chart/trend-line.js";
+import { useEffect, useId, useLayoutEffect } from "react";
+import invariant from "tiny-invariant";
 
 /** The mark of each point part. A scatter view paints it, so it brings no painter. */
 const SCATTER_MARK = { mark: "scatter" } as const;
@@ -139,10 +144,31 @@ type ScatterPlotPointProps = {
 	 */
 	shape?: PointShape;
 	/**
+	 * The size of this series' points in 2D: `"md"` (the default) is a 4px
+	 * radius with a 2px surface ring, and `"sm"` is a 2px radius with no ring.
+	 * Set `"sm"` to keep a dense cloud quiet under a `ScatterPlot.TrendLine`.
+	 * The hover dot and the 24px hit radius do not change. The 3D projection
+	 * ignores it.
+	 */
+	size?: PointSize;
+	/**
 	 * The y axis whose scale places this series: `"left"` (the default) or
 	 * `"right"`. A `"right"` series needs a {@link ScatterPlot.YAxis} with `side="right"`.
 	 */
 	yAxis?: YAxisSide;
+};
+
+/**
+ * Props for {@link ScatterPlot.TrendLine}.
+ */
+type ScatterPlotTrendLineProps = {
+	/** The `dataKey` of the `ScatterPlot.Point` series to fit. A key that matches no series paints nothing. */
+	dataKey: string;
+	/**
+	 * The fit to draw. `"linear"` (the default) is the ordinary least-squares
+	 * line through the series' points.
+	 */
+	fit?: TrendFit;
 };
 
 /**
@@ -289,6 +315,49 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  */
 const Point = (props: ScatterPlotPointProps) =>
 	useSeriesPrimitive("ScatterPlot.Point", SCATTER_MARK, props);
+
+/**
+ * A fitted line through one series' points, so a reader sees the slope of the
+ * relationship and not only the cloud. Renderless (painted on canvas over every
+ * series); 2D only (ignored in the 3D projection).
+ *
+ * The line is solid, 2px, and in the series' color. It runs from the series'
+ * lowest x to its highest x, and never past them. It fits the values as the
+ * plot places them, so it is always straight: on a `logScale` y axis it is an
+ * exponential fit. It fades in with its series, and fits again on each data
+ * update. A series with fewer than two points, or with every point at one x,
+ * draws no line. The legend, the tooltip, and the data table do not show it.
+ *
+ * @see https://mantle.ngrok.com/components/charts/scatter-plot#scatterplottrendline
+ *
+ * @example
+ * ```tsx
+ * <ScatterPlot.Root data={data} xKey="tokens" aria-label="Time to first token by prompt length">
+ *   <ScatterPlot.Grid />
+ *   <ScatterPlot.XAxis />
+ *   <ScatterPlot.YAxis />
+ *   <ScatterPlot.Point dataKey="uncached" label="Uncached" color="sky" size="sm" />
+ *   <ScatterPlot.Point dataKey="cached" label="Cached" color="pink" shape="diamond" size="sm" />
+ *   <ScatterPlot.TrendLine dataKey="uncached" fit="linear" />
+ *   <ScatterPlot.TrendLine dataKey="cached" fit="linear" />
+ *   <ScatterPlot.Legend />
+ * </ScatterPlot.Root>
+ * ```
+ */
+const TrendLine = (props: ScatterPlotTrendLineProps): null => {
+	const context = useChartContext("ScatterPlot.TrendLine");
+	invariant(
+		context.kind === "scatter",
+		() => `ScatterPlot.TrendLine cannot be composed inside ${context.componentName}.Root.`,
+	);
+	const id = useId();
+	const { dataKey, fit = "linear" } = props;
+	useLayoutEffect(
+		() => context.store.registerTrendLine(id, { dataKey, paint: TREND_PAINTS[fit] }),
+		[context.store, id, dataKey, fit],
+	);
+	return null;
+};
 
 /**
  * Hairline gridlines behind the points. Renderless (painted on canvas); 2D only
@@ -547,6 +616,7 @@ export type {
 	ScatterPlotReferenceLineProps,
 	ScatterPlotRootProps,
 	ScatterPlotTooltipProps,
+	ScatterPlotTrendLineProps,
 	ScatterPlotXAxisProps,
 	ScatterPlotYAxisProps,
 };
@@ -554,6 +624,7 @@ export {
 	//,
 	Root,
 	Point,
+	TrendLine,
 	Grid,
 	XAxis,
 	YAxis,

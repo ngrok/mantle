@@ -4,6 +4,7 @@ import { createRef } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import * as BarChart from "../bar-chart/bar-chart-parts.js";
+import * as LineChart from "../line-chart/line-chart-parts.js";
 import { POINT_SHAPE_CLIP_PATHS } from "../chart/engine.js";
 import type { ChartDatumEvent } from "./scatter-plot.js";
 import { engageChart } from "../../test-utils/engage-chart.js";
@@ -231,6 +232,17 @@ test("a BarChart.Bar composed inside ScatterPlot.Root throws", () => {
 			</ScatterPlot.Root>,
 		),
 	).toThrow(/BarChart\.Bar cannot be composed inside ScatterPlot\.Root/);
+});
+
+test("a ScatterPlot.TrendLine composed inside LineChart.Root throws", () => {
+	vi.spyOn(console, "error").mockImplementation(() => {});
+	expect(() =>
+		render(
+			<LineChart.Root data={data} xKey="latency" aria-label="Cross-family chart">
+				<ScatterPlot.TrendLine dataKey="regionA" />
+			</LineChart.Root>,
+		),
+	).toThrow(/ScatterPlot\.TrendLine cannot be composed inside LineChart\.Root/);
 });
 
 describe("ScatterPlot.Legend", () => {

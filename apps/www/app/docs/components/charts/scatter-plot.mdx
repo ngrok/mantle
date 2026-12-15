@@ -402,6 +402,64 @@ function ReferenceLineScatterExample() {
 
 </Example>
 
+## Trend lines
+
+`ScatterPlot.TrendLine` draws the least-squares line through one series, so a reader sees the slope of the relationship and not only the cloud. Compose one for each series to fit. The line is solid, 2px, and in the series' color. It runs from the series' lowest x to its highest x, and never past them. It paints over every series, so it stays visible where two clouds overlap.
+
+Set `size="sm"` on a `ScatterPlot.Point` to draw 2px dots with no ring, so a dense cloud sits quieter under its line. The hover target stays 24px.
+
+The line fits the values as the plot places them, so it is always straight: on a `logScale` y axis it is an exponential fit. The legend, the tooltip, and the data table do not show it. The data table already holds every point it fits. Like the axis parts, it applies to the 2D projection only and is ignored in 3D.
+
+<Example name="components/charts/scatter-plot/trend-lines" title="Scatter Plot trend lines example">
+
+```tsx
+import { ScatterPlot } from "@ngrok/mantle/scatter-plot";
+
+function createSeededRandom(seed: number) {
+	let state = seed >>> 0;
+	return () => {
+		state = (state * 1664525 + 1013904223) >>> 0;
+		return state / 4294967296;
+	};
+}
+
+function seededLatencies(count: number, seed: number) {
+	const random = createSeededRandom(seed);
+	return Array.from({ length: count }, (_, index) => {
+		const tokens = Math.round(1_000 + random() * 199_000);
+		const noise = (random() + random() - 1) * 900;
+		// Each row holds one response, cached or uncached.
+		return index % 2 === 0
+			? { tokens, uncached: Math.round(600 + tokens * 0.02 + noise), cached: null }
+			: { tokens, uncached: null, cached: Math.round(500 + tokens * 0.002 + noise * 0.4) };
+	});
+}
+
+const promptLatencies = seededLatencies(320, 20_261_215);
+
+function TrendLineScatterExample() {
+	return (
+		<ScatterPlot.Root
+			data={promptLatencies}
+			xKey="tokens"
+			aria-label="Time to first token by prompt length, cached and uncached"
+		>
+			<ScatterPlot.Grid />
+			<ScatterPlot.XAxis tickFormat={(value) => `${String(Number(value) / 1_000)}k`} />
+			<ScatterPlot.YAxis tickFormat={(value) => `${String(value / 1_000)}s`} />
+			<ScatterPlot.Point dataKey="uncached" label="Uncached" color="sky" size="sm" />
+			<ScatterPlot.Point dataKey="cached" label="Cached" color="pink" shape="diamond" size="sm" />
+			<ScatterPlot.TrendLine dataKey="uncached" fit="linear" />
+			<ScatterPlot.TrendLine dataKey="cached" fit="linear" />
+			<ScatterPlot.Tooltip valueFormat={(value) => `${String(value)}ms`} />
+			<ScatterPlot.Legend />
+		</ScatterPlot.Root>
+	);
+}
+```
+
+</Example>
+
 ## Copy as markdown
 
 `ScatterPlot.CopyButton` copies the chart's current rows to the clipboard as a machine-stable, GitHub-flavored markdown table: one x column plus one column per series in paint order, and the z column in 3D (an ISO 8601 timestamp for every x on a time scale, plain un-separated numbers, an em dash for gaps). The table pastes into Slack, issues, spreadsheets, and LLM chats. The button renders in flow where composed; `Root` is relatively positioned, so `className` can dock it over a corner.
@@ -528,6 +586,7 @@ ScatterPlot.Root
 ├── ScatterPlot.YAxis (one for each side)
 │   └── ScatterPlot.AxisTitle
 ├── ScatterPlot.Point (one per series)
+├── ScatterPlot.TrendLine (one per fitted series)
 ├── ScatterPlot.ReferenceLine
 ├── ScatterPlot.Tooltip
 ├── ScatterPlot.Legend
@@ -646,13 +705,23 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 One point series. It renders nothing itself: it registers the series with the chart, which paints its points on canvas: 4px dots with a 2px surface ring, degrading gracefully past thousands of points (see [Dense scatter](#dense-scatter)). Compose one `Point` per series, eight or fewer (see [Color and accessibility](#color-and-accessibility)).
 
-| Prop      | Type                                                                                                | Default    | Description                                                                                                                                                                                        |
-| --------- | --------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey` | `string`                                                                                            |            | The row key this series reads its y values from.                                                                                                                                                   |
-| `label?`  | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                              |
-| `color`   | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (`"blue"`, `"danger"`, `"neutral"`) or any CSS color string. Required. See [Chart color tokens](#chart-color-tokens).                             |
-| `shape?`  | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph this series' points wear, mirrored by the legend key and hover dot. See [Point shapes](#point-shapes).                                                                                   |
-| `yAxis?`  | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `ScatterPlot.YAxis` with `side="right"` and a series on the left axis beside it. A 3D plot has one value axis, so it throws. |
+| Prop      | Type                                                                                                | Default    | Description                                                                                                                                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataKey` | `string`                                                                                            |            | The row key this series reads its y values from.                                                                                                                                                                              |
+| `label?`  | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                                                         |
+| `color`   | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (`"blue"`, `"danger"`, `"neutral"`) or any CSS color string. Required. See [Chart color tokens](#chart-color-tokens).                                                        |
+| `shape?`  | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph this series' points wear, mirrored by the legend key and hover dot. See [Point shapes](#point-shapes).                                                                                                              |
+| `size?`   | `"sm" \| "md"`                                                                                      | `"md"`     | The size of the series' 2D points: `"md"` is a 4px radius with a 2px surface ring, and `"sm"` a 2px radius with no ring. The hover dot and the 24px hit radius do not change. 3D ignores it. See [Trend lines](#trend-lines). |
+| `yAxis?`  | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `ScatterPlot.YAxis` with `side="right"` and a series on the left axis beside it. A 3D plot has one value axis, so it throws.                            |
+
+### ScatterPlot.TrendLine
+
+A fitted line through one series' points. Renderless (painted on canvas over every series); 2D only (ignored in the 3D projection). A series with fewer than two points, or with every point at one x, draws no line. See [Trend lines](#trend-lines).
+
+| Prop      | Type       | Default    | Description                                                                                          |
+| --------- | ---------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| `dataKey` | `string`   |            | The `dataKey` of the `ScatterPlot.Point` series to fit. A key that matches no series paints nothing. |
+| `fit?`    | `"linear"` | `"linear"` | The fit to draw. `"linear"` is the ordinary least-squares line through the series' points.           |
 
 ### ScatterPlot.Grid
 
