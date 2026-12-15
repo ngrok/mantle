@@ -223,6 +223,11 @@ type ChartContextValue = {
 	/** The public namespace name, e.g. `"BarChart"`, used in error messages. */
 	componentName: string;
 	store: ChartStore;
+	/**
+	 * On the server alone, the store that the parts register in during render,
+	 * so the server data table names the series. `null` on the client.
+	 */
+	serverStore: ChartStore | null;
 	/** The bar direction the Root renders, read at render time by an axis title. */
 	orientation: BarOrientation;
 	/** Whether the plot is a 3D scatter, which labels its own frame and shows no axis title. */

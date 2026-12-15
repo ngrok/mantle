@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
+import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { datumValue, toEpochOrNumber } from "./datum.js";
 import type { XSummary } from "./describe.js";
 import { describeChartParts } from "./describe.js";
@@ -491,6 +492,36 @@ const ChartDataTable = ({
 	);
 };
 
+/**
+ * Renders the data table of an interactive chart once focus engages it, or
+ * from the first render when the server renders the chart. The server HTML
+ * then holds the table, so a crawler, an answer engine, and a screen reader
+ * read the values before the scripts load. A chart that mounts on the client
+ * stays dormant until focus.
+ *
+ * The hydration pass adopts the server table without reading it, and the
+ * client then mounts its own table from the live store. Why: the client store
+ * fills in layout effects, after the hydration pass. Its rows can also differ
+ * from the server's, such as a date built in local time. A compared table
+ * would fail hydration and render the whole page again.
+ */
+const ChartDataTableGate = ({ engaged, children }: { engaged: boolean; children: ReactNode }) => {
+	const hydrated = useIsHydrated();
+	// Why a latch from the first render: the server and the hydration pass read
+	// `hydrated` as false, and a client mount reads it as true.
+	const [rendered] = useState(!hydrated);
+	if (rendered && !hydrated) {
+		// Why `contents`: the wrapper adds no box to the Root's flex or grid layout.
+		return !canUseDOM() ? (
+			<div className="contents">{children}</div>
+		) : (
+			// oxlint-disable-next-line react/no-danger -- an empty value keeps the server table and reads none of it
+			<div className="contents" dangerouslySetInnerHTML={{ __html: "" }} suppressHydrationWarning />
+		);
+	}
+	return engaged || rendered ? children : null;
+};
+
 export type {
 	//,
 	ChartDataTableProps,
@@ -501,6 +532,7 @@ export {
 	CHART_TABLE_ROW_LIMIT,
 	ChartAnnouncer,
 	ChartDataTable,
+	ChartDataTableGate,
 	ChartDescription,
 	ChartListAnnouncer,
 	useResolvedChartLabel,

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
-import { createElement, useId, useLayoutEffect } from "react";
+import { createElement, useId, useLayoutEffect, useMemo } from "react";
 import invariant from "tiny-invariant";
 import type {
 	BarTexture,
@@ -12,6 +12,7 @@ import type {
 	PointSize,
 	SeriesColor,
 	SeriesMark,
+	SeriesSpec,
 	XDomain,
 	XTickContext,
 	XValue,
@@ -22,6 +23,7 @@ import type {
 } from "./types.js";
 import { ChartAxisContext, useChartContext } from "./context.js";
 import type { MarkPainterFactory } from "./mark-painter.js";
+import type { ChartStore } from "./store.js";
 import { paintEmptySlots } from "./empty-slot.js";
 import { formatNumber } from "./format.js";
 import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
@@ -67,6 +69,33 @@ type SeriesMarkSpec =
 	| { mark: Exclude<SeriesMark, "scatter">; painter: MarkPainterFactory };
 
 /**
+ * Run a registration in render on the server, into the server store that only
+ * the server data table reads. A part registers in a layout effect, and a
+ * server runs none, so the table would name no series in the server HTML.
+ *
+ * Why a separate store, and the server alone: the client never registers in
+ * render, so a Suspense boundary, an abandoned render, or the legend cannot
+ * see a speculative registration. The client adopts the server table without
+ * reading it (see `ChartDataTableGate`).
+ */
+const registerOnServer = (
+	serverStore: ChartStore | null,
+	register: (store: ChartStore) => unknown,
+): void => {
+	if (serverStore == null) {
+		return;
+	}
+	// Why a catch: a Suspense boundary renders its fallback into the same store,
+	// so a Level there can clash with one in the content it replaces. The
+	// server table is best effort, and the client layout effect keeps the check.
+	try {
+		register(serverStore);
+	} catch {
+		// Why empty: the table leaves out a registration it cannot hold.
+	}
+};
+
+/**
  * Register a series (renderless). The public series parts (`BarChart.Bar`,
  * `LineChart.Line`, `AreaChart.Area`) wrap this with their mark fixed. A line
  * or an area composes in a bar chart too, over the bars.
@@ -100,28 +129,22 @@ const useSeriesPrimitive = (
 		lineStyle = "solid",
 		yAxis = "left",
 	} = props;
-	useLayoutEffect(
-		() =>
-			context.store.registerSeries(
-				{
-					dataKey,
-					label: label ?? dataKey,
-					color,
-					mark,
-					curve,
-					markers,
-					connectNulls,
-					shape,
-					size,
-					texture,
-					lineStyle,
-					yAxis,
-				},
-				painter,
-			),
+	const spec = useMemo<SeriesSpec>(
+		() => ({
+			dataKey,
+			label: label ?? dataKey,
+			color,
+			mark,
+			curve,
+			markers,
+			connectNulls,
+			shape,
+			size,
+			texture,
+			lineStyle,
+			yAxis,
+		}),
 		[
-			context.store,
-			painter,
 			dataKey,
 			label,
 			color,
@@ -135,6 +158,11 @@ const useSeriesPrimitive = (
 			lineStyle,
 			yAxis,
 		],
+	);
+	registerOnServer(context.serverStore, (store) => store.registerSeries(spec, painter));
+	useLayoutEffect(
+		() => context.store.registerSeries(spec, painter),
+		[context.store, painter, spec],
 	);
 	return null;
 };
@@ -439,6 +467,9 @@ const useEmptySlotPrimitive = (
 		() => `${partName} cannot be composed inside ${context.componentName}.Root.`,
 	);
 	const { label } = props;
+	registerOnServer(context.serverStore, (store) =>
+		store.registerEmptySlot({ label, paint: paintEmptySlots, painter }),
+	);
 	useLayoutEffect(
 		() => context.store.registerEmptySlot({ label, paint: paintEmptySlots, painter }),
 		[context.store, label, painter],
@@ -503,6 +534,7 @@ export {
 	useGridPrimitive,
 	useReferenceLinePrimitive,
 	useSeriesPrimitive,
+	registerOnServer,
 	useValueLabelsPrimitive,
 	useXAxisPrimitive,
 	useYAxisPrimitive,

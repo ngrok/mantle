@@ -201,7 +201,9 @@ type WorldMapLegendProps = LegendPrimitiveProps;
  * A Root mounts dormant: a shell of the plot, the named overlay, and its
  * sr-only description. It builds its canvas once it comes within one viewport
  * of the visible area, takes focus, or prints, and it mounts the sr-only data
- * table once focus lands inside it.
+ * table once focus lands inside it. A server render holds the table of an
+ * interactive map outside a List from the first paint, so the server HTML
+ * carries the data.
  *
  * **Live data.** Pass new rows whenever they arrive. A point at a place its
  * series did not have gets one ring that starts at the point's edge, grows,
@@ -234,7 +236,7 @@ type WorldMapLegendProps = LegendPrimitiveProps;
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"world-map-description"` | The `sr-only` description the overlay's `aria-describedby` points at: the point count, the series labels, and, on an interactive map, the keyboard instructions. Omitted when `mode="decorative"`. |
- * | `data-slot` | `"world-map-data-table"` | The `sr-only` data table: one row for each of the first 150 points from west to east, with its name, series, latitude, longitude, and, with `sizeKey`, its size value. Mounts once focus lands inside the map (`data-engaged` appears) and stays. Interactive maps only. |
+ * | `data-slot` | `"world-map-data-table"` | The `sr-only` data table: one row for each of the first 150 points from west to east, with its name, series, latitude, longitude, and, with `sizeKey`, its size value. Mounts once focus lands inside the map (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive maps only. |
  * | `data-engaged` | present once engaged | On the Root. Appears once focus lands inside the map, and never goes away. Interactive maps only. |
  * | `data-value` | a number | On the latitude, longitude, and finite size cells of the `sr-only` data table. The raw number. The name row header has none. |
  *
@@ -751,26 +753,32 @@ const MapDataTable = ({
 }: ChartDataTableProps & { labelKey: string | undefined; sizeKey: string | undefined }) => {
 	const series = useStoreSeries(store);
 	const resolvedLabel = useResolvedChartLabel(label, labelledBy);
-	const points = data
-		.flatMap((datum, rowIndex) => {
-			const longitude = datumValue(datum, xKey);
-			if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
-				return [];
-			}
-			return series.flatMap(({ dataKey, label: seriesLabel }) => {
-				const latitude = datumValue(datum, dataKey);
-				return typeof latitude === "number" && Number.isFinite(latitude)
-					? [{ datum, rowIndex, dataKey, seriesLabel, longitude, latitude }]
-					: [];
-			});
-		})
-		.toSorted((a, b) => a.longitude - b.longitude || a.rowIndex - b.rowIndex);
-	if (points.length === 0) {
+	// Why a memo: a server-rendered map holds its table while dormant, and a
+	// parent render must not scan and sort every row again for the same data.
+	// It keeps the shown rows alone, so a dormant map holds no other point.
+	const { points, total } = useMemo(() => {
+		const sorted = data
+			.flatMap((datum, rowIndex) => {
+				const longitude = datumValue(datum, xKey);
+				if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
+					return [];
+				}
+				return series.flatMap(({ dataKey, label: seriesLabel }) => {
+					const latitude = datumValue(datum, dataKey);
+					return typeof latitude === "number" && Number.isFinite(latitude)
+						? [{ datum, rowIndex, dataKey, seriesLabel, longitude, latitude }]
+						: [];
+				});
+			})
+			.toSorted((a, b) => a.longitude - b.longitude || a.rowIndex - b.rowIndex);
+		return { points: sorted.slice(0, CHART_TABLE_ROW_LIMIT), total: sorted.length };
+	}, [data, series, xKey]);
+	if (total === 0) {
 		return null;
 	}
 	const caption = `${resolvedLabel == null ? "Map data" : `${resolvedLabel}: map data`}${
-		points.length > CHART_TABLE_ROW_LIMIT
-			? `. Showing the first ${CHART_TABLE_ROW_LIMIT} of ${points.length} points, from west to east.`
+		total > CHART_TABLE_ROW_LIMIT
+			? `. Showing the first ${CHART_TABLE_ROW_LIMIT} of ${total} points, from west to east.`
 			: "."
 	}`;
 	return (
@@ -787,7 +795,7 @@ const MapDataTable = ({
 					</tr>
 				</thead>
 				<tbody>
-					{points.slice(0, CHART_TABLE_ROW_LIMIT).map((point) => (
+					{points.map((point) => (
 						<tr key={`${point.dataKey}:${point.rowIndex}`}>
 							<th scope="row">{pointName(point.datum, labelKey, point)}</th>
 							<td>{point.seriesLabel}</td>

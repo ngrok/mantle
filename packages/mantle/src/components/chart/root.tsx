@@ -34,10 +34,17 @@ import type {
 	SeriesMark,
 	XScaleKind,
 } from "./types.js";
-import { ChartAnnouncer, ChartDataTable, ChartDescription, ChartListAnnouncer } from "./a11y.js";
+import {
+	ChartAnnouncer,
+	ChartDataTable,
+	ChartDataTableGate,
+	ChartDescription,
+	ChartListAnnouncer,
+} from "./a11y.js";
 import { ChartContext, useShallowStable } from "./context.js";
 import type { ChartAccessibilityProps, ChartContextValue, ChartReadout } from "./context.js";
 import { ChartListContext } from "./list.js";
+import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { ChartTooltipSurface } from "./tooltip.js";
 
 /**
@@ -448,7 +455,8 @@ const ChartRootPrimitive = ({
 	// The engagement latch flips once focus lands inside the chart and never
 	// flips back, so a data table a screen reader is on never unmounts under
 	// its cursor. Visibility never mounts the table, or a list of sparklines
-	// would hold a 30-row table in every cell.
+	// would hold a 30-row table in every cell. A server render mounts it from
+	// the first paint instead (see `ChartDataTableGate`).
 	const [engaged, setEngaged] = useState(false);
 	// A dormant Root renders the shell alone: the plot, the overlay, and the
 	// description. The paint surface and the engine arrive through `activate`,
@@ -495,6 +503,14 @@ const ChartRootPrimitive = ({
 	// scatter only, so a title must ignore the props where the engine does.
 	const threeD = kind === "scatter" && zKey != null;
 	const titleOrientation = kind === "bar" ? orientation : "vertical";
+	// Inside a List, the list owns the one live region its charts share.
+	const list = useContext(ChartListContext);
+	// Why a second store: a server runs no layout effect, so the parts register
+	// in render there, and only the server data table reads it. A chart
+	// with no server table (static, decorative, or in a List) makes none.
+	const [serverStore] = useState(() =>
+		canUseDOM() || !interactive || list != null ? null : new ChartStore(),
+	);
 	// Why a memo on the layout facts: an axis title reads them at render time,
 	// so the server places it where it stays. A data update keeps the object.
 	const context = useMemo<ChartContextValue>(
@@ -502,12 +518,13 @@ const ChartRootPrimitive = ({
 			kind,
 			componentName,
 			store,
+			serverStore,
 			orientation: titleOrientation,
 			threeD,
 			engineRef,
 			dataRef,
 		}),
-		[kind, componentName, store, titleOrientation, threeD],
+		[kind, componentName, store, serverStore, titleOrientation, threeD],
 	);
 
 	useLayoutEffect(() => {
@@ -518,8 +535,6 @@ const ChartRootPrimitive = ({
 	const composedRootRef = useComposedRefs(rootRef, ref);
 	const plotRef = useRef<HTMLDivElement | null>(null);
 	const tooltipRef = useRef<HTMLDivElement | null>(null);
-	// Inside a List, the list owns the one live region its charts share.
-	const list = useContext(ChartListContext);
 	const attachTooltip = useCallback((element: HTMLDivElement | null) => {
 		tooltipRef.current = element;
 		engineRef.current?.attachTooltip(element);
@@ -1068,8 +1083,11 @@ const ChartRootPrimitive = ({
 						readout={readout}
 					/>
 				)}
-				{/* Why last: the table mounts as an append, which a translation engine cannot break. */}
-				{interactive && engaged && (
+				{/* Why last: the table mounts as an append, which a translation engine
+				    cannot break, and the series parts register before it renders. */}
+				{/* Why no gate inside a List: the List is the page of many charts that
+				    the focus gate is for, so its charts mount the table on focus alone. */}
+				{interactive && list != null && engaged && (
 					<DataTable
 						data={data}
 						label={ariaLabel}
@@ -1081,6 +1099,21 @@ const ChartRootPrimitive = ({
 						xScale={resolvedXScale}
 						zKey={zKey}
 					/>
+				)}
+				{interactive && list == null && (
+					<ChartDataTableGate engaged={engaged}>
+						<DataTable
+							data={data}
+							label={ariaLabel}
+							labelledBy={ariaLabelledBy}
+							slotName={slotName}
+							store={serverStore ?? store}
+							xHasTimeOfDay={xHasTimeOfDay}
+							xKey={xKey}
+							xScale={resolvedXScale}
+							zKey={zKey}
+						/>
+					</ChartDataTableGate>
 				)}
 			</ChartContext.Provider>
 		</div>
