@@ -29,7 +29,7 @@ pnpm -w run migrate 0017 <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0017-select-owned-behavior.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0017-select-owned-behavior.yml --update-all <path>
 ```
 
 The rules apply step 2. They delete each positioning prop from `Select.Content`, for a `Select` import from `@ngrok/mantle/select` under its own name or an alias. A function that binds `Select` to a parameter or a local shadows the import, so the rules leave that function alone. Steps 3 to 5 stay manual: an event handler's job must move to a new place, and a CSS variable or a test query is a string, not syntax. The codemod is safe to run more than once. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.

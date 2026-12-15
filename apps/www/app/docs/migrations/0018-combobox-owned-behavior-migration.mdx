@@ -31,7 +31,7 @@ pnpm -w run migrate 0018 <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0018-combobox-owned-behavior.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0018-combobox-owned-behavior.yml --update-all <path>
 ```
 
 The rules apply steps 2 to 4 and part of step 5. They rename the text, selection, and open props on `Combobox.Root`, delete the popover props from `Combobox.Content` and `focusOnHover` from `Combobox.Item`, and delete `hideOnClick`, `setValueOnClick`, and `selectValueOnClick` from `Combobox.Item` when the prop has no value or is `true`, for a `Combobox` import from `@ngrok/mantle/combobox` under its own name or an alias. A function that binds `Combobox` to a parameter or a local shadows the import, so the rules leave that function alone. Steps 6 to 9 and the rest of step 5 stay manual: an Ariakit store or prop has no one-to-one replacement, a prop that moves from `Combobox.Input` to `Combobox.Root` crosses elements, and a data attribute in a class string, CSS, or a test is a string, not syntax. A `value` or `defaultValue` on a root with no other Ariakit prop is ambiguous, so the codemod reports it and leaves it: rename it to `inputValue` or `defaultInputValue` when it set the text. The codemod also reports each `hideOnClick`, `setValueOnClick`, or `selectValueOnClick` set to `false` or to an expression, and leaves it for step 5. The codemod is safe to run more than once. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.

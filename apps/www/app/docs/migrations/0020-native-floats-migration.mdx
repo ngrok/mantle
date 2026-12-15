@@ -23,7 +23,7 @@ pnpm -w run migrate 0020 <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0020-native-floats.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0020-native-floats.yml --update-all <path>
 ```
 
 The rules apply steps 2 to 5. They delete the Radix positioning props from the three content parts, delete `modal` from `Popover.Root`, replace `HoverCard.Portal` with a fragment, and rename the two CSS variables in each string of a file that imports `@ngrok/mantle/popover`. The rules read a part through its import from `@ngrok/mantle/<subpath>`, under its own name or an alias. A function that binds the part's name to a parameter or a local shadows the import, so the rules leave that function alone. A variable in a file that does not import `Popover`, such as a shared class constant or a stylesheet, stays manual. Steps 6 and 7 stay manual, because they are choices for each call site and test queries, not syntax. The codemod is safe to run again. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.

@@ -23,7 +23,7 @@ pnpm -w run migrate query-input-focus-shortcut <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/query-input-focus-shortcut.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/query-input-focus-shortcut.yml --update-all <path>
 ```
 
 The rules apply steps 1, 2, and 3. They wrap each `Query.Input` that sets `keyboardShortcut` or `keyboardShortcut={true}`, put `FocusShortcut.Hint` first among its children, add the `FocusShortcut` import, and remove `keyboardShortcut={false}`. They remove the attribute through the syntax tree, so a string or a comment that names it stays. They find `Query` through its import from `@ngrok/mantle/query`, so a renamed import matches, and a part from another library or a local name that shadows the import stays. These stay manual:
