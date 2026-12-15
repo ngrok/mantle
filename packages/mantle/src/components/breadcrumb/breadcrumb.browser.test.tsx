@@ -1,7 +1,7 @@
 "use client";
 
 import { render } from "@testing-library/react";
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import * as Breadcrumb from "./breadcrumb-parts.js";
 
@@ -115,6 +115,16 @@ function queryElement(root: ParentNode, selector: string) {
  */
 function distanceFromEnd(list: HTMLElement) {
 	return Math.abs(list.scrollWidth - list.clientWidth - list.scrollLeft);
+}
+
+/**
+ * Waits until the observers have had a frame to report. They report in a
+ * frame's rendering step, so a pin, if one runs, has moved the trail before the
+ * second frame starts.
+ */
+async function afterObserversReport() {
+	await new Promise(requestAnimationFrame);
+	await new Promise(requestAnimationFrame);
 }
 
 function queryElements(root: ParentNode, selector: string) {
@@ -248,12 +258,163 @@ describe("Breadcrumb overflow", () => {
 		// header forced a synchronous layout of the whole page this way.
 		const scrollWidth = vi.spyOn(Element.prototype, "scrollWidth", "get");
 		const listReads = () => scrollWidth.mock.contexts.filter((context) => context === list).length;
+		// The reader scrolls back to the root of the hierarchy.
+		list.scrollLeft = 30;
 
 		for (let index = 0; index < 5; index += 1) {
 			rerender(<Header crumbs={LONG_TRAIL} />);
 		}
+		await afterObserversReport();
 
 		expect(listReads()).toBe(0);
+		expect(list.scrollLeft).toBe(30);
+	});
+
+	test("a longer label in an item with no box of its own re-pins the trail", async () => {
+		const Trail = ({ page }: { page: string }) => (
+			<div className="test-header">
+				<Breadcrumb.Root>
+					<Breadcrumb.List>
+						<Breadcrumb.Item>
+							<Breadcrumb.Link href="/endpoints">Cloud Endpoints</Breadcrumb.Link>
+						</Breadcrumb.Item>
+						<Breadcrumb.Separator />
+						<Breadcrumb.Item style={{ display: "contents" }}>
+							<Breadcrumb.Page>{page}</Breadcrumb.Page>
+						</Breadcrumb.Item>
+					</Breadcrumb.List>
+				</Breadcrumb.Root>
+			</div>
+		);
+		const { container, rerender } = render(<Trail page="ep_2h8xyz_traffic_policy" />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		const firstEnd = list.scrollWidth - list.clientWidth;
+
+		// React writes the new label into the same text node.
+		rerender(<Trail page="ep_2h8xyz_traffic_policy_configuration_history" />);
+
+		expect(list.scrollWidth - list.clientWidth).toBeGreaterThan(firstEnd);
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+	});
+
+	test("a new callback ref on each render keeps the reader's scroll position", async () => {
+		const attached = new Set<HTMLElement>();
+		const Trail = () => (
+			<div className="test-header">
+				<Breadcrumb.Root>
+					{/* A callback ref written inline is a new function on each render. */}
+					<Breadcrumb.List
+						ref={(node) => {
+							if (node != null) {
+								attached.add(node);
+							}
+						}}
+					>
+						{LONG_TRAIL.map((crumb, index) => (
+							<Fragment key={crumb}>
+								{index > 0 && <Breadcrumb.Separator />}
+								<Breadcrumb.Item>
+									<Breadcrumb.Link href={`/${crumb}`}>{crumb}</Breadcrumb.Link>
+								</Breadcrumb.Item>
+							</Fragment>
+						))}
+					</Breadcrumb.List>
+				</Breadcrumb.Root>
+			</div>
+		);
+		const { container, rerender } = render(<Trail />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		// The reader scrolls back to the root of the hierarchy.
+		list.scrollLeft = 0;
+
+		rerender(<Trail />);
+		await afterObserversReport();
+
+		expect([...attached]).toEqual([list]);
+		expect(list.scrollLeft).toBe(0);
+	});
+
+	test("an offset the caller restores before the first paint wins over the pin", async () => {
+		const Restored = () => {
+			const listRef = useRef<HTMLOListElement>(null);
+			// A history return puts the reader back where they left the trail.
+			useLayoutEffect(() => {
+				if (listRef.current != null) {
+					listRef.current.scrollLeft = 30;
+				}
+			}, []);
+			return (
+				<div className="test-header">
+					<Breadcrumb.Root>
+						<Breadcrumb.List ref={listRef}>
+							{LONG_TRAIL.map((crumb, index) => (
+								<Fragment key={crumb}>
+									{index > 0 && <Breadcrumb.Separator />}
+									<Breadcrumb.Item>
+										<Breadcrumb.Link href={`/${crumb}`}>{crumb}</Breadcrumb.Link>
+									</Breadcrumb.Item>
+								</Fragment>
+							))}
+						</Breadcrumb.List>
+					</Breadcrumb.Root>
+				</div>
+			);
+		};
+		const { container } = render(<Restored />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+
+		await afterObserversReport();
+
+		expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+		expect(list.scrollLeft).toBe(30);
+	});
+
+	test("a wider gap re-pins the trail to its new end", async () => {
+		const { container } = render(<Header crumbs={LONG_TRAIL} />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		const firstEnd = list.scrollWidth - list.clientWidth;
+
+		// A consumer's gap override moves the end, and neither the row nor a crumb
+		// changes size.
+		list.style.columnGap = "2rem";
+
+		expect(list.scrollWidth - list.clientWidth).toBeGreaterThan(firstEnd);
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+	});
+
+	test("an asChild list that React replaces pins its own trail", async () => {
+		const AsChildHeader = ({ version }: { version: number }) => (
+			<div className="test-header">
+				<div className="test-trigger" />
+				<Breadcrumb.Root>
+					<Breadcrumb.List asChild>
+						<ol key={version}>
+							{LONG_TRAIL.map((crumb, index) => (
+								<Fragment key={crumb}>
+									{index > 0 && <Breadcrumb.Separator />}
+									<Breadcrumb.Item>
+										<Breadcrumb.Link href={`/${crumb}`}>{crumb}</Breadcrumb.Link>
+									</Breadcrumb.Item>
+								</Fragment>
+							))}
+						</ol>
+					</Breadcrumb.List>
+				</Breadcrumb.Root>
+			</div>
+		);
+		const { container, rerender } = render(<AsChildHeader version={1} />);
+		const first = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(first)).toBeLessThan(1);
+
+		rerender(<AsChildHeader version={2} />);
+		const second = queryElement(container, "[data-slot~=breadcrumb-list]");
+
+		expect(second).not.toBe(first);
+		expect(second.scrollWidth).toBeGreaterThan(second.clientWidth);
+		await expect.poll(() => distanceFromEnd(second)).toBeLessThan(1);
 	});
 
 	test("a crumb the reader tabs to lands clear of the fade zone", async () => {
@@ -284,13 +445,25 @@ describe("Breadcrumb overflow", () => {
 		await expect.poll(() => list.scrollLeft).toBeLessThan(1);
 
 		rerender(<Header crumbs={[...LONG_TRAIL, "Configuration History"]} />);
-		// Why two frames: the observers report in the next frame's rendering step,
-		// so a pin, if one ran, has moved the trail before the second frame starts.
-		await new Promise(requestAnimationFrame);
-		await new Promise(requestAnimationFrame);
+		await afterObserversReport();
 
 		expect(home).toHaveFocus();
 		expect(list.scrollLeft).toBeLessThan(1);
+	});
+
+	test("a pin that focus held back lands once focus leaves the trail", async () => {
+		const { container, rerender } = render(<Header crumbs={LONG_TRAIL} />);
+		const list = queryElement(container, "[data-slot~=breadcrumb-list]");
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
+		const home = queryElement(list, "[href='/Home']");
+		home.focus();
+		await expect.poll(() => list.scrollLeft).toBeLessThan(1);
+		rerender(<Header crumbs={[...LONG_TRAIL, "Configuration History"]} />);
+		await afterObserversReport();
+
+		home.blur();
+
+		await expect.poll(() => distanceFromEnd(list)).toBeLessThan(1);
 	});
 
 	test("a narrower row re-pins the trail so the current page stays in view", async () => {

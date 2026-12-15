@@ -1,8 +1,6 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useRef } from "react";
-import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
@@ -19,11 +17,11 @@ import { Slot } from "../slot/index.js";
  * @param element - The trail's scroll container.
  * @param previousEnd - The end offset this last pinned at, or `undefined` before
  *   the first pin.
- * @returns The end offset it pinned at, or `previousEnd` when it left the trail
- *   alone.
+ * @returns The end offset the trail counts as pinned from now on, or
+ *   `previousEnd` when a focused crumb held the pin back.
  *
  * @example
- * pinnedEnd.current = pinTrailToEnd(list, pinnedEnd.current);
+ * pinnedEnds.set(list, pinTrailToEnd(list, pinnedEnds.get(list)));
  */
 function pinTrailToEnd(element: Element, previousEnd: number | undefined) {
 	// The end is an offset, not a width, so a row that narrows around unchanged
@@ -33,6 +31,12 @@ function pinTrailToEnd(element: Element, previousEnd: number | undefined) {
 	// them what they scrolled it to show.
 	if (end === previousEnd) {
 		return previousEnd;
+	}
+
+	// Why: a caller that restores the reader's offset before the first pin, such as
+	// on a history return, keeps that offset.
+	if (previousEnd === undefined && element.scrollLeft !== 0) {
+		return end;
 	}
 
 	// A crumb under focus outranks the current page: scrolling now would carry the
@@ -45,6 +49,77 @@ function pinTrailToEnd(element: Element, previousEnd: number | undefined) {
 
 	return end;
 }
+
+/**
+ * The end offset each trail last pinned at. Why a map on the node: a consumer
+ * that passes a new callback ref on each render attaches this ref again, and the
+ * reader's own scroll must survive that.
+ */
+const pinnedEnds = new WeakMap<Element, number | undefined>();
+
+/**
+ * A ref callback that keeps a trail's end in view. It pins the trail after the
+ * browser lays out the row and before paint, when one of these changes:
+ *
+ * - the size of the row or of a crumb
+ * - the crumbs, their text, or a `class` or `style` in the trail
+ * - focus, when it leaves the trail
+ *
+ * A commit that changes none of them reads no layout. The cleanup stops the
+ * observers, so a list node that React replaces gets its own.
+ *
+ * @example
+ * ```tsx
+ * const composedRef = useComposedRefs(ref, followTrailEnd);
+ * return <ol ref={composedRef}>{children}</ol>;
+ * ```
+ */
+const followTrailEnd = (element: HTMLElement | null): (() => void) | undefined => {
+	// Why the check: jsdom has no ResizeObserver, and a throw here would break the
+	// whole header in a consumer's test. The trail then stays at its start.
+	if (element == null || typeof ResizeObserver === "undefined") {
+		return undefined;
+	}
+	const resizes = new ResizeObserver(() => {
+		pinnedEnds.set(element, pinTrailToEnd(element, pinnedEnds.get(element)));
+	});
+	// Why observe again from scratch: each new observation reports once, after
+	// layout. A new crumb has no observation yet, and a removed one must not stay
+	// observed, which would keep its node alive.
+	const observeTrail = () => {
+		resizes.disconnect();
+		resizes.observe(element);
+		// Why the border box: a crumb's padding moves the end, and the content box
+		// does not report it.
+		for (const crumb of element.children) {
+			resizes.observe(crumb, { box: "border-box" });
+		}
+	};
+	// Why the subtree, text, `class`, and `style`: a wider gap, or a label in an
+	// item with no box of its own, moves the end with no box that resizes.
+	const mutations = new MutationObserver(observeTrail);
+	mutations.observe(element, {
+		childList: true,
+		subtree: true,
+		characterData: true,
+		attributeFilter: ["class", "style"],
+	});
+	// Why: a focused crumb holds back a pin, and the trail owes that pin once
+	// focus leaves.
+	const onFocusOut = (event: FocusEvent) => {
+		if (!(event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) {
+			observeTrail();
+		}
+	};
+	element.addEventListener("focusout", onFocusOut);
+	observeTrail();
+
+	return () => {
+		element.removeEventListener("focusout", onFocusOut);
+		mutations.disconnect();
+		resizes.disconnect();
+	};
+};
 
 /**
  * The ordered list of crumbs. Renders an `<ol>` (an **ordered** list), because
@@ -98,42 +173,7 @@ const List = ({
 	...props
 }: ComponentProps<"ol"> & WithAsChild & WithDataSlot) => {
 	const Comp = asChild ? Slot : "ol";
-	const scrollRef = useRef<HTMLOListElement>(null);
-	const composedRef = useComposedRefs(scrollRef, ref);
-
-	// Why observers: a read in each commit forces a synchronous layout of the page
-	// on every re-render of the header. The end moves only when the row or a crumb
-	// resizes or the crumbs change, and an observer reads after the browser's own layout.
-	// Why a layout effect: the first report then lands before the first paint.
-	useIsomorphicLayoutEffect(() => {
-		const element = scrollRef.current;
-		// Why the check: jsdom has no ResizeObserver, and a throw here would break
-		// the whole header in a consumer's test. The trail then stays at its start.
-		if (element == null || typeof ResizeObserver === "undefined") {
-			return;
-		}
-		let pinnedEnd: number | undefined;
-		const resizes = new ResizeObserver(() => {
-			pinnedEnd = pinTrailToEnd(element, pinnedEnd);
-		});
-		// Why observe again from scratch: a new crumb has no observation yet, and a
-		// removed one must not stay observed, which would keep its node alive.
-		const observeTrail = () => {
-			resizes.disconnect();
-			resizes.observe(element);
-			for (const crumb of element.children) {
-				resizes.observe(crumb);
-			}
-		};
-		const mutations = new MutationObserver(observeTrail);
-		mutations.observe(element, { childList: true });
-		observeTrail();
-
-		return () => {
-			mutations.disconnect();
-			resizes.disconnect();
-		};
-	}, []);
+	const composedRef = useComposedRefs(ref, followTrailEnd);
 
 	return (
 		<Comp
