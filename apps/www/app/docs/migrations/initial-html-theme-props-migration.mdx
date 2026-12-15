@@ -23,7 +23,7 @@ pnpm -w run migrate initial-html-theme-props <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/initial-html-theme-props.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/initial-html-theme-props.yml --update-all <path>
 ```
 
 The rules apply steps 2 and 3 for a named import. They rename the import specifier from `@ngrok/mantle/theme`, and each reference that reads it under its own name, such as a call or `renderHook(useInitialHtmlThemeProps)`. An aliased import (`useInitialHtmlThemeProps as useHtmlThemeProps`) keeps its alias, so its calls need no change. A call under a local name that shadows the import stays. These stay manual, and the type checker names each one: a re-export (`export { useInitialHtmlThemeProps } from "@ngrok/mantle/theme"`), a namespace import (`theme.useInitialHtmlThemeProps`), and a shorthand object key (`{ useInitialHtmlThemeProps }`). The codemod is idempotent. To preview the rewrites, pass `--dry-run` to the mantle command, or leave out `--update-all` in the `ast-grep` command. Run your formatter after.

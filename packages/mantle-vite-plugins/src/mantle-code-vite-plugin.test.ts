@@ -22,6 +22,7 @@ async function runTransform(source: string, id = "/virtual/test.tsx") {
 		moduleType: "tsx",
 		rawId: id,
 		attributes: {},
+		phase: "evaluation",
 	});
 	return {
 		code: typeof result === "object" && result != null ? result.code : result,
@@ -460,6 +461,7 @@ async function runCrossModuleTransform({
 			moduleType: "tsx",
 			rawId: entryId,
 			attributes: {},
+			phase: "evaluation",
 		});
 
 		return {

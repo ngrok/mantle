@@ -23,7 +23,7 @@ pnpm -w run migrate item-icon-prop <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/item-icon-prop.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/item-icon-prop.yml --update-all <path>
 ```
 
 The rules apply steps 2 to 4. An icon is a self-closing Phosphor icon. The rules read its value import from `@phosphor-icons/react`, `@phosphor-icons/react/ssr`, a per-icon subpath such as `@phosphor-icons/react/Gear`, or a `dist/csr/<Name>` or `dist/ssr/<Name>` path. The export name decides, so `import { GearIcon as Settings }` moves `<Settings />`. A namespace import counts too (`<Phosphor.GearIcon />`). A type-only import binds no component, so it does not count. Mantle's bare `<Icon svg={…} />` counts too. The rules move it when nothing visible comes before it in the part (whitespace does not count) and text or an element follows it, or when it is the first child of the one element under an `asChild` or `asChild={true}` part. They also remove the space or the `{" "}` that separated the icon from the label. A bare `<Icon svg={<X />} />` from `@ngrok/mantle/icon`, under its own name or an alias, gives up its `svg`. When the element under an `asChild` part is one of these parts too, only that inner part takes the icon. The rules read a part through its import from `@ngrok/mantle/<subpath>`, under its own name or an alias. These stay manual:

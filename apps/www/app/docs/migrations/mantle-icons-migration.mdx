@@ -23,7 +23,7 @@ pnpm -w run migrate mantle-icons <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/mantle-icons.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/mantle-icons.yml --update-all <path>
 ```
 
 The rules apply steps 2 to 4 in `.ts` and `.tsx` files. They move each icon import and each `import type` from the barrel. On an icon with a literal `weight` (`"bold"`, `'bold'`, or `{"bold"}`), they rename the element to the weight component, add its import, and delete the prop. They delete `weight="regular"`. The rules read an icon through its import, under its own `*Icon` name. The codemod can run again: a migrated icon has no `weight` to match. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.

@@ -23,7 +23,7 @@ pnpm -w run migrate 0035 <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0035-table-column-width.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/0035-table-column-width.yml --update-all <path>
 ```
 
 The rule applies step 2. It adds `width="wrap"` to a `Table.Cell`, `Table.Header`, `DataTable.Cell`, or `DataTable.Header` whose `className` has a class that wraps text: `whitespace-normal`, `whitespace-pre`, `whitespace-pre-wrap`, `whitespace-pre-line`, `whitespace-break-spaces`, `break-words`, `break-all`, `wrap-break-word`, `wrap-anywhere`, or `line-clamp-*`. It also reads the strings inside a `cx()` call. It finds a part through its import from `@ngrok/mantle/table` or `@ngrok/mantle/data-table`, so a renamed import matches, and a part from another library or a local name that shadows the import stays. These stay manual:

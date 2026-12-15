@@ -23,7 +23,7 @@ pnpm -w run migrate segmented-control-icon-prop <path>
 In a project that installs `@ngrok/mantle`:
 
 ```sh
-npx --yes --package=@ast-grep/cli@0.51.3 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/segmented-control-icon-prop.yml --update-all <path>
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/segmented-control-icon-prop.yml --update-all <path>
 ```
 
 The rule applies step 2. To preview its rewrites, run the mantle command with `--dry-run`, or run the consumer command without `--update-all`. It matches a `SegmentedControl.Item` from `@ngrok/mantle/segmented-control`, under its own name or an alias, whose children are one self-closing element with a name that ends in `Icon` and one `<span className="sr-only">` with plain text. Run your formatter after. These stay manual:
