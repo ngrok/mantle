@@ -439,7 +439,7 @@ and it replays the enter animation on every switch. Cycle the series instead and
 
 ```tsx
 import { BarChart, type BarChartBarProps } from "@ngrok/mantle/bar-chart";
-import { Button } from "@ngrok/mantle/button";
+import { SegmentedControl } from "@ngrok/mantle/segmented-control";
 import { useState } from "react";
 
 type Grouping = {
@@ -452,7 +452,7 @@ type Grouping = {
 
 const groupings: Record<"provider" | "region" | "accessKey", Grouping> = {
 	provider: {
-		label: "By provider",
+		label: "Provider",
 		data: [
 			{ month: "April", aws: 1610, gcp: 1145, azure: 520, onPrem: 141 },
 			{ month: "May", aws: 1745, gcp: 1080, azure: 565, onPrem: 133 },
@@ -466,7 +466,7 @@ const groupings: Record<"provider" | "region" | "accessKey", Grouping> = {
 		],
 	},
 	region: {
-		label: "By region",
+		label: "Region",
 		data: [
 			{ month: "April", usEast: 1495, usWest: 828, euWest: 690, apSouth: 403 },
 			{ month: "May", usEast: 1580, usWest: 874, euWest: 745, apSouth: 434 },
@@ -480,7 +480,7 @@ const groupings: Record<"provider" | "region" | "accessKey", Grouping> = {
 		],
 	},
 	accessKey: {
-		label: "By access key",
+		label: "Access key",
 		data: [
 			{ month: "April", ci: 1240, staging: 762, production: 1330, laptop: 84 },
 			{ month: "May", ci: 1315, staging: 810, production: 1440, laptop: 68 },
@@ -499,18 +499,23 @@ function RegroupBarChartExample() {
 	const [active, setActive] = useState<Grouping>(groupings.provider);
 	return (
 		<div className="w-full">
-			<div className="mb-3 flex flex-wrap gap-2">
+			<SegmentedControl.Root
+				aria-label="Group by"
+				className="mb-3 w-fit"
+				value={active.label}
+				onValueChange={(value: string) => {
+					const option = Object.values(groupings).find((candidate) => candidate.label === value);
+					if (option) {
+						setActive(option);
+					}
+				}}
+			>
 				{Object.values(groupings).map((option) => (
-					<Button
-						key={option.label}
-						appearance={option === active ? "filled" : "outlined"}
-						intent="accent"
-						onClick={() => setActive(option)}
-					>
+					<SegmentedControl.Item key={option.label} value={option.label}>
 						{option.label}
-					</Button>
+					</SegmentedControl.Item>
 				))}
-			</div>
+			</SegmentedControl.Root>
 			<BarChart.Root data={active.data} xKey="month" aria-label="Monthly requests by grouping">
 				<BarChart.Grid />
 				<BarChart.XAxis tickFormat={(month) => String(month).slice(0, 3)} />

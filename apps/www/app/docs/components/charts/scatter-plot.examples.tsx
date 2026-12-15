@@ -1,6 +1,6 @@
-import { Button } from "@ngrok/mantle/button";
 import { Empty } from "@ngrok/mantle/empty";
 import { ScatterPlot } from "@ngrok/mantle/scatter-plot";
+import { SegmentedControl } from "@ngrok/mantle/segmented-control";
 import { useState } from "react";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -228,24 +228,30 @@ export const dimensionClusters = [
 	}),
 ];
 
+const dimensionOptions = [1, 2, 3] as const;
+
 export function DimensionsDemo() {
 	const [dimensions, setDimensions] = useState<1 | 2 | 3>(1);
 	return (
 		<div className="flex w-full flex-col gap-3">
 			<div className="flex items-center justify-between">
-				<div className="flex gap-1">
-					{([1, 2, 3] as const).map((option) => (
-						<Button
-							key={option}
-							type="button"
-							appearance={dimensions === option ? "filled" : "outlined"}
-							intent="neutral"
-							onClick={() => setDimensions(option)}
-						>
+				<SegmentedControl.Root
+					aria-label="Dimensions"
+					className="w-fit"
+					value={String(dimensions)}
+					onValueChange={(value: string) => {
+						const option = dimensionOptions.find((candidate) => String(candidate) === value);
+						if (option) {
+							setDimensions(option);
+						}
+					}}
+				>
+					{dimensionOptions.map((option) => (
+						<SegmentedControl.Item key={option} value={String(option)}>
 							{option}D
-						</Button>
+						</SegmentedControl.Item>
 					))}
-				</div>
+				</SegmentedControl.Root>
 				<span className="text-muted text-xs">Drag to rotate</span>
 			</div>
 			<ScatterPlot.Root
