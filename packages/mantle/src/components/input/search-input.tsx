@@ -1,6 +1,7 @@
 import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import type { ComponentProps, ReactNode } from "react";
 import type { WithDataSlot } from "../../utils/data-slot.js";
+import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { WithValidation } from "../field/validation.js";
 import { InputCapture, InputControl } from "./input.js";
@@ -36,6 +37,7 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  * | --- | --- | --- |
  * | `data-slot` | `"search-input input"` | The chrome around the input, joined ahead of `Input`'s own slot. |
  * | `data-slot` | `"input-capture"` | The `<input>` element. |
+ * | `data-slot` | `"search-input-actions"` | On the `span` that wraps the children, after the `<input>`. It has `display: contents`, so each child lays out in the row. Omitted with no children. |
  * | `data-disabled` | present when disabled | On the chrome. Style with `data-disabled:`. |
  * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | On the chrome and the `<input>`. Omitted when unset. |
  *
@@ -75,17 +77,31 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  */
 // Why no "use client": the part holds no state or handler, so a server page renders it with no
 // JavaScript of its own.
-const SearchInput = ({ children, "data-slot": dataSlot, ...props }: SearchInputProps) => (
+const SearchInput = ({
+	children,
+	className,
+	"data-slot": dataSlot,
+	...props
+}: SearchInputProps) => (
 	<InputControl
 		{...passwordManagerIgnoreProps}
 		autoComplete="off"
+		className={cx("[&>[data-slot=search-input-actions]>*]:shrink-0", className)}
 		data-slot={joinDataSlot(dataSlot, "search-input")}
 		type="search"
 		{...props}
 	>
 		<MagnifyingGlassIcon aria-hidden />
 		<InputCapture />
-		{children}
+		{/* Why the wrapper: the icon and the input are permanent siblings, so a bare text
+		    child that a translation engine reparents would throw on the consumer's next swap.
+		    Why only with children: an empty wrapper would stop the input being last and
+		    shift the end padding. */}
+		{children != null && (
+			<span data-slot="search-input-actions" className="contents">
+				{children}
+			</span>
+		)}
 	</InputControl>
 );
 

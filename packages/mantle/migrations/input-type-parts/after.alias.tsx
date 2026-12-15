@@ -1,0 +1,43 @@
+import { Input as Field, NumberInput, SearchInput, Input as TextField } from "@ngrok/mantle/input";
+import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
+import { Input as OtherInput } from "other-ui";
+import type { ReactNode } from "react";
+
+declare function preview(node: ReactNode): void;
+
+// An aliased import migrates, and the parts are added once for both aliases.
+export function Replicas() {
+	return <NumberInput min={1} aria-label="Replicas" />;
+}
+
+export function Search() {
+	return <SearchInput aria-label="Search" />;
+}
+
+// Only the outer field loses its type; the nested native input keeps it.
+export function Limit() {
+	return <NumberInput aria-label="Limit" onFocus={() => preview(<input type="number" />)} />;
+}
+
+// Negative: a text field keeps the alias.
+export function Email() {
+	return <Field type="email" aria-label="Email" />;
+}
+
+// Negative: another library's `Input` keeps its type.
+export function Foreign() {
+	return <OtherInput type="number" />;
+}
+
+// Negative: a local `InputCapture` is not the one `SearchInput` renders, so the
+// site stays manual.
+const InputCapture = () => null;
+
+export function SearchWithLocalCapture() {
+	return (
+		<TextField type="search" aria-label="Search">
+			<MagnifyingGlassIcon />
+			<InputCapture />
+		</TextField>
+	);
+}

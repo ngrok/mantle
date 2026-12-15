@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Field from "../field/field-parts.js";
 import { SearchInput } from "./search-input.js";
 
@@ -68,5 +69,35 @@ describe("SearchInput", () => {
 		const html = renderToString(<SearchInput aria-label="Search" />);
 		expect(html).toContain('type="search"');
 		expect(html).toContain('data-slot="search-input input"');
+	});
+
+	test("survives a text child that swaps to an element after a translation engine rewrote it", () => {
+		function Host() {
+			const [swapped, setSwapped] = useState(false);
+			return (
+				<>
+					<SearchInput aria-label="Search endpoints">
+						{swapped ? <strong>3 results</strong> : "No results"}
+					</SearchInput>
+					<button type="button" onClick={() => setSwapped(true)}>
+						Swap
+					</button>
+				</>
+			);
+		}
+		render(<Host />);
+		const chrome = screen
+			.getByRole("searchbox", { name: "Search endpoints" })
+			.closest('[data-slot="search-input input"]');
+		if (chrome == null) {
+			throw new Error("expected the search input chrome");
+		}
+
+		translateTextNodes(chrome);
+		fireEvent.click(screen.getByRole("button", { name: "Swap" }));
+
+		expect(chrome.querySelector('[data-slot="search-input-actions"]')).toHaveTextContent(
+			"3 results",
+		);
 	});
 });

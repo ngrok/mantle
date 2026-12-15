@@ -35,6 +35,22 @@ describe("NumberInput", () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(null);
 	});
 
+	test("an onChange that calls preventDefault() stops onValueChange", () => {
+		const onValueChange = vi.fn<(value: number | null) => void>();
+		render(
+			<NumberInput
+				aria-label="Limit"
+				onChange={(event) => event.preventDefault()}
+				onValueChange={onValueChange}
+			/>,
+		);
+
+		fireEvent.change(screen.getByRole("spinbutton", { name: "Limit" }), {
+			target: { value: "4" },
+		});
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
 	test("a controlled null shows an empty field, and a number shows that number", async () => {
 		const user = userEvent.setup();
 		function Controlled() {

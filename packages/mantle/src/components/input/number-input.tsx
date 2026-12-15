@@ -94,6 +94,9 @@ const NumberInput = ({
 		defaultValue={defaultValue ?? undefined}
 		onChange={(event) => {
 			onChange?.(event);
+			if (event.defaultPrevented) {
+				return;
+			}
 			onValueChange?.(parseNumberValue(event.currentTarget.valueAsNumber));
 		}}
 		type="number"

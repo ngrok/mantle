@@ -6033,6 +6033,12 @@
       },
       {
         "part": "SearchInput",
+        "name": "data-slot",
+        "value": "`\"search-input-actions\"`",
+        "description": "On the `span` that wraps the children, after the `<input>`. It has `display: contents`, so each child lays out in the row. Omitted with no children."
+      },
+      {
+        "part": "SearchInput",
         "name": "data-disabled",
         "value": "present when disabled",
         "description": "On the chrome. Style with `data-disabled:`."
