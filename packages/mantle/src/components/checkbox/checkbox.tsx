@@ -28,6 +28,18 @@ type CheckedState = boolean | "indeterminate";
 const isIndeterminate = (checked: CheckedState | undefined): checked is "indeterminate" =>
 	checked === "indeterminate";
 
+/** The fill and border of a checked or indeterminate box, for each intent. */
+const intentClasses = {
+	accent: [
+		"checked:border-accent-600 checked:bg-accent-600",
+		"indeterminate:border-accent-600 indeterminate:bg-accent-600",
+	],
+	neutral: [
+		"checked:border-transparent checked:bg-filled-neutral",
+		"indeterminate:border-transparent indeterminate:bg-filled-neutral",
+	],
+} as const satisfies Record<NonNullable<Props["intent"]>, ReadonlyArray<string>>;
+
 type Props = Omit<ComponentProps<"input">, "type" | "checked" | "defaultChecked"> &
 	WithValidation & {
 		/**
@@ -38,6 +50,14 @@ type Props = Omit<ComponentProps<"input">, "type" | "checked" | "defaultChecked"
 		 * The checked state of the checkbox when it is initially rendered. Use when you do not need to control its checked state.
 		 */
 		defaultChecked?: CheckedState;
+		/**
+		 * The tone of the checked and indeterminate fill. A `validation` color wins over it.
+		 *
+		 * - `"accent"`: the brand fill
+		 * - `"neutral"`: the filled-neutral fill, for a box that sits in neutral chrome
+		 * @default "accent"
+		 */
+		intent?: "accent" | "neutral";
 		/**
 		 * Runs with the new checked state when the user checks or unchecks the box.
 		 * An indeterminate box becomes checked. The native `onChange` event still runs first.
@@ -57,6 +77,7 @@ type Props = Omit<ComponentProps<"input">, "type" | "checked" | "defaultChecked"
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
+ * | `data-intent` | `"accent"` \| `"neutral"` | The `intent` prop. |
  * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset. |
  *
  * @useWhen Turn one or more independent options on or off in a form, with an indeterminate state
@@ -74,9 +95,12 @@ type Props = Omit<ComponentProps<"input">, "type" | "checked" | "defaultChecked"
  * `checked` with `selectAllChecked`.
  * @do Use `CheckboxGroup` for a "select all that apply" question shown as cards. It holds the
  * checked values as a `string[]` in `value` or `defaultValue`.
+ * @do Set `intent="neutral"` when the box sits in neutral chrome, such as a bulk-action bar or a
+ * selectable table row.
  * @dont Pass the caption as a child, as the `Checkbox` parts of Ant Design and Chakra UI v2 teach,
  * or look for a `label` prop, as MUI's `FormControlLabel` teaches. `Checkbox` renders a bare native
  * `<input type="checkbox">`, which takes no children.
+ * @dont Override the checked fill with `checked:bg-*!` classes. Set `intent`.
  * @dont Use a `Checkbox` for one setting that turns on or off, such as a feature toggle in a
  * settings list. Use `Switch`.
  * @dont Use `CheckboxGroup` for a list of plain check boxes, as MUI's `FormGroup` and Ant Design's
@@ -102,6 +126,7 @@ const Checkbox = ({
 	checked: _checked,
 	defaultChecked: _defaultChecked,
 	defaultValue = "on",
+	intent = "accent",
 	onChange,
 	onCheckedChange,
 	onClick,
@@ -159,8 +184,8 @@ const Checkbox = ({
 				"border-form bg-form shrink-0 cursor-pointer select-none appearance-none rounded border disabled:cursor-default disabled:opacity-50",
 				"bg-center bg-no-repeat focus:outline-hidden",
 				"focus-visible:border-accent-600 focus-visible:focus-ring",
-				"checked:border-accent-600 checked:bg-accent-600 checked:bg-checked-icon",
-				"indeterminate:border-accent-600 indeterminate:bg-accent-600 indeterminate:bg-indeterminate-icon",
+				"checked:bg-checked-icon indeterminate:bg-indeterminate-icon",
+				intentClasses[intent],
 				"data-[validation=success]:border-success-600 data-[validation=success]:checked:bg-success-600 data-[validation=success]:indeterminate:bg-success-600 focus-visible:data-[validation=success]:border-success-600 focus-visible:data-[validation=success]:ring-focus-success",
 				"data-[validation=warning]:border-warning-600 data-[validation=warning]:checked:bg-warning-600 data-[validation=warning]:indeterminate:bg-warning-600 focus-visible:data-[validation=warning]:border-warning-600 focus-visible:data-[validation=warning]:ring-focus-warning",
 				"data-[validation=error]:border-danger-600 data-[validation=error]:checked:bg-danger-600 data-[validation=error]:indeterminate:bg-danger-600 focus-visible:data-[validation=error]:border-danger-600 focus-visible:data-[validation=error]:ring-focus-danger",
@@ -168,6 +193,7 @@ const Checkbox = ({
 				className,
 			)}
 			{...checkedProp}
+			data-intent={intent}
 			data-validation={validation || undefined}
 			defaultValue={defaultValue}
 			onChange={

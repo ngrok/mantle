@@ -94,6 +94,36 @@ export function OverviewExample() {
 	);
 }
 
+/** The "Intent" example on the Radio Group docs page. */
+export function IntentExample() {
+	return (
+		<PreviewCanvas>
+			<div className="flex flex-wrap gap-8">
+				<RadioGroup.Root aria-label="Accent" defaultValue="on">
+					<RadioGroup.Item value="on">
+						<RadioGroup.Indicator />
+						<RadioGroup.ItemContent>Accent</RadioGroup.ItemContent>
+					</RadioGroup.Item>
+					<RadioGroup.Item value="off">
+						<RadioGroup.Indicator />
+						<RadioGroup.ItemContent>Unchecked</RadioGroup.ItemContent>
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+				<RadioGroup.Root aria-label="Neutral" defaultValue="on" intent="neutral">
+					<RadioGroup.Item value="on">
+						<RadioGroup.Indicator />
+						<RadioGroup.ItemContent>Neutral</RadioGroup.ItemContent>
+					</RadioGroup.Item>
+					<RadioGroup.Item value="off">
+						<RadioGroup.Indicator />
+						<RadioGroup.ItemContent>Unchecked</RadioGroup.ItemContent>
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+			</div>
+		</PreviewCanvas>
+	);
+}
+
 /** The "List" example on the Radio Group docs page. */
 export function ListExample() {
 	return (

@@ -13,7 +13,16 @@ import { Slot } from "../slot/index.js";
 import * as RadioPrimitive from "./primitive.js";
 import { RadioItemContext } from "./radio-item-context.js";
 
-type RadioGroupProps = RadioPrimitive.RootProps;
+type RadioGroupProps = RadioPrimitive.RootProps & {
+	/**
+	 * The tone of each default `RadioGroup.Indicator` circle while its radio is checked.
+	 *
+	 * - `"accent"`: the brand fill
+	 * - `"neutral"`: the filled-neutral fill, for a group that sits in neutral chrome
+	 * @default "accent"
+	 */
+	intent?: "accent" | "neutral";
+};
 
 /**
  * A group of radio items. It manages the state of the children radios. Unstyled and simple.
@@ -28,6 +37,12 @@ type RadioGroupProps = RadioPrimitive.RootProps;
  * each item picks up `aria-invalid`, `aria-errormessage`, and `aria-describedby` from
  * `FieldControlContext`. Inside any item, a `Choice.Title` names the option through
  * `aria-labelledby` and a `Choice.Description` describes it through `aria-describedby`.
+ *
+ * **Data attributes:**
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-intent` | `"accent"` \| `"neutral"` | The `intent` prop. The default indicator reads it to pick its fill. |
  *
  * @see https://mantle.ngrok.com/components/forms/radio-group#radiogrouproot
  *
@@ -45,8 +60,13 @@ type RadioGroupProps = RadioPrimitive.RootProps;
  * </RadioGroup.Root>
  * ```
  */
-const Root = ({ "data-slot": dataSlot, ref, ...props }: RadioGroupProps) => (
-	<RadioPrimitive.Root data-slot={joinDataSlot(dataSlot, "radio-group")} {...props} ref={ref} />
+const Root = ({ "data-slot": dataSlot, intent = "accent", ref, ...props }: RadioGroupProps) => (
+	<RadioPrimitive.Root
+		data-intent={intent}
+		data-slot={joinDataSlot(dataSlot, "radio-group")}
+		{...props}
+		ref={ref}
+	/>
 );
 
 type RadioItemProps = RadioPrimitive.ItemProps;
@@ -127,6 +147,10 @@ const defaultRadioIndicator = (
 			"group-has-[>input:checked]/radio:bg-filled-accent group-has-[>input:checked]/radio:border-transparent",
 			"group-hover/radio:group-has-[>input:enabled:not(:checked)]/radio:border-neutral-400",
 			"group-hover/radio:group-has-[>input:enabled:checked]/radio:bg-filled-accent-hover",
+			// Why a selector on the root and not context: the circle is one shared element, and CSS
+			// picks the fill before hydration. The root's attribute also outranks the accent fill.
+			"[[role=radiogroup][data-intent=neutral]_&]:group-has-[>input:checked]/radio:bg-filled-neutral",
+			"[[role=radiogroup][data-intent=neutral]_&]:group-hover/radio:group-has-[>input:enabled:checked]/radio:bg-filled-neutral-hover",
 			"group-has-[>input:disabled]/radio:cursor-default group-has-[>input:disabled]/radio:opacity-50",
 			"group-has-[>input:focus-visible]/radio:focus-ring",
 		)}

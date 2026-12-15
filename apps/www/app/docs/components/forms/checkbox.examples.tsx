@@ -161,6 +161,26 @@ export function WithoutAFieldExample() {
 	);
 }
 
+/** The "Intent" example on the Checkbox docs page. */
+export function IntentExample() {
+	return (
+		<PreviewCanvas>
+			<div className="flex flex-col gap-3">
+				<Label className="flex items-center gap-2">
+					<Checkbox defaultChecked />
+					<Checkbox defaultChecked="indeterminate" />
+					Accent
+				</Label>
+				<Label className="flex items-center gap-2">
+					<Checkbox intent="neutral" defaultChecked />
+					<Checkbox intent="neutral" defaultChecked="indeterminate" />
+					Neutral
+				</Label>
+			</div>
+		</PreviewCanvas>
+	);
+}
+
 /** The "Multi-line label with description" example on the Checkbox docs page. */
 export function MultiLineLabelWithDescriptionExample() {
 	return (

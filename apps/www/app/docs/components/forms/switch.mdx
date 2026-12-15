@@ -116,6 +116,30 @@ import { Switch } from "@ngrok/mantle/switch";
 
 See the [`Choice` docs](/components/forms/choice) for the clickable-row variant and the full API.
 
+## Intent
+
+`intent` sets the tone of the track while the switch is on, with the words `Button` uses. `"accent"` is the default. Use `"neutral"` when the switch sits in neutral chrome, beside neutral `Checkbox` or `RadioGroup` controls. A `validation` color wins over either tone.
+
+<Example name="components/forms/switch/intent" title="Switch intent example">
+
+```tsx
+import { Label } from "@ngrok/mantle/label";
+import { Switch } from "@ngrok/mantle/switch";
+
+<div className="flex flex-col gap-3">
+	<Label className="inline-flex items-center gap-2">
+		<Switch defaultChecked />
+		Accent
+	</Label>
+	<Label className="inline-flex items-center gap-2">
+		<Switch intent="neutral" defaultChecked />
+		Neutral
+	</Label>
+</div>;
+```
+
+</Example>
+
 ## Examples
 
 ### Switch in a form with client-side validation
@@ -190,19 +214,21 @@ function FormExample() {
 
 A `<button role="switch">`. It accepts every `button` prop, plus these:
 
-| Prop               | Type                                                                                                     | Default | Description                                                                                                                                                                                                                                                                       |
-| :----------------- | :------------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `checked?`         | `boolean`                                                                                                |         | The controlled checked state. Pair with `onCheckedChange`.                                                                                                                                                                                                                        |
-| `defaultChecked?`  | `boolean`                                                                                                | `false` | The checked state on first render, for an uncontrolled switch. A form reset returns to it.                                                                                                                                                                                        |
-| `onCheckedChange?` | `(checked: boolean) => void`                                                                             |         | Called when the checked state changes.                                                                                                                                                                                                                                            |
-| `name?`            | `string`                                                                                                 |         | The name of a hidden checkbox that submits `value` with its form while the switch is on. With no `name` and no `required`, no hidden checkbox renders.                                                                                                                            |
-| `value?`           | `string`                                                                                                 | `"on"`  | The value the hidden checkbox submits.                                                                                                                                                                                                                                            |
-| `required?`        | `boolean`                                                                                                | `false` | Whether the form needs the switch on before it submits. Sets `aria-required`.                                                                                                                                                                                                     |
-| `form?`            | `string`                                                                                                 |         | The `id` of the form the hidden checkbox belongs to, when the switch sits outside it.                                                                                                                                                                                             |
-| `readOnly?`        | `boolean`                                                                                                | `false` | Makes the switch immutable, meaning the user can not edit the control. Sets `aria-readonly`.                                                                                                                                                                                      |
-| `validation?`      | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | Use the `validation` prop to show a specific validation status. This changes the color of the checked track and the focus ring, and stamps `data-validation`. The `false` type is useful with short-circuiting logic. Setting `validation` to `"error"` also sets `aria-invalid`. |
+| Prop               | Type                                                                                                     | Default    | Description                                                                                                                                                                                                                                                                       |
+| :----------------- | :------------------------------------------------------------------------------------------------------- | :--------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checked?`         | `boolean`                                                                                                |            | The controlled checked state. Pair with `onCheckedChange`.                                                                                                                                                                                                                        |
+| `defaultChecked?`  | `boolean`                                                                                                | `false`    | The checked state on first render, for an uncontrolled switch. A form reset returns to it.                                                                                                                                                                                        |
+| `onCheckedChange?` | `(checked: boolean) => void`                                                                             |            | Called when the checked state changes.                                                                                                                                                                                                                                            |
+| `name?`            | `string`                                                                                                 |            | The name of a hidden checkbox that submits `value` with its form while the switch is on. With no `name` and no `required`, no hidden checkbox renders.                                                                                                                            |
+| `value?`           | `string`                                                                                                 | `"on"`     | The value the hidden checkbox submits.                                                                                                                                                                                                                                            |
+| `required?`        | `boolean`                                                                                                | `false`    | Whether the form needs the switch on before it submits. Sets `aria-required`.                                                                                                                                                                                                     |
+| `form?`            | `string`                                                                                                 |            | The `id` of the form the hidden checkbox belongs to, when the switch sits outside it.                                                                                                                                                                                             |
+| `intent?`          | `"accent"` \| `"neutral"`                                                                                | `"accent"` | The tone of the track while the switch is on. A `validation` color wins over it.                                                                                                                                                                                                  |
+| `readOnly?`        | `boolean`                                                                                                | `false`    | Makes the switch immutable, meaning the user can not edit the control. Sets `aria-readonly`.                                                                                                                                                                                      |
+| `validation?`      | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |            | Use the `validation` prop to show a specific validation status. This changes the color of the checked track and the focus ring, and stamps `data-validation`. The `false` type is useful with short-circuiting logic. Setting `validation` to `"error"` also sets `aria-invalid`. |
 
 | Data Attribute    | Value                                   | Description                                    |
 | ----------------- | --------------------------------------- | ---------------------------------------------- |
 | `data-slot`       | `"switch"`                              | The `<button role="switch">`.                  |
+| `data-intent`     | `"accent"` \| `"neutral"`               | The `intent` prop.                             |
 | `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset. |

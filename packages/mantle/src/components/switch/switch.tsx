@@ -30,6 +30,14 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
 		 */
 		form?: string;
 		/**
+		 * The tone of the track while the switch is on. A `validation` color wins over it.
+		 *
+		 * - `"accent"`: the brand fill
+		 * - `"neutral"`: the filled-neutral fill, for a switch that sits in neutral chrome
+		 * @default "accent"
+		 */
+		intent?: "accent" | "neutral";
+		/**
 		 * The name of a hidden checkbox that submits the value with its form. With
 		 * no `name` and no `required`, the switch renders no hidden checkbox.
 		 */
@@ -67,6 +75,7 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
+ * | `data-intent` | `"accent"` \| `"neutral"` | The `intent` prop. |
  * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset. |
  *
  * @useWhen Turn one setting on or off, such as a feature toggle in a settings list.
@@ -82,6 +91,8 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
  * @do Read the state with `checked` and `onCheckedChange`, or start it with `defaultChecked`.
  * @do Set `name` so a form submits the value. Without `name` or `required`, the switch renders no
  * hidden checkbox, and the form submits nothing for it.
+ * @do Set `intent="neutral"` when the switch sits in neutral chrome, beside neutral `Checkbox` or
+ * `RadioGroup` controls.
  * @dont Pass `onChange` and read `event.target.checked`, as with a native checkbox or MUI's
  * `Switch`. `Switch` is a `<button role="switch">`, so its `onChange` never runs on a toggle. Use
  * `onCheckedChange`.
@@ -111,6 +122,7 @@ const Switch = ({
 	defaultChecked = false,
 	disabled,
 	form,
+	intent = "accent",
 	name,
 	onCheckedChange,
 	onClick,
@@ -158,6 +170,7 @@ const Switch = ({
 				aria-invalid={ariaInvalid}
 				aria-readonly={readOnly}
 				aria-required={required}
+				data-intent={intent}
 				data-slot={joinDataSlot(dataSlot, "switch")}
 				data-validation={validation || undefined}
 				disabled={disabled}
@@ -167,7 +180,8 @@ const Switch = ({
 					"group/switch peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full outline-hidden",
 					"disabled:cursor-default disabled:opacity-50",
 					"focus-visible:border-accent-600 focus-visible:focus-ring",
-					"bg-gray-400 aria-checked:bg-accent-600",
+					"bg-gray-400",
+					intent === "neutral" ? "aria-checked:bg-filled-neutral" : "aria-checked:bg-accent-600",
 					"data-[validation=success]:aria-checked:bg-success-600 focus-visible:data-[validation=success]:ring-focus-success",
 					"data-[validation=warning]:aria-checked:bg-warning-600 focus-visible:data-[validation=warning]:ring-focus-warning",
 					"data-[validation=error]:aria-checked:bg-danger-600 focus-visible:data-[validation=error]:ring-focus-danger",
@@ -205,6 +219,8 @@ const Switch = ({
 					className={clsx(
 						"pointer-events-none block size-4 rounded-full bg-[#fff] shadow-md ring-0 transition-transform duration-200 ease-out-strong motion-reduce:transition-none",
 						"translate-x-0.5 group-aria-checked/switch:translate-x-4.5",
+						// Why: the neutral fill is light in the dark theme, so a white thumb would vanish on it.
+						intent === "neutral" && !validation && "group-aria-checked/switch:bg-neutral-50",
 					)}
 				/>
 			</button>

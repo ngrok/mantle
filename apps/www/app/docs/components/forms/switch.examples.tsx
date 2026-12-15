@@ -112,6 +112,24 @@ export function WithoutAFieldExample() {
 	);
 }
 
+/** The "Intent" example on the Switch docs page. */
+export function IntentExample() {
+	return (
+		<PreviewCanvas className="grid place-items-center">
+			<div className="flex flex-col gap-3">
+				<Label className="inline-flex items-center gap-2">
+					<Switch defaultChecked />
+					Accent
+				</Label>
+				<Label className="inline-flex items-center gap-2">
+					<Switch intent="neutral" defaultChecked />
+					Neutral
+				</Label>
+			</div>
+		</PreviewCanvas>
+	);
+}
+
 /** The "Multi-line label with description" example on the Switch docs page. */
 export function MultiLineLabelWithDescriptionExample() {
 	return (
