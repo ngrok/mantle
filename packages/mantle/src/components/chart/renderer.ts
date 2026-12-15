@@ -67,6 +67,8 @@ const strokeLine = (ctx: PaintContext, lineStyle: LineStyle): void => {
 const BAR_GAP = 2;
 const MARKER_RADIUS = 4;
 const MARKER_RING = 2;
+/** The radius of a `size="sm"` scatter point, which wears no ring. */
+const SMALL_POINT_RADIUS = 2;
 const AXIS_FONT_SIZE = 11;
 
 /**
@@ -857,6 +859,7 @@ export {
 	LINE_WIDTH,
 	MARKER_RADIUS,
 	MARKER_RING,
+	SMALL_POINT_RADIUS,
 	POINT_SHAPE_EXTENTS,
 	tracePointShape,
 };

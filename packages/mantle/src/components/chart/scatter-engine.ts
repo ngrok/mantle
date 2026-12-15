@@ -1,7 +1,7 @@
 import { lowerBound } from "./hit-test.js";
 import type { PaintContext, ResolvedPaint } from "./paint-backend.js";
 import type { PlotRect } from "./renderer.js";
-import { MARKER_RADIUS } from "./renderer.js";
+import { MARKER_RADIUS, SMALL_POINT_RADIUS } from "./renderer.js";
 import type { Scatter3d } from "./scatter-3d.js";
 import { drawScatterPoints } from "./scatter-renderer.js";
 import type { TrendLineSpec } from "./store.js";
@@ -97,9 +97,6 @@ type DragEnd = "none" | "tap" | "rotated";
 
 /** The pointer must land within this distance of a scatter point to hit it. */
 const SCATTER_HIT_RADIUS = 24;
-
-/** The radius of a `size="sm"` point, in CSS pixels. */
-const SMALL_POINT_RADIUS = 2;
 
 /** A 3D press must move this many CSS pixels before it rotates the camera. */
 const DRAG_THRESHOLD = 3;

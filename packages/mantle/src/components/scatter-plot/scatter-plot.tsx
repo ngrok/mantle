@@ -149,6 +149,8 @@ type ScatterPlotPointProps = {
 	 * Set `"sm"` to keep a dense cloud quiet under a `ScatterPlot.TrendLine`.
 	 * The hover dot and the 24px hit radius do not change. The 3D projection
 	 * ignores it.
+	 *
+	 * @default "md"
 	 */
 	size?: PointSize;
 	/**
@@ -167,6 +169,8 @@ type ScatterPlotTrendLineProps = {
 	/**
 	 * The fit to draw. `"linear"` (the default) is the ordinary least-squares
 	 * line through the series' points.
+	 *
+	 * @default "linear"
 	 */
 	fit?: TrendFit;
 };
@@ -295,8 +299,8 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
 
 /**
  * One point series. Renders nothing itself: it registers the series with the
- * chart, which paints its points on canvas (r≥4 dots with a surface ring,
- * degrading gracefully past thousands of points).
+ * chart, which paints its points on canvas (by default r=4 dots with a
+ * surface ring, degrading gracefully past thousands of points).
  *
  * @see https://mantle.ngrok.com/components/charts/scatter-plot#scatterplotpoint
  *
@@ -322,10 +326,9 @@ const Point = (props: ScatterPlotPointProps) =>
  * series); 2D only (ignored in the 3D projection).
  *
  * The line is solid, 2px, and in the series' color. It runs from the series'
- * lowest x to its highest x, and never past them. It fits the values as the
- * plot places them, so it is always straight: on a `logScale` y axis it is an
- * exponential fit. It fades in with its series, and fits again on each data
- * update. A series with fewer than two points, or with every point at one x,
+ * lowest x to its highest x, and never past them. The plot clips an end
+ * that falls past the y range. It fades in with its series, and fits again
+ * on each data update. A series with fewer than two points, or with every point at one x,
  * draws no line. The legend, the tooltip, and the data table do not show it.
  *
  * @see https://mantle.ngrok.com/components/charts/scatter-plot#scatterplottrendline
@@ -347,7 +350,8 @@ const Point = (props: ScatterPlotPointProps) =>
 const TrendLine = (props: ScatterPlotTrendLineProps): null => {
 	const context = useChartContext("ScatterPlot.TrendLine");
 	invariant(
-		context.kind === "scatter",
+		// Why the name too: `WorldMap.Root` is a scatter kind, and its view paints no trend line.
+		context.componentName === "ScatterPlot",
 		() => `ScatterPlot.TrendLine cannot be composed inside ${context.componentName}.Root.`,
 	);
 	const id = useId();

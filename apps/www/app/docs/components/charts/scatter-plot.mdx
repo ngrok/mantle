@@ -408,7 +408,7 @@ function ReferenceLineScatterExample() {
 
 Set `size="sm"` on a `ScatterPlot.Point` to draw 2px dots with no ring, so a dense cloud sits quieter under its line. The hover target stays 24px.
 
-The line fits the values as the plot places them, so it is always straight: on a `logScale` y axis it is an exponential fit. The legend, the tooltip, and the data table do not show it. The data table already holds every point it fits. Like the axis parts, it applies to the 2D projection only and is ignored in 3D.
+The plot clips an end of the line that falls past the y range. The legend, the tooltip, and the data table do not show the line; a reader reaches the points it fits with the arrow keys or `CopyButton`. Like the axis parts, it applies to the 2D projection only and is ignored in 3D.
 
 <Example name="components/charts/scatter-plot/trend-lines" title="Scatter Plot trend lines example">
 
@@ -703,7 +703,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 ### ScatterPlot.Point
 
-One point series. It renders nothing itself: it registers the series with the chart, which paints its points on canvas: 4px dots with a 2px surface ring, degrading gracefully past thousands of points (see [Dense scatter](#dense-scatter)). Compose one `Point` per series, eight or fewer (see [Color and accessibility](#color-and-accessibility)).
+One point series. It renders nothing itself: it registers the series with the chart, which paints its points on canvas: by default 4px dots with a 2px surface ring, degrading gracefully past thousands of points (see [Dense scatter](#dense-scatter)). Compose one `Point` per series, eight or fewer (see [Color and accessibility](#color-and-accessibility)).
 
 | Prop      | Type                                                                                                | Default    | Description                                                                                                                                                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
