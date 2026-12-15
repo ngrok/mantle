@@ -674,13 +674,13 @@
         "part": "AreaChart.Root",
         "name": "data-slot",
         "value": "`\"area-chart-data-table\"`",
-        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. Interactive charts only."
+        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive charts only."
       },
       {
         "part": "AreaChart.Root",
         "name": "data-engaged",
         "value": "present once engaged",
-        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. The data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
+        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. On the client, the data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
       },
       {
         "part": "AreaChart.Root",
@@ -1099,13 +1099,13 @@
         "part": "BarChart.Root",
         "name": "data-slot",
         "value": "`\"bar-chart-data-table\"`",
-        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. Interactive charts only."
+        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive charts only."
       },
       {
         "part": "BarChart.Root",
         "name": "data-engaged",
         "value": "present once engaged",
-        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. The data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
+        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. On the client, the data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
       },
       {
         "part": "BarChart.Root",
@@ -3804,13 +3804,13 @@
         "part": "LineChart.Root",
         "name": "data-slot",
         "value": "`\"line-chart-data-table\"`",
-        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. Interactive charts only."
+        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive charts only."
       },
       {
         "part": "LineChart.Root",
         "name": "data-engaged",
         "value": "present once engaged",
-        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. The data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
+        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. On the client, the data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
       },
       {
         "part": "LineChart.Root",
@@ -5809,13 +5809,13 @@
         "part": "ScatterPlot.Root",
         "name": "data-slot",
         "value": "`\"scatter-plot-data-table\"`",
-        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. Interactive charts only."
+        "description": "The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive charts only."
       },
       {
         "part": "ScatterPlot.Root",
         "name": "data-engaged",
         "value": "present once engaged",
-        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. The data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
+        "description": "On the Root. Appears once focus lands inside the chart, and never goes away. On the client, the data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only."
       },
       {
         "part": "ScatterPlot.Root",
@@ -8245,7 +8245,7 @@
         "part": "WorldMap.Root",
         "name": "data-slot",
         "value": "`\"world-map-data-table\"`",
-        "description": "The `sr-only` data table: one row for each of the first 150 points from west to east, with its name, series, latitude, longitude, and, with `sizeKey`, its size value. Mounts once focus lands inside the map and stays. Interactive maps only."
+        "description": "The `sr-only` data table: one row for each of the first 150 points from west to east, with its name, series, latitude, longitude, and, with `sizeKey`, its size value. Mounts once focus lands inside the map and stays. A server render holds it from the first paint, except inside a List. Interactive maps only."
       },
       {
         "part": "WorldMap.Root",

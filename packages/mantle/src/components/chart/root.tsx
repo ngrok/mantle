@@ -34,7 +34,13 @@ import type {
 	SeriesMark,
 	XScaleKind,
 } from "./types.js";
-import { ChartAnnouncer, ChartDataTable, ChartDescription, ChartListAnnouncer } from "./a11y.js";
+import {
+	ChartAnnouncer,
+	ChartDataTable,
+	ChartDataTableGate,
+	ChartDescription,
+	ChartListAnnouncer,
+} from "./a11y.js";
 import { ChartContext, useShallowStable } from "./context.js";
 import type { ChartAccessibilityProps, ChartContextValue, ChartReadout } from "./context.js";
 import { ChartListContext } from "./list.js";
@@ -448,7 +454,8 @@ const ChartRootPrimitive = ({
 	// The engagement latch flips once focus lands inside the chart and never
 	// flips back, so a data table a screen reader is on never unmounts under
 	// its cursor. Visibility never mounts the table, or a list of sparklines
-	// would hold a 30-row table in every cell.
+	// would hold a 30-row table in every cell. A server render mounts it from
+	// the first paint instead (see `ChartDataTableGate`).
 	const [engaged, setEngaged] = useState(false);
 	// A dormant Root renders the shell alone: the plot, the overlay, and the
 	// description. The paint surface and the engine arrive through `activate`,
@@ -1068,19 +1075,22 @@ const ChartRootPrimitive = ({
 						readout={readout}
 					/>
 				)}
-				{/* Why last: the table mounts as an append, which a translation engine cannot break. */}
-				{interactive && engaged && (
-					<DataTable
-						data={data}
-						label={ariaLabel}
-						labelledBy={ariaLabelledBy}
-						slotName={slotName}
-						store={store}
-						xHasTimeOfDay={xHasTimeOfDay}
-						xKey={xKey}
-						xScale={resolvedXScale}
-						zKey={zKey}
-					/>
+				{/* Why last: the table mounts as an append, which a translation engine
+				    cannot break, and the series parts register before it renders. */}
+				{interactive && (
+					<ChartDataTableGate engaged={engaged} serverRendered={list == null}>
+						<DataTable
+							data={data}
+							label={ariaLabel}
+							labelledBy={ariaLabelledBy}
+							slotName={slotName}
+							store={store}
+							xHasTimeOfDay={xHasTimeOfDay}
+							xKey={xKey}
+							xScale={resolvedXScale}
+							zKey={zKey}
+						/>
+					</ChartDataTableGate>
 				)}
 			</ChartContext.Provider>
 		</div>

@@ -8,8 +8,11 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { createIntersectionObserverStub } from "../../test-utils/mock-intersection-observer.js";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
+import * as AreaChart from "../area-chart/area-chart-parts.js";
 import * as BarChart from "../bar-chart/bar-chart-parts.js";
 import * as LineChart from "../line-chart/line-chart-parts.js";
+import * as ScatterPlot from "../scatter-plot/scatter-plot-parts.js";
+import * as WorldMap from "../world-map/world-map-parts.js";
 import { ChartStore } from "./store.js";
 import { ValueTween } from "./tween.js";
 import type { HoverSnapshot, SeriesMeta } from "./types.js";
@@ -317,23 +320,212 @@ describe("Tooltip and Legend after browser translation", () => {
 
 describe("server render", () => {
 	const latency = [
-		{ time: new Date("2026-07-18T10:00:00Z"), p50: 120 },
-		{ time: new Date("2026-07-18T10:01:00Z"), p50: 132 },
+		{ time: new Date("2026-07-18T10:00:00Z"), p50: 120, p99: 480 },
+		{ time: new Date("2026-07-18T10:01:00Z"), p50: 132, p99: 510 },
 	];
-	const chart = (
-		<LineChart.Root data={latency} xKey="time" aria-label="Request latency">
-			<LineChart.Line dataKey="p50" label="p50" color="blue" />
-		</LineChart.Root>
+	const visitors = [
+		{ month: "January", desktop: 186 },
+		{ month: "February", desktop: 305 },
+	];
+	const regions = [
+		{ latency: 12, regionA: 840 },
+		{ latency: 28, regionA: 590 },
+	];
+	const agents = [
+		{ name: "sfo-edge-1", longitude: -122.42, online: 37.77 },
+		{ name: "fra-edge-1", longitude: 8.68, online: 50.11 },
+	];
+
+	// Each family, with the cells its server table must hold: the series
+	// headers and the formatted values.
+	const families = [
+		{
+			family: "LineChart",
+			chart: (
+				<LineChart.Root data={latency} xKey="time" aria-label="Request latency">
+					<LineChart.Line dataKey="p50" label="p50" color="blue" />
+					<LineChart.Line dataKey="p99" label="p99" color="red" />
+					<LineChart.Legend />
+				</LineChart.Root>
+			),
+			caption: "Request latency: chart data.",
+			cells: ["p50", "p99", "120", "510"],
+		},
+		{
+			family: "AreaChart",
+			chart: (
+				<AreaChart.Root data={latency} xKey="time" aria-label="Request latency">
+					<AreaChart.Area dataKey="p99" label="Slowest" color="blue" />
+				</AreaChart.Root>
+			),
+			caption: "Request latency: chart data.",
+			cells: ["Slowest", "480", "510"],
+		},
+		{
+			family: "BarChart",
+			chart: (
+				<BarChart.Root data={visitors} xKey="month" aria-label="Visitors by month">
+					{/* Before the series, so the server and the hydration pass both list none. */}
+					<BarChart.Legend />
+					<BarChart.Bar dataKey="desktop" label="Desktop">
+						<BarChart.Level label="Normal" color="blue" />
+						<BarChart.Level from={300} label="Busy" color="red" />
+					</BarChart.Bar>
+				</BarChart.Root>
+			),
+			caption: "Visitors by month: chart data.",
+			cells: ["Desktop", "January", "186 (Normal)", "305 (Busy)"],
+		},
+		{
+			family: "ScatterPlot",
+			chart: (
+				<ScatterPlot.Root data={regions} xKey="latency" aria-label="Latency by region">
+					<ScatterPlot.Point dataKey="regionA" label="Region A" color="blue" />
+				</ScatterPlot.Root>
+			),
+			caption: "Latency by region: chart data.",
+			cells: ["Region A", "840", "590"],
+		},
+		{
+			family: "WorldMap",
+			chart: (
+				<WorldMap.Root
+					data={agents}
+					longitudeKey="longitude"
+					labelKey="name"
+					aria-label="Agents by location"
+				>
+					<WorldMap.Point latitudeKey="online" label="Online" color="blue" />
+				</WorldMap.Root>
+			),
+			caption: "Agents by location: map data.",
+			cells: ["sfo-edge-1", "Online", "37.77", "50.11"],
+		},
+	];
+
+	/** The text of each header and data cell of the chart's data table, in document order. */
+	const tableCells = (container: ParentNode): string[] =>
+		[...container.querySelectorAll('[data-slot$="-data-table"] :is(th, td)')].map(
+			(cell) => cell.textContent ?? "",
+		);
+
+	test.each(families)(
+		"the server markup of $family holds its data table with the series and values",
+		({ chart, caption, cells }) => {
+			const markup = document.createElement("div");
+			markup.innerHTML = renderToString(chart);
+			expect(markup.querySelector("caption")?.textContent).toBe(caption);
+			expect(tableCells(markup)).toEqual(expect.arrayContaining(cells));
+			// The server table needs no focus, so the chart still reads as dormant.
+			expect(markup.querySelector("[data-engaged]")).toBeNull();
+		},
 	);
 
-	test("the server markup is dormant, with a plain count and no table or formatted date", () => {
-		const html = renderToString(chart);
-		expect(html).not.toContain("data-engaged");
-		// Parts register in layout effects, so the server lists no series: the
-		// series span between the sentence and the instructions is empty.
-		expect(html).toContain(
-			"<span>Line chart with 2 data points.</span><span></span><span> Use the left and right arrow keys",
+	test.each(families)(
+		"hydrating the server markup of $family reports no mismatch and keeps the table",
+		({ chart }) => {
+			const container = document.createElement("div");
+			container.innerHTML = renderToString(chart);
+			const serverCells = tableCells(container);
+			const serverTable = container.querySelector("table");
+			expect(serverTable).not.toBeNull();
+			document.body.append(container);
+			const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+			const onRecoverableError = vi.fn<(error: unknown) => void>();
+
+			let root: Root | undefined;
+			act(() => {
+				root = hydrateRoot(container, chart, { onRecoverableError });
+			});
+
+			expect(onRecoverableError).toHaveBeenCalledTimes(0);
+			expect(consoleError).toHaveBeenCalledTimes(0);
+			// Why the same element: a table a screen reader is on must not remount.
+			expect(container.querySelector("table")).toBe(serverTable);
+			expect(tableCells(container)).toHaveLength(serverCells.length);
+
+			act(() => {
+				root?.unmount();
+			});
+			container.remove();
+		},
+	);
+
+	test("the server table writes dates and numbers without `Intl`, and hydration formats them", () => {
+		// Why: the server and the reader can differ in locale and time zone, so
+		// `Intl` text in the server table would fail hydration.
+		const chart = (
+			<LineChart.Root
+				data={[{ time: new Date("2026-07-18T10:00:00Z"), requests: 52000 }]}
+				xKey="time"
+				aria-label="Requests"
+			>
+				<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+			</LineChart.Root>
 		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(chart);
+		expect(tableCells(container)).toEqual(["time", "Requests", "2026-07-18T10:00Z", "52000"]);
+		document.body.append(container);
+		const onRecoverableError = vi.fn<(error: unknown) => void>();
+
+		let root: Root | undefined;
+		act(() => {
+			root = hydrateRoot(container, chart, { onRecoverableError });
+		});
+
+		expect(onRecoverableError).toHaveBeenCalledTimes(0);
+		expect(tableCells(container)).toEqual([
+			"time",
+			"Requests",
+			expect.stringContaining("Jul 18"),
+			"52,000",
+		]);
+		expect(container.querySelector("time")).toHaveAttribute("dateTime", "2026-07-18T10:00:00.000Z");
+
+		act(() => {
+			root?.unmount();
+		});
+		container.remove();
+	});
+
+	test("a row whose values differ between the server and the client does not fail hydration", () => {
+		// Why: a date built in local time holds another instant on a server in
+		// another time zone, and the whole page must not render again for it.
+		const chart = (hour: number, requests: number) => (
+			<LineChart.Root
+				data={[{ time: new Date(Date.UTC(2026, 6, 18, hour)), requests }]}
+				xKey="time"
+				aria-label="Requests"
+			>
+				<LineChart.Line dataKey="requests" label="Requests" color="blue" />
+			</LineChart.Root>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(chart(5, 12));
+		document.body.append(container);
+		const serverTable = container.querySelector("table");
+		const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+		const onRecoverableError = vi.fn<(error: unknown) => void>();
+
+		let root: Root | undefined;
+		act(() => {
+			root = hydrateRoot(container, chart(10, 3400), { onRecoverableError });
+		});
+
+		expect(onRecoverableError).toHaveBeenCalledTimes(0);
+		expect(consoleError).toHaveBeenCalledTimes(0);
+		expect(container.querySelector("table")).toBe(serverTable);
+
+		act(() => {
+			root?.unmount();
+		});
+		container.remove();
+	});
+
+	test("the server description holds a plain count, and the date range waits for hydration", () => {
+		const html = renderToString(families[0]?.chart);
+		expect(html).toContain("<span>Line chart with 2 data points.</span>");
 		expect(html).toContain('role="status"');
 		// The paint surface and the hover layers are engine-owned and arrive at activation.
 		expect(html).not.toContain("line-chart-svg");
@@ -343,33 +535,50 @@ describe("server render", () => {
 		const overlay = markup.querySelector('[role="application"]');
 		const description = markup.querySelector('[data-slot="line-chart-description"]');
 		expect(description?.id).toBe(overlay?.getAttribute("aria-describedby"));
-		// The table waits for engagement, and `Intl` output waits for hydration.
-		expect(html).not.toContain("<table");
-		expect(html).not.toContain("Jul 18");
+		expect(description?.textContent).not.toContain("Jul 18");
 	});
 
-	test("hydrating the server markup reports no mismatch and then describes the range", async () => {
+	test("hydrating the server markup then describes the range and the series", async () => {
+		const chart = families[0]?.chart;
 		const container = document.createElement("div");
 		container.innerHTML = renderToString(chart);
 		document.body.append(container);
-		const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-		const onRecoverableError = vi.fn<(error: unknown) => void>();
 
 		let root: Root | undefined;
 		act(() => {
-			root = hydrateRoot(container, chart, { onRecoverableError });
+			root = hydrateRoot(container, chart);
 		});
 
-		expect(onRecoverableError).toHaveBeenCalledTimes(0);
-		expect(consoleError).toHaveBeenCalledTimes(0);
 		expect(
-			await screen.findByRole("application", { description: /from Jul 18/ }),
+			await screen.findByRole("application", { description: /from Jul 18.*Series: p50, p99/ }),
 		).toBeInTheDocument();
 
 		act(() => {
 			root?.unmount();
 		});
 		container.remove();
+	});
+
+	test("a chart inside a List keeps its table behind focus on the server", () => {
+		const html = renderToString(
+			<LineChart.List>
+				<LineChart.Root data={latency} xKey="time" aria-label="Request latency">
+					<LineChart.Line dataKey="p50" label="p50" color="blue" />
+				</LineChart.Root>
+			</LineChart.List>,
+		);
+		expect(html).toContain("line-chart-description");
+		expect(html).not.toContain("<table");
+	});
+
+	test("a static chart renders no table on the server", () => {
+		const html = renderToString(
+			<LineChart.Root data={latency} xKey="time" mode="static" aria-label="Request latency">
+				<LineChart.Line dataKey="p50" label="p50" color="blue" />
+			</LineChart.Root>,
+		);
+		expect(html).toContain("line-chart-description");
+		expect(html).not.toContain("<table");
 	});
 });
 

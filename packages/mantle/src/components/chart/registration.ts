@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactElement } from "react";
-import { createElement, useId, useLayoutEffect } from "react";
+import { createElement, useId, useLayoutEffect, useMemo } from "react";
 import invariant from "tiny-invariant";
+import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import type {
 	BarTexture,
 	CurveKind,
@@ -12,6 +13,7 @@ import type {
 	PointSize,
 	SeriesColor,
 	SeriesMark,
+	SeriesSpec,
 	XDomain,
 	XTickContext,
 	XValue,
@@ -67,6 +69,25 @@ type SeriesMarkSpec =
 	| { mark: Exclude<SeriesMark, "scatter">; painter: MarkPainterFactory };
 
 /**
+ * Run a store registration in render on the server and on the hydration pass.
+ * A part registers in a layout effect, and the server runs none. The data
+ * table renders after the parts, so this lets it name the series in the
+ * server HTML. The hydration pass registers the same spec, so the client
+ * table matches the server table.
+ *
+ * Why render is safe here: the store belongs to the Root of this render and
+ * has no listener before the first commit. A registration keys on its id, so
+ * a second render pass overwrites the entry. The layout effect registers the
+ * same spec and owns the cleanup.
+ */
+const useServerRegistration = (register: () => unknown): void => {
+	const hydrated = useIsHydrated();
+	if (!hydrated) {
+		register();
+	}
+};
+
+/**
  * Register a series (renderless). The public series parts (`BarChart.Bar`,
  * `LineChart.Line`, `AreaChart.Area`) wrap this with their mark fixed. A line
  * or an area composes in a bar chart too, over the bars.
@@ -100,28 +121,22 @@ const useSeriesPrimitive = (
 		lineStyle = "solid",
 		yAxis = "left",
 	} = props;
-	useLayoutEffect(
-		() =>
-			context.store.registerSeries(
-				{
-					dataKey,
-					label: label ?? dataKey,
-					color,
-					mark,
-					curve,
-					markers,
-					connectNulls,
-					shape,
-					size,
-					texture,
-					lineStyle,
-					yAxis,
-				},
-				painter,
-			),
+	const spec = useMemo<SeriesSpec>(
+		() => ({
+			dataKey,
+			label: label ?? dataKey,
+			color,
+			mark,
+			curve,
+			markers,
+			connectNulls,
+			shape,
+			size,
+			texture,
+			lineStyle,
+			yAxis,
+		}),
 		[
-			context.store,
-			painter,
 			dataKey,
 			label,
 			color,
@@ -135,6 +150,11 @@ const useSeriesPrimitive = (
 			lineStyle,
 			yAxis,
 		],
+	);
+	useServerRegistration(() => context.store.registerSeries(spec, painter));
+	useLayoutEffect(
+		() => context.store.registerSeries(spec, painter),
+		[context.store, painter, spec],
 	);
 	return null;
 };
@@ -503,6 +523,7 @@ export {
 	useGridPrimitive,
 	useReferenceLinePrimitive,
 	useSeriesPrimitive,
+	useServerRegistration,
 	useValueLabelsPrimitive,
 	useXAxisPrimitive,
 	useYAxisPrimitive,

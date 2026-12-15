@@ -18,7 +18,8 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { ChartDataTableProps } from "../chart/a11y.js";
-import { CHART_TABLE_ROW_LIMIT, useResolvedChartLabel } from "../chart/a11y.js";
+import { CHART_TABLE_ROW_LIMIT, tableNumberText, useResolvedChartLabel } from "../chart/a11y.js";
+import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { createCanvasBackend } from "../chart/canvas-backend.js";
 import type { ChartAccessibilityProps, ChartMode, ChartReadout } from "../chart/context.js";
 import { useStoreSeries } from "../chart/context.js";
@@ -201,7 +202,9 @@ type WorldMapLegendProps = LegendPrimitiveProps;
  * A Root mounts dormant: a shell of the plot, the named overlay, and its
  * sr-only description. It builds its canvas once it comes within one viewport
  * of the visible area, takes focus, or prints, and it mounts the sr-only data
- * table once focus lands inside it.
+ * table once focus lands inside it. A server render holds the table of an
+ * interactive map outside a List from the first paint, so the server HTML
+ * carries the data.
  *
  * **Live data.** Pass new rows whenever they arrive. A point at a place its
  * series did not have gets one ring that starts at the point's edge, grows,
@@ -234,7 +237,7 @@ type WorldMapLegendProps = LegendPrimitiveProps;
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"world-map-description"` | The `sr-only` description the overlay's `aria-describedby` points at: the point count, the series labels, and, on an interactive map, the keyboard instructions. Omitted when `mode="decorative"`. |
- * | `data-slot` | `"world-map-data-table"` | The `sr-only` data table: one row for each of the first 150 points from west to east, with its name, series, latitude, longitude, and, with `sizeKey`, its size value. Mounts once focus lands inside the map (`data-engaged` appears) and stays. Interactive maps only. |
+ * | `data-slot` | `"world-map-data-table"` | The `sr-only` data table: one row for each of the first 150 points from west to east, with its name, series, latitude, longitude, and, with `sizeKey`, its size value. Mounts once focus lands inside the map (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive maps only. |
  * | `data-engaged` | present once engaged | On the Root. Appears once focus lands inside the map, and never goes away. Interactive maps only. |
  * | `data-value` | a number | On the latitude, longitude, and finite size cells of the `sr-only` data table. The raw number. The name row header has none. |
  *
@@ -751,6 +754,7 @@ const MapDataTable = ({
 }: ChartDataTableProps & { labelKey: string | undefined; sizeKey: string | undefined }) => {
 	const series = useStoreSeries(store);
 	const resolvedLabel = useResolvedChartLabel(label, labelledBy);
+	const hydrated = useIsHydrated();
 	const points = data
 		.flatMap((datum, rowIndex) => {
 			const longitude = datumValue(datum, xKey);
@@ -789,11 +793,20 @@ const MapDataTable = ({
 				<tbody>
 					{points.slice(0, CHART_TABLE_ROW_LIMIT).map((point) => (
 						<tr key={`${point.dataKey}:${point.rowIndex}`}>
-							<th scope="row">{pointName(point.datum, labelKey, point)}</th>
-							<td>{point.seriesLabel}</td>
-							<td data-value={point.latitude}>{formatNumber(point.latitude)}</td>
-							<td data-value={point.longitude}>{formatNumber(point.longitude)}</td>
-							{sizeKey != null && <SizeCell datum={point.datum} sizeKey={sizeKey} />}
+							{/* Why `suppressHydrationWarning`: see the chart data table. */}
+							<th scope="row" suppressHydrationWarning>
+								{pointName(point.datum, labelKey, point)}
+							</th>
+							<td suppressHydrationWarning>{point.seriesLabel}</td>
+							<td data-value={point.latitude} suppressHydrationWarning>
+								{tableNumberText(point.latitude, hydrated)}
+							</td>
+							<td data-value={point.longitude} suppressHydrationWarning>
+								{tableNumberText(point.longitude, hydrated)}
+							</td>
+							{sizeKey != null && (
+								<SizeCell datum={point.datum} sizeKey={sizeKey} hydrated={hydrated} />
+							)}
 						</tr>
 					))}
 				</tbody>
@@ -803,12 +816,22 @@ const MapDataTable = ({
 };
 
 /** A table cell with a point's size value; empty when the row has none. */
-const SizeCell = ({ datum, sizeKey }: { datum: ChartDatum; sizeKey: string }) => {
+const SizeCell = ({
+	datum,
+	sizeKey,
+	hydrated,
+}: {
+	datum: ChartDatum;
+	sizeKey: string;
+	hydrated: boolean;
+}) => {
 	const size = datumValue(datum, sizeKey);
 	return typeof size === "number" && Number.isFinite(size) ? (
-		<td data-value={size}>{formatNumber(size)}</td>
+		<td data-value={size} suppressHydrationWarning>
+			{tableNumberText(size, hydrated)}
+		</td>
 	) : (
-		<td />
+		<td suppressHydrationWarning />
 	);
 };
 

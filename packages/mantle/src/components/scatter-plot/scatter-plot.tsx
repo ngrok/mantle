@@ -225,7 +225,9 @@ type ScatterPlotCopyButtonProps = CopyButtonPrimitiveProps;
  * prints (on-screen charts first, a few milliseconds at a time), and it mounts
  * the sr-only data table once focus lands inside it. A list of charts pays
  * for the ones a reader can see, and a page of sparklines holds no hidden
- * tables until a reader asks for one.
+ * tables until a reader asks for one. A server render holds the table
+ * of each interactive chart outside a List from the first paint, so the
+ * server HTML carries the data.
  *
  * The Root's own subtree is addressable by slot: `scatter-plot` on the wrapper,
  * then `scatter-plot-plot`, `scatter-plot-canvas`, `scatter-plot-crosshair`,
@@ -246,8 +248,8 @@ type ScatterPlotCopyButtonProps = CopyButtonPrimitiveProps;
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"scatter-plot-description"` | The `sr-only` description the overlay's `aria-describedby` points at: the chart kind, the point count, the x range, the series labels, and, on an interactive chart, the keyboard instructions. Omitted when `mode="decorative"`. |
- * | `data-slot` | `"scatter-plot-data-table"` | The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. Interactive charts only. |
- * | `data-engaged` | present once engaged | On the Root. Appears once focus lands inside the chart, and never goes away. The data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only. |
+ * | `data-slot` | `"scatter-plot-data-table"` | The `sr-only` data table. Mounts once focus lands inside the chart (`data-engaged` appears) and stays. A server render holds it from the first paint, except inside a List. Interactive charts only. |
+ * | `data-engaged` | present once engaged | On the Root. Appears once focus lands inside the chart, and never goes away. On the client, the data table mounts with it. Visibility paints the chart but never flips it. Interactive charts only. |
  * | `data-value` | a number | On each cell of the `sr-only` data table that shows a finite number, and on a numeric x row header. The raw number. A missing value has none. |
  *
  * @see https://mantle.ngrok.com/components/charts/scatter-plot#scatterplotroot
