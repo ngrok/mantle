@@ -22,6 +22,7 @@ const contextWith = (current: ChartContextValue["dataRef"]["current"]): ChartCon
 		markers: false,
 		connectNulls: false,
 		shape: "circle",
+		size: "md",
 		texture: "solid",
 		lineStyle: "solid",
 		yAxis: "left",

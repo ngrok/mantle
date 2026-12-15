@@ -67,6 +67,7 @@ import {
 	MARKER_RADIUS,
 	MARKER_RING,
 	POINT_SHAPE_EXTENTS,
+	SMALL_POINT_RADIUS,
 } from "./renderer.js";
 import type { FrameLabels, PointView, ScatterViewFactory } from "./scatter-engine.js";
 import type { MarkHost, MarkPainter, MarkPainterFactory, YCoefficients } from "./mark-painter.js";
@@ -631,6 +632,7 @@ class ChartEngine {
 				sourceRow: (index) => this.#rows[this.#toSourceIndex(index)],
 				animates: () => this.#seen && this.#tweenDuration() > 0,
 				grid: () => this.#store.getSnapshot().grid != null,
+				trendLines: () => this.#store.getSnapshot().trendLines,
 				plotOffset: () => ({
 					left: this.#elements.plot.offsetLeft,
 					top: this.#elements.plot.offsetTop,
@@ -1971,6 +1973,11 @@ class ChartEngine {
 		let inset = 0;
 		for (const spec of this.#store.seriesSpecs()) {
 			if (spec.mark === "bar") {
+				continue;
+			}
+			// Why the small radius: a `size="sm"` point is 2px with no ring, and the full room starves a short plot.
+			if (spec.mark === "scatter" && spec.size === "sm" && !this.#is3d()) {
+				inset = Math.max(inset, POINT_SHAPE_EXTENTS[spec.shape] * SMALL_POINT_RADIUS, hover);
 				continue;
 			}
 			const mark =

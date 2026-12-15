@@ -9,6 +9,7 @@ import type {
 	GridLines,
 	LineStyle,
 	PointShape,
+	PointSize,
 	SeriesColor,
 	SeriesMark,
 	XDomain,
@@ -42,6 +43,8 @@ type SeriesPrimitiveProps = {
 	connectNulls?: boolean;
 	/** The point glyph (scatter marks, line markers, hover dots), worn by the marks and their legend key. Defaults to `"circle"`. */
 	shape?: PointShape;
+	/** The point size (2D scatter marks only). Defaults to `"md"`. */
+	size?: PointSize;
 	/** The fill texture (bar marks only), worn by the bars and their legend key. */
 	texture?: BarTexture;
 	/** The stroke (line marks only), drawn by the line and its legend key. Defaults to `"solid"`. */
@@ -92,6 +95,7 @@ const useSeriesPrimitive = (
 		markers = false,
 		connectNulls = false,
 		shape = "circle",
+		size = "md",
 		texture = "solid",
 		lineStyle = "solid",
 		yAxis = "left",
@@ -108,6 +112,7 @@ const useSeriesPrimitive = (
 					markers,
 					connectNulls,
 					shape,
+					size,
 					texture,
 					lineStyle,
 					yAxis,
@@ -125,6 +130,7 @@ const useSeriesPrimitive = (
 			markers,
 			connectNulls,
 			shape,
+			size,
 			texture,
 			lineStyle,
 			yAxis,

@@ -97,6 +97,7 @@ const makeSeries = (
 	markers: false,
 	connectNulls: false,
 	shape: "circle",
+	size: "md",
 	texture: "solid",
 	lineStyle: "solid",
 	yAxis: "left",
@@ -4613,5 +4614,21 @@ describe("ChartEngine sparkline", () => {
 		const clip = mount.elements.plot.querySelector("clipPath rect");
 		expect(clip?.getAttribute("x")).toBe("0");
 		expect(clip?.getAttribute("y")).toBe("0");
+	});
+
+	test("small points take only their own room, so a short scatter plot keeps its marks", () => {
+		const mount = mountEngine({
+			kind: "scatter",
+			backend: createSvgBackend,
+			interactive: false,
+			series: [makeSeries("a", "scatter", { size: "sm" })],
+			rows: [0, 10].map((a, x) => ({ x, a })),
+			options: { animate: false },
+			size: { width: 100, height: 10 },
+		});
+		mount.engine.commitNow();
+
+		// Why the path: the full 5px inset on each edge leaves a 10px plot no height to paint in.
+		expect(paintedPaths(mount).join("")).not.toBe("");
 	});
 });

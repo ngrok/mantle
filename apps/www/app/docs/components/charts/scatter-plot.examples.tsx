@@ -283,6 +283,40 @@ export function ReferenceLineScatterExample() {
 	);
 }
 
+export function seededLatencies(count: number, seed: number) {
+	const random = createSeededRandom(seed);
+	return Array.from({ length: count }, (_, index) => {
+		const tokens = Math.round(1_000 + random() * 199_000);
+		const noise = (random() + random() - 1) * 900;
+		// Why every other row: each row holds one response, cached or uncached.
+		return index % 2 === 0
+			? { tokens, uncached: Math.round(600 + tokens * 0.02 + noise), cached: null }
+			: { tokens, uncached: null, cached: Math.round(500 + tokens * 0.002 + noise * 0.4) };
+	});
+}
+
+export const promptLatencies = seededLatencies(320, 20_261_215);
+
+export function TrendLineScatterExample() {
+	return (
+		<ScatterPlot.Root
+			data={promptLatencies}
+			xKey="tokens"
+			aria-label="Time to first token by prompt length, cached and uncached"
+		>
+			<ScatterPlot.Grid />
+			<ScatterPlot.XAxis tickFormat={(value) => `${String(Number(value) / 1_000)}k`} />
+			<ScatterPlot.YAxis tickFormat={(value) => `${String(value / 1_000)}s`} />
+			<ScatterPlot.Point dataKey="uncached" label="Uncached" color="sky" size="sm" />
+			<ScatterPlot.Point dataKey="cached" label="Cached" color="pink" shape="diamond" size="sm" />
+			<ScatterPlot.TrendLine dataKey="uncached" fit="linear" />
+			<ScatterPlot.TrendLine dataKey="cached" fit="linear" />
+			<ScatterPlot.Tooltip valueFormat={(value) => `${String(value)}ms`} />
+			<ScatterPlot.Legend />
+		</ScatterPlot.Root>
+	);
+}
+
 export const placeholderCloud = [
 	[12, 840],
 	[20, 610],
@@ -382,6 +416,15 @@ export function ReferenceLinesExample() {
 	return (
 		<PreviewCanvas>
 			<ReferenceLineScatterExample />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Trend lines" example on the Scatter Plot docs page. */
+export function TrendLinesExample() {
+	return (
+		<PreviewCanvas>
+			<TrendLineScatterExample />
 		</PreviewCanvas>
 	);
 }

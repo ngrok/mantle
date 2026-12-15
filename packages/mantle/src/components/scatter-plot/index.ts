@@ -42,6 +42,8 @@ import * as ScatterPlotParts from "./scatter-plot-parts.js";
  * series, with the y measure as its `dataKey`.
  * @do Set `shape` on each `ScatterPlot.Point` beside its `color`, so the series read apart without
  * color.
+ * @do Compose a `ScatterPlot.TrendLine` for a series to draw its least-squares fit. Set
+ * `size="sm"` on its `ScatterPlot.Point` so the cloud sits quieter under the line.
  * @do Set `zKey` on `ScatterPlot.Root` to plot a third measure in a 3D cube that the reader rotates.
  * @dont Pass each point as `{ x, y }` in a separate `data` array for each series, as Recharts'
  * `Scatter` and Chart.js teach. Each row of the one `data` array holds the x value and one y value for
@@ -66,6 +68,7 @@ import * as ScatterPlotParts from "./scatter-plot-parts.js";
  * ├── ScatterPlot.YAxis
  * │   └── ScatterPlot.AxisTitle
  * ├── ScatterPlot.Point (one per series)
+ * ├── ScatterPlot.TrendLine (one per fitted series)
  * ├── ScatterPlot.ReferenceLine
  * ├── ScatterPlot.Tooltip
  * ├── ScatterPlot.Legend
@@ -117,6 +120,7 @@ export type {
 	ScatterPlotReferenceLineProps,
 	ScatterPlotRootProps,
 	ScatterPlotTooltipProps,
+	ScatterPlotTrendLineProps,
 	ScatterPlotXAxisProps,
 	ScatterPlotYAxisProps,
 } from "./scatter-plot.js";

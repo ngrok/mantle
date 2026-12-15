@@ -107,6 +107,12 @@ type PointShape =
 	| "star";
 
 /**
+ * The size of a 2D scatter point: `"md"` (the default) is a 4px radius with a
+ * 2px surface ring, and `"sm"` is a 2px radius with no ring.
+ */
+type PointSize = "sm" | "md";
+
+/**
  * The fill texture a bar series wears: solid color (the default), diagonal
  * hatch lines at 45° (`"hatch"`), the 135° mirror (`"hatch-reverse"`), both
  * (`"crosshatch"`), rungs perpendicular to the bar's length
@@ -193,6 +199,8 @@ type SeriesSpec = {
 	connectNulls: boolean;
 	/** The point glyph (scatter marks, line markers, hover dots). */
 	shape: PointShape;
+	/** The point size (2D scatter marks only). */
+	size: PointSize;
 	/** The fill texture (bar marks only). */
 	texture: BarTexture;
 	/** The stroke a line mark draws (line marks only). */
@@ -492,6 +500,7 @@ export type {
 	HoverSnapshot,
 	LineStyle,
 	PointShape,
+	PointSize,
 	ReferenceLineSpec,
 	SeriesColor,
 	SeriesLevel,

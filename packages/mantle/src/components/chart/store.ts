@@ -19,6 +19,7 @@ import type {
 import type { EmptySlotPaintInput } from "./empty-slot.js";
 import type { MarkPainterFactory } from "./mark-painter.js";
 import type { PaintContext } from "./paint-backend.js";
+import type { TrendLineInput } from "./trend-line.js";
 import type { ValueLabelLine } from "./value-labels.js";
 import { CHART_DECORATIVE_COLOR, cssSeriesColor } from "./colors.js";
 
@@ -44,6 +45,16 @@ type ValueLabelsSpec = {
 	paint: (ctx: PaintContext, line: ValueLabelLine) => void;
 	/** The space the plot keeps above its top for the highest label. */
 	headroom: number;
+};
+
+/**
+ * A composed `ScatterPlot.TrendLine`: the series it fits, and the paint of its
+ * fit, so a chart without the part ships no fit code.
+ */
+type TrendLineSpec = {
+	dataKey: string;
+	/** Fit and stroke one series' line. */
+	paint: (ctx: PaintContext, input: TrendLineInput) => void;
 };
 
 /**
@@ -105,6 +116,8 @@ type StoreSnapshot = {
 	emptySlot: EmptySlotSpec | null;
 	/** The composed ValueLabels parts in mount order. A later part for one `dataKey` wins. */
 	valueLabels: ValueLabelsSpec[];
+	/** The composed TrendLine parts in mount order. */
+	trendLines: TrendLineSpec[];
 	/** Tooltip customization, `null` when no Tooltip part is composed. */
 	tooltip: TooltipConfig | null;
 	/** The bar direction the Root registered (DOM consumers: legend texture keys). */
@@ -138,6 +151,7 @@ class ChartStore {
 		referenceLines: [],
 		emptySlot: null,
 		valueLabels: [],
+		trendLines: [],
 		tooltip: null,
 		orientation: "vertical",
 		xTitle: null,
@@ -169,6 +183,8 @@ class ChartStore {
 	#emptySlot: EmptySlotSpec | null = null;
 	#valueLabels = new Map<string, { spec: ValueLabelsSpec; sequence: number }>();
 	#valueLabelSequenceById = new Map<string, number>();
+	#trendLines = new Map<string, { spec: TrendLineSpec; sequence: number }>();
+	#trendLineSequenceById = new Map<string, number>();
 	#tooltip: TooltipConfig | null = null;
 	/** Each mounted x title's text by its `AxisTitle`, so a survivor takes over when the winner unmounts. */
 	#xTitles = new Map<string, string>();
@@ -533,6 +549,21 @@ class ChartStore {
 		};
 	}
 
+	registerTrendLine(id: string, spec: TrendLineSpec): () => void {
+		// A part keeps its first-seen place, so a prop change does not move it
+		// past a part mounted after it.
+		const sequence = this.#trendLineSequenceById.get(id) ?? this.#nextSequence++;
+		this.#trendLineSequenceById.set(id, sequence);
+		this.#trendLines.set(id, { spec, sequence });
+		this.#publishRegistrations();
+		return () => {
+			if (this.#trendLines.get(id)?.spec === spec) {
+				this.#trendLines.delete(id);
+				this.#publishRegistrations();
+			}
+		};
+	}
+
 	registerTooltip(config: TooltipConfig): () => void {
 		// Singleton part: last registration wins.
 		this.#tooltip = config;
@@ -636,6 +667,12 @@ class ChartStore {
 					: [...this.#valueLabels.values()]
 							.toSorted((a, b) => a.sequence - b.sequence)
 							.map((entry) => entry.spec),
+			trendLines:
+				this.#trendLines.size === 0 && this.#snapshot.trendLines.length === 0
+					? this.#snapshot.trendLines
+					: [...this.#trendLines.values()]
+							.toSorted((a, b) => a.sequence - b.sequence)
+							.map((entry) => entry.spec),
 			tooltip: this.#tooltip,
 			orientation: this.#orientation,
 			xTitle: this.#xTitleText(),
@@ -659,6 +696,7 @@ export type {
 	//,
 	StoreSnapshot,
 	TooltipConfig,
+	TrendLineSpec,
 	ValueLabelsSpec,
 };
 export {

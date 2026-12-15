@@ -7,6 +7,7 @@ export {
 	//,
 	Root,
 	Point,
+	TrendLine,
 	Grid,
 	XAxis,
 	YAxis,

@@ -31,6 +31,7 @@ const SERIES: SeriesSpec = {
 	markers: false,
 	connectNulls: false,
 	shape: "circle",
+	size: "md",
 	texture: "solid",
 	lineStyle: "solid",
 	yAxis: "left",
@@ -81,6 +82,7 @@ const mountMap = (
 		sourceRow: (index) => rows[index],
 		animates: () => animates,
 		grid: () => false,
+		trendLines: () => [],
 		plotOffset: () => ({ left: 0, top: 0 }),
 	};
 	const scene = new GeoScene(WORLD_LAND, config.bounds ?? null);
