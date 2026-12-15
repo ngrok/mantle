@@ -269,7 +269,7 @@ type Grouping = {
 
 export const groupings: Record<"provider" | "region" | "accessKey", Grouping> = {
 	provider: {
-		label: "By provider",
+		label: "Provider",
 		data: spendByProvider,
 		series: [
 			["aws", "AWS", "amber"],
@@ -279,7 +279,7 @@ export const groupings: Record<"provider" | "region" | "accessKey", Grouping> = 
 		],
 	},
 	region: {
-		label: "By region",
+		label: "Region",
 		data: spendByRegion,
 		series: [
 			["usEast", "US East", "blue"],
@@ -289,7 +289,7 @@ export const groupings: Record<"provider" | "region" | "accessKey", Grouping> = 
 		],
 	},
 	accessKey: {
-		label: "By access key",
+		label: "Access key",
 		data: spendByAccessKey,
 		series: [
 			["ci", "CI", "blue"],
@@ -304,18 +304,23 @@ export function RegroupBarChartExample() {
 	const [active, setActive] = useState<Grouping>(groupings.provider);
 	return (
 		<div className="w-full">
-			<div className="mb-3 flex flex-wrap gap-2">
+			<SegmentedControl.Root
+				aria-label="Group by"
+				className="mb-3 w-fit"
+				value={active.label}
+				onValueChange={(value: string) => {
+					const option = Object.values(groupings).find((candidate) => candidate.label === value);
+					if (option) {
+						setActive(option);
+					}
+				}}
+			>
 				{Object.values(groupings).map((option) => (
-					<Button
-						key={option.label}
-						appearance={option === active ? "filled" : "outlined"}
-						intent="accent"
-						onClick={() => setActive(option)}
-					>
+					<SegmentedControl.Item key={option.label} value={option.label}>
 						{option.label}
-					</Button>
+					</SegmentedControl.Item>
 				))}
-			</div>
+			</SegmentedControl.Root>
 			{/* No `key` on the Root: remounting it would replay the enter animation
 			    on every switch and hide the behavior this example exists to show. */}
 			<BarChart.Root data={active.data} xKey="month" aria-label="Monthly requests by grouping">
