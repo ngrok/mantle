@@ -755,30 +755,30 @@ const MapDataTable = ({
 	const resolvedLabel = useResolvedChartLabel(label, labelledBy);
 	// Why a memo: a server-rendered map holds its table while dormant, and a
 	// parent render must not scan and sort every row again for the same data.
-	const points = useMemo(
-		() =>
-			data
-				.flatMap((datum, rowIndex) => {
-					const longitude = datumValue(datum, xKey);
-					if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
-						return [];
-					}
-					return series.flatMap(({ dataKey, label: seriesLabel }) => {
-						const latitude = datumValue(datum, dataKey);
-						return typeof latitude === "number" && Number.isFinite(latitude)
-							? [{ datum, rowIndex, dataKey, seriesLabel, longitude, latitude }]
-							: [];
-					});
-				})
-				.toSorted((a, b) => a.longitude - b.longitude || a.rowIndex - b.rowIndex),
-		[data, series, xKey],
-	);
-	if (points.length === 0) {
+	// It keeps the shown rows alone, so a dormant map holds no other point.
+	const { points, total } = useMemo(() => {
+		const sorted = data
+			.flatMap((datum, rowIndex) => {
+				const longitude = datumValue(datum, xKey);
+				if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
+					return [];
+				}
+				return series.flatMap(({ dataKey, label: seriesLabel }) => {
+					const latitude = datumValue(datum, dataKey);
+					return typeof latitude === "number" && Number.isFinite(latitude)
+						? [{ datum, rowIndex, dataKey, seriesLabel, longitude, latitude }]
+						: [];
+				});
+			})
+			.toSorted((a, b) => a.longitude - b.longitude || a.rowIndex - b.rowIndex);
+		return { points: sorted.slice(0, CHART_TABLE_ROW_LIMIT), total: sorted.length };
+	}, [data, series, xKey]);
+	if (total === 0) {
 		return null;
 	}
 	const caption = `${resolvedLabel == null ? "Map data" : `${resolvedLabel}: map data`}${
-		points.length > CHART_TABLE_ROW_LIMIT
-			? `. Showing the first ${CHART_TABLE_ROW_LIMIT} of ${points.length} points, from west to east.`
+		total > CHART_TABLE_ROW_LIMIT
+			? `. Showing the first ${CHART_TABLE_ROW_LIMIT} of ${total} points, from west to east.`
 			: "."
 	}`;
 	return (
@@ -795,7 +795,7 @@ const MapDataTable = ({
 					</tr>
 				</thead>
 				<tbody>
-					{points.slice(0, CHART_TABLE_ROW_LIMIT).map((point) => (
+					{points.map((point) => (
 						<tr key={`${point.dataKey}:${point.rowIndex}`}>
 							<th scope="row">{pointName(point.datum, labelKey, point)}</th>
 							<td>{point.seriesLabel}</td>

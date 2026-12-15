@@ -452,9 +452,6 @@ const ChartRootPrimitive = ({
 	// One store per Root lifetime: series identity and part registrations
 	// survive re-renders (and StrictMode's double effect pass).
 	const [store] = useState(() => new ChartStore());
-	// Why a second store: a server runs no layout effect, so the parts register
-	// in render there, and only the server data table reads it.
-	const [serverStore] = useState(() => (canUseDOM() ? null : new ChartStore()));
 	// The engagement latch flips once focus lands inside the chart and never
 	// flips back, so a data table a screen reader is on never unmounts under
 	// its cursor. Visibility never mounts the table, or a list of sparklines
@@ -506,6 +503,14 @@ const ChartRootPrimitive = ({
 	// scatter only, so a title must ignore the props where the engine does.
 	const threeD = kind === "scatter" && zKey != null;
 	const titleOrientation = kind === "bar" ? orientation : "vertical";
+	// Inside a List, the list owns the one live region its charts share.
+	const list = useContext(ChartListContext);
+	// Why a second store: a server runs no layout effect, so the parts register
+	// in render there, and only the server data table reads it. A chart
+	// with no server table (static, decorative, or in a List) makes none.
+	const [serverStore] = useState(() =>
+		canUseDOM() || !interactive || list != null ? null : new ChartStore(),
+	);
 	// Why a memo on the layout facts: an axis title reads them at render time,
 	// so the server places it where it stays. A data update keeps the object.
 	const context = useMemo<ChartContextValue>(
@@ -530,8 +535,6 @@ const ChartRootPrimitive = ({
 	const composedRootRef = useComposedRefs(rootRef, ref);
 	const plotRef = useRef<HTMLDivElement | null>(null);
 	const tooltipRef = useRef<HTMLDivElement | null>(null);
-	// Inside a List, the list owns the one live region its charts share.
-	const list = useContext(ChartListContext);
 	const attachTooltip = useCallback((element: HTMLDivElement | null) => {
 		tooltipRef.current = element;
 		engineRef.current?.attachTooltip(element);
