@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
+import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { datumValue, toEpochOrNumber } from "./datum.js";
 import type { XSummary } from "./describe.js";
 import { describeChartParts } from "./describe.js";
@@ -321,24 +322,6 @@ const hasNoTextForm = (x: unknown): boolean =>
 	x == null || (typeof x === "number" && !Number.isFinite(x));
 
 /**
- * The text of a number in a data table: the locale's form after hydration,
- * and `String(value)` before it. Why: `Intl` output follows the locale and the
- * time zone, which can differ between the server and the reader, and a text
- * that differs fails hydration. The description waits for hydration the same way.
- */
-const tableNumberText = (value: number, hydrated: boolean): string =>
-	hydrated ? formatNumber(value) : String(value);
-
-/**
- * The text of a valid date before hydration: ISO 8601 in UTC, which reads the
- * same on the server and the client. A date at UTC midnight drops the time.
- */
-const isoDateText = (date: Date): string => {
-	const iso = date.toISOString();
-	return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : `${iso.slice(0, 16)}Z`;
-};
-
-/**
  * Reads one x value for its row header: the text a reader hears, and the
  * `Date` behind it when the text is a date. On a `"time"` scale an epoch number
  * and a date string are dates too, as the engine reads them. On a `"linear"`
@@ -346,22 +329,14 @@ const isoDateText = (date: Date): string => {
  */
 const xHeaderFor = (
 	x: unknown,
-	{
-		xScale,
-		xHasTimeOfDay,
-		hydrated,
-	}: { xScale: XScaleKind | undefined; xHasTimeOfDay: boolean; hydrated: boolean },
+	{ xScale, xHasTimeOfDay }: { xScale: XScaleKind | undefined; xHasTimeOfDay: boolean },
 ): { text: string; date: Date | null } => {
 	const value = xScale === "time" ? new Date(toEpochOrNumber(x, true)) : x;
 	if (value instanceof Date) {
-		const date = Number.isNaN(value.getTime()) ? null : value;
 		return {
 			// `formatXValue` reads an invalid date as an em dash.
-			text:
-				hydrated || date == null
-					? formatXValue(value, { datasetHasTimeOfDay: xHasTimeOfDay })
-					: isoDateText(date),
-			date,
+			text: formatXValue(value, { datasetHasTimeOfDay: xHasTimeOfDay }),
+			date: Number.isNaN(value.getTime()) ? null : value,
 		};
 	}
 	// Why the linear scale alone: it has no position for such an x, so the chart
@@ -370,10 +345,7 @@ const xHeaderFor = (
 		return { text: "—", date: null };
 	}
 	// Why `String`: the engine paints any other x as the category `String(x)`.
-	return {
-		text: typeof value === "number" ? tableNumberText(value, hydrated) : String(value),
-		date: null,
-	};
+	return { text: typeof value === "number" ? formatNumber(value) : String(value), date: null };
 };
 
 /** The props of a chart's sr-only data table, which a family's readout can replace. */
@@ -434,7 +406,6 @@ const ChartDataTable = ({
 		() => store.getSnapshot().xTitle,
 	);
 	const resolvedLabel = useResolvedChartLabel(label, labelledBy);
-	const hydrated = useIsHydrated();
 	if (data.length === 0 || series.length === 0) {
 		return null;
 	}
@@ -468,52 +439,36 @@ const ChartDataTable = ({
 						// beside it for machines. `<time dateTime>` and `data-value` let
 						// agents scrape exact timestamps/numbers from the DOM without
 						// reverse-engineering locale formatting.
-						//
-						// Why `suppressHydrationWarning` on each value cell: the server and
-						// the client can hold different values for one row, such as a date
-						// built in local time. React then keeps the server text in that cell
-						// and does not render the whole page again on the client.
 						const x = datumValue(row, xKey);
-						const header = xHeaderFor(x, { xScale, xHasTimeOfDay, hydrated });
+						const header = xHeaderFor(x, { xScale, xHasTimeOfDay });
 						return (
 							// oxlint-disable-next-line react/no-array-index-key -- rows have no identity beyond position; the table is regenerated wholesale on data change, never reordered
 							<tr key={index}>
 								<th
 									scope="row"
-									suppressHydrationWarning
 									data-value={typeof x === "number" && Number.isFinite(x) ? x : undefined}
 								>
 									{header.date == null ? (
 										header.text
 									) : (
-										<time dateTime={header.date.toISOString()} suppressHydrationWarning>
-											{header.text}
-										</time>
+										<time dateTime={header.date.toISOString()}>{header.text}</time>
 									)}
 								</th>
 								{emptySlotLabel != null &&
 								series.every((column) => !isFiniteNumber(datumValue(row, column.dataKey))) ? (
-									<td colSpan={series.length} suppressHydrationWarning>
-										{emptySlotLabel}
-									</td>
+									<td colSpan={series.length}>{emptySlotLabel}</td>
 								) : (
 									series.map((column) => {
 										const value = datumValue(row, column.dataKey);
 										const isFinite = isFiniteNumber(value);
 										if (!isFinite) {
-											return (
-												<td key={column.dataKey} suppressHydrationWarning>
-													—
-												</td>
-											);
+											return <td key={column.dataKey}>—</td>;
 										}
 										// Why the level in the cell: color is not the only signal of a level.
 										const level = column.levels[levelIndex(column.levels, value)]?.label;
 										return (
-											<td key={column.dataKey} data-value={value} suppressHydrationWarning>
-												{level == null
-													? tableNumberText(value, hydrated)
-													: `${tableNumberText(value, hydrated)} (${level})`}
+											<td key={column.dataKey} data-value={value}>
+												{level == null ? formatNumber(value) : `${formatNumber(value)} (${level})`}
 											</td>
 										);
 									})
@@ -523,8 +478,8 @@ const ChartDataTable = ({
 										const zRaw = datumValue(row, zKey);
 										const zIsFinite = typeof zRaw === "number" && Number.isFinite(zRaw);
 										return (
-											<td data-value={zIsFinite ? zRaw : undefined} suppressHydrationWarning>
-												{zIsFinite ? tableNumberText(zRaw, hydrated) : "—"}
+											<td data-value={zIsFinite ? zRaw : undefined}>
+												{zIsFinite ? formatNumber(zRaw) : "—"}
 											</td>
 										);
 									})()}
@@ -541,9 +496,14 @@ const ChartDataTable = ({
  * Renders the data table of an interactive chart once focus engages it, or
  * from the first render when the server renders the chart. The server HTML
  * then holds the table, so a crawler, an answer engine, and a screen reader
- * read the values before the scripts load. The hydration pass renders the
- * same table, and the latch keeps it, so a table a screen reader is on never
- * unmounts. A chart that mounts on the client stays dormant until focus.
+ * read the values before the scripts load. A chart that mounts on the client
+ * stays dormant until focus.
+ *
+ * The hydration pass adopts the server table without reading it, and the
+ * client then mounts its own table from the live store. Why: the client store
+ * fills in layout effects, after the hydration pass. Its rows can also differ
+ * from the server's, such as a date built in local time. A compared table
+ * would fail hydration and render the whole page again.
  */
 const ChartDataTableGate = ({
 	engaged,
@@ -562,6 +522,15 @@ const ChartDataTableGate = ({
 	// Why a latch from the first render: the server and the hydration pass read
 	// `hydrated` as false, and a client mount reads it as true.
 	const [rendered] = useState(serverRendered && !hydrated);
+	if (rendered && !hydrated) {
+		// Why `contents`: the wrapper adds no box to the Root's flex or grid layout.
+		return !canUseDOM() ? (
+			<div className="contents">{children}</div>
+		) : (
+			// oxlint-disable-next-line react/no-danger -- an empty value keeps the server table and reads none of it
+			<div className="contents" dangerouslySetInnerHTML={{ __html: "" }} suppressHydrationWarning />
+		);
+	}
 	return engaged || rendered ? children : null;
 };
 
@@ -578,6 +547,5 @@ export {
 	ChartDataTableGate,
 	ChartDescription,
 	ChartListAnnouncer,
-	tableNumberText,
 	useResolvedChartLabel,
 };

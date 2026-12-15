@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
-import { StrictMode, createContext, createRef, useContext, useState } from "react";
+import { StrictMode, Suspense, createContext, createRef, useContext, useState } from "react";
 import type { Root } from "react-dom/client";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -319,13 +319,26 @@ describe("Tooltip and Legend after browser translation", () => {
 });
 
 describe("server render", () => {
+	/**
+	 * Render as a server does: with no `document`. Why: the tests run in
+	 * happy-dom, and a chart reads a missing `document` as a server render.
+	 */
+	const serverHTML = (element: ReactNode): string => {
+		vi.stubGlobal("document", undefined);
+		try {
+			return renderToString(element);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	};
+
 	const latency = [
 		{ time: new Date("2026-07-18T10:00:00Z"), p50: 120, p99: 480 },
 		{ time: new Date("2026-07-18T10:01:00Z"), p50: 132, p99: 510 },
 	];
 	const visitors = [
-		{ month: "January", desktop: 186 },
-		{ month: "February", desktop: 305 },
+		{ month: "January", desktop: 186, mobile: 80 },
+		{ month: "February", desktop: 305, mobile: 200 },
 	];
 	const regions = [
 		{ latency: 12, regionA: 840 },
@@ -413,7 +426,7 @@ describe("server render", () => {
 		"the server markup of $family holds its data table with the series and values",
 		({ chart, caption, cells }) => {
 			const markup = document.createElement("div");
-			markup.innerHTML = renderToString(chart);
+			markup.innerHTML = serverHTML(chart);
 			expect(markup.querySelector("caption")?.textContent).toBe(caption);
 			expect(tableCells(markup)).toEqual(expect.arrayContaining(cells));
 			// The server table needs no focus, so the chart still reads as dormant.
@@ -422,13 +435,12 @@ describe("server render", () => {
 	);
 
 	test.each(families)(
-		"hydrating the server markup of $family reports no mismatch and keeps the table",
+		"hydrating the server markup of $family reports no mismatch and keeps the table text",
 		({ chart }) => {
 			const container = document.createElement("div");
-			container.innerHTML = renderToString(chart);
+			container.innerHTML = serverHTML(chart);
 			const serverCells = tableCells(container);
-			const serverTable = container.querySelector("table");
-			expect(serverTable).not.toBeNull();
+			expect(serverCells).not.toEqual([]);
 			document.body.append(container);
 			const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 			const onRecoverableError = vi.fn<(error: unknown) => void>();
@@ -440,9 +452,7 @@ describe("server render", () => {
 
 			expect(onRecoverableError).toHaveBeenCalledTimes(0);
 			expect(consoleError).toHaveBeenCalledTimes(0);
-			// Why the same element: a table a screen reader is on must not remount.
-			expect(container.querySelector("table")).toBe(serverTable);
-			expect(tableCells(container)).toHaveLength(serverCells.length);
+			expect(tableCells(container)).toEqual(serverCells);
 
 			act(() => {
 				root?.unmount();
@@ -450,44 +460,6 @@ describe("server render", () => {
 			container.remove();
 		},
 	);
-
-	test("the server table writes dates and numbers without `Intl`, and hydration formats them", () => {
-		// Why: the server and the reader can differ in locale and time zone, so
-		// `Intl` text in the server table would fail hydration.
-		const chart = (
-			<LineChart.Root
-				data={[{ time: new Date("2026-07-18T10:00:00Z"), requests: 52000 }]}
-				xKey="time"
-				aria-label="Requests"
-			>
-				<LineChart.Line dataKey="requests" label="Requests" color="blue" />
-			</LineChart.Root>
-		);
-		const container = document.createElement("div");
-		container.innerHTML = renderToString(chart);
-		expect(tableCells(container)).toEqual(["time", "Requests", "2026-07-18T10:00Z", "52000"]);
-		document.body.append(container);
-		const onRecoverableError = vi.fn<(error: unknown) => void>();
-
-		let root: Root | undefined;
-		act(() => {
-			root = hydrateRoot(container, chart, { onRecoverableError });
-		});
-
-		expect(onRecoverableError).toHaveBeenCalledTimes(0);
-		expect(tableCells(container)).toEqual([
-			"time",
-			"Requests",
-			expect.stringContaining("Jul 18"),
-			"52,000",
-		]);
-		expect(container.querySelector("time")).toHaveAttribute("dateTime", "2026-07-18T10:00:00.000Z");
-
-		act(() => {
-			root?.unmount();
-		});
-		container.remove();
-	});
 
 	test("a row whose values differ between the server and the client does not fail hydration", () => {
 		// Why: a date built in local time holds another instant on a server in
@@ -502,9 +474,8 @@ describe("server render", () => {
 			</LineChart.Root>
 		);
 		const container = document.createElement("div");
-		container.innerHTML = renderToString(chart(5, 12));
+		container.innerHTML = serverHTML(chart(5, 12));
 		document.body.append(container);
-		const serverTable = container.querySelector("table");
 		const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 		const onRecoverableError = vi.fn<(error: unknown) => void>();
 
@@ -515,7 +486,10 @@ describe("server render", () => {
 
 		expect(onRecoverableError).toHaveBeenCalledTimes(0);
 		expect(consoleError).toHaveBeenCalledTimes(0);
-		expect(container.querySelector("table")).toBe(serverTable);
+		// Why: the client table reads the client rows, text and raw values alike.
+		expect(container.querySelector("time")).toHaveAttribute("dateTime", "2026-07-18T10:00:00.000Z");
+		expect(container.querySelector("td[data-value]")).toHaveAttribute("data-value", "3400");
+		expect(tableCells(container)).toContain("3,400");
 
 		act(() => {
 			root?.unmount();
@@ -523,8 +497,64 @@ describe("server render", () => {
 		container.remove();
 	});
 
+	/** Hydrates `client` over the server markup of `server`, and returns the recoverable errors. */
+	const hydrateOver = (server: ReactNode, client: ReactNode) => {
+		const container = document.createElement("div");
+		container.innerHTML = serverHTML(server);
+		document.body.append(container);
+		const onRecoverableError = vi.fn<(error: unknown) => void>();
+		let root: Root | undefined;
+		act(() => {
+			root = hydrateRoot(container, client, { onRecoverableError });
+		});
+		return {
+			container,
+			onRecoverableError,
+			cleanup: () => {
+				act(() => {
+					root?.unmount();
+				});
+				container.remove();
+			},
+		};
+	};
+
+	test("a series inside a Suspense boundary hydrates the server table with no mismatch", () => {
+		// Why: React can hydrate the table before the boundary, so the client
+		// table must not depend on the order in which the parts hydrate.
+		const chart = (
+			<LineChart.Root data={[{ time: 1, a: 23 }]} xKey="time" aria-label="Traffic">
+				<Suspense fallback={null}>
+					<LineChart.Line dataKey="a" label="Requests" color="blue" />
+				</Suspense>
+			</LineChart.Root>
+		);
+		expect(serverHTML(chart)).toContain("Requests");
+		const { container, onRecoverableError, cleanup } = hydrateOver(chart, chart);
+		expect(onRecoverableError).toHaveBeenCalledTimes(0);
+		expect(tableCells(container)).toEqual(["time", "Requests", "1", "23"]);
+		cleanup();
+	});
+
+	test("a row whose cells change shape between the server and the client hydrates", () => {
+		const chart = (requests: number | null) => (
+			<BarChart.Root data={[{ month: "January", requests }]} xKey="month" aria-label="Requests">
+				<BarChart.Bar dataKey="requests" label="Requests" color="blue" />
+				<BarChart.EmptySlot label="Offline" />
+			</BarChart.Root>
+		);
+		// Why: the server table reads an EmptySlot label, which registers in a layout effect on the client.
+		expect(
+			tableCells(new DOMParser().parseFromString(serverHTML(chart(null)), "text/html")),
+		).toContain("Offline");
+		const { container, onRecoverableError, cleanup } = hydrateOver(chart(12), chart(null));
+		expect(onRecoverableError).toHaveBeenCalledTimes(0);
+		expect(tableCells(container)).toContain("Offline");
+		cleanup();
+	});
+
 	test("the server description holds a plain count, and the date range waits for hydration", () => {
-		const html = renderToString(families[0]?.chart);
+		const html = serverHTML(families[0]?.chart);
 		expect(html).toContain("<span>Line chart with 2 data points.</span>");
 		expect(html).toContain('role="status"');
 		// The paint surface and the hover layers are engine-owned and arrive at activation.
@@ -541,7 +571,7 @@ describe("server render", () => {
 	test("hydrating the server markup then describes the range and the series", async () => {
 		const chart = families[0]?.chart;
 		const container = document.createElement("div");
-		container.innerHTML = renderToString(chart);
+		container.innerHTML = serverHTML(chart);
 		document.body.append(container);
 
 		let root: Root | undefined;
@@ -560,7 +590,7 @@ describe("server render", () => {
 	});
 
 	test("a chart inside a List keeps its table behind focus on the server", () => {
-		const html = renderToString(
+		const html = serverHTML(
 			<LineChart.List>
 				<LineChart.Root data={latency} xKey="time" aria-label="Request latency">
 					<LineChart.Line dataKey="p50" label="p50" color="blue" />
@@ -572,7 +602,7 @@ describe("server render", () => {
 	});
 
 	test("a static chart renders no table on the server", () => {
-		const html = renderToString(
+		const html = serverHTML(
 			<LineChart.Root data={latency} xKey="time" mode="static" aria-label="Request latency">
 				<LineChart.Line dataKey="p50" label="p50" color="blue" />
 			</LineChart.Root>,

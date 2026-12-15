@@ -347,7 +347,7 @@ Each step announces the point through a debounced polite live region: its name f
 
 The overlay's `aria-describedby` points at a screen-reader description, `data-slot="world-map-description"`: "World map with 13 points.", the series labels, and the keyboard instructions.
 
-Once focus lands inside the map, it mounts a screen-reader data table with one row per point: its name, its series, its latitude, its longitude, and, with `sizeKey`, its size value in a column named by the key, bounded to the first 150 points from west to east. Value cells carry the raw number in `data-value`, so an agent can read exact coordinates from the DOM. A map the server renders outside a List holds the table from the first paint, so search engines and answer engines read the points without running scripts. Until hydration, its numbers have no group separators, because the server and the reader can differ in locale.
+Once focus lands inside the map, it mounts a screen-reader data table with one row per point: its name, its series, its latitude, its longitude, and, with `sizeKey`, its size value in a column named by the key, bounded to the first 150 points from west to east. Value cells carry the raw number in `data-value`, so an agent can read exact coordinates from the DOM. A map the server renders outside a List holds the table from the first paint, so search engines and answer engines read the points without running scripts.
 
 ## API Reference
 

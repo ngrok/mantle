@@ -44,6 +44,7 @@ import {
 import { ChartContext, useShallowStable } from "./context.js";
 import type { ChartAccessibilityProps, ChartContextValue, ChartReadout } from "./context.js";
 import { ChartListContext } from "./list.js";
+import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { ChartTooltipSurface } from "./tooltip.js";
 
 /**
@@ -451,6 +452,9 @@ const ChartRootPrimitive = ({
 	// One store per Root lifetime: series identity and part registrations
 	// survive re-renders (and StrictMode's double effect pass).
 	const [store] = useState(() => new ChartStore());
+	// Why a second store: a server runs no layout effect, so the parts register
+	// in render there, and only the server data table reads it.
+	const [serverStore] = useState(() => (canUseDOM() ? null : new ChartStore()));
 	// The engagement latch flips once focus lands inside the chart and never
 	// flips back, so a data table a screen reader is on never unmounts under
 	// its cursor. Visibility never mounts the table, or a list of sparklines
@@ -509,12 +513,13 @@ const ChartRootPrimitive = ({
 			kind,
 			componentName,
 			store,
+			serverStore,
 			orientation: titleOrientation,
 			threeD,
 			engineRef,
 			dataRef,
 		}),
-		[kind, componentName, store, titleOrientation, threeD],
+		[kind, componentName, store, serverStore, titleOrientation, threeD],
 	);
 
 	useLayoutEffect(() => {
@@ -1084,7 +1089,7 @@ const ChartRootPrimitive = ({
 							label={ariaLabel}
 							labelledBy={ariaLabelledBy}
 							slotName={slotName}
-							store={store}
+							store={serverStore ?? store}
 							xHasTimeOfDay={xHasTimeOfDay}
 							xKey={xKey}
 							xScale={resolvedXScale}

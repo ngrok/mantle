@@ -18,7 +18,7 @@ import {
 	useGridPrimitive,
 	useReferenceLinePrimitive,
 	useSeriesPrimitive,
-	useServerRegistration,
+	registerOnServer,
 	useXAxisPrimitive,
 	useYAxisPrimitive,
 } from "../chart/registration.js";
@@ -381,12 +381,14 @@ const BarLevelContext = createContext<string | null>(null);
  * ```
  */
 const Level = ({ from = Number.NEGATIVE_INFINITY, label, color }: BarChartLevelProps): null => {
-	const { store } = useChartContext("BarChart.Level");
+	const { store, serverStore } = useChartContext("BarChart.Level");
 	const dataKey = use(BarLevelContext);
 	invariant(dataKey != null, "BarChart.Level must be composed inside BarChart.Bar.");
 	const id = useId();
 	// Why: the server data table names the level of each value, as the client table does.
-	useServerRegistration(() => store.registerLevel(dataKey, id, { from, label, color }));
+	registerOnServer(serverStore, (server) =>
+		server.registerLevel(dataKey, id, { from, label, color }),
+	);
 	useLayoutEffect(
 		() => store.registerLevel(dataKey, id, { from, label, color }),
 		[store, dataKey, id, from, label, color],

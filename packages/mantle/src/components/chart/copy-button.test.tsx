@@ -31,6 +31,7 @@ const contextWith = (current: ChartContextValue["dataRef"]["current"]): ChartCon
 		kind: "line",
 		componentName: "LineChart",
 		store,
+		serverStore: null,
 		orientation: "vertical",
 		threeD: false,
 		engineRef: { current: null },

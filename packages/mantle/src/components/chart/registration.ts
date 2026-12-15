@@ -3,7 +3,6 @@
 import type { ReactElement } from "react";
 import { createElement, useId, useLayoutEffect, useMemo } from "react";
 import invariant from "tiny-invariant";
-import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import type {
 	BarTexture,
 	CurveKind,
@@ -24,6 +23,7 @@ import type {
 } from "./types.js";
 import { ChartAxisContext, useChartContext } from "./context.js";
 import type { MarkPainterFactory } from "./mark-painter.js";
+import type { ChartStore } from "./store.js";
 import { paintEmptySlots } from "./empty-slot.js";
 import { formatNumber } from "./format.js";
 import { VALUE_LABEL_HEADROOM, paintValueLabels } from "./value-labels.js";
@@ -69,21 +69,21 @@ type SeriesMarkSpec =
 	| { mark: Exclude<SeriesMark, "scatter">; painter: MarkPainterFactory };
 
 /**
- * Run a store registration in render on the server and on the hydration pass.
- * A part registers in a layout effect, and the server runs none. The data
- * table renders after the parts, so this lets it name the series in the
- * server HTML. The hydration pass registers the same spec, so the client
- * table matches the server table.
+ * Run a registration in render on the server, into the server store that only
+ * the server data table reads. A part registers in a layout effect, and a
+ * server runs none, so the table would name no series in the server HTML.
  *
- * Why render is safe here: the store belongs to the Root of this render and
- * has no listener before the first commit. A registration keys on its id, so
- * a second render pass overwrites the entry. The layout effect registers the
- * same spec and owns the cleanup.
+ * Why a separate store, and the server alone: the client never registers in
+ * render, so a Suspense boundary, an abandoned render, or the legend cannot
+ * see a speculative registration. The client adopts the server table without
+ * reading it (see `ChartDataTableGate`).
  */
-const useServerRegistration = (register: () => unknown): void => {
-	const hydrated = useIsHydrated();
-	if (!hydrated) {
-		register();
+const registerOnServer = (
+	serverStore: ChartStore | null,
+	register: (store: ChartStore) => unknown,
+): void => {
+	if (serverStore != null) {
+		register(serverStore);
 	}
 };
 
@@ -151,7 +151,7 @@ const useSeriesPrimitive = (
 			yAxis,
 		],
 	);
-	useServerRegistration(() => context.store.registerSeries(spec, painter));
+	registerOnServer(context.serverStore, (store) => store.registerSeries(spec, painter));
 	useLayoutEffect(
 		() => context.store.registerSeries(spec, painter),
 		[context.store, painter, spec],
@@ -459,6 +459,9 @@ const useEmptySlotPrimitive = (
 		() => `${partName} cannot be composed inside ${context.componentName}.Root.`,
 	);
 	const { label } = props;
+	registerOnServer(context.serverStore, (store) =>
+		store.registerEmptySlot({ label, paint: paintEmptySlots, painter }),
+	);
 	useLayoutEffect(
 		() => context.store.registerEmptySlot({ label, paint: paintEmptySlots, painter }),
 		[context.store, label, painter],
@@ -523,7 +526,7 @@ export {
 	useGridPrimitive,
 	useReferenceLinePrimitive,
 	useSeriesPrimitive,
-	useServerRegistration,
+	registerOnServer,
 	useValueLabelsPrimitive,
 	useXAxisPrimitive,
 	useYAxisPrimitive,

@@ -85,4 +85,4 @@ These are the performance and motion records. Read them before you reopen an opt
 - [2026-11-13](../decisions/2026-11-13-chart-audit-pass.md): motion only on screen, and no d3 at run time.
 - [2026-11-18](../decisions/2026-11-18-chart-rules.md): this file, the frames that painted nothing, and the cost of a lone circle.
 - [2026-11-29](../decisions/2026-11-29-chart-mark-painters.md): the paint code of each mark in its own series part.
-- [2026-12-15](../decisions/2026-12-15-chart-table-in-server-html.md): the data table in server HTML, and the series parts that register in render there.
+- [2026-12-15](../decisions/2026-12-15-chart-table-in-server-html.md): the data table in server HTML, from a store that the parts fill in render on the server alone.

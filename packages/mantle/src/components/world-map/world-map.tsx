@@ -18,8 +18,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { ChartDataTableProps } from "../chart/a11y.js";
-import { CHART_TABLE_ROW_LIMIT, tableNumberText, useResolvedChartLabel } from "../chart/a11y.js";
-import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
+import { CHART_TABLE_ROW_LIMIT, useResolvedChartLabel } from "../chart/a11y.js";
 import { createCanvasBackend } from "../chart/canvas-backend.js";
 import type { ChartAccessibilityProps, ChartMode, ChartReadout } from "../chart/context.js";
 import { useStoreSeries } from "../chart/context.js";
@@ -754,7 +753,6 @@ const MapDataTable = ({
 }: ChartDataTableProps & { labelKey: string | undefined; sizeKey: string | undefined }) => {
 	const series = useStoreSeries(store);
 	const resolvedLabel = useResolvedChartLabel(label, labelledBy);
-	const hydrated = useIsHydrated();
 	const points = data
 		.flatMap((datum, rowIndex) => {
 			const longitude = datumValue(datum, xKey);
@@ -793,20 +791,11 @@ const MapDataTable = ({
 				<tbody>
 					{points.slice(0, CHART_TABLE_ROW_LIMIT).map((point) => (
 						<tr key={`${point.dataKey}:${point.rowIndex}`}>
-							{/* Why `suppressHydrationWarning`: see the chart data table. */}
-							<th scope="row" suppressHydrationWarning>
-								{pointName(point.datum, labelKey, point)}
-							</th>
-							<td suppressHydrationWarning>{point.seriesLabel}</td>
-							<td data-value={point.latitude} suppressHydrationWarning>
-								{tableNumberText(point.latitude, hydrated)}
-							</td>
-							<td data-value={point.longitude} suppressHydrationWarning>
-								{tableNumberText(point.longitude, hydrated)}
-							</td>
-							{sizeKey != null && (
-								<SizeCell datum={point.datum} sizeKey={sizeKey} hydrated={hydrated} />
-							)}
+							<th scope="row">{pointName(point.datum, labelKey, point)}</th>
+							<td>{point.seriesLabel}</td>
+							<td data-value={point.latitude}>{formatNumber(point.latitude)}</td>
+							<td data-value={point.longitude}>{formatNumber(point.longitude)}</td>
+							{sizeKey != null && <SizeCell datum={point.datum} sizeKey={sizeKey} />}
 						</tr>
 					))}
 				</tbody>
@@ -816,22 +805,12 @@ const MapDataTable = ({
 };
 
 /** A table cell with a point's size value; empty when the row has none. */
-const SizeCell = ({
-	datum,
-	sizeKey,
-	hydrated,
-}: {
-	datum: ChartDatum;
-	sizeKey: string;
-	hydrated: boolean;
-}) => {
+const SizeCell = ({ datum, sizeKey }: { datum: ChartDatum; sizeKey: string }) => {
 	const size = datumValue(datum, sizeKey);
 	return typeof size === "number" && Number.isFinite(size) ? (
-		<td data-value={size} suppressHydrationWarning>
-			{tableNumberText(size, hydrated)}
-		</td>
+		<td data-value={size}>{formatNumber(size)}</td>
 	) : (
-		<td suppressHydrationWarning />
+		<td />
 	);
 };
 
