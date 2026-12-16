@@ -36,7 +36,7 @@ type SearchInputProps = Omit<ComponentProps<"input">, "autoComplete" | "children
  * browser. A click on it or Escape in the field clears the value, fires
  * `input`, so `onChange` reports `""`, and keeps focus in the field. The
  * button is out of the tab order, because Escape does the same job from the
- * keyboard. `mantle.css` hides the browser's own clear button.
+ * keyboard. The part hides the browser's own clear button.
  *
  * Password managers skip the field, and the browser shows no list of earlier
  * entries (`autoComplete="off"`). Pass `autoComplete` to change that.
@@ -112,7 +112,13 @@ const SearchInput = ({
 		<InputControl
 			{...passwordManagerIgnoreProps}
 			autoComplete={autoComplete}
-			className={cx("[&>[data-slot=search-input-actions]>*]:shrink-0", className)}
+			className={cx(
+				"[&>[data-slot=search-input-actions]>*]:shrink-0",
+				// Why: the hidden clear button still makes the input not the last child, so restore
+				// the end padding of a field with nothing after it.
+				"has-[>input:placeholder-shown+[data-slot=search-input-clear]:last-child]:pe-3",
+				className,
+			)}
 			data-slot={joinDataSlot(dataSlot, "search-input")}
 			placeholder={placeholder}
 			ref={composedRef}
@@ -121,20 +127,16 @@ const SearchInput = ({
 			onKeyDown={(event) => {
 				onKeyDown?.(event);
 				const input = event.currentTarget;
-				if (
-					event.key !== "Escape" ||
-					event.defaultPrevented ||
-					event.nativeEvent.isComposing ||
-					input.value === "" ||
-					input.readOnly ||
-					input.disabled
-				) {
+				if (event.key !== "Escape" || event.defaultPrevented || !isClearable(input)) {
 					return;
 				}
 				// Why preventDefault: Chromium and Firefox clear on Escape too, and Safari does not.
-				// One path clears in each browser and fires `input` once.
+				// One path clears in each browser and fires `input` once. Why also while composing:
+				// Escape then cancels the composition, and Chromium would still clear the whole field.
 				event.preventDefault();
-				clearValue(input);
+				if (!event.nativeEvent.isComposing) {
+					clearValue(input);
+				}
 			}}
 			// Why after the spread: an object wider than the props type can still carry `type`.
 			type="search"
@@ -142,7 +144,11 @@ const SearchInput = ({
 			<MagnifyingGlassIcon aria-hidden />
 			{/* Why `style` here too: a self-closing `Input` styled both the chrome and the
 			    `<input>`, so a migrated `textAlign` keeps working. */}
-			<InputCapture className="peer" style={style} />
+			<InputCapture
+				// Why: the browser's own clear button would show beside this part's.
+				className="peer [&::-webkit-search-cancel-button]:hidden"
+				style={style}
+			/>
 			<button
 				type="button"
 				data-slot="search-input-clear"
@@ -150,12 +156,16 @@ const SearchInput = ({
 				// between the field and the next control.
 				tabIndex={-1}
 				aria-label="Clear"
-				className="text-body hover:text-strong peer-placeholder-shown:hidden peer-read-only:hidden peer-disabled:hidden cursor-pointer rounded-xs bg-inherit p-0"
+				className="text-body hover:text-strong peer-placeholder-shown:hidden peer-read-only:hidden peer-disabled:hidden peer-aria-disabled:hidden cursor-pointer rounded-xs bg-inherit p-0"
 				onClick={() => {
 					const input = inputRef.current;
-					if (input != null) {
-						clearValue(input);
+					if (input == null || !isClearable(input)) {
+						return;
 					}
+					clearValue(input);
+					// Why here and not only in the chrome: the chrome skips a click with no pointer,
+					// such as from a screen reader, and the button hides once the field is empty.
+					input.focus();
 				}}
 			>
 				<Icon svg={<XIcon aria-hidden />} />
@@ -174,14 +184,28 @@ const SearchInput = ({
 };
 
 /**
+ * Whether the field has text that the user may clear: the same states that hide the clear button.
+ */
+function isClearable(input: HTMLInputElement): boolean {
+	return (
+		input.value !== "" && !input.readOnly && !input.matches(':disabled, [aria-disabled="true"]')
+	);
+}
+
+/**
  * Empties the field and fires `input`, so React calls `onChange` with `""` on a controlled or
  * an uncontrolled field.
  */
 function clearValue(input: HTMLInputElement) {
-	// Why the prototype's setter: it skips React's value tracker, so React reads the event as a
-	// change of a controlled input.
+	// Why the instance's setter first: it tells React's value tracker the current text. A form
+	// reset restores the text without the tracker, which would still hold `""` from a past clear
+	// and drop this one.
+	const { value } = input;
+	input.value = value;
+	// Why the prototype's setter: it skips the tracker, so React reads the event as a change.
 	Reflect.set(HTMLInputElement.prototype, "value", "", input);
-	input.dispatchEvent(new Event("input", { bubbles: true }));
+	// Why composed: a native `input` event crosses a shadow root, so a listener outside one hears it.
+	input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
 }
 
 export { SearchInput };

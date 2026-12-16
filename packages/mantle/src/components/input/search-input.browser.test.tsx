@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { Input } from "./input.js";
 import { SearchInput } from "./search-input.js";
 
 let styleElement: HTMLStyleElement;
@@ -10,10 +11,9 @@ let styleElement: HTMLStyleElement;
 // a real engine with the utilities applies.
 beforeAll(async () => {
 	styleElement = document.createElement("style");
-	styleElement.textContent = [
-		await commands.tailwindCss("./search-input.tsx", { mantleCss: true }),
-		await commands.tailwindCss("./input.tsx"),
-	].join("\n");
+	styleElement.textContent = await commands.tailwindCss(["./search-input.tsx", "./input.tsx"], {
+		mantleCss: true,
+	});
 	document.head.appendChild(styleElement);
 });
 
@@ -105,10 +105,91 @@ describe("SearchInput clear button", () => {
 	test.each([
 		["read-only", { readOnly: true }],
 		["disabled", { disabled: true }],
+		["aria-disabled", { "aria-disabled": true }],
 	])("stays hidden on a %s field with text", (_, props) => {
 		render(<SearchInput aria-label="Search" defaultValue="api" {...props} />);
 
 		expect(isShown(clearButton())).toBe(false);
+	});
+
+	test("Escape keeps the text of a read-only field", async () => {
+		render(<SearchInput aria-label="Search" defaultValue="api" readOnly />);
+		const input = screen.getByRole("searchbox", { name: "Search" });
+
+		input.focus();
+		await userEvent.keyboard("{Escape}");
+
+		expect(input).toHaveValue("api");
+	});
+
+	// Why: the chrome moves focus only on a pointer click, and a screen reader clicks with
+	// `detail` 0. The button hides once the field is empty, so it must not keep focus.
+	test("a click with no pointer moves focus to the field", () => {
+		render(<SearchInput aria-label="Search" defaultValue="api" />);
+		const button = clearButton();
+
+		button.focus();
+		button.click();
+
+		expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus();
+	});
+
+	test("reports each clear after a form reset restores the text", async () => {
+		const onChange = vi.fn<(value: string) => void>();
+		render(
+			<form>
+				<SearchInput
+					aria-label="Search"
+					defaultValue="api"
+					onChange={(event) => onChange(event.target.value)}
+				/>
+			</form>,
+		);
+		const input = screen.getByRole("searchbox", { name: "Search" });
+
+		await userEvent.click(clearButton());
+		input.closest("form")?.reset();
+		await userEvent.click(clearButton());
+
+		expect(input).toHaveValue("");
+		expect(onChange.mock.calls).toEqual([[""], [""]]);
+	});
+
+	test("an empty field has the end padding of an Input with nothing after it", () => {
+		render(
+			<>
+				<SearchInput aria-label="Search" />
+				<Input aria-label="Name" />
+			</>,
+		);
+		const end = (input: HTMLElement) =>
+			input.parentElement == null ? "" : getComputedStyle(input.parentElement).paddingInlineEnd;
+
+		expect(end(screen.getByRole("searchbox", { name: "Search" }))).toBe(
+			end(screen.getByRole("textbox", { name: "Name" })),
+		);
+	});
+
+	// Why the compiled rules: `getComputedStyle` cannot read a vendor pseudo-element. Each rule
+	// whose element part matches the input applies to its native clear button.
+	test("hides the browser's own clear button", () => {
+		render(<SearchInput aria-label="Search" />);
+		const input = screen.getByRole("searchbox", { name: "Search" });
+		const pseudo = "::-webkit-search-cancel-button";
+		const styleRules = (rules: Iterable<CSSRule>): CSSStyleRule[] =>
+			[...rules].flatMap((rule) => {
+				if (rule instanceof CSSStyleRule) {
+					return [rule];
+				}
+				return rule instanceof CSSGroupingRule ? styleRules(rule.cssRules) : [];
+			});
+		const applied = styleRules(styleElement.sheet?.cssRules ?? []).filter(
+			(rule) =>
+				rule.selectorText.endsWith(pseudo) &&
+				input.matches(rule.selectorText.slice(0, -pseudo.length)),
+		);
+
+		expect(applied.map((rule) => rule.style.display)).toContain("none");
 	});
 
 	test("is a 20 px icon button out of the tab order, as the PasswordInput toggle is", () => {

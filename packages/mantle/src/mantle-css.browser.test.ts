@@ -106,15 +106,15 @@ describe("search clear button", () => {
 		});
 	}
 
-	// Why: `SearchInput` draws its own clear button, so Chromium and Safari must not draw a
-	// second one. `getComputedStyle` cannot read a vendor pseudo-element, so this reads the
-	// compiled rule.
-	test("hides the native clear button", () => {
+	// Why: Chromium and Safari draw the clear button of `type="search"` with the arrow cursor
+	// unless `mantle.css` sets it (DXP-421). `getComputedStyle` cannot read a vendor
+	// pseudo-element, so this reads the compiled rule.
+	test("gives the native clear button a pointer", () => {
 		const rule = styleRules(styleElement.sheet?.cssRules ?? []).find((candidate) =>
 			candidate.selectorText.includes("::-webkit-search-cancel-button"),
 		);
 
 		expect(rule?.selectorText).toContain('input[type="search"]');
-		expect(rule?.style.display).toBe("none");
+		expect(rule?.style.cursor).toBe("pointer");
 	});
 });

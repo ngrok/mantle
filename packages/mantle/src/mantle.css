@@ -1436,12 +1436,11 @@ MARK: CUSTOM VARIANTS
 	}
 
 	/*
-	 * `SearchInput` draws its own clear button, so the one that Chromium and
-	 * Safari draw would show a second, unstyled one.
+	 * Chromium and Safari draw the clear button of a search field with the
+	 * arrow cursor, unlike every other button.
 	 */
 	input[type="search"]::-webkit-search-cancel-button {
-		appearance: none;
-		display: none;
+		cursor: pointer;
 	}
 
 	b,
