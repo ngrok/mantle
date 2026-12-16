@@ -619,6 +619,8 @@ describe("RadioGroup intent", () => {
 		const accent = colors("Accent");
 		const neutral = colors("Neutral");
 		expect(neutral.fill).not.toBe(accent.fill);
+		// Why the alpha check: `contrast` reads opaque colors, so a transparent dot would score high.
+		expect(readColor(neutral.dot)[3]).toBe(1);
 		expect(contrast(readColor(neutral.dot), readColor(neutral.fill))).toBeGreaterThanOrEqual(3);
 
 		await userEvent.hover(screen.getByRole("radio", { name: "Accent" }));
@@ -655,5 +657,27 @@ describe("RadioGroup intent", () => {
 
 		expect(colors("Inner").fill).toBe(colors("Accent").fill);
 		expect(colors("Outer").fill).not.toBe(colors("Accent").fill);
+	});
+
+	test("an `invert-theme` item paints its circle in its own theme", () => {
+		render(
+			<RadioGroup.Root aria-label="Neutral" defaultValue="inverted" intent="neutral">
+				<RadioGroup.Item value="plain">
+					<RadioGroup.Indicator />
+					Plain
+				</RadioGroup.Item>
+				<RadioGroup.Item value="inverted" className="invert-theme">
+					<RadioGroup.Indicator />
+					Inverted
+				</RadioGroup.Item>
+			</RadioGroup.Root>,
+		);
+		const inverted = colors("Inverted");
+		// Why a click: only the checked radio paints the fill, so check each in turn.
+		screen.getByRole("radio", { name: "Plain" }).click();
+		const plain = colors("Plain");
+
+		expect(inverted.fill).not.toBe(plain.fill);
+		expect(contrast(readColor(inverted.dot), readColor(inverted.fill))).toBeGreaterThanOrEqual(3);
 	});
 });

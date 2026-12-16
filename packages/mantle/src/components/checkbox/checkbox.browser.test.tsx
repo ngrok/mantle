@@ -64,6 +64,10 @@ describe("intent", () => {
 				<Checkbox aria-label="Neutral mixed" intent="neutral" defaultChecked="indeterminate" />
 				<Checkbox aria-label="Accent error" validation="error" defaultChecked />
 				<Checkbox aria-label="Neutral error" intent="neutral" validation="error" defaultChecked />
+				<div
+					data-testid="swatch"
+					style={{ backgroundColor: "var(--background-color-filled-neutral)" }}
+				/>
 			</>,
 		);
 
@@ -71,6 +75,8 @@ describe("intent", () => {
 			"data-intent",
 			"neutral",
 		);
+		const swatch = getComputedStyle(screen.getByTestId("swatch")).backgroundColor;
+		expect(fill("Neutral")).toBe(swatch);
 		expect(fill("Neutral")).not.toBe(fill("Accent"));
 		expect(fill("Neutral mixed")).toBe(fill("Neutral"));
 		expect(fill("Neutral error")).toBe(fill("Accent error"));

@@ -2,7 +2,7 @@
 "@ngrok/mantle": patch
 ---
 
-`Checkbox`, `Switch`, and `RadioGroup.Root` take an `intent` prop: `"accent"` (the default, and the look they had before) or `"neutral"`. The words match `Button`'s `intent`. Use `"neutral"` when the control sits in neutral chrome, such as a bulk-action bar or a selectable table row. It paints the checked state with the filled-neutral fill of a filled neutral `Button`, in the light and dark themes, with no JavaScript:
+`Checkbox`, `Switch`, and `RadioGroup.Root` take an `intent` prop: `"accent"` (the default, and the look they had before) or `"neutral"`. The words match `Button`'s `intent`. Use `"neutral"` when the control sits in neutral chrome, such as a bulk-action bar or a selectable table row. It paints the checked state with the filled-neutral fill of a filled neutral `Button`, in the light and dark themes. The prop adds no JavaScript:
 
 - `Checkbox`: the checked and indeterminate box.
 - `Switch`: the track while the switch is on. The thumb turns dark on the light dark-theme track, so it stays visible.
