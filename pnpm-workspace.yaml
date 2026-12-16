@@ -59,6 +59,11 @@ catalog:
 
 overrides:
   "@types/node": "catalog:"
+  # Hold on 3.15.0, the pin in packages/mantle/package.json. 3.15.2 pulls
+  # virtual-core 3.22.0, which keeps the old `estimateItemHeight` for unmeasured
+  # rows after a resize, so `List.VirtualRoot` gets too short. Move both pins to
+  # a release that reads the new estimate.
+  "@tanstack/react-virtual": "3.15.0"
   "ajv": ">=8.20.0"
   "cookie": ">=1.1.1"
   "esbuild": ">=0.28.2"
@@ -71,12 +76,6 @@ overrides:
   "morgan": ">=1.12.0 <2"
   "playwright": "catalog:"
   "playwright-core": "catalog:"
-  # Hold on 10.0.2, the pin in packages/mantle/package.json. In 10.0.3, End in
-  # a broadcast calendar with fixed weeks moves keyboard focus to a hidden day
-  # of the next month, and DOM focus stays put. `Calendar` passes
-  # `broadcastCalendar` through. 10.0.3 is still the newest release. Move both
-  # pins to the release that fixes End.
-  "react-day-picker": "10.0.2"
   # Clears GHSA-4mjr-xmp4-gh2g and GHSA-x5fp-wj9c-mxmx (qs DoS and array-limit
   # bypass). Capped to the major its consumers declare: express and body-parser
   # want qs ^6.

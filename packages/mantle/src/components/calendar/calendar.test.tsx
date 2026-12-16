@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { Calendar } from "./calendar.js";
@@ -85,6 +86,21 @@ describe("Calendar", () => {
 
 		rerender(<Calendar mode="single" defaultMonth={new Date(2024, 4, 1)} dateLib={dateLib} />);
 		expect(getWeek).toHaveBeenCalledTimes(callsAfterMount);
+	});
+
+	// Why: with react-day-picker 10.0.2, End and Home left the focused week. End
+	// from March 13 went to March 24. Mantle held that version once.
+	test("in a broadcast calendar, End and Home stay in the focused week", async () => {
+		const user = userEvent.setup();
+		render(<Calendar mode="single" broadcastCalendar defaultMonth={new Date(2024, 2, 1)} />);
+		const day = (name: string) => screen.getByRole("button", { name: new RegExp(name) });
+		act(() => day("March 13th, 2024").focus());
+
+		await user.keyboard("{End}");
+		expect(day("March 17th, 2024")).toHaveFocus();
+
+		await user.keyboard("{Home}");
+		expect(day("March 11th, 2024")).toHaveFocus();
 	});
 
 	test("the server render marks the passed `today` instead of reading the clock", () => {
