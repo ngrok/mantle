@@ -59,6 +59,11 @@ catalog:
 
 overrides:
   "@types/node": "catalog:"
+  # Hold on 3.15.0, the pin in packages/mantle/package.json. 3.15.2 pulls
+  # virtual-core 3.22.0, which keeps the old `estimateItemHeight` for unmeasured
+  # rows after a resize, so `List.VirtualRoot` gets too short. Move both pins to
+  # a release that reads the new estimate.
+  "@tanstack/react-virtual": "3.15.0"
   "ajv": ">=8.20.0"
   "cookie": ">=1.1.1"
   "esbuild": ">=0.28.2"
