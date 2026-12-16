@@ -381,7 +381,20 @@ class SvgRecorder implements PaintContext {
 	}
 
 	fillText(text: string, x: number, y: number): void {
-		this.marks[this.layer].push({ type: "text", text, x, y, state: { ...this.#state } });
+		const state = { ...this.#state };
+		const context = measureContextFor(this.#document);
+		// Why the alphabetic baseline: the SVG baseline keywords do not name the
+		// canvas baselines. Canvas `top` is the em box top, and SVG
+		// `text-before-edge` is the ascent top, so Firefox 162 draws an axis label
+		// 2px lower in SVG. The canvas gives the offset, and SVG draws on the one
+		// baseline both agree on.
+		if (context != null && state.textBaseline !== "alphabetic") {
+			context.font = state.font;
+			context.textBaseline = state.textBaseline;
+			y -= context.measureText(text).alphabeticBaseline;
+			state.textBaseline = "alphabetic";
+		}
+		this.marks[this.layer].push({ type: "text", text, x, y, state });
 	}
 
 	measureText(text: string): { width: number } {

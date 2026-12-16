@@ -62,7 +62,7 @@ jobs:
 
       - name: Create Release Pull Request or Publish to npm
         id: changesets
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           # Why the input, not a GITHUB_TOKEN env var: action v2 reads only the
           # input, and the env var would silently fall back to the read-only

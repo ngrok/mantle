@@ -269,7 +269,10 @@ const Content = ({
 			"max-h-full overflow-y-auto overscroll-none",
 			"outline-hidden focus-within:outline-hidden",
 			"p-6",
-			"border-dialog bg-dialog rounded-xl border shadow-lg duration-200 ease-out-strong data-closing:duration-150 motion-reduce:animate-none!",
+			// Why `transition-none`: `duration-*` times the keyframes, and it also sets
+			// `transition-duration`. With the default `transition-property: all`, WebKit then
+			// transitions the typed tw-animate variables, and a close waits for them.
+			"border-dialog bg-dialog rounded-xl border shadow-lg duration-200 transition-none ease-out-strong data-closing:duration-150 motion-reduce:animate-none!",
 			"data-closing:animate-out data-closing:fade-out-0 data-closing:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
 			preferredWidth,
 			className,

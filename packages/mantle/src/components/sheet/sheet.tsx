@@ -352,7 +352,10 @@ const Content = ({
 		data-slot={joinDataSlot(dataSlot, "sheet-content")}
 		className={cx(
 			contentSurfaceClassName({ side, preferredWidth }),
-			"data-closing:animate-out data-open:animate-in duration-200 ease-out-strong data-closing:duration-150 motion-reduce:animate-none!",
+			// Why `transition-none`: `duration-*` times the keyframes, and it also sets
+			// `transition-duration`. With the default `transition-property: all`, WebKit then
+			// transitions the typed tw-animate variables, and a close waits for them.
+			"data-closing:animate-out data-open:animate-in duration-200 transition-none ease-out-strong data-closing:duration-150 motion-reduce:animate-none!",
 			slideClassName[side],
 			className,
 		)}
