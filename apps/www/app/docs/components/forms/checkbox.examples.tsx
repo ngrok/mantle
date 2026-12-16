@@ -168,13 +168,19 @@ export function IntentExample() {
 			<div className="flex flex-col gap-3">
 				<Label className="flex items-center gap-2">
 					<Checkbox defaultChecked />
-					<Checkbox defaultChecked="indeterminate" />
 					Accent
 				</Label>
 				<Label className="flex items-center gap-2">
+					<Checkbox defaultChecked="indeterminate" />
+					Accent, indeterminate
+				</Label>
+				<Label className="flex items-center gap-2">
 					<Checkbox intent="neutral" defaultChecked />
-					<Checkbox intent="neutral" defaultChecked="indeterminate" />
 					Neutral
+				</Label>
+				<Label className="flex items-center gap-2">
+					<Checkbox intent="neutral" defaultChecked="indeterminate" />
+					Neutral, indeterminate
 				</Label>
 			</div>
 		</PreviewCanvas>

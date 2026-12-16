@@ -628,4 +628,32 @@ describe("RadioGroup intent", () => {
 		expect(neutralHovered).not.toBe(neutral.fill);
 		expect(neutralHovered).not.toBe(accentHovered);
 	});
+
+	test("an accent group inside a neutral group keeps its accent fill", () => {
+		render(
+			<>
+				<RadioGroup.Root aria-label="Accent" defaultValue="accent">
+					<RadioGroup.Item value="accent">
+						<RadioGroup.Indicator />
+						Accent
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+				<RadioGroup.Root aria-label="Outer" defaultValue="outer" intent="neutral">
+					<RadioGroup.Item value="outer">
+						<RadioGroup.Indicator />
+						Outer
+					</RadioGroup.Item>
+					<RadioGroup.Root aria-label="Inner" defaultValue="inner">
+						<RadioGroup.Item value="inner">
+							<RadioGroup.Indicator />
+							Inner
+						</RadioGroup.Item>
+					</RadioGroup.Root>
+				</RadioGroup.Root>
+			</>,
+		);
+
+		expect(colors("Inner").fill).toBe(colors("Accent").fill);
+		expect(colors("Outer").fill).not.toBe(colors("Accent").fill);
+	});
 });

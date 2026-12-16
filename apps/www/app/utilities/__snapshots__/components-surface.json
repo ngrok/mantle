@@ -5486,7 +5486,7 @@
         "part": "RadioGroup.Root",
         "name": "data-intent",
         "value": "`\"accent\"` \\| `\"neutral\"`",
-        "description": "The `intent` prop. The default indicator reads it to pick its fill."
+        "description": "The `intent` prop."
       },
       {
         "part": "RadioGroup.Item",
