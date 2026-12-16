@@ -4,6 +4,7 @@
 
 import dataAttributeContract from "./oxlint-rules/data-attribute-contract.js";
 import descriptiveNames from "./oxlint-rules/descriptive-names.js";
+import floatOrigin from "./oxlint-rules/float-origin.js";
 import imgDimensions from "./oxlint-rules/img-dimensions.js";
 import multilineExports from "./oxlint-rules/multiline-exports.js";
 import noBarrelImports from "./oxlint-rules/no-barrel-imports.js";
@@ -312,6 +313,7 @@ export default {
 		"no-sleep-in-tests": noSleepInTests,
 		...dataAttributeContract.rules,
 		...descriptiveNames.rules,
+		...floatOrigin.rules,
 		...imgDimensions.rules,
 		...multilineExports.rules,
 		...noBarrelImports.rules,

@@ -818,6 +818,47 @@ describe("MultiSelect.Item label slot (browser)", () => {
 			style.remove();
 		}
 	});
+	test.each([
+		["no-preference", ["opacity", "scale"]],
+		["reduce", ["opacity"]],
+	] as const)(
+		"with reducedMotion %s, the open list fades in, and scales from its input only with motion",
+		async (reducedMotion, properties) => {
+			await commands.emulateMedia({ reducedMotion });
+			const style = document.createElement("style");
+			// Why the long duration: the enter keeps running while the test reads it.
+			style.textContent = `${await commands.tailwindCss("./multi-select.tsx")}\n[data-mantle-popup] { transition-duration: 100s; }`;
+			document.head.append(style);
+			try {
+				render(
+					<MultiSelect.Root>
+						<MultiSelect.Trigger>
+							<MultiSelect.Input aria-label="Fruits" />
+						</MultiSelect.Trigger>
+						<MultiSelect.Content>
+							<MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+						</MultiSelect.Content>
+					</MultiSelect.Root>,
+				);
+				await setupUser().click(screen.getByRole("combobox", { name: "Fruits" }));
+				const popup = (await screen.findByRole("listbox")).closest<HTMLElement>(
+					"[data-mantle-popup]",
+				);
+				const running = (popup?.getAnimations() ?? []).map((animation) =>
+					animation instanceof CSSTransition ? animation.transitionProperty : "",
+				);
+
+				expect(running.toSorted()).toEqual(properties);
+				// The popup opens below the input, so it scales from its top edge.
+				expect(popup?.dataset.side).toBe("bottom");
+				expect(getComputedStyle(popup ?? document.body).transformOrigin).toMatch(/ 0px$/);
+			} finally {
+				style.remove();
+				await commands.emulateMedia({ reducedMotion: "no-preference" });
+			}
+		},
+	);
+
 	test("a Tab into the input opens the list; focus from script does not", async () => {
 		render(
 			<>

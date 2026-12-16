@@ -139,7 +139,8 @@ describe("the item icon slot", () => {
 			].map((file) => commands.tailwindCss(file, { theme: true })),
 		);
 		// Why preflight: the docs site and apps load it, and it resets the native svg box.
-		style.textContent = `${preflightCss}\n${css.join("\n")}`;
+		// Why no popup transition: the picker popups scale in, and a test that measures a row reads the final box.
+		style.textContent = `${preflightCss}\n${css.join("\n")}\n[data-mantle-popup] { transition: none; }`;
 		document.head.append(style);
 	});
 	afterAll(() => style.remove());

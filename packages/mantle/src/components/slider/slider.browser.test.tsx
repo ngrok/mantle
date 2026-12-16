@@ -826,6 +826,37 @@ describe("SliderValue (browser)", () => {
 		},
 	);
 
+	test.each([
+		{ name: "left to right", dir: undefined },
+		{ name: "right to left", dir: "rtl" as const },
+	])("$name: a label at each thumb scales from its thumb, also at each end", ({ dir }) => {
+		render(
+			<div dir={dir} style={{ padding: 40, width: 280 }}>
+				<Slider
+					aria-label="Price"
+					defaultValue={[0, 50, 100]}
+					formatValue={(value) => `$${value}.00`}
+				>
+					<SliderValue />
+				</Slider>
+			</div>,
+		);
+		const root = rootOf(screen.getAllByRole("slider")[0] ?? document.body);
+		showLabels(root);
+		const thumbs = screen.getAllByRole("slider").map(thumbOf);
+		// Why the scale: a scale about the origin leaves the origin in place, so the origin
+		// sits at the box's left edge plus the scaled origin offset, mid-transition too.
+		const originX = (label: HTMLElement) => {
+			const style = getComputedStyle(label);
+			const scale = style.scale === "none" ? 1 : Number.parseFloat(style.scale);
+			return label.getBoundingClientRect().left + scale * Number.parseFloat(style.transformOrigin);
+		};
+
+		for (const [index, label] of labels().entries()) {
+			expect(Math.abs(originX(label) - centerX(thumbs[index] ?? root))).toBeLessThan(1);
+		}
+	});
+
 	test("in a vertical slider, a label at the thumb sits beside it, centered on it", () => {
 		render(
 			<div style={{ padding: 60, height: 200 }}>

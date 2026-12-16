@@ -49,10 +49,13 @@ const popupOf = (listbox: HTMLElement): HTMLElement => {
 	return popup;
 };
 
+/** Turns off the popup's enter scale, so a layout test reads the final box, not a frame of the scale. */
+const noEnterScale = '[data-slot="combobox-popup"] { transition: none; }';
+
 /** Loads the compiled classes of combobox.tsx, so the box caps the listbox and the listbox scrolls. */
 const injectComboboxCss = async (options?: { theme?: boolean }) => {
 	const style = document.createElement("style");
-	style.textContent = await commands.tailwindCss("./combobox.tsx", options);
+	style.textContent = (await commands.tailwindCss("./combobox.tsx", options)) + noEnterScale;
 	document.head.append(style);
 	onTestFinished(() => style.remove());
 };
@@ -663,6 +666,45 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 		expect(input).toHaveAttribute("aria-expanded", "false");
 	});
 
+	test.each([
+		["no-preference", ["opacity", "scale"]],
+		["reduce", ["opacity"]],
+	] as const)(
+		"with reducedMotion %s, the open list fades in, and scales from its input only with motion",
+		async (reducedMotion, properties) => {
+			await commands.emulateMedia({ reducedMotion });
+			const style = document.createElement("style");
+			// Why the long duration: the enter keeps running while the test reads it.
+			style.textContent = `${await commands.tailwindCss("./combobox.tsx")}\n[data-mantle-popup] { transition-duration: 100s; }`;
+			document.head.append(style);
+			try {
+				render(
+					<Combobox.Root>
+						<Combobox.Input aria-label="Fruit" />
+						<Combobox.Content>
+							<Combobox.Item value="Apple" />
+						</Combobox.Content>
+					</Combobox.Root>,
+				);
+				await userEvent.click(screen.getByRole("combobox", { name: "Fruit" }));
+				const popup = (await screen.findByRole("listbox")).closest<HTMLElement>(
+					"[data-mantle-popup]",
+				);
+				const running = (popup?.getAnimations() ?? []).map((animation) =>
+					animation instanceof CSSTransition ? animation.transitionProperty : "",
+				);
+
+				expect(running.toSorted()).toEqual(properties);
+				// The popup opens below the input, so it scales from its top edge.
+				expect(popup?.dataset.side).toBe("bottom");
+				expect(getComputedStyle(popup ?? document.body).transformOrigin).toMatch(/ 0px$/);
+			} finally {
+				style.remove();
+				await commands.emulateMedia({ reducedMotion: "no-preference" });
+			}
+		},
+	);
+
 	test("a wider Content is not clipped by the popup", async () => {
 		await injectComboboxCss();
 		render(
@@ -1063,10 +1105,9 @@ describe("Combobox.Item icon size", () => {
 	const renderSized = async (item: ReactNode) => {
 		const style = document.createElement("style");
 		// Why the test file too: it holds the caller's own override classes.
-		style.textContent = await commands.tailwindCss([
-			"./combobox.tsx",
-			"./combobox.browser.test.tsx",
-		]);
+		style.textContent =
+			(await commands.tailwindCss(["./combobox.tsx", "./combobox.browser.test.tsx"])) +
+			noEnterScale;
 		document.head.append(style);
 		onTestFinished(() => style.remove());
 		render(
