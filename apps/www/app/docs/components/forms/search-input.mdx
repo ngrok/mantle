@@ -1,6 +1,6 @@
 ---
 title: Search Input
-description: A field for a search term, with a leading magnifying glass icon and the browser's own clear button.
+description: A field for a search term, with a leading magnifying glass icon and a clear button.
 aliases: [search box, searchbox]
 ---
 
@@ -8,7 +8,7 @@ import { Example } from "~/components/example";
 
 # Search Input
 
-A field for a search term, with a leading magnifying glass icon and the browser's own clear button. It renders a native `<input type="search">`, so you read the text with `onChange`, as with `Input`.
+A field for a search term, with a leading magnifying glass icon and a clear button. It renders a native `<input type="search">`, so you read the text with `onChange`, as with `Input`.
 
 <Example name="components/forms/search-input/overview" title="Search Input example">
 
@@ -89,7 +89,7 @@ import { SearchInput } from "@ngrok/mantle/input";
 
 ## Clear button
 
-The browser owns the clear behavior. Chromium and Safari draw a clear button at the end of a field with text, with a pointer cursor. Firefox draws no button. Escape clears the value in Chromium and Firefox, not in Safari. Each clear fires `input`, so `onChange` reports the empty value and a controlled field needs no extra handler.
+A clear button shows at the end of the field while it has text, in each browser. A click on it or Escape in the field clears the value and keeps focus in the field. Each clear fires `input`, so `onChange` reports the empty value and a controlled field needs no extra handler. The button is out of the tab order, because Escape does the same job from the keyboard. The field hides the browser's own clear button.
 
 ## Password managers and history
 
@@ -113,6 +113,7 @@ The `SearchInput` accepts the following props in addition to the [standard HTML 
 | ------------------------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data-slot`              | `"search-input input"`                  | The chrome around the input, joined ahead of `Input`'s own slot.                                                                                     |
 | `data-slot`              | `"input-capture"`                       | The `<input>` element.                                                                                                                               |
+| `data-slot`              | `"search-input-clear"`                  | The clear button, after the `<input>`. Hidden while the field is empty, disabled, or read-only.                                                      |
 | `data-slot`              | `"search-input-actions"`                | On the `span` that wraps the children, after the `<input>`. It has `display: contents`, so each child lays out in the row. Omitted with no children. |
 | `data-disabled`          | present when disabled                   | On the chrome. Style with `data-disabled:`.                                                                                                          |
 | `data-validation`        | `"error"` \| `"success"` \| `"warning"` | On the chrome and the `<input>`. Omitted when unset.                                                                                                 |
