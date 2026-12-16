@@ -120,6 +120,5 @@ describe("SearchInput", () => {
 
 		const input = screen.getByRole("searchbox", { name: "Search" });
 		expect(input.parentElement?.querySelector('[data-slot="search-input-actions"]')).toBeNull();
-		expect(input.nextElementSibling).toBeNull();
 	});
 });

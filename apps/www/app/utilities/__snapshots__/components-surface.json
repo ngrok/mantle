@@ -5983,7 +5983,7 @@
     "category": "Forms",
     "status": "stable",
     "importPath": "@ngrok/mantle/input",
-    "summary": "A field for a search term, with a leading magnifying glass icon and the browser's own clear button.",
+    "summary": "A field for a search term, with a leading magnifying glass icon and a clear button.",
     "jsdoc": "A field for a search term.",
     "examples": [
       "```tsx\nimport { SearchInput } from \"@ngrok/mantle/input\";\n\n<SearchInput\n  aria-label=\"Search endpoints\"\n  placeholder=\"Search endpoints\"\n  value={query}\n  onChange={(event) => setQuery(event.target.value)}\n/>\n```"
@@ -6013,12 +6013,12 @@
     "useWhen": "Accept a search term that filters a list, a table, or a page of results.",
     "dos": [
       "Import `SearchInput` from `@ngrok/mantle/input`, and give it an accessible name with `aria-label` or a `Field.Label`.",
-      "Read the text with the native `onChange` and `event.target.value`. A click on the clear button fires it too, with an empty value, and so does Escape where the browser clears on it.",
+      "Read the text with the native `onChange` and `event.target.value`. A click on the clear button or Escape fires it too, with an empty value.",
       "Wrap `SearchInput` in `FocusShortcut.Field` to let `/` focus it, and pass `FocusShortcut.Hint` as a child."
     ],
     "donts": [
       "Build a search field from `Input` and a `MagnifyingGlassIcon` child, as MUI's `InputAdornment` and Ant Design's `Input.Search` teach. `SearchInput` has the icon built in.",
-      "Add your own clear button beside the native one. The browser draws it.",
+      "Add your own clear button. `SearchInput` has one built in.",
       "Spread `passwordManagerIgnoreProps` on a `SearchInput`. It sets them already."
     ],
     "dataAttributes": [
@@ -6033,6 +6033,12 @@
         "name": "data-slot",
         "value": "`\"input-capture\"`",
         "description": "The `<input>` element."
+      },
+      {
+        "part": "SearchInput",
+        "name": "data-slot",
+        "value": "`\"search-input-clear\"`",
+        "description": "The clear button, after the `<input>`. Hidden while the field is empty, disabled, or read-only."
       },
       {
         "part": "SearchInput",
