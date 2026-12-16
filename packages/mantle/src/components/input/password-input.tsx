@@ -8,8 +8,8 @@ import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-eff
 import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
 import type { WithValidation } from "../field/validation.js";
 import { Icon } from "../icon/icon.js";
-import { Input, InputCapture } from "./input.js";
-import type { InputType, WithAutoComplete } from "./types.js";
+import { InputCapture, InputControl } from "./input.js";
+import type { InputControlType, WithAutoComplete } from "./types.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 
@@ -32,7 +32,7 @@ type PasswordInputProps = Omit<ComponentProps<"input">, "autoComplete" | "type">
 		showValue?: boolean;
 	} & WithDataSlot;
 
-type PasswordInputType = Extract<InputType, "text" | "password">;
+type PasswordInputType = Extract<InputControlType, "text" | "password">;
 
 /**
  * An input optimized for password and other sensitive-value entry. Renders a
@@ -167,7 +167,7 @@ const PasswordInput = ({
 	}, [showPassword]);
 
 	return (
-		<Input
+		<InputControl
 			data-slot={joinDataSlot(dataSlot, "password-input")}
 			disabled={disabled}
 			id={id}
@@ -201,7 +201,7 @@ const PasswordInput = ({
 			>
 				<Icon ref={iconRef} svg={<EyeCon aria-hidden />} />
 			</button>
-		</Input>
+		</InputControl>
 	);
 };
 

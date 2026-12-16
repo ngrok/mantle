@@ -22,9 +22,17 @@ import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import type { Validation, WithValidation } from "../field/validation.js";
 import { Icon } from "../icon/icon.js";
-import type { WithAutoComplete, WithInputType } from "./types.js";
+import type { InputControlType, WithAutoComplete, WithInputType } from "./types.js";
 
 type BaseProps = WithAutoComplete & WithInputType & WithValidation;
+
+/**
+ * `BaseProps` with each `type` that a mantle input part renders. Only the parts in this
+ * directory pass these props.
+ */
+type ControlBaseProps = Omit<BaseProps, "type"> & {
+	type?: InputControlType;
+};
 
 /**
  * The props for the `Input` component.
@@ -33,9 +41,34 @@ type InputProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
 	BaseProps &
 	PropsWithChildren;
 
+type InputControlProps = Omit<InputProps, "type"> & Pick<ControlBaseProps, "type">;
+
 /**
- * An interactive form control that accepts data from the user. Supports many
- * input types and validation states, and composes with adornment children.
+ * `Input` with each `type` that a mantle input part renders. `SearchInput`, `NumberInput`, and
+ * `PasswordInput` render it to set a `type` that `Input` does not take.
+ */
+const InputControl = ({ children, className, ref, ...props }: InputControlProps) => {
+	const hasChildren = Boolean(children);
+	const innerRef = useRef<ComponentRef<"input">>(null);
+
+	if (hasChildren) {
+		return (
+			<InputContainer className={className} forwardedRef={ref} innerRef={innerRef} {...props}>
+				{children}
+			</InputContainer>
+		);
+	}
+
+	return (
+		<InputContainer {...props} className={className} forwardedRef={ref} innerRef={innerRef}>
+			<InputCaptureControl {...props} />
+		</InputContainer>
+	);
+};
+
+/**
+ * A one-line text field. Supports the `text`, `email`, `url`, and `tel` types and validation
+ * states, and composes with adornment children.
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
@@ -44,10 +77,12 @@ type InputProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
  * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | On the chrome, from the `validation` prop. Omitted when unset. |
  *
  * @useWhen Accept one line of text from the user, such as a name, an email address, a URL, or a
- * search term.
+ * phone number.
  *
  * @siblings
  * - `TextArea`: the text spans several lines.
+ * - `SearchInput`: the text is a search term.
+ * - `NumberInput`: the value is a number.
  * - `PasswordInput`: the value is a password or another secret.
  * - `OtpInput`: the value is a one-time passcode.
  * - `Combobox`: the user picks the value from a list of suggestions.
@@ -61,8 +96,9 @@ type InputProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
  * `InputAdornment` teach. Put the icon in `Input` as a child, beside an `InputCapture`.
  * @dont Pass children to `Input` without an `InputCapture`. With children, `Input` renders only its
  * chrome, so the field has no `<input>`.
- * @dont Set `type="password"`, `type="checkbox"`, or `type="radio"` on `Input`. Use
- * `PasswordInput`, `Checkbox`, or `RadioGroup`.
+ * @dont Reach for `type="search"`, `type="number"`, or `type="password"`, as the native
+ * `<input>` teaches. `Input` takes `text`, `email`, `url`, and `tel` only. Use `SearchInput`,
+ * `NumberInput`, or `PasswordInput`.
  * @dont Pass `error`, `status="error"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set
  * `validation="error"`, or render `Field.Errors` in the `Field.Item`.
  *
@@ -77,56 +113,25 @@ type InputProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
  * />
  * ```
  */
-const Input = ({ children, className, ref, ...props }: InputProps) => {
-	const hasChildren = Boolean(children);
-	const innerRef = useRef<ComponentRef<"input">>(null);
-
-	if (hasChildren) {
-		return (
-			<InputContainer className={className} forwardedRef={ref} innerRef={innerRef} {...props}>
-				{children}
-			</InputContainer>
-		);
-	}
-
-	return (
-		<InputContainer {...props} className={className} forwardedRef={ref} innerRef={innerRef}>
-			<InputCapture {...props} />
-		</InputContainer>
-	);
-};
+const Input: (props: InputProps) => ReturnType<typeof InputControl> = InputControl;
 
 type InputCaptureProps = Omit<ComponentProps<"input">, "autoComplete" | "type"> &
 	BaseProps &
 	WithDataSlot;
 
+type InputCaptureControlProps = Omit<InputCaptureProps, "type"> & Pick<ControlBaseProps, "type">;
+
 /**
- * The actual <input /> element that captures user input.
- * Used internally by Input component or when you need direct control over the input element.
- *
- * | Data Attribute | Value | Description |
- * | --- | --- | --- |
- * | `data-slot` | `"input-capture"` | The `<input>` element. |
- * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | On the `<input>`. `Input`'s `validation` also reaches it; this part's `validation` does not reach the chrome. Omitted when unset. |
- *
- * @see https://mantle.ngrok.com/components/forms/input
- *
- * @example
- * ```tsx
- * <Input>
- *   <InputCapture />
- *   <Icon svg={<SearchIcon />} />
- * </Input>
- * ```
+ * `InputCapture` with each `type` that a mantle input part renders.
  */
-const InputCapture = ({
+const InputCaptureControl = ({
 	"aria-invalid": _ariaInvalid,
 	"data-slot": dataSlot,
 	className,
 	ref,
 	validation: _validation,
 	...restProps
-}: InputCaptureProps) => {
+}: InputCaptureControlProps) => {
 	const {
 		"aria-invalid": ctxAriaInvalid,
 		forwardedRef: ctxForwardedRef,
@@ -162,8 +167,30 @@ const InputCapture = ({
 	);
 };
 
+/**
+ * The actual <input /> element that captures user input.
+ * Used internally by Input component or when you need direct control over the input element.
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"input-capture"` | The `<input>` element. |
+ * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | On the `<input>`. `Input`'s `validation` also reaches it; this part's `validation` does not reach the chrome. Omitted when unset. |
+ *
+ * @see https://mantle.ngrok.com/components/forms/input
+ *
+ * @example
+ * ```tsx
+ * <Input>
+ *   <InputCapture />
+ *   <Icon svg={<SearchIcon />} />
+ * </Input>
+ * ```
+ */
+const InputCapture: (props: InputCaptureProps) => ReturnType<typeof InputCaptureControl> =
+	InputCaptureControl;
+
 type InputContextType = Omit<InputHTMLAttributes<HTMLInputElement>, "autoComplete" | "type"> &
-	BaseProps & {
+	ControlBaseProps & {
 		/**
 		 * inner ref for the input element, controlled by `Input`
 		 */
@@ -179,8 +206,8 @@ const InputContext = createContext<InputContextType>({
 	innerRef: { current: null },
 });
 
-type InputContainerProps = InputHTMLAttributes<HTMLInputElement> &
-	BaseProps & {
+type InputContainerProps = Omit<InputHTMLAttributes<HTMLInputElement>, "autoComplete" | "type"> &
+	ControlBaseProps & {
 		/**
 		 * @private inner ref for the input element, controlled by `Input`
 		 */
@@ -286,6 +313,7 @@ export {
 	//,
 	Input,
 	InputCapture,
+	InputControl,
 };
 export type {
 	//,

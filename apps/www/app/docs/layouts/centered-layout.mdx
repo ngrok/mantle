@@ -17,7 +17,7 @@ A viewport-filling centered page flow for sign-in, sign-up, onboarding, 404, and
 import { Button } from "@ngrok/mantle/button";
 import { Card } from "@ngrok/mantle/card";
 import { CenteredLayout } from "@ngrok/mantle/centered-layout";
-import { Input } from "@ngrok/mantle/input";
+import { Input, PasswordInput } from "@ngrok/mantle/input";
 import { Label } from "@ngrok/mantle/label";
 import { Main } from "@ngrok/mantle/main";
 import { SkipToMainLink } from "@ngrok/mantle/skip-to-main-link";
@@ -46,7 +46,11 @@ import { ThemeSwitcher } from "@ngrok/mantle/theme-switcher";
 					</div>
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor="password">Password</Label>
-						<Input id="password" type="password" placeholder="Your password" />
+						<PasswordInput
+							id="password"
+							autoComplete="current-password"
+							placeholder="Your password"
+						/>
 					</div>
 					<Button type="button" intent="neutral" appearance="filled">
 						Sign in

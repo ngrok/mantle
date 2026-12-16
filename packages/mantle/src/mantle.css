@@ -1435,6 +1435,14 @@ MARK: CUSTOM VARIANTS
 		cursor: pointer;
 	}
 
+	/*
+	 * Chromium and Safari draw the clear button of a search field with the
+	 * arrow cursor, unlike every other button.
+	 */
+	input[type="search"]::-webkit-search-cancel-button {
+		cursor: pointer;
+	}
+
 	b,
 	strong {
 		font-weight: 500;

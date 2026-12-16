@@ -1,0 +1,4303 @@
+# Every rule binds $INPUT to the local name of the `Input` import from
+# `@ngrok/mantle/input`, so an aliased import matches and another library's
+# `Input` does not. The three import rules each cover one set of parts,
+# because they all write at the same import statement and one pass applies
+# one edit there.
+id: input-type-search-self-closing
+language: tsx
+message: Input no longer takes type="search"; use SearchInput
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: class, field: name }
+      - kind: identifier
+        inside: { kind: enum_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # Binds $INPUT to the local name of `Input` from `@ngrok/mantle/input`.
+  input-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $INPUT
+  # An opening or self-closing tag that reads the `Input` that
+  # `@ngrok/mantle/input` exports, not a local binding that shadows it.
+  mantle-input-tag:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: the rename rewrites the text after `<`, so a comment before the name stays manual.
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $INPUT
+      # Why: a spread can set `type` or `children`, so the site stays manual.
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
+  input-import-search:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $SEARCH_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $SEARCH_INPUT
+  mantle-input-tag-search:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $SEARCH_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $SEARCH_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $SEARCH_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-search
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $SEARCH_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $SEARCH_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
+  input-import-number:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $NUMBER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $NUMBER_INPUT
+  mantle-input-tag-number:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $NUMBER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $NUMBER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $NUMBER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-number
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $NUMBER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $NUMBER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `outer` check never constrains another rule's binding.
+  input-import-outer:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $OUTER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $OUTER_INPUT
+  mantle-input-tag-outer:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $OUTER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $OUTER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $OUTER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $OUTER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-outer
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $OUTER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $OUTER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # `type="search"`, `type='search'`, or `type={"search"}`.
+  type-search:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']search["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']search["'']$' }
+  type-number:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']number["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']number["'']$' }
+  # A child with no attributes that `SearchInput` renders itself.
+  # Why the import check: a local component under the same name is not the one
+  # `SearchInput` renders, and the rewrite would delete it.
+  bare-search-icon:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^MagnifyingGlassIcon$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle-icons/MagnifyingGlass["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^MagnifyingGlassIcon$
+                - matches: function-declaration
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^MagnifyingGlassIcon$
+                    - has: { stopBy: end, matches: binding-name, regex: ^MagnifyingGlassIcon$ }
+  bare-capture:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^InputCapture$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^InputCapture$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^InputCapture$
+                - matches: function-declaration
+                  has: { field: name, regex: ^InputCapture$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^InputCapture$
+                    - has: { stopBy: end, matches: binding-name, regex: ^InputCapture$ }
+  # The file binds `SearchInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  search-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^SearchInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^SearchInput$ }
+        - kind: identifier
+          regex: ^SearchInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^SearchInput$ }
+            - all:
+                - has: { field: name, regex: ^SearchInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  # The file binds `NumberInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  number-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^NumberInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^NumberInput$ }
+        - kind: identifier
+          regex: ^NumberInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^NumberInput$ }
+            - all:
+                - has: { field: name, regex: ^NumberInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  search-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-search }
+      - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # `<Input type="search">` whose only children are a bare
+  # `MagnifyingGlassIcon` and then a bare `InputCapture`.
+  search-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          all:
+            - has: { matches: type-search }
+            - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+      - has:
+          matches: bare-search-icon
+          precedes: { matches: bare-capture }
+      # Why: with children, `Input` puts `style` on the chrome only, and `SearchInput`
+      # puts it on the `<input>` too, so a styled compound field stays manual.
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: ^style$ }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
+      - not:
+          has:
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
+  number-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-number }
+      - matches: mantle-input-tag-number
+      - not: { inside: { stopBy: end, matches: number-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # A value import of the part under its own name, from `@ngrok/mantle/input`.
+  search-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^SearchInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  number-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^NumberInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  needs-search:
+    kind: program
+    all:
+      - has:
+          stopBy: end
+          any:
+            - matches: search-self-closing
+            - matches: search-element
+      - not: { has: { stopBy: end, matches: search-input-import } }
+  needs-number:
+    kind: program
+    all:
+      - has: { stopBy: end, matches: number-self-closing }
+      - not: { has: { stopBy: end, matches: number-input-import } }
+rule:
+  matches: search-self-closing
+  pattern: $SOURCE
+rewriters:
+  # Removes the attribute through the syntax tree, so a string or a comment
+  # that names the type stays as it is.
+  # Why the parent and expression checks: the rewriter walks the whole element,
+  # so a nested `<input>` or mantle `Input` in a prop would lose its type too.
+  - id: drop-type
+    rule:
+      any:
+        - matches: type-search
+        - matches: type-number
+      not:
+        inside:
+          stopBy: end
+          kind: jsx_expression
+          inside:
+            stopBy: end
+            any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+            matches: mantle-input-tag
+      inside:
+        any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+        matches: mantle-input-tag
+    fix: ""
+transform:
+  WITHOUT:
+    rewrite:
+      rewriters: [drop-type]
+      source: $SOURCE
+  RENAMED:
+    replace:
+      source: $WITHOUT
+      replace: '^<\s*[\w$]+'
+      by: "<SearchInput"
+fix: $RENAMED
+
+---
+id: input-type-search-element
+language: tsx
+message: Input no longer takes type="search"; use SearchInput, which renders the icon
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: class, field: name }
+      - kind: identifier
+        inside: { kind: enum_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # Binds $INPUT to the local name of `Input` from `@ngrok/mantle/input`.
+  input-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $INPUT
+  # An opening or self-closing tag that reads the `Input` that
+  # `@ngrok/mantle/input` exports, not a local binding that shadows it.
+  mantle-input-tag:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: the rename rewrites the text after `<`, so a comment before the name stays manual.
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $INPUT
+      # Why: a spread can set `type` or `children`, so the site stays manual.
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
+  input-import-search:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $SEARCH_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $SEARCH_INPUT
+  mantle-input-tag-search:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $SEARCH_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $SEARCH_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $SEARCH_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-search
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $SEARCH_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $SEARCH_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
+  input-import-number:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $NUMBER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $NUMBER_INPUT
+  mantle-input-tag-number:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $NUMBER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $NUMBER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $NUMBER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-number
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $NUMBER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $NUMBER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `outer` check never constrains another rule's binding.
+  input-import-outer:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $OUTER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $OUTER_INPUT
+  mantle-input-tag-outer:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $OUTER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $OUTER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $OUTER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $OUTER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-outer
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $OUTER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $OUTER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # `type="search"`, `type='search'`, or `type={"search"}`.
+  type-search:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']search["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']search["'']$' }
+  type-number:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']number["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']number["'']$' }
+  # A child with no attributes that `SearchInput` renders itself.
+  # Why the import check: a local component under the same name is not the one
+  # `SearchInput` renders, and the rewrite would delete it.
+  bare-search-icon:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^MagnifyingGlassIcon$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle-icons/MagnifyingGlass["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^MagnifyingGlassIcon$
+                - matches: function-declaration
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^MagnifyingGlassIcon$
+                    - has: { stopBy: end, matches: binding-name, regex: ^MagnifyingGlassIcon$ }
+  bare-capture:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^InputCapture$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^InputCapture$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^InputCapture$
+                - matches: function-declaration
+                  has: { field: name, regex: ^InputCapture$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^InputCapture$
+                    - has: { stopBy: end, matches: binding-name, regex: ^InputCapture$ }
+  # The file binds `SearchInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  search-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^SearchInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^SearchInput$ }
+        - kind: identifier
+          regex: ^SearchInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^SearchInput$ }
+            - all:
+                - has: { field: name, regex: ^SearchInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  # The file binds `NumberInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  number-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^NumberInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^NumberInput$ }
+        - kind: identifier
+          regex: ^NumberInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^NumberInput$ }
+            - all:
+                - has: { field: name, regex: ^NumberInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  search-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-search }
+      - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # `<Input type="search">` whose only children are a bare
+  # `MagnifyingGlassIcon` and then a bare `InputCapture`.
+  search-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          all:
+            - has: { matches: type-search }
+            - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+      - has:
+          matches: bare-search-icon
+          precedes: { matches: bare-capture }
+      # Why: with children, `Input` puts `style` on the chrome only, and `SearchInput`
+      # puts it on the `<input>` too, so a styled compound field stays manual.
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: ^style$ }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
+      - not:
+          has:
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
+  number-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-number }
+      - matches: mantle-input-tag-number
+      - not: { inside: { stopBy: end, matches: number-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # A value import of the part under its own name, from `@ngrok/mantle/input`.
+  search-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^SearchInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  number-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^NumberInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  needs-search:
+    kind: program
+    all:
+      - has:
+          stopBy: end
+          any:
+            - matches: search-self-closing
+            - matches: search-element
+      - not: { has: { stopBy: end, matches: search-input-import } }
+  needs-number:
+    kind: program
+    all:
+      - has: { stopBy: end, matches: number-self-closing }
+      - not: { has: { stopBy: end, matches: number-input-import } }
+rule:
+  matches: search-element
+  has:
+    field: open_tag
+    pattern: $OPEN
+rewriters:
+  # Removes the attribute through the syntax tree, so a string or a comment
+  # that names the type stays as it is.
+  # Why the parent and expression checks: the rewriter walks the whole element,
+  # so a nested `<input>` or mantle `Input` in a prop would lose its type too.
+  - id: drop-type
+    rule:
+      any:
+        - matches: type-search
+        - matches: type-number
+      not:
+        inside:
+          stopBy: end
+          kind: jsx_expression
+          inside:
+            stopBy: end
+            any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+            matches: mantle-input-tag
+      inside:
+        any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+        matches: mantle-input-tag
+    fix: ""
+transform:
+  WITHOUT:
+    rewrite:
+      rewriters: [drop-type]
+      source: $OPEN
+  RENAMED:
+    replace:
+      source: $WITHOUT
+      replace: '^<\s*[\w$]+'
+      by: "<SearchInput"
+  CLOSED:
+    replace:
+      source: $RENAMED
+      replace: ">$"
+      by: " />"
+fix: $CLOSED
+
+---
+id: input-type-number
+language: tsx
+message: Input no longer takes type="number"; use NumberInput
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: class, field: name }
+      - kind: identifier
+        inside: { kind: enum_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # Binds $INPUT to the local name of `Input` from `@ngrok/mantle/input`.
+  input-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $INPUT
+  # An opening or self-closing tag that reads the `Input` that
+  # `@ngrok/mantle/input` exports, not a local binding that shadows it.
+  mantle-input-tag:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: the rename rewrites the text after `<`, so a comment before the name stays manual.
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $INPUT
+      # Why: a spread can set `type` or `children`, so the site stays manual.
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
+  input-import-search:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $SEARCH_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $SEARCH_INPUT
+  mantle-input-tag-search:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $SEARCH_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $SEARCH_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $SEARCH_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-search
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $SEARCH_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $SEARCH_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
+  input-import-number:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $NUMBER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $NUMBER_INPUT
+  mantle-input-tag-number:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $NUMBER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $NUMBER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $NUMBER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-number
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $NUMBER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $NUMBER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `outer` check never constrains another rule's binding.
+  input-import-outer:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $OUTER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $OUTER_INPUT
+  mantle-input-tag-outer:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $OUTER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $OUTER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $OUTER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $OUTER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-outer
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $OUTER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $OUTER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # `type="search"`, `type='search'`, or `type={"search"}`.
+  type-search:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']search["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']search["'']$' }
+  type-number:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']number["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']number["'']$' }
+  # A child with no attributes that `SearchInput` renders itself.
+  # Why the import check: a local component under the same name is not the one
+  # `SearchInput` renders, and the rewrite would delete it.
+  bare-search-icon:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^MagnifyingGlassIcon$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle-icons/MagnifyingGlass["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^MagnifyingGlassIcon$
+                - matches: function-declaration
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^MagnifyingGlassIcon$
+                    - has: { stopBy: end, matches: binding-name, regex: ^MagnifyingGlassIcon$ }
+  bare-capture:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^InputCapture$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^InputCapture$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^InputCapture$
+                - matches: function-declaration
+                  has: { field: name, regex: ^InputCapture$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^InputCapture$
+                    - has: { stopBy: end, matches: binding-name, regex: ^InputCapture$ }
+  # The file binds `SearchInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  search-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^SearchInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^SearchInput$ }
+        - kind: identifier
+          regex: ^SearchInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^SearchInput$ }
+            - all:
+                - has: { field: name, regex: ^SearchInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  # The file binds `NumberInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  number-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^NumberInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^NumberInput$ }
+        - kind: identifier
+          regex: ^NumberInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^NumberInput$ }
+            - all:
+                - has: { field: name, regex: ^NumberInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  search-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-search }
+      - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # `<Input type="search">` whose only children are a bare
+  # `MagnifyingGlassIcon` and then a bare `InputCapture`.
+  search-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          all:
+            - has: { matches: type-search }
+            - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+      - has:
+          matches: bare-search-icon
+          precedes: { matches: bare-capture }
+      # Why: with children, `Input` puts `style` on the chrome only, and `SearchInput`
+      # puts it on the `<input>` too, so a styled compound field stays manual.
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: ^style$ }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
+      - not:
+          has:
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
+  number-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-number }
+      - matches: mantle-input-tag-number
+      - not: { inside: { stopBy: end, matches: number-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # A value import of the part under its own name, from `@ngrok/mantle/input`.
+  search-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^SearchInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  number-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^NumberInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  needs-search:
+    kind: program
+    all:
+      - has:
+          stopBy: end
+          any:
+            - matches: search-self-closing
+            - matches: search-element
+      - not: { has: { stopBy: end, matches: search-input-import } }
+  needs-number:
+    kind: program
+    all:
+      - has: { stopBy: end, matches: number-self-closing }
+      - not: { has: { stopBy: end, matches: number-input-import } }
+rule:
+  matches: number-self-closing
+  pattern: $SOURCE
+rewriters:
+  # Removes the attribute through the syntax tree, so a string or a comment
+  # that names the type stays as it is.
+  # Why the parent and expression checks: the rewriter walks the whole element,
+  # so a nested `<input>` or mantle `Input` in a prop would lose its type too.
+  - id: drop-type
+    rule:
+      any:
+        - matches: type-search
+        - matches: type-number
+      not:
+        inside:
+          stopBy: end
+          kind: jsx_expression
+          inside:
+            stopBy: end
+            any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+            matches: mantle-input-tag
+      inside:
+        any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+        matches: mantle-input-tag
+    fix: ""
+transform:
+  WITHOUT:
+    rewrite:
+      rewriters: [drop-type]
+      source: $SOURCE
+  RENAMED:
+    replace:
+      source: $WITHOUT
+      replace: '^<\s*[\w$]+'
+      by: "<NumberInput"
+fix: $RENAMED
+
+---
+id: input-type-import-search
+language: tsx
+message: import SearchInput for the rewritten fields
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: class, field: name }
+      - kind: identifier
+        inside: { kind: enum_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # Binds $INPUT to the local name of `Input` from `@ngrok/mantle/input`.
+  input-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $INPUT
+  # An opening or self-closing tag that reads the `Input` that
+  # `@ngrok/mantle/input` exports, not a local binding that shadows it.
+  mantle-input-tag:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: the rename rewrites the text after `<`, so a comment before the name stays manual.
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $INPUT
+      # Why: a spread can set `type` or `children`, so the site stays manual.
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
+  input-import-search:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $SEARCH_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $SEARCH_INPUT
+  mantle-input-tag-search:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $SEARCH_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $SEARCH_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $SEARCH_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-search
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $SEARCH_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $SEARCH_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
+  input-import-number:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $NUMBER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $NUMBER_INPUT
+  mantle-input-tag-number:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $NUMBER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $NUMBER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $NUMBER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-number
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $NUMBER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $NUMBER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `outer` check never constrains another rule's binding.
+  input-import-outer:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $OUTER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $OUTER_INPUT
+  mantle-input-tag-outer:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $OUTER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $OUTER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $OUTER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $OUTER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-outer
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $OUTER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $OUTER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # `type="search"`, `type='search'`, or `type={"search"}`.
+  type-search:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']search["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']search["'']$' }
+  type-number:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']number["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']number["'']$' }
+  # A child with no attributes that `SearchInput` renders itself.
+  # Why the import check: a local component under the same name is not the one
+  # `SearchInput` renders, and the rewrite would delete it.
+  bare-search-icon:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^MagnifyingGlassIcon$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle-icons/MagnifyingGlass["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^MagnifyingGlassIcon$
+                - matches: function-declaration
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^MagnifyingGlassIcon$
+                    - has: { stopBy: end, matches: binding-name, regex: ^MagnifyingGlassIcon$ }
+  bare-capture:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^InputCapture$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^InputCapture$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^InputCapture$
+                - matches: function-declaration
+                  has: { field: name, regex: ^InputCapture$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^InputCapture$
+                    - has: { stopBy: end, matches: binding-name, regex: ^InputCapture$ }
+  # The file binds `SearchInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  search-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^SearchInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^SearchInput$ }
+        - kind: identifier
+          regex: ^SearchInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^SearchInput$ }
+            - all:
+                - has: { field: name, regex: ^SearchInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  # The file binds `NumberInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  number-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^NumberInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^NumberInput$ }
+        - kind: identifier
+          regex: ^NumberInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^NumberInput$ }
+            - all:
+                - has: { field: name, regex: ^NumberInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  search-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-search }
+      - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # `<Input type="search">` whose only children are a bare
+  # `MagnifyingGlassIcon` and then a bare `InputCapture`.
+  search-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          all:
+            - has: { matches: type-search }
+            - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+      - has:
+          matches: bare-search-icon
+          precedes: { matches: bare-capture }
+      # Why: with children, `Input` puts `style` on the chrome only, and `SearchInput`
+      # puts it on the `<input>` too, so a styled compound field stays manual.
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: ^style$ }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
+      - not:
+          has:
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
+  number-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-number }
+      - matches: mantle-input-tag-number
+      - not: { inside: { stopBy: end, matches: number-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # A value import of the part under its own name, from `@ngrok/mantle/input`.
+  search-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^SearchInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  number-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^NumberInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  needs-search:
+    kind: program
+    all:
+      - has:
+          stopBy: end
+          any:
+            - matches: search-self-closing
+            - matches: search-element
+      - not: { has: { stopBy: end, matches: search-input-import } }
+  needs-number:
+    kind: program
+    all:
+      - has: { stopBy: end, matches: number-self-closing }
+      - not: { has: { stopBy: end, matches: number-input-import } }
+rule:
+  kind: import_specifier
+  pattern: $SPEC
+  has: { field: name, regex: ^Input$ }
+  # Why: the parts go once, on the first value import of `Input` in the file. A
+  # later specifier or statement would add them again, and a type-only import
+  # cannot take a value.
+  not:
+    any:
+      - regex: '^type\s'
+      - follows:
+          stopBy: end
+          kind: import_specifier
+          has: { field: name, regex: ^Input$ }
+          not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          any:
+            - regex: '^import\s+type[\s{]'
+            - follows:
+                stopBy: end
+                kind: import_statement
+                all:
+                  - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                  - not: { regex: '^import\s+type[\s{]' }
+                  - has:
+                      stopBy: end
+                      kind: import_specifier
+                      has: { field: name, regex: ^Input$ }
+                      not: { regex: '^type\s' }
+  all:
+    # Why not `input-import`: it would bind $INPUT to this alias, and the
+    # checks below must see the sites under each alias.
+    - inside:
+        stopBy: end
+        kind: import_statement
+        has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    - inside: { stopBy: end, kind: program, matches: needs-search }
+    - not: { inside: { stopBy: end, kind: program, matches: needs-number } }
+fix: "$SPEC, SearchInput"
+
+---
+id: input-type-import-number
+language: tsx
+message: import NumberInput for the rewritten fields
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: class, field: name }
+      - kind: identifier
+        inside: { kind: enum_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # Binds $INPUT to the local name of `Input` from `@ngrok/mantle/input`.
+  input-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $INPUT
+  # An opening or self-closing tag that reads the `Input` that
+  # `@ngrok/mantle/input` exports, not a local binding that shadows it.
+  mantle-input-tag:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: the rename rewrites the text after `<`, so a comment before the name stays manual.
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $INPUT
+      # Why: a spread can set `type` or `children`, so the site stays manual.
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
+  input-import-search:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $SEARCH_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $SEARCH_INPUT
+  mantle-input-tag-search:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $SEARCH_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $SEARCH_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $SEARCH_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-search
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $SEARCH_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $SEARCH_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
+  input-import-number:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $NUMBER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $NUMBER_INPUT
+  mantle-input-tag-number:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $NUMBER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $NUMBER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $NUMBER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-number
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $NUMBER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $NUMBER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `outer` check never constrains another rule's binding.
+  input-import-outer:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $OUTER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $OUTER_INPUT
+  mantle-input-tag-outer:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $OUTER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $OUTER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $OUTER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $OUTER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-outer
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $OUTER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $OUTER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # `type="search"`, `type='search'`, or `type={"search"}`.
+  type-search:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']search["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']search["'']$' }
+  type-number:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']number["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']number["'']$' }
+  # A child with no attributes that `SearchInput` renders itself.
+  # Why the import check: a local component under the same name is not the one
+  # `SearchInput` renders, and the rewrite would delete it.
+  bare-search-icon:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^MagnifyingGlassIcon$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle-icons/MagnifyingGlass["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^MagnifyingGlassIcon$
+                - matches: function-declaration
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^MagnifyingGlassIcon$
+                    - has: { stopBy: end, matches: binding-name, regex: ^MagnifyingGlassIcon$ }
+  bare-capture:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^InputCapture$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^InputCapture$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^InputCapture$
+                - matches: function-declaration
+                  has: { field: name, regex: ^InputCapture$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^InputCapture$
+                    - has: { stopBy: end, matches: binding-name, regex: ^InputCapture$ }
+  # The file binds `SearchInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  search-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^SearchInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^SearchInput$ }
+        - kind: identifier
+          regex: ^SearchInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^SearchInput$ }
+            - all:
+                - has: { field: name, regex: ^SearchInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  # The file binds `NumberInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  number-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^NumberInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^NumberInput$ }
+        - kind: identifier
+          regex: ^NumberInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^NumberInput$ }
+            - all:
+                - has: { field: name, regex: ^NumberInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  search-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-search }
+      - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # `<Input type="search">` whose only children are a bare
+  # `MagnifyingGlassIcon` and then a bare `InputCapture`.
+  search-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          all:
+            - has: { matches: type-search }
+            - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+      - has:
+          matches: bare-search-icon
+          precedes: { matches: bare-capture }
+      # Why: with children, `Input` puts `style` on the chrome only, and `SearchInput`
+      # puts it on the `<input>` too, so a styled compound field stays manual.
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: ^style$ }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
+      - not:
+          has:
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
+  number-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-number }
+      - matches: mantle-input-tag-number
+      - not: { inside: { stopBy: end, matches: number-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # A value import of the part under its own name, from `@ngrok/mantle/input`.
+  search-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^SearchInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  number-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^NumberInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  needs-search:
+    kind: program
+    all:
+      - has:
+          stopBy: end
+          any:
+            - matches: search-self-closing
+            - matches: search-element
+      - not: { has: { stopBy: end, matches: search-input-import } }
+  needs-number:
+    kind: program
+    all:
+      - has: { stopBy: end, matches: number-self-closing }
+      - not: { has: { stopBy: end, matches: number-input-import } }
+rule:
+  kind: import_specifier
+  pattern: $SPEC
+  has: { field: name, regex: ^Input$ }
+  # Why: the parts go once, on the first value import of `Input` in the file. A
+  # later specifier or statement would add them again, and a type-only import
+  # cannot take a value.
+  not:
+    any:
+      - regex: '^type\s'
+      - follows:
+          stopBy: end
+          kind: import_specifier
+          has: { field: name, regex: ^Input$ }
+          not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          any:
+            - regex: '^import\s+type[\s{]'
+            - follows:
+                stopBy: end
+                kind: import_statement
+                all:
+                  - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                  - not: { regex: '^import\s+type[\s{]' }
+                  - has:
+                      stopBy: end
+                      kind: import_specifier
+                      has: { field: name, regex: ^Input$ }
+                      not: { regex: '^type\s' }
+  all:
+    # Why not `input-import`: it would bind $INPUT to this alias, and the
+    # checks below must see the sites under each alias.
+    - inside:
+        stopBy: end
+        kind: import_statement
+        has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    - inside: { stopBy: end, kind: program, matches: needs-number }
+    - not: { inside: { stopBy: end, kind: program, matches: needs-search } }
+fix: "$SPEC, NumberInput"
+
+---
+id: input-type-import-both
+language: tsx
+message: import NumberInput, SearchInput for the rewritten fields
+utils:
+  # A node that opens a lexical scope. The shadow search below stops at a
+  # nested one, so a sibling function's local name does not count.
+  scope:
+    any:
+      - kind: statement_block
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+      - kind: class_body
+      - kind: for_statement
+      - kind: for_in_statement
+      - kind: catch_clause
+  # An identifier in a binding position: a parameter, a destructured name, a
+  # local variable, a function name, or a class name.
+  binding-name:
+    any:
+      - kind: shorthand_property_identifier_pattern
+      - kind: identifier
+        any:
+          - inside: { kind: variable_declarator, field: name }
+          - inside: { kind: function_declaration, field: name }
+          - inside: { kind: generator_function_declaration, field: name }
+          - inside: { kind: function_expression, field: name }
+          - inside: { kind: required_parameter, field: pattern }
+          - inside: { kind: optional_parameter, field: pattern }
+          - inside: { kind: assignment_pattern, field: left }
+          - inside: { kind: pair_pattern, field: value }
+          - inside: { kind: array_pattern }
+          - inside: { kind: rest_pattern }
+          - inside: { kind: arrow_function, field: parameter }
+          - inside: { kind: catch_clause, field: parameter }
+          - inside: { kind: for_in_statement, field: left }
+      - kind: type_identifier
+        any:
+          - inside: { kind: class_declaration, field: name }
+          - inside: { kind: class, field: name }
+      - kind: identifier
+        inside: { kind: enum_declaration, field: name }
+  # A function declaration opens a scope, so the search above stops at it and
+  # never reads its name. This matches the declaration itself instead.
+  function-declaration:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+  # Binds $INPUT to the local name of `Input` from `@ngrok/mantle/input`.
+  input-import:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $INPUT
+  # An opening or self-closing tag that reads the `Input` that
+  # `@ngrok/mantle/input` exports, not a local binding that shadows it.
+  mantle-input-tag:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $INPUT
+      # Why: JSX reads a lowercase tag as a native element, never as the import.
+      - has: { field: name, regex: "^[^a-z]" }
+      # Why: the rename rewrites the text after `<`, so a comment before the name stays manual.
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      # Why: a `var` anywhere in a function covers the whole function, so the
+      # block walk below cannot see it. Any `var` of the name leaves the file manual.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import
+      # Why: a parameter or a local under the import's name shadows it, and the
+      # rules cannot tell which binding the element reads.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $INPUT
+      # Why: a spread can set `type` or `children`, so the site stays manual.
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      # Why: the parts render their own `<input>`, so a `children` prop needs a choice.
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `search` check never constrains another rule's binding.
+  input-import-search:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $SEARCH_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $SEARCH_INPUT
+  mantle-input-tag-search:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $SEARCH_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $SEARCH_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $SEARCH_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $SEARCH_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-search
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $SEARCH_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $SEARCH_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `number` check never constrains another rule's binding.
+  input-import-number:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $NUMBER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $NUMBER_INPUT
+  mantle-input-tag-number:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $NUMBER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $NUMBER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $NUMBER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $NUMBER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-number
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $NUMBER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $NUMBER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # A copy under its own metavariable, so a `outer` check never constrains another rule's binding.
+  input-import-outer:
+    kind: import_statement
+    all:
+      - has:
+          field: source
+          regex: ^["']@ngrok/mantle/input["']$
+      - has:
+          stopBy: end
+          kind: import_specifier
+          has:
+            field: name
+            regex: ^Input$
+          any:
+            - kind: import_specifier
+              has:
+                field: alias
+                pattern: $OUTER_INPUT
+            - kind: import_specifier
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+              has:
+                field: name
+                pattern: $OUTER_INPUT
+  mantle-input-tag-outer:
+    all:
+      - has:
+          field: name
+          kind: identifier
+          pattern: $OUTER_INPUT
+      - has: { field: name, regex: "^[^a-z]" }
+      - not: { has: { kind: comment, precedes: { stopBy: end, kind: identifier } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              any:
+                - kind: variable_declaration
+                  has:
+                    kind: variable_declarator
+                    has:
+                      field: name
+                      any:
+                        - pattern: $OUTER_INPUT
+                        - has: { stopBy: end, matches: binding-name, pattern: $OUTER_INPUT }
+                - kind: for_in_statement
+                  regex: '^for\s*(await\s*)?\(\s*var\b'
+                  has: { field: left, pattern: $OUTER_INPUT }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            matches: input-import-outer
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy:
+                matches: scope
+              any:
+                - matches: binding-name
+                  pattern: $OUTER_INPUT
+                - matches: function-declaration
+                  has:
+                    field: name
+                    pattern: $OUTER_INPUT
+      - not:
+          has:
+            kind: jsx_expression
+            has:
+              kind: spread_element
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: ^children$ }
+  # `type="search"`, `type='search'`, or `type={"search"}`.
+  type-search:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']search["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']search["'']$' }
+  type-number:
+    kind: jsx_attribute
+    all:
+      - has: { kind: property_identifier, regex: ^type$ }
+      - any:
+          - has: { kind: string, regex: '^["'']number["'']$' }
+          - has:
+              kind: jsx_expression
+              has: { kind: string, regex: '^["'']number["'']$' }
+  # A child with no attributes that `SearchInput` renders itself.
+  # Why the import check: a local component under the same name is not the one
+  # `SearchInput` renders, and the rewrite would delete it.
+  bare-search-icon:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^MagnifyingGlassIcon$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle-icons/MagnifyingGlass["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^MagnifyingGlassIcon$
+                - matches: function-declaration
+                  has: { field: name, regex: ^MagnifyingGlassIcon$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^MagnifyingGlassIcon$
+                    - has: { stopBy: end, matches: binding-name, regex: ^MagnifyingGlassIcon$ }
+  bare-capture:
+    kind: jsx_self_closing_element
+    has: { field: name, regex: ^InputCapture$ }
+    all:
+      - not: { has: { any: [{ kind: jsx_attribute }, { kind: jsx_expression }] } }
+      - inside:
+          stopBy: end
+          kind: program
+          has:
+            kind: import_statement
+            all:
+              - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+              - has:
+                  stopBy: end
+                  kind: import_specifier
+                  has: { field: name, regex: ^InputCapture$ }
+                  not: { has: { field: alias, kind: identifier } }
+      # Why: a parameter or a local under the same name can hand in another component.
+      - not:
+          inside:
+            stopBy: end
+            matches: scope
+            has:
+              stopBy: { matches: scope }
+              any:
+                - matches: binding-name
+                  regex: ^InputCapture$
+                - matches: function-declaration
+                  has: { field: name, regex: ^InputCapture$ }
+      # Why: a `var` in a nested block covers the whole function.
+      - not:
+          inside:
+            stopBy: end
+            kind: program
+            has:
+              stopBy: end
+              kind: variable_declaration
+              has:
+                kind: variable_declarator
+                has:
+                  field: name
+                  any:
+                    - regex: ^InputCapture$
+                    - has: { stopBy: end, matches: binding-name, regex: ^InputCapture$ }
+  # The file binds `SearchInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  search-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^SearchInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^SearchInput$ }
+        - kind: identifier
+          regex: ^SearchInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^SearchInput$ }
+            - all:
+                - has: { field: name, regex: ^SearchInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  # The file binds `NumberInput` to something other than the part: a local, a
+  # parameter, a function, a class, or an import from another module. The
+  # rewritten tag would read that binding, so the sites stay manual.
+  number-name-taken:
+    kind: program
+    has:
+      stopBy: end
+      any:
+        - matches: binding-name
+          regex: ^NumberInput$
+        - matches: function-declaration
+          has: { field: name, regex: ^NumberInput$ }
+        - kind: identifier
+          regex: ^NumberInput$
+          any:
+            - inside: { kind: import_clause }
+            - inside: { kind: namespace_import }
+        - kind: import_specifier
+          any:
+            - has: { field: alias, regex: ^NumberInput$ }
+            - all:
+                - has: { field: name, regex: ^NumberInput$ }
+                - not: { has: { field: alias, kind: identifier } }
+                - any:
+                    # A type-only import names no value, and the part's own import would
+                    # then repeat the name.
+                    - regex: '^type\s'
+                    - inside: { stopBy: end, kind: import_statement, regex: '^import\s+type[\s{]' }
+                    - not:
+                        inside:
+                          stopBy: end
+                          kind: import_statement
+                          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+  search-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-search }
+      - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # `<Input type="search">` whose only children are a bare
+  # `MagnifyingGlassIcon` and then a bare `InputCapture`.
+  search-element:
+    kind: jsx_element
+    all:
+      - has:
+          field: open_tag
+          all:
+            - has: { matches: type-search }
+            - matches: mantle-input-tag-search
+      - not: { inside: { stopBy: end, matches: search-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+      - has:
+          matches: bare-search-icon
+          precedes: { matches: bare-capture }
+      # Why: with children, `Input` puts `style` on the chrome only, and `SearchInput`
+      # puts it on the `<input>` too, so a styled compound field stays manual.
+      - not:
+          has:
+            field: open_tag
+            has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: ^style$ }
+      # Why: the rewrite deletes every child, so the children must be exactly
+      # one icon and one capture. Text, an entity, or an expression stays.
+      - not:
+          has:
+            not:
+              any:
+                - kind: jsx_opening_element
+                - kind: jsx_closing_element
+                - kind: jsx_text
+                  regex: ^\s*$
+                - matches: bare-search-icon
+                - matches: bare-capture
+      - not:
+          {
+            has: { matches: bare-search-icon, follows: { stopBy: end, matches: bare-search-icon } },
+          }
+      - not: { has: { matches: bare-capture, follows: { stopBy: end, matches: bare-capture } } }
+  number-self-closing:
+    kind: jsx_self_closing_element
+    all:
+      - has: { matches: type-number }
+      - matches: mantle-input-tag-number
+      - not: { inside: { stopBy: end, matches: number-name-taken } }
+      # Why: a site in a prop of another mantle `Input` keeps its `type` in the outer
+      # rewrite, so it stays manual here too.
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_expression
+            inside:
+              stopBy: end
+              any: [{ kind: jsx_self_closing_element }, { kind: jsx_opening_element }]
+              matches: mantle-input-tag-outer
+  # A value import of the part under its own name, from `@ngrok/mantle/input`.
+  search-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^SearchInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  number-input-import:
+    kind: import_specifier
+    has: { field: name, regex: ^NumberInput$ }
+    all:
+      - not: { has: { field: alias, kind: identifier } }
+      - not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+          not: { regex: '^import\s+type[\s{]' }
+  needs-search:
+    kind: program
+    all:
+      - has:
+          stopBy: end
+          any:
+            - matches: search-self-closing
+            - matches: search-element
+      - not: { has: { stopBy: end, matches: search-input-import } }
+  needs-number:
+    kind: program
+    all:
+      - has: { stopBy: end, matches: number-self-closing }
+      - not: { has: { stopBy: end, matches: number-input-import } }
+rule:
+  kind: import_specifier
+  pattern: $SPEC
+  has: { field: name, regex: ^Input$ }
+  # Why: the parts go once, on the first value import of `Input` in the file. A
+  # later specifier or statement would add them again, and a type-only import
+  # cannot take a value.
+  not:
+    any:
+      - regex: '^type\s'
+      - follows:
+          stopBy: end
+          kind: import_specifier
+          has: { field: name, regex: ^Input$ }
+          not: { regex: '^type\s' }
+      - inside:
+          stopBy: end
+          kind: import_statement
+          any:
+            - regex: '^import\s+type[\s{]'
+            - follows:
+                stopBy: end
+                kind: import_statement
+                all:
+                  - has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+                  - not: { regex: '^import\s+type[\s{]' }
+                  - has:
+                      stopBy: end
+                      kind: import_specifier
+                      has: { field: name, regex: ^Input$ }
+                      not: { regex: '^type\s' }
+  all:
+    # Why not `input-import`: it would bind $INPUT to this alias, and the
+    # checks below must see the sites under each alias.
+    - inside:
+        stopBy: end
+        kind: import_statement
+        has: { field: source, regex: '^["'']@ngrok/mantle/input["'']$' }
+    - inside: { stopBy: end, kind: program, matches: needs-search }
+    - inside: { stopBy: end, kind: program, matches: needs-number }
+fix: "$SPEC, NumberInput, SearchInput"

@@ -94,3 +94,27 @@ describe("data-pending", () => {
 		expect(style.cursor).toBe("progress");
 	});
 });
+
+describe("search clear button", () => {
+	/** Each style rule in the sheet, including those inside `@layer` and other grouping rules. */
+	function styleRules(rules: Iterable<CSSRule>): CSSStyleRule[] {
+		return [...rules].flatMap((rule) => {
+			if (rule instanceof CSSStyleRule) {
+				return [rule];
+			}
+			return rule instanceof CSSGroupingRule ? styleRules(rule.cssRules) : [];
+		});
+	}
+
+	// Why: Chromium and Safari draw the clear button of `type="search"` with the arrow cursor
+	// unless `mantle.css` sets it (DXP-421). `getComputedStyle` cannot read a vendor
+	// pseudo-element, so this reads the compiled rule.
+	test("gives the native clear button a pointer", () => {
+		const rule = styleRules(styleElement.sheet?.cssRules ?? []).find((candidate) =>
+			candidate.selectorText.includes("::-webkit-search-cancel-button"),
+		);
+
+		expect(rule?.selectorText).toContain('input[type="search"]');
+		expect(rule?.style.cursor).toBe("pointer");
+	});
+});

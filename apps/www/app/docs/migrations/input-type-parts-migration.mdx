@@ -1,0 +1,165 @@
+---
+title: Input Type Parts Migration
+description: "Input and InputCapture take only text, email, url, and tel. Use SearchInput for a search, NumberInput for a number, and PasswordInput for a password."
+---
+
+# Mantle Input Type Parts Migration Guide
+
+`Input` and `InputCapture` now take only `type="text"`, `"email"`, `"url"`, and `"tel"`. Each of these changes only the keyboard and the native validation of a text field. A field that behaves differently has its own part in `@ngrok/mantle/input`: `SearchInput` for a search, `NumberInput` for a number, and `PasswordInput` for a password. Each other native type, such as `"date"`, `"file"`, `"checkbox"`, or `"hidden"`, is gone from `Input`.
+
+**TL;DR:** Replace `<Input type="search" … />` with `<SearchInput … />`, and drop a `MagnifyingGlassIcon` child: `SearchInput` renders it. Replace `<Input type="number" … />` with `<NumberInput … />`, then move each number field to `value: number | null` and `onValueChange`. Replace `<Input type="password" … />` with `<PasswordInput … />`. Use a native `<input>` or the matching mantle part for each other type.
+
+## Codemod
+
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate input-type-parts <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/input-type-parts.yml --update-all <path>
+```
+
+The rules apply step 2 and the rename part of step 4. Step 3 is CSS, which the rules do not read. They rename `Input` with `type="search"` to `SearchInput`, and remove an `Input`'s children when they are only a bare `MagnifyingGlassIcon` and a bare `InputCapture`. They rename a self-closing `Input` with `type="number"` to `NumberInput`. They remove the `type` attribute and add the new part to the `@ngrok/mantle/input` import. They find `Input` through its import from `@ngrok/mantle/input`, so a renamed import matches, and an `Input` from another library or a local name that shadows the import stays. These stay manual:
+
+- Step 4 after the rename: the value of a number field changes from a string to a number, which only a person can check.
+- `type="search"` on an `InputCapture` inside `Input`, or an `Input` with other children, such as a `FocusShortcut.Hint`, because the children need a choice.
+- An `Input` with a `children` prop, or a file where `SearchInput` or `NumberInput` already names something else, such as a local component or a type-only import.
+- An `Input` with a spread, because the spread can set `type` or `children`.
+- An `Input` with a `type` from a variable, such as `type={type}`.
+- Step 5 and step 6, because the part to use depends on the field.
+
+The codemod leaves no `type="search"` or `type="number"` it can rewrite, so it is safe to run twice. To print the rewrites first, pass `--dry-run` to the mantle command, or leave out `--update-all` from the `ast-grep` command. Run your formatter after the rewrite.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for `type=` on `Input` and `InputCapture`, through the import from `@ngrok/mantle/input` and any alias of it (`import { Input as MantleInput }`). Leave `type="text"`, `"email"`, `"url"`, and `"tel"` alone.
+2. Replace `<Input type="search" … />` with `<SearchInput … />`, and import `SearchInput` from `@ngrok/mantle/input`.
+   - Remove a `MagnifyingGlassIcon` child: `SearchInput` renders it.
+   - Remove each `InputCapture` child, and move its props onto `SearchInput`, whichever part set the type. `SearchInput` renders its own `<input>`, so a kept capture renders a second field. Move a `className` that styles the chrome to `SearchInput`.
+   - Move any other child, such as `<FocusShortcut.Hint />`, into `SearchInput` as a child. It renders after the `<input>`.
+   - Remove `{...passwordManagerIgnoreProps}` and `autoComplete="off"`: `SearchInput` sets both.
+3. Remove your own CSS for `::-webkit-search-cancel-button`, such as a `cursor: pointer` rule. `mantle.css` sets it now.
+4. Replace `<Input type="number" … />` with `<NumberInput … />`, and import `NumberInput` from `@ngrok/mantle/input`. Then read each call site:
+   - `value` and `defaultValue` take a `number`, or `null` for an empty field. Remove a `String(…)` around the value.
+   - Replace `onChange={(event) => set(Number(event.target.value))}` and `Number.parseInt(…)` with `onValueChange={set}`. It gets a `number`, or `null` when the field becomes empty or holds text that is not a number yet, such as `1e`.
+   - Keep `null` in your state where an empty field is valid, so the field does not show a `0` when the user clears it. Where the form needs a number, pick the fallback on purpose: `onValueChange={(value) => set(value ?? 1)}`.
+   - Where the value is digits that are not a quantity, such as a phone number, a postal code, or an ID, use `<Input inputMode="numeric" />` and keep the string.
+5. Replace `<Input type="password" … />` with `<PasswordInput … />`, and set `autoComplete="current-password"` or `"new-password"`.
+6. For each other type, use the matching part: `Checkbox` for `"checkbox"`, `RadioGroup` for `"radio"`, `Calendar` for a date, and a native `<input>` for `"hidden"` or `"file"`.
+7. In tests: the roles and the values do not change. A number field is still a `spinbutton`, and a search field is still a `searchbox`. The chrome's `data-slot` changes:
+   - Before: `[data-slot="input"]`
+   - After: `[data-slot~="input"]`, which matches `"search-input input"` and `"number-input input"` too.
+8. Run your formatter, linter, type checker, and tests.
+
+> **Why parts and not a type?** `search`, `number`, and `password` change what the field does: a search has a clear button and an icon, a number has a numeric value and steppers, and a password has a reveal toggle. A part owns that behavior once, so each app does not rebuild it. `email`, `url`, and `tel` change only the keyboard and the validation, so a part for each one adds a name and saves nothing.
+
+## Before → after
+
+### A search field
+
+```tsx
+// BEFORE
+import { Input } from "@ngrok/mantle/input";
+
+<Input
+	type="search"
+	aria-label="Search models"
+	value={query}
+	onChange={(event) => setQuery(event.target.value)}
+/>;
+```
+
+```tsx
+// AFTER
+import { Input, SearchInput } from "@ngrok/mantle/input";
+
+<SearchInput
+	aria-label="Search models"
+	value={query}
+	onChange={(event) => setQuery(event.target.value)}
+/>;
+```
+
+### A search field with an icon
+
+```tsx
+// BEFORE
+<Input type="search" aria-label="Search instances" className="max-w-md">
+	<MagnifyingGlassIcon />
+	<InputCapture />
+</Input>
+```
+
+```tsx
+// AFTER
+<SearchInput aria-label="Search instances" className="max-w-md" />
+```
+
+### A search capture inside Input
+
+```tsx
+// BEFORE
+<Input className="h-11">
+	<MagnifyingGlassIcon />
+	<InputCapture type="search" aria-label="Search scopes" value={query} onChange={onChange} />
+</Input>
+```
+
+```tsx
+// AFTER
+<SearchInput className="h-11" aria-label="Search scopes" value={query} onChange={onChange} />
+```
+
+### A number field
+
+```tsx
+// BEFORE
+<Input
+	type="number"
+	min={1}
+	value={field.state.value}
+	onChange={(event) => field.handleChange(Number.parseInt(event.target.value, 10) || 0)}
+/>
+```
+
+```tsx
+// AFTER: the form holds `number | null`, so a cleared field stays empty, and the
+// form's validation, not the field, rejects an empty value.
+<NumberInput min={1} value={field.state.value} onValueChange={field.handleChange} />
+```
+
+### An aliased import
+
+```tsx
+// BEFORE
+import { Input as MantleInput } from "@ngrok/mantle/input";
+
+<MantleInput type="search" aria-label="Search" />;
+```
+
+```tsx
+// AFTER
+import { Input as MantleInput, SearchInput } from "@ngrok/mantle/input";
+
+<SearchInput aria-label="Search" />;
+```
+
+## Edge cases & gotchas
+
+- After the codemod, an `Input` import that no longer has a use stays. Your linter names it; remove it.
+- `NumberInput` keeps the native `onChange`. A call site that still reads `event.target.value` there type-checks and gets a string. Move it to `onValueChange`.
+- A forwarded type, such as `type={type}` where `type` is `"text" | "password"`, is a type error now. Render `PasswordInput` or `Input` for each value.
+- Step 7 covers the test changes.
+
+## How to verify
+
+1. Run the type checker. Each `type` that `Input` no longer takes is a type error, and so is a string `value` on `NumberInput`.
+2. Open a page with a search field in Chromium, type text, and hover the clear button. The cursor is a pointer. Press Escape: the field clears.
+3. Open a form with a number field, clear it, and type a new number. The field never shows a `0` you did not type.
+4. Run your tests after step 7.

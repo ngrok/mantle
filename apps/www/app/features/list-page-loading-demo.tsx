@@ -11,7 +11,7 @@ import {
 } from "@ngrok/mantle/data-table";
 import { Empty } from "@ngrok/mantle/empty";
 import { useIsHydratedAfterPaint } from "@ngrok/mantle/hooks";
-import { Input } from "@ngrok/mantle/input";
+import { SearchInput } from "@ngrok/mantle/input";
 import { LiveRegion } from "@ngrok/mantle/live-region";
 import { Select } from "@ngrok/mantle/select";
 import { Skeleton } from "@ngrok/mantle/skeleton";
@@ -737,8 +737,7 @@ export function DomainsListPage({ scenario }: DomainsListPageProps) {
 						}
 					}}
 				/>
-				<Input
-					type="search"
+				<SearchInput
 					aria-label="Search domains"
 					placeholder="Search domains…"
 					className="min-w-64 flex-1"

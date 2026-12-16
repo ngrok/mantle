@@ -18,7 +18,7 @@ import * as QueryParts from "./query-parts.js";
  * @useWhen Filter a list with a typed query of free text and `key:value` qualifiers.
  *
  * @siblings
- * - `Input`: a plain search box with no query language.
+ * - `SearchInput`: a plain search box with no query language.
  * - `Combobox`: pick one value from a filtered list of options.
  * - `MultiSelect`: pick several values, shown as tags.
  * - `Command`: a `⌘K` palette that runs an action or navigates.

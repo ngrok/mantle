@@ -83,46 +83,33 @@ export type WithAutoComplete = {
 };
 
 /**
- * A string specifying the type of control to render. For example, to create a checkbox, a value of `"checkbox"` is used.
- * If omitted (or an unknown value is specified), the input type `"text"` is used, creating a plaintext input field.
+ * The `type` values that `Input` and `InputCapture` take. Each one changes only the
+ * keyboard and the native validation of a text field. A type that changes the
+ * behavior has its own part: `SearchInput`, `NumberInput`, or `PasswordInput`.
  *
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#input_types
  */
-export type InputType =
-	| "button"
-	| "checkbox"
-	| "color"
-	| "date"
-	| "datetime-local"
-	| "email"
-	| "file"
-	| "hidden"
-	| "image"
-	| "month"
-	| "number"
-	| "password"
-	| "radio"
-	| "range"
-	| "reset"
-	| "search"
-	| "submit"
-	| "tel"
-	| "text"
-	| "time"
-	| "url"
-	| "week";
+export type InputType = "email" | "tel" | "text" | "url";
 
 export type WithInputType = {
 	/**
-	 * A string specifying the type of control to render. For example, to create a checkbox, a value of `"checkbox"` is used.
-	 * If omitted (or an unknown value is specified), the input type `"text"` is used, creating a plaintext input field.
+	 * The kind of text the field takes. It sets the keyboard on a touch device and the native
+	 * validation.
 	 *
-	 * On `Input`, use `PasswordInput`, `Checkbox`, or `RadioGroup` in place of `"password"`, `"checkbox"`, or `"radio"`.
+	 * Use `SearchInput`, `NumberInput`, or `PasswordInput` for a search, a number, or a
+	 * password. Use `Checkbox` or `RadioGroup` for a choice.
 	 *
+	 * @default "text"
 	 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#input_types
 	 */
 	type?: InputType;
 };
+
+/**
+ * Each `type` that a mantle input part renders. `SearchInput`, `NumberInput`, and
+ * `PasswordInput` set the three that `InputType` leaves out. Not exported from the package.
+ */
+export type InputControlType = InputType | "number" | "password" | "search";
 
 export type {
 	//,

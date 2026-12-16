@@ -1,7 +1,7 @@
 import { Badge } from "@ngrok/mantle/badge";
 import { Button } from "@ngrok/mantle/button";
 import { Empty } from "@ngrok/mantle/empty";
-import { Input } from "@ngrok/mantle/input";
+import { SearchInput } from "@ngrok/mantle/input";
 import { Well } from "@ngrok/mantle/well";
 import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import { useRef, useState } from "react";
@@ -50,8 +50,7 @@ export function MigrationsList() {
 
 	return (
 		<div className="mt-8 between:mbe-6">
-			<Input
-				type="search"
+			<SearchInput
 				aria-label="Filter migrations"
 				autoComplete="off"
 				placeholder="Filter by number, title, or description…"
