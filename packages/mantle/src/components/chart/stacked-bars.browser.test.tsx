@@ -1212,11 +1212,14 @@ describe("tooltip placement", () => {
 			});
 			rerender(chart(Number.POSITIVE_INFINITY));
 			// Why the text inside the wait: the readout can clear between hovers.
+			// Why not `+69 more` in the wait: the one-row readout also fits, so a wait
+			// that accepts it can end before the uncapped readout renders.
 			let text = "";
 			await waitFor(async () => {
 				hoverCenter();
 				text = tooltip.textContent ?? "";
 				expect(text).toMatch(/\+\d+ more/);
+				expect(text).not.toContain("+69 more");
 				expect(await visibleRatio(tooltip)).toBeGreaterThan(0.99);
 				const count = tooltip.querySelector(".grid")?.lastElementChild;
 				expect(count?.textContent).toMatch(/\+\d+ more/);
@@ -1225,7 +1228,6 @@ describe("tooltip placement", () => {
 			// The largest value reads first, and the smallest folds into the count.
 			expect(text).toContain("key69");
 			expect(text).not.toContain("key0");
-			expect(text).not.toContain("+69 more");
 			// The same readout fits the same plot, whatever its scale: a plot of
 			// 160px less the label and the count holds a few rows.
 			const shown = 70 - Number(/\+(\d+) more/.exec(text)?.[1]);
