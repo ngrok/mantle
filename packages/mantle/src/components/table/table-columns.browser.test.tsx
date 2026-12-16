@@ -14,7 +14,9 @@ beforeAll(async () => {
 	// The font rule makes text widths the same in each engine.
 	// Why `!important`: the compiled utilities are not in a layer, so a cell's
 	// font class wins over a rule on `td`.
-	styleElement.textContent = `${await commands.tailwindCss("./table.tsx", { theme: true })}\ntd, th { font: 16px/20px monospace !important; }`;
+	// Why the box rules: they stand in for Tailwind's Preflight, so a 44px
+	// header measures 44px on screen.
+	styleElement.textContent = `${await commands.tailwindCss("./table.tsx", { theme: true })}\ntd, th { font: 16px/20px monospace !important; }\n*, ::before, ::after { box-sizing: border-box; }\nth { padding-block: 0; }`;
 	document.head.appendChild(styleElement);
 });
 
@@ -192,13 +194,15 @@ describe("Table column sizing", () => {
 	});
 
 	test.each([
-		{ layout: "grid", long: "columnheader" },
-		{ layout: "grid", long: "rowheader" },
-		{ layout: "table", long: "columnheader" },
-		{ layout: "table", long: "rowheader" },
+		{ layout: "grid", long: "columnheader", price: undefined },
+		{ layout: "grid", long: "columnheader", price: "wrap" },
+		{ layout: "grid", long: "rowheader", price: undefined },
+		{ layout: "grid", long: "rowheader", price: "wrap" },
+		{ layout: "table", long: "columnheader", price: undefined },
+		{ layout: "table", long: "rowheader", price: undefined },
 	] as const)(
-		"a wrap $long in the $layout layout shows each line, and a short one stays 44px",
-		({ layout, long }) => {
+		"a wrap $long in the $layout layout shows each line, and a short one stays 44px ($price price)",
+		({ layout, long, price }) => {
 			const longLabel = "Cheapest, and how often it had stock last month";
 			const label = (role: typeof long) => (role === long ? longLabel : "Short");
 			// Why one head cell for the table layout: a table with one column keeps it.
@@ -208,7 +212,7 @@ describe("Table column sizing", () => {
 						<Table.Head>
 							<Table.Row>
 								<Table.Header width="wrap">{label("columnheader")}</Table.Header>
-								{layout === "grid" && <Table.Header>Price</Table.Header>}
+								{layout === "grid" && <Table.Header width={price}>Price</Table.Header>}
 							</Table.Row>
 						</Table.Head>
 						<Table.Body>
@@ -231,8 +235,48 @@ describe("Table column sizing", () => {
 			// The font rule sets a 20px line, so the label takes three lines or more.
 			expect(text.height).toBeGreaterThanOrEqual(60);
 			expect(text.bottom).toBeLessThanOrEqual(longHeader.getBoundingClientRect().bottom);
+			// Each cell of the row, the one-line `Price` header too, ends on the row's divider.
+			for (const sibling of longHeader.parentElement?.children ?? []) {
+				expect(sibling.getBoundingClientRect().bottom).toBe(
+					longHeader.getBoundingClientRect().bottom,
+				);
+			}
 			const shortRole = long === "rowheader" ? "columnheader" : "rowheader";
-			expect(getComputedStyle(screen.getByRole(shortRole, { name: "Short" })).height).toBe("44px");
+			expect(screen.getByRole(shortRole, { name: "Short" }).getBoundingClientRect().height).toBe(
+				44,
+			);
+		},
+	);
+
+	// Why inline styles: they stand in for a consumer's `h-8` and `h-auto py-1`
+	// classes, which `cx` puts in place of `h-11`.
+	test.each([
+		{ width: undefined, style: { height: 32 }, height: 32 },
+		{ width: "fit", style: { height: "auto", paddingBlock: 4 }, height: 29 },
+	] as const)(
+		"a $width header with a shorter height keeps it in the grid layout",
+		({ width, style, height }) => {
+			render(
+				<Table.Element>
+					<Table.Head>
+						<Table.Row>
+							<Table.Header width={width} style={style}>
+								Name
+							</Table.Header>
+							<Table.Header width={width} style={style}>
+								Region
+							</Table.Header>
+						</Table.Row>
+					</Table.Head>
+				</Table.Element>,
+			);
+
+			expect(getComputedStyle(screen.getByRole("table")).display).toBe("grid");
+			for (const header of screen.getAllByRole("columnheader")) {
+				// The 29px is the 20px line, the padding, and the divider, with no 44px floor.
+				expect(header.getBoundingClientRect().height).toBeLessThanOrEqual(height);
+				expect(header.getBoundingClientRect().height).toBeGreaterThan(height - 2);
+			}
 		},
 	);
 

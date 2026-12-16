@@ -484,15 +484,19 @@ const Header = ({
 		{...spanProps(colSpan, style)}
 		// `px-3` must equal the horizontal padding on `Table.Cell`, or the column label
 		// sits outboard of the body text.
-		// Why two heights for `wrap`: a table cell grows past its `height` and
-		// ignores `min-height`, but a grid item clips at its `height`. So the grid
-		// layout sets `--_table-header-height` to `auto`, and `min-h-11` keeps the
-		// 44px row.
+		// Why a percentage `min-height`: a table cell ignores it, but in the grid
+		// layout `100%` is the row, so each header stretches to the tallest cell
+		// and the dividers line up. While the grid sizes the row, the browser
+		// reads that `100%` as 0, so it does not grow the row.
+		// Why `auto` for `wrap`: a grid item clips at its `height`, so the grid
+		// layout sets `--_table-header-height` to `auto`, and the `44px` in the
+		// `max()` keeps the row at least 44px tall. Other headers keep `h-11`, so
+		// a consumer's `h-*` sets their height.
 		className={cx(
 			"px-3 text-left align-middle content-center text-sm font-medium has-[[role=checkbox]]:pr-0",
 			width === "wrap"
-				? "h-(--_table-header-height,--spacing(11)) min-h-11"
-				: "h-11 whitespace-nowrap",
+				? "h-(--_table-header-height,--spacing(11)) min-h-[max(--spacing(11),100%)]"
+				: "h-11 min-h-full whitespace-nowrap",
 			className,
 		)}
 		{...props}
