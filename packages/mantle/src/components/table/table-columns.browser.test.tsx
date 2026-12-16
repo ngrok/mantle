@@ -191,6 +191,51 @@ describe("Table column sizing", () => {
 		expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth);
 	});
 
+	test.each([
+		{ layout: "grid", long: "columnheader" },
+		{ layout: "grid", long: "rowheader" },
+		{ layout: "table", long: "columnheader" },
+		{ layout: "table", long: "rowheader" },
+	] as const)(
+		"a wrap $long in the $layout layout shows each line, and a short one stays 44px",
+		({ layout, long }) => {
+			const longLabel = "Cheapest, and how often it had stock last month";
+			const label = (role: typeof long) => (role === long ? longLabel : "Short");
+			// Why one head cell for the table layout: a table with one column keeps it.
+			render(
+				<div style={{ width: 200 }}>
+					<Table.Element>
+						<Table.Head>
+							<Table.Row>
+								<Table.Header width="wrap">{label("columnheader")}</Table.Header>
+								{layout === "grid" && <Table.Header>Price</Table.Header>}
+							</Table.Row>
+						</Table.Head>
+						<Table.Body>
+							<Table.Row>
+								<Table.Header scope="row" width="wrap">
+									{label("rowheader")}
+								</Table.Header>
+								<Table.Cell>$2</Table.Cell>
+							</Table.Row>
+						</Table.Body>
+					</Table.Element>
+				</div>,
+			);
+
+			expect(getComputedStyle(screen.getByRole("table")).display).toBe(layout);
+			const longHeader = screen.getByRole(long, { name: longLabel });
+			const range = document.createRange();
+			range.selectNodeContents(longHeader);
+			const text = range.getBoundingClientRect();
+			// The font rule sets a 20px line, so the label takes three lines or more.
+			expect(text.height).toBeGreaterThanOrEqual(60);
+			expect(text.bottom).toBeLessThanOrEqual(longHeader.getBoundingClientRect().bottom);
+			const shortRole = long === "rowheader" ? "columnheader" : "rowheader";
+			expect(getComputedStyle(screen.getByRole(shortRole, { name: "Short" })).height).toBe("44px");
+		},
+	);
+
 	test("a spanning cell in the last header row keeps the table layout, so the columns line up", () => {
 		render(
 			<Table.Element>
