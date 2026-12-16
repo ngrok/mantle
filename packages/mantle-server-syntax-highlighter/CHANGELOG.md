@@ -1,5 +1,11 @@
 # @ngrok/mantle-server-syntax-highlighter
 
+## 1.2.4
+
+### Patch Changes
+
+- [#2169](https://github.com/ngrok/mantle/pull/2169) [`7ecf20c`](https://github.com/ngrok/mantle/commit/7ecf20c2ad65b6a89e6795ff7bf4fb3fefcb6ef8) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update `@babel/parser` to 8.1.8.
+
 ## 1.2.3
 
 ### Patch Changes
