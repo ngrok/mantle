@@ -347,9 +347,10 @@ function observeMove(element: HTMLElement, onMove: () => void): () => void {
  *
  * Each frame it writes on the float `data-side` (the side it resolved to),
  * `--anchor-width`, `--anchor-height`, `--available-width` (the viewport less
- * its edge gaps), `--available-height`, and a `transform-origin` at the
- * anchor. A child with `data-float-arrow` moves to the edge that faces the
- * anchor and centers on the anchor.
+ * its edge gaps), `--available-height`, and a `transform-origin` on the edge
+ * that faces the anchor, at the point nearest the anchor's center. A child
+ * with `data-float-arrow` moves to the edge that faces the anchor and centers
+ * on the anchor.
  *
  * @example
  * ```ts
@@ -477,12 +478,16 @@ function trackFloat({
 		floating.style.top = `${local.y}px`;
 		const anchorCenterX = anchorBox.left + anchorBox.width / 2 - placed.x;
 		const anchorCenterY = anchorBox.top + anchorBox.height / 2 - placed.y;
+		// Why the clamp: a float shifted inside the viewport, or narrower than a wide
+		// anchor, would scale from a point past its own edge and read as a slide.
+		const originX = Math.min(Math.max(anchorCenterX, 0), width);
+		const originY = Math.min(Math.max(anchorCenterY, 0), height);
 		floating.dataset.side = placed.side;
 		floating.style.transformOrigin = {
-			top: `${anchorCenterX}px 100%`,
-			bottom: `${anchorCenterX}px 0`,
-			left: `100% ${anchorCenterY}px`,
-			right: `0 ${anchorCenterY}px`,
+			top: `${originX}px 100%`,
+			bottom: `${originX}px 0`,
+			left: `100% ${originY}px`,
+			right: `0 ${originY}px`,
 		}[placed.side];
 
 		if (arrow != null) {

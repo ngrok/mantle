@@ -824,6 +824,8 @@ const OpenContent = ({
 					data-open=""
 					className={cx(
 						"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
+						// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
+						"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
 					)}
 				>
 					<FooterHostContext value={footerHost}>

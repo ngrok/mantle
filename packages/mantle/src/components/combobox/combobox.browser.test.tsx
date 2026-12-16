@@ -49,10 +49,13 @@ const popupOf = (listbox: HTMLElement): HTMLElement => {
 	return popup;
 };
 
+/** Turns off the popup's enter scale, so a layout test reads the final box, not a frame of the scale. */
+const noEnterScale = '[data-slot="combobox-popup"] { transition: none; }';
+
 /** Loads the compiled classes of combobox.tsx, so the box caps the listbox and the listbox scrolls. */
 const injectComboboxCss = async (options?: { theme?: boolean }) => {
 	const style = document.createElement("style");
-	style.textContent = await commands.tailwindCss("./combobox.tsx", options);
+	style.textContent = (await commands.tailwindCss("./combobox.tsx", options)) + noEnterScale;
 	document.head.append(style);
 	onTestFinished(() => style.remove());
 };
@@ -1063,10 +1066,9 @@ describe("Combobox.Item icon size", () => {
 	const renderSized = async (item: ReactNode) => {
 		const style = document.createElement("style");
 		// Why the test file too: it holds the caller's own override classes.
-		style.textContent = await commands.tailwindCss([
-			"./combobox.tsx",
-			"./combobox.browser.test.tsx",
-		]);
+		style.textContent =
+			(await commands.tailwindCss(["./combobox.tsx", "./combobox.browser.test.tsx"])) +
+			noEnterScale;
 		document.head.append(style);
 		onTestFinished(() => style.remove());
 		render(

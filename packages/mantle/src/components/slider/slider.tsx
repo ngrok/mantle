@@ -499,11 +499,14 @@ function SliderValue({
 				"group-data-track-press/slider:scale-100 group-data-track-press/slider:opacity-100 group-data-track-press/slider:motion-safe:duration-200",
 				placement === "thumb"
 					? [
-							"group-data-[orientation=horizontal]/slider:inset-s-1/2 group-data-[orientation=horizontal]/slider:bottom-full group-data-[orientation=horizontal]/slider:mb-2 group-data-[orientation=horizontal]/slider:origin-bottom",
+							"group-data-[orientation=horizontal]/slider:inset-s-1/2 group-data-[orientation=horizontal]/slider:bottom-full group-data-[orientation=horizontal]/slider:mb-2",
 							// Why `--_c` and the clamp: `--_c` is the thumb's center from the slider's start edge. The
 							// label centers on the thumb, and at each end it stops at the slider's edge.
 							"group-data-[orientation=horizontal]/slider:[--_c:calc(var(--_f)*(100cqw-var(--slider-thumb-size))+var(--slider-thumb-size)/2)]",
-							"group-data-[orientation=horizontal]/slider:translate-x-[calc(var(--_dir)_*_clamp(-1_*_var(--_c),-50%,100cqw_-_var(--_c)_-_100%))]",
+							"group-data-[orientation=horizontal]/slider:[--_s:clamp(-1_*_var(--_c),-50%,100cqw_-_var(--_c)_-_100%)]",
+							"group-data-[orientation=horizontal]/slider:translate-x-[calc(var(--_dir)_*_var(--_s))]",
+							// Why the origin from the same shift: a label that stops at an end still scales from its thumb.
+							"group-data-[orientation=horizontal]/slider:origin-[calc(50%_-_var(--_dir)_*_(50%_+_var(--_s)))_100%]",
 							"group-data-[orientation=vertical]/slider:inset-e-full group-data-[orientation=vertical]/slider:top-1/2 group-data-[orientation=vertical]/slider:me-2 group-data-[orientation=vertical]/slider:-translate-y-1/2 group-data-[orientation=vertical]/slider:origin-right rtl:group-data-[orientation=vertical]/slider:origin-left",
 						]
 					: [

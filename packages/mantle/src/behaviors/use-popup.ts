@@ -23,7 +23,9 @@ const OFFSET = 8;
  * `trackFloat` places the popup from script below its anchor, or above it
  * when it does not fit below and the space above is larger. The popup gets `data-side` (`bottom` or `top`)
  * and the CSS variables `--anchor-width`, `--anchor-height`, and
- * `--available-height`. With no popover API, the popup is a fixed box.
+ * `--available-height`. Its `transform-origin` sits on the edge that faces the
+ * anchor, so an enter scale grows from the anchor. With no popover API, the
+ * popup is a fixed box.
  *
  * While an overlay that does not hold it is open, `portalTarget` is `null`. On
  * the server and during hydration it is `null` too, so the server

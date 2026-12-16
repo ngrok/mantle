@@ -560,6 +560,30 @@ describe("data-attribute-contract", () => {
 	});
 });
 
+describe("float-origin", () => {
+	it.each([
+		'const a = <div popover="manual" />;',
+		'import { useFloat } from "./use-float.js";\nconst a = <div popover="manual" className="origin-top" />;',
+		'import { usePopup } from "./use-popup.js";\nconst a = <div popover="manual" className={cx("x", "motion-safe:origin-center")} />;',
+		'import { useFloat } from "./use-float.js";\nconst a = <div popover="hint" style={{ transformOrigin: "center" }} />;',
+	])("flags %s", (source) => {
+		expect(lint({ rule: "float-origin", fileName: "a.tsx", source })).toEqual(["float-origin"]);
+	});
+
+	it.each([
+		'import { useFloat } from "./use-float.js";\nconst a = <div popover="manual" className="starting:scale-95" />;',
+		'import { usePopup } from "./use-popup.js";\nconst a = <div popover={api ? "manual" : undefined} />;',
+		'const a = <div className="origin-top" />;',
+	])("allows %s", (source) => {
+		expect(lint({ rule: "float-origin", fileName: "a.tsx", source })).toEqual([]);
+	});
+	it("skips a test file, whose fixtures build bare floats", () => {
+		const source = 'const a = <div popover="manual" />;';
+
+		expect(lint({ rule: "float-origin", fileName: "a.browser.test.tsx", source })).toEqual([]);
+	});
+});
+
 describe("prop-vocabulary", () => {
 	it.each([
 		"type PickerProps = { setOpen?: (open: boolean) => void };",

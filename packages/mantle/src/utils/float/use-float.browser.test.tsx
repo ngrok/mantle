@@ -235,6 +235,58 @@ describe("useFloat placement when neither side fits", () => {
 	});
 });
 
+describe("useFloat transform origin", () => {
+	/** The computed `transform-origin` of the float, in pixels from its top-left corner. */
+	const originOf = (panel: HTMLElement) =>
+		getComputedStyle(panel).transformOrigin.split(" ").slice(0, 2).map(Number.parseFloat);
+
+	test.each(families)(
+		"%s scales from the edge that faces its trigger after a flip",
+		async (_name, Parts) => {
+			const tree = (top: number) => (
+				<Parts.Root open>
+					<Parts.Trigger style={{ ...anchorStyle, top }}>Open</Parts.Trigger>
+					<Parts.Content data-testid="panel" side="bottom" align="start" style={panelStyle}>
+						Content
+					</Parts.Content>
+				</Parts.Root>
+			);
+			// Why near the bottom: the 80 px panel does not fit below the trigger, so it flips above it.
+			const { rerender } = render(tree(window.innerHeight - 40));
+			const panel = await screen.findByTestId("panel");
+			await waitFor(() => expect(panel.dataset.side).toBe("top"));
+			// The trigger's center is 35 px from the panel's left edge: 180 + 70 / 2 - 180.
+			expect(originOf(panel)).toEqual([35, 80]);
+
+			rerender(tree(200));
+
+			await waitFor(() => expect(panel.dataset.side).toBe("bottom"));
+			expect(originOf(panel)).toEqual([35, 0]);
+		},
+	);
+
+	// The 360 px trigger's center is 180 px from its edges, past the 140 px panel.
+	test.each([
+		["start", 140],
+		["end", 0],
+	] as const)(
+		"a panel aligned to the %s of a wider trigger scales from its own edge",
+		async (align, originX) => {
+			render(
+				<Popover.Root open>
+					<Popover.Trigger style={{ ...anchorStyle, left: 20, width: 360 }}>Open</Popover.Trigger>
+					<Popover.Content data-testid="panel" side="bottom" align={align} style={panelStyle}>
+						Content
+					</Popover.Content>
+				</Popover.Root>,
+			);
+			const panel = await screen.findByTestId("panel");
+
+			await waitFor(() => expect(originOf(panel)).toEqual([originX, 0]));
+		},
+	);
+});
+
 describe("useFloat placement near the edge of the room", () => {
 	test("a scrolling popover beside its trigger lines up with the trigger", async () => {
 		render(
