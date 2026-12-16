@@ -156,6 +156,46 @@ describe("a browser with no popover API and no anchor positioning", () => {
 		});
 	});
 
+	test("scales a popover inside a scaled popover from its trigger's center", async () => {
+		render(
+			<Popover.Root open>
+				<Popover.Trigger>Outer</Popover.Trigger>
+				<Popover.Content
+					data-testid="outer"
+					style={{ scale: "2", transformOrigin: "0 0", width: 300, height: 200, padding: 0 }}
+				>
+					<Popover.Root open>
+						<Popover.Trigger style={{ marginLeft: 20, width: 100, height: 20 }}>
+							Inner
+						</Popover.Trigger>
+						{/* Why 80 px: the trigger's center, 50 px in, sits inside the panel, so no clamp moves it. */}
+						<Popover.Content
+							data-testid="inner"
+							side="bottom"
+							align="start"
+							style={{ width: 80, height: 30, padding: 0 }}
+						>
+							Inner content
+						</Popover.Content>
+					</Popover.Root>
+				</Popover.Content>
+			</Popover.Root>,
+		);
+		const trigger = screen.getByRole("button", { name: "Inner" });
+		const inner = await screen.findByTestId("inner");
+		// The origin offset is in the float's own pixels, which the outer popover scales.
+		const originX = () => {
+			const box = inner.getBoundingClientRect();
+			const offset = Number.parseFloat(getComputedStyle(inner).transformOrigin);
+			return box.left + (box.width / inner.offsetWidth) * offset;
+		};
+
+		await waitFor(() => {
+			const anchor = trigger.getBoundingClientRect();
+			expect(originX()).toBeCloseTo(anchor.left + anchor.width / 2, 0);
+		});
+	});
+
 	test("flips a popover above its trigger when only that side fits", async () => {
 		const user = userEvent.setup();
 		render(

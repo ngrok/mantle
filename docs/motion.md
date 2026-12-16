@@ -72,12 +72,11 @@ explains nothing is noise. Leave it out.
   tw-animate variables. `closeAfterExit` waits for those transitions.
 - **A float** (`Popover`, `DropdownMenu`, `Tooltip`, `HoverCard`) fades and scales in from `@starting-style`,
   and out when `data-open` goes away. It stays mounted for the exit. Chromium keeps it in the top layer for the
-  exit (`overlay`); Firefox and Safari hide it at once. A picker popup (`Select`, `Combobox`, `MultiSelect`)
-  scales in the same way and unmounts with no exit.
+  exit (`overlay`); Firefox and Safari hide it at once. A `Combobox` or `MultiSelect` popup enters the same way
+  and unmounts with no exit. `Select` keeps its `animate-in` keyframes, and reduced motion turns them off.
 - **A float scales from its trigger.** `trackFloat` sets its `transform-origin` on the edge that faces the
   anchor, at the point nearest the anchor's center, after each flip and shift. Never set `origin-*` on a float.
-  A dialog or a sheet has no trigger to grow from, so it scales from its center.
-  (lint: `mantle/float-origin`)
+  A dialog has no trigger to grow from, so it scales from its center. (lint: `mantle/float-origin`)
 - **An edge panel** (`Sheet`, `Sandbar`) slides its full size from the screen edge.
 - **A chart's enter reveal** runs 600ms on the `ease-out-strong` curve. It answers no input: it plays once, when
   the chart first comes into view. Each bar grows for 300ms, and the bars start one after another in category

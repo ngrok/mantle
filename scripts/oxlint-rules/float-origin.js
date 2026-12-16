@@ -21,8 +21,42 @@
 /** The imports that place a float with `trackFloat`. */
 const PLACERS = new Set(["useFloat", "usePopup", "trackFloat"]);
 
-/** A Tailwind `origin-*` utility, with or without variants. */
-const ORIGIN_CLASS = /(?:^|[\s:])origin-/;
+/**
+ * The variants that point a utility at a pseudo-element or a child, not at
+ * the float itself: `before:origin-top` and `*:origin-center` set no origin on the float.
+ */
+const ELSEWHERE_VARIANT =
+	/^(?:before|after|placeholder|file|marker|selection|first-line|first-letter|backdrop|\*|\*\*|\[.*&.+\])$/;
+
+/** The variants of a class, split on the colons outside brackets: `md:[&>svg]:size-4` has `md` and `[&>svg]`. */
+function variantsOf(token) {
+	const parts = [];
+	let depth = 0;
+	let start = 0;
+	for (let index = 0; index < token.length; index++) {
+		const character = token[index];
+		if (character === "[") {
+			depth++;
+		} else if (character === "]") {
+			depth--;
+		} else if (character === ":" && depth === 0) {
+			parts.push(token.slice(start, index));
+			start = index + 1;
+		}
+	}
+	return { variants: parts, utility: token.slice(start) };
+}
+
+/** Whether a class string holds an `origin-*` or `[transform-origin:…]` utility that sets the float's own origin. */
+function setsOwnOrigin(classes) {
+	return classes.split(/\s+/).some((token) => {
+		const { variants, utility } = variantsOf(token);
+		return (
+			/^!?(?:origin-|\[transform-origin:)/.test(utility) &&
+			!variants.some((variant) => ELSEWHERE_VARIANT.test(variant))
+		);
+	});
+}
 
 /** The JSX attribute with this name on the opening element, or `undefined`. */
 function attributeNamed(node, name) {
@@ -34,16 +68,16 @@ function attributeNamed(node, name) {
 	);
 }
 
-/** Whether a string literal or a template part anywhere under `node` holds an `origin-*` class. */
+/** Whether a string literal or a template part anywhere under `node` sets the float's own origin. */
 function hasOriginClass(node) {
 	if (node == null || typeof node !== "object") {
 		return false;
 	}
 	if (node.type === "Literal" && typeof node.value === "string") {
-		return ORIGIN_CLASS.test(node.value);
+		return setsOwnOrigin(node.value);
 	}
 	if (node.type === "TemplateElement") {
-		return ORIGIN_CLASS.test(node.value.cooked ?? node.value.raw);
+		return setsOwnOrigin(node.value.cooked ?? node.value.raw);
 	}
 	return Object.entries(node).some(
 		([key, child]) =>
@@ -76,6 +110,10 @@ const floatOrigin = {
 		const floats = [];
 		return {
 			ImportSpecifier(node) {
+				// Why: TypeScript erases a type-only import, so it places nothing.
+				if (node.importKind === "type" || node.parent?.importKind === "type") {
+					return;
+				}
 				const name = node.imported.type === "Identifier" ? node.imported.name : node.imported.value;
 				if (PLACERS.has(name)) {
 					placed = true;

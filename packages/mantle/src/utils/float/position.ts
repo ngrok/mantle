@@ -478,16 +478,28 @@ function trackFloat({
 		floating.style.top = `${local.y}px`;
 		const anchorCenterX = anchorBox.left + anchorBox.width / 2 - placed.x;
 		const anchorCenterY = anchorBox.top + anchorBox.height / 2 - placed.y;
+		// Why local coordinates: a scaled containing block scales the float's own pixels too.
+		const localCenter =
+			containingBlock == null
+				? null
+				: toLocalPoint(
+						containingBlock,
+						(anchorBox.left + anchorBox.width / 2) * zoom,
+						(anchorBox.top + anchorBox.height / 2) * zoom,
+					);
+		const originX = localCenter == null ? anchorCenterX : localCenter.x - local.x;
+		const originY = localCenter == null ? anchorCenterY : localCenter.y - local.y;
 		// Why the clamp: a float shifted inside the viewport, or narrower than a wide
 		// anchor, would scale from a point past its own edge and read as a slide.
-		const originX = Math.min(Math.max(anchorCenterX, 0), width);
-		const originY = Math.min(Math.max(anchorCenterY, 0), height);
+		// Why in CSS: `100%` is the rendered box, also after `--available-height` caps it.
+		const clampX = `clamp(0px, ${originX}px, 100%)`;
+		const clampY = `clamp(0px, ${originY}px, 100%)`;
 		floating.dataset.side = placed.side;
 		floating.style.transformOrigin = {
-			top: `${originX}px 100%`,
-			bottom: `${originX}px 0`,
-			left: `100% ${originY}px`,
-			right: `0 ${originY}px`,
+			top: `${clampX} 100%`,
+			bottom: `${clampX} 0`,
+			left: `100% ${clampY}`,
+			right: `0 ${clampY}`,
 		}[placed.side];
 
 		if (arrow != null) {
