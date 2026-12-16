@@ -1,5 +1,73 @@
 # @ngrok/mantle
 
+## 0.103.0
+
+### Minor Changes
+
+- [#2167](https://github.com/ngrok/mantle/pull/2167) [`5c774e2`](https://github.com/ngrok/mantle/commit/5c774e2c7c6a3421309438f67ca39e4e092b729b) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Input` and `InputCapture` now take only `type="text"`, `"email"`, `"url"`, and `"tel"`, and `InputType` is that union. Two new parts in `@ngrok/mantle/input` own the types that change how a field behaves:
+
+  - `SearchInput`: a native `<input type="search">` with a leading magnifying glass icon. A clear button, `data-slot="search-input-clear"`, shows while the field has text, in each browser, with the muted look of the `PasswordInput` toggle. A click on it or Escape clears the value, keeps focus in the field, and `onChange` reports the empty value. The part hides the browser's own clear button. It sets `autoComplete="off"` and `passwordManagerIgnoreProps`. Children render after the `<input>`, such as a `FocusShortcut.Hint`. The chrome carries `data-slot="search-input input"`. See https://mantle.ngrok.com/components/forms/search-input.
+  - `NumberInput`: a native `<input type="number">` whose `value` and `defaultValue` are a `number`, or `null` for an empty field. `onValueChange` gets the parsed value, or `null` when the field becomes empty or holds text that is not a number yet. The native `onChange` still fires. The chrome carries `data-slot="number-input input"`. See https://mantle.ngrok.com/components/forms/number-input.
+
+  To migrate, replace `<Input type="search">` with `<SearchInput>`, `<Input type="number">` with `<NumberInput>`, and `<Input type="password">` with `<PasswordInput>`. Move each number field from a string to `number | null` with `onValueChange`. A codemod renames the search and number fields it can prove safe. Password fields and the number values need a review by hand. See https://mantle.ngrok.com/migrations/input-type-parts-migration.
+
+### Patch Changes
+
+- [#2164](https://github.com/ngrok/mantle/pull/2164) [`a120221`](https://github.com/ngrok/mantle/commit/a120221552bf5e9d55a69b538e9052145dc876ee) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Breadcrumb.List` no longer forces a layout on each re-render. Before, it read the trail's scroll width after every commit, so each re-render of a header with a breadcrumb laid out the whole page in the middle of the commit. Now observers pin the trail to its end, after the browser's own layout and before paint. In a test with a 1,000-row table under the header, 50 commits in one task took 734 ms before and 153 ms after in Chromium.
+
+  The trail still starts at its end, keeps the reader's own scroll, and re-pins when a navigation changes the crumbs or the row resizes. It now also re-pins when a crumb's label or the list's `class` or `style` changes with no re-render of its own, when focus leaves a trail that changed while a crumb had focus, and when an `asChild` list gets a new element. An offset that a caller restores through `ref` before the first paint now wins over the first pin. See https://mantle.ngrok.com/components/navigation/breadcrumb.
+
+- [#2165](https://github.com/ngrok/mantle/pull/2165) [`04c9c33`](https://github.com/ngrok/mantle/commit/04c9c330789db1dfc4f720be0f517cc0a938d1d7) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - A forwarded `type: undefined` no longer drops the default `type="button"` from a part's button. Before, a caller that spread props holding `type: undefined` into `Accordion.Trigger` removed the attribute, so the trigger became a submit button and a click on it inside a `<form>` submitted the form. The same fix applies to `CodeBlock.TabTrigger`, `Dialog.Trigger`, `Dialog.Close`, `DisclosureNav.Trigger`, `DisclosureNav.ListTrigger`, `DropdownMenu.Trigger`, `List.Item`, `Popover.Trigger`, `Popover.Close`, `Select.Trigger`, `Switch`, `Tabs.Trigger`, `HeadlessTabs.Trigger`, and `Tooltip.Trigger`, and to the parts built on them. An explicit `type`, such as `type="submit"`, still wins where the part accepts one.
+
+  `Accordion.Trigger` and `List.Item` (without `asChild`) do not accept a `type`, and now keep `type="button"` in all cases. Before, an enclosing `asChild` slot, such as `<Tooltip.Trigger asChild type="submit">`, could turn them into submit buttons. To submit a form from one of them, call `form.requestSubmit()` in its `onClick`.
+
+- [#2169](https://github.com/ngrok/mantle/pull/2169) [`7ecf20c`](https://github.com/ngrok/mantle/commit/7ecf20c2ad65b6a89e6795ff7bf4fb3fefcb6ef8) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Chart axis and value labels now sit on the same baseline in the SVG backend as in the canvas backend, in each engine. Before, the SVG backend turned a canvas `textBaseline` such as `top` into an SVG `dominant-baseline` keyword, and the keywords do not name the same lines: SVG `text-before-edge` is the font's ascent, and canvas `top` is the em box. Firefox 162 draws an x-axis label 2px lower in SVG than on canvas. Now the SVG backend reads the offset from the canvas and draws each label on its alphabetic baseline. This applies to `LineChart`, `AreaChart`, and `BarChart`.
+
+- [#2166](https://github.com/ngrok/mantle/pull/2166) [`29dce01`](https://github.com/ngrok/mantle/commit/29dce01441d563656971c599f10900e8ca716ef3) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - An interactive chart now renders its screen-reader data table in server HTML, so search engines, answer engines, and screen readers read the series and values before the scripts load. Before, server HTML held the chart box and a point count alone: the series parts registered in layout effects, which a server never runs, and the table mounted only on focus. Now the series parts, `BarChart.Level`, and `BarChart.EmptySlot` also register during the server render, and the table renders from the first paint. At hydration, the client keeps the server table, then mounts its own from the same data in the reader's locale and time zone. This applies to `LineChart`, `AreaChart`, `BarChart`, `ScatterPlot`, and `WorldMap`.
+
+  A chart that mounts in the browser still mounts its table on focus. A chart inside a `List` keeps the focus gate on the server too, and static and decorative charts render no table, as before. See https://mantle.ngrok.com/components/charts/line-chart#accessibility.
+
+- [#2168](https://github.com/ngrok/mantle/pull/2168) [`53ce86c`](https://github.com/ngrok/mantle/commit/53ce86c98cc04639804560091a348edecb5daa00) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Checkbox`, `Switch`, and `RadioGroup.Root` take an `intent` prop: `"accent"` (the default, and the look they had before) or `"neutral"`. The words match `Button`'s `intent`. Use `"neutral"` when the control sits in neutral chrome, such as a bulk-action bar or a selectable table row. It paints the checked state with the filled-neutral fill of a filled neutral `Button`, in the light and dark themes. The prop adds no JavaScript:
+
+  - `Checkbox`: the checked and indeterminate box.
+  - `Switch`: the track while the switch is on. The thumb turns dark on the light dark-theme track, so it stays visible.
+  - `RadioGroup.Root`: the default `RadioGroup.Indicator` circle of each checked radio. The checked tint of `RadioGroup.ListItem` and `RadioGroup.Card` does not change.
+
+  A `validation` color still wins over either tone. Each control stamps the value as `data-intent`: on the `<input>` for `Checkbox`, on the `<button role="switch">` for `Switch`, and on the `role="radiogroup"` element for `RadioGroup.Root`. To make a checked `Checkbox` neutral, replace a `checked:bg-*!` class override with `intent="neutral"`. See https://mantle.ngrok.com/components/forms/checkbox#intent, https://mantle.ngrok.com/components/forms/switch#intent, and https://mantle.ngrok.com/components/forms/radio-group#intent.
+
+- [#2152](https://github.com/ngrok/mantle/pull/2152) [`ddf746a`](https://github.com/ngrok/mantle/commit/ddf746ac7a5abcb293ac934ccfdbec4ecf4bc5ec) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - In the `DisclosureNav` mobile overlay, a newly opened panel now starts at the top of the list. Before, a switch kept the list's scroll offset, so a panel that closed above the new trigger lifted the trigger and the first links of its panel above the view. A trigger that stays in view does not move the list. See https://mantle.ngrok.com/components/navigation/disclosure-nav.
+
+- [#2161](https://github.com/ngrok/mantle/pull/2161) [`8fe3353`](https://github.com/ngrok/mantle/commit/8fe3353ed26e7b4d5a217c48308560200e8e6692) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update @tanstack/react-virtual from 3.14.34 to 3.15.0.
+
+- [#2158](https://github.com/ngrok/mantle/pull/2158) [`3953263`](https://github.com/ngrok/mantle/commit/395326307faa69d67fd41f444980a4ce77a2cd1b) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `ScatterPlot.TrendLine` and a `size` prop on `ScatterPlot.Point`.
+
+  `ScatterPlot.TrendLine` draws the least-squares line through one series, so a reader sees the slope of the relationship and not only the cloud. Compose one for each series to fit, with the series' `dataKey`. `fit` takes `"linear"`, which is the default. The line is solid, 2px, and in the series' color. It runs from the series' lowest x to its highest x, and paints over every series. It is 2D only, and the legend, the tooltip, and the data table do not show it.
+
+  ```tsx
+  <ScatterPlot.Root data={rows} xKey="tokens" aria-label="Time to first token by prompt length">
+  	<ScatterPlot.Point dataKey="uncached" label="Uncached" color="sky" size="sm" />
+  	<ScatterPlot.Point dataKey="cached" label="Cached" color="pink" shape="diamond" size="sm" />
+  	<ScatterPlot.TrendLine dataKey="uncached" fit="linear" />
+  	<ScatterPlot.TrendLine dataKey="cached" fit="linear" />
+  </ScatterPlot.Root>
+  ```
+
+  `size="sm"` on `ScatterPlot.Point` draws 2px dots with no surface ring, so a dense cloud sits quieter under its trend line. The default `"md"` keeps the 4px dot with its ring. The hover dot and the 24px hit radius do not change.
+
+  A scatter plot that does not compose `ScatterPlot.TrendLine` ships none of its fit code.
+
+- [#2167](https://github.com/ngrok/mantle/pull/2167) [`5c774e2`](https://github.com/ngrok/mantle/commit/5c774e2c7c6a3421309438f67ca39e4e092b729b) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - The clear button of a search field now shows a pointer cursor in Chromium and Safari. Before, the browser drew it with the arrow cursor, unlike every other button. `mantle.css` sets the cursor for each `input[type="search"]`, so a field that you build without mantle's parts gets it too. Remove your own `::-webkit-search-cancel-button` cursor rule.
+
+- [#2170](https://github.com/ngrok/mantle/pull/2170) [`d089582`](https://github.com/ngrok/mantle/commit/d0895821d1deb9d96b7e00d7b119d30b0f1984c7) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - A `Table.Header` with `width="wrap"` now grows to show each line of its text. Before, in a table with 2 to 24 columns, the header kept a fixed 44px height, so a third line was cut off under the next row. Column headers and row headers (`scope="row"`) both grow, and the other headers in the row stretch to the same height, so the labels and dividers line up. A header is still at least 44px tall, and a table with one column or more than 24 columns is unchanged.
+
+  Remove a `h-auto` class that you added to show the lines. A `h-*` class still sets the height of a header without `width="wrap"`. A `width="wrap"` header in a table with 2 to 24 columns stays at least 44px tall; add `min-h-0` to make it shorter. See https://mantle.ngrok.com/components/data-display/table#sizing-a-column.
+
+- [#2169](https://github.com/ngrok/mantle/pull/2169) [`7ecf20c`](https://github.com/ngrok/mantle/commit/7ecf20c2ad65b6a89e6795ff7bf4fb3fefcb6ef8) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update `tw-animate-css` to 1.5.0. It fixes the sign of negative zoom and spin values, makes start and end slides follow the nearest direction, and drops the default `blur(0)` from the enter and exit keyframes.
+
+  tw-animate-css 1.5 types its rotate, scale, and translate variables, so WebKit can transition them. `Dialog.Content`, `AlertDialog.Content`, `Sheet.Content`, and the `Select` list now set `transition-none` beside their `duration-*`, so WebKit transitions no property while their keyframes play. Without it, a `Command` palette, which has no motion, closed 150ms late in WebKit. A `duration-*` class that you pass still sets the length of the enter, and a `data-closing:duration-*` class sets the length of the exit. The `Select` list animates only its enter.
+
+  Your own elements get the same typed variables from `@ngrok/mantle/mantle.css`. If an element sets `duration-*` beside `animate-in` or `animate-out` and swaps its enter or exit classes with a state variant, add `transition-none` (or a `transition-[…]` list) to it. Otherwise WebKit transitions the variables, and code that waits on `getAnimations()` waits for those transitions too.
+
 ## 0.102.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @ngrok/mantle-vite-plugins
 
+## 1.4.2
+
+### Patch Changes
+
+- [#2161](https://github.com/ngrok/mantle/pull/2161) [`8fe3353`](https://github.com/ngrok/mantle/commit/8fe3353ed26e7b4d5a217c48308560200e8e6692) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update magic-string from 1.4.5 to 1.5.0, oxc-parser from 0.162.0 to 0.163.0, and postcss from 8.5.34 to 8.5.35.
+- Updated dependencies [[`7ecf20c`](https://github.com/ngrok/mantle/commit/7ecf20c2ad65b6a89e6795ff7bf4fb3fefcb6ef8)]:
+  - @ngrok/mantle-server-syntax-highlighter@1.2.4
+
 ## 1.4.1
 
 ### Patch Changes
