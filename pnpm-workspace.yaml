@@ -50,11 +50,6 @@ catalog:
   "oxlint": "1.98.0"
   "playwright-core": "1.66.0"
   "playwright": "1.66.0"
-  # Hold on 10.0.2. In 10.0.3, End in a broadcast calendar with fixed weeks
-  # moves keyboard focus to a hidden day of the next month, and DOM focus stays
-  # put. `Calendar` passes `broadcastCalendar` through. 10.0.3 is still the
-  # newest release; adopt the release that fixes End.
-  "react-day-picker": "10.0.2"
   "react-dom": "19.3.1"
   "react": "19.3.1"
   "tailwindcss": "4.3.5"
@@ -76,6 +71,12 @@ overrides:
   "morgan": ">=1.12.0 <2"
   "playwright": "catalog:"
   "playwright-core": "catalog:"
+  # Hold on 10.0.2, the pin in packages/mantle/package.json. In 10.0.3, End in
+  # a broadcast calendar with fixed weeks moves keyboard focus to a hidden day
+  # of the next month, and DOM focus stays put. `Calendar` passes
+  # `broadcastCalendar` through. 10.0.3 is still the newest release. Move both
+  # pins to the release that fixes End.
+  "react-day-picker": "10.0.2"
   # Clears GHSA-4mjr-xmp4-gh2g and GHSA-x5fp-wj9c-mxmx (qs DoS and array-limit
   # bypass). Capped to the major its consumers declare: express and body-parser
   # want qs ^6.
