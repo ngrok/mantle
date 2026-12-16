@@ -484,9 +484,19 @@ const Header = ({
 		{...spanProps(colSpan, style)}
 		// `px-3` must equal the horizontal padding on `Table.Cell`, or the column label
 		// sits outboard of the body text.
+		// Why a percentage `min-height`: a table cell ignores it, but in the grid
+		// layout `100%` is the row, so each header stretches to the tallest cell
+		// and the dividers line up. While the grid sizes the row, the browser
+		// reads that `100%` as 0, so it does not grow the row.
+		// Why `auto` for `wrap`: a grid item clips at its `height`, so the grid
+		// layout sets `--_table-header-height` to `auto`, and the `44px` in the
+		// `max()` keeps the row at least 44px tall. Other headers keep `h-11`, so
+		// a consumer's `h-*` sets their height.
 		className={cx(
-			"h-11 px-3 text-left align-middle content-center text-sm font-medium has-[[role=checkbox]]:pr-0",
-			width !== "wrap" && "whitespace-nowrap",
+			"px-3 text-left align-middle content-center text-sm font-medium has-[[role=checkbox]]:pr-0",
+			width === "wrap"
+				? "h-(--_table-header-height,--spacing(11)) min-h-[max(--spacing(11),100%)]"
+				: "h-11 min-h-full whitespace-nowrap",
 			className,
 		)}
 		{...props}
@@ -672,14 +682,17 @@ const Caption = ({
  * cells of the last header row. A table with no `<thead>`, with more than 24
  * columns, or with a spanning cell in that row keeps the table layout. The row groups and
  * rows read `--_table-display` and become subgrids only in the grid layout.
+ * A `width="wrap"` header reads `--_table-header-height`: see `Header`.
  * The reset of each property keeps a nested table from taking its parent's
  * grid.
  */
 const gridLayoutClassName = cx(
-	"[--_table-columns:initial] [--_table-display:initial]",
+	"[--_table-columns:initial] [--_table-display:initial] [--_table-header-height:initial]",
 	"[display:var(--_table-display,table)] grid-cols-[repeat(var(--_table-columns),auto)]",
 	// oxlint-disable-next-line mantle/no-structural-combinator -- Why: the `:has()` tests this table's own header row, so it reruns only when that row changes.
 	"has-[>thead>tr:last-child>:nth-child(2)]:not-has-[>thead>tr:last-child>:nth-child(25)]:not-has-[>thead>tr:last-child>[aria-colspan]]:[--_table-display:grid]",
+	// oxlint-disable-next-line mantle/no-structural-combinator -- Why: as above.
+	"has-[>thead>tr:last-child>:nth-child(2)]:not-has-[>thead>tr:last-child>:nth-child(25)]:not-has-[>thead>tr:last-child>[aria-colspan]]:[--_table-header-height:auto]",
 	// A control column (a row checkbox or expand toggle) first, an action column last, or both.
 	// oxlint-disable-next-line mantle/no-structural-combinator -- Why: as above, for the header row and the first body row.
 	"has-[>thead>tr:last-child>[data-slot~=data-table-action-header]:last-child]:grid-cols-[repeat(calc(var(--_table-columns)-1),auto)_min-content]",
@@ -757,7 +770,8 @@ type WithColumnWidth = {
 	 *   value with an ellipsis when the table is too narrow.
 	 * - `"fit"`: one line, never truncated. Use for a short value, such as a
 	 *   date, a status, or a control.
-	 * - `"wrap"`: the text wraps onto more lines. Use for prose.
+	 * - `"wrap"`: the text wraps onto more lines. Use for prose. A header grows
+	 *   past its 44px height to show each line.
 	 *
 	 * It is not a length, as the native `<th width>` is. A `w-*` class on a cell
 	 * does nothing: put `min-w-*` on the cells for a least width.
