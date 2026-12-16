@@ -6,6 +6,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import mantleCss from "../../mantle.css?raw";
+import { contrast, readColor } from "../../test-utils/contrast.js";
 import * as Choice from "../choice/choice-parts.js";
 import * as SegmentedControl from "../segmented-control/segmented-control-parts.js";
 import * as RadioGroup from "./radio-group-parts.js";
@@ -559,4 +560,124 @@ test("plain items, a disabled item, and a SegmentedControl have no axe violation
 	);
 	const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
 	expect(results.violations).toEqual([]);
+});
+
+// Why browser mode: the indicator reads `data-intent` from the root through a selector in
+// another element, and only the compiled CSS with mantle's theme tokens shows the fill it wins.
+// Why 3:1 for the dot: WCAG 2.2 asks it of the parts of a control that show its state (1.4.11).
+describe("RadioGroup intent", () => {
+	let themeStyle: HTMLStyleElement;
+	beforeAll(async () => {
+		themeStyle = document.createElement("style");
+		themeStyle.textContent = await commands.tailwindCss("./radio-group.tsx", { mantleCss: true });
+		document.head.append(themeStyle);
+		document.documentElement.classList.add("dark");
+	});
+	afterAll(() => {
+		themeStyle.remove();
+		document.documentElement.classList.remove("dark");
+	});
+
+	/** The fill of the checked radio's circle and the color of its dot. */
+	const colors = (name: string) => {
+		const circle = screen
+			.getByRole("radio", { name })
+			.closest("[data-slot='radio-group-item']")
+			?.querySelector("[data-radio-default-indicator]");
+		const dot = circle?.firstElementChild;
+		if (circle == null || dot == null) {
+			throw new Error("expected a default indicator with a dot");
+		}
+		return {
+			fill: getComputedStyle(circle).backgroundColor,
+			dot: getComputedStyle(dot).backgroundColor,
+		};
+	};
+
+	test('in the dark theme, intent="neutral" paints its own fill and hover fill, and the dot keeps 3:1 against it', async () => {
+		render(
+			<>
+				<RadioGroup.Root aria-label="Accent" defaultValue="accent">
+					<RadioGroup.Item value="accent">
+						<RadioGroup.Indicator />
+						Accent
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+				<RadioGroup.Root aria-label="Neutral" defaultValue="neutral" intent="neutral">
+					<RadioGroup.Item value="neutral">
+						<RadioGroup.Indicator />
+						Neutral
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+			</>,
+		);
+
+		expect(screen.getByRole("radiogroup", { name: "Neutral" })).toHaveAttribute(
+			"data-intent",
+			"neutral",
+		);
+		const accent = colors("Accent");
+		const neutral = colors("Neutral");
+		expect(neutral.fill).not.toBe(accent.fill);
+		// Why the alpha check: `contrast` reads opaque colors, so a transparent dot would score high.
+		expect(readColor(neutral.dot)[3]).toBe(1);
+		expect(contrast(readColor(neutral.dot), readColor(neutral.fill))).toBeGreaterThanOrEqual(3);
+
+		await userEvent.hover(screen.getByRole("radio", { name: "Accent" }));
+		const accentHovered = colors("Accent").fill;
+		await userEvent.hover(screen.getByRole("radio", { name: "Neutral" }));
+		const neutralHovered = colors("Neutral").fill;
+		expect(neutralHovered).not.toBe(neutral.fill);
+		expect(neutralHovered).not.toBe(accentHovered);
+	});
+
+	test("an accent group inside a neutral group keeps its accent fill", () => {
+		render(
+			<>
+				<RadioGroup.Root aria-label="Accent" defaultValue="accent">
+					<RadioGroup.Item value="accent">
+						<RadioGroup.Indicator />
+						Accent
+					</RadioGroup.Item>
+				</RadioGroup.Root>
+				<RadioGroup.Root aria-label="Outer" defaultValue="outer" intent="neutral">
+					<RadioGroup.Item value="outer">
+						<RadioGroup.Indicator />
+						Outer
+					</RadioGroup.Item>
+					<RadioGroup.Root aria-label="Inner" defaultValue="inner">
+						<RadioGroup.Item value="inner">
+							<RadioGroup.Indicator />
+							Inner
+						</RadioGroup.Item>
+					</RadioGroup.Root>
+				</RadioGroup.Root>
+			</>,
+		);
+
+		expect(colors("Inner").fill).toBe(colors("Accent").fill);
+		expect(colors("Outer").fill).not.toBe(colors("Accent").fill);
+	});
+
+	test("an `invert-theme` item paints its circle in its own theme", () => {
+		render(
+			<RadioGroup.Root aria-label="Neutral" defaultValue="inverted" intent="neutral">
+				<RadioGroup.Item value="plain">
+					<RadioGroup.Indicator />
+					Plain
+				</RadioGroup.Item>
+				<RadioGroup.Item value="inverted" className="invert-theme">
+					<RadioGroup.Indicator />
+					Inverted
+				</RadioGroup.Item>
+			</RadioGroup.Root>,
+		);
+		const inverted = colors("Inverted");
+		// Why a click: only the checked radio paints the fill, so check each in turn.
+		screen.getByRole("radio", { name: "Plain" }).click();
+		const plain = colors("Plain");
+
+		expect(inverted.fill).not.toBe(plain.fill);
+		expect(contrast(readColor(inverted.dot), readColor(inverted.fill))).toBeGreaterThanOrEqual(3);
+	});
 });

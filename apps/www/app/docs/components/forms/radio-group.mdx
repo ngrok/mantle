@@ -193,6 +193,41 @@ import { RadioGroup } from "@ngrok/mantle/radio-group";
 
 </Example>
 
+## Intent
+
+`intent` on `RadioGroup.Root` sets the tone of each default `RadioGroup.Indicator` circle while its radio is checked, with the words `Button` uses. `"accent"` is the default. Use `"neutral"` when the group sits in neutral chrome. The checked tint of `RadioGroup.ListItem` and `RadioGroup.Card` does not change.
+
+<Example name="components/forms/radio-group/intent" title="Radio Group intent example">
+
+```tsx
+import { RadioGroup } from "@ngrok/mantle/radio-group";
+
+<div className="flex flex-wrap gap-8">
+	<RadioGroup.Root aria-label="Accent" defaultValue="on">
+		<RadioGroup.Item value="on">
+			<RadioGroup.Indicator />
+			<RadioGroup.ItemContent>Accent</RadioGroup.ItemContent>
+		</RadioGroup.Item>
+		<RadioGroup.Item value="off">
+			<RadioGroup.Indicator />
+			<RadioGroup.ItemContent>Unchecked</RadioGroup.ItemContent>
+		</RadioGroup.Item>
+	</RadioGroup.Root>
+	<RadioGroup.Root aria-label="Neutral" defaultValue="on" intent="neutral">
+		<RadioGroup.Item value="on">
+			<RadioGroup.Indicator />
+			<RadioGroup.ItemContent>Neutral</RadioGroup.ItemContent>
+		</RadioGroup.Item>
+		<RadioGroup.Item value="off">
+			<RadioGroup.Indicator />
+			<RadioGroup.ItemContent>Unchecked</RadioGroup.ItemContent>
+		</RadioGroup.Item>
+	</RadioGroup.Root>
+</div>;
+```
+
+</Example>
+
 ## With TanStack Form
 
 Use `@tanstack/react-form` with `zod` to keep a radio group controlled. Use `Field.Set` and `Field.Legend` because the grouped choices answer one shared question.
@@ -315,15 +350,21 @@ A group of radio items. Manages state so only one item can be selected at a time
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop             | Type                      | Default | Description                                                               |
-| :--------------- | :------------------------ | :------ | :------------------------------------------------------------------------ |
-| `value?`         | `string`                  |         | The controlled value of the selected radio item.                          |
-| `defaultValue?`  | `string`                  |         | The default value when uncontrolled. A form reset returns to it.          |
-| `onValueChange?` | `(value: string) => void` |         | Event handler called when the selected value changes.                     |
-| `disabled?`      | `boolean`                 | `false` | When `true`, disables every radio in the group.                           |
-| `name?`          | `string`                  |         | The form field name. With a name, a form submits the checked value.       |
-| `required?`      | `boolean`                 | `false` | When `true`, a form submits only when an item is checked. Needs a `name`. |
-| `form?`          | `string`                  |         | The `id` of the form the radios belong to. Needs a `name`.                |
+| Prop             | Type                      | Default    | Description                                                                        |
+| :--------------- | :------------------------ | :--------- | :--------------------------------------------------------------------------------- |
+| `value?`         | `string`                  |            | The controlled value of the selected radio item.                                   |
+| `defaultValue?`  | `string`                  |            | The default value when uncontrolled. A form reset returns to it.                   |
+| `onValueChange?` | `(value: string) => void` |            | Event handler called when the selected value changes.                              |
+| `disabled?`      | `boolean`                 | `false`    | When `true`, disables every radio in the group.                                    |
+| `name?`          | `string`                  |            | The form field name. With a name, a form submits the checked value.                |
+| `required?`      | `boolean`                 | `false`    | When `true`, a form submits only when an item is checked. Needs a `name`.          |
+| `form?`          | `string`                  |            | The `id` of the form the radios belong to. Needs a `name`.                         |
+| `intent?`        | `"accent"` \| `"neutral"` | `"accent"` | The tone of each default `RadioGroup.Indicator` circle while its radio is checked. |
+
+| Data Attribute | Value                     | Description                      |
+| :------------- | :------------------------ | :------------------------------- |
+| `data-slot`    | `"radio-group"`           | The `role="radiogroup"` element. |
+| `data-intent`  | `"accent"` \| `"neutral"` | The `intent` prop.               |
 
 ### RadioGroup.Item
 

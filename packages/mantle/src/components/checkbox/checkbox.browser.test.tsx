@@ -2,7 +2,8 @@
 
 import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { commands } from "vitest/browser";
 import { Checkbox } from "./checkbox.js";
 
 test('checked="indeterminate" sets the native indeterminate DOM property while staying controlled', async () => {
@@ -37,4 +38,47 @@ test('defaultChecked="indeterminate" sets the native indeterminate DOM property 
 
 	expect(checkbox.indeterminate).toBe(false);
 	expect(checkbox.checked).toBe(true);
+});
+
+// Why browser mode: the intent and validation fills tie on specificity with other classes,
+// so only the compiled CSS shows which fill a box paints.
+describe("intent", () => {
+	let style: HTMLStyleElement;
+	beforeAll(async () => {
+		style = document.createElement("style");
+		style.textContent = await commands.tailwindCss("./checkbox.tsx", { mantleCss: true });
+		document.head.append(style);
+	});
+	afterAll(() => {
+		style.remove();
+	});
+
+	const fill = (name: string) =>
+		getComputedStyle(screen.getByRole("checkbox", { name })).backgroundColor;
+
+	test('intent="neutral" paints a fill of its own, and validation="error" still wins over it', () => {
+		render(
+			<>
+				<Checkbox aria-label="Accent" defaultChecked />
+				<Checkbox aria-label="Neutral" intent="neutral" defaultChecked />
+				<Checkbox aria-label="Neutral mixed" intent="neutral" defaultChecked="indeterminate" />
+				<Checkbox aria-label="Accent error" validation="error" defaultChecked />
+				<Checkbox aria-label="Neutral error" intent="neutral" validation="error" defaultChecked />
+				<div
+					data-testid="swatch"
+					style={{ backgroundColor: "var(--background-color-filled-neutral)" }}
+				/>
+			</>,
+		);
+
+		expect(screen.getByRole("checkbox", { name: "Neutral" })).toHaveAttribute(
+			"data-intent",
+			"neutral",
+		);
+		const swatch = getComputedStyle(screen.getByTestId("swatch")).backgroundColor;
+		expect(fill("Neutral")).toBe(swatch);
+		expect(fill("Neutral")).not.toBe(fill("Accent"));
+		expect(fill("Neutral mixed")).toBe(fill("Neutral"));
+		expect(fill("Neutral error")).toBe(fill("Accent error"));
+	});
 });

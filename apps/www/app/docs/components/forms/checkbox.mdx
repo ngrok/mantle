@@ -211,6 +211,38 @@ const sources = [
 
 </Example>
 
+## Intent
+
+`intent` sets the tone of the checked and indeterminate fill, with the words `Button` uses. `"accent"` is the default. Use `"neutral"` when the box sits in neutral chrome, such as a bulk-action bar or a selectable table row. A `validation` color wins over either tone.
+
+<Example name="components/forms/checkbox/intent" title="Checkbox intent example">
+
+```tsx
+import { Checkbox } from "@ngrok/mantle/checkbox";
+import { Label } from "@ngrok/mantle/label";
+
+<div className="flex flex-col gap-3">
+	<Label className="flex items-center gap-2">
+		<Checkbox defaultChecked />
+		Accent
+	</Label>
+	<Label className="flex items-center gap-2">
+		<Checkbox defaultChecked="indeterminate" />
+		Accent, indeterminate
+	</Label>
+	<Label className="flex items-center gap-2">
+		<Checkbox intent="neutral" defaultChecked />
+		Neutral
+	</Label>
+	<Label className="flex items-center gap-2">
+		<Checkbox intent="neutral" defaultChecked="indeterminate" />
+		Neutral, indeterminate
+	</Label>
+</div>;
+```
+
+</Example>
+
 ## With TanStack Form
 
 Use `@tanstack/react-form` with `zod` to keep the checkbox controlled and render errors through `Field.Errors`.
@@ -354,19 +386,21 @@ The rest of `CheckboxGroup` does not take `asChild`. `CheckboxGroup.Root` render
 
 All props from [input\[type="checkbox"\]](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/checkbox), plus:
 
-| Prop               | Type                                                                                                     | Default | Description                                                                                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `checked?`         | `boolean` \| `"indeterminate"`                                                                           |         | Whether the checkbox is checked or not. Setting this to `"indeterminate"` will show the indeterminate state. This is useful for parent-child relationships, but requires manual, controlled state.                                           |
-| `defaultChecked?`  | `boolean` \| `"indeterminate"`                                                                           |         | The checked state of the checkbox when it is initially rendered. Use when you do not need to control its checked state.                                                                                                                      |
-| `onCheckedChange?` | `(checked: boolean) => void`                                                                             |         | Runs with the new checked state when the user checks or unchecks the box. An indeterminate box becomes checked. The native `onChange` event still runs first.                                                                                |
-| `readOnly?`        | `boolean`                                                                                                | `false` | Blocks the toggle and sets `aria-readonly`. The native `readonly` attribute is inert on a checkbox, so mantle guards the click itself.                                                                                                       |
-| `validation?`      | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | Use the `validation` prop to show a specific validation status. This will change the border and outline of the checkbox. The `false` type is useful with short-circuiting logic. Setting `validation` to `"error"` also sets `aria-invalid`. |
+| Prop               | Type                                                                                                     | Default    | Description                                                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checked?`         | `boolean` \| `"indeterminate"`                                                                           |            | Whether the checkbox is checked or not. Setting this to `"indeterminate"` will show the indeterminate state. This is useful for parent-child relationships, but requires manual, controlled state.                                           |
+| `defaultChecked?`  | `boolean` \| `"indeterminate"`                                                                           |            | The checked state of the checkbox when it is initially rendered. Use when you do not need to control its checked state.                                                                                                                      |
+| `intent?`          | `"accent"` \| `"neutral"`                                                                                | `"accent"` | The tone of the checked and indeterminate fill. A `validation` color wins over it.                                                                                                                                                           |
+| `onCheckedChange?` | `(checked: boolean) => void`                                                                             |            | Runs with the new checked state when the user checks or unchecks the box. An indeterminate box becomes checked. The native `onChange` event still runs first.                                                                                |
+| `readOnly?`        | `boolean`                                                                                                | `false`    | Blocks the toggle and sets `aria-readonly`. The native `readonly` attribute is inert on a checkbox, so mantle guards the click itself.                                                                                                       |
+| `validation?`      | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |            | Use the `validation` prop to show a specific validation status. This will change the border and outline of the checkbox. The `false` type is useful with short-circuiting logic. Setting `validation` to `"error"` also sets `aria-invalid`. |
 
 For a checkbox with a titled, multi-line label and a description, see [`Choice`](/components/forms/choice).
 
 | Data Attribute    | Value                                   | Description                                    |
 | ----------------- | --------------------------------------- | ---------------------------------------------- |
 | `data-slot`       | `"checkbox"`                            | The `<input type="checkbox">`.                 |
+| `data-intent`     | `"accent"` \| `"neutral"`               | The `intent` prop.                             |
 | `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset. |
 
 ### CheckboxGroup.Root

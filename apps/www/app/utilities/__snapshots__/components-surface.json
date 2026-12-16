@@ -1631,10 +1631,12 @@
     "dos": [
       "Put the `Checkbox` and its caption in a `Label`, or in a `Field.Label` with the `Checkbox` in `Field.Control`. For a title and a description, compose it in `Choice`.",
       "Pass `checked=\"indeterminate\"` for a partial selection. For a \"select all\" box, compute `checked` with `selectAllChecked`.",
-      "Use `CheckboxGroup` for a \"select all that apply\" question shown as cards. It holds the checked values as a `string[]` in `value` or `defaultValue`."
+      "Use `CheckboxGroup` for a \"select all that apply\" question shown as cards. It holds the checked values as a `string[]` in `value` or `defaultValue`.",
+      "Set `intent=\"neutral\"` when the box sits in neutral chrome, such as a bulk-action bar or a selectable table row."
     ],
     "donts": [
       "Pass the caption as a child, as the `Checkbox` parts of Ant Design and Chakra UI v2 teach, or look for a `label` prop, as MUI's `FormControlLabel` teaches. `Checkbox` renders a bare native `<input type=\"checkbox\">`, which takes no children.",
+      "Override the checked fill with `checked:bg-*!` classes. Set `intent`.",
       "Use a `Checkbox` for one setting that turns on or off, such as a feature toggle in a settings list. Use `Switch`.",
       "Use `CheckboxGroup` for a list of plain check boxes, as MUI's `FormGroup` and Ant Design's `Checkbox.Group` teach. `CheckboxGroup` draws cards. Put each `Checkbox` in its own `Label` inside a `Field.Set` with a `Field.Legend`."
     ],
@@ -1644,6 +1646,12 @@
         "name": "data-slot",
         "value": "`\"checkbox\"`",
         "description": "The `<input type=\"checkbox\">`."
+      },
+      {
+        "part": "Checkbox",
+        "name": "data-intent",
+        "value": "`\"accent\"` \\| `\"neutral\"`",
+        "description": "The `intent` prop."
       },
       {
         "part": "Checkbox",
@@ -5548,6 +5556,18 @@
     ],
     "dataAttributes": [
       {
+        "part": "RadioGroup.Root",
+        "name": "data-slot",
+        "value": "`\"radio-group\"`",
+        "description": "The `role=\"radiogroup\"` element."
+      },
+      {
+        "part": "RadioGroup.Root",
+        "name": "data-intent",
+        "value": "`\"accent\"` \\| `\"neutral\"`",
+        "description": "The `intent` prop."
+      },
+      {
         "part": "RadioGroup.Item",
         "name": "data-slot",
         "value": "`\"radio-group-item\"`",
@@ -7341,7 +7361,8 @@
     "dos": [
       "Put the caption in a `Label`, or in a `Field.Label` with the `Switch` in `Field.Control`. When the switch has `name` or `required`, put the label beside it, not around it: the switch then also renders a hidden checkbox, and a `<label>` may hold only one control.",
       "Read the state with `checked` and `onCheckedChange`, or start it with `defaultChecked`.",
-      "Set `name` so a form submits the value. Without `name` or `required`, the switch renders no hidden checkbox, and the form submits nothing for it."
+      "Set `name` so a form submits the value. Without `name` or `required`, the switch renders no hidden checkbox, and the form submits nothing for it.",
+      "Set `intent=\"neutral\"` when the switch sits in neutral chrome, beside neutral `Checkbox` or `RadioGroup` controls."
     ],
     "donts": [
       "Pass `onChange` and read `event.target.checked`, as with a native checkbox or MUI's `Switch`. `Switch` is a `<button role=\"switch\">`, so its `onChange` never runs on a toggle. Use `onCheckedChange`.",
@@ -7354,6 +7375,12 @@
         "name": "data-slot",
         "value": "`\"switch\"`",
         "description": "The `<button role=\"switch\">`."
+      },
+      {
+        "part": "Switch",
+        "name": "data-intent",
+        "value": "`\"accent\"` \\| `\"neutral\"`",
+        "description": "The `intent` prop."
       },
       {
         "part": "Switch",

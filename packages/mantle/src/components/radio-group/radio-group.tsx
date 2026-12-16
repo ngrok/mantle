@@ -13,7 +13,26 @@ import { Slot } from "../slot/index.js";
 import * as RadioPrimitive from "./primitive.js";
 import { RadioItemContext } from "./radio-item-context.js";
 
-type RadioGroupProps = RadioPrimitive.RootProps;
+type RadioGroupProps = RadioPrimitive.RootProps & {
+	/**
+	 * The tone of each default `RadioGroup.Indicator` circle while its radio is checked.
+	 *
+	 * - `"accent"`: the brand fill
+	 * - `"neutral"`: the filled-neutral fill, for a group that sits in neutral chrome
+	 * @default "accent"
+	 */
+	intent?: "accent" | "neutral";
+};
+
+/**
+ * The share of the neutral fill that each intent sets on the root, as a number. Why a number
+ * and not a color: a custom property inherits from the nearest root, so a nested group keeps
+ * its own tone, and the circle resolves the color tokens in its own theme.
+ */
+const intentClasses = {
+	accent: "[--_radio-neutral:0]",
+	neutral: "[--_radio-neutral:1]",
+} as const satisfies Record<NonNullable<RadioGroupProps["intent"]>, string>;
 
 /**
  * A group of radio items. It manages the state of the children radios. Unstyled and simple.
@@ -28,6 +47,12 @@ type RadioGroupProps = RadioPrimitive.RootProps;
  * each item picks up `aria-invalid`, `aria-errormessage`, and `aria-describedby` from
  * `FieldControlContext`. Inside any item, a `Choice.Title` names the option through
  * `aria-labelledby` and a `Choice.Description` describes it through `aria-describedby`.
+ *
+ * **Data attributes:**
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-intent` | `"accent"` \| `"neutral"` | The `intent` prop. |
  *
  * @see https://mantle.ngrok.com/components/forms/radio-group#radiogrouproot
  *
@@ -45,8 +70,20 @@ type RadioGroupProps = RadioPrimitive.RootProps;
  * </RadioGroup.Root>
  * ```
  */
-const Root = ({ "data-slot": dataSlot, ref, ...props }: RadioGroupProps) => (
-	<RadioPrimitive.Root data-slot={joinDataSlot(dataSlot, "radio-group")} {...props} ref={ref} />
+const Root = ({
+	"data-slot": dataSlot,
+	className,
+	intent = "accent",
+	ref,
+	...props
+}: RadioGroupProps) => (
+	<RadioPrimitive.Root
+		className={cx(intentClasses[intent], className)}
+		data-intent={intent}
+		data-slot={joinDataSlot(dataSlot, "radio-group")}
+		{...props}
+		ref={ref}
+	/>
 );
 
 type RadioItemProps = RadioPrimitive.ItemProps;
@@ -124,15 +161,18 @@ const defaultRadioIndicator = (
 			"bg-form border-form",
 			// Why a transparent border when checked: forced-colors mode removes the fill and
 			// paints this border in a system color, so the circle keeps its outline.
-			"group-has-[>input:checked]/radio:bg-filled-accent group-has-[>input:checked]/radio:border-transparent",
+			"group-has-[>input:checked]/radio:bg-[color-mix(in_oklab,var(--background-color-filled-neutral)_calc(var(--_radio-neutral,0)*100%),var(--background-color-filled-accent))] group-has-[>input:checked]/radio:border-transparent",
 			"group-hover/radio:group-has-[>input:enabled:not(:checked)]/radio:border-neutral-400",
-			"group-hover/radio:group-has-[>input:enabled:checked]/radio:bg-filled-accent-hover",
+			// Why a variable from the root and not context: the circle is one shared element, and CSS
+			// picks the fill before hydration.
+			"group-hover/radio:group-has-[>input:enabled:checked]/radio:bg-[color-mix(in_oklab,var(--background-color-filled-neutral-hover)_calc(var(--_radio-neutral,0)*100%),var(--background-color-filled-accent-hover))]",
 			"group-has-[>input:disabled]/radio:cursor-default group-has-[>input:disabled]/radio:opacity-50",
 			"group-has-[>input:focus-visible]/radio:focus-ring",
 		)}
 	>
 		{/* Why the forced-colors classes: forced-colors mode removes the fill, so the dot keeps a system color. */}
-		<span className="hidden group-has-[>input:checked]/radio:block size-2 rounded-full bg-white shrink-0 forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" />
+		{/* Why `neutral-50` on a neutral fill: it is the text color of a filled neutral `Button`, and it flips in an `invert-theme` subtree. */}
+		<span className="hidden group-has-[>input:checked]/radio:block size-2 rounded-full bg-[color-mix(in_oklab,var(--color-neutral-50)_calc(var(--_radio-neutral,0)*100%),var(--color-white))] shrink-0 forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]" />
 	</span>
 );
 
