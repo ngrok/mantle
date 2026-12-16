@@ -67,6 +67,9 @@ explains nothing is noise. Leave it out.
   `data-open` starts the enter, and `data-closing` starts the exit, which plays before `close()`. Not
   `not-data-open:`: an invoker command opens the `<dialog>` before hydration, with no `data-open`, and that
   open must not play the exit.
+  A part that times its keyframes with `duration-*` also sets `transition-none`: `duration-*` sets
+  `transition-duration`, and the default `transition-property: all` makes WebKit transition the typed
+  tw-animate variables. `closeAfterExit` waits for those transitions.
 - **A float** (`Popover`, `DropdownMenu`, `Tooltip`, `HoverCard`) fades and scales in from `@starting-style`,
   and out when `data-open` goes away. It stays mounted for the exit. Chromium keeps it in the top layer for the
   exit (`overlay`); Firefox and Safari hide it at once.

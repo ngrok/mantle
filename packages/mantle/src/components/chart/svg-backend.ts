@@ -154,6 +154,12 @@ class SvgRecorder implements PaintContext {
 	#pathSegments = 0;
 	#hasCurrentPoint = false;
 	#document: Document;
+	/**
+	 * The alphabetic baseline offset for each font and baseline in this frame.
+	 * Why per frame: a font that loads repaints the chart, and the repaint
+	 * measures again.
+	 */
+	#baselineOffsets = new Map<string, number>();
 	/** The layer new marks join; the backend sets it around the grid and the marks. */
 	layer: Layer = "overlay";
 	readonly marks: Record<Layer, Mark[]> = { underlay: [], marks: [], overlay: [] };
@@ -223,6 +229,7 @@ class SvgRecorder implements PaintContext {
 	reset(): void {
 		this.#state = { ...INITIAL_STATE };
 		this.#stack = [];
+		this.#baselineOffsets.clear();
 		this.beginPath();
 		for (const layer of LAYERS) {
 			this.marks[layer] = [];
@@ -381,7 +388,32 @@ class SvgRecorder implements PaintContext {
 	}
 
 	fillText(text: string, x: number, y: number): void {
-		this.marks[this.layer].push({ type: "text", text, x, y, state: { ...this.#state } });
+		const state = { ...this.#state };
+		const context = measureContextFor(this.#document);
+		// Why the alphabetic baseline: the SVG baseline keywords do not name the
+		// canvas baselines. Canvas `top` is the em box top, and SVG
+		// `text-before-edge` is the ascent top, so Firefox 162 draws an axis label
+		// 2px lower in SVG. The canvas gives the offset, and SVG draws on the one
+		// baseline both agree on.
+		if (context != null && state.textBaseline !== "alphabetic") {
+			// Why one key for each font and baseline: the offset comes from the font's
+			// metrics, not from the text.
+			const key = `${state.font}\0${state.textBaseline}`;
+			let offset = this.#baselineOffsets.get(key);
+			if (offset == null) {
+				context.font = state.font;
+				context.textBaseline = state.textBaseline;
+				// Why the fallback: Chrome before 118 has no `alphabeticBaseline`, and
+				// such a label keeps its SVG baseline keyword.
+				offset = context.measureText("0").alphabeticBaseline ?? Number.NaN;
+				this.#baselineOffsets.set(key, offset);
+			}
+			if (Number.isFinite(offset)) {
+				y -= offset;
+				state.textBaseline = "alphabetic";
+			}
+		}
+		this.marks[this.layer].push({ type: "text", text, x, y, state });
 	}
 
 	measureText(text: string): { width: number } {
