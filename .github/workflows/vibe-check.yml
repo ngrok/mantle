@@ -95,6 +95,9 @@ jobs:
       - name: Data Attributes 🏷️
         run: pnpm run check:data-attributes
 
+      - name: Dockerfile Node Version 🐳
+        run: pnpm run check:node-version
+
   mise-lock-check:
     name: Mise Lockfile
     runs-on: ubuntu-latest

@@ -9,7 +9,8 @@ description: Decide whether a ship app needs a new image in this run
 # The baseline is the head of the newest run that deployed the app, for the
 # same PR or for the pushed branch. That head has the inputs of the live image.
 # A run that skipped the deploy step does not count, because a skip for a PR
-# that leaves the app as on its base does not match the live image.
+# that leaves the app as on its base does not match the live image. A run
+# where ship skipped the build does not count either: it deployed nothing.
 # The job needs `actions: read` and a checkout with `fetch-depth: 2`.
 
 inputs:
@@ -46,6 +47,8 @@ runs:
         RUN_ATTEMPT: ${{ github.run_attempt }}
         # The caller names its ngrok/ship-action step this.
         STEP: Build and deploy with ngrok ship
+        # The caller runs a step with this name when ship skipped the build.
+        SKIPPED_STEP: ngrok ship skipped the build
       run: |
         workflow="${WORKFLOW_REF#"${REPO}/"}"
         workflow="${workflow%%@*}"
@@ -85,9 +88,10 @@ runs:
               # later attempt does not. A job that ran without the step, as in an
               # older workflow, may have deployed, so it is unknown.
               if ! deploy=$(gh api "repos/${REPO}/actions/runs/${id}/jobs?filter=all&per_page=100" \
-                | jq -r --arg step "${STEP}" '
+                | jq -r --arg step "${STEP}" --arg skipped "${SKIPPED_STEP}" '
                     [.jobs[] | [.steps[]? | select(.name == $step) | .conclusion // "unknown"] as $s
-                      | if ($s | length) > 0 then $s[] elif .conclusion == "skipped" then "skipped" else "unknown" end]
+                      | if any(.steps[]?; .name == $skipped and .conclusion == "success") then "skipped"
+                        elif ($s | length) > 0 then $s[] elif .conclusion == "skipped" then "skipped" else "unknown" end]
                     | if length == 0 then "none"
                       elif all(. == "skipped") then "skipped"
                       elif all(. == "success" or . == "skipped") then "success"

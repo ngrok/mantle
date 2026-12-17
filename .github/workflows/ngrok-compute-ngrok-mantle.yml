@@ -70,9 +70,16 @@ jobs:
 
       # .github/actions/ship-build-changed reads this step name.
       - name: Build and deploy with ngrok ship
+        id: ship
         if: github.event_name == 'workflow_dispatch' || steps.changes.outputs.changed == 'true'
-        uses: ngrok/ship-action@v1.0.0
+        uses: ngrok/ship-action@v1.1.0
         with:
           app-id: "app_3FsBBr2ai9ocPOzjWWaBDBf9Pna"
           build-args: |
             NODE_VERSION=${{ steps.node.outputs.version }}
+
+      # .github/actions/ship-build-changed reads this step name. On a skip, the
+      # action succeeds with no image, and the live image stays as it was.
+      - name: ngrok ship skipped the build
+        if: steps.ship.outcome == 'success' && steps.ship.outputs.image == ''
+        run: echo "ngrok ship skipped this revision and deployed nothing."
