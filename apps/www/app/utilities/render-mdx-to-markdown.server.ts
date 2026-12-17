@@ -131,6 +131,28 @@ const handlers: Record<string, Handler> = {
 	},
 };
 
+/** The markdown node type for each native prose tag that keeps its content. */
+const proseTypes: Partial<Record<string, "paragraph" | "strong" | "emphasis">> = {
+	b: "strong",
+	em: "emphasis",
+	i: "emphasis",
+	p: "paragraph",
+	strong: "strong",
+};
+
+/** The text of a node and its descendants, joined. */
+function textOf(node: unknown): string {
+	if (typeof node !== "object" || node == null) {
+		return "";
+	}
+	if ("value" in node && typeof node.value === "string") {
+		return node.value;
+	}
+	return "children" in node && Array.isArray(node.children)
+		? node.children.map(textOf).join("")
+		: "";
+}
+
 /**
  * Fallback for JSX tags without a registered handler. We drop the element
  * silently but leave a trail comment so readers (especially LLMs) know
@@ -229,6 +251,20 @@ function walk(parent: { children?: unknown }): void {
 		if (type === "mdxjsEsm") {
 			children.splice(i, 1);
 			i--;
+			continue;
+		}
+
+		// Why: an agent block often holds native prose tags, and the default handler would drop
+		// their text from the markdown.
+		const proseType = isMdxJsxElement(node) ? proseTypes[node.name ?? ""] : undefined;
+		if (isMdxJsxElement(node) && proseType != null) {
+			const replacement = { type: proseType, children: node.children };
+			children[i] = replacement;
+			walk(replacement);
+			continue;
+		}
+		if (isMdxJsxElement(node) && node.name === "code") {
+			children[i] = { type: "inlineCode", value: textOf(node) };
 			continue;
 		}
 

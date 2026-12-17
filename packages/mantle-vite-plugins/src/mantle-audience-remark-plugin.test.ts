@@ -158,6 +158,54 @@ describe("mantleAudienceRemarkPlugin", () => {
 		expect(toMarkdown(steps).trim()).toBe("1. POST\n2. Verify.");
 	});
 
+	test("stops the build on an Audience after a bracket in a code span in alt text", async () => {
+		await expect(
+			toHtmlModule(
+				'![Press `Cmd+]` <Audience for="agents">Use nextTab().</Audience>](/keys.png)\n',
+			),
+		).rejects.toThrow(/alt text/);
+	});
+
+	test.each([
+		[
+			"a link it emptied",
+			'1. [<Audience for="agents">Request a token</Audience>](/api)\n2. Verify.\n',
+		],
+		[
+			"a comment beside the block",
+			'1. <Audience for="agents">Sign in</Audience>\n   {/* Dashboard */}\n2. Verify.\n',
+		],
+	])("drops a step left with only %s", async (_, steps) => {
+		const output = await toHtmlModule(steps);
+		expect(output).not.toContain("href");
+		expect(output.match(/_components\.li/g)).toHaveLength(1);
+	});
+
+	test("keeps a heading's slug when it deletes a suffix", async () => {
+		const output = String(
+			await compile('## Create an account <Audience for="agents">(POST /accounts)</Audience>\n', {
+				remarkPlugins: [[mantleAudienceRemarkPlugin, { target: "html" }]],
+			}),
+		);
+		expect(output).toContain('"Create an account"');
+	});
+
+	test.each([
+		[
+			"an inline tag in a paragraph",
+			'<Audience for="humans">Press <kbd>Tab</kbd>.</Audience>\n',
+			true,
+		],
+		[
+			"a component out of a paragraph",
+			'<Audience for="humans"><Well>Save.</Well></Audience>\n',
+			false,
+		],
+	])("keeps a one-line block's %s", async (_, source, hasParagraph) => {
+		// Why the HTML module: a block such as `Well` inside a `<p>` breaks hydration.
+		expect((await toHtmlModule(source)).includes("_components.p")).toBe(hasParagraph);
+	});
+
 	test("keeps a one-line block's HTML element out of a paragraph", () => {
 		expect(toMarkdown('<Audience for="agents"><p>Hi</p></Audience>\n').trim()).toBe("<p>Hi</p>");
 	});

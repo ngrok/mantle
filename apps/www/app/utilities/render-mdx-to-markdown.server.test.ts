@@ -92,6 +92,11 @@ describe("renderMdxToMarkdown", () => {
 			'<Audience for="agents">\n<Example name="centered-layout">\n\n{/* note */}\n\nAPI_ONLY\n\n</Example>\n</Audience>',
 			"API_ONLY",
 		],
+		[
+			"native prose tags",
+			'<Audience for="agents"><p>Send a <code>POST</code> request <strong>now</strong>.</p></Audience>',
+			"Send a `POST` request **now**.",
+		],
 	])("writes %s in a kept agent block as text", (_, source, expected) => {
 		const result = renderMdxToMarkdown(source);
 		expect(result).toContain(expected);
