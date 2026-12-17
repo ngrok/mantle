@@ -29,6 +29,8 @@ export function renderMdxToMarkdown(rawMdx: string): string {
 
 	// Why before `transform`: it keeps the `for="agents"` blocks, which the default handler would drop.
 	mantleAudienceRemarkPlugin({ target: "markdown" })(tree, { value: rawMdx });
+	// Why before `transform`: a handler such as `Example` keeps children that `walk` then skips.
+	normalizeExpressions(tree);
 	transform(tree);
 
 	const output = unified()
@@ -150,6 +152,59 @@ function isMdxJsxElement(node: unknown): node is MdxJsxElement {
 	return type === "mdxJsxFlowElement" || type === "mdxJsxTextElement";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value != null;
+}
+
+/** The ESTree statements of an MDX expression node, or `undefined` for any other node. */
+function expressionBody(node: unknown): unknown[] | undefined {
+	if (!isRecord(node) || (node.type !== "mdxFlowExpression" && node.type !== "mdxTextExpression")) {
+		return undefined;
+	}
+	const estree = isRecord(node.data) ? node.data.estree : undefined;
+	const body: unknown = isRecord(estree) ? estree.body : undefined;
+	return Array.isArray(body) ? body : undefined;
+}
+
+/** The string of an expression that is one string literal, such as `{" "}`. */
+function stringLiteral(body: unknown[]): string | undefined {
+	const [statement] = body;
+	const expression = isRecord(statement) ? statement.expression : undefined;
+	return body.length === 1 &&
+		isRecord(expression) &&
+		expression.type === "Literal" &&
+		typeof expression.value === "string"
+		? expression.value
+		: undefined;
+}
+
+/**
+ * Drops each comment-only expression and writes each string literal as text.
+ * Why: plain markdown has no node for an expression, so the stringifier throws
+ * and the page's `.md` and `llms-full.txt` fail.
+ */
+function normalizeExpressions(parent: { children?: unknown }): void {
+	const children = parent.children;
+	if (!Array.isArray(children)) {
+		return;
+	}
+	for (let i = 0; i < children.length; i++) {
+		const node = children[i];
+		const body = expressionBody(node);
+		const literal = body == null ? undefined : stringLiteral(body);
+		if (body?.length === 0) {
+			children.splice(i, 1);
+			i--;
+		} else if (literal != null) {
+			const text = { type: "text", value: literal };
+			const isFlow = isRecord(node) && node.type === "mdxFlowExpression";
+			children[i] = isFlow ? { type: "paragraph", children: [text] } : text;
+		} else if (node != null && typeof node === "object") {
+			normalizeExpressions(node);
+		}
+	}
+}
+
 function transform(root: Root): void {
 	walk(root);
 }
@@ -168,11 +223,7 @@ function walk(parent: { children?: unknown }): void {
 
 		const type = (node as { type?: string }).type;
 
-		// Why drop a comment: plain markdown has no node for it, so the stringifier throws on the page.
-		const isComment =
-			(type === "mdxFlowExpression" || type === "mdxTextExpression") &&
-			/^\s*\/\*[\s\S]*\*\/\s*$/.test(String((node as { value?: unknown }).value));
-		if (type === "mdxjsEsm" || isComment) {
+		if (type === "mdxjsEsm") {
 			children.splice(i, 1);
 			i--;
 			continue;

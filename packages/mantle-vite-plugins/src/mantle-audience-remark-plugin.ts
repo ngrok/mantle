@@ -24,6 +24,7 @@ type MdastNode = {
 	attributes?: ReadonlyArray<{ type: string; name?: string; value?: unknown }>;
 	children?: MdastNode[];
 	data?: object;
+	label?: string | null;
 	position?: { start: { line: number; offset?: number }; end?: { offset?: number } };
 };
 
@@ -62,7 +63,11 @@ function lineOf(node: MdastNode): string {
 	return node.position ? ` at line ${node.position.start.line}` : "";
 }
 
-/** Whether an ESTree program or expression holds a JSX `<Audience>` element at any depth. */
+/**
+ * Whether an ESTree program or expression names `Audience` at any depth: as a JSX element, or as a
+ * value such as `const Readers = Audience`. Why a value too: the plugin filters only `<Audience>`
+ * tags, so any other use reaches the page with its agent text. The import itself is allowed.
+ */
 function estreeHasAudience(value: unknown): boolean {
 	if (value == null || typeof value !== "object") {
 		return false;
@@ -71,13 +76,12 @@ function estreeHasAudience(value: unknown): boolean {
 		return value.some(estreeHasAudience);
 	}
 	const record: Record<string, unknown> = { ...value };
-	const name = record.name;
+	if (record.type === "ImportDeclaration") {
+		return false;
+	}
 	if (
-		record.type === "JSXOpeningElement" &&
-		name != null &&
-		typeof name === "object" &&
-		"name" in name &&
-		name.name === "Audience"
+		(record.type === "Identifier" || record.type === "JSXIdentifier") &&
+		record.name === "Audience"
 	) {
 		return true;
 	}
@@ -148,18 +152,36 @@ function rejectAudienceAlias(node: MdastNode): void {
 	}
 }
 
+/** An `<Audience>` tag in source text, also with a space after `<`, but not a file such as `<Audience.png>`. */
+const audienceTag = /<\s*Audience[\s/>]/;
+
 /**
- * Throws when an image's alt text holds an `<Audience>`. Why: markdown flattens
- * alt text to one string before the plugin runs, so the tags vanish and both
- * audiences' text stays in both outputs.
+ * Throws when an image's alt text or a link label holds an `<Audience>`. Why:
+ * markdown flattens alt text to one string before the plugin runs, and keeps a
+ * reference label as raw text, so the tags vanish and both audiences' text
+ * stays in both outputs.
  */
-function rejectAudienceInAlt(node: MdastNode, source: string | undefined): void {
-	if ((node.type !== "image" && node.type !== "imageReference") || source == null) {
+function rejectAudienceInLabels(node: MdastNode, source: string | undefined): void {
+	const where = lineOf(node);
+	const hasLabel =
+		node.type === "linkReference" || node.type === "imageReference" || node.type === "definition";
+	if (hasLabel && audienceTag.test(node.label ?? "")) {
+		throw new Error(
+			`<Audience>${where} is inside a link label. Wrap the whole link or image in it instead.`,
+		);
+	}
+	if (node.type !== "image" && node.type !== "imageReference") {
 		return;
+	}
+	// Why throw: without the source, the alt text check cannot run, and a skipped check leaks.
+	if (source == null) {
+		throw new Error(
+			`mantleAudienceRemarkPlugin needs the MDX source to check the image${where}. Run it with the file, as process() does.`,
+		);
 	}
 	const start = node.position?.start.offset;
 	const end = node.position?.end?.offset;
-	if (start != null && end != null && source.slice(start, end).includes("<Audience")) {
+	if (start != null && end != null && audienceTag.test(source.slice(start, end))) {
 		throw new Error(
 			`<Audience>${lineOf(node)} is inside an image's alt text. Wrap the whole image in it instead.`,
 		);
@@ -181,11 +203,44 @@ function validateDiscarded(node: MdastNode, source: string | undefined): void {
 function checkNode(node: MdastNode, source: string | undefined): void {
 	rejectAudienceInExpressions(node);
 	rejectAudienceAlias(node);
-	rejectAudienceInAlt(node, source);
+	rejectAudienceInLabels(node, source);
+}
+
+/** The node types that stand as a block, as opposed to inline text. */
+const blockTypes: ReadonlySet<string> = new Set([
+	"blockquote",
+	"code",
+	"definition",
+	"heading",
+	"html",
+	"list",
+	"mdxFlowExpression",
+	"mdxJsxFlowElement",
+	"mdxjsEsm",
+	"paragraph",
+	"table",
+	"thematicBreak",
+]);
+
+/**
+ * The children of a kept `<Audience>`. Why the paragraph: MDX parses a one-line
+ * block element's content as inline nodes, and spliced into a block parent each
+ * inline node becomes its own block, which splits the sentence.
+ */
+function unwrap(node: MdastNode): MdastNode[] {
+	const children = node.children ?? [];
+	const isInlineOnly =
+		node.type === "mdxJsxFlowElement" &&
+		children.length > 0 &&
+		children.every((child) => !blockTypes.has(child.type));
+	return isInlineOnly ? [{ type: "paragraph", children }] : children;
 }
 
 /** Keeps or deletes each `<Audience>` below `parent`, and unwraps the kept ones. */
-function filterAudience(parent: MdastNode, kept: AudienceValue, source: string | undefined): void {
+function filterAudience(
+	parent: MdastNode,
+	{ kept, source }: { kept: AudienceValue; source: string | undefined },
+): void {
 	const children = parent.children;
 	if (children == null) {
 		return;
@@ -197,14 +252,14 @@ function filterAudience(parent: MdastNode, kept: AudienceValue, source: string |
 		}
 		checkNode(node, source);
 		if (!isAudienceElement(node)) {
-			filterAudience(node, kept, source);
+			filterAudience(node, { kept, source });
 			continue;
 		}
 		const isKept = readAudience(node) === kept;
 		if (!isKept) {
 			validateDiscarded(node, source);
 		}
-		const replacement = isKept ? (node.children ?? []) : [];
+		const replacement = isKept ? unwrap(node) : [];
 		children.splice(index, 1, ...replacement);
 		// Why step back: the loop visits the unwrapped children next, so a nested
 		// `<Audience>` is filtered too.
@@ -240,10 +295,22 @@ function filterAudience(parent: MdastNode, kept: AudienceValue, source: string |
  * ```
  */
 function mantleAudienceRemarkPlugin(options: MantleAudienceRemarkPluginOptions) {
+	// Why check: a typo in a JavaScript config would delete both audiences' blocks with no error.
+	if (!Object.hasOwn(keptAudience, options.target)) {
+		throw new Error(
+			`mantleAudienceRemarkPlugin needs target "html" or "markdown", not ${JSON.stringify(options.target)}.`,
+		);
+	}
 	const kept = keptAudience[options.target];
-	// Why `file`: the alt-text check reads the source, which the tree no longer holds.
+	// Why `file`: the alt-text check reads the source, which the tree no longer holds. MDX and
+	// unified also take the source as bytes.
 	return (tree: MdastNode, file?: { value?: unknown }): void => {
-		filterAudience(tree, kept, typeof file?.value === "string" ? file.value : undefined);
+		const value = file?.value;
+		let source = typeof value === "string" ? value : undefined;
+		if (value instanceof Uint8Array) {
+			source = new TextDecoder().decode(value);
+		}
+		filterAudience(tree, { kept, source });
 	};
 }
 

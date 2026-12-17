@@ -25,7 +25,7 @@ Nested human text.
 - First step <Audience for="agents">with the inline API note</Audience> done.
 `;
 
-async function toHtmlModule(source: string) {
+async function toHtmlModule(source: string | Uint8Array) {
 	return String(
 		await compile(source, { remarkPlugins: [[mantleAudienceRemarkPlugin, { target: "html" }]] }),
 	);
@@ -100,6 +100,38 @@ describe("mantleAudienceRemarkPlugin", () => {
 		await expect(toHtmlModule(`${source}\n\n<Readers for="agents">x</Readers>\n`)).rejects.toThrow(
 			/renames Audience/,
 		);
+	});
+
+	test.each([
+		["bytes", Buffer.from('![<Audience for="agents">API_ONLY</Audience>](/m.png)\n')],
+		["a space after <", '![{< Audience for="agents">API_ONLY</Audience>}](/m.png)\n'],
+	])("stops the build on an Audience in alt text given as %s", async (_, source) => {
+		await expect(toHtmlModule(source)).rejects.toThrow(/alt text/);
+	});
+
+	test("allows an image whose file name starts with Audience", async () => {
+		expect(await toHtmlModule("![logo](<Audience.png>)\n")).toContain("Audience.png");
+	});
+
+	test("stops the build on an Audience in a link label", () => {
+		const label = '[<Audience for="humans">PERSON</Audience>]';
+		expect(() => toMarkdown(`${label}\n\n${label}: /\n`)).toThrow(/link label/);
+	});
+
+	test("stops the build on Audience used as a value, which the tag filter would miss", async () => {
+		const source = `import { Audience } from "@ngrok/mantle/audience";\nexport const Readers = Audience;\n\n<Readers for="agents">API_ONLY</Readers>\n`;
+		await expect(toHtmlModule(source)).rejects.toThrow(/inside a JavaScript expression/);
+	});
+
+	test("keeps a one-line block's inline content in one paragraph", () => {
+		expect(toMarkdown('<Audience for="agents">Call **foo**().</Audience>\n').trim()).toBe(
+			"Call **foo**().",
+		);
+	});
+
+	test("stops on an unknown target instead of deleting both audiences", () => {
+		// @ts-expect-error: a typo that a JavaScript config does not catch.
+		expect(() => mantleAudienceRemarkPlugin({ target: "agents" })).toThrow(/needs target/);
 	});
 
 	test("checks the for values inside a deleted block too", () => {

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * the tags. `mantleAudienceRemarkPlugin` stops the build on any other
  * attribute, so a `children` prop or a spread never reaches the wrong output.
  *
- * @see https://mantle.ngrok.com/components/primitives/audience#audience
+ * @see https://mantle.ngrok.com/components/primitives/audience#api-reference
  *
  * @example
  * ```mdx

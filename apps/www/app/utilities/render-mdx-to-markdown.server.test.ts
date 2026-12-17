@@ -79,6 +79,24 @@ describe("renderMdxToMarkdown", () => {
 		expect(result.trim()).toBe("Send a `POST` request to `/v1/accounts`.");
 	});
 
+	test.each([
+		["a JSX space", '<Audience for="agents">A{" "}B</Audience>', "A B"],
+		[
+			"a literal between comments",
+			'<Audience for="agents">A{/* x */ "word" /* y */}B</Audience>',
+			"AwordB",
+		],
+		[
+			"a comment inside a shell example",
+			'<Audience for="agents">\n<Example name="centered-layout">\n\n{/* note */}\n\nAPI_ONLY\n\n</Example>\n</Audience>',
+			"API_ONLY",
+		],
+	])("writes %s in a kept agent block as text", (_, source, expected) => {
+		const result = renderMdxToMarkdown(source);
+		expect(result).toContain(expected);
+		expect(result).not.toContain("/*");
+	});
+
 	test("replaces unhandled components with an omission comment", () => {
 		const result = renderMdxToMarkdown("<Mystery />");
 

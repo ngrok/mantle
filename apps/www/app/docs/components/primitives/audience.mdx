@@ -15,17 +15,18 @@ Write one passage of an MDX page for people who read the HTML page, or for agent
 ```tsx
 import { Audience } from "@ngrok/mantle/audience";
 
-<Audience for="humans">
-	<p>
-		Click <strong>Create account</strong> in the top-right corner of the dashboard.
-	</p>
-</Audience>
-
-<Audience for="agents">
-	<p>
-		Send a <code>POST</code> request to <code>/v1/accounts</code> with an email address.
-	</p>
-</Audience>
+<>
+	<Audience for="humans">
+		<p>
+			Click <strong>Create account</strong> in the top-right corner of the dashboard.
+		</p>
+	</Audience>
+	<Audience for="agents">
+		<p>
+			Send a <code>POST</code> request to <code>/v1/accounts</code> with an email address.
+		</p>
+	</Audience>
+</>;
 ```
 
 </Example>
