@@ -303,7 +303,18 @@ function filterAudience(
 		}
 		checkNode(node, source);
 		if (!isAudienceElement(node)) {
+			const hadChildren = (node.children?.length ?? 0) > 0;
 			filterAudience(node, { kept, source });
+			// Why: a list item or paragraph that held only the other audience's block would
+			// render as an empty step and shift the numbers of the steps after it.
+			const isEmptied =
+				hadChildren &&
+				node.children?.length === 0 &&
+				(node.type === "listItem" || node.type === "paragraph");
+			if (isEmptied) {
+				children.splice(index, 1);
+				index--;
+			}
 			continue;
 		}
 		const isKept = readAudience(node) === kept;
