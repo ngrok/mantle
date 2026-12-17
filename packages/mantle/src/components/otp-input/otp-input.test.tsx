@@ -39,6 +39,22 @@ const renderOtp = (props: RenderOtpProps = {}) => {
 };
 
 describe("OtpInput", () => {
+	// The `@ts-expect-error` that compiles is the assertion: eight slots fit a 320px screen.
+	test("takes at most eight slots", () => {
+		render(
+			// @ts-expect-error -- a ninth slot does not fit a card on a 320px screen
+			<OtpInput.Root maxLength={9} aria-label="otp">
+				<OtpInput.Group>
+					<OtpInput.Slot index={7} />
+					{/* @ts-expect-error -- no slot follows the eighth */}
+					<OtpInput.Slot index={8} />
+				</OtpInput.Group>
+			</OtpInput.Root>,
+		);
+
+		expect(screen.getByRole("textbox", { name: "otp" })).toBeInTheDocument();
+	});
+
 	test("stamps each part with its data-slot", () => {
 		const { container, input } = renderOtp();
 

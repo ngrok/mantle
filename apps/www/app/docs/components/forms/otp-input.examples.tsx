@@ -195,7 +195,6 @@ export function PastedAndSuggestedCodesExample() {
 	return (
 		<PreviewCanvas>
 			<div className="flex w-full max-w-md flex-col items-center gap-4">
-				{/* Why `max-sm:w-7`: eight 40px slots do not fit the preview on a 320px screen. */}
 				<OtpInput.Root
 					ref={inputRef}
 					aria-label="Device code"
@@ -210,17 +209,17 @@ export function PastedAndSuggestedCodesExample() {
 					}}
 				>
 					<OtpInput.Group>
-						<OtpInput.Slot className="max-sm:w-7" index={0} />
-						<OtpInput.Slot className="max-sm:w-7" index={1} />
-						<OtpInput.Slot className="max-sm:w-7" index={2} />
-						<OtpInput.Slot className="max-sm:w-7" index={3} />
+						<OtpInput.Slot index={0} />
+						<OtpInput.Slot index={1} />
+						<OtpInput.Slot index={2} />
+						<OtpInput.Slot index={3} />
 					</OtpInput.Group>
 					<OtpInput.Separator />
 					<OtpInput.Group>
-						<OtpInput.Slot className="max-sm:w-7" index={4} />
-						<OtpInput.Slot className="max-sm:w-7" index={5} />
-						<OtpInput.Slot className="max-sm:w-7" index={6} />
-						<OtpInput.Slot className="max-sm:w-7" index={7} />
+						<OtpInput.Slot index={4} />
+						<OtpInput.Slot index={5} />
+						<OtpInput.Slot index={6} />
+						<OtpInput.Slot index={7} />
 					</OtpInput.Group>
 				</OtpInput.Root>
 				<div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Sample codes">

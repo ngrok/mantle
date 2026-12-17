@@ -1,7 +1,7 @@
 "use client";
 
 import { render, screen } from "@testing-library/react";
-import type { ClipboardEvent } from "react";
+import type { ClipboardEvent, ComponentProps } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent as browserUser } from "vitest/browser";
@@ -15,7 +15,7 @@ import { REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS } from "./patterns.js";
  */
 type RenderOtpProps = {
 	defaultValue?: string;
-	maxLength?: number;
+	maxLength?: ComponentProps<typeof OtpInput.Root>["maxLength"];
 	minLength?: number;
 	disabled?: boolean;
 	readOnly?: boolean;
@@ -26,7 +26,7 @@ type RenderOtpProps = {
 };
 
 function renderOtp({ maxLength = 6, ...props }: RenderOtpProps = {}) {
-	const indexes = Array.from({ length: maxLength }, (_, index) => index);
+	const indexes = ([0, 1, 2, 3, 4, 5, 6, 7] as const).slice(0, maxLength);
 	const result = render(
 		<OtpInput.Root maxLength={maxLength} aria-label="otp" inputMode="text" {...props}>
 			<OtpInput.Group>
@@ -816,6 +816,76 @@ describe("OtpInput (browser)", () => {
 			// A two-slot selection in the middle is a range, not a caret.
 			input.setSelectionRange(2, 4);
 			await expect.poll(otpState).toBe("range");
+		});
+	});
+
+	describe("width", () => {
+		// Why the compiled CSS: the test asserts layout, which only the slot's real classes give.
+		const style = document.createElement("style");
+		beforeAll(async () => {
+			style.textContent = [
+				"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
+				await commands.tailwindCss("./otp-input.tsx"),
+			].join("\n");
+			document.head.append(style);
+		});
+		afterAll(() => {
+			style.remove();
+		});
+
+		/**
+		 * Renders an eight-slot code in two groups of four, centered in a column
+		 * `width` px wide. A centered column sizes the code to its content, which
+		 * is the hardest parent to fit.
+		 */
+		const renderCodeIn = (width: number) => {
+			const { container } = render(
+				<div style={{ display: "flex", flexDirection: "column", alignItems: "center", width }}>
+					<OtpInput.Root maxLength={8} aria-label="otp">
+						<OtpInput.Group>
+							<OtpInput.Slot index={0} />
+							<OtpInput.Slot index={1} />
+							<OtpInput.Slot index={2} />
+							<OtpInput.Slot index={3} />
+						</OtpInput.Group>
+						<OtpInput.Separator />
+						<OtpInput.Group>
+							<OtpInput.Slot index={4} />
+							<OtpInput.Slot index={5} />
+							<OtpInput.Slot index={6} />
+							<OtpInput.Slot index={7} />
+						</OtpInput.Group>
+					</OtpInput.Root>
+				</div>,
+			);
+			const column = container.firstElementChild;
+			if (column == null) {
+				throw new Error("The column did not render.");
+			}
+			const slots = [...container.querySelectorAll('[data-slot="otp-input-slot"]')].map((slot) =>
+				slot.getBoundingClientRect(),
+			);
+			return { parent: column.getBoundingClientRect(), slots };
+		};
+
+		test("each slot is 40px square when the code fits", () => {
+			const { slots } = renderCodeIn(448);
+
+			for (const slot of slots) {
+				expect([slot.width, slot.height]).toEqual([40, 40]);
+			}
+		});
+
+		// 238px is the body of a `Card` on a 320px screen with 16px of page padding.
+		test("the slots shrink so the code fits a card on a 320px screen", () => {
+			const { parent, slots } = renderCodeIn(238);
+
+			expect(slots.at(-1)?.right).toBeLessThanOrEqual(parent.right);
+			for (const slot of slots) {
+				expect(slot.width).toBeGreaterThanOrEqual(24);
+				expect(slot.width).toBeLessThan(40);
+				expect(slot.height).toBe(32);
+			}
 		});
 	});
 
