@@ -119,7 +119,8 @@ type SeparatorProps = ComponentProps<"div"> &
  * `<Divider>OR</Divider>`. A `Separator` renders no text: put the label beside it in a
  * `HorizontalSeparatorGroup`.
  * @dont Draw a divider with `<hr>` or a hard-coded gray border. Use `Separator`, or the `separator`
- * color token, such as `border-separator` or `between:border-separator`, on your own lines.
+ * color token, such as `border-separator` or `between:border-separator`, on your own lines. The
+ * `ngrok/mantle-prefer-part` rule reports a raw `<hr>`.
  *
  * @see https://mantle.ngrok.com/components/structure/separator
  *

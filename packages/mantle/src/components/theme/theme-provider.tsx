@@ -256,6 +256,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 			if (
 				isStoredChange &&
 				typeof sent === "string" &&
+				// oxlint-disable-next-line eslint/prefer-object-has-own -- Why: see the note above.
 				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
 			) {
 				newTheme = themeByCookieValue[sent] ?? DEFAULT_THEME;

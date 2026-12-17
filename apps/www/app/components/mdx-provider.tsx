@@ -91,6 +91,7 @@ const components = {
 	},
 	hr: (props) => {
 		const { node: _node, className, ...rest } = props;
+		// oxlint-disable-next-line ngrok/mantle-prefer-part -- Why: this maps Markdown's `---`, which needs prose margins that `Separator` does not set.
 		return <hr className={cx("my-12 border-t border-gray-300", className)} {...rest} />;
 	},
 	h1: (props) => <MdxHeading as="h1" {...props} />,

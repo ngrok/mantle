@@ -24,8 +24,10 @@ export {
  * - `Input`: the value is free-form text.
  * - `PasswordInput`: the value is a password or another long-lived secret.
  *
- * @do Set `maxLength` on `OtpInput.Root`, and render one `OtpInput.Slot` for each character, with
- * `index` from `0` to `maxLength - 1`.
+ * @do Set `maxLength` on `OtpInput.Root`, from 1 to 8, and render one `OtpInput.Slot` for each
+ * character, with `index` from `0` to `maxLength - 1`.
+ * @dont Render more than one `OtpInput.Separator`, or add classes that size the slots. The slots
+ * shrink to fit the width, and eight slots with one separator fit a card on a 320px screen.
  * @do Pass `pattern={REGEXP_ONLY_DIGITS}` for a numeric code. Without `pattern`, the input
  * takes any character, and `inputMode="numeric"` only picks the keyboard.
  * @do Read the code with `onChange`, which receives the string. `onComplete` runs only when the

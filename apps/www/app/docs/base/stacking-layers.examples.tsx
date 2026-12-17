@@ -48,7 +48,7 @@ export function FloatsInsideADialogPaintAboveItExample() {
 							</Popover.Content>
 						</Popover.Root>
 						<Select.Root>
-							<Select.Trigger className="w-45">
+							<Select.Trigger aria-label="Example select" className="w-45">
 								<Select.Value placeholder="Open select" />
 							</Select.Trigger>
 							<Select.Content>
@@ -139,7 +139,7 @@ export function FloatsInsideAFloatStackByMountOrderExample() {
 				<Popover.Content className="between:mbe-2">
 					<p>Open the select. It paints above this popover.</p>
 					<Select.Root>
-						<Select.Trigger className="w-45">
+						<Select.Trigger aria-label="Example select" className="w-45">
 							<Select.Value placeholder="Open select" />
 						</Select.Trigger>
 						<Select.Content>

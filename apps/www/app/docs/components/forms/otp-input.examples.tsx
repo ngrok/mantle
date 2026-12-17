@@ -1,7 +1,8 @@
 import { Button } from "@ngrok/mantle/button";
 import { Field, toErrorMessages } from "@ngrok/mantle/field";
-import { OtpInput, REGEXP_ONLY_DIGITS } from "@ngrok/mantle/otp-input";
+import { OtpInput, REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS } from "@ngrok/mantle/otp-input";
 import { useForm } from "@tanstack/react-form";
+import { useRef, useState } from "react";
 import { z } from "zod";
 
 import { PreviewCanvas } from "~/components/preview-canvas";
@@ -150,6 +151,115 @@ export function DigitsOnlyExample() {
 					<OtpInput.Slot index={5} />
 				</OtpInput.Group>
 			</OtpInput.Root>
+		</PreviewCanvas>
+	);
+}
+
+/** The sample codes that the "Pasted and suggested codes" demo inserts. */
+const suggestedCodes = [
+	{ label: "Keyboard suggestion", text: "BCDF-GHJK" },
+	{ label: "Code with spaces", text: "BCDF GHJK" },
+	{ label: "Lowercase code", text: "bcdf-ghjk" },
+] as const;
+
+/** The "Pasted and suggested codes" example on the OTP Input docs page. */
+export function PastedAndSuggestedCodesExample() {
+	const inputRef = useRef<HTMLInputElement>(null);
+	const [value, setValue] = useState("");
+	const [arrival, setArrival] = useState("Nothing yet");
+
+	/** Inserts `text` over the whole code as one `insertText` input, as a phone keyboard suggestion does. */
+	const suggest = (text: string) => {
+		const input = inputRef.current;
+		if (input == null) {
+			return;
+		}
+		input.focus();
+		input.setSelectionRange(0, input.value.length);
+		setArrival(`One insertText input of "${text}"`);
+		// Why `execCommand`: it sends the whole text as one input, not a paste, as a keyboard suggestion does.
+		// oxlint-disable-next-line typescript/no-deprecated -- Why: no other API sends a real `insertText` input.
+		document.execCommand("insertText", false, text);
+	};
+
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText("BCDF-GHJK");
+			setArrival("Copied BCDF-GHJK. Paste it into the code with Ctrl+V or ⌘V.");
+		} catch {
+			setArrival("Your browser blocked the copy. Select BCDF-GHJK on this page and copy it.");
+		}
+		inputRef.current?.focus();
+	};
+
+	return (
+		<PreviewCanvas>
+			<div className="flex w-full max-w-md flex-col items-center gap-4">
+				<OtpInput.Root
+					ref={inputRef}
+					aria-label="Device code"
+					inputMode="text"
+					maxLength={8}
+					pattern={REGEXP_ONLY_CHARS}
+					value={value}
+					// The device page shows the code in capitals, so the demo uppercases it.
+					onChange={(next) => setValue(next.toUpperCase())}
+					onPaste={(event) => {
+						setArrival(`A paste of "${event.clipboardData.getData("text/plain")}"`);
+					}}
+				>
+					<OtpInput.Group>
+						<OtpInput.Slot index={0} />
+						<OtpInput.Slot index={1} />
+						<OtpInput.Slot index={2} />
+						<OtpInput.Slot index={3} />
+					</OtpInput.Group>
+					<OtpInput.Separator />
+					<OtpInput.Group>
+						<OtpInput.Slot index={4} />
+						<OtpInput.Slot index={5} />
+						<OtpInput.Slot index={6} />
+						<OtpInput.Slot index={7} />
+					</OtpInput.Group>
+				</OtpInput.Root>
+				<div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Sample codes">
+					{suggestedCodes.map(({ label, text }) => (
+						<Button
+							key={text}
+							type="button"
+							appearance="outlined"
+							intent="neutral"
+							onClick={() => suggest(text)}
+						>
+							<span>
+								{label}: <code translate="no">{text}</code>
+							</span>
+						</Button>
+					))}
+					<Button type="button" appearance="outlined" intent="neutral" onClick={() => void copy()}>
+						<span>
+							Copy <code translate="no">BCDF-GHJK</code> to paste
+						</span>
+					</Button>
+					<Button
+						type="button"
+						appearance="ghost"
+						intent="neutral"
+						onClick={() => {
+							setValue("");
+							setArrival("Nothing yet");
+						}}
+					>
+						Clear
+					</Button>
+				</div>
+				<output aria-live="polite" className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+					<span className="text-muted">Arrived as</span>
+					<span>{arrival}</span>
+					<span className="text-muted">Value</span>
+					<code translate="no">{value === "" ? "(empty)" : value}</code>
+				</output>
+			</div>
 		</PreviewCanvas>
 	);
 }

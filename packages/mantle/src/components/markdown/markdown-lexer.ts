@@ -1236,6 +1236,7 @@ function hasBalancedParens(destination: string): boolean {
 
 /** Whether `object` has a key. Why not `Object.keys`: it builds an array for each call. */
 function hasKeys(object: object): boolean {
+	// oxlint-disable-next-line eslint/no-unreachable-loop -- Why: the loop stops at the first key on purpose.
 	for (const _ in object) {
 		return true;
 	}

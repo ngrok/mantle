@@ -47,6 +47,8 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * Ant Design. Compose the keys in a plain wrapper.
  * @dont Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a
  * screen reader does not read it reliably. Put a visually hidden label inside the `Kbd`.
+ * @dont Render a raw `<kbd>`. It has no theme styles and no `translate="no"`. The
+ * `ngrok/mantle-prefer-part` rule reports it.
  *
  * @see https://mantle.ngrok.com/components/data-display/kbd
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/translate
