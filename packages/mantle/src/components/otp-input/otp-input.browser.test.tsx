@@ -368,6 +368,48 @@ describe("OtpInput (browser)", () => {
 			expect(input).toHaveValue("AXYQFGH");
 		});
 
+		test("a code that replaces the whole value keeps a last digit that matches the old one", async () => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input } = renderOtp({ defaultValue: "12", onComplete: handleComplete });
+
+			await browserUser.click(input);
+			input.setSelectionRange(0, 2);
+			await commands.insertText("345672");
+
+			expect(input).toHaveValue("345672");
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("345672");
+		});
+
+		test("a script fill without focus replaces the whole value", async () => {
+			const { input } = renderOtp({ defaultValue: "12" });
+
+			writeValue(input, "345-672");
+
+			await expect.poll(() => input.value).toBe("345672");
+		});
+
+		test("Backspace twice in the middle deletes backward", async () => {
+			const { input, slots } = renderOtp({ defaultValue: "123456" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(2, 3);
+			await expect.poll(() => highlighted(slots)).toEqual([2]);
+			await browserUser.keyboard("{Backspace}");
+			await expect.poll(() => highlighted(slots)).toEqual([1]);
+			await browserUser.keyboard("{Backspace}");
+
+			expect(input).toHaveValue("1456");
+		});
+
+		test("a Unicode property in the pattern keeps the letters it allows", async () => {
+			const { input } = renderOtp({ maxLength: 4, pattern: "[\\p{L}\\d]+" });
+
+			await browserUser.click(input);
+			await commands.insertText("AB12");
+
+			expect(input).toHaveValue("AB12");
+		});
+
 		test("a pattern for the whole code accepts the code, and a pattern for its start accepts each keystroke", async () => {
 			const whole = renderCode({ pattern: "^[A-Z]{4}[0-9]{4}$" });
 			await browserUser.click(whole.input);
@@ -419,6 +461,17 @@ describe("OtpInput (browser)", () => {
 
 			await expect.poll(() => input.value).toBe("BCDFGHJK");
 			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("BCDFGHJK");
+		});
+
+		test("a composition that the browser drops with no commit lets the next code complete", async () => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input } = renderOtp({ maxLength: 4, onComplete: handleComplete });
+
+			await browserUser.click(input);
+			input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+			writeValue(input, "1234");
+
+			await expect.poll(() => handleComplete.mock.calls).toEqual([["1234"]]);
 		});
 
 		test("an IME commit of only a separator restores the code", async () => {
