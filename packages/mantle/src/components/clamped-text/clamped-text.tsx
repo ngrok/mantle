@@ -167,6 +167,9 @@ type ClampedTextRootProps = ComponentProps<"div"> &
  * count. Text that fits in `lines` lines shows whole, and the trigger does not
  * render.
  *
+ * The root runs the CSS animation that finds the overflow, so an animation
+ * class on it, such as `animate-in`, hides the trigger. Animate a wrapper.
+ *
  * | CSS Variable           | Default | Description                                               |
  * | ---------------------- | ------- | --------------------------------------------------------- |
  * | `--clamped-text-lines` | `3`     | The lines that show while closed. The `lines` prop sets it. |

@@ -2093,6 +2093,11 @@ MARK: UTILITIES
 }
 
 @utility clamped-text {
+	/*
+	 * Why: in a grid or flex row, the trigger's width can widen the root enough
+	 * for the text to fit, which hides the trigger and clips the text again.
+	 */
+	min-width: 0;
 	timeline-scope: --clamped-text;
 
 	@supports (animation-timeline: scroll()) {
