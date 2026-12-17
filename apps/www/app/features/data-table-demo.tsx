@@ -112,14 +112,7 @@ const paymentColumns = paymentColumnHelper.columns([
 				</DataTable.HeaderSortButton>
 			</DataTable.Header>
 		),
-		cell: (props) => (
-			<DataTable.Cell>
-				<DataTable.RowAnchor asChild aria-label={`Payment ${props.getValue()}`}>
-					<Link to={`?payment=${props.getValue()}`} preventScrollReset />
-				</DataTable.RowAnchor>
-				{props.getValue()}
-			</DataTable.Cell>
-		),
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
 	}),
 	paymentColumnHelper.accessor("amount", {
 		id: "amount",
@@ -193,7 +186,14 @@ export function PaymentsDemo() {
 			<DataTable.Head />
 			<DataTable.Body>
 				{rows.length > 0 ? (
-					rows.map((row) => <DataTable.Row key={row.id} row={row} />)
+					rows.map((row) => (
+						// The row anchor makes the whole row open the payment.
+						<DataTable.Row key={row.id} row={row}>
+							<DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+								<Link to={`?payment=${row.original.id}`} preventScrollReset />
+							</DataTable.RowAnchor>
+						</DataTable.Row>
+					))
 				) : (
 					<DataTable.EmptyRow>
 						<Empty.Root>
@@ -1195,12 +1195,8 @@ const subRowColumns = subRowColumnHelper.columns([
 	subRowColumnHelper.accessor("name", {
 		id: "name",
 		header: () => <DataTable.Header className="px-0">Deployment</DataTable.Header>,
-		// The row anchor makes the whole row open the workload, from a pointer and from the keyboard.
 		cell: (props) => (
 			<DataTable.Cell className="pl-0">
-				<DataTable.RowAnchor asChild aria-label={`Workload ${props.getValue()}`}>
-					<Link to={workloadHref(props.row.original)} preventScrollReset />
-				</DataTable.RowAnchor>
 				<p className="text-strong">{props.getValue()}</p>
 				<p className="font-mono text-mono text-muted">{props.row.original.host}</p>
 			</DataTable.Cell>
@@ -1257,7 +1253,13 @@ export function SubRowsDemo() {
 				<DataTable.Head />
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row key={row.id} row={row} />
+						// The row anchor makes the whole row open the workload, from a pointer and from the
+						// keyboard.
+						<DataTable.Row key={row.id} row={row}>
+							<DataTable.RowAnchor asChild aria-label={`Workload ${row.original.name}`}>
+								<Link to={workloadHref(row.original)} preventScrollReset />
+							</DataTable.RowAnchor>
+						</DataTable.Row>
 					))}
 				</DataTable.Body>
 			</DataTable.Root>
@@ -1371,58 +1373,62 @@ const resourceFeatures = tableFeatures({});
 
 const resourceColumnHelper = createColumnHelper<typeof resourceFeatures, Resource>();
 
+const resourceColumns = resourceColumnHelper.columns([
+	resourceColumnHelper.accessor("name", {
+		header: () => <DataTable.Header>Name</DataTable.Header>,
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+	}),
+	resourceColumnHelper.accessor("opens", {
+		header: () => <DataTable.Header>Opens</DataTable.Header>,
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+	}),
+]);
+
 /**
  * Demo of the three ways a row opens: a router link, a plain link, and a button.
  */
 export function RowOpensDemo() {
-	const [opened, setOpened] = useState<string>();
-	const columns = useMemo(
-		() =>
-			resourceColumnHelper.columns([
-				resourceColumnHelper.accessor("name", {
-					header: () => <DataTable.Header>Name</DataTable.Header>,
-					cell: (props) => {
-						const resource = props.row.original;
-						return (
-							<DataTable.Cell>
-								{resource.opens === "page" && (
-									// A client navigation: your router's link, through `asChild`.
-									<DataTable.RowAnchor asChild aria-label={`Endpoint ${resource.name}`}>
-										<Link to={`?resource=${resource.id}`} preventScrollReset />
-									</DataTable.RowAnchor>
-								)}
-								{resource.opens === "docs" && (
-									// A document navigation: a plain `href`.
-									<DataTable.RowAnchor
-										href="https://ngrok.com/docs/universal-gateway/endpoints/"
-										target="_blank"
-										rel="noreferrer"
-										aria-label="Endpoints guide"
-									/>
-								)}
-								{resource.opens === "sheet" && (
-									// An action: a button, with no URL to open in a new tab.
-									<DataTable.RowButton
-										aria-label={`Open replica ${resource.name}`}
-										onClick={() => setOpened(resource.name)}
-									/>
-								)}
-								{resource.name}
-							</DataTable.Cell>
-						);
-					},
-				}),
-				resourceColumnHelper.accessor("opens", {
-					header: () => <DataTable.Header>Opens</DataTable.Header>,
-					cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
-				}),
-			]),
-		[],
-	);
+	const [searchParams] = useSearchParams();
+	const [sheet, setSheet] = useState<string>();
+	const page = resources.find((resource) => resource.id === searchParams.get("resource"))?.name;
+	const opened = sheet ?? page;
+	// Each row picks its own part: one child, a link or a button.
+	const rowPart = (resource: Resource) => {
+		if (resource.opens === "page") {
+			// A client navigation: your router's link, through `asChild`.
+			return (
+				<DataTable.RowAnchor asChild aria-label={`Endpoint ${resource.name}`}>
+					<Link
+						to={`?resource=${resource.id}`}
+						preventScrollReset
+						onClick={() => setSheet(undefined)}
+					/>
+				</DataTable.RowAnchor>
+			);
+		}
+		if (resource.opens === "docs") {
+			// A document navigation: a plain `href`.
+			return (
+				<DataTable.RowAnchor
+					href="https://ngrok.com/docs/universal-gateway/endpoints/"
+					target="_blank"
+					rel="noreferrer"
+					aria-label="Endpoints guide"
+				/>
+			);
+		}
+		// An action: a button, with no URL to open in a new tab.
+		return (
+			<DataTable.RowButton
+				aria-label={`Open replica ${resource.name}`}
+				onClick={() => setSheet(resource.name)}
+			/>
+		);
+	};
 	const table = useTable({
 		features: resourceFeatures,
 		data: resources,
-		columns,
+		columns: resourceColumns,
 		getRowId: (row) => row.id,
 	});
 	return (
@@ -1431,7 +1437,9 @@ export function RowOpensDemo() {
 				<DataTable.Head />
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row key={row.id} row={row} />
+						<DataTable.Row key={row.id} row={row}>
+							{rowPart(row.original)}
+						</DataTable.Row>
 					))}
 				</DataTable.Body>
 			</DataTable.Root>

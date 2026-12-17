@@ -1,5 +1,4 @@
-// oxlint-disable typescript/no-deprecated -- Why: these tests cover `DataTable.Row` `onClick`, which still ships until it is removed.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import {
 	type ComponentProps,
@@ -215,60 +214,6 @@ function VisibilityHarness({ rows, withDetail = false }: PlainHarnessProps) {
 }
 
 describe("DataTable.Row", () => {
-	test("invokes `onClick` when the row is clicked", async () => {
-		const user = userEvent.setup();
-		const handleClick = vi.fn<() => void>();
-		render(<Harness onClick={handleClick} />);
-
-		await user.click(screen.getByTestId("row"));
-
-		expect(handleClick).toHaveBeenCalledTimes(1);
-	});
-
-	test("consumer `className` takes precedence over the auto `cursor-pointer`", () => {
-		render(<Harness onClick={() => {}} className="cursor-wait" />);
-		const row = screen.getByTestId("row");
-		// Why a class assertion: tailwind-merge override contract. The consumer's
-		// cursor class must beat the default `cursor-pointer`.
-		expect(Array.from(row.classList).filter((name) => name.startsWith("cursor-"))).toEqual([
-			"cursor-wait",
-		]);
-	});
-
-	test("stamps `data-clickable` only when `onClick` is set", () => {
-		const { rerender } = render(<Harness onClick={() => {}} />);
-		expect(screen.getByTestId("row")).toHaveAttribute("data-clickable", "");
-		rerender(<Harness />);
-		expect(screen.getByTestId("row")).not.toHaveAttribute("data-clickable");
-	});
-
-	test.each(["Meta", "Control", "Shift", "Alt"] as const)(
-		"skips `onClick` for a %s-modified click, so the row's link can answer it",
-		async (modifier) => {
-			const user = userEvent.setup();
-			const handleClick = vi.fn<() => void>();
-			render(<Harness onClick={handleClick} />);
-
-			await user.keyboard(`{${modifier}>}`);
-			await user.click(screen.getByTestId("row"));
-			await user.keyboard(`{/${modifier}}`);
-			expect(handleClick).not.toHaveBeenCalled();
-
-			await user.click(screen.getByTestId("row"));
-			expect(handleClick).toHaveBeenCalledTimes(1);
-		},
-	);
-
-	test("skips `onClick` for a non-primary button", () => {
-		const handleClick = vi.fn<() => void>();
-		render(<Harness onClick={handleClick} />);
-		// A browser dispatches `auxclick`, not `click`, for a middle or right
-		// button, and so does user-event, so only a synthesized event reaches
-		// this guard.
-		fireEvent.click(screen.getByTestId("row"), { button: 1 });
-		expect(handleClick).not.toHaveBeenCalled();
-	});
-
 	test("renders every cell for a table without `columnVisibilityFeature`", () => {
 		// A revert to `row.getVisibleCells()` throws a `TypeError` here: the
 		// method exists on the row only when the table registers the feature.
@@ -353,7 +298,11 @@ function ActionCellHarness({ onRowClick, onCellClick, onButtonClick }: ActionCel
 			<DataTable.Head />
 			<DataTable.Body>
 				{table.getRowModel().rows.map((row) => (
-					<DataTable.Row key={row.id} row={row} onClick={onRowClick} />
+					<DataTable.Row key={row.id} row={row}>
+						{onRowClick && (
+							<DataTable.RowButton aria-label={`Open ${row.id}`} onClick={onRowClick} />
+						)}
+					</DataTable.Row>
 				))}
 			</DataTable.Body>
 		</DataTable.Root>
@@ -934,7 +883,11 @@ function ExpandableHarness({
 			<DataTable.Body>
 				{table.getRowModel().rows.map((row) => (
 					<Fragment key={row.id}>
-						<DataTable.Row data-testid={`row-${row.id}`} row={row} onClick={onRowClick} />
+						<DataTable.Row data-testid={`row-${row.id}`} row={row}>
+							{onRowClick && (
+								<DataTable.RowButton aria-label={`Open ${row.id}`} onClick={onRowClick} />
+							)}
+						</DataTable.Row>
 						{row.getIsExpanded() && (
 							<DataTable.ExpandedRow
 								data-testid={`detail-${row.id}`}
@@ -1094,12 +1047,14 @@ function SubRowsHarness({
 				<DataTable.Head />
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row
-							key={row.id}
-							row={row}
-							onClick={onRowClick && (() => onRowClick(row))}
-							renderExpanded={renderExpanded}
-						/>
+						<DataTable.Row key={row.id} row={row} renderExpanded={renderExpanded}>
+							{onRowClick && (
+								<DataTable.RowButton
+									aria-label={`Open ${row.id}`}
+									onClick={() => onRowClick(row)}
+								/>
+							)}
+						</DataTable.Row>
 					))}
 				</DataTable.Body>
 			</DataTable.Root>
@@ -1271,18 +1226,6 @@ describe("DataTable.ControlCell", () => {
 
 		expect(screen.getByText("replica-1")).toBeInTheDocument();
 		expect(handleRowClick).not.toHaveBeenCalled();
-	});
-
-	test("lets a click reach the row when the cell holds no control", async () => {
-		const user = userEvent.setup();
-		const handleRowClick = vi.fn<(row: TableRow<typeof expandableFeatures, TreeRow>) => void>();
-		render(<SubRowsHarness onRowClick={handleRowClick} />);
-		await user.click(screen.getByRole("button", { name: "Expand deployment-1" }));
-
-		await user.click(screen.getByTestId("control-replica-1"));
-
-		expect(handleRowClick).toHaveBeenCalledTimes(1);
-		expect(handleRowClick.mock.calls[0]?.[0].original.name).toBe("replica-1");
 	});
 
 	test("toggles a selection checkbox on a padding click", async () => {

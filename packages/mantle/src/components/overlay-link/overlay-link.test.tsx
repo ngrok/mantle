@@ -17,7 +17,7 @@ describe("OverlayLink", () => {
 		const link = screen.getByRole("link", { name: "Endpoint ep_1" });
 		expect(link).toHaveAttribute("href", "/endpoints/ep_1");
 		expect(link).toHaveAttribute("data-slot", "overlay-link-link");
-		expect(link.closest("[data-slot='overlay-link-root']")).not.toBeNull();
+		expect(link.closest("[data-slot='overlay-link']")).not.toBeNull();
 		document.body.innerHTML = "";
 	});
 
@@ -39,7 +39,7 @@ describe("OverlayLink", () => {
 		expect(link).toHaveAttribute("data-slot", "overlay-link-link");
 		expect(link).toHaveClass("consumer-link");
 		expect(ref.current).toBe(link);
-		expect(link.parentElement).toHaveAttribute("data-slot", "card overlay-link-root");
+		expect(link.parentElement).toHaveAttribute("data-slot", "card overlay-link");
 		expect(link.parentElement).toHaveClass("consumer-root");
 		expect(screen.getByText("ep_1").tagName).toBe("CODE");
 		expect(screen.getByText("ep_1")).toHaveAttribute("data-slot", "overlay-link-raised");

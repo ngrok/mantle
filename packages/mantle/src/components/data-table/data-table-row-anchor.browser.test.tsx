@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { commands, page, userEvent as pointer } from "vitest/browser";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { DropdownMenu } from "../dropdown-menu/index.js";
 import * as DataTable from "./data-table-parts.js";
-import { createColumnHelper, tableFeatures, useTable } from "./index.js";
+import { columnVisibilityFeature, createColumnHelper, tableFeatures, useTable } from "./index.js";
 
 type Payment = { id: string; customer: string; opens: "link" | "button" };
 
@@ -24,7 +25,11 @@ beforeAll(async () => {
 		"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
 		":root { --ring-color-focus-accent: rgb(0, 0, 255); }",
 		"table { width: 640px; border-collapse: collapse; } td { padding: 12px; }",
-		await commands.tailwindCss(["./data-table.tsx", "../overlay-link/overlay-link.tsx"]),
+		await commands.tailwindCss([
+			"./data-table.tsx",
+			"./data-table-row-parts.tsx",
+			"../overlay-link/overlay-link.tsx",
+		]),
 	].join("\n");
 	document.head.appendChild(styleElement);
 });
@@ -51,17 +56,6 @@ function renderPayments(onOpen: (payment: Payment) => void, onMenu: () => void) 
 			// wrapper, so the two rows cover both paths from the row to its part.
 			cell: (props) => (
 				<DataTable.Cell width={props.row.original.opens === "button" ? "fit" : undefined}>
-					{props.row.original.opens === "link" ? (
-						<DataTable.RowAnchor
-							href={`#${props.getValue()}`}
-							aria-label={`Payment ${props.getValue()}`}
-						/>
-					) : (
-						<DataTable.RowButton
-							aria-label={`Open payment ${props.getValue()}`}
-							onClick={() => onOpen(props.row.original)}
-						/>
-					)}
 					{props.getValue()}
 				</DataTable.Cell>
 			),
@@ -93,7 +87,16 @@ function renderPayments(onOpen: (payment: Payment) => void, onMenu: () => void) 
 			<DataTable.Root table={table}>
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row key={row.id} row={row} />
+						<DataTable.Row key={row.id} row={row}>
+							{row.original.opens === "link" ? (
+								<DataTable.RowAnchor href={`#${row.id}`} aria-label={`Payment ${row.id}`} />
+							) : (
+								<DataTable.RowButton
+									aria-label={`Open payment ${row.id}`}
+									onClick={() => onOpen(row.original)}
+								/>
+							)}
+						</DataTable.Row>
 					))}
 				</DataTable.Body>
 			</DataTable.Root>
@@ -192,15 +195,7 @@ function renderActionRow(actions: "menu" | "two buttons", onSecond: () => void) 
 	const columns = columnHelper.columns([
 		columnHelper.accessor("id", {
 			header: () => <DataTable.Header>Payment</DataTable.Header>,
-			cell: (props) => (
-				<DataTable.Cell>
-					<DataTable.RowAnchor
-						href={`#${props.getValue()}`}
-						aria-label={`Payment ${props.getValue()}`}
-					/>
-					{props.getValue()}
-				</DataTable.Cell>
-			),
+			cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
 		}),
 		columnHelper.display({
 			id: "actions",
@@ -237,7 +232,9 @@ function renderActionRow(actions: "menu" | "two buttons", onSecond: () => void) 
 			<DataTable.Root table={table}>
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row key={row.id} row={row} />
+						<DataTable.Row key={row.id} row={row}>
+							<DataTable.RowAnchor href={`#${row.id}`} aria-label={`Payment ${row.id}`} />
+						</DataTable.Row>
 					))}
 				</DataTable.Body>
 			</DataTable.Root>
@@ -282,4 +279,98 @@ test("a click on the padding of an action cell with two buttons presses neither"
 	expect(onSecond).not.toHaveBeenCalled();
 	expect(screen.getByRole("button", { name: "First" })).not.toHaveFocus();
 	expect(window.location.hash).not.toBe("#pay_1");
+});
+
+type Invoice = { id: string; customer: string };
+const invoices: Invoice[] = [{ id: "inv_1", customer: "Acme" }];
+const invoiceFeatures = tableFeatures({ columnVisibilityFeature });
+const invoiceColumns = createColumnHelper<typeof invoiceFeatures, Invoice>();
+
+/** Renders one invoice row with `part` as its child, and a labelled checkbox in its customer cell. */
+function renderInvoice(part: ReactElement | null, hidden: Array<keyof Invoice> = []) {
+	const columns = invoiceColumns.columns([
+		invoiceColumns.accessor("id", {
+			header: () => <DataTable.Header>Invoice</DataTable.Header>,
+			cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+		}),
+		invoiceColumns.accessor("customer", {
+			header: () => <DataTable.Header>Customer</DataTable.Header>,
+			cell: (props) => (
+				<DataTable.Cell>
+					<input id={`paid-${props.row.id}`} type="checkbox" />
+					<label htmlFor={`paid-${props.row.id}`}>Mark paid</label> {props.getValue()}
+				</DataTable.Cell>
+			),
+		}),
+	]);
+	function Invoices() {
+		const table = useTable({
+			features: invoiceFeatures,
+			data: invoices,
+			columns,
+			initialState: { columnVisibility: Object.fromEntries(hidden.map((id) => [id, false])) },
+		});
+		return (
+			<form onSubmit={(event) => event.preventDefault()}>
+				<DataTable.Root table={table}>
+					<DataTable.Body>
+						{table.getRowModel().rows.map((row) => (
+							<DataTable.Row key={row.id} row={row}>
+								{part}
+							</DataTable.Row>
+						))}
+					</DataTable.Body>
+				</DataTable.Root>
+			</form>
+		);
+	}
+	return render(<Invoices />);
+}
+
+test("the row renders its part in its first data cell, and in the next one when that column is hidden", () => {
+	const anchor = <DataTable.RowAnchor href="#inv_1" aria-label="Invoice inv_1" />;
+	const { unmount } = renderInvoice(anchor);
+	expect(screen.getByRole("link", { name: "Invoice inv_1" }).closest("td")).toHaveTextContent(
+		"inv_1",
+	);
+	unmount();
+
+	renderInvoice(anchor, ["id"]);
+	const link = screen.getByRole("link", { name: "Invoice inv_1" });
+	expect(link.closest("td")).toHaveTextContent("Acme");
+	expect(link.getBoundingClientRect().width).toBe(
+		link.closest("tr")?.getBoundingClientRect().width,
+	);
+});
+
+test("a click on a control's label in a row toggles the control, not the row", async () => {
+	renderInvoice(<DataTable.RowAnchor href="#inv_1" aria-label="Invoice inv_1" />);
+	await pointer.click(page.getByText("Mark paid"));
+	expect(screen.getByRole("checkbox")).toBeChecked();
+	expect(window.location.hash).not.toBe("#inv_1");
+});
+
+test("a row with no part lifts nothing and draws no overlay", () => {
+	renderInvoice(null);
+	const row = screen.getByRole("checkbox").closest("tr");
+	expect(getComputedStyle(row ?? document.body).position).toBe("static");
+	expect(getComputedStyle(screen.getByRole("checkbox")).position).toBe("static");
+});
+
+test("a child's unset name keeps the part's name, and an unset type keeps the button from submitting", async () => {
+	const onSubmit = vi.fn<() => void>();
+	document.addEventListener("submit", onSubmit);
+	renderInvoice(<DataTable.RowButton type={undefined} aria-label="Open invoice inv_1" />);
+	// Why a script click: a real click at the button's center lands on the lifted label.
+	screen.getByRole("button", { name: "Open invoice inv_1" }).click();
+	expect(onSubmit).not.toHaveBeenCalled();
+	document.removeEventListener("submit", onSubmit);
+	cleanup();
+
+	renderInvoice(
+		<DataTable.RowAnchor asChild aria-label="Invoice inv_1">
+			<a href="#inv_1" aria-label={undefined} />
+		</DataTable.RowAnchor>,
+	);
+	expect(screen.getByRole("link", { name: "Invoice inv_1" })).toBeInTheDocument();
 });

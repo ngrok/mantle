@@ -90,6 +90,7 @@
   "combobox.js": ["Combobox"],
   "command.js": ["Command", "searchActionFromKeyDown", "searchActionFromPaste"],
   "cx.js": ["clsx", "cx"],
+  "data-table-parts.js": ["RowAnchor", "RowButton"],
   "data-table.js": ["DataTable", "expandedRowId"],
   "description-list-parts.js": ["Item", "Label", "Root", "Value"],
   "description-list.js": ["DescriptionList"],

@@ -64,7 +64,7 @@ OverlayLink.Root
 ```
 
 - Render one `OverlayLink.Link` in each `OverlayLink.Root`. Its place in the box sets its place in the tab order.
-- Links, buttons, and form controls in the box need no wrapper: `OverlayLink.Root` puts each one above the link.
+- Links, buttons, labels, and form controls in the box need no wrapper: `OverlayLink.Root` puts each one above the link.
 - Text under the link does not select with a drag. Wrap text that a reader must copy, such as an ID, in `OverlayLink.Raised`. A click on raised text does not open the link.
 
 ## Polymorphism
@@ -104,9 +104,9 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 | ---------- | --------- | ------- | ---------------------------------------------------------------- |
 | `asChild?` | `boolean` | `false` | Renders the single child with the box's props, classes, and ref. |
 
-| Data Attribute | Value                 | Description                                            |
-| -------------- | --------------------- | ------------------------------------------------------ |
-| `data-slot`    | `"overlay-link-root"` | On the box, and joined onto the child under `asChild`. |
+| Data Attribute | Value            | Description                                            |
+| -------------- | ---------------- | ------------------------------------------------------ |
+| `data-slot`    | `"overlay-link"` | On the box, and joined onto the child under `asChild`. |
 
 ### OverlayLink.Link
 
@@ -114,11 +114,11 @@ The link that covers its `OverlayLink.Root`. Renders an `<a>` with no visible co
 
 All props from [a](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes) except `children`, plus:
 
-| Prop         | Type      | Default | Description                                                                                     |
-| ------------ | --------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `aria-label` | `string`  |         | Names the target for screen readers and voice control, such as `Endpoint ep_123`. **Required.** |
-| `href?`      | `string`  |         | The URL to open. Leave it out under `asChild` and set the child's own `to` or `href`.           |
-| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the link's props, classes, and ref.     |
+| Prop         | Type      | Default | Description                                                                                       |
+| ------------ | --------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `aria-label` | `string`  |         | Names the target for screen readers and voice control, such as `Endpoint ep_123`. **Required.**   |
+| `href`       | `string`  |         | The URL to open. **Required** without `asChild`; under `asChild`, set the child's `to` or `href`. |
+| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the link's props, classes, and ref.       |
 
 | Data Attribute | Value                 | Description                                             |
 | -------------- | --------------------- | ------------------------------------------------------- |

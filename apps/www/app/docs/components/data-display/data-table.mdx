@@ -153,14 +153,7 @@ const columns = columnHelper.columns([
 				</DataTable.HeaderSortButton>
 			</DataTable.Header>
 		),
-		cell: (props) => (
-			<DataTable.Cell>
-				<DataTable.RowAnchor asChild aria-label={`Payment ${props.getValue()}`}>
-					<Link to={href("/payments/:id", { id: props.getValue() })} />
-				</DataTable.RowAnchor>
-				{props.getValue()}
-			</DataTable.Cell>
-		),
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
 	}),
 	columnHelper.accessor("amount", {
 		id: "amount",
@@ -252,7 +245,13 @@ function PaymentsTable({ data }: { data: Payment[] }) {
 			<DataTable.Head />
 			<DataTable.Body>
 				{rows.length > 0 ? (
-					rows.map((row) => <DataTable.Row key={row.id} row={row} />)
+					rows.map((row) => (
+						<DataTable.Row key={row.id} row={row}>
+							<DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+								<Link to={href("/payments/:id", { id: row.original.id })} />
+							</DataTable.RowAnchor>
+						</DataTable.Row>
+					))
 				) : (
 					<DataTable.EmptyRow>
 						<Empty.Root>
@@ -290,10 +289,10 @@ DataTable.Root
 │       └── DataTable.ActionHeader
 └── DataTable.Body
     ├── DataTable.Row
+    │   ├── DataTable.RowAnchor | DataTable.RowButton
     │   ├── DataTable.ControlCell
     │   │   └── DataTable.RowExpandButton
     │   ├── DataTable.Cell
-    │   │   └── DataTable.RowAnchor | DataTable.RowButton
     │   └── DataTable.ActionCell
     ├── DataTable.ExpandedRow
     └── DataTable.EmptyRow
@@ -335,11 +334,9 @@ Follow these invariants for a correctly styled, accessible, and behaving `DataTa
 5. **Key rows with `row.id`.** TanStack Table tracks row identity across sort/filter/pagination; using array indexes will re-mount rows incorrectly.
 6. **Always branch on `rows.length > 0` and render `DataTable.EmptyRow`** for the empty case. The empty row spans all columns and preserves the table's frame; returning `null` leaves an empty `<tbody>` and collapses the frame.
 7. **Place an action column last, using `columnHelper.display({ ... })`.** Pair `DataTable.ActionHeader` (in `header`) with `DataTable.ActionCell` (in `cell`) so the pinned column aligns across header and body when scrolling horizontally.
-8. **Pass `onClick` to `DataTable.Row` for row-click behavior.** The row auto-applies `cursor-pointer` when `onClick` is set; do not add it yourself. Override with another `cursor-*` class (for example, `cursor-wait`) via `className` if needed.
-9. **Stop click propagation inside `DataTable.ActionCell` when the row is clickable.** Without it, clicks on dropdown triggers, buttons, and links inside the action cell will bubble and fire the row `onClick`.
-10. **Add a keyboard-accessible equivalent for row navigation.** A `<tr>` is not focusable and is not announced as interactive to assistive tech. If clicking a row navigates, render a `<Link>` in the primary cell so keyboard and screen-reader users have a reachable equivalent.
-11. **Register features, not row models.** `useTable` wires up only what `tableFeatures` registers: `rowSortingFeature` with `sortedRowModel` for sorting, `rowPaginationFeature` with `paginatedRowModel` for pagination, `columnFilteringFeature` with `filteredRowModel` for filtering. A feature without its row model is a dead control: `rowSortingFeature` alone toggles the sort icon and never reorders a row.
-12. **Give a compiled component of your own its subscription.** mantle ships `DataTable` compiled with the React Compiler, and each part subscribes to the state it reads. If your app also compiles, and one of your components receives only a stable `row`, `column`, `cell`, or `header` and reads state through it, wrap that read in TanStack's `Subscribe`. See [TanStack's React Compiler guide](https://tanstack.com/table/latest/docs/framework/react/guide/react-compiler).
+8. **Give a row that opens something one child: a `DataTable.RowAnchor` or a `DataTable.RowButton`.** The part covers the row, so a pointer, a keyboard, and a screen reader all reach it. The row renders it in its first data cell; you never place it yourself.
+9. **Register features, not row models.** `useTable` wires up only what `tableFeatures` registers: `rowSortingFeature` with `sortedRowModel` for sorting, `rowPaginationFeature` with `paginatedRowModel` for pagination, `columnFilteringFeature` with `filteredRowModel` for filtering. A feature without its row model is a dead control: `rowSortingFeature` alone toggles the sort icon and never reorders a row.
+10. **Give a compiled component of your own its subscription.** mantle ships `DataTable` compiled with the React Compiler, and each part subscribes to the state it reads. If your app also compiles, and one of your components receives only a stable `row`, `column`, `cell`, or `header` and reads state through it, wrap that read in TanStack's `Subscribe`. See [TanStack's React Compiler guide](https://tanstack.com/table/latest/docs/framework/react/guide/react-compiler).
 
 ## Guidelines
 
@@ -472,9 +469,9 @@ function EmptyPaymentsTable() {
 
 ### Navigating on row click
 
-Put a `DataTable.RowAnchor` in the row's primary cell. It covers the row, so a click anywhere on the row opens it, the browser shows its URL, right-click offers "Open link in new tab", and a middle-click or a modified click opens a new tab. It is the row's one tab stop, and it works before hydration. Pass your router's `Link` with `asChild` for a client navigation, or a plain `href` for a document navigation. For a row that runs an action instead of opening a page, such as opening a sheet, use `DataTable.RowButton`. Each row picks its own, and `aria-label` is required on both, so name the row's record.
+Pass the row's one primary action as the child of `DataTable.Row`: a `DataTable.RowAnchor` for a row that opens a page, or a `DataTable.RowButton` for a row that runs an action, such as opening a sheet. The row renders it in its first data cell, and it covers the row. A click anywhere on the row opens it, it is the row's one tab stop, and it works before hydration. A `RowAnchor` is a real link: the browser shows its URL, right-click offers "Open link in new tab", and a middle-click or a modified click opens a new tab. As with `Anchor`, pass a plain `href` for a document navigation, or `asChild` with your router's `Link` for a client navigation. `aria-label` is required on both parts, so name the row's record.
 
-Links, buttons, and form controls in the row sit above the row anchor and take their own clicks, and so does the whole `DataTable.ControlCell`. Text under the row anchor does not select with a drag; wrap the text a reader must copy in `OverlayLink.Raised`, or give it a copy button. `onClick` on `DataTable.Row` is deprecated: see the [Data Table Row Anchor migration](/migrations/data-table-row-anchor-migration).
+Links, buttons, labels, and form controls in the row sit above the part and take their own clicks, and so do the whole `DataTable.ControlCell` and `DataTable.ActionCell` while they hold an enabled control. Text under the part does not select with a drag; wrap the text a reader must copy in `OverlayLink.Raised`, or give it a copy button.
 
 <Example name="components/data-display/data-table/navigating-on-row-click" title="Data Table row anchor example">
 
@@ -487,56 +484,62 @@ type Resource = { id: string; name: string; opens: "page" | "docs" | "sheet" };
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, Resource>();
+const columns = columnHelper.columns([
+	columnHelper.accessor("name", {
+		header: () => <DataTable.Header>Name</DataTable.Header>,
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+	}),
+	// ... more columns
+]);
 
 function ResourcesTable({ data }: { data: Resource[] }) {
 	const [opened, setOpened] = useState<string>();
-	const columns = columnHelper.columns([
-		columnHelper.accessor("name", {
-			header: () => <DataTable.Header>Name</DataTable.Header>,
-			cell: (props) => {
-				const resource = props.row.original;
-				return (
-					<DataTable.Cell>
-						{resource.opens === "page" && (
-							// A client navigation: your router's link, through `asChild`.
-							<DataTable.RowAnchor asChild aria-label={`Endpoint ${resource.name}`}>
-								<Link to={`/endpoints/${resource.id}`} />
-							</DataTable.RowAnchor>
-						)}
-						{resource.opens === "docs" && (
-							// A document navigation: a plain `href`.
-							<DataTable.RowAnchor
-								href="https://ngrok.com/docs/universal-gateway/endpoints/"
-								target="_blank"
-								rel="noreferrer"
-								aria-label="Endpoints guide"
-							/>
-						)}
-						{resource.opens === "sheet" && (
-							// An action: a button, with no URL to open in a new tab.
-							<DataTable.RowButton
-								aria-label={`Open replica ${resource.name}`}
-								onClick={() => setOpened(resource.name)}
-							/>
-						)}
-						{resource.name}
-					</DataTable.Cell>
-				);
-			},
-		}),
-		// ... more columns
-	]);
 	const table = useTable({ features, data, columns, getRowId: (row) => row.id });
 
+	// Each row picks its own part: one child, a link or a button.
+	const rowPart = (resource: Resource) => {
+		if (resource.opens === "page") {
+			// A client navigation: your router's link, through `asChild`.
+			return (
+				<DataTable.RowAnchor asChild aria-label={`Endpoint ${resource.name}`}>
+					<Link to={`/endpoints/${resource.id}`} />
+				</DataTable.RowAnchor>
+			);
+		}
+		if (resource.opens === "docs") {
+			// A document navigation: a plain `href`.
+			return (
+				<DataTable.RowAnchor
+					href="https://ngrok.com/docs/universal-gateway/endpoints/"
+					target="_blank"
+					rel="noreferrer"
+					aria-label="Endpoints guide"
+				/>
+			);
+		}
+		// An action: a button, with no URL to open in a new tab.
+		return (
+			<DataTable.RowButton
+				aria-label={`Open replica ${resource.name}`}
+				onClick={() => setOpened(resource.name)}
+			/>
+		);
+	};
+
 	return (
-		<DataTable.Root table={table}>
-			<DataTable.Head />
-			<DataTable.Body>
-				{table.getRowModel().rows.map((row) => (
-					<DataTable.Row key={row.id} row={row} />
-				))}
-			</DataTable.Body>
-		</DataTable.Root>
+		<>
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row}>
+							{rowPart(row.original)}
+						</DataTable.Row>
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+			<p aria-live="polite">{opened ? `Opened ${opened}` : "Click a row to open it."}</p>
+		</>
 	);
 }
 ```
@@ -545,7 +548,7 @@ function ResourcesTable({ data }: { data: Resource[] }) {
 
 ### Action column with a dropdown menu
 
-Define the action column with `columnHelper.display` and pair `DataTable.ActionHeader` with `DataTable.ActionCell`. The cell stops its own clicks, so the menu opens without a clickable row navigating. The table below is wider than the page, so it scrolls; the action column stays on the right edge.
+Define the action column with `columnHelper.display` and pair `DataTable.ActionHeader` with `DataTable.ActionCell`. The cell sits above the row's anchor or button, so the menu opens without the row opening. The table below is wider than the page, so it scrolls; the action column stays on the right edge.
 
 <Example name="components/data-display/data-table/action-column-with-a-dropdown-menu" title="Data Table action column with a dropdown menu example">
 
@@ -879,7 +882,7 @@ function PaginatedTable({ data }: { data: Payment[] }) {
 
 Add a `columnHelper.display` checkbox column: the header checkbox toggles every row (and goes indeterminate when only some are selected), each cell checkbox toggles its row. Register `rowSelectionFeature`, drive `rowSelection` through `useTable`, and read it back from the table instance. mantle's [`Checkbox`](/components/forms/checkbox) is a native input, so handle changes with `onChange` + `event.target.checked` (not `onCheckedChange`), and resolve the header's tri-state with the exported [`selectAllChecked`](/components/forms/checkbox#select-all-helper) helper.
 
-Put each row checkbox in a `DataTable.ControlCell`. A click on the cell's padding toggles the checkbox, so the whole cell is the target. No click in the cell reaches a clickable row, so a click that misses the checkbox doesn't navigate. Give each checkbox a label that names its row, such as `Select payment 3u1reuv4`. A screen reader reads the label out of the row's context, so `Select row` alone doesn't say which row.
+Put each row checkbox in a `DataTable.ControlCell`. A click on the cell's padding toggles the checkbox, so the whole cell is the target. The cell sits above the row's anchor or button, so a click that misses the checkbox doesn't open the row. Give each checkbox a label that names its row, such as `Select payment 3u1reuv4`. A screen reader reads the label out of the row's context, so `Select row` alone doesn't say which row.
 
 <Example name="components/data-display/data-table/row-selection-with-checkboxes" title="Data Table row selection with checkboxes example">
 
@@ -932,8 +935,7 @@ const columns = columnHelper.columns([
 				/>
 			</DataTable.Header>
 		),
-		// A click on the cell's padding toggles the checkbox, and no click in the
-		// cell reaches a clickable row.
+		// A click on the cell's padding toggles the checkbox and never opens the row.
 		cell: ({ row }) => (
 			<DataTable.ControlCell>
 				<Checkbox
@@ -983,7 +985,7 @@ function SelectableTable({ data }: { data: Payment[] }) {
 
 Expand a row into an inline detail panel with a `+`/`−` toggle, ideal for inspecting a row's underlying record without leaving the table. Expansion is driven entirely by [TanStack Table's expansion state](https://tanstack.com/table/latest/docs/guide/expanding) (mantle does not invent its own). Register `rowExpandingFeature` with `expandedRowModel: createExpandedRowModel()`, and pass `getRowCanExpand: () => true` to `useTable` (required: without sub-rows, no row is expandable by default). A stable `getRowId` keeps both the expansion keys and the toggle's `aria-controls` association stable.
 
-Three parts cover the toggle: `DataTable.ExpandHeader` (the toggle column header), `DataTable.ControlCell` (the toggle's cell), and `DataTable.RowExpandButton` (the accessible `+`/`−` toggle). A click on the cell's padding toggles the row, and no click in the cell reaches a clickable row. For the detail panel itself, pass `renderExpanded` to `DataTable.Row`: when the row is expanded it renders its data row plus a sibling detail row holding the returned content, so you never hand-write the extra `<tr>` or the expand conditional. `renderExpanded` is called lazily (only while the row is open), so collapsed rows never build their panel. The detail row spans every visible column and sits on an opaque surface, so it coexists with a sticky [action column](#action-column-with-a-dropdown-menu). When `DataTable.RowExpandButton` opens a row, its new rows fade in and the rows below slide down over 200 ms with a strong ease-out. When it closes a row, those rows fade out while the rows below slide up over them, on the same curve. A click during the close reverses it. When the user prefers reduced motion, rows open and close at once. A change that doesn't go through the button, such as `table.toggleAllRowsExpanded()`, has no motion.
+Three parts cover the toggle: `DataTable.ExpandHeader` (the toggle column header), `DataTable.ControlCell` (the toggle's cell), and `DataTable.RowExpandButton` (the accessible `+`/`−` toggle). A click on the cell's padding toggles the row and never opens it. For the detail panel itself, pass `renderExpanded` to `DataTable.Row`: when the row is expanded it renders its data row plus a sibling detail row holding the returned content, so you never hand-write the extra `<tr>` or the expand conditional. `renderExpanded` is called lazily (only while the row is open), so collapsed rows never build their panel. The detail row spans every visible column and sits on an opaque surface, so it coexists with a sticky [action column](#action-column-with-a-dropdown-menu). When `DataTable.RowExpandButton` opens a row, its new rows fade in and the rows below slide down over 200 ms with a strong ease-out. When it closes a row, those rows fade out while the rows below slide up over them, on the same curve. A click during the close reverses it. When the user prefers reduced motion, rows open and close at once. A change that doesn't go through the button, such as `table.toggleAllRowsExpanded()`, has no motion.
 
 The detail panel below renders each row's object as JSON via [`CodeBlock`](/components/data-display/code-block), highlighted with [`jsonCodeBlockValue`](/components/data-display/code-block). It runs entirely on the client, with no Shiki runtime shipped to the browser, no build-time plugin, and no server roundtrip. Multi-line objects and arrays are collapsible by default, just like every other JSON code block (pass `{ foldable: false }` for a flat panel).
 
@@ -1104,9 +1106,9 @@ Show child rows below a parent row, such as the replicas of a deployment. Pass `
 
 Each row has two actions: the caret expands it, and a click anywhere else opens its page.
 
-- Put the caret in a `DataTable.ControlCell`. The cell sits above the row anchor, so a click on its padding expands the row instead of navigating. The caret aligns with the first line of a two-line cell.
-- Put a `DataTable.RowAnchor` in the primary cell to open the row's page, as in [Navigating on row click](#navigating-on-row-click).
-- A leaf row's `DataTable.RowExpandButton` renders nothing, so a click on its empty `DataTable.ControlCell` does nothing.
+- Put the caret in a `DataTable.ControlCell`. The cell sits above the row anchor while it holds the caret, so a click on its padding expands the row instead of navigating. The caret aligns with the first line of a two-line cell.
+- Pass a `DataTable.RowAnchor` as the row's child to open the row's page, as in [Navigating on row click](#navigating-on-row-click).
+- A leaf row's `DataTable.RowExpandButton` renders nothing, so a click on its empty `DataTable.ControlCell` opens the leaf row.
 
 For a row with sub-rows, the toggle's accessible label is `Expand …` / `Collapse …`, and it sets `aria-expanded`. It sets `aria-controls` only when the row also renders a detail panel through `renderExpanded`. The sub-rows open and close with the same motion as a [detail panel](#expandable-rows). Pass `size="xs"` with `expandIcon` and `collapseIcon` for a caret. The `xs` button is 24 × 24 px, the WCAG 2.2 minimum target size. The demo puts the row's id in the query string instead of opening a page.
 
@@ -1169,9 +1171,6 @@ const columns = columnHelper.columns([
 		header: () => <DataTable.Header className="px-0">Deployment</DataTable.Header>,
 		cell: (props) => (
 			<DataTable.Cell className="pl-0">
-				<DataTable.RowAnchor asChild aria-label={`Workload ${props.getValue()}`}>
-					<Link to={workloadHref(props.row.original)} />
-				</DataTable.RowAnchor>
 				<p className="text-strong">{props.getValue()}</p>
 				<p className="font-mono text-mono text-muted">{props.row.original.host}</p>
 			</DataTable.Cell>
@@ -1223,7 +1222,11 @@ function WorkloadsTable({ data }: { data: Workload[] }) {
 			<DataTable.Head />
 			<DataTable.Body>
 				{table.getRowModel().rows.map((row) => (
-					<DataTable.Row key={row.id} row={row} />
+					<DataTable.Row key={row.id} row={row}>
+						<DataTable.RowAnchor asChild aria-label={`Workload ${row.original.name}`}>
+							<Link to={workloadHref(row.original)} />
+						</DataTable.RowAnchor>
+					</DataTable.Row>
 				))}
 			</DataTable.Body>
 		</DataTable.Root>
@@ -1266,38 +1269,37 @@ The `<tbody>` container for rows of data. Typically wraps a map of `DataTable.Ro
 
 ### DataTable.Row
 
-Renders a single body row using the column definitions from the table instance. Does not accept children: cells come from each column's `cell` definition.
+Renders a single body row using the column definitions from the table instance. Its cells come from each column's `cell` definition.
 
-A row that holds a `DataTable.RowAnchor` or a `DataTable.RowButton` opens it on a click anywhere on the row, and draws mantle's focus ring on every cell while the part has keyboard focus. See [Navigating on row click](#navigating-on-row-click).
+Its one optional child is a `DataTable.RowAnchor` or a `DataTable.RowButton`. The row renders it in its first data cell, the first visible column with an accessor, so it covers the row and opens on a click anywhere on it. The row draws mantle's focus ring on every cell while the part has keyboard focus. See [Navigating on row click](#navigating-on-row-click).
 
 The row works with any features. It renders the visible cells when the table registers `columnVisibilityFeature`, and every cell otherwise. `renderExpanded` and `data-expanded` need `rowExpandingFeature`.
 
 The row subscribes to the whole table state and to the table options. It re-renders its cells when any state slice changes or when `useTable` receives new options, so a column's `cell` renderer can read state through `row` or `cell` (for example, `row.getIsSelected()`) and close over your component's values.
 
-| Prop              | Type                                               | Default | Description                                                                                                                                          |
-| :---------------- | :------------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `row`             | `Row<TFeatures, TData>`                            |         | The TanStack Table row instance to render. **Required.**                                                                                             |
-| `renderExpanded?` | `(row: Row<TFeatures, TData>) => ReactNode`        |         | Renders an inline detail panel below the row, wrapped in a `DataTable.ExpandedRow`. Called lazily, only while the row is expanded.                   |
-| `onClick?`        | `(event: MouseEvent<HTMLTableRowElement>) => void` |         | **Deprecated.** A keyboard cannot run it. Use `DataTable.RowAnchor` or `DataTable.RowButton`. Setting it adds `cursor-pointer` and `data-clickable`. |
-| `className?`      | `string`                                           |         | Extra classes merged onto the `<tr>`. A `cursor-*` class here overrides the auto `cursor-pointer`.                                                   |
+| Prop              | Type                                        | Default | Description                                                                                                                        |
+| :---------------- | :------------------------------------------ | :------ | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `row`             | `Row<TFeatures, TData>`                     |         | The TanStack Table row instance to render. **Required.**                                                                           |
+| `renderExpanded?` | `(row: Row<TFeatures, TData>) => ReactNode` |         | Renders an inline detail panel below the row, wrapped in a `DataTable.ExpandedRow`. Called lazily, only while the row is expanded. |
+| `children?`       | `ReactElement`                              |         | One `DataTable.RowAnchor` or `DataTable.RowButton`: the row's primary action. The row throws on two, or on any other element.      |
+| `className?`      | `string`                                    |         | Extra classes merged onto the `<tr>`.                                                                                              |
 
 Remaining props forward to the HTML `<tr>` element.
 
-| Data Attribute   | Value                         | Description                                                                                                                                             |
-| :--------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `data-clickable` | present when `onClick` is set | Presence-only. The row runs a handler on a plain click. Deprecated with `onClick`.                                                                      |
-| `data-expanded`  | present when expanded         | Presence-only. The row's detail panel is open.                                                                                                          |
-| `data-closing`   | present while it fades out    | Presence-only. An ancestor row collapsed. The row is `inert` until it unmounts. Closing the row's own panel marks `DataTable.ExpandedRow`, not the row. |
+| Data Attribute  | Value                      | Description                                                                                                                                             |
+| :-------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-expanded` | present when expanded      | Presence-only. The row's detail panel is open.                                                                                                          |
+| `data-closing`  | present while it fades out | Presence-only. An ancestor row collapsed. The row is `inert` until it unmounts. Closing the row's own panel marks `DataTable.ExpandedRow`, not the row. |
 
 ### DataTable.RowAnchor
 
-The link that a whole row opens. Render it as a direct child of one `DataTable.Cell`, usually the primary cell, so the row draws its focus ring. It renders an `<a>` with no visible content that covers the row. Pass `href` for a document navigation, or `asChild` with your router's link for a client navigation.
+The link that a whole row opens. Pass it as the child of `DataTable.Row`. It renders an `<a>` with no visible content that covers the row. As with `Anchor`, pass `href` for a document navigation, or `asChild` with your router's link for a client navigation; it takes one or the other.
 
-| Prop         | Type      | Default | Description                                                                                     |
-| :----------- | :-------- | :------ | :---------------------------------------------------------------------------------------------- |
-| `aria-label` | `string`  |         | Names the row's record for screen readers, such as `Payment pay_1`. **Required.**               |
-| `href?`      | `string`  |         | The URL to open. Leave it out under `asChild` and set the child's own `to` or `href`.           |
-| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the row anchor's props, class, and ref. |
+| Prop         | Type      | Default | Description                                                                                       |
+| :----------- | :-------- | :------ | :------------------------------------------------------------------------------------------------ |
+| `aria-label` | `string`  |         | Names the row's record for screen readers, such as `Payment pay_1`. **Required.**                 |
+| `href`       | `string`  |         | The URL to open. **Required** without `asChild`; under `asChild`, set the child's `to` or `href`. |
+| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the row anchor's props, class, and ref.   |
 
 Remaining props forward to the HTML `<a>` element.
 
@@ -1307,7 +1309,7 @@ Remaining props forward to the HTML `<a>` element.
 
 ### DataTable.RowButton
 
-The button that a whole row presses, for a row that runs an action instead of opening a page. Render it as a direct child of one `DataTable.Cell`. It renders a `<button type="button">` with no visible content that covers the row.
+The button that a whole row presses, for a row that runs an action instead of opening a page. Pass it as the child of `DataTable.Row`. It renders a `<button type="button">` with no visible content that covers the row.
 
 | Prop         | Type              | Default | Description                                                                  |
 | :----------- | :---------------- | :------ | :--------------------------------------------------------------------------- |
@@ -1412,7 +1414,7 @@ A sticky-right `<th>` that pairs with `DataTable.ActionCell`. Use as the `header
 
 A sticky-right `<td>` for per-row action buttons (typically an `IconButton` that opens a `DropdownMenu`).
 
-A click inside the cell never reaches a clickable row: the cell stops propagation and keeps the click's default action, so an action menu opens without the row navigating. Your own `onClick` still runs, and the `<td>` keeps its `role="cell"`.
+A click inside the cell never opens the row: the cell sits above the row's anchor or button, stops propagation, and keeps the click's default action. A click on its padding clicks its one enabled control, such as a menu trigger, so a near miss still opens the menu. Your own `onClick` still runs, and the `<td>` keeps its `role="cell"`.
 
 `children` render inside a `<span data-slot="data-table-action-cell-label">`. The sticky-column indicator is a permanent element sibling, so without the span a bare text child is never a lone child: a browser translation engine reparents that text node, and the removal React runs when the content changes shape or goes away throws. The span is `display: contents`, so it adds no box. [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
@@ -1432,7 +1434,7 @@ A click inside the cell never reaches a clickable row: the cell stops propagatio
 
 ### DataTable.ControlCell
 
-A `<td>` for a row's own control: a `DataTable.RowExpandButton` or a selection `Checkbox`. The whole cell is the control's pointer target, and no click in the cell runs a clickable row's `onClick`.
+A `<td>` for a row's own control: a `DataTable.RowExpandButton` or a selection `Checkbox`. The whole cell is the control's pointer target and sits above the row's anchor or button, so no click in the cell opens the row. A cell with no enabled control lets a click open the row.
 
 - A click on the cell's padding focuses and clicks the control. A click that misses a small control toggles it instead of navigating.
 - When the cell holds no enabled control (a leaf row's `RowExpandButton` renders nothing, or the checkbox is disabled), the click reaches the row.
@@ -1465,7 +1467,7 @@ A narrow `<th>` for the leading expand-toggle column, mirroring `DataTable.Actio
 
 ### DataTable.RowExpandButton
 
-An accessible `+`/`−` toggle that expands or collapses a row's detail panel or its [sub-rows](#sub-rows). Place it inside a `DataTable.ControlCell` in a leading `columnHelper.display` column. For a detail panel, pair it with `DataTable.ExpandedRow`. Renders a real `<button>` that sets `aria-expanded` and (while a detail panel is open) `aria-controls`, stops click propagation so it never fires a row-level `onClick`, and renders nothing when `row.getCanExpand()` is `false`. Forwards [`IconButton`](/components/actions/icon-button) props. Unlike `IconButton` itself, `appearance` and `intent` are optional here, defaulting to `"ghost"` and `"neutral"`.
+An accessible `+`/`−` toggle that expands or collapses a row's detail panel or its [sub-rows](#sub-rows). Place it inside a `DataTable.ControlCell` in a leading `columnHelper.display` column. For a detail panel, pair it with `DataTable.ExpandedRow`. Renders a real `<button>` that sets `aria-expanded` and (while a detail panel is open) `aria-controls`, stops click propagation, and renders nothing when `row.getCanExpand()` is `false`. Forwards [`IconButton`](/components/actions/icon-button) props. Unlike `IconButton` itself, `appearance` and `intent` are optional here, defaulting to `"ghost"` and `"neutral"`.
 
 The table must register `rowExpandingFeature`; the `row` prop rejects a row from a table without it at compile time. Add `expandedRowModel: createExpandedRowModel()` when rows have sub-rows; a detail panel expands without it.
 

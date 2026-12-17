@@ -53,9 +53,10 @@ export { expandedRowId } from "./expanded-row-id.js";
  * pass both the same `column`.
  * @do Key each `DataTable.Row` with `row.id`. When `rows.length` is `0`, render a
  * `DataTable.EmptyRow` in `DataTable.Body`.
- * @do Put a `DataTable.RowAnchor` in the primary cell for a row that opens a record, with a
- * plain `href` or `asChild` and your router's `Link`. Use `DataTable.RowButton` for a row that runs
- * an action, such as opening a sheet. Give either one an `aria-label` that names the record.
+ * @do Pass one `DataTable.RowAnchor` as the child of `DataTable.Row` for a row that opens a record,
+ * with a plain `href` or `asChild` and your router's `Link`, as with `Anchor`. Pass one
+ * `DataTable.RowButton` for a row that runs an action, such as opening a sheet. Name the record in
+ * its `aria-label`. The row puts it in its first data cell.
  * @do Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and
  * `DataTable.ActionCell`.
  * @dont Pass `columns` with `dataSource` or `rows` and let the table render the rows, as Ant Design
@@ -70,9 +71,9 @@ export { expandedRowId } from "./expanded-row-id.js";
  * @dont Render a raw `<td>` or `<th>`, or a plain `<button>` that calls `column.toggleSorting()` in a
  * header. A raw cell skips the mantle styling, a raw `<th>` skips `aria-sort`, and a plain button
  * skips the sort icon.
- * @dont Pass `onClick`, `tabIndex`, or `role="button"` to `DataTable.Row`. `onClick` is deprecated:
- * a keyboard cannot run it, and the browser shows no URL for it. Use `DataTable.RowAnchor` or
- * `DataTable.RowButton`, which is the row's one tab stop.
+ * @dont Put `onClick` with `navigate()`, `tabIndex`, or `role="button"` on a `<tr>`, as many React
+ * table examples teach. A keyboard cannot run it, and the browser shows no URL for it. Pass a
+ * `DataTable.RowAnchor` or a `DataTable.RowButton` to `DataTable.Row`.
  *
  * @see https://mantle.ngrok.com/components/data-display/data-table
  *
@@ -88,10 +89,10 @@ export { expandedRowId } from "./expanded-row-id.js";
  * │       └── DataTable.ActionHeader
  * └── DataTable.Body
  *     ├── DataTable.Row
+ *     │   ├── DataTable.RowAnchor | DataTable.RowButton
  *     │   ├── DataTable.ControlCell
  *     │   │   └── DataTable.RowExpandButton
  *     │   ├── DataTable.Cell
- *     │   │   └── DataTable.RowAnchor | DataTable.RowButton
  *     │   └── DataTable.ActionCell
  *     ├── DataTable.ExpandedRow
  *     └── DataTable.EmptyRow
@@ -386,27 +387,19 @@ export { expandedRowId } from "./expanded-row-id.js";
  *
  * @example
  * A row that opens a detail page. `DataTable.RowAnchor` covers the row, so a click anywhere on the
- * row opens the link, and the link is the row's one tab stop. Use `DataTable.RowButton` instead
+ * row opens the link, and the link is the row's one tab stop. Pass `DataTable.RowButton` instead
  * for a row that runs an action:
  * ```tsx
  * import { DataTable } from "@ngrok/mantle/data-table";
  * import { Link, href } from "react-router";
  *
- * columnHelper.accessor("email", {
- *   id: "email",
- *   header: () => <DataTable.Header>Email</DataTable.Header>,
- *   cell: (props) => (
- *     <DataTable.Cell>
- *       <DataTable.RowAnchor asChild aria-label={`Payment ${props.row.original.id}`}>
- *         <Link to={href("/payments/:id", { id: props.row.original.id })} />
- *       </DataTable.RowAnchor>
- *       {props.getValue()}
- *     </DataTable.Cell>
- *   ),
- * });
- *
- * // Each row needs no handler of its own.
- * {rows.map((row) => <DataTable.Row key={row.id} row={row} />)}
+ * {rows.map((row) => (
+ *   <DataTable.Row key={row.id} row={row}>
+ *     <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+ *       <Link to={href("/payments/:id", { id: row.original.id })} />
+ *     </DataTable.RowAnchor>
+ *   </DataTable.Row>
+ * ))}
  * ```
  */
 const DataTable = DataTableParts;

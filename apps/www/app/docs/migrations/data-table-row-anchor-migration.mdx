@@ -1,33 +1,47 @@
 ---
 title: Data Table Row Anchor Migration
-description: onClick on DataTable.Row is deprecated. Put a DataTable.RowAnchor or a DataTable.RowButton in the row's primary cell, and delete the cell link and its SandboxedOnClick.
+description: DataTable.Row no longer takes onClick. Pass a DataTable.RowAnchor or DataTable.RowButton as the row's child, and delete the cell link and its SandboxedOnClick.
 ---
 
 # Mantle Data Table Row Anchor Migration Guide
 
-`onClick` on `DataTable.Row` is deprecated. A keyboard cannot run it, the browser shows no URL for it, and a middle-click opens nothing. Two new parts replace it: `DataTable.RowAnchor` covers the row with a real link, and `DataTable.RowButton` covers the row with a button. `onClick` still works, so nothing breaks today.
+`DataTable.Row` no longer takes `onClick`, and the row no longer sets `data-clickable` or `cursor-pointer`. A keyboard could not run the handler, the browser showed no URL for it, and a middle-click opened nothing. Two new parts replace it, each passed as the row's only child: `DataTable.RowAnchor` covers the row with a real link, and `DataTable.RowButton` covers the row with a button. The row renders the part in its first data cell.
 
-**TL;DR:** For each `DataTable.Row` with `onClick`, remove `onClick`. When the handler navigates, put a `DataTable.RowAnchor` with the same URL in the row's primary cell. When it runs an action, such as opening a sheet, put a `DataTable.RowButton` with the handler there. Give either one an `aria-label` that names the row's record. Then delete the primary cell's keyboard link and its `SandboxedOnClick` wrapper, and keep the cell's text.
+**TL;DR:** For each `DataTable.Row` with `onClick`, remove `onClick` and pass one child. When the handler navigates, pass `<DataTable.RowAnchor asChild aria-label={…}><Link to={…} /></DataTable.RowAnchor>` with the same URL, or `href` for a URL outside the app. When it runs an action, such as opening a sheet, pass `<DataTable.RowButton aria-label={…} onClick={…} />`. Name the row's record in `aria-label`. Then delete the primary cell's keyboard link and its `SandboxedOnClick` wrapper, and keep the cell's text.
 
 ## Codemod
 
-Codemod: manual: each row anchor needs the handler's URL and an `aria-label` that names the row's record, and neither one can be read from the syntax.
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate data-table-row-anchor <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/data-table-row-anchor.yml --update-all <path>
+```
+
+The rule applies step 2 for every handler: it moves a self-closing row's `onClick={handler}` into a `<DataTable.RowButton onClick={handler} />` child. It writes no `aria-label`, so the type checker names each new part, and step 3 finishes it. The rule reads `DataTable` through its import from `@ngrok/mantle/data-table`, under its own name or an alias. A function that binds `DataTable` to a parameter or a local shadows the import, so the rule leaves that function alone. A row with children, a conditional handler such as `cond ? handler : undefined`, or an `onClick` that comes through a spread stays manual; the type checker flags it. Render the part only when the condition holds, as in `{cond && <DataTable.RowButton … />}`. Steps 3 to 6 stay manual, because a URL, a record's name, and which cell link to delete are choices per call site. A second run changes nothing. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.
 
 ---
 
 ## You are an agent migrating a codebase. Do this:
 
-1. Search for `onClick` on `DataTable.Row`, under any local name of `DataTable` imported from `@ngrok/mantle/data-table`. Leave a `Table.Row` from `@ngrok/mantle/table` and other libraries' rows alone.
-2. When the handler only navigates, such as `onClick={() => navigate(href("/payments/:id", { id }))}`, remove `onClick`. In the row's primary cell, render `<DataTable.RowAnchor asChild aria-label={…}><Link to={…} /></DataTable.RowAnchor>` with the same URL, before the cell's content. For a URL outside the app, pass `href` to `DataTable.RowAnchor` instead of a child. Remove `useNavigate` and the `navigate` constant when nothing else reads them.
-3. When the handler runs an action, such as `setSelected(row.original)`, remove `onClick`. In the row's primary cell, render `<DataTable.RowButton aria-label={…} onClick={…} />` with the same action, before the cell's content.
-4. Name the record in `aria-label`, such as `` `Payment ${row.original.id}` `` or `` `Open replica ${row.original.name}` ``. Two rows never share a name.
-5. In the primary cell, delete the `Link` that served as the keyboard path, and its `SandboxedOnClick asChild allowClickEventDefault` wrapper. Keep the link's text as the cell's content. Remove the `SandboxedOnClick` import when nothing else reads it.
-6. Leave other `SandboxedOnClick` wrappers in the row, such as around a dropdown menu or a checkbox, until the row has no `onClick`; then delete them too. Controls sit above the row anchor and take their own clicks.
-7. When a reader must copy text in a covered cell, such as an ID, wrap the text in `OverlayLink.Raised` from `@ngrok/mantle/overlay-link`, or give it a copy button. Text under the row anchor does not select with a drag.
-8. In tests: a test that clicks the `<tr>` with `fireEvent.click(row)` or `user.click(row)` now clicks the row anchor. Query it with `getByRole("link", { name: "Payment pay_1" })` or `getByRole("button", { name: "Open replica rep_1" })`, and click that.
+1. Search for `onClick` on `DataTable.Row`, under any local name of `DataTable` imported from `@ngrok/mantle/data-table`. Leave a `Table.Row` from `@ngrok/mantle/table` and other libraries' rows alone. Run the codemod.
+2. For each row, remove `onClick` and pass its handler to a `DataTable.RowButton` child. The codemod does this for a self-closing row.
+3. When the handler only navigates, such as `onClick={() => navigate(href("/payments/:id", { id }))}`, replace the `DataTable.RowButton` with `<DataTable.RowAnchor asChild aria-label={…}><Link to={…} /></DataTable.RowAnchor>` and the same URL. For a URL outside the app, pass `href` to `DataTable.RowAnchor` instead of a child. For `window.open(url)`, also pass `target="_blank" rel="noreferrer"`. Remove `useNavigate` and the `navigate` constant when nothing else reads them. When the handler runs an action, keep the `DataTable.RowButton`.
+4. Give each part an `aria-label` that names the record, such as `` `Payment ${row.original.id}` `` or `` `Open replica ${row.original.name}` ``. Two rows never share a name.
+5. In the primary cell, delete the `Link` that served as the keyboard path, and its `SandboxedOnClick asChild allowClickEventDefault` wrapper. Keep the link's text as the cell's content. Delete other `SandboxedOnClick` wrappers in the row, such as around a dropdown menu or a checkbox; controls sit above the part and take their own clicks. Remove the `SandboxedOnClick` import when nothing else reads it.
+6. Remove selectors and styles for `[data-clickable]` on a data table row, and a `cursor-*` class that only overrode the row's old `cursor-pointer`.
+7. When a reader must copy text in a covered cell, such as an ID, wrap the text in `OverlayLink.Raised` from `@ngrok/mantle/overlay-link`, or give it a copy button. Text under the part does not select with a drag.
+8. In tests:
+   - A click on the row now clicks the part. `await user.click(screen.getByTestId("row"))` becomes `await user.click(screen.getByRole("link", { name: "Payment pay_1" }))`, or `getByRole("button", { name: "Open replica rep_1" })` for a `RowButton`.
+   - A check for the removed attribute goes away: `expect(row).toHaveAttribute("data-clickable")` has no replacement. Assert on the part's role and name instead.
 9. After editing, run the project's formatter, linter, type checker, and tests.
 
-> **Why a link?** A `<tr>` with a click handler is not a link: a keyboard cannot reach it, a screen reader does not name it, and the browser offers no URL, no "Open link in new tab", and no middle-click. `DataTable.RowAnchor` is a real `<a>` that covers the row, so a click anywhere on the row opens it, it works before hydration, and it is the row's one tab stop.
+> **Why a real link?** A `<tr>` with a click handler is not a link: a keyboard cannot reach it, a screen reader does not name it, and the browser offers no URL, no "Open link in new tab", and no middle-click. `DataTable.RowAnchor` is a real `<a>` that covers the row, so a click anywhere on the row opens it, it works before hydration, and it is the row's one tab stop.
 
 ---
 
@@ -61,17 +75,14 @@ columnHelper.accessor("id", {
 // AFTER
 columnHelper.accessor("id", {
 	header: () => <DataTable.Header>ID</DataTable.Header>,
-	cell: (props) => (
-		<DataTable.Cell>
-			<DataTable.RowAnchor asChild aria-label={`Payment ${props.getValue()}`}>
-				<Link to={href("/payments/:id", { id: props.getValue() })} />
-			</DataTable.RowAnchor>
-			{props.getValue()}
-		</DataTable.Cell>
-	),
+	cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
 });
 
-<DataTable.Row key={row.id} row={row} />;
+<DataTable.Row key={row.id} row={row}>
+	<DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+		<Link to={href("/payments/:id", { id: row.original.id })} />
+	</DataTable.RowAnchor>
+</DataTable.Row>;
 ```
 
 ### A row that opens a sheet
@@ -82,16 +93,13 @@ columnHelper.accessor("id", {
 ```
 
 ```tsx
-// AFTER: in the primary cell
-<DataTable.Cell>
+// AFTER
+<DataTable.Row key={row.id} row={row}>
 	<DataTable.RowButton
-		aria-label={`Open replica ${props.row.original.name}`}
-		onClick={() => setSelected(props.row.original)}
+		aria-label={`Open replica ${row.original.name}`}
+		onClick={() => setSelected(row.original)}
 	/>
-	{props.getValue()}
-</DataTable.Cell>
-
-<DataTable.Row key={row.id} row={row} />
+</DataTable.Row>
 ```
 
 ### A row that opens a page outside the app
@@ -102,19 +110,25 @@ columnHelper.accessor("id", {
 ```
 
 ```tsx
-// AFTER: in the primary cell
-<DataTable.RowAnchor
-	href={props.row.original.docsUrl}
-	aria-label={`${props.row.original.name} guide`}
-/>
+// AFTER
+<DataTable.Row key={row.id} row={row}>
+	<DataTable.RowAnchor
+		href={row.original.docsUrl}
+		target="_blank"
+		rel="noreferrer"
+		aria-label={`${row.original.name} guide`}
+	/>
+</DataTable.Row>
 ```
 
 ## Edge cases & gotchas
 
-- A row with a `DataTable.RowAnchor` or `DataTable.RowButton` draws mantle's focus ring on every cell while the part has keyboard focus. Remove a custom row focus style.
-- The whole `DataTable.ControlCell` sits above the row anchor, so a click on an expander cell's padding never opens the row.
-- A handler that reads the click event, such as `event.metaKey` to open a new tab, has nothing to replace: the browser handles a modified click on the row anchor.
+- The row renders the part in its first data cell: the first visible column with an accessor. That cell must be a `DataTable.Cell`, or the row throws. Hiding the column moves the part to the next one.
+- The row throws when its child renders no part, or two, such as a fragment with two anchors.
+- A `DataTable.ControlCell` or `DataTable.ActionCell` that holds an enabled control sits above the part, so a click on its padding goes to the control. An empty control cell, such as a leaf row's expander cell, lets a click open the row.
+- A row with a part draws mantle's focus ring on every cell while the part has keyboard focus. Remove a custom row focus style.
+- A handler that read the click event, such as `event.metaKey` to open a new tab, has nothing to replace: the browser handles a modified click on the row anchor.
 
 ## How to verify
 
-Run the project's formatter, linter, type checker, and tests, and apply the `In tests:` step. Then tab through a table: each row is one tab stop, Enter opens it, and a middle-click on a row opens a new tab.
+Run the project's formatter, linter, type checker, and tests, and apply the `In tests:` step. Then tab through a table: each row's part is one tab stop, Enter opens it, and a middle-click on a `RowAnchor` row opens a new tab.
