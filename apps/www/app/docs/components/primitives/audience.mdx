@@ -96,7 +96,7 @@ export function renderMarkdown(mdx: string) {
 }
 ```
 
-Write `for` as a string literal. The plugin reads it at build time, and a computed or misspelled value stops the build with the line number. Without the plugin, the component still renders `for="humans"` and hides `for="agents"`, but the agent text then ships in the page's JavaScript.
+Write `for` as a string literal. The plugin reads it at build time, and a computed or misspelled value stops the build with the line number. So does any attribute besides `for`, an `Audience` inside a JavaScript expression such as `{isNew && <Audience …>}` or inside an image's alt text, and an import that renames `Audience`, because the plugin can't filter those. Without the plugin, the component still renders `for="humans"` and hides `for="agents"`, but the agent text then ships in the page's JavaScript.
 
 ## Search engines and cloaking
 

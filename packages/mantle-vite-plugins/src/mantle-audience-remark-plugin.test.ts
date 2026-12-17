@@ -71,4 +71,48 @@ describe("mantleAudienceRemarkPlugin", () => {
 	])("stops the build on %s, with the line", (_, element) => {
 		expect(() => toMarkdown(`Intro.\n\n${element}\n`)).toThrow(/<Audience> at line 3 needs/);
 	});
+
+	test.each([
+		["a spread", `<Audience for="humans" {...props}>Agent text.</Audience>`],
+		["a second for", `<Audience for="humans" for="agents">Agent text.</Audience>`],
+		["a children prop", `<Audience for="agents" children="POST" />`],
+	])("stops the build on %s, which could put text in the wrong output", async (_, element) => {
+		await expect(toHtmlModule(`${element}\n`)).rejects.toThrow(/takes only one attribute/);
+	});
+
+	test("stops the build on an Audience in an image's alt text", async () => {
+		// Why: markdown flattens alt text, so both audiences' text would reach both outputs.
+		const image = `![<Audience for="humans">A map</Audience><Audience for="agents">Map ID</Audience>](/m.png)\n`;
+		await expect(toHtmlModule(image)).rejects.toThrow(/alt text/);
+		expect(() =>
+			unified()
+				.use(remarkParse)
+				.use(remarkMdx)
+				.use(mantleAudienceRemarkPlugin, { target: "markdown" })
+				.runSync(unified().use(remarkParse).use(remarkMdx).parse(image), image),
+		).toThrow(/alt text/);
+	});
+
+	test.each([
+		["a renamed import", `import { Audience as Readers } from "@ngrok/mantle/audience";`],
+		["a namespace import", `import * as A from "@ngrok/mantle/audience";`],
+	])("stops the build on %s, which the element name check would miss", async (_, source) => {
+		await expect(toHtmlModule(`${source}\n\n<Readers for="agents">x</Readers>\n`)).rejects.toThrow(
+			/renames Audience/,
+		);
+	});
+
+	test("checks the for values inside a deleted block too", () => {
+		const source = `<Audience for="humans"><Audience for="agents"><Audience for="typo">x</Audience></Audience></Audience>\n`;
+		expect(() => toMarkdown(source)).toThrow(/needs for="humans" or for="agents"/);
+	});
+
+	test.each([
+		["a flow expression", `{true && <Audience for="agents">API_ONLY</Audience>}`],
+		["an attribute expression", `<Note title={<Audience for="agents">API_ONLY</Audience>} />`],
+		["an export", `export const note = <Audience for="agents">API_ONLY</Audience>;`],
+	])("stops the build on an Audience inside %s", async (_, source) => {
+		// Why: the plugin cannot filter JavaScript, so this agent text would reach the page.
+		await expect(toHtmlModule(`${source}\n`)).rejects.toThrow(/inside a JavaScript expression/);
+	});
 });

@@ -63,13 +63,13 @@
     "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "remark-mdx": "3.1.1",
-    "remark-parse": "11.0.0",
-    "remark-stringify": "11.0.0",
+    "remark-mdx": "catalog:",
+    "remark-parse": "catalog:",
+    "remark-stringify": "catalog:",
     "tailwindcss": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "unified": "11.0.5",
+    "unified": "catalog:",
     "vite": "catalog:"
   },
   "peerDependencies": {

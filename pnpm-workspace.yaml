@@ -52,9 +52,13 @@ catalog:
   "playwright": "1.66.0"
   "react-dom": "19.3.1"
   "react": "19.3.1"
+  "remark-mdx": "3.1.1"
+  "remark-parse": "11.0.0"
+  "remark-stringify": "11.0.0"
   "tailwindcss": "4.3.5"
   "tsdown": "0.23.10"
   "typescript": "7.0.2"
+  "unified": "11.0.5"
   "vite": "8.4.4"
 
 overrides:

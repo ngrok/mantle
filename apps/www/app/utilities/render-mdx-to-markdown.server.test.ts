@@ -68,6 +68,9 @@ describe("renderMdxToMarkdown", () => {
 				"</Audience>",
 				"",
 				'<Audience for="agents">',
+				// Why a comment: unwrapping the block exposes it to the stringifier, which threw on it.
+				"{/* editorial note */}",
+				"",
 				"Send a `POST` request to `/v1/accounts`.",
 				"</Audience>",
 			].join("\n"),
