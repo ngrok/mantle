@@ -1,5 +1,41 @@
 # @ngrok/mantle
 
+## 0.104.0
+
+### Minor Changes
+
+- [#2182](https://github.com/ngrok/mantle/pull/2182) [`b9bc607`](https://github.com/ngrok/mantle/commit/b9bc6072963f37322e7115cac3e8dffbb3bb683c) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `OtpInput.Root` `maxLength` now takes `1` to `8`, and `OtpInput.Slot` `index` takes `0` to `7`. Eight slots in two groups, with one separator, is the most that fits a card on a 320px screen, so a ninth slot is now a type error.
+
+  - A literal in range, such as `maxLength={6}` or `index={3}`, compiles as before.
+  - A `number` no longer compiles. Slots from `[0, 1, 2, 3].map(…)` need `as const` on the array: `([0, 1, 2, 3] as const).map(…)`. A `maxLength` from a constant needs a literal type: `const CODE_LENGTH = 8`, not `const CODE_LENGTH: number = 8`.
+
+  Migration guide: https://mantle.ngrok.com/migrations/otp-input-slot-cap-migration
+
+### Patch Changes
+
+- [#2172](https://github.com/ngrok/mantle/pull/2172) [`020b273`](https://github.com/ngrok/mantle/commit/020b273d590e58c2f4491cf0666999db17cdde00) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Floating surfaces now grow out of their trigger:
+
+  - `Combobox.Content` and `MultiSelect.Content` fade and scale in from their input, as `Select.Content`, `Popover.Content`, and `DropdownMenu.Content` do. Before, they appeared with no motion. Reduced motion keeps the fade and drops the scale.
+  - Each float (`Tooltip`, `Popover`, `HoverCard`, `DropdownMenu` and its submenus, `Select`, `Combobox`, `MultiSelect`) scales from a point on the edge that faces its trigger. When the float flips to the other side, the point moves with it. When the float is shifted inside the window, or is narrower than its trigger, the point stays on the float's own edge, so the scale no longer reads as a slide.
+  - The `Slider` value label scales from its thumb, also when it stops at an end of the track.
+
+- [#2182](https://github.com/ngrok/mantle/pull/2182) [`b9bc607`](https://github.com/ngrok/mantle/commit/b9bc6072963f37322e7115cac3e8dffbb3bb683c) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `OtpInput` slots now shrink to fit their container. Each slot stays 40px square when the code fits, and in a narrow container it shrinks down to 24px wide and 32px tall. Eight slots in two groups, with one separator, now fit a `Card` on a 320px screen with no class on the parts. See [Width](https://mantle.ngrok.com/components/forms/otp-input#width).
+
+  - Remove the classes that made the slots fit, such as `w-auto flex-1` on `OtpInput.Slot`, `flex-1` on `OtpInput.Group`, and `w-full` in `containerClassName`. They still work, but the slots then grow to fill the row, and each slot is as tall as it is wide. Add `h-10` to keep them 40px tall.
+  - The box of `OtpInput.Root` has `max-width: 100%` and `min-width: 0`, and `OtpInput.Group` has `min-width: 0`, so a parent that sizes the code to its content, such as a centered flex column or a grid, no longer makes it overflow. In a grid, an element between the grid and `OtpInput.Root`, such as a `<form>`, needs `min-w-0` too.
+
+- [#2176](https://github.com/ngrok/mantle/pull/2176) [`eef7236`](https://github.com/ngrok/mantle/commit/eef7236b6ab0d4a802c661e05a4351c1fedf5446) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `OtpInput` now cleans each insertion the way it cleaned a transformed paste: typing, paste, drop, autofill, an IME commit, and a phone keyboard suggestion. It drops spaces, dashes, and characters that `pattern` rejects, then fills the slots from the active slot. Before, a keyboard suggestion of `BCDF-GHJK` filled eight slots with `BCDF-GHJ`. See [Pasted and suggested codes](https://mantle.ngrok.com/components/forms/otp-input#pasted-and-suggested-codes).
+
+  - A paste with characters that `pattern` rejects keeps the allowed characters. Before, the input ignored the whole paste. A `pattern` for the whole code, such as `^[0-9]{6}$`, still accepts the code.
+  - A typed space or dash changes nothing.
+  - After hydration, the `<input>` has no `maxlength` attribute, because the browser cut an insertion to it before the separators dropped out. `OtpInput.Root` still limits the value to `maxLength`, and the server markup keeps the attribute for a page with no JavaScript.
+
+- [#2175](https://github.com/ngrok/mantle/pull/2175) [`3276bd7`](https://github.com/ngrok/mantle/commit/3276bd7ec9284488a46d57e23cb826dd9fd65a5e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `PromptInput.TextArea` now grows up to 12rem or 30% of the viewport height, the smaller one. Before, it grew to 12rem on any screen. On a short screen, such as a phone with its on-screen keyboard open under `interactive-widget=resizes-content`, a long draft pushed Send out of a short panel. The field now scrolls first, so Send stays in view.
+
+- [#2174](https://github.com/ngrok/mantle/pull/2174) [`6c11a3d`](https://github.com/ngrok/mantle/commit/6c11a3d8f1d8b4e44d005583259ac38aaef2b7de) Thanks [@dependabot](https://github.com/apps/dependabot)! - Bump `react-day-picker` from 10.0.2 to 10.0.3. In a `Calendar` with `broadcastCalendar`, End and Home now move focus to the ends of the focused week. Before, they could move focus to another week. One case stays open upstream: with `broadcastCalendar`, `fixedWeeks`, and hidden outside days, End on a day in the extra last row does not move focus, and the next arrow key can jump to the wrong day.
+
+- [#2180](https://github.com/ngrok/mantle/pull/2180) [`ec1e890`](https://github.com/ngrok/mantle/commit/ec1e890e21350135ce3a3da33a3bade757dd94a8) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - The docs notes for `Input`, `TextArea`, `Select`, `Accordion`, `Separator`, and `Kbd` now say not to name a field with only a placeholder, not to build a show-and-hide toggle with `aria-expanded`, and not to render a raw `<hr>` or `<kbd>`. Each note names the `@ngrok/oxlint-plugin` rule that reports the mistake. `agent.json` and the mantle MCP `get` tool carry the notes.
+
 ## 0.103.0
 
 ### Minor Changes
