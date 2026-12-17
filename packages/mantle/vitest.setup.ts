@@ -40,9 +40,10 @@ declare module "vitest/browser" {
 			hover?: "hover" | "none";
 		}) => Promise<void>;
 		/**
-		 * Inserts `text` into the focused element as one trusted `insertText`
-		 * input, as a phone keyboard suggestion does. Browser project only; the
-		 * config registers the command.
+		 * Inserts `text` into the focused element as one trusted input, as a
+		 * phone keyboard suggestion does: a cancelable `insertText` in Chromium
+		 * and WebKit, and an IME composition in Firefox. Browser project only;
+		 * the config registers the command.
 		 */
 		insertText: (text: string) => Promise<void>;
 		/**

@@ -10,32 +10,35 @@ import * as OtpInput from "./otp-input-parts.js";
 import { REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS } from "./patterns.js";
 
 /**
- * Render a default 6-slot OTP input. Returns the native input that takes
- * keystrokes and paste, and the six slots.
+ * Render an OTP input with `maxLength` slots (default 6) in two equal groups.
+ * Returns the native input that takes keystrokes and paste, and the slots.
  */
 type RenderOtpProps = {
 	defaultValue?: string;
 	maxLength?: number;
+	minLength?: number;
 	disabled?: boolean;
+	readOnly?: boolean;
 	pattern?: string;
 	onChange?: (value: string) => void;
 	onComplete?: (value: string) => void;
 	pasteTransformer?: (pasted: string) => string;
 };
 
-function renderOtp(props: RenderOtpProps = {}) {
+function renderOtp({ maxLength = 6, ...props }: RenderOtpProps = {}) {
+	const indexes = Array.from({ length: maxLength }, (_, index) => index);
 	const result = render(
-		<OtpInput.Root maxLength={6} aria-label="otp" {...props}>
+		<OtpInput.Root maxLength={maxLength} aria-label="otp" inputMode="text" {...props}>
 			<OtpInput.Group>
-				<OtpInput.Slot index={0} />
-				<OtpInput.Slot index={1} />
-				<OtpInput.Slot index={2} />
+				{indexes.slice(0, maxLength / 2).map((index) => (
+					<OtpInput.Slot key={index} index={index} />
+				))}
 			</OtpInput.Group>
 			<OtpInput.Separator />
 			<OtpInput.Group>
-				<OtpInput.Slot index={3} />
-				<OtpInput.Slot index={4} />
-				<OtpInput.Slot index={5} />
+				{indexes.slice(maxLength / 2).map((index) => (
+					<OtpInput.Slot key={index} index={index} />
+				))}
 			</OtpInput.Group>
 		</OtpInput.Root>,
 	);
@@ -270,25 +273,12 @@ describe("OtpInput (browser)", () => {
 	// `insertText` input, and the browser cuts it to `maxLength` before `onChange` runs.
 	describe("insertion of more than one character", () => {
 		/** Renders an eight-slot code in two groups of four, as `BCDF-GHJK` shows it. */
-		const renderCode = (props: RenderOtpProps = {}) => {
-			const result = render(
-				<OtpInput.Root maxLength={8} aria-label="otp" inputMode="text" {...props}>
-					<OtpInput.Group>
-						{[0, 1, 2, 3].map((index) => (
-							<OtpInput.Slot key={index} index={index} />
-						))}
-					</OtpInput.Group>
-					<OtpInput.Separator />
-					<OtpInput.Group>
-						{[4, 5, 6, 7].map((index) => (
-							<OtpInput.Slot key={index} index={index} />
-						))}
-					</OtpInput.Group>
-				</OtpInput.Root>,
-			);
-			const input = screen.getByRole<HTMLInputElement>("textbox", { name: "otp" });
-			const slots = [...result.container.querySelectorAll('[data-slot="otp-input-slot"]')];
-			return { input, slots };
+		const renderCode = (props: RenderOtpProps = {}) => renderOtp({ maxLength: 8, ...props });
+
+		/** Writes `value` as a script does, with no `beforeinput`, and fires `input`. */
+		const writeValue = (input: HTMLInputElement, value: string) => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+			input.dispatchEvent(new Event("input", { bubbles: true }));
 		};
 
 		const highlighted = (slots: Element[]) =>
@@ -350,28 +340,95 @@ describe("OtpInput (browser)", () => {
 		test("a script that writes the code, as a password manager does, fills every slot with it", async () => {
 			const { input } = renderCode();
 
-			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
-				input,
-				"BCDF-GHJK",
-			);
-			input.dispatchEvent(new Event("input", { bubbles: true }));
+			writeValue(input, "BCDF-GHJK");
 
 			await expect.poll(() => input.value).toBe("BCDFGHJK");
 		});
 
-		test("an IME commit that the browser cut to maxLength fills every slot with the code", async () => {
-			const { input } = renderCode();
+		test("a script edit over a selected slot replaces the slots after it and keeps the rest", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input } = renderCode({ defaultValue: "ABCDEFGH", onChange: handleChange });
 
 			await browserUser.click(input);
-			input.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
-			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
-				input,
-				"BCDF-GHJ",
-			);
+			input.setSelectionRange(1, 2);
+			writeValue(input, "AX-YCDEFGH");
+
+			expect(input).toHaveValue("AXYDEFGH");
+			expect(handleChange).toHaveBeenLastCalledWith("AXYDEFGH");
+		});
+
+		test("a code replaces a range of slots, and the next keystroke goes into the slot after it", async () => {
+			const { input } = renderCode({ defaultValue: "ABCDEFGH" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 4);
+			await commands.insertText("XY");
+			await browserUser.keyboard("Q");
+
+			expect(input).toHaveValue("AXYQFGH");
+		});
+
+		test("a pattern for the whole code accepts the code, and a pattern for its start accepts each keystroke", async () => {
+			const whole = renderCode({ pattern: "^[A-Z]{4}[0-9]{4}$" });
+			await browserUser.click(whole.input);
+			await commands.insertText("ABCD-1234");
+			expect(whole.input).toHaveValue("ABCD1234");
+			whole.unmount();
+
+			const start = renderCode({ pattern: "^A[0-9]*$" });
+			await browserUser.click(start.input);
+			await browserUser.keyboard("A123");
+			expect(start.input).toHaveValue("A123");
+		});
+
+		test("a read-only input takes no suggestion", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input } = renderCode({ readOnly: true, onChange: handleChange });
+
+			await browserUser.click(input);
+			await commands.insertText("BCDF-GHJK");
+
+			expect(input).toHaveValue("");
+			expect(handleChange).not.toHaveBeenCalled();
+		});
+
+		test("a short code stays too short for `minLength`", async () => {
+			const { input } = renderCode({ minLength: 8 });
+
+			await browserUser.click(input);
+			await commands.insertText("BCD");
+
+			expect(input).toHaveValue("BCD");
+			expect(input.validity.tooShort).toBe(true);
+		});
+
+		/** Composes `draft`, as an IME shows it, then commits `data`. */
+		const compose = (input: HTMLInputElement, draft: string, data: string) => {
+			input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, draft);
 			input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
-			input.dispatchEvent(new CompositionEvent("compositionend", { data: "BCDF-GHJK" }));
+			input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data }));
+		};
+
+		test("an IME commit fills every slot with the code and completes it once", async () => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input } = renderCode({ onComplete: handleComplete });
+
+			await browserUser.click(input);
+			compose(input, "BCDF-GHJ", "BCDF-GHJK");
 
 			await expect.poll(() => input.value).toBe("BCDFGHJK");
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("BCDFGHJK");
+		});
+
+		test("an IME commit of only a separator restores the code", async () => {
+			const { input } = renderCode({ defaultValue: "1234" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 2);
+			compose(input, "1-34", "-");
+
+			await expect.poll(() => input.value).toBe("1234");
 		});
 	});
 

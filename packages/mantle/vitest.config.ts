@@ -95,8 +95,9 @@ const emulateMedia: BrowserCommand<[options: EmulatedMedia]> = async (context, o
 	await frame.waitForFunction((list) => list.every((query) => matchMedia(query).matches), queries);
 };
 
-// Why a command: Playwright inserts the text as one trusted `insertText` input, as a phone
-// keyboard suggestion does. A script's `InputEvent` inserts nothing, and a keystroke sends one character.
+// Why a command: Playwright inserts the text as one trusted input, as a phone keyboard
+// suggestion does. A script's `InputEvent` inserts nothing, and a keystroke sends one character.
+// Chromium and WebKit send a cancelable `insertText`. Firefox commits an IME composition.
 const insertText: BrowserCommand<[text: string]> = async (context, text) => {
 	await context.page.keyboard.insertText(text);
 };

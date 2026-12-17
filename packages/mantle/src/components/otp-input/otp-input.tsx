@@ -82,81 +82,74 @@ const fitsBadgeGutter = (box: HTMLElement): boolean => {
 };
 
 /** Whitespace and dashes, which a code can show between its groups, such as `BCDF-GHJK`. */
-const separatorPattern = /[\s\p{Pd}\u2212]/u;
+const separatorPattern = /[\s\p{Pd}\u2212]/gu;
 
-/**
- * `text` without separators and without the characters that `pattern` rejects.
- * An empty `pattern` allows each character that is not a separator.
- */
-const codeCharacters = (text: string, pattern: string): string => {
-	const allowed = pattern === "" ? null : new RegExp(pattern);
-	let characters = "";
-	for (const character of text) {
-		if (!separatorPattern.test(character) && (allowed == null || allowed.test(character))) {
-			characters += character;
-		}
-	}
-	return characters;
+/** Whether all of `text` matches `pattern`, as the native `pattern` attribute tests it. */
+const matchesPattern = (pattern: string, text: string): boolean =>
+	pattern === "" || new RegExp(`^(?:${pattern})$`).test(text);
+
+/** The first `length` code units of `text`, without half of a surrogate pair. */
+const cutText = (text: string, length: number): string => {
+	const cut = text.slice(0, Math.max(length, 0));
+	const last = cut.charCodeAt(cut.length - 1);
+	return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
 };
 
+/** One edit of the input: `text` replaces the characters from `start` to `end`. */
+type CodeEdit = { start: number; end: number; text: string };
+
 /**
- * The value and the caret after `text` goes into `value` at `start`. The code
- * characters of `text` replace the range from `start` to `end`, and the slots
- * after it, then the value is cut to `maxLength`. `null` when `text` holds no
- * code character.
+ * The edit that puts the code in `text` into `value` at the selection from
+ * `start` to `end`. Separators drop out. When the result fails `pattern`, each
+ * character that `pattern` rejects on its own also drops out. The code
+ * replaces the selection and the slots after it, up to `maxLength`. `null`
+ * when `text` holds no code character.
  *
  * @example
  * ```ts
- * fillCode({ value: "", start: 0, end: 0, text: "BCDF-GHJK", maxLength: 8, pattern: "" });
- * // { value: "BCDFGHJK", caret: 8 }
+ * codeEdit({ value: "", start: 0, end: 0, text: "BCDF-GHJK", maxLength: 8, pattern: "" });
+ * // { start: 0, end: 0, text: "BCDFGHJK" }
  * ```
  */
-const fillCode = ({
+const codeEdit = ({
 	value,
 	start,
 	end,
 	text,
 	maxLength,
 	pattern,
-}: {
-	value: string;
-	start: number;
-	end: number;
-	text: string;
-	maxLength: number;
-	pattern: string;
-}): { value: string; caret: number } | null => {
-	const content = codeCharacters(text, pattern);
-	if (content === "") {
-		return null;
-	}
-	return {
-		value: (
-			value.slice(0, start) +
-			content +
-			value.slice(Math.max(end, start + content.length))
-		).slice(0, maxLength),
-		caret: Math.min(start + content.length, maxLength),
+}: CodeEdit & { value: string; maxLength: number; pattern: string }): CodeEdit | null => {
+	const editFor = (code: string): CodeEdit => {
+		const fitted = cutText(code, maxLength - start);
+		return {
+			start,
+			end: Math.min(value.length, Math.max(end, start + fitted.length)),
+			text: fitted,
+		};
 	};
+	const code = text.replace(separatorPattern, "");
+	let edit = editFor(code);
+	// Why the whole value first: a pattern such as `^[0-9]{6}$` rejects each digit on its own.
+	if (!matchesPattern(pattern, value.slice(0, edit.start) + edit.text + value.slice(edit.end))) {
+		edit = editFor(
+			code.replace(/./gsu, (character) => (matchesPattern(pattern, character) ? character : "")),
+		);
+	}
+	return edit.text === "" ? null : edit;
 };
 
-/** The {@link fillCode} result for `text` at the selection of `input`. */
-const fillInput = (
-	input: HTMLInputElement,
-	text: string,
-	maxLength: number,
-): { value: string; caret: number } | null =>
-	fillCode({
-		value: input.value,
-		start: input.selectionStart ?? input.value.length,
-		end: input.selectionEnd ?? input.value.length,
-		text,
-		maxLength,
-		pattern: input.pattern,
-	});
+/** Whether `edit` is the edit that the browser makes when `text` replaces the selection. */
+const isNativeEdit = (edit: CodeEdit | null, input: HTMLInputElement, text: string): boolean =>
+	edit != null &&
+	edit.start === input.selectionStart &&
+	edit.end === input.selectionEnd &&
+	edit.text === text;
+
+/** Whether the input takes no edit from the user. */
+const isLocked = (input: HTMLInputElement): boolean => input.readOnly || input.matches(":disabled");
 
 /**
- * Writes `next` and its caret to `input`, then fires `input`, so the root's
+ * Writes `value` and `caret` to `input`, then fires `input`, so the root's
  * `onChange` reads it as it reads a keystroke.
  */
 const writeInput = (input: HTMLInputElement, next: { value: string; caret: number }) => {
@@ -170,59 +163,80 @@ const writeInput = (input: HTMLInputElement, next: { value: string; caret: numbe
 	input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
+/** Makes `edit` in `input` as an edit of the user. */
+const applyEdit = (input: HTMLInputElement, edit: CodeEdit) => {
+	input.setSelectionRange(edit.start, edit.end);
+	// Why `execCommand`: the browser records the edit as the user's, so undo, `minlength`,
+	// and the native `change` event still work. It is deprecated, but each engine keeps it.
+	// oxlint-disable-next-line typescript/no-deprecated -- Why: no other API makes an edit of the user.
+	if (!document.execCommand("insertText", false, edit.text)) {
+		writeInput(input, {
+			value: input.value.slice(0, edit.start) + edit.text + input.value.slice(edit.end),
+			caret: edit.start + edit.text.length,
+		});
+	}
+};
+
 /**
- * Returns a ref callback that sends each insertion of more than one character,
- * or of a character that `fillCode` drops, through `fillCode`: a phone keyboard
- * suggestion, a drop, an autofill, and an IME commit. A single code character
- * keeps the native keystroke.
+ * Returns a ref callback that sends each insertion through {@link codeEdit}: a
+ * keystroke, a phone keyboard suggestion, a drop, and an autofill. The browser
+ * keeps an insertion that already gives the code, such as one code character.
  */
 // Why native listeners: React's `onBeforeInput` reports no `inputType`.
 const normalizeInsertions = (maxLength: number) => (input: HTMLInputElement | null) => {
 	if (input == null) {
 		return;
 	}
-	let composing: { value: string; start: number; end: number } | null = null;
+	// Why: the server markup keeps the native limit for a page with no JavaScript. Here a
+	// browser would cut an insertion to it before any event, so separators would take the
+	// place of code characters. `codeEdit` cuts the code instead.
+	input.removeAttribute("maxlength");
+	// Why the selection at `drop`: the browser moves the caret to the drop point before
+	// `beforeinput`, and the invisible text is narrower than the slots.
+	let dropSelection: { start: number; end: number } | null = null;
+	const handleDrop = () => {
+		dropSelection = {
+			start: input.selectionStart ?? input.value.length,
+			end: input.selectionEnd ?? input.value.length,
+		};
+	};
 	const handleBeforeInput = (event: InputEvent) => {
+		const dropped = event.inputType === "insertFromDrop" ? dropSelection : null;
+		dropSelection = null;
 		const text = event.data ?? event.dataTransfer?.getData("text/plain") ?? "";
 		// Why skip a composition: its text is not final until `compositionend`.
 		if (
+			event.defaultPrevented ||
 			!event.cancelable ||
 			!event.inputType.startsWith("insert") ||
 			event.inputType.includes("Composition") ||
 			event.isComposing ||
 			text === "" ||
-			(text.length === 1 && codeCharacters(text, input.pattern) === text)
+			isLocked(input)
 		) {
 			return;
 		}
-		event.preventDefault();
-		const next = fillInput(input, text, maxLength);
-		if (next != null) {
-			writeInput(input, next);
-		}
-	};
-	const handleCompositionStart = () => {
-		composing = {
+		const edit = codeEdit({
 			value: input.value,
-			start: input.selectionStart ?? input.value.length,
-			end: input.selectionEnd ?? input.value.length,
-		};
-	};
-	const handleCompositionEnd = (event: CompositionEvent) => {
-		const next =
-			composing && fillCode({ ...composing, text: event.data, maxLength, pattern: input.pattern });
-		composing = null;
-		if (next != null && next.value !== input.value) {
-			writeInput(input, next);
+			start: dropped?.start ?? input.selectionStart ?? input.value.length,
+			end: dropped?.end ?? input.selectionEnd ?? input.value.length,
+			text,
+			maxLength,
+			pattern: input.pattern,
+		});
+		if (dropped == null && isNativeEdit(edit, input, text)) {
+			return;
+		}
+		event.preventDefault();
+		if (edit != null) {
+			applyEdit(input, edit);
 		}
 	};
+	input.addEventListener("drop", handleDrop);
 	input.addEventListener("beforeinput", handleBeforeInput);
-	input.addEventListener("compositionstart", handleCompositionStart);
-	input.addEventListener("compositionend", handleCompositionEnd);
 	return () => {
+		input.removeEventListener("drop", handleDrop);
 		input.removeEventListener("beforeinput", handleBeforeInput);
-		input.removeEventListener("compositionstart", handleCompositionStart);
-		input.removeEventListener("compositionend", handleCompositionEnd);
 	};
 };
 
@@ -359,6 +373,8 @@ const Root = ({
 	onBlur,
 	onChange,
 	onComplete,
+	onCompositionEnd,
+	onCompositionStart,
 	onFocus,
 	onPaste,
 	pasteTransformer,
@@ -391,7 +407,11 @@ const Root = ({
 	const inputRef = useRef<HTMLInputElement>(null);
 	// Why a ref: `slotSelection` reads the last selection to tell which way the caret moved.
 	const lastSelection = useRef<OtpSelection | null>(null);
+	// Why: after an edit, the caret moved because the value changed, not because of an arrow key.
+	const lastSelectionValue = useRef<string | null>(null);
 	const lastValue = useRef(value);
+	// Why a ref: the value and selection before an IME composition, which outlive a ref change.
+	const composition = useRef<{ value: string; start: number; end: number } | null>(null);
 	const insertionRef = useMemo(() => normalizeInsertions(maxLength), [maxLength]);
 	const composedRef = useComposedRefs(ref, inputRef, insertionRef);
 
@@ -406,12 +426,13 @@ const Root = ({
 				},
 				length: input.value.length,
 				maxLength,
-				previous: lastSelection.current,
+				previous: lastSelectionValue.current === input.value ? lastSelection.current : null,
 			});
 			if (next.start !== input.selectionStart || next.end !== input.selectionEnd) {
 				input.setSelectionRange(next.start, next.end, next.direction);
 			}
 			lastSelection.current = next;
+			lastSelectionValue.current = input.value;
 			setSelection((current) =>
 				current?.start === next.start && current.end === next.end ? current : next,
 			);
@@ -433,6 +454,17 @@ const Root = ({
 		}
 		setValue(next);
 		return true;
+	};
+
+	// Why here and not in `onChange`: a parent that sets the full value also completes the code.
+	const complete = (next: string) => {
+		if (next === lastValue.current) {
+			return;
+		}
+		if (next.length === maxLength && lastValue.current.length < maxLength) {
+			onComplete?.(next);
+		}
+		lastValue.current = next;
 	};
 
 	const focused = selection != null;
@@ -464,15 +496,24 @@ const Root = ({
 		if (input == null) {
 			return;
 		}
-		if (input.value !== value) {
-			changeValue(codeCharacters(input.value, input.pattern).slice(0, maxLength));
-		}
-		// Why here and not in `onChange`: a parent that sets the full value also completes the code.
-		if (value !== lastValue.current) {
-			if (value.length === maxLength && lastValue.current.length < maxLength) {
-				onComplete?.(value);
+		// Why not while composing: an IME draft is not the code yet.
+		if (composition.current == null) {
+			if (input.value !== value) {
+				const next =
+					codeEdit({
+						value: "",
+						start: 0,
+						end: 0,
+						text: input.value,
+						maxLength,
+						pattern: input.pattern,
+					})?.text ?? "";
+				// Why the write: the browser keeps text that the code drops, and a form sends it.
+				if (!changeValue(next) || next === value) {
+					input.value = value;
+				}
 			}
-			lastValue.current = value;
+			complete(value);
 		}
 		if (selection == null) {
 			if (document.activeElement === input && document.hasFocus()) {
@@ -564,8 +605,7 @@ const Root = ({
 								? { ...style, ...$cssProperties({ "--_otp-badge-gutter": `${BADGE_GUTTER}px` }) }
 								: style
 						}
-						// Why no `maxLength`: a browser cuts an insertion to it before any event, and
-						// the separators then take the place of code characters. `fillCode` cuts the code.
+						maxLength={maxLength}
 						pattern={pattern}
 						value={value}
 						onBlur={(event) => {
@@ -574,9 +614,10 @@ const Root = ({
 						}}
 						onChange={(event) => {
 							const input = event.currentTarget;
-							// Why: a password manager or a script writes the whole code, with no
-							// `beforeinput`. Why not while composing: a write ends the composition.
-							if (!(event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing)) {
+							// Why: a password manager, a script, and an edit with no cancelable
+							// `beforeinput` change the value with no `codeEdit`. Why not while composing:
+							// a write ends the composition.
+							if (composition.current == null) {
 								const raw = input.value;
 								let start = 0;
 								while (start < value.length && value[start] === raw[start]) {
@@ -590,11 +631,25 @@ const Root = ({
 									kept++;
 								}
 								const inserted = raw.slice(start, raw.length - kept);
-								const content = codeCharacters(inserted, input.pattern);
-								if (content !== inserted) {
-									input.value = raw.slice(0, start) + content + raw.slice(raw.length - kept);
+								const edit =
+									inserted === ""
+										? null
+										: codeEdit({
+												value,
+												start,
+												end: value.length - kept,
+												text: inserted,
+												maxLength,
+												pattern: input.pattern,
+											});
+								const next = edit
+									? value.slice(0, edit.start) + edit.text + value.slice(edit.end)
+									: value;
+								if (inserted !== "" && next !== raw) {
+									input.value = next;
 									if (document.activeElement === input) {
-										input.setSelectionRange(start + content.length, start + content.length);
+										const caret = edit ? edit.start + edit.text.length : start;
+										input.setSelectionRange(caret, caret);
 									}
 								}
 							}
@@ -605,6 +660,42 @@ const Root = ({
 								document.activeElement === input
 							) {
 								syncSelection(input);
+							}
+						}}
+						onCompositionStart={(event) => {
+							const input = event.currentTarget;
+							composition.current = {
+								value: input.value,
+								start: input.selectionStart ?? input.value.length,
+								end: input.selectionEnd ?? input.value.length,
+							};
+							onCompositionStart?.(event);
+						}}
+						onCompositionEnd={(event) => {
+							onCompositionEnd?.(event);
+							const input = event.currentTarget;
+							const before = composition.current;
+							composition.current = null;
+							if (before == null || isLocked(input)) {
+								return;
+							}
+							const edit = codeEdit({
+								...before,
+								text: event.data,
+								maxLength,
+								pattern: input.pattern,
+							});
+							const next = edit
+								? before.value.slice(0, edit.start) + edit.text + before.value.slice(edit.end)
+								: before.value;
+							if (next === input.value) {
+								// Why: no write follows, so no render reports the committed code.
+								complete(value);
+							} else {
+								writeInput(input, {
+									value: next,
+									caret: edit ? edit.start + edit.text.length : before.start,
+								});
 							}
 						}}
 						onFocus={(event) => {
@@ -618,19 +709,28 @@ const Root = ({
 						onPaste={(event) => {
 							onPaste?.(event);
 							const input = event.currentTarget;
-							if (event.defaultPrevented || input.readOnly) {
+							if (event.defaultPrevented || isLocked(input)) {
 								return;
 							}
-							// Why each paste: a native paste into this input fails in iOS Safari.
-							event.preventDefault();
 							const pasted = event.clipboardData.getData("text/plain");
-							const next = fillInput(
-								input,
-								pasteTransformer ? pasteTransformer(pasted) : pasted,
+							const edit = codeEdit({
+								value: input.value,
+								start: input.selectionStart ?? input.value.length,
+								end: input.selectionEnd ?? input.value.length,
+								text: pasteTransformer ? pasteTransformer(pasted) : pasted,
 								maxLength,
-							);
-							if (next != null) {
-								writeInput(input, next);
+								pattern: input.pattern,
+							});
+							// Why iOS: a native paste into this input fails in iOS Safari.
+							if (
+								isNativeEdit(edit, input, pasted) &&
+								!CSS.supports?.("-webkit-touch-callout", "none")
+							) {
+								return;
+							}
+							event.preventDefault();
+							if (edit != null) {
+								applyEdit(input, edit);
 							}
 						}}
 					/>
