@@ -63,6 +63,15 @@ function lineOf(node: MdastNode): string {
 	return node.position ? ` at line ${node.position.start.line}` : "";
 }
 
+/** Whether an ESTree string literal names the Audience module, with or without a `?` query. */
+function isAudienceSource(source: unknown): boolean {
+	if (source == null || typeof source !== "object" || !("value" in source)) {
+		return false;
+	}
+	const { value } = source;
+	return typeof value === "string" && value.split("?")[0] === "@ngrok/mantle/audience";
+}
+
 /**
  * Whether an ESTree program or expression names `Audience` at any depth: as a JSX element, or as a
  * value such as `const Readers = Audience`. Why a value too: the plugin filters only `<Audience>`
@@ -78,6 +87,17 @@ function estreeHasAudience(value: unknown): boolean {
 	const record: Record<string, unknown> = { ...value };
 	if (record.type === "ImportDeclaration") {
 		return false;
+	}
+	// Why: a dynamic import yields the component under any name, such as `<UI.Audience>`.
+	if (record.type === "ImportExpression" && isAudienceSource(record.source)) {
+		return true;
+	}
+	// Why: a plain key or member name, such as `{ Audience: "Developers" }`, is data, not the component.
+	if (record.type === "Property" && record.computed !== true && record.shorthand !== true) {
+		return estreeHasAudience(record.value);
+	}
+	if (record.type === "MemberExpression" && record.computed !== true) {
+		return estreeHasAudience(record.object);
 	}
 	if (
 		(record.type === "Identifier" || record.type === "JSXIdentifier") &&
@@ -107,6 +127,11 @@ function rejectAudienceInExpressions(node: MdastNode): void {
 
 /** Whether `node` is an `<Audience>` element in flow or in text. */
 function isAudienceElement(node: MdastNode): boolean {
+	if (node.name?.endsWith(".Audience") === true) {
+		throw new Error(
+			`<${node.name}>${lineOf(node)} reaches Audience through an object. Import it as { Audience }, so the build can filter it.`,
+		);
+	}
 	return (
 		(node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
 		node.name === "Audience"
@@ -131,10 +156,7 @@ function rejectAudienceAlias(node: MdastNode): void {
 			? program.body
 			: [];
 	for (const statement of body) {
-		if (
-			statement?.type !== "ImportDeclaration" ||
-			statement.source?.value !== "@ngrok/mantle/audience"
-		) {
+		if (statement?.type !== "ImportDeclaration" || !isAudienceSource(statement.source)) {
 			continue;
 		}
 		for (const specifier of statement.specifiers ?? []) {
@@ -153,7 +175,26 @@ function rejectAudienceAlias(node: MdastNode): void {
 }
 
 /** An `<Audience>` tag in source text, also with a space after `<`, but not a file such as `<Audience.png>`. */
-const audienceTag = /<\s*Audience[\s/>]/;
+const audienceTag = /<\s*Audience(?![\w.$-])/;
+
+/**
+ * The description of an image, `alt` in `![alt](src)`, from its source. Why
+ * not the whole image: a destination such as `<Audience Guide.png>` is a file.
+ */
+function imageDescription(image: string): string {
+	let depth = 0;
+	for (let index = 1; index < image.length; index++) {
+		const char = image[index];
+		if (char === "\\") {
+			index++;
+		} else if (char === "[") {
+			depth++;
+		} else if (char === "]" && --depth === 0) {
+			return image.slice(2, index);
+		}
+	}
+	return image;
+}
 
 /**
  * Throws when an image's alt text or a link label holds an `<Audience>`. Why:
@@ -181,7 +222,13 @@ function rejectAudienceInLabels(node: MdastNode, source: string | undefined): vo
 	}
 	const start = node.position?.start.offset;
 	const end = node.position?.end?.offset;
-	if (start != null && end != null && audienceTag.test(source.slice(start, end))) {
+	// Why throw: an earlier plugin can strip positions, and a skipped check leaks.
+	if (start == null || end == null) {
+		throw new Error(
+			`mantleAudienceRemarkPlugin needs source positions to check an image. Run it before plugins that drop them.`,
+		);
+	}
+	if (audienceTag.test(imageDescription(source.slice(start, end)))) {
 		throw new Error(
 			`<Audience>${lineOf(node)} is inside an image's alt text. Wrap the whole image in it instead.`,
 		);
@@ -232,7 +279,11 @@ function unwrap(node: MdastNode): MdastNode[] {
 	const isInlineOnly =
 		node.type === "mdxJsxFlowElement" &&
 		children.length > 0 &&
-		children.every((child) => !blockTypes.has(child.type));
+		children.every((child) => !blockTypes.has(child.type)) &&
+		// Why: an HTML element such as `<p>` or `<div>` inside a paragraph nests block in block.
+		!children.some(
+			(child) => child.type === "mdxJsxTextElement" && /^[a-z]/.test(child.name ?? ""),
+		);
 	return isInlineOnly ? [{ type: "paragraph", children }] : children;
 }
 

@@ -109,8 +109,52 @@ describe("mantleAudienceRemarkPlugin", () => {
 		await expect(toHtmlModule(source)).rejects.toThrow(/alt text/);
 	});
 
-	test("allows an image whose file name starts with Audience", async () => {
-		expect(await toHtmlModule("![logo](<Audience.png>)\n")).toContain("Audience.png");
+	test("stops the build on a spread right after the tag name in alt text", async () => {
+		await expect(
+			toHtmlModule('![<Audience{...props} for="agents">API_ONLY</Audience>](/x.png)\n'),
+		).rejects.toThrow(/alt text/);
+	});
+
+	test.each([["<Audience.png>"], ["<Audience Guide.png>"]])(
+		"allows an image whose file is %s",
+		async (destination) => {
+			expect(await toHtmlModule(`![logo](${destination})\n`)).toContain('alt: "logo"');
+		},
+	);
+
+	test("stops the build when an earlier plugin drops an image's position", async () => {
+		const dropPositions =
+			() => (tree: { children: Array<{ children: Array<{ position?: unknown }> }> }) => {
+				delete tree.children[0]?.children[0]?.position;
+			};
+		await expect(
+			compile('![<Audience for="agents">API_ONLY</Audience>](logo.png)\n', {
+				remarkPlugins: [dropPositions, [mantleAudienceRemarkPlugin, { target: "html" }]],
+			}),
+		).rejects.toThrow(/source positions/);
+	});
+
+	test.each([
+		[
+			"a dynamic import",
+			'export const UI = await import("@ngrok/mantle/audience");\n\n<UI.Audience for="agents">API_ONLY</UI.Audience>',
+		],
+		[
+			"a query-string import",
+			'import { Audience as Readers } from "@ngrok/mantle/audience?v=2";\n\n<Readers for="agents">API_ONLY</Readers>',
+		],
+	])("stops the build on %s", async (_, source) => {
+		await expect(toHtmlModule(`${source}\n`)).rejects.toThrow(/Audience/);
+	});
+
+	test("allows a data key named Audience", async () => {
+		expect(await toHtmlModule('<Table data={[{ Audience: "Developers" }]} />\n')).toContain(
+			"Developers",
+		);
+	});
+
+	test("keeps a one-line block's HTML element out of a paragraph", () => {
+		expect(toMarkdown('<Audience for="agents"><p>Hi</p></Audience>\n').trim()).toBe("<p>Hi</p>");
 	});
 
 	test("stops the build on an Audience in a link label", () => {
