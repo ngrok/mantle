@@ -175,7 +175,7 @@ Each part takes `asChild`:
 
 ## How it works
 
-The whole text stays in the DOM, so find in page, copy, and screen readers reach every line. When find in page scrolls a match into a cut line, the text opens at once so the highlight shows.
+The whole text stays in the DOM, so copy and screen readers reach every line. When keyboard focus moves into a cut line, such as onto a link, the text opens at once and keeps the focus in view.
 
 CSS decides whether the text is cut. The text is a scroll container that clips its extra lines, and a scroll timeline is active only while it has lines to clip. The trigger reads that through a style query, so it shows in the server HTML before any script runs, and a resize renders no component. A browser without scroll-driven animations uses one shared `ResizeObserver` for every instance.
 
@@ -210,6 +210,10 @@ The text that clamps. Renders a `<div>`. Accepts all `<div>` props except `id`, 
 | Prop       | Type      | Default | Description                                                                           |
 | :--------- | :-------- | :------ | :------------------------------------------------------------------------------------ |
 | `asChild?` | `boolean` | `false` | Render the single child element in place of the `<div>`, and merge the props onto it. |
+
+| CSS Variable           | Default | Description                                  |
+| ---------------------- | ------- | -------------------------------------------- |
+| `--clamped-text-lines` | `3`     | Read, not owned: `ClampedText.Root` sets it. |
 
 | Data Attribute | Value                 | Description                      |
 | -------------- | --------------------- | -------------------------------- |

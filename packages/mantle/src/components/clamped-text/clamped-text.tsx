@@ -226,13 +226,17 @@ const Root = ({
 type ClampedTextTextProps = Omit<ComponentProps<"div">, "id"> & WithAsChild & WithDataSlot;
 
 /**
- * The text that clamps. Its whole content stays in the DOM, so find in page and
- * a screen reader read every line. When find in page scrolls a match into the
- * cut lines, the text opens at once, with no motion, so the highlight shows.
- * The height eases open and closed, and the last line fades while text is cut.
- * A long token, such as a URL, wraps at any character.
+ * The text that clamps. Its whole content stays in the DOM, so copy and a screen
+ * reader read every line. When keyboard focus moves into a cut line, such as
+ * onto a link, the text opens at once, with no motion, and keeps the focus in
+ * view. The height eases open and closed, and the last line fades while text
+ * is cut. A long token, such as a URL, wraps at any character.
  *
  * Renders a `<div>`. Use `asChild` for a `<code>` or a `<p>`.
+ *
+ * | CSS Variable           | Default | Description                                         |
+ * | ---------------------- | ------- | --------------------------------------------------- |
+ * | `--clamped-text-lines` | `3`     | Read, not owned: `ClampedText.Root` sets it.        |
  *
  * | Data Attribute | Value                     | Description                                  |
  * | -------------- | ------------------------- | -------------------------------------------- |
@@ -283,20 +287,23 @@ const Text = ({
 			onScroll={(event: UIEvent<HTMLDivElement>) => {
 				onScroll?.(event);
 				const node = event.currentTarget;
-				// Why: the text clips with `overflow: hidden`, so only find in page or
-				// focus moving into a cut line scrolls it.
+				// Why: the text clips with `overflow: hidden`, so only focus moving into
+				// a cut line, or a script, scrolls it.
 				if (event.defaultPrevented || open || node.scrollTop === 0) {
 					return;
 				}
-				// Why no transition: the browser paints the find highlight in this
-				// frame, and a box that eases open from the clamp would clip it.
-				const { transitionProperty } = node.style;
-				node.style.transitionProperty = "none";
+				markClosing(node.closest("[data-slot~='clamped-text']"), { closing: false });
+				// Why no transition: a box that eases open from the clamp keeps the
+				// focused content clipped. Why `important`: Tailwind's important mode
+				// marks the utility's transition important.
+				const transition = node.style.getPropertyValue("transition-property");
+				const priority = node.style.getPropertyPriority("transition-property");
+				node.style.setProperty("transition-property", "none", "important");
 				flushSync(() => {
 					setOpen(true);
 				});
 				node.getBoundingClientRect();
-				node.style.transitionProperty = transitionProperty;
+				node.style.setProperty("transition-property", transition, priority);
 				// Why: the open drops the box's scroll offset, so focus that moved into a
 				// cut line, such as a link, would leave the screen.
 				const focused = node.ownerDocument.activeElement;

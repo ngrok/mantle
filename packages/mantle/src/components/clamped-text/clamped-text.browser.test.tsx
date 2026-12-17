@@ -135,7 +135,7 @@ test("the trigger hides when a wider container fits the text, with no render", a
 	await expect.poll(() => getComputedStyle(trigger).display).toBe("none");
 });
 
-test("a find match in a cut line opens the text at full height at once", async () => {
+test("a scroll into a cut line, as focus makes, opens the text at full height at once", async () => {
 	render(
 		<div style={containerStyle}>
 			<Clamped text={long} />
@@ -145,8 +145,7 @@ test("a find match in a cut line opens the text at full height at once", async (
 	const text = textElement();
 	const fullHeight = text.scrollHeight;
 
-	// Why a scroll: find in page scrolls the clipped box to show the match, and
-	// no script can start a find.
+	// Why a scroll: focus that moves into a cut line scrolls the clipped box.
 	text.scrollTop = 20;
 
 	await expect.poll(() => text.hasAttribute("data-open")).toBe(true);
@@ -194,7 +193,10 @@ test("an `asChild` trigger keeps the ARIA wiring and hides while the text fits",
 			<ClampedText.Root>
 				<ClampedText.Text data-testid="text">{long}</ClampedText.Text>
 				<ClampedText.Trigger asChild>
-					<button type="button">Read the rule</button>
+					{/* Why the display: a slotted mantle `Button` sets its own, which must not win. */}
+					<button type="button" style={{ display: "inline-flex" }}>
+						Read the rule
+					</button>
 				</ClampedText.Trigger>
 			</ClampedText.Root>
 		</div>,

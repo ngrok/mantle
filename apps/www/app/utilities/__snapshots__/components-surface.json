@@ -1876,7 +1876,7 @@
     ],
     "donts": [
       "Measure the overflow with a `ResizeObserver` and render the toggle only when it overflows, as hand-built \"show more\" code does. The trigger pops in after hydration, and a page of rows runs one observer each.",
-      "Clamp with `line-clamp-*`, as Tailwind teaches. A find match in a cut line stays hidden, and the box cannot ease open.",
+      "Clamp with `line-clamp-*`, as Tailwind teaches. It needs a script to know when to show the toggle, and the box cannot ease open.",
       "Unmount the hidden lines or slice the string, as a \"read more\" plugin does. Find in page, copy, and screen readers then miss the rest."
     ],
     "dataAttributes": [

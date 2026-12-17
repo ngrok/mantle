@@ -2153,10 +2153,21 @@ MARK: UTILITIES
 	}
 }
 
-/* Why no fallback: a browser without style queries shows the trigger always, which still works. */
+/* Why `!important`: a slotted trigger, such as a mantle `Button`, sets its own `display`. */
 @utility clamped-text-trigger {
 	@container not (style(--_clamped-text-overflow: 1) or style(--_clamped-text-keep: 1)) {
-		display: none;
+		display: none !important;
+	}
+
+	/*
+	 * Why: a browser without scroll timelines may also lack style queries. There
+	 * the observer's attribute hides the trigger, but a nested root can match an
+	 * outer root's state.
+	 */
+	@supports not (animation-timeline: scroll()) {
+		[data-slot~="clamped-text"]:not([data-open], [data-closing], [data-overflowing]) & {
+			display: none !important;
+		}
 	}
 }
 

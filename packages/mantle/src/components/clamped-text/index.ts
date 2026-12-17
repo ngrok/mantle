@@ -8,8 +8,8 @@ import * as ClampedTextParts from "./clamped-text-parts.js";
 
 /**
  * Long text that shows its first few lines, with a trigger that shows the rest.
- * The whole text stays in the DOM, so find in page and screen readers read every
- * line, and a find match in a cut line opens the text. CSS decides in the
+ * The whole text stays in the DOM, so copy and screen readers reach every line,
+ * and focus that moves into a cut line opens the text. CSS decides in the
  * server HTML whether the text is cut, so the trigger renders only when the
  * text is longer than `lines`, with no layout shift. The height eases open and
  * closed, and the last line fades while text is cut.
@@ -29,8 +29,8 @@ import * as ClampedTextParts from "./clamped-text-parts.js";
  * @dont Measure the overflow with a `ResizeObserver` and render the toggle only when it
  * overflows, as hand-built "show more" code does. The trigger pops in after hydration, and
  * a page of rows runs one observer each.
- * @dont Clamp with `line-clamp-*`, as Tailwind teaches. A find match in a cut line stays hidden,
- * and the box cannot ease open.
+ * @dont Clamp with `line-clamp-*`, as Tailwind teaches. It needs a script to know when to show
+ * the toggle, and the box cannot ease open.
  * @dont Unmount the hidden lines or slice the string, as a "read more" plugin does. Find in page,
  * copy, and screen readers then miss the rest.
  *
