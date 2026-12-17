@@ -159,6 +159,7 @@ function preventThemeFlash({
 			if (
 				isStoredChange &&
 				typeof sent === "string" &&
+				// oxlint-disable-next-line eslint/prefer-object-has-own -- Why: see the note on `theme` below.
 				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
 			) {
 				value = sent;
@@ -175,6 +176,7 @@ function preventThemeFlash({
 				}
 			}
 			// Why not `Object.hasOwn`: Safari before 15.4 lacks it, and this script runs before any polyfill.
+			// oxlint-disable-next-line eslint/prefer-object-has-own -- Why: see above.
 			const theme: Theme = Object.prototype.hasOwnProperty.call(themeByCookieValue, value)
 				? (themeByCookieValue[value] ?? "system")
 				: "system";

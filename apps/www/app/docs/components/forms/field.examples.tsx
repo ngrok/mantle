@@ -362,10 +362,7 @@ export function FieldControlExample() {
 		<PreviewCanvas className="w-full">
 			<Field.Item name="termsAccepted" className="max-w-80">
 				<Field.Control>
-					{(
-						// @ts-ignore
-						controlProps,
-					) => (
+					{(controlProps) => (
 						<label className="flex items-center gap-2">
 							{/* oxlint-disable-next-line ngrok/mantle-prefer-control -- the example shows the function child that a label-wrapped native control needs. */}
 							<input type="checkbox" {...controlProps} />

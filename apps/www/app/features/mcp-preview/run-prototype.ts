@@ -99,7 +99,7 @@ export async function runPrototype(source: string): Promise<RunPrototypeResult> 
 		return modules.get(specifier);
 	};
 	try {
-		// oxlint-disable-next-line typescript/no-implied-eval -- Why: the preview runs the user's compiled prototype; the frame is a sandboxed opaque origin with no network.
+		// oxlint-disable-next-line typescript/no-implied-eval, eslint/no-new-func -- Why: the preview runs the user's compiled prototype; the frame is a sandboxed opaque origin with no network.
 		new Function("require", "exports", "module", code)(require, module.exports, module);
 	} catch (error) {
 		if (error instanceof UnavailableModuleError) {

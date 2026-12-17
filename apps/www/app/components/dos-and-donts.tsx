@@ -29,7 +29,7 @@ function selectRules(markdown: string): string {
 
 /** The one `ul` the docs build writes as the children of a rule list. */
 function findList(children: ReactNode) {
-	const [list] = Children.toArray(children).filter(
+	const list = Children.toArray(children).find(
 		isValidElement<{ children?: ReactNode; role?: string }>,
 	);
 	return list;

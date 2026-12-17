@@ -3973,9 +3973,9 @@ describe("ChartEngine sparkline", () => {
 		// Why the ring's own clip: the line paints under a tighter clip. The ring's
 		// arc starts at the dot's right edge, and its 2px stroke reaches 1px past it.
 		// The plot ends at 192, so the last dot's arc starts at 196.
-		const ring = [...mount.elements.plot.querySelectorAll("svg path")]
-			.filter((path) => path.getAttribute("d")?.includes("A"))
-			.at(-1);
+		const ring = [...mount.elements.plot.querySelectorAll("svg path")].findLast((path) =>
+			path.getAttribute("d")?.includes("A"),
+		);
 		const clipID = ring?.getAttribute("clip-path")?.match(/#([^)]+)/)?.[1] ?? "";
 		const clip = mount.elements.plot.querySelector(`[id="${clipID}"] rect`);
 		const clipRight = Number(clip?.getAttribute("x")) + Number(clip?.getAttribute("width"));

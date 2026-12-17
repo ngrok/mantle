@@ -342,8 +342,8 @@ function listFocusNavigationProps({
 			if (source == null) {
 				return;
 			}
-			let targetIndex = -1;
-			let step = 1;
+			let targetIndex: number;
+			let step: number;
 			switch (event.key) {
 				case "ArrowDown":
 					step = 1;
