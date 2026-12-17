@@ -312,7 +312,7 @@ All props from [form](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/
 
 ### PromptInput.TextArea
 
-The message field. It grows with its text up to `max-h-48`, then scrolls. Name it with `aria-label` or a `Label`.
+The message field. It grows with its text up to 12rem or 30% of the viewport height, the smaller one, then scrolls. On a phone where the on-screen keyboard resizes the page, the cap shrinks with it, so Send stays in view. Name it with `aria-label` or a `Label`.
 
 For a form `action`, set `name="message"` on the field and read `formData.get("message")` in the action. The accessible name does not set the form-data key.
 

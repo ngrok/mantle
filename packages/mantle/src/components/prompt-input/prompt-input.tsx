@@ -205,7 +205,9 @@ type PromptInputTextAreaProps = Omit<
 >;
 
 /**
- * The message field. It grows with its text up to `max-h-48`, then scrolls.
+ * The message field. It grows with its text up to 12rem or 30% of the viewport
+ * height, the smaller one, then scrolls. An on-screen keyboard that resizes the
+ * page lowers the cap, so the field leaves room for the rest of the composer.
  * Enter submits the form and Shift+Enter adds a line. The Enter that confirms
  * an input method editor (IME) candidate does not submit. On a touch screen,
  * Return adds a line, because on-screen keyboards have no Shift+Return. While an answer
@@ -263,7 +265,7 @@ function PromptInputTextArea({
 			// Why `rows`: browsers without `field-sizing` size the field from it.
 			rows={rows}
 			className={cx(
-				"field-sizing-content max-h-48 min-h-16 resize-none rounded-none border-0 bg-transparent px-3 pt-3 pb-1 shadow-none",
+				"field-sizing-content max-h-[min(12rem,30dvh)] min-h-16 resize-none rounded-none border-0 bg-transparent px-3 pt-3 pb-1 shadow-none",
 				// Why: the base field's touch padding is a variant, so it would win over `pt-3 pb-1`.
 				"pointer-coarse:pt-3 pointer-coarse:pb-1",
 				// The frame on `PromptInput.Root` draws focus and a drop target, so the field draws neither.
