@@ -25,6 +25,7 @@ type MdastNode = {
 	children?: MdastNode[];
 	data?: object;
 	label?: string | null;
+	value?: unknown;
 	position?: { start: { line: number; offset?: number }; end?: { offset?: number } };
 };
 
@@ -178,22 +179,14 @@ function rejectAudienceAlias(node: MdastNode): void {
 const audienceTag = /<\s*Audience(?![\w.$-])/;
 
 /**
- * The description of an image, `alt` in `![alt](src)`, from its source. Why
- * not the whole image: a destination such as `<Audience Guide.png>` is a file.
+ * The description of an inline image, `alt` in `![alt](src)`, from its source:
+ * everything before the last `](`. Why not count brackets: a code span such as
+ * `Cmd+]` holds a bracket. Why not the whole image: a destination such as
+ * `<Audience Guide.png>` is a file. A reference image holds no destination.
  */
-function imageDescription(image: string): string {
-	let depth = 0;
-	for (let index = 1; index < image.length; index++) {
-		const char = image[index];
-		if (char === "\\") {
-			index++;
-		} else if (char === "[") {
-			depth++;
-		} else if (char === "]" && --depth === 0) {
-			return image.slice(2, index);
-		}
-	}
-	return image;
+function imageDescription(image: string, type: string): string {
+	const end = image.lastIndexOf("](");
+	return type === "image" && end > 0 ? image.slice(0, end) : image;
 }
 
 /**
@@ -228,7 +221,7 @@ function rejectAudienceInLabels(node: MdastNode, source: string | undefined): vo
 			`mantleAudienceRemarkPlugin needs source positions to check an image. Run it before plugins that drop them.`,
 		);
 	}
-	if (audienceTag.test(imageDescription(source.slice(start, end)))) {
+	if (audienceTag.test(imageDescription(source.slice(start, end), node.type))) {
 		throw new Error(
 			`<Audience>${lineOf(node)} is inside an image's alt text. Wrap the whole image in it instead.`,
 		);
@@ -269,6 +262,63 @@ const blockTypes: ReadonlySet<string> = new Set([
 	"thematicBreak",
 ]);
 
+/** HTML tags that stay inside a paragraph. */
+const inlineTags: ReadonlySet<string> = new Set([
+	"a",
+	"abbr",
+	"b",
+	"br",
+	"code",
+	"em",
+	"i",
+	"kbd",
+	"mark",
+	"s",
+	"small",
+	"span",
+	"strong",
+	"sub",
+	"sup",
+	"u",
+]);
+
+/** The node types whose content the filter can empty. */
+const prunableTypes: ReadonlySet<string> = new Set([
+	"emphasis",
+	"link",
+	"listItem",
+	"paragraph",
+	"strong",
+]);
+
+/** Whether `node` renders nothing: an MDX expression that holds only a comment. */
+function isComment(node: MdastNode): boolean {
+	if (node.type !== "mdxFlowExpression" && node.type !== "mdxTextExpression") {
+		return false;
+	}
+	const estree = node.data != null && "estree" in node.data ? node.data.estree : undefined;
+	return (
+		estree != null &&
+		typeof estree === "object" &&
+		"body" in estree &&
+		Array.isArray(estree.body) &&
+		estree.body.length === 0
+	);
+}
+
+/** Trims the space a deleted block leaves at a heading's edge, which `rehypeSlug` turns into a hyphen. */
+function trimHeadingEdges(heading: MdastNode): void {
+	const children = heading.children ?? [];
+	const first = children[0];
+	const last = children.at(-1);
+	if (first?.type === "text" && typeof first.value === "string") {
+		first.value = first.value.trimStart();
+	}
+	if (last?.type === "text" && typeof last.value === "string") {
+		last.value = last.value.trimEnd();
+	}
+}
+
 /**
  * The children of a kept `<Audience>`. Why the paragraph: MDX parses a one-line
  * block element's content as inline nodes, and spliced into a block parent each
@@ -280,9 +330,10 @@ function unwrap(node: MdastNode): MdastNode[] {
 		node.type === "mdxJsxFlowElement" &&
 		children.length > 0 &&
 		children.every((child) => !blockTypes.has(child.type)) &&
-		// Why: an HTML element such as `<p>` or `<div>` inside a paragraph nests block in block.
+		// Why: a component such as `Well` or a block tag such as `<p>` can render a block, and a
+		// block inside a paragraph breaks the HTML. An inline tag such as `<kbd>` is prose.
 		!children.some(
-			(child) => child.type === "mdxJsxTextElement" && /^[a-z]/.test(child.name ?? ""),
+			(child) => child.type === "mdxJsxTextElement" && !inlineTags.has(child.name ?? ""),
 		);
 	return isInlineOnly ? [{ type: "paragraph", children }] : children;
 }
@@ -307,10 +358,11 @@ function filterAudience(
 			filterAudience(node, { kept, source });
 			// Why: a list item or paragraph that held only the other audience's block would
 			// render as an empty step and shift the numbers of the steps after it.
+			if (node.type === "heading") {
+				trimHeadingEdges(node);
+			}
 			const isEmptied =
-				hadChildren &&
-				node.children?.length === 0 &&
-				(node.type === "listItem" || node.type === "paragraph");
+				hadChildren && prunableTypes.has(node.type) && (node.children ?? []).every(isComment);
 			if (isEmptied) {
 				children.splice(index, 1);
 				index--;
