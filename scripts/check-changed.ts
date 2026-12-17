@@ -5,6 +5,7 @@ import fs from "node:fs";
 import process from "node:process";
 
 import { currentDocFile } from "./check-agent-docs.ts";
+import { dockerfile } from "./check-node-version.ts";
 
 /** One command that `check:changed` runs. */
 export type CheckStep = {
@@ -40,7 +41,7 @@ const rootTaskInputFile =
  * Plan the checks for a set of changed files, cheapest first.
  *
  * Format, the Tailwind class check, lint, the markdown link check, and the prose check read only the changed files that still
- * exist. A change to a mantle stylesheet runs the CSS selector check on every mantle stylesheet. A change to a stylesheet, the lockfile, or the Tailwind fixer checks the classes in every file.
+ * exist. A change to a mantle stylesheet runs the CSS selector check on every mantle stylesheet. A change to `.nvmrc` or a Dockerfile checks each Dockerfile's Node default. A change to a stylesheet, the lockfile, or the Tailwind fixer checks the classes in every file.
  * Typecheck and tests run through turbo for each package that changed since `base`, plus the packages that depend on
  * it. A deleted file still schedules them, because a deletion can break an import. A lint config change lints the whole repo, and a change to a
  * script, a hook, a migration, or a changeset runs the root `typecheck:scripts` and `test:scripts` tasks.
@@ -130,6 +131,18 @@ export function planChecks({
 			name: "data attributes",
 			command: "node",
 			args: ["./scripts/check-data-attributes.ts"],
+		});
+	}
+	if (
+		files.some(
+			(file) =>
+				file === ".nvmrc" || dockerfile.test(file) || file === "scripts/check-node-version.ts",
+		)
+	) {
+		steps.push({
+			name: "node version",
+			command: "node",
+			args: ["./scripts/check-node-version.ts"],
 		});
 	}
 	if (touchesPackage) {

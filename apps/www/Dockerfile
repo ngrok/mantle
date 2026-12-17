@@ -1,6 +1,6 @@
-# CI passes the Node version from `.nvmrc`. With no default, a build without
-# it fails.
-ARG NODE_VERSION
+# CI passes the Node version from `.nvmrc`. The default is for a build without
+# it. `pnpm run check:node-version` fails when the default is not `.nvmrc`.
+ARG NODE_VERSION=26.15.0
 FROM node:${NODE_VERSION}-slim AS base
 
 # Base dependencies

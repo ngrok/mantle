@@ -12,6 +12,7 @@
     "check:data-attributes": "node ./scripts/check-data-attributes.ts",
     "check:dist": "pnpm -F @ngrok/mantle run check:dist",
     "check:doc-links": "node ./scripts/check-doc-links.ts",
+    "check:node-version": "node ./scripts/check-node-version.ts",
     "check:prose": "node ./scripts/check-prose.ts",
     "start": "turbo run start",
     "serve": "turbo run serve",
