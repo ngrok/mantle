@@ -55,8 +55,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  * `DataTable.EmptyRow` in `DataTable.Body`.
  * @do Pass `onClick` to `DataTable.Row` for a row that opens a record. It adds `cursor-pointer`
  * itself. Put a `Link` in the primary cell, wrapped in `SandboxedOnClick asChild
- * allowClickEventDefault`, as the keyboard path. In development, a clickable row with no focusable
- * control logs a warning.
+ * allowClickEventDefault`, as the keyboard path.
  * @do Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and
  * `DataTable.ActionCell`.
  * @dont Pass `columns` with `dataSource` or `rows` and let the table render the rows, as Ant Design

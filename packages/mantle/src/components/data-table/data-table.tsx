@@ -52,12 +52,10 @@ import invariant from "tiny-invariant";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
-import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { SortingMode } from "../../utils/sorting/direction.js";
-import { findTabbableDescendants } from "../alert/tabbable-neighbors.js";
 import { Button, type ButtonAppearance } from "../button/button.js";
 import {
 	IconButton,
@@ -1381,60 +1379,6 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
 	return false;
 }
 
-/** Whether a page already warned about a clickable row with no control. One warning names the fix. */
-let warnedAboutRowWithoutControl = false;
-
-/** Attributes that decide whether Tab can reach an element. */
-const TAB_REACH_ATTRIBUTES = ["disabled", "hidden", "href", "inert", "tabindex", "type"];
-
-/**
- * Whether Tab can reach a control in `row` that is not one of the row's own controls. A selection
- * checkbox or an expand toggle in a `DataTable.ControlCell` does not open the row.
- */
-function hasRowOpenControl(row: HTMLTableRowElement): boolean {
-	return findTabbableDescendants(row).some(
-		(element) => element.closest('[data-slot~="data-table-control-cell"]') == null,
-	);
-}
-
-/**
- * Warns once for each page when a clickable row holds no control that Tab can reach. A `<tr>`
- * takes no focus, so a keyboard or screen reader cannot run the row's `onClick`. Returns the
- * cleanup.
- *
- * Why an observer: the row renders its cells from the table store, so a column or state change
- * swaps them with no render of `Row`. Why one task late: a hydrated cell can swap its fallback for
- * its content right after the row mounts.
- */
-function watchRowOpenControl(row: HTMLTableRowElement): () => void {
-	let timeout: ReturnType<typeof setTimeout> | undefined;
-	const check = () => {
-		clearTimeout(timeout);
-		timeout = setTimeout(() => {
-			if (warnedAboutRowWithoutControl || hasRowOpenControl(row)) {
-				return;
-			}
-			warnedAboutRowWithoutControl = true;
-			// oxlint-disable-next-line no-console -- Why: a development-only warning for a misuse that no type or lint can see, because columns render the cells.
-			console.warn(
-				"DataTable.Row has an `onClick` but no focusable control, so a keyboard cannot open it. Render a `<Link>` to the same destination in the row's primary cell, wrapped in `<SandboxedOnClick asChild allowClickEventDefault>`. See https://mantle.ngrok.com/components/data-display/data-table#datatablerow",
-				row,
-			);
-		}, 0);
-	};
-	const observer = new MutationObserver(check);
-	observer.observe(row, {
-		attributeFilter: TAB_REACH_ATTRIBUTES,
-		childList: true,
-		subtree: true,
-	});
-	check();
-	return () => {
-		observer.disconnect();
-		clearTimeout(timeout);
-	};
-}
-
 /**
  * A single data table body row rendered from a TanStack Table row instance.
  * Does not accept children: cells come from each column's `cell` definition.
@@ -1453,8 +1397,6 @@ function watchRowOpenControl(row: HTMLTableRowElement): () => void {
  * around a link is not nested interactive content, because the row has no
  * widget role. Never add `tabIndex` or `role="button"` to the row, because a
  * widget role that contains a focusable link is nested interactive content.
- * In development, the first clickable row with no focusable control logs a
- * console warning.
  * Never reach for `role="grid"`, because it commits the table to roving focus
  * and arrow-key navigation. Wrap the link in
  * `<SandboxedOnClick asChild allowClickEventDefault>` so its click does not
@@ -1486,8 +1428,7 @@ function watchRowOpenControl(row: HTMLTableRowElement): () => void {
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerow
  *
  * @example
- * Clickable row navigating to a detail page. The row's primary cell renders a
- * `<Link>` to the same page, wrapped in `SandboxedOnClick`, for the keyboard:
+ * Clickable row navigating to a detail page:
  * ```tsx
  * const navigate = useNavigate();
  *
@@ -1526,26 +1467,11 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 	className,
 	onClick,
 	onPointerDown,
-	ref,
 	renderExpanded,
 	row,
 	...props
 }: DataTableRowProps<TFeatures, TData>) {
 	const pressedOnSelection = useRef(false);
-	const rowRef = useRef<HTMLTableRowElement>(null);
-	const composedRef = useComposedRefs(ref, rowRef);
-	const isClickable = onClick != null;
-	useEffect(() => {
-		if (
-			process.env.NODE_ENV === "production" ||
-			!isClickable ||
-			rowRef.current == null ||
-			warnedAboutRowWithoutControl
-		) {
-			return;
-		}
-		return watchRowOpenControl(rowRef.current);
-	}, [isClickable]);
 	const closingRowIds = useContext(RowCollapseContext)?.closingRowIds ?? noClosingRowIds;
 	const renderRow = () => {
 		const isClosing = isRowClosing(row, closingRowIds);
@@ -1558,8 +1484,6 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 
 		const dataRow = (
 			<Table.Row
-				// Why the caller's ref in production: the row's own ref serves only the warning.
-				ref={process.env.NODE_ENV === "production" ? ref : composedRef}
 				data-slot={joinDataSlot(dataSlot, "data-table-row")}
 				// Styling hook for the "this row is expanded" state (e.g. to pair the
 				// parent row visually with its `DataTable.ExpandedRow`). Absent when the
