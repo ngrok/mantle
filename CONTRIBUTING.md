@@ -93,7 +93,8 @@ To bump a version:
 1. Update `.nvmrc` (Node) or `package.json#packageManager` (pnpm).
 2. Run `mise run relock` to refresh `mise.lock` for every platform the backends support.
 3. Run `mise install` to materialize the new toolchain locally.
-4. Commit `.nvmrc` / `package.json` and `mise.lock` together.
+4. For Node, set the `NODE_VERSION` default in each Dockerfile to the new version. `pnpm run check:node-version` fails until they match.
+5. Commit `.nvmrc` / `package.json`, `mise.lock`, and the Dockerfiles together.
 
 When you bump `MISE_VERSION` in `scripts/install-mise`, run step 2 too: a new mise can write different lock entries.
 
