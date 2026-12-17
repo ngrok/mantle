@@ -71,7 +71,7 @@ jobs:
       # .github/actions/ship-build-changed reads this step name.
       - name: Build and deploy with ngrok ship
         if: github.event_name == 'workflow_dispatch' || steps.changes.outputs.changed == 'true'
-        uses: ngrok/ship-action@v1.0.0
+        uses: ngrok/ship-action@v1.1.0
         with:
           app-id: "app_3FsBBr2ai9ocPOzjWWaBDBf9Pna"
           build-args: |

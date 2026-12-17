@@ -16,7 +16,7 @@ workflows:
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/ngrok-compute-ngrok-mantle.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ngrok/ship-action@v1.0.0'
+        - 'ngrok/ship-action@v1.1.0'
     '.github/workflows/playwright-cache-keep-warm.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -89,9 +89,9 @@ dependencies:
         commit: 'sha1-f87e5991a6d7451dcb8d9637bfbc97413f497069'
         owner_id: 5429470
         repo_id: 288485773
-    'ngrok/ship-action@v1.0.0':
-        ref: 'v1.0.0'
-        commit: 'sha1-ce608ca50086eeaa02bb54783633d6e3a31004d7'
+    'ngrok/ship-action@v1.1.0':
+        ref: 'v1.1.0'
+        commit: 'sha1-e4b9f5c4889efb3663508f101731988fd78c3278'
         owner_id: 10625446
         repo_id: 1443253162
         uses:
