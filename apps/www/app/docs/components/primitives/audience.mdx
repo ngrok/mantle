@@ -1,0 +1,134 @@
+---
+title: Audience
+description: Write one passage of an MDX page for people who read the HTML page, or for agents that read its markdown version.
+aliases: [visibility, agents only, humans only, markdown only, llms]
+---
+
+import { Example } from "~/components/example";
+
+# Audience
+
+Write one passage of an MDX page for people who read the HTML page, or for agents that read its markdown version. A remark plugin removes each block from the output it isn't for at build time, so neither version carries the other's text.
+
+<Example name="components/primitives/audience/overview" title="Audience example">
+
+```tsx
+import { Audience } from "@ngrok/mantle/audience";
+
+<Audience for="humans">
+	<p>
+		Click <strong>Create account</strong> in the top-right corner of the dashboard.
+	</p>
+</Audience>
+
+<Audience for="agents">
+	<p>
+		Send a <code>POST</code> request to <code>/v1/accounts</code> with an email address.
+	</p>
+</Audience>
+```
+
+</Example>
+
+## When to use
+
+- Give people and agents a different form of the same step on an MDX docs page, such as a dashboard click path on the HTML page and the API call in its markdown version.
+- Prefer [Visually Hidden](/components/primitives/visually-hidden) for text that screen readers announce on the HTML page.
+- Prefer [Browser Only](/components/primitives/browser-only) for content that needs browser APIs.
+
+## Do and don't
+
+<DosAndDonts />
+
+## Try it on this page
+
+This page uses an `Audience` pair. The HTML page and the markdown version each show one of the two blocks below.
+
+<Audience for="humans">
+	You're reading the HTML page. Open [this page's markdown
+	version](/components/primitives/audience.md) to read the block for agents.
+</Audience>
+
+<Audience for="agents">
+	You're reading the markdown version of this page. The HTML page at
+	https://mantle.ngrok.com/components/primitives/audience shows a block for people in this place.
+</Audience>
+
+## Set up the plugin
+
+`mantleAudienceRemarkPlugin` from `@ngrok/mantle-vite-plugins` does the work. Add it to both pipelines that read your MDX:
+
+- The page build, with `target: "html"`. It unwraps `for="humans"` and deletes `for="agents"` before MDX compiles the page, so the HTML and JavaScript hold no agent text and no wrapper element.
+- The markdown build, with `target: "markdown"`. It does the reverse for each output agents read, such as a `.md` URL, an `Accept: text/markdown` response, and `llms-full.txt`.
+
+```ts
+// vite.config.ts
+import mdx from "@mdx-js/rollup";
+import { mantleAudienceRemarkPlugin } from "@ngrok/mantle-vite-plugins";
+
+export default {
+	plugins: [
+		mdx({
+			remarkPlugins: [[mantleAudienceRemarkPlugin, { target: "html" }]],
+		}),
+	],
+};
+```
+
+Import the markdown build's copy from the `/audience` subpath. It runs on the server at request time and loads none of the build-time plugins.
+
+```ts
+// render-markdown.server.ts
+import { mantleAudienceRemarkPlugin } from "@ngrok/mantle-vite-plugins/audience";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import remarkStringify from "remark-stringify";
+import { unified } from "unified";
+
+export function renderMarkdown(mdx: string) {
+	return unified()
+		.use(remarkParse)
+		.use(remarkMdx)
+		.use(mantleAudienceRemarkPlugin, { target: "markdown" })
+		.use(remarkStringify)
+		.processSync(mdx)
+		.toString();
+}
+```
+
+Write `for` as a string literal. The plugin reads it at build time, and a computed or misspelled value stops the build with the line number. Without the plugin, the component still renders `for="humans"` and hides `for="agents"`, but the agent text then ships in the page's JavaScript.
+
+## Search engines and cloaking
+
+Search engines treat a page as cloaking when crawlers get different content from people at the same URL. `Audience` stays clear of that line because the two versions differ only by format, and the reader picks the format:
+
+- The HTML page is the same for every person and every crawler at the page URL, including Googlebot and AI search crawlers.
+- An agent gets the markdown version only when it asks for one: at the page's `.md` URL, or at the page URL with an explicit `Accept: text/markdown` header. No browser or search crawler sends that header.
+- Nothing checks the user agent. Mintlify serves markdown at the page URL to known AI crawlers such as `OAI-SearchBot` and `PerplexityBot`, so those engines index text people never see. Don't copy that.
+
+Set these headers so search engines read the two versions as one page:
+
+- `Vary: Accept` on the page URL, when it negotiates markdown, so a cache keeps the two versions apart.
+- `X-Robots-Tag: noindex` on the `.md` URL, so it never ranks beside the HTML page.
+- `Link: </page.md>; rel="alternate"; type="text/markdown"` on the HTML page, so an agent can find the markdown version.
+
+The format rule keeps the delivery honest. The facts rule keeps the content honest: both blocks give the same facts in the form each reader can use. A click path and an API call for one step pass. A price, a limit, a promise, or a keyword list in only one block doesn't, because then the markdown version says something the page doesn't.
+
+## API Reference
+
+### Audience
+
+`Audience` renders no element of its own.
+
+| Prop        | Type                   | Default | Description                                                                                                                                                                        |
+| ----------- | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `for`       | `"humans" \| "agents"` |         | Who reads the children. `"humans"` read the HTML page. `"agents"` read the markdown version. Required, and written as a string literal, because the plugin reads it at build time. |
+| `children?` | `ReactNode`            |         | The content for that audience: text, markdown, or components.                                                                                                                      |
+
+### mantleAudienceRemarkPlugin
+
+`mantleAudienceRemarkPlugin({ target })` is a remark plugin from `@ngrok/mantle-vite-plugins`, also exported from `@ngrok/mantle-vite-plugins/audience`.
+
+| Option   | Type                   | Default | Description                                                                                                               |
+| -------- | ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `target` | `"html" \| "markdown"` |         | The output this pipeline builds. `"html"` keeps `for="humans"` and deletes `for="agents"`. `"markdown"` does the reverse. |

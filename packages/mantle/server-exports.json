@@ -13,6 +13,7 @@
   ],
   "area-chart.js": ["AreaChart", "logScale"],
   "attachment.js": ["Attachment"],
+  "audience.js": ["Audience"],
   "avatar.js": ["Avatar"],
   "badge.js": ["Badge"],
   "bar-chart.js": ["BarChart", "logScale"],

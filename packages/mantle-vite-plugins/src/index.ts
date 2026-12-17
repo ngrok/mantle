@@ -1,5 +1,9 @@
 export {
 	//,
+	mantleAudienceRemarkPlugin,
+} from "./mantle-audience-remark-plugin.js";
+export {
+	//,
 	mantleCodeBlockPlugins,
 	mantleCodeRehypePlugin,
 	mantleCodeVitePlugin,
@@ -17,6 +21,11 @@ export {
 	mantleThemePrunePlugin,
 } from "./mantle-theme-prune-plugin.js";
 
+export type {
+	//,
+	MantleAudienceRemarkPluginOptions,
+	MantleAudienceTarget,
+} from "./mantle-audience-remark-plugin.js";
 export type {
 	//,
 	MantleCodeBlockPluginsOptions,

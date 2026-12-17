@@ -98,6 +98,11 @@
 			"types": "./dist/attachment.d.ts",
 			"import": "./dist/attachment.js"
 		},
+		"./audience": {
+			"@ngrok/src-live-types": "./src/components/audience/index.ts",
+			"types": "./dist/audience.d.ts",
+			"import": "./dist/audience.js"
+		},
 		"./avatar": {
 			"@ngrok/src-live-types": "./src/components/avatar/index.ts",
 			"types": "./dist/avatar.d.ts",

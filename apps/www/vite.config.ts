@@ -2,7 +2,11 @@ import mdx from "@mdx-js/rollup";
 import { appServer } from "@ngrok/app-server/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
-import { mantleCodeBlockPlugins, mantleSourcesPlugin } from "@ngrok/mantle-vite-plugins";
+import {
+	mantleAudienceRemarkPlugin,
+	mantleCodeBlockPlugins,
+	mantleSourcesPlugin,
+} from "@ngrok/mantle-vite-plugins";
 import path from "node:path";
 import rehypeSlug from "rehype-slug";
 import remarkFrontmatter from "remark-frontmatter";
@@ -103,6 +107,8 @@ export default defineConfig({
 			// compile as plain module-local declarations.
 			remarkPlugins: [
 				remarkFrontmatter,
+				// Why first: a heading in an agent block must not reach the page or its table of contents.
+				[mantleAudienceRemarkPlugin, { target: "html" }],
 				// Parses the YAML block into `file.data` for `rehypeMdxDocHandle`.
 				remarkMdxFrontmatterData,
 				remarkMdxDemoteLowercaseExports,

@@ -58,6 +58,24 @@ describe("renderMdxToMarkdown", () => {
 		expect(result).not.toContain("/preview/");
 	});
 
+	test("keeps the agent block's markdown and drops the human block", () => {
+		// Why here too: the default handler drops any unknown element, agent text included,
+		// unless the audience filter runs first.
+		const result = renderMdxToMarkdown(
+			[
+				'<Audience for="humans">',
+				"Click **Create account**.",
+				"</Audience>",
+				"",
+				'<Audience for="agents">',
+				"Send a `POST` request to `/v1/accounts`.",
+				"</Audience>",
+			].join("\n"),
+		);
+
+		expect(result.trim()).toBe("Send a `POST` request to `/v1/accounts`.");
+	});
+
 	test("replaces unhandled components with an omission comment", () => {
 		const result = renderMdxToMarkdown("<Mystery />");
 

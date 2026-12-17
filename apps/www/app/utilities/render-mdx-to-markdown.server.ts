@@ -1,3 +1,4 @@
+import { mantleAudienceRemarkPlugin } from "@ngrok/mantle-vite-plugins/audience";
 import type { Root, RootContent } from "mdast";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
@@ -26,6 +27,8 @@ export function renderMdxToMarkdown(rawMdx: string): string {
 		.use(remarkMdx)
 		.parse(rawMdx);
 
+	// Why before `transform`: it keeps the `for="agents"` blocks, which the default handler would drop.
+	mantleAudienceRemarkPlugin({ target: "markdown" })(tree);
 	transform(tree);
 
 	const output = unified()
