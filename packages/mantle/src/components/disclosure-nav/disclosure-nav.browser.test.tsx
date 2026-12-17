@@ -452,7 +452,10 @@ describe("edge cases", () => {
 
 	test("a consumer onClick that prevents the default keeps the panel closed", async () => {
 		render(<Small onClick={(event) => event.preventDefault()} />);
-		await userEvent.click(trigger("Products"));
+		// Why Enter: it runs the same click with no mouse. A click rests the mouse on the trigger,
+		// and a slow click outlasts the delay after which a resting mouse opens the panel.
+		trigger("Products").focus();
+		await userEvent.keyboard("{Enter}");
 		expect(trigger("Products")).toHaveAttribute("aria-expanded", "false");
 	});
 
