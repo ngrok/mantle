@@ -388,6 +388,30 @@ describe("OtpInput (browser)", () => {
 			await expect.poll(() => input.value).toBe("345672");
 		});
 
+		test("Backspace clears the last character of an input with a pattern", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input } = renderOtp({ pattern: REGEXP_ONLY_DIGITS, onChange: handleChange });
+
+			await browserUser.click(input);
+			await browserUser.keyboard("1{Backspace}");
+
+			expect(input).toHaveValue("");
+			expect(handleChange).toHaveBeenLastCalledWith("");
+		});
+
+		test("an insertion that the browser makes with no cancelable `beforeinput` replaces slots", async () => {
+			const { input, slots } = renderOtp({ maxLength: 5, defaultValue: "1234" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 2);
+			await expect.poll(() => highlighted(slots)).toEqual([1]);
+			// Why `execCommand`: Chromium fires no `beforeinput` for it, as an old Android keyboard does not.
+			// oxlint-disable-next-line typescript/no-deprecated -- Why: the test needs an edit with no `beforeinput`.
+			document.execCommand("insertText", false, "56");
+
+			await expect.poll(() => input.value).toBe("1564");
+		});
+
 		test("Backspace twice in the middle deletes backward", async () => {
 			const { input, slots } = renderOtp({ defaultValue: "123456" });
 
@@ -444,11 +468,24 @@ describe("OtpInput (browser)", () => {
 			expect(input.validity.tooShort).toBe(true);
 		});
 
-		/** Composes `draft`, as an IME shows it, then commits `data`. */
-		const compose = (input: HTMLInputElement, draft: string, data: string) => {
+		/** Shows `draft` in `input`, as an IME does while the user composes. */
+		const composeDraft = (input: HTMLInputElement, draft: string) => {
 			input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
 			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, draft);
 			input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+		};
+
+		/** Composes `draft`, as an IME shows it, then commits `data`. */
+		const compose = ({
+			input,
+			draft,
+			data,
+		}: {
+			input: HTMLInputElement;
+			draft: string;
+			data: string;
+		}) => {
+			composeDraft(input, draft);
 			input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data }));
 		};
 
@@ -457,7 +494,7 @@ describe("OtpInput (browser)", () => {
 			const { input } = renderCode({ onComplete: handleComplete });
 
 			await browserUser.click(input);
-			compose(input, "BCDF-GHJ", "BCDF-GHJK");
+			compose({ input, draft: "BCDF-GHJ", data: "BCDF-GHJK" });
 
 			await expect.poll(() => input.value).toBe("BCDFGHJK");
 			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("BCDFGHJK");
@@ -474,12 +511,45 @@ describe("OtpInput (browser)", () => {
 			await expect.poll(() => handleComplete.mock.calls).toEqual([["1234"]]);
 		});
 
+		test("an IME draft longer than the code stays whole until the commit", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input, slots } = renderOtp({
+				maxLength: 4,
+				onChange: handleChange,
+				onComplete: handleComplete,
+			});
+
+			await browserUser.click(input);
+			composeDraft(input, "12-34");
+			await expect.poll(() => slots.map((slot) => slot.textContent).join("")).toBe("12-3");
+			expect(input).toHaveValue("12-34");
+			expect(handleChange).not.toHaveBeenCalled();
+
+			input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "12-34" }));
+
+			await expect.poll(() => input.value).toBe("1234");
+			expect(handleChange.mock.calls).toEqual([["1234"]]);
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("1234");
+		});
+
+		test("an IME commit with no code keeps the selected slots", async () => {
+			const { input } = renderOtp({ defaultValue: "12345" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 3, "backward");
+			compose({ input, draft: "1-45", data: "-" });
+
+			await expect.poll(() => input.value).toBe("12345");
+			expect([input.selectionStart, input.selectionEnd]).toEqual([1, 3]);
+		});
+
 		test("an IME commit of only a separator restores the code", async () => {
 			const { input } = renderCode({ defaultValue: "1234" });
 
 			await browserUser.click(input);
 			input.setSelectionRange(1, 2);
-			compose(input, "1-34", "-");
+			compose({ input, draft: "1-34", data: "-" });
 
 			await expect.poll(() => input.value).toBe("1234");
 		});

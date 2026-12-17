@@ -99,9 +99,23 @@ const matchesPattern = (pattern: string, text: string): boolean => {
 	}
 };
 
-/** Whether `text` is a whole code already: no separator, within `maxLength`, and matching `pattern`. */
-const isCode = (text: string, maxLength: number, pattern: string): boolean =>
-	text.length <= maxLength && text.search(separatorPattern) === -1 && matchesPattern(pattern, text);
+/**
+ * Whether `text` is a whole code already: empty, or with no separator, within
+ * `maxLength`, and matching `pattern`.
+ */
+const isCode = ({
+	text,
+	maxLength,
+	pattern,
+}: {
+	text: string;
+	maxLength: number;
+	pattern: string;
+}): boolean =>
+	text === "" ||
+	(text.length <= maxLength &&
+		text.search(separatorPattern) === -1 &&
+		matchesPattern(pattern, text));
 
 /** The first `length` code units of `text`, without half of a surrogate pair. */
 const cutText = (text: string, length: number): string => {
@@ -134,15 +148,16 @@ const codeEdit = ({
 	maxLength,
 	pattern,
 }: CodeEdit & { value: string; maxLength: number; pattern: string }): CodeEdit | null => {
+	// Why: the start and the end must not cut a character of the value in half.
+	const splits = (index: number) => {
+		const unit = value.charCodeAt(index);
+		return unit >= 0xdc00 && unit <= 0xdfff;
+	};
+	const from = start > 0 && splits(start) ? start - 1 : start;
 	const editFor = (code: string): CodeEdit => {
-		const fitted = cutText(code, maxLength - start);
-		let to = Math.min(value.length, Math.max(end, start + fitted.length));
-		// Why: the end must not cut a character of the value in half.
-		const next = value.charCodeAt(to);
-		if (next >= 0xdc00 && next <= 0xdfff) {
-			to++;
-		}
-		return { start, end: to, text: fitted };
+		const fitted = cutText(code, maxLength - from);
+		const to = Math.min(value.length, Math.max(end, from + fitted.length));
+		return { start: from, end: splits(to) ? to + 1 : to, text: fitted };
 	};
 	const code = text.replace(separatorPattern, "");
 	let edit = editFor(code);
@@ -156,7 +171,15 @@ const codeEdit = ({
 };
 
 /** Whether `edit` is the edit that the browser makes when `text` replaces the selection. */
-const isNativeEdit = (edit: CodeEdit | null, input: HTMLInputElement, text: string): boolean =>
+const isNativeEdit = ({
+	edit,
+	input,
+	text,
+}: {
+	edit: CodeEdit | null;
+	input: HTMLInputElement;
+	text: string;
+}): boolean =>
 	edit != null &&
 	edit.start === input.selectionStart &&
 	edit.end === input.selectionEnd &&
@@ -165,20 +188,41 @@ const isNativeEdit = (edit: CodeEdit | null, input: HTMLInputElement, text: stri
 /** Whether the input takes no edit from the user. */
 const isLocked = (input: HTMLInputElement): boolean => input.readOnly || input.matches(":disabled");
 
+/** A selection of the input, with its direction. */
+type InputSelection = { start: number; end: number; direction?: "forward" | "backward" | "none" };
+
+/** The inputs that {@link writeInput} writes now. Their `onChange` takes the value as it is. */
+const ownWrites = new WeakSet<HTMLInputElement>();
+
 /**
- * Writes `value` and `caret` to `input`, then fires `input`, so the root's
- * `onChange` reads it as it reads a keystroke.
+ * Writes `value` and its selection to `input`, then fires `input`, so the
+ * root's `onChange` reads it as it reads a keystroke.
  */
-const writeInput = (input: HTMLInputElement, next: { value: string; caret: number }) => {
+const writeInput = (input: HTMLInputElement, next: InputSelection & { value: string }) => {
 	// Why the prototype setter: React tracks the value through the element's own setter,
 	// and a write there hides the change from `onChange`.
 	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
 		input,
 		next.value,
 	);
-	input.setSelectionRange(next.caret, next.caret);
-	input.dispatchEvent(new Event("input", { bubbles: true }));
+	input.setSelectionRange(next.start, next.end, next.direction);
+	ownWrites.add(input);
+	try {
+		input.dispatchEvent(new Event("input", { bubbles: true }));
+	} finally {
+		ownWrites.delete(input);
+	}
 };
+
+/** The selection at `drop`, for each input. Why not the ref callback: a new ref drops its scope. */
+const dropSelections = new WeakMap<HTMLInputElement, InputSelection>();
+
+/** The selection of `input`. */
+const selectionOf = (input: HTMLInputElement): InputSelection => ({
+	start: input.selectionStart ?? input.value.length,
+	end: input.selectionEnd ?? input.value.length,
+	direction: input.selectionDirection ?? "none",
+});
 
 /** Makes `edit` in `input` as an edit of the user. */
 const applyEdit = (input: HTMLInputElement, edit: CodeEdit) => {
@@ -195,7 +239,8 @@ const applyEdit = (input: HTMLInputElement, edit: CodeEdit) => {
 	) {
 		writeInput(input, {
 			value: input.value.slice(0, edit.start) + edit.text + input.value.slice(edit.end),
-			caret: edit.start + edit.text.length,
+			start: edit.start + edit.text.length,
+			end: edit.start + edit.text.length,
 		});
 	}
 };
@@ -216,16 +261,12 @@ const normalizeInsertions = (maxLength: number) => (input: HTMLInputElement | nu
 	input.removeAttribute("maxlength");
 	// Why the selection at `drop`: the browser moves the caret to the drop point before
 	// `beforeinput`, and the invisible text is narrower than the slots.
-	let dropSelection: { start: number; end: number } | null = null;
 	const handleDrop = () => {
-		dropSelection = {
-			start: input.selectionStart ?? input.value.length,
-			end: input.selectionEnd ?? input.value.length,
-		};
+		dropSelections.set(input, selectionOf(input));
 	};
 	const handleBeforeInput = (event: InputEvent) => {
-		const dropped = event.inputType === "insertFromDrop" ? dropSelection : null;
-		dropSelection = null;
+		const dropped = event.inputType === "insertFromDrop" ? dropSelections.get(input) : undefined;
+		dropSelections.delete(input);
 		const text = event.data ?? event.dataTransfer?.getData("text/plain") ?? "";
 		// Why skip a composition: its text is not final until `compositionend`.
 		if (
@@ -247,14 +288,14 @@ const normalizeInsertions = (maxLength: number) => (input: HTMLInputElement | nu
 			maxLength,
 			pattern: input.pattern,
 		});
-		if (dropped == null && isNativeEdit(edit, input, text)) {
+		if (dropped == null && isNativeEdit({ edit, input, text })) {
 			return;
 		}
 		event.preventDefault();
 		if (edit != null) {
 			applyEdit(input, edit);
 		} else if (dropped != null) {
-			input.setSelectionRange(dropped.start, dropped.end);
+			input.setSelectionRange(dropped.start, dropped.end, dropped.direction);
 		}
 	};
 	input.addEventListener("drop", handleDrop);
@@ -438,7 +479,10 @@ const Root = ({
 	const lastInputType = useRef("");
 	const lastValue = useRef(value);
 	// Why a ref: the value and selection before an IME composition, which outlive a ref change.
-	const composition = useRef<{ value: string; start: number; end: number } | null>(null);
+	const composition = useRef<(InputSelection & { value: string }) | null>(null);
+	// Why: an IME draft is not the code yet, and a write of another value ends the composition.
+	const [draft, setDraft] = useState<string | null>(null);
+	const shown = draft ?? value;
 	const insertionRef = useMemo(() => normalizeInsertions(maxLength), [maxLength]);
 	const composedRef = useComposedRefs(ref, inputRef, insertionRef);
 
@@ -540,8 +584,11 @@ const Root = ({
 					})?.text ?? "";
 				changeValue(next);
 				// Why the write: the browser keeps text that the code drops, and a form sends it.
-				// A parent that takes the change renders the new value over it.
-				input.value = value;
+				// A parent that takes the change renders the new value over it. An uncontrolled
+				// input that holds the code keeps its selection and validity.
+				if (valueProp !== undefined || next !== input.value) {
+					input.value = value;
+				}
 			}
 			complete(value);
 		}
@@ -555,7 +602,7 @@ const Root = ({
 		}
 	});
 
-	const context = useMemo(() => ({ value, selection }), [value, selection]);
+	const context = useMemo(() => ({ value: shown, selection }), [shown, selection]);
 
 	const hue = validation ? validationHues[validation] : undefined;
 	// Descendant slot and group classes read these variables, so one class covers each hue.
@@ -608,7 +655,7 @@ const Root = ({
 						data-input-otp-mss={selection?.start}
 						data-input-otp-mse={selection?.end}
 						// oxlint-disable-next-line mantle/data-attribute-contract -- Why: input-otp emitted `"true"`, and page styles written for it select that value.
-						data-input-otp-placeholder-shown={value.length === 0 || undefined}
+						data-input-otp-placeholder-shown={shown.length === 0 || undefined}
 						// LastPass does not fill one-time codes, so only its badge is kept off.
 						data-lpignore={passwordManagerIgnoreProps["data-lpignore"]}
 						inputMode={inputMode}
@@ -637,93 +684,98 @@ const Root = ({
 						}
 						maxLength={maxLength}
 						pattern={pattern}
-						value={value}
+						value={shown}
 						onBlur={(event) => {
 							setSelection(null);
 							composition.current = null;
+							setDraft(null);
 							onBlur?.(event);
 						}}
 						onChange={(event) => {
 							const input = event.currentTarget;
 							const native = event.nativeEvent instanceof InputEvent ? event.nativeEvent : null;
-							lastInputType.current = native?.inputType ?? "";
-							// Why: a password manager, a script, and an edit with no cancelable
-							// `beforeinput` change the value with no `codeEdit`. Why not while composing:
-							// a write ends the composition. An input that is not composing ends a
-							// composition that the browser dropped with no `compositionend`.
-							if (!native?.isComposing) {
-								composition.current = null;
+							if (native?.isComposing && composition.current != null) {
+								setDraft(input.value);
+								return;
 							}
+							// Why: an input that is not composing ends a composition that the browser
+							// dropped with no `compositionend`.
+							composition.current = null;
+							setDraft(null);
+							lastInputType.current = native?.inputType ?? "";
 							const raw = input.value;
-							if (composition.current == null && !isCode(raw, maxLength, input.pattern)) {
-								const focused = document.activeElement === input;
+							const focused = document.activeElement === input;
+							// Why: an edit with no cancelable `beforeinput`, a password manager, and a
+							// script change the value with no `codeEdit`. A deletion, an undo, and this
+							// root's own write keep the value as it is.
+							if (
+								!ownWrites.has(input) &&
+								(native == null
+									? !isCode({ text: raw, maxLength, pattern: input.pattern })
+									: native.inputType.startsWith("insert"))
+							) {
 								const before = lastSelectionValue.current === value ? lastSelection.current : null;
-								// Why: a fill without focus replaces the whole code. A focused edit
-								// replaced the last selection, when the new value still holds what
-								// was around it; else the changed middle of the value.
+								// Why: a fill without focus, or with the whole value as its data, replaces
+								// the whole code. Another edit replaced the last selection when the new
+								// value still holds what was around it; else the changed middle.
 								let start = 0;
 								let end = value.length;
 								let text = raw;
-								if (
-									focused &&
-									before != null &&
-									raw.startsWith(value.slice(0, before.start)) &&
-									raw.endsWith(value.slice(before.end)) &&
-									raw.length - (value.length - before.end) >= before.start
-								) {
-									start = before.start;
-									end = before.end;
-									text = raw.slice(start, raw.length - (value.length - end));
-								} else if (focused) {
-									while (start < value.length && value[start] === raw[start]) {
-										start++;
-									}
-									let kept = 0;
-									while (
-										kept < Math.min(value.length, raw.length) - start &&
-										value.at(-1 - kept) === raw.at(-1 - kept)
+								if (focused && native?.data !== raw) {
+									if (
+										before != null &&
+										raw.startsWith(value.slice(0, before.start)) &&
+										raw.endsWith(value.slice(before.end)) &&
+										raw.length - (value.length - before.end) >= before.start
 									) {
-										kept++;
+										start = before.start;
+										end = before.end;
+										text = raw.slice(start, raw.length - (value.length - end));
+									} else {
+										while (start < value.length && value[start] === raw[start]) {
+											start++;
+										}
+										let kept = 0;
+										while (
+											kept < Math.min(value.length, raw.length) - start &&
+											value.at(-1 - kept) === raw.at(-1 - kept)
+										) {
+											kept++;
+										}
+										end = value.length - kept;
+										text = raw.slice(start, raw.length - kept);
 									}
-									end = value.length - kept;
-									text = raw.slice(start, raw.length - kept);
 								}
 								const edit =
 									text === ""
 										? null
 										: codeEdit({ value, start, end, text, maxLength, pattern: input.pattern });
-								input.value = edit
+								const next = edit
 									? value.slice(0, edit.start) + edit.text + value.slice(edit.end)
 									: value;
-								if (edit != null && focused) {
-									input.setSelectionRange(
-										edit.start + edit.text.length,
-										edit.start + edit.text.length,
-									);
-								} else if (focused) {
-									input.setSelectionRange(
-										before?.start ?? start,
-										before?.end ?? start,
-										before?.direction,
-									);
+								if (next !== raw) {
+									input.value = next;
+									if (edit != null && focused) {
+										const caret = edit.start + edit.text.length;
+										input.setSelectionRange(caret, caret);
+									} else if (focused) {
+										input.setSelectionRange(
+											before?.start ?? start,
+											before?.end ?? start,
+											before?.direction,
+										);
+									}
 								}
 							}
 							// Why the focus check: a password manager or a script can fill the input
 							// without focus, and then no slot is active.
-							if (
-								changeValue(input.value.slice(0, maxLength)) &&
-								document.activeElement === input
-							) {
+							if (changeValue(input.value.slice(0, maxLength)) && focused) {
 								syncSelection(input);
 							}
 						}}
 						onCompositionStart={(event) => {
 							const input = event.currentTarget;
-							composition.current = {
-								value: input.value,
-								start: input.selectionStart ?? input.value.length,
-								end: input.selectionEnd ?? input.value.length,
-							};
+							composition.current = { ...selectionOf(input), value: input.value };
 							onCompositionStart?.(event);
 						}}
 						onCompositionEnd={(event) => {
@@ -731,11 +783,14 @@ const Root = ({
 							const input = event.currentTarget;
 							const before = composition.current;
 							composition.current = null;
+							setDraft(null);
 							if (before == null || isLocked(input)) {
 								return;
 							}
 							const edit = codeEdit({
-								...before,
+								value: before.value,
+								start: before.start,
+								end: before.end,
 								text: event.data,
 								maxLength,
 								pattern: input.pattern,
@@ -743,14 +798,17 @@ const Root = ({
 							const next = edit
 								? before.value.slice(0, edit.start) + edit.text + before.value.slice(edit.end)
 								: before.value;
+							// Why the old selection when the commit holds no code: the next key
+							// replaces the slots that the user selected.
+							const caret = edit ? edit.start + edit.text.length : null;
+							const selection: InputSelection =
+								caret == null ? before : { start: caret, end: caret };
 							if (next === input.value) {
-								// Why: no write follows, so no render reports the committed code.
-								complete(value);
+								// Why no write: React already holds the draft, so it reports no change.
+								input.setSelectionRange(selection.start, selection.end, selection.direction);
+								changeValue(next);
 							} else {
-								writeInput(input, {
-									value: next,
-									caret: edit ? edit.start + edit.text.length : before.start,
-								});
+								writeInput(input, { ...selection, value: next });
 							}
 						}}
 						onFocus={(event) => {
@@ -778,7 +836,7 @@ const Root = ({
 							});
 							// Why iOS: a native paste into this input fails in iOS Safari.
 							if (
-								isNativeEdit(edit, input, pasted) &&
+								isNativeEdit({ edit, input, text: pasted }) &&
 								!globalThis.CSS?.supports?.("-webkit-touch-callout", "none")
 							) {
 								return;
