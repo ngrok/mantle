@@ -166,15 +166,15 @@ function expressionBody(node: unknown): unknown[] | undefined {
 	return Array.isArray(body) ? body : undefined;
 }
 
-/** The string of an expression that is one string literal, such as `{" "}`. */
+/** The text of an expression that is one string or number literal, such as `{" "}` or `{3}`. */
 function stringLiteral(body: unknown[]): string | undefined {
 	const [statement] = body;
 	const expression = isRecord(statement) ? statement.expression : undefined;
 	return body.length === 1 &&
 		isRecord(expression) &&
 		expression.type === "Literal" &&
-		typeof expression.value === "string"
-		? expression.value
+		(typeof expression.value === "string" || typeof expression.value === "number")
+		? String(expression.value)
 		: undefined;
 }
 
@@ -199,6 +199,9 @@ function normalizeExpressions(parent: { children?: unknown }): void {
 			const text = { type: "text", value: literal };
 			const isFlow = isRecord(node) && node.type === "mdxFlowExpression";
 			children[i] = isFlow ? { type: "paragraph", children: [text] } : text;
+		} else if (body != null) {
+			// Why a comment: the value is known only at run time, and the stringifier throws on the node.
+			children[i] = { type: "html", value: "<!-- expression omitted in markdown output -->" };
 		} else if (node != null && typeof node === "object") {
 			normalizeExpressions(node);
 		}

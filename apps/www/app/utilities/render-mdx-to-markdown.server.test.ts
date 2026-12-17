@@ -81,6 +81,7 @@ describe("renderMdxToMarkdown", () => {
 
 	test.each([
 		["a JSX space", '<Audience for="agents">A{" "}B</Audience>', "A B"],
+		["a number", '<Audience for="agents">Retry {3} times.</Audience>', "Retry 3 times."],
 		[
 			"a literal between comments",
 			'<Audience for="agents">A{/* x */ "word" /* y */}B</Audience>',
