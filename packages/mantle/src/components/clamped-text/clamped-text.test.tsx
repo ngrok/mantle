@@ -196,7 +196,7 @@ test("the server HTML wires the trigger to the text", () => {
 	const text = container.querySelector("[data-slot='clamped-text-text']");
 
 	expect(trigger?.getAttribute("aria-controls")).toBe(text?.id);
-	expect(trigger?.textContent).toBe("Show all");
+	expect(trigger?.querySelector("span > span:not([aria-hidden])")?.textContent).toBe("Show all");
 });
 
 test("a translated default label survives the swap", async () => {

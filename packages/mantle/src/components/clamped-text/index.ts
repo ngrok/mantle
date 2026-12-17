@@ -8,8 +8,8 @@ import * as ClampedTextParts from "./clamped-text-parts.js";
 
 /**
  * Long text that shows its first few lines, with a trigger that shows the rest.
- * The whole text stays in the DOM, so copy and screen readers reach every line,
- * and focus that moves into a cut line opens the text. CSS decides in the
+ * The whole text stays in the DOM, so copy and screen readers reach every line.
+ * Find in page and focus that moves into a cut line open the text. CSS decides in the
  * server HTML whether the text is cut, so the trigger renders only when the
  * text is longer than `lines`, with no layout shift. The height eases open and
  * closed, and the last line fades while text is cut.

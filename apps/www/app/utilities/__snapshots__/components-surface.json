@@ -1921,6 +1921,12 @@
         "name": "data-slot",
         "value": "`\"clamped-text-trigger\"`",
         "description": "The part."
+      },
+      {
+        "part": "ClampedText.Trigger",
+        "name": "data-slot",
+        "value": "`\"clamped-text-trigger-label\"`",
+        "description": "The default label: an `inline-grid` `<span>` that stacks both labels, so the width stays the same."
       }
     ]
   },

@@ -2074,9 +2074,11 @@ MARK: UTILITIES
  * trigger reads only its own root, also inside the text of an outer root.
  */
 @keyframes clamped-text-overflow {
-	from,
-	to {
+	from {
 		--_clamped-text-overflow: 1;
+	}
+	to {
+		--_clamped-text-overflow: 0;
 	}
 }
 
@@ -2100,9 +2102,19 @@ MARK: UTILITIES
 	min-width: 0;
 	timeline-scope: --clamped-text;
 
+	/*
+	 * Why the range: a glyph that overhangs its line box by a pixel, as in
+	 * `leading-none`, makes the timeline active, but the clamp cuts nothing that
+	 * a reader can see. The range starts 2px before the end of the scroll, so
+	 * the closed box (at offset 0) sits before it, and the fill keeps `from`,
+	 * only when the text scrolls 2px or more. At 1px, offset 0 is half way,
+	 * where the discrete value flips to `to`. The fallback script uses the same
+	 * 1px tolerance.
+	 */
 	@supports (animation-timeline: scroll()) {
 		animation: clamped-text-overflow 1ms linear both;
 		animation-timeline: --clamped-text;
+		animation-range: calc(100% - 2px) 100%;
 	}
 
 	/* Why: without scroll timelines, a shared `ResizeObserver` sets `data-overflowing`. */
@@ -2147,9 +2159,23 @@ MARK: UTILITIES
 		animation-duration: 1ms;
 	}
 
+	/* Why: a 1px overhang cuts nothing a reader sees, so no line fades. The root's flag inherits. */
+	@container not style(--_clamped-text-overflow: 1) {
+		mask-image: none;
+	}
+
 	/* Why: without `calc-size()`, the clamp is a `max-height`, and the box opens and closes at once. */
 	@supports not (height: calc-size(auto, size)) {
 		max-height: calc(var(--clamped-text-lines, 3) * 1lh);
+	}
+
+	/*
+	 * Why: closed text carries `hidden="until-found"`, so find in page fires
+	 * `beforematch`. The browser skips the content of such an element, so the
+	 * clamp keeps it rendered.
+	 */
+	&[hidden] {
+		content-visibility: visible;
 	}
 
 	&[data-open] {

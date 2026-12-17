@@ -271,3 +271,102 @@ test("without scroll timelines, a text change past the clamp updates the trigger
 	);
 	await expect.poll(() => root.hasAttribute("data-overflowing")).toBe(false);
 });
+
+test("find in page opens the closed text at full height at once", async () => {
+	render(
+		<div style={containerStyle}>
+			<Clamped text={long} />
+		</div>,
+	);
+	await screen.findByRole("button", { name: "Show all" });
+	const text = textElement();
+	const fullHeight = text.scrollHeight;
+
+	// Why: each engine here has `beforematch`, and the attribute must not hide the clamp.
+	expect(text.getAttribute("hidden")).toBe("until-found");
+	expect(text.getBoundingClientRect().height).toBe(60);
+	expect(text).toHaveTextContent("word39");
+
+	// Why a dispatch: a test cannot drive the browser's find bar.
+	text.dispatchEvent(new Event("beforematch"));
+
+	expect(text.getBoundingClientRect().height).toBe(fullHeight);
+	expect(text.hasAttribute("hidden")).toBe(false);
+	expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "true");
+});
+
+test("the default trigger keeps its width when its label swaps", async () => {
+	render(
+		<div style={containerStyle}>
+			<Clamped text={long} />
+		</div>,
+	);
+	const trigger = await screen.findByRole("button", { name: "Show all" });
+	const width = trigger.getBoundingClientRect().width;
+
+	await userEvent.click(trigger);
+
+	expect(trigger).toHaveAccessibleName("Show less");
+	expect(trigger.getBoundingClientRect().width).toBe(width);
+
+	await userEvent.click(trigger);
+
+	// Why: a `<button>` centers its text, which would push the shorter label in.
+	const label = document.createRange();
+	label.selectNodeContents(screen.getByText("Show all"));
+	expect(label.getBoundingClientRect().left).toBe(trigger.getBoundingClientRect().left);
+});
+
+test("a 1px overhang shows no trigger and no fade, and 2px shows both", async () => {
+	// Why a block child: it overhangs the 60px clamp by an exact amount.
+	function Overhang({ height }: { height: number }) {
+		return (
+			<div style={containerStyle}>
+				<ClampedText.Root lines={3}>
+					<ClampedText.Text data-testid="text">
+						<div style={{ height }} />
+					</ClampedText.Text>
+					<ClampedText.Trigger />
+				</ClampedText.Root>
+			</div>
+		);
+	}
+	const { rerender } = render(<Overhang height={61} />);
+	await nextFrames();
+
+	expect(screen.queryByRole("button")).toBeNull();
+	expect(getComputedStyle(textElement()).maskImage).toBe("none");
+
+	rerender(<Overhang height={62} />);
+
+	await screen.findByRole("button", { name: "Show all" });
+	// Why only engines with scroll timelines: elsewhere no line fades.
+	const fades = CSS.supports("animation-timeline", "scroll()");
+	await expect.poll(() => getComputedStyle(textElement()).maskImage !== "none").toBe(fades);
+});
+
+test("closing text taller than the screen keeps the trigger on screen", async () => {
+	const longer = Array.from({ length: 2000 }, (_, index) => `word${index}`).join(" ");
+	render(
+		<div style={containerStyle}>
+			<Clamped text={longer} />
+			{/* Why: a page that ends at the trigger clamps the scroll and hides the bug. */}
+			<div style={{ height: 5000 }} />
+		</div>,
+	);
+	await userEvent.click(await screen.findByRole("button", { name: "Show all" }));
+	const trigger = screen.getByRole("button", { name: "Show less" });
+	await expect
+		.poll(() => textElement().getBoundingClientRect().height)
+		.toBeGreaterThan(window.innerHeight);
+	trigger.scrollIntoView({ block: "end" });
+
+	await userEvent.click(trigger);
+	await expect.poll(() => textElement().getBoundingClientRect().height).toBe(60);
+
+	const { top, bottom } = trigger.getBoundingClientRect();
+	expect(top).toBeGreaterThanOrEqual(0);
+	expect(bottom).toBeLessThanOrEqual(window.innerHeight);
+	expect(trigger).toHaveFocus();
+	window.scrollTo(0, 0);
+});
