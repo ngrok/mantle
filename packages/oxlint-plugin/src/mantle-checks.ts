@@ -565,3 +565,209 @@ export function noImportantOverride(opening: unknown, imports: MantleImports): s
 	const list = important.map((token) => `\`${token}\``).join(", ");
 	return `${list} ${important.length === 1 ? "overrides" : "override"} the styles of \`${part.label}\`. Use the part's variant or another part for this look. ${GAP}`;
 }
+
+const DOCS = "https://mantle.ngrok.com/components";
+
+/**
+ * The `mantle-no-hand-rolled-disclosure` report for a JSX opening element, or `null`. A
+ * hand-written `aria-expanded` means the code wires its own disclosure. It often has no
+ * `aria-controls`, unmounts the closed content so find-in-page misses it, and skips the motion
+ * and keyboard contract that mantle's parts ship. An element that also sets `aria-haspopup`
+ * opens a popup, such as a navigation sheet, so the check passes it.
+ *
+ * @example
+ * noHandRolledDisclosure(openingOf("<Button aria-expanded={open} />"));
+ * // => { attribute, message: "Do not set `aria-expanded` by hand. …" }
+ */
+export function noHandRolledDisclosure(
+	opening: unknown,
+): { attribute: AstRecord; message: string } | null {
+	if (!isRecord(opening)) {
+		return null;
+	}
+	const expanded = attribute(opening, "aria-expanded");
+	if (expanded == null || attribute(opening, "aria-haspopup") != null) {
+		return null;
+	}
+	return {
+		attribute: expanded,
+		message: `Do not set \`aria-expanded\` by hand. To show and hide content, use \`Accordion\` or \`Details\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion). They set \`aria-expanded\` and \`aria-controls\`, keep closed content findable, and animate. ${GAP}`,
+	};
+}
+
+const ELEMENT_PART_LINKS: Readonly<Record<string, string>> = {
+	details: `\`Details\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion#details-and-summary)`,
+	hr: `\`Separator\` from \`@ngrok/mantle/separator\` (${DOCS}/structure/separator)`,
+	kbd: `\`Kbd\` from \`@ngrok/mantle/kbd\` (${DOCS}/data-display/kbd)`,
+	summary: `\`Summary\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion#details-and-summary)`,
+};
+
+/**
+ * The `mantle-prefer-part` message for a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`, or
+ * `null`. Each mantle part renders the same element with the theme's tokens, and
+ * `Kbd` adds `translate="no"`.
+ *
+ * @example
+ * preferPart(openingOf("<hr />"), new Set());
+ * // => "Use `Separator` from `@ngrok/mantle/separator` (…) instead of a raw `<hr>`. …"
+ */
+export function preferPart(opening: unknown, allow: ReadonlySet<string>): string | null {
+	if (!isRecord(opening) || !isRecord(opening.name) || opening.name.type !== "JSXIdentifier") {
+		return null;
+	}
+	const tag = opening.name.name;
+	if (typeof tag !== "string" || allow.has(tag)) {
+		return null;
+	}
+	const part = ELEMENT_PART_LINKS[tag];
+	return part == null ? null : `Use ${part} instead of a raw \`<${tag}>\`. ${GAP}`;
+}
+
+/** The mantle text controls and triggers that need an accessible name, by module and export path. */
+const NAMED_CONTROLS: Readonly<Record<string, readonly string[]>> = {
+	"@ngrok/mantle/input": ["Input", "InputCapture", "NumberInput", "PasswordInput", "SearchInput"],
+	"@ngrok/mantle/select": ["Select.Trigger"],
+	"@ngrok/mantle/text-area": ["TextArea"],
+};
+
+/** The attributes that name a control, or let a `<label htmlFor>` elsewhere name it. */
+const NAMING_ATTRIBUTES = ["aria-label", "aria-labelledby", "id", "title"];
+
+/** The export path a JSX name reads from a mantle import: `Select.Trigger` for `S.Trigger`. */
+function partPath(
+	opening: AstRecord,
+	imports: MantleImports,
+): { specifier: string; path: string } | null {
+	const [first, ...rest] = nameSegments(opening.name);
+	const use = first == null || /^[a-z]/.test(first) ? undefined : imports.get(first);
+	if (use == null) {
+		return null;
+	}
+	const head = use.name ?? rest.shift();
+	return head == null ? null : { specifier: use.specifier, path: [head, ...rest].join(".") };
+}
+
+/** Whether an opening element sets a naming attribute or spreads props that can carry one. */
+function hasName(opening: AstRecord): boolean {
+	return attributes(opening).some(
+		(item) =>
+			item.type === "JSXSpreadAttribute" ||
+			(isRecord(item.name) && NAMING_ATTRIBUTES.includes(String(item.name.name))),
+	);
+}
+
+/**
+ * Whether an element names the controls inside it: a `<label>`, mantle `Label`, `Field.Control`,
+ * or an `Input` or `Select.Root` that sets a name or an `id`, which it passes to its
+ * `InputCapture` or trigger.
+ */
+function namesDescendants(opening: AstRecord, imports: MantleImports): boolean {
+	const segments = nameSegments(opening.name);
+	if (segments.length === 1 && segments[0] === "label") {
+		return true;
+	}
+	const part = partPath(opening, imports);
+	if (part == null) {
+		return false;
+	}
+	const key = `${part.specifier} ${part.path}`;
+	return (
+		(key === "@ngrok/mantle/input Input" && hasName(opening)) ||
+		key === "@ngrok/mantle/label Label" ||
+		key === "@ngrok/mantle/field Field.Control" ||
+		key === "@ngrok/mantle/field Control" ||
+		((key === "@ngrok/mantle/select Select.Root" || key === "@ngrok/mantle/select Root") &&
+			hasName(opening))
+	);
+}
+
+/**
+ * Whether a control shows its own content that can name it: an `Input` that holds an
+ * `InputCapture` (the rule checks the capture instead), or a `Select.Trigger` with a child other
+ * than `Select.Value`.
+ */
+function hasOwnContent(element: AstRecord, path: string, imports: MantleImports): boolean {
+	const children = (
+		Array.isArray(element.children) ? element.children.filter(isRecord) : []
+	).filter((child) => !isBlank(child));
+	if (path === "Input") {
+		return children.length > 0;
+	}
+	if (path !== "Select.Trigger") {
+		return false;
+	}
+	return children.some((child) => {
+		const opening =
+			child.type === "JSXElement" && isRecord(child.openingElement) ? child.openingElement : null;
+		const part = opening == null ? null : partPath(opening, imports);
+		return part?.path !== "Select.Value";
+	});
+}
+
+/** One report of `unlabeledControls`: the opening element and its message. */
+export type UnlabeledControl = { node: AstRecord; message: string };
+
+/**
+ * Every mantle text control or `Select.Trigger` in a program that nothing names. A placeholder is
+ * not a name: it disappears once the user types, and many screen readers do not read it. A
+ * control passes when it sets `aria-label`, `aria-labelledby`, `id`, or `title`, spreads props,
+ * shows its own content, sits inside a `<label>`, `Label`, `Field.Control`, or a named
+ * `Select.Root`, or is the child of a component from another module, which can wrap it in a
+ * label. The walk is top-down, so it needs no parent links.
+ *
+ * @example
+ * unlabeledControls(program, imports); // <Input placeholder="Search" />
+ * // => [{ node, message: "`Input` has no label. …" }]
+ */
+export function unlabeledControls(program: unknown, imports: MantleImports): UnlabeledControl[] {
+	const found: UnlabeledControl[] = [];
+	if (imports.size === 0) {
+		return found;
+	}
+	// `named`: an enclosing element names the control. `enclosing`: the nearest enclosing element's
+	// mantle path, `"component"` for a component from another module, which can wrap its children
+	// in a label, or `null` for a host element or none.
+	const visit = (node: unknown, scope: { named: boolean; enclosing: string | null }): void => {
+		if (Array.isArray(node)) {
+			node.forEach((item) => visit(item, scope));
+			return;
+		}
+		const { named, enclosing } = scope;
+		if (!isRecord(node) || typeof node.type !== "string") {
+			return;
+		}
+		let inside = named;
+		let nearest = enclosing;
+		if (node.type === "JSXElement" && isRecord(node.openingElement)) {
+			const opening = node.openingElement;
+			const part = partPath(opening, imports);
+			const [first] = nameSegments(opening.name);
+			if (
+				!named &&
+				enclosing !== "component" &&
+				part != null &&
+				// Why: an `InputCapture` outside an `Input` in this file, such as in a fragment of
+				// default children, gets its props from an `Input` that another site renders.
+				(part.path !== "InputCapture" || enclosing === "Input") &&
+				NAMED_CONTROLS[part.specifier]?.includes(part.path) === true &&
+				!hasName(opening) &&
+				!hasOwnContent(node, part.path, imports)
+			) {
+				found.push({
+					node: opening,
+					message: `\`${nameSegments(opening.name).join(".")}\` has no label. A placeholder is not a label: it disappears once the user types. Wrap the control in \`Field.Item\` with \`Field.Label\` and \`Field.Control\` from \`@ngrok/mantle/field\` (${DOCS}/forms/field). When the layout has no room for a visible label, give \`Field.Label\` the \`sr-only\` class, or set \`aria-label\`.`,
+				});
+			}
+			inside = named || namesDescendants(opening, imports);
+			nearest = part?.path ?? (first != null && /^[A-Z]/.test(first) ? "component" : null);
+		}
+		for (const [key, value] of Object.entries(node)) {
+			// Why skip `parent`: oxlint links each node to its parent, and the walk must not loop.
+			if (key !== "parent" && typeof value === "object") {
+				visit(value, { named: inside, enclosing: nearest });
+			}
+		}
+	};
+	visit(program, { named: false, enclosing: null });
+	return found;
+}

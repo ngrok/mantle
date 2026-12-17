@@ -42,6 +42,9 @@ import * as SelectParts from "./select-parts.js";
  * `Combobox`.
  * @dont Pass `onChange`, as a native `<select>` and MUI's `Select` teach. It is a deprecated alias
  * that receives the value, not an event. Use `onValueChange`.
+ * @dont Name the select with only `Select.Value placeholder`. A screen reader reads the chosen value,
+ * not what it is for. Put the select in `Field.Item` with a `Field.Label`, or set `aria-label` on
+ * `Select.Trigger`. The `ngrok/mantle-require-control-label` rule reports a trigger with no name.
  *
  * @see https://mantle.ngrok.com/components/forms/select
  *

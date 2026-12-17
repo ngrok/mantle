@@ -274,9 +274,12 @@
         // site's `space-*`, `divide-*`, and `*:` classes were half of its selector match time.
         "mantle/no-structural-combinator": "error",
         "mantle/no-unanchored-child-variant": "error",
+        "ngrok/mantle-no-hand-rolled-disclosure": "error",
         "ngrok/mantle-no-important-override": "warn",
         "ngrok/mantle-prefer-control": "error",
-        "ngrok/mantle-prefer-icon-button": "warn"
+        "ngrok/mantle-prefer-icon-button": "warn",
+        "ngrok/mantle-prefer-part": "error",
+        "ngrok/mantle-require-control-label": "error"
       }
     },
     {
@@ -424,7 +427,8 @@
         "ngrok/tailwind-no-empty-class": "off",
         "eslint/no-case-declarations": "off",
         "eslint/no-empty": "off",
-        "eslint/no-unreachable-loop": "off"
+        "eslint/no-unreachable-loop": "off",
+        "ngrok/mantle-require-control-label": "off"
       }
     },
     {

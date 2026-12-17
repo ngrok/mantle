@@ -187,6 +187,32 @@ describe("checkCode", () => {
 		]);
 	});
 
+	it("reports a hand-rolled disclosure, a raw element, and an unlabeled control", () => {
+		const code = [
+			'import { Input } from "@ngrok/mantle/input";',
+			"export default function App() {",
+			"\treturn (",
+			"\t\t<div>",
+			'\t\t\t<button type="button" aria-expanded={open}>Rules</button>',
+			"\t\t\t<hr />",
+			'\t\t\t<Input placeholder="Path" />',
+			'\t\t\t<Input aria-label="Host" />',
+			"\t\t</div>",
+			"\t);",
+			"}",
+		].join("\n");
+		const found = checkCode({ code, data })
+			.filter((diagnostic) =>
+				["hand-rolled-disclosure", "raw-element", "unlabeled-control"].includes(diagnostic.code),
+			)
+			.map(({ code: kind, line }) => ({ kind, line }));
+		expect(found).toEqual([
+			{ kind: "hand-rolled-disclosure", line: 5 },
+			{ kind: "raw-element", line: 6 },
+			{ kind: "unlabeled-control", line: 7 },
+		]);
+	});
+
 	it("reports a parse error and stops", () => {
 		expect(codesOf("export default () => <div>")).toEqual(["parse-error"]);
 	});
