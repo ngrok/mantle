@@ -25,6 +25,7 @@ type MdastNode = {
 	children?: MdastNode[];
 	data?: object;
 	label?: string | null;
+	title?: string | null;
 	value?: unknown;
 	position?: { start: { line: number; offset?: number }; end?: { offset?: number } };
 };
@@ -186,7 +187,9 @@ const audienceTag = /<\s*Audience(?![\w.$-])/;
  */
 function imageDescription(image: string, type: string): string {
 	const end = image.lastIndexOf("](");
-	return type === "image" && end > 0 ? image.slice(0, end) : image;
+	const description = type === "image" && end > 0 ? image.slice(0, end) : image;
+	// Why drop code spans: a literal such as `<Audience>` in backticks is text, not an element.
+	return description.replaceAll(/(`+)[\s\S]*?\1/g, "");
 }
 
 /**
@@ -202,6 +205,12 @@ function rejectAudienceInLabels(node: MdastNode, source: string | undefined): vo
 	if (hasLabel && audienceTag.test(node.label ?? "")) {
 		throw new Error(
 			`<Audience>${where} is inside a link label. Wrap the whole link or image in it instead.`,
+		);
+	}
+	// Why: markdown keeps a link or image tooltip as raw text, so the filter never sees its tags.
+	if (audienceTag.test(node.title ?? "")) {
+		throw new Error(
+			`<Audience>${where} is inside a link or image title. Wrap the whole link or image in it instead.`,
 		);
 	}
 	if (node.type !== "image" && node.type !== "imageReference") {
@@ -285,14 +294,20 @@ const inlineTags: ReadonlySet<string> = new Set([
 /** The node types whose content the filter can empty. */
 const prunableTypes: ReadonlySet<string> = new Set([
 	"emphasis",
+	"heading",
 	"link",
+	"linkReference",
+	"list",
 	"listItem",
 	"paragraph",
 	"strong",
 ]);
 
-/** Whether `node` renders nothing: an MDX expression that holds only a comment. */
-function isComment(node: MdastNode): boolean {
+/** Whether `node` renders nothing: blank text, or an MDX expression that holds only a comment. */
+function isBlank(node: MdastNode): boolean {
+	if (node.type === "text") {
+		return typeof node.value === "string" && node.value.trim() === "";
+	}
 	if (node.type !== "mdxFlowExpression" && node.type !== "mdxTextExpression") {
 		return false;
 	}
@@ -306,9 +321,24 @@ function isComment(node: MdastNode): boolean {
 	);
 }
 
-/** Trims the space a deleted block leaves at a heading's edge, which `rehypeSlug` turns into a hyphen. */
-function trimHeadingEdges(heading: MdastNode): void {
+/**
+ * Trims the space a deleted block leaves in a heading. Why: `rehypeSlug` turns an edge space into a
+ * trailing hyphen and a doubled space into `--`, which breaks links to the heading.
+ */
+function trimHeadingSpace(heading: MdastNode): void {
 	const children = heading.children ?? [];
+	for (let index = 1; index < children.length; index++) {
+		const previous = children[index - 1];
+		const next = children[index];
+		const isDoubled =
+			previous?.type === "text" &&
+			next?.type === "text" &&
+			typeof previous.value === "string" &&
+			/\s$/.test(previous.value);
+		if (isDoubled && typeof next.value === "string") {
+			next.value = next.value.trimStart();
+		}
+	}
 	const first = children[0];
 	const last = children.at(-1);
 	if (first?.type === "text" && typeof first.value === "string") {
@@ -320,21 +350,38 @@ function trimHeadingEdges(heading: MdastNode): void {
 }
 
 /**
+ * Whether `node` and its descendants stay inside a paragraph. Why descendants: a component such as
+ * `Well`, or a block tag such as `<div>` inside an `<a>`, renders a block, and a block inside a
+ * paragraph breaks the HTML.
+ */
+function staysInline(node: MdastNode): boolean {
+	if (blockTypes.has(node.type)) {
+		return false;
+	}
+	if (node.type === "mdxJsxTextElement" && !inlineTags.has(node.name ?? "")) {
+		return false;
+	}
+	return (node.children ?? []).every(staysInline);
+}
+
+/**
  * The children of a kept `<Audience>`. Why the paragraph: MDX parses a one-line
  * block element's content as inline nodes, and spliced into a block parent each
  * inline node becomes its own block, which splits the sentence.
  */
-function unwrap(node: MdastNode): MdastNode[] {
+function unwrap(node: MdastNode, parent: MdastNode): MdastNode[] {
 	const children = node.children ?? [];
+	// Why the parent: a paragraph or an HTML tag such as `<p>` already holds the text, and a second
+	// `<p>` inside it breaks the HTML.
+	const parentHoldsText =
+		parent.type === "paragraph" ||
+		((parent.type === "mdxJsxFlowElement" || parent.type === "mdxJsxTextElement") &&
+			/^[a-z]/.test(parent.name ?? ""));
 	const isInlineOnly =
 		node.type === "mdxJsxFlowElement" &&
+		!parentHoldsText &&
 		children.length > 0 &&
-		children.every((child) => !blockTypes.has(child.type)) &&
-		// Why: a component such as `Well` or a block tag such as `<p>` can render a block, and a
-		// block inside a paragraph breaks the HTML. An inline tag such as `<kbd>` is prose.
-		!children.some(
-			(child) => child.type === "mdxJsxTextElement" && !inlineTags.has(child.name ?? ""),
-		);
+		children.every(staysInline);
 	return isInlineOnly ? [{ type: "paragraph", children }] : children;
 }
 
@@ -359,10 +406,10 @@ function filterAudience(
 			// Why: a list item or paragraph that held only the other audience's block would
 			// render as an empty step and shift the numbers of the steps after it.
 			if (node.type === "heading") {
-				trimHeadingEdges(node);
+				trimHeadingSpace(node);
 			}
 			const isEmptied =
-				hadChildren && prunableTypes.has(node.type) && (node.children ?? []).every(isComment);
+				hadChildren && prunableTypes.has(node.type) && (node.children ?? []).every(isBlank);
 			if (isEmptied) {
 				children.splice(index, 1);
 				index--;
@@ -373,7 +420,7 @@ function filterAudience(
 		if (!isKept) {
 			validateDiscarded(node, source);
 		}
-		const replacement = isKept ? unwrap(node) : [];
+		const replacement = isKept ? unwrap(node, parent) : [];
 		children.splice(index, 1, ...replacement);
 		// Why step back: the loop visits the unwrapped children next, so a nested
 		// `<Audience>` is filtered too.
