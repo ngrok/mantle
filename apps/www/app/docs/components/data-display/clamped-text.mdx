@@ -71,7 +71,7 @@ import { ClampedText } from "@ngrok/mantle/clamped-text";
 
 ## Custom trigger
 
-Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. To swap the label with the state, put `group` on the trigger, `group-aria-expanded:hidden` on the closed label, and `not-group-aria-expanded:hidden` on the open label.
+Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. To swap the label with the state, put `group/trigger` on the trigger, `group-aria-expanded/trigger:hidden` on the closed label, and `not-group-aria-expanded/trigger:hidden` on the open label. The group name keeps an expanded ancestor from flipping the label.
 
 <Example name="components/data-display/clamped-text/custom-trigger" title="Clamped Text custom trigger example">
 
@@ -90,9 +90,9 @@ const expression =
 			</code>
 		</ClampedText.Text>
 		<ClampedText.Trigger asChild>
-			<Button type="button" appearance="link" intent="neutral" className="group">
-				<span className="group-aria-expanded:hidden">Show the whole rule</span>
-				<span className="not-group-aria-expanded:hidden">Hide the rule</span>
+			<Button type="button" appearance="link" intent="neutral" className="group/trigger">
+				<span className="group-aria-expanded/trigger:hidden">Show the whole rule</span>
+				<span className="not-group-aria-expanded/trigger:hidden">Hide the rule</span>
 			</Button>
 		</ClampedText.Trigger>
 	</ClampedText.Root>

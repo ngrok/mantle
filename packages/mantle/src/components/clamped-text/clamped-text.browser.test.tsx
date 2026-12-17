@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import * as ClampedText from "./clamped-text-parts.js";
 
@@ -208,4 +208,64 @@ test("an `asChild` trigger keeps the ARIA wiring and hides while the text fits",
 	await userEvent.click(trigger);
 	screen.getByTestId("container").style.width = "2000px";
 	await expect.poll(() => getComputedStyle(trigger).display).toBe("none");
+});
+
+test("a closed outer root leaves an open inner trigger in place", async () => {
+	render(
+		<div style={containerStyle}>
+			<ClampedText.Root lines={8}>
+				<ClampedText.Text>
+					<ClampedText.Root lines={1}>
+						<ClampedText.Text>{long}</ClampedText.Text>
+						<ClampedText.Trigger />
+					</ClampedText.Root>
+				</ClampedText.Text>
+			</ClampedText.Root>
+		</div>,
+	);
+	const trigger = await screen.findByRole("button", { name: "Show all" });
+
+	await userEvent.click(trigger);
+	await nextFrames();
+
+	expect(getComputedStyle(trigger).display).not.toBe("none");
+	expect(trigger).toHaveAccessibleName("Show less");
+});
+
+test("without scroll timelines, a text change past the clamp updates the trigger", async () => {
+	// Why: the fallback runs only where `CSS.supports` reports no scroll timelines.
+	// Why one line: the box keeps its 20px height, so no resize reports the change.
+	const supports = CSS.supports.bind(CSS);
+	vi.spyOn(CSS, "supports").mockImplementation((property: string, value?: string) => {
+		if (value == null) {
+			return supports(property);
+		}
+		return property === "animation-timeline" ? false : supports(property, value);
+	});
+	const { rerender } = render(
+		<div style={containerStyle}>
+			<ClampedText.Root data-testid="root" lines={1}>
+				<ClampedText.Text>short</ClampedText.Text>
+			</ClampedText.Root>
+		</div>,
+	);
+	const root = screen.getByTestId("root");
+
+	rerender(
+		<div style={containerStyle}>
+			<ClampedText.Root data-testid="root" lines={1}>
+				<ClampedText.Text>{long}</ClampedText.Text>
+			</ClampedText.Root>
+		</div>,
+	);
+	await expect.poll(() => root.hasAttribute("data-overflowing")).toBe(true);
+
+	rerender(
+		<div style={containerStyle}>
+			<ClampedText.Root data-testid="root" lines={1}>
+				<ClampedText.Text>still short</ClampedText.Text>
+			</ClampedText.Root>
+		</div>,
+	);
+	await expect.poll(() => root.hasAttribute("data-overflowing")).toBe(false);
 });

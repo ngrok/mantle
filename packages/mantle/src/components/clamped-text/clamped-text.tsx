@@ -3,6 +3,7 @@
 import {
 	type ComponentProps,
 	createContext,
+	isValidElement,
 	type MouseEvent,
 	type UIEvent,
 	useContext,
@@ -45,28 +46,62 @@ function supportsScrollTimeline(): boolean {
 }
 
 /**
- * One observer for every instance, in browsers without scroll timelines only.
- *
- * Why the reads in the callback: it runs after layout and before paint, so a
- * read lays out nothing and the trigger never lags a frame.
+ * Sets `data-overflowing` on each text's root while the closed text is cut.
+ * Open text shows each line, so the check skips it.
  */
-let overflowObserver: ResizeObserver | undefined;
+function checkOverflow(texts: Iterable<Element>) {
+	// Why all reads before all writes: a shown trigger changes the layout, and a
+	// read after it lays out the page again, once for each row.
+	const results = Array.from(texts, (text) => {
+		const root = text.hasAttribute("data-open")
+			? null
+			: text.closest("[data-slot~='clamped-text']");
+		return { root, cut: text.scrollHeight > text.clientHeight + 1 };
+	});
+	for (const { root, cut } of results) {
+		root?.toggleAttribute("data-overflowing", cut);
+	}
+}
+
+/**
+ * One `ResizeObserver` and one `MutationObserver` for every instance, in
+ * browsers without scroll timelines only.
+ *
+ * Why the `MutationObserver`: the clamp keeps the box one size when the text
+ * grows or shrinks past it, so no resize reports the change.
+ * Why the reads in the resize callback: it runs after layout and before
+ * paint, so a read lays out nothing and the trigger never lags a frame.
+ */
+let resizeObserver: ResizeObserver | undefined;
+let mutationObserver: MutationObserver | undefined;
+const observedTexts = new Set<Element>();
 
 function observeOverflow(text: HTMLElement) {
-	overflowObserver ??= new ResizeObserver((entries) => {
-		for (const { target } of entries) {
-			// Why: open text shows each line, so it reads as fitting.
-			if (target.hasAttribute("data-open")) {
-				continue;
-			}
-			target
-				.closest("[data-slot~='clamped-text']")
-				?.toggleAttribute("data-overflowing", target.scrollHeight > target.clientHeight + 1);
-		}
+	resizeObserver ??= new ResizeObserver((entries) => {
+		checkOverflow(entries.map((entry) => entry.target));
 	});
-	overflowObserver.observe(text);
+	mutationObserver ??= new MutationObserver((records) => {
+		const texts = new Set<Element>();
+		for (const { target } of records) {
+			const element = target instanceof Element ? target : target.parentElement;
+			const owner = element?.closest("[data-slot~='clamped-text-text']");
+			if (owner != null && observedTexts.has(owner)) {
+				texts.add(owner);
+			}
+		}
+		checkOverflow(texts);
+	});
+	observedTexts.add(text);
+	resizeObserver.observe(text);
+	mutationObserver.observe(text, { characterData: true, childList: true, subtree: true });
 	return () => {
-		overflowObserver?.unobserve(text);
+		observedTexts.delete(text);
+		resizeObserver?.unobserve(text);
+		// Why a new observer: a `MutationObserver` cannot stop watching one node.
+		if (observedTexts.size === 0) {
+			mutationObserver?.disconnect();
+			mutationObserver = undefined;
+		}
 	};
 }
 
@@ -93,11 +128,16 @@ const closeTimers = new WeakMap<Element, number>();
  * not `transitionend`: reduced motion runs no transition, and an interrupted
  * one fires no event.
  */
-function markClosing(root: Element | null) {
+function markClosing(root: Element | null, { closing }: { closing: boolean }) {
 	if (root == null) {
 		return;
 	}
 	window.clearTimeout(closeTimers.get(root));
+	// Why: a reopen during a close ends the close.
+	if (!closing) {
+		root.removeAttribute("data-closing");
+		return;
+	}
 	root.setAttribute("data-closing", "");
 	closeTimers.set(
 		root,
@@ -213,6 +253,7 @@ type ClampedTextTextProps = Omit<ComponentProps<"div">, "id"> & WithAsChild & Wi
  */
 const Text = ({
 	asChild = false,
+	children,
 	"data-slot": dataSlot,
 	className,
 	onScroll,
@@ -220,6 +261,11 @@ const Text = ({
 	...props
 }: ClampedTextTextProps) => {
 	const { open, setOpen, textId } = useClampedTextContext("ClampedText.Text");
+	// Why: `Slot` lets the child's props win, and the trigger names `textId`.
+	invariant(
+		!(asChild && isValidElement<{ id?: unknown }>(children) && children.props.id != null),
+		"`ClampedText.Text` sets the `id` that `ClampedText.Trigger` names. Remove the `id` from its child.",
+	);
 	const composedRef = useComposedRefs(overflowRef, ref);
 	const Component = asChild ? Slot : "div";
 
@@ -239,7 +285,7 @@ const Text = ({
 				const node = event.currentTarget;
 				// Why: the text clips with `overflow: hidden`, so only find in page or
 				// focus moving into a cut line scrolls it.
-				if (open || node.scrollTop === 0) {
+				if (event.defaultPrevented || open || node.scrollTop === 0) {
 					return;
 				}
 				// Why no transition: the browser paints the find highlight in this
@@ -251,8 +297,16 @@ const Text = ({
 				});
 				node.getBoundingClientRect();
 				node.style.transitionProperty = transitionProperty;
+				// Why: the open drops the box's scroll offset, so focus that moved into a
+				// cut line, such as a link, would leave the screen.
+				const focused = node.ownerDocument.activeElement;
+				if (focused != null && focused !== node && node.contains(focused)) {
+					focused.scrollIntoView({ block: "nearest" });
+				}
 			}}
-		/>
+		>
+			{children}
+		</Component>
 	);
 };
 
@@ -268,9 +322,10 @@ type ClampedTextTriggerProps = Omit<ComponentProps<"button">, "type"> & WithAsCh
  *
  * With no children, it reads "Show all" while closed and "Show less" while
  * open. To write your own label, pass children, and swap them with the
- * `aria-expanded` state: put `group` on the trigger, then
- * `group-aria-expanded:hidden` on the closed label and
- * `not-group-aria-expanded:hidden` on the open one.
+ * `aria-expanded` state: put `group/trigger` on the trigger, then
+ * `group-aria-expanded/trigger:hidden` on the closed label and
+ * `not-group-aria-expanded/trigger:hidden` on the open one. The name keeps an
+ * expanded ancestor from flipping the label.
  *
  * | Data Attribute | Value                      | Description |
  * | -------------- | -------------------------- | ----------- |
@@ -298,6 +353,8 @@ const Trigger = ({
 }: ClampedTextTriggerProps) => {
 	const { open, setOpen, textId } = useClampedTextContext("ClampedText.Trigger");
 	const shared = {
+		// Why also under `asChild`: a slotted `<button>` with no type would submit its form.
+		type: "button" as const,
 		"data-slot": joinDataSlot(dataSlot, "clamped-text-trigger"),
 		"aria-expanded": open,
 		"aria-controls": textId,
@@ -306,9 +363,7 @@ const Trigger = ({
 			if (event.defaultPrevented) {
 				return;
 			}
-			if (open) {
-				markClosing(event.currentTarget.closest("[data-slot~='clamped-text']"));
-			}
+			markClosing(event.currentTarget.closest("[data-slot~='clamped-text']"), { closing: open });
 			setOpen(!open);
 		},
 	};
@@ -325,7 +380,6 @@ const Trigger = ({
 		<button
 			{...props}
 			{...shared}
-			// Why after the spread: a typeless button in a form submits it.
 			type="button"
 			className={cx(
 				"clamped-text-trigger cursor-pointer rounded-sm text-sm font-medium text-accent-600 hover:underline focus-visible:focus-ring",

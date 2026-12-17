@@ -1872,7 +1872,7 @@
     "dos": [
       "Put the text in `ClampedText.Text`, and use `asChild` for a `<code translate=\"no\">` or a `<p>`.",
       "Render `ClampedText.Trigger` always. It shows itself only while the text is cut or open.",
-      "Swap a custom label with `group-aria-expanded:` variants on the children of `ClampedText.Trigger`."
+      "Swap a custom label with `group-aria-expanded/trigger:` variants on the children of `ClampedText.Trigger`."
     ],
     "donts": [
       "Measure the overflow with a `ResizeObserver` and render the toggle only when it overflows, as hand-built \"show more\" code does. The trigger pops in after hydration, and a page of rows runs one observer each.",

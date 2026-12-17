@@ -24,7 +24,7 @@ import * as ClampedTextParts from "./clamped-text-parts.js";
  *
  * @do Put the text in `ClampedText.Text`, and use `asChild` for a `<code translate="no">` or a `<p>`.
  * @do Render `ClampedText.Trigger` always. It shows itself only while the text is cut or open.
- * @do Swap a custom label with `group-aria-expanded:` variants on the children of
+ * @do Swap a custom label with `group-aria-expanded/trigger:` variants on the children of
  * `ClampedText.Trigger`.
  * @dont Measure the overflow with a `ResizeObserver` and render the toggle only when it
  * overflows, as hand-built "show more" code does. The trigger pops in after hydration, and

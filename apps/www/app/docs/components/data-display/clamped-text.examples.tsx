@@ -58,9 +58,9 @@ export function CustomTriggerExample() {
 						</code>
 					</ClampedText.Text>
 					<ClampedText.Trigger asChild>
-						<Button type="button" appearance="link" intent="neutral" className="group">
-							<span className="group-aria-expanded:hidden">Show the whole rule</span>
-							<span className="not-group-aria-expanded:hidden">Hide the rule</span>
+						<Button type="button" appearance="link" intent="neutral" className="group/trigger">
+							<span className="group-aria-expanded/trigger:hidden">Show the whole rule</span>
+							<span className="not-group-aria-expanded/trigger:hidden">Hide the rule</span>
 						</Button>
 					</ClampedText.Trigger>
 				</ClampedText.Root>

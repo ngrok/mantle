@@ -2069,6 +2069,9 @@ MARK: UTILITIES
  * HTML, before any script runs. The root reads the timeline through
  * `timeline-scope` and sets `--_clamped-text-overflow`, which the trigger reads
  * with a style query.
+ *
+ * Why custom properties for the root's state: each root resets them, so a
+ * trigger reads only its own root, also inside the text of an outer root.
  */
 @keyframes clamped-text-overflow {
 	from,
@@ -2077,14 +2080,35 @@ MARK: UTILITIES
 	}
 }
 
+/*
+ * Why the resets in the base layer and not in the utility: Tailwind's important
+ * mode marks a utility's declarations important, and an important reset wins
+ * over the keyframe that sets the overflow.
+ */
+@layer base {
+	[data-slot~="clamped-text"] {
+		--_clamped-text-overflow: initial;
+		--_clamped-text-keep: initial;
+	}
+}
+
 @utility clamped-text {
-	/* Why: a nested root must not read the overflow of the root around it. */
-	--_clamped-text-overflow: initial;
 	timeline-scope: --clamped-text;
 
 	@supports (animation-timeline: scroll()) {
 		animation: clamped-text-overflow 1ms linear both;
 		animation-timeline: --clamped-text;
+	}
+
+	/* Why: without scroll timelines, a shared `ResizeObserver` sets `data-overflowing`. */
+	&[data-overflowing] {
+		--_clamped-text-overflow: 1;
+	}
+
+	/* Why: open text does not overflow, and a close starts at full height. The trigger stays. */
+	&[data-open],
+	&[data-closing] {
+		--_clamped-text-keep: 1;
 	}
 }
 
@@ -2129,24 +2153,10 @@ MARK: UTILITIES
 	}
 }
 
-/*
- * Why the root's `data-open`: open text does not overflow, and the trigger must
- * stay to close it. Why `data-closing`: a close starts at full height.
- */
+/* Why no fallback: a browser without style queries shows the trigger always, which still works. */
 @utility clamped-text-trigger {
-	@supports (animation-timeline: scroll()) {
-		@container not style(--_clamped-text-overflow: 1) {
-			[data-slot~="clamped-text"]:not([data-open], [data-closing]) & {
-				display: none;
-			}
-		}
-	}
-
-	/* Why: without scroll timelines, a shared `ResizeObserver` sets `data-overflowing`. */
-	@supports not (animation-timeline: scroll()) {
-		[data-slot~="clamped-text"]:not([data-open], [data-closing], [data-overflowing]) & {
-			display: none;
-		}
+	@container not (style(--_clamped-text-overflow: 1) or style(--_clamped-text-keep: 1)) {
+		display: none;
 	}
 }
 

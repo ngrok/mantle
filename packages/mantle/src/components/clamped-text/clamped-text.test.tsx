@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { createRef, type MouseEvent } from "react";
+import { createRef, type MouseEvent, type SyntheticEvent } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
@@ -92,6 +92,12 @@ test("a close marks the root `data-closing` until the close ends", async () => {
 		expect(root).toHaveAttribute("data-closing", "");
 
 		await vi.advanceTimersByTimeAsync(250);
+		expect(root).not.toHaveAttribute("data-closing");
+
+		await user.click(trigger);
+		await user.click(trigger);
+		await user.click(trigger);
+		expect(root).toHaveAttribute("data-open", "");
 		expect(root).not.toHaveAttribute("data-closing");
 	} finally {
 		vi.useRealTimers();
@@ -201,4 +207,41 @@ test("a translated default label survives the swap", async () => {
 	await user.click(screen.getByRole("button"));
 
 	expect(screen.getByRole("button")).toHaveTextContent("Show less");
+});
+
+test("an `asChild` text child with its own `id` throws", () => {
+	vi.spyOn(console, "error").mockImplementation(() => {});
+
+	expect(() =>
+		render(
+			<ClampedText.Root>
+				<ClampedText.Text asChild>
+					<code id="expression">Text</code>
+				</ClampedText.Text>
+			</ClampedText.Root>,
+		),
+	).toThrow("`ClampedText.Text` sets the `id` that `ClampedText.Trigger` names.");
+});
+
+test("an `asChild` trigger in a form toggles without a submit", async () => {
+	const user = userEvent.setup();
+	const onSubmit = vi.fn<(event: SyntheticEvent<HTMLFormElement>) => void>((event) => {
+		event.preventDefault();
+	});
+	render(
+		<form onSubmit={onSubmit}>
+			<ClampedText.Root>
+				<ClampedText.Text>Text</ClampedText.Text>
+				<ClampedText.Trigger asChild>
+					{/* oxlint-disable-next-line react/button-has-type -- the test pins the default type that the trigger sets. */}
+					<button>Read the rule</button>
+				</ClampedText.Trigger>
+			</ClampedText.Root>
+		</form>,
+	);
+
+	await user.click(screen.getByRole("button", { name: "Read the rule" }));
+
+	expect(onSubmit).toHaveBeenCalledTimes(0);
+	expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "true");
 });
