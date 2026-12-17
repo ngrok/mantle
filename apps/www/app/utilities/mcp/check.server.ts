@@ -2,9 +2,12 @@ import { parseSync } from "oxc-parser";
 import {
 	importedNames,
 	mantleImports,
+	noHandRolledDisclosure,
 	noImportantOverride,
 	preferControl,
 	preferIconButton,
+	preferPart,
+	unlabeledControls,
 } from "../../../../../packages/oxlint-plugin/src/mantle-checks.ts";
 import { hasKind, isRecord, walk } from "~/utilities/mcp/ast-walk";
 import { DOM_PROP_NAMES } from "~/utilities/mcp/dom-props";
@@ -38,7 +41,10 @@ export type Diagnostic = {
 		| "missing-dialog-title"
 		| "raw-control"
 		| "icon-only-button"
-		| "important-override";
+		| "important-override"
+		| "hand-rolled-disclosure"
+		| "raw-element"
+		| "unlabeled-control";
 	severity: "error" | "warning" | "info";
 	message: string;
 	/** One-based line and column of the start of the finding. */
@@ -635,6 +641,12 @@ export function checkCode({
 	const imports = mantleImports(parsed.program);
 	const names = importedNames(parsed.program);
 	const noControls = new Set<string>();
+	// Why: mantle added `Details` and `Summary` in 0.101.0. Do not suggest an import that this
+	// version lacks.
+	const accordion = data.exportsBySpecifier.get("@ngrok/mantle/accordion");
+	const noDisclosureParts = new Set(
+		accordion?.names.has("Details") === true ? [] : ["details", "summary"],
+	);
 	walk(parsed.program, (node) => {
 		const offset = typeof node.start === "number" ? node.start : 0;
 		if (node.type === "JSXOpeningElement") {
@@ -649,11 +661,34 @@ export function checkCode({
 				add(offset, { code: "important-override", severity: "warning", message: important });
 			}
 		}
+		if (node.type === "JSXOpeningElement") {
+			const disclosure = noHandRolledDisclosure(node);
+			if (disclosure != null) {
+				const start = disclosure.attribute.start;
+				add(typeof start === "number" ? start : offset, {
+					code: "hand-rolled-disclosure",
+					severity: "warning",
+					message: disclosure.message,
+				});
+			}
+			const part = preferPart(node, noDisclosureParts);
+			if (part != null) {
+				add(offset, { code: "raw-element", severity: "warning", message: part });
+			}
+		}
 		const iconOnly = node.type === "JSXElement" ? preferIconButton(node, imports, names) : null;
 		if (iconOnly != null) {
 			add(offset, { code: "icon-only-button", severity: "warning", message: iconOnly });
 		}
 	});
+
+	for (const found of unlabeledControls(parsed.program)) {
+		add(typeof found.node.start === "number" ? found.node.start : 0, {
+			code: "unlabeled-control",
+			severity: "warning",
+			message: found.message,
+		});
+	}
 
 	return diagnostics
 		.toSorted((left, right) => left.line - right.line || left.column - right.column)

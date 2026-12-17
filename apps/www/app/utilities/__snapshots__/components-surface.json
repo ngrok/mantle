@@ -30,6 +30,7 @@
     ],
     "useWhen": "Stack titled sections that each expand and collapse in place to show and hide their content, such as questions and answers or a group of advanced settings. Use `Accordion` when the page reads or sets which sections are open, or when a header holds a control beside the toggle. Use `Details` and `Summary` from the same entry for static sections, such as a marketing FAQ: the same look on native `<details>`, with no client JavaScript. Never mix the two in one group.",
     "dos": [
+      "Use `Accordion` or `Details` for any section that shows and hides, because a toggle built from `aria-expanded` and `{open && children}` drops `aria-controls` and hides closed content from find-in-page. The `ngrok/mantle-no-hand-rolled-disclosure` rule in `@ngrok/oxlint-plugin` reports it.",
       "Set `type=\"single\"` on `Accordion.Root` when opening one section must close the others. In that mode, `value` and `defaultValue` are a `string`, and `\"\"` means no section is open.",
       "Put `Accordion.TriggerIcon` as the last child of `Accordion.Trigger`, and wrap the content of each `Accordion.Content` in `Accordion.Body`.",
       "Use `Details` and `Summary` for a group of static sections, such as a marketing FAQ, and keep `Accordion` parts out of that group. Give each `Details` the same `name` to keep at most one section open."
@@ -3600,7 +3601,8 @@
       "Pass `prefix`, `suffix`, or an adornment prop, as Ant Design's `Input` and MUI's `InputAdornment` teach. Put the icon in `Input` as a child, beside an `InputCapture`.",
       "Pass children to `Input` without an `InputCapture`. With children, `Input` renders only its chrome, so the field has no `<input>`.",
       "Reach for `type=\"search\"`, `type=\"number\"`, or `type=\"password\"`, as the native `<input>` teaches. `Input` takes `text`, `email`, `url`, and `tel` only. Use `SearchInput`, `NumberInput`, or `PasswordInput`.",
-      "Pass `error`, `status=\"error\"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set `validation=\"error\"`, or render `Field.Errors` in the `Field.Item`."
+      "Pass `error`, `status=\"error\"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set `validation=\"error\"`, or render `Field.Errors` in the `Field.Item`.",
+      "Name the field with only a `placeholder`. It disappears once the user types, and many screen readers skip it. Put `Input` in `Field.Control` inside `Field.Item` with a `Field.Label` (`sr-only` when the layout has no room), or set `aria-label`. The `ngrok/mantle-require-control-label` rule reports a field with no name."
     ],
     "dataAttributes": [
       {
@@ -3671,7 +3673,8 @@
     "donts": [
       "Put a whole shortcut, such as `⌘K` or `Ctrl+Shift+P`, in one `Kbd`. A `Kbd` holds one key.",
       "Look for a `KbdGroup` part, as in shadcn/ui, or `Typography.Text keyboard`, as in Ant Design. Compose the keys in a plain wrapper.",
-      "Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a screen reader does not read it reliably. Put a visually hidden label inside the `Kbd`."
+      "Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a screen reader does not read it reliably. Put a visually hidden label inside the `Kbd`.",
+      "Render a raw `<kbd>`. It has no theme styles and no `translate=\"no\"`. The `ngrok/mantle-prefer-part` rule reports it."
     ]
   },
   {
@@ -6249,7 +6252,8 @@
     "donts": [
       "Render `<option>` children, as in a native `<select>`, or pass an `options` array, as Ant Design's `Select` teaches. `Select` is a button and a listbox, not a native `<select>`. Put each option in a `Select.Item` with a `value`.",
       "Use `Select` when the user picks several values, as with MUI's `multiple` or Ant Design's `mode=\"multiple\"`, or types to filter, as with Ant Design's `showSearch`. Use `MultiSelect` or `Combobox`.",
-      "Pass `onChange`, as a native `<select>` and MUI's `Select` teach. It is a deprecated alias that receives the value, not an event. Use `onValueChange`."
+      "Pass `onChange`, as a native `<select>` and MUI's `Select` teach. It is a deprecated alias that receives the value, not an event. Use `onValueChange`.",
+      "Name the select with only `Select.Value placeholder`. A screen reader reads the chosen value, not what it is for. Put `Select.Root` in `Field.Control` inside `Field.Item` with a `Field.Label`, or set `aria-label` on `Select.Trigger`. Text inside the trigger is its value, not its name. The `ngrok/mantle-require-control-label` rule reports a trigger with no name."
     ],
     "dataAttributes": [
       {
@@ -6510,7 +6514,7 @@
     "donts": [
       "Pass `decorative`, as in Radix and shadcn/ui, or expect the line to be read by default. Mantle turns it around: a `Separator` is decorative by default, and `semantic` exposes it.",
       "Put the label inside the separator, as MUI and Ant Design `Divider` do with `<Divider>OR</Divider>`. A `Separator` renders no text: put the label beside it in a `HorizontalSeparatorGroup`.",
-      "Draw a divider with `<hr>` or a hard-coded gray border. Use `Separator`, or the `separator` color token, such as `border-separator` or `between:border-separator`, on your own lines."
+      "Draw a divider with `<hr>` or a hard-coded gray border. Use `Separator`, or the `separator` color token, such as `border-separator` or `between:border-separator`, on your own lines. The `ngrok/mantle-prefer-part` rule reports a raw `<hr>`."
     ],
     "dataAttributes": [
       {
@@ -7677,7 +7681,8 @@
     ],
     "donts": [
       "Add an autosize library, or look for `minRows` and `maxRows`, as MUI's `TextField multiline` and the `autoSize` of Ant Design's `Input.TextArea` teach. `TextArea` grows with its text up to `max-h-60` with no setup.",
-      "Expect `rows` to fix the height, as on a native `<textarea>`. On `TextArea`, `rows` is the minimum, and the field grows past it in a browser with `field-sizing`."
+      "Expect `rows` to fix the height, as on a native `<textarea>`. On `TextArea`, `rows` is the minimum, and the field grows past it in a browser with `field-sizing`.",
+      "Name the field with only a `placeholder`. Put `TextArea` in `Field.Control` inside `Field.Item` with a `Field.Label`, or set `aria-label`. The `ngrok/mantle-require-control-label` rule reports a field with no name."
     ],
     "dataAttributes": [
       {

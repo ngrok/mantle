@@ -98,6 +98,7 @@ export function ButtonTriggerExample() {
 export function MetakeyExample() {
 	return (
 		<PreviewCanvas>
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-part -- Why: the example shows the markup of a custom metakey hint, so it renders the element. */}
 			<kbd
 				translate="no"
 				className="bg-card-hover text-muted inline-flex h-5 items-center gap-1 rounded border border-card-muted px-1.5 font-mono text-[10px] font-medium"

@@ -37,7 +37,10 @@ pnpm add -D -E @ngrok/oxlint-plugin
 		"ngrok/tailwind-no-empty-class": ["error", { "cssEntry": "app/global.css" }],
 		"ngrok/mantle-prefer-control": "error",
 		"ngrok/mantle-prefer-icon-button": "warn",
-		"ngrok/mantle-no-important-override": "warn"
+		"ngrok/mantle-no-important-override": "warn",
+		"ngrok/mantle-no-hand-rolled-disclosure": "error",
+		"ngrok/mantle-prefer-part": "error",
+		"ngrok/mantle-require-control-label": "error"
 	}
 }
 ```
@@ -291,6 +294,77 @@ Reports an important class, such as `py-2!` or `!py-2`, in the `className` of a 
 the part's own styles, so its look forks from the design system. Use the part's variant or another part. If no
 part fits, report the gap with the mantle MCP `report_gap` tool. An element that is not a mantle part owns its
 styles, so the rule does not check it.
+
+### `ngrok/mantle-no-hand-rolled-disclosure`
+
+Reports a hand-written `aria-expanded`. Code that sets it builds its own show-and-hide toggle, and that toggle
+usually has no `aria-controls`, unmounts the closed content so find-in-page misses it, and snaps open with no
+motion. `Accordion` from `@ngrok/mantle/accordion` sets `aria-expanded` and `aria-controls` and animates.
+`Details` uses the native disclosure. Both keep closed content findable.
+
+```tsx
+// ❌
+<Button aria-expanded={open} onClick={() => setOpen(!open)}>
+	Show rules
+</Button>;
+{
+	open && <Rules />;
+}
+
+// ✅
+<Details>
+	<Summary>Show rules</Summary>
+	<Rules />
+</Details>;
+```
+
+An element that opens a popup passes: one with `aria-haspopup` set to anything but `false`, such as a navigation
+sheet's trigger, or a `combobox`, whose listbox popup is implicit. A
+Tailwind `aria-expanded:` variant only styles the state a part sets, so the rule does not read class names.
+
+### `ngrok/mantle-prefer-part`
+
+Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Mantle's `Separator`, `Details`, `Summary`, and `Kbd`
+render the element with the theme's tokens, and `Kbd` adds `translate="no"`. `Separator` is decoration by default,
+so give it `semantic` when it marks a real boundary between sections. The message names the part,
+its import path, and its docs page. The `allow` option lists element names that a directory may still render.
+
+A raw `<label>` passes, because mantle's docs teach it as the `asChild` child of `RadioGroup.ItemContent` and
+`Choice`.
+
+### `ngrok/mantle-require-control-label`
+
+Reports a mantle `Input`, `InputCapture`, `NumberInput`, `PasswordInput`, `SearchInput`, `TextArea`, or
+`Select.Trigger` that nothing names. A placeholder is not a name: it disappears once the user types, and many
+screen readers do not read it. A select's shown value names the choice, not the question.
+
+```tsx
+// ❌
+<Input placeholder="Header name" />
+
+// ✅
+<Field.Item name="header">
+	<Field.Label className="sr-only">Header name</Field.Label>
+	<Field.Control>
+		<Input placeholder="Header name" />
+	</Field.Control>
+</Field.Item>
+```
+
+The control passes when:
+
+- it sets a non-empty `aria-label`, `aria-labelledby`, `title`, or `id` (a `<label htmlFor>` elsewhere can name
+  it),
+- it spreads props, which can carry a name,
+- a `<label>` or `Label` without `htmlFor` encloses it, or a named `Input` encloses an `InputCapture`,
+- it is the direct child of `Field.Control`, which gives the child its `id`,
+- it is a `Select.Trigger` inside `Field.Control` or a `Select.Root` with an `id`, which pass their `id` to the
+  trigger, or
+- its nearest enclosing element is a component imported from another module, which can wrap it in a label.
+
+Text inside a `Select.Trigger` is the combobox's value, not its name, so it does not count. Fragments are
+transparent, and a component declared in the same file does not exempt its children. An `InputCapture` outside an
+`Input` in the same file, such as in a fragment of default children, passes: the `Input` that renders it names it.
 
 ## Known gaps
 

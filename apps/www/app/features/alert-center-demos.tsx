@@ -47,7 +47,7 @@ function DemoAlerts({
 						<Alert.Title>
 							New region available: eu-west{" "}
 							<a className="font-medium" href="#regions">
-								Learn more
+								Read about eu-west
 							</a>
 						</Alert.Title>
 						<Alert.Description>
@@ -397,7 +397,7 @@ export function AlertCenterMixedDismissabilityExample() {
 								<Alert.Title>
 									New region available: eu-west{" "}
 									<a className="font-medium" href="#regions">
-										Learn more
+										Read about eu-west
 									</a>
 								</Alert.Title>
 								<AlertCenter.DismissIconButton onClick={() => dismiss("new-region")} />
@@ -629,7 +629,7 @@ export function AlertCenterRouteAlertExample() {
 								<Alert.Title>
 									New region available: eu-west{" "}
 									<a className="font-medium" href="#regions">
-										Learn more
+										Read about eu-west
 									</a>
 								</Alert.Title>
 							</Alert.Content>

@@ -2971,9 +2971,7 @@ function innerPopupOf(element: Element): HTMLElement | null {
 			element.querySelectorAll<HTMLElement>(
 				hasPopoverApi ? "dialog[open], [popover]" : "dialog[open]",
 			),
-		)
-			.filter(isOpenPopup)
-			.at(-1) ?? null
+		).findLast(isOpenPopup) ?? null
 	);
 }
 

@@ -641,6 +641,7 @@ export function FilteredEmptyStateDemo() {
 	return (
 		<div className="flex w-full flex-col gap-4">
 			<Input
+				aria-label="Filter payments"
 				placeholder="Filter payments…"
 				value={globalFilter}
 				onChange={(event) => setGlobalFilter(event.target.value)}

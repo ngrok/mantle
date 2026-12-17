@@ -92,6 +92,10 @@ const emptyAnswer: ChatAnswer = {
 	refusal: null,
 };
 
+afterEach(() => {
+	vi.useRealTimers();
+});
+
 test("a tool end with no start leaves the reasoning clock running", () => {
 	const reasoned = applyChatEvent(emptyAnswer, { type: "reasoning", text: "Think" }, 100);
 	const unmatched = applyChatEvent(reasoned, { type: "tool-end", id: "ghost", result: null }, 2100);
@@ -447,10 +451,6 @@ test("an approval in a turn that then failed cannot be decided", async () => {
 	act(() => result.current.decide({ id: "r1", approved: true, permission: "ask" }));
 
 	expect(spy).toHaveBeenCalledTimes(1);
-});
-
-afterEach(() => {
-	vi.useRealTimers();
 });
 
 test("a turn a limit refused late keeps no half answer, work, or change card", async () => {

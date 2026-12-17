@@ -50,6 +50,9 @@ type Props = ComponentProps<"textarea"> &
  * grows with its text up to `max-h-60` with no setup.
  * @dont Expect `rows` to fix the height, as on a native `<textarea>`. On `TextArea`, `rows` is the
  * minimum, and the field grows past it in a browser with `field-sizing`.
+ * @dont Name the field with only a `placeholder`. Put `TextArea` in `Field.Control` inside
+ * `Field.Item` with a `Field.Label`, or set `aria-label`. The `ngrok/mantle-require-control-label` rule reports a field
+ * with no name.
  *
  * @see https://mantle.ngrok.com/components/forms/text-area
  *
