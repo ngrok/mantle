@@ -1,5 +1,17 @@
 import type { ReactNode } from "react";
 
+/**
+ * Props for {@link Audience}: one string literal `for` and the content between
+ * the tags. `mantleAudienceRemarkPlugin` stops the build on any other
+ * attribute, so a `children` prop or a spread never reaches the wrong output.
+ *
+ * @see https://mantle.ngrok.com/components/primitives/audience#audience
+ *
+ * @example
+ * ```mdx
+ * <Audience for="agents">Send a `POST` request to `/v1/accounts`.</Audience>
+ * ```
+ */
 type AudienceProps = {
 	/**
 	 * Who reads the children. `"humans"` read the HTML page. `"agents"` read the

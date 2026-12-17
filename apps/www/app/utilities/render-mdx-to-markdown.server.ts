@@ -28,7 +28,7 @@ export function renderMdxToMarkdown(rawMdx: string): string {
 		.parse(rawMdx);
 
 	// Why before `transform`: it keeps the `for="agents"` blocks, which the default handler would drop.
-	mantleAudienceRemarkPlugin({ target: "markdown" })(tree);
+	mantleAudienceRemarkPlugin({ target: "markdown" })(tree, { value: rawMdx });
 	transform(tree);
 
 	const output = unified()
@@ -168,7 +168,11 @@ function walk(parent: { children?: unknown }): void {
 
 		const type = (node as { type?: string }).type;
 
-		if (type === "mdxjsEsm") {
+		// Why drop a comment: plain markdown has no node for it, so the stringifier throws on the page.
+		const isComment =
+			(type === "mdxFlowExpression" || type === "mdxTextExpression") &&
+			/^\s*\/\*[\s\S]*\*\/\s*$/.test(String((node as { value?: unknown }).value));
+		if (type === "mdxjsEsm" || isComment) {
 			children.splice(i, 1);
 			i--;
 			continue;
