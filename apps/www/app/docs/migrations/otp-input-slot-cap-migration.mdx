@@ -11,7 +11,26 @@ description: "OtpInput.Root maxLength takes 1 to 8, and OtpInput.Slot index take
 
 ## Codemod
 
-Codemod: manual: the type checker names each call site with a `number` value, and whether a sizing class only made the code fit is a choice for each page.
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate otp-input-slot-cap <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/otp-input-slot-cap.yml --update-all <path>
+```
+
+The rules apply step 2 for an array of number literals, such as `[0, 1, 2, 3].map(…)`, whose callback renders `OtpInput.Slot`. They read the part through its import from `@ngrok/mantle/otp-input`, under its own name or an alias, and skip a name that a parameter or a local shadows. The codemod is safe to run again. These stay manual:
+
+- Step 2 for an array with a computed item, and for `Array.from({ length })`. The type checker names each one.
+- Step 3, a `maxLength` from a constant, a prop, or the server.
+- Step 4, a code above eight slots, which needs a choice of design.
+- Step 5, the sizing classes, because whether a class only made the code fit is a choice for each page.
+
+Pass `--dry-run` first to see each rewrite, and run your formatter after.
 
 ---
 
@@ -20,8 +39,8 @@ Codemod: manual: the type checker names each call site with a `number` value, an
 1. Run the type checker. Find each error on `maxLength` of `OtpInput.Root` or `index` of `OtpInput.Slot`, from `@ngrok/mantle/otp-input`, also under an alias.
 2. For slots that map over an array of numbers, such as `[0, 1, 2, 3].map((index) => <OtpInput.Slot index={index} />)`, add `as const` to the array: `([0, 1, 2, 3] as const).map(…)`. For `Array.from({ length })`, write the indexes out as a `const` tuple.
 3. For a `maxLength` from a constant, remove a `: number` annotation, so `const CODE_LENGTH = 8` keeps the literal type `8`. A length from a prop or the server needs a type of `1 | 2 | … | 8`, or `ComponentProps<typeof OtpInput.Root>["maxLength"]`.
-4. Find a `maxLength` above 8. Split the code into two inputs, or use `Input`, because more than eight slots do not fit a 320px screen.
-5. Find `w-auto`, `flex-1`, or a width class such as `w-7` or `max-sm:w-7` on `OtpInput.Slot`, `flex-1` on `OtpInput.Group`, and `w-full` in `containerClassName`. Remove each one that only made the slots fit the width. Keep it when the design needs slots that grow to fill the row.
+4. Find a `maxLength` above 8. Use one `Input` with `autoComplete="one-time-code"` instead, because more than eight slots do not fit a 320px screen. Two `OtpInput.Root` parts for one code drop the rest of a paste at the first `maxLength`.
+5. Find `w-auto`, `flex-1`, or a width class such as `w-7` or `max-sm:w-7` on `OtpInput.Slot`, `flex-1` on `OtpInput.Group`, and `w-full` in `containerClassName`. Remove each one that only made the slots fit the width. Keep it when the design needs slots that grow to fill the row; they stay 40px tall.
 6. After editing, run the project's formatter, linter, type checker, and tests.
 
 > **Why a cap?** Each slot shrinks to 24px wide at the least, so a character stays legible and a box never reads as a thin bar. Eight slots and one separator fit a card on a 320px screen at that size. A ninth slot would overflow, so the type rejects it before the page ships.

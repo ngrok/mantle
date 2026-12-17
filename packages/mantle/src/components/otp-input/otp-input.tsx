@@ -636,11 +636,12 @@ const Root = ({
 					<style>{`@layer utilities{${noScriptCSSFallback}}`}</style>
 				</noscript>
 			)}
-			{/* Why `max-w-full`: a parent that sizes the box to its content, such as a centered
-			flex column, gets the full slot width, and the slots then shrink to the parent. */}
+			{/* Why `max-w-full` and `min-w-0`: a parent that sizes the box to its content, such as
+			a centered flex column or a grid track, gets the full slot width, and the slots then
+			shrink to the parent. */}
 			<div
 				className={cx(
-					"pointer-events-none relative flex max-w-full items-center gap-2 select-none has-disabled:opacity-50",
+					"pointer-events-none relative flex max-w-full min-w-0 items-center gap-2 select-none has-disabled:opacity-50",
 					containerClassName,
 				)}
 				data-input-otp-container
@@ -1004,8 +1005,9 @@ const OtpInputSlotImpl = ({
 			data-highlighted={isActive ? "" : undefined}
 			className={cx(
 				// Why: a slot is 40px square, and it shrinks to fit a narrow container. Below
-				// 32px wide it stops at 32px tall, so the box never reads as a thin bar.
-				"border-form bg-form text-strong relative flex aspect-square min-h-8 w-10 min-w-6 items-center justify-center border-y border-e text-sm shadow-sm outline-hidden transition-all duration-150 ease-out",
+				// 32px wide it stops at 32px tall, so the box never reads as a thin bar. A slot
+				// that a class widens stays 40px tall.
+				"border-form bg-form text-strong relative flex aspect-square max-h-10 min-h-8 w-10 min-w-6 items-center justify-center border-y border-e text-sm shadow-sm outline-hidden transition-all duration-150 ease-out",
 				"first:rounded-s-md first:border-s last:rounded-e-md",
 				// When this slot is immediately followed by the caret
 				// slot, hide our `border-e` so the active slot's

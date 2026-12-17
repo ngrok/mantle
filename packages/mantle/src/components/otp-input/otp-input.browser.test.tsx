@@ -698,7 +698,7 @@ describe("OtpInput (browser)", () => {
 			// Why the reset: mantle.css ships Tailwind's preflight, which the browser project does not load.
 			styleElement.textContent = [
 				"*, ::before, ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }",
-				await commands.tailwindCss("./otp-input.tsx"),
+				await commands.tailwindCss(["./otp-input.tsx", "./otp-input.browser.test.tsx"]),
 			].join("\n");
 			document.head.append(styleElement);
 		});
@@ -825,7 +825,7 @@ describe("OtpInput (browser)", () => {
 		beforeAll(async () => {
 			style.textContent = [
 				"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
-				await commands.tailwindCss("./otp-input.tsx"),
+				await commands.tailwindCss(["./otp-input.tsx", "./otp-input.browser.test.tsx"]),
 			].join("\n");
 			document.head.append(style);
 		});
@@ -838,22 +838,37 @@ describe("OtpInput (browser)", () => {
 		 * `width` px wide. A centered column sizes the code to its content, which
 		 * is the hardest parent to fit.
 		 */
-		const renderCodeIn = (width: number) => {
+		const renderCodeIn = (
+			width: number,
+			{ display = "flex", fill = false }: { display?: "flex" | "grid"; fill?: boolean } = {},
+		) => {
+			const slot = fill ? "w-auto flex-1" : undefined;
+			const group = fill ? "flex-1" : undefined;
 			const { container } = render(
-				<div style={{ display: "flex", flexDirection: "column", alignItems: "center", width }}>
-					<OtpInput.Root maxLength={8} aria-label="otp">
-						<OtpInput.Group>
-							<OtpInput.Slot index={0} />
-							<OtpInput.Slot index={1} />
-							<OtpInput.Slot index={2} />
-							<OtpInput.Slot index={3} />
+				<div
+					style={
+						display === "grid"
+							? { display, width }
+							: { display, flexDirection: "column", alignItems: "center", width }
+					}
+				>
+					<OtpInput.Root
+						maxLength={8}
+						aria-label="otp"
+						containerClassName={fill ? "w-full" : undefined}
+					>
+						<OtpInput.Group className={group}>
+							<OtpInput.Slot className={slot} index={0} />
+							<OtpInput.Slot className={slot} index={1} />
+							<OtpInput.Slot className={slot} index={2} />
+							<OtpInput.Slot className={slot} index={3} />
 						</OtpInput.Group>
 						<OtpInput.Separator />
-						<OtpInput.Group>
-							<OtpInput.Slot index={4} />
-							<OtpInput.Slot index={5} />
-							<OtpInput.Slot index={6} />
-							<OtpInput.Slot index={7} />
+						<OtpInput.Group className={group}>
+							<OtpInput.Slot className={slot} index={4} />
+							<OtpInput.Slot className={slot} index={5} />
+							<OtpInput.Slot className={slot} index={6} />
+							<OtpInput.Slot className={slot} index={7} />
 						</OtpInput.Group>
 					</OtpInput.Root>
 				</div>,
@@ -877,14 +892,27 @@ describe("OtpInput (browser)", () => {
 		});
 
 		// 238px is the body of a `Card` on a 320px screen with 16px of page padding.
-		test("the slots shrink so the code fits a card on a 320px screen", () => {
-			const { parent, slots } = renderCodeIn(238);
+		// Why a grid: its track takes the content's minimum width unless the box can shrink.
+		test.each(["flex", "grid"] as const)(
+			"the slots shrink so the code fits a card on a 320px screen, in a %s parent",
+			(display) => {
+				const { parent, slots } = renderCodeIn(238, { display });
 
-			expect(slots.at(-1)?.right).toBeLessThanOrEqual(parent.right);
+				expect(slots.at(-1)?.right).toBeLessThanOrEqual(parent.right);
+				for (const slot of slots) {
+					expect(slot.width).toBeGreaterThanOrEqual(24);
+					expect(slot.width).toBeLessThan(40);
+					expect(slot.height).toBe(32);
+				}
+			},
+		);
+
+		test("slots that a class widens to fill the row stay 40px tall", () => {
+			const { slots } = renderCodeIn(640, { fill: true });
+
 			for (const slot of slots) {
-				expect(slot.width).toBeGreaterThanOrEqual(24);
-				expect(slot.width).toBeLessThan(40);
-				expect(slot.height).toBe(32);
+				expect(slot.width).toBeGreaterThan(40);
+				expect(slot.height).toBe(40);
 			}
 		});
 	});
