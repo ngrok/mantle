@@ -18,12 +18,17 @@ ruleTester.run("mantle-prefer-part", mantlePreferPart, {
 		// Mantle docs teach a raw label as the asChild child of RadioGroup.ItemContent.
 		'<RadioGroup.ItemContent asChild><label htmlFor="daily">Daily</label></RadioGroup.ItemContent>',
 		{ code: '<hr className="my-4" />', options: [{ allow: ["hr"] }] },
+		// An Object.prototype key is not a tag with a part.
+		"<constructor />",
 	],
 	invalid: [
 		{
 			code: '<hr className="my-4" />',
 			errors: [
-				raw(`\`Separator\` from \`@ngrok/mantle/separator\` (${DOCS}/structure/separator)`, "hr"),
+				raw(
+					`\`Separator\` from \`@ngrok/mantle/separator\` (${DOCS}/structure/separator), with \`semantic\` when it marks a real boundary`,
+					"hr",
+				),
 			],
 		},
 		{

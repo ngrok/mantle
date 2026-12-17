@@ -299,7 +299,8 @@ styles, so the rule does not check it.
 
 Reports a hand-written `aria-expanded`. Code that sets it builds its own show-and-hide toggle, and that toggle
 usually has no `aria-controls`, unmounts the closed content so find-in-page misses it, and snaps open with no
-motion. `Accordion` and `Details` from `@ngrok/mantle/accordion` do all three.
+motion. `Accordion` from `@ngrok/mantle/accordion` sets `aria-expanded` and `aria-controls` and animates.
+`Details` uses the native disclosure. Both keep closed content findable.
 
 ```tsx
 // ❌
@@ -317,13 +318,15 @@ motion. `Accordion` and `Details` from `@ngrok/mantle/accordion` do all three.
 </Details>;
 ```
 
-An element that also sets `aria-haspopup` opens a popup, such as a navigation sheet, so the rule passes it. A
+An element that opens a popup passes: one with `aria-haspopup` set to anything but `false`, such as a navigation
+sheet's trigger, or a `combobox`, whose listbox popup is implicit. A
 Tailwind `aria-expanded:` variant only styles the state a part sets, so the rule does not read class names.
 
 ### `ngrok/mantle-prefer-part`
 
 Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Mantle's `Separator`, `Details`, `Summary`, and `Kbd`
-render the same element with the theme's tokens, and `Kbd` adds `translate="no"`. The message names the part,
+render the element with the theme's tokens, and `Kbd` adds `translate="no"`. `Separator` is decoration by default,
+so give it `semantic` when it marks a real boundary between sections. The message names the part,
 its import path, and its docs page. The `allow` option lists element names that a directory may still render.
 
 A raw `<label>` passes, because mantle's docs teach it as the `asChild` child of `RadioGroup.ItemContent` and
@@ -350,14 +353,18 @@ screen readers do not read it. A select's shown value names the choice, not the 
 
 The control passes when:
 
-- it sets `aria-label`, `aria-labelledby`, `title`, or `id` (a `<label htmlFor>` elsewhere can name it),
+- it sets a non-empty `aria-label`, `aria-labelledby`, `title`, or `id` (a `<label htmlFor>` elsewhere can name
+  it),
 - it spreads props, which can carry a name,
-- a `<label>`, `Label`, `Field.Control`, or a named `Input` or `Select.Root` encloses it,
-- a `Select.Trigger` holds content besides `Select.Value`, such as `sr-only` text, or
-- its nearest enclosing element is a component from another module, which can wrap it in a label.
+- a `<label>` or `Label` without `htmlFor` encloses it, or a named `Input` encloses an `InputCapture`,
+- it is the direct child of `Field.Control`, which gives the child its `id`,
+- it is a `Select.Trigger` inside `Field.Control` or a `Select.Root` with an `id`, which pass their `id` to the
+  trigger, or
+- its nearest enclosing element is a component imported from another module, which can wrap it in a label.
 
-An `InputCapture` outside an `Input` in the same file, such as in a fragment of default children, passes: the
-`Input` that renders it names it.
+Text inside a `Select.Trigger` is the combobox's value, not its name, so it does not count. Fragments are
+transparent, and a component declared in the same file does not exempt its children. An `InputCapture` outside an
+`Input` in the same file, such as in a fragment of default children, passes: the `Input` that renders it names it.
 
 ## Known gaps
 

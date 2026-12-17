@@ -72,7 +72,14 @@ function declaredNames(program: unknown): Set<string> {
 		) {
 			addBindings(node.id, names);
 		}
-		addBindings(node.params, names);
+		// Why only functions: a function type's parameter, such as `(Input: string) => void`, declares nothing.
+		if (
+			node.type === "FunctionDeclaration" ||
+			node.type === "FunctionExpression" ||
+			node.type === "ArrowFunctionExpression"
+		) {
+			addBindings(node.params, names);
+		}
 		if (node.type === "CatchClause") {
 			addBindings(node.param, names);
 		}
@@ -88,15 +95,19 @@ function declaredNames(program: unknown): Set<string> {
 }
 
 /**
- * Reads the mantle imports of a program.
+ * Reads the mantle imports of a program. By default it drops each name that the file declares
+ * anywhere, since a local can shadow the import. Pass an empty `declared` to keep them all and
+ * resolve shadowing per scope.
  *
  * @example
  * mantleImports(program); // import { Button as B } from "@ngrok/mantle/button"
  * // => Map { "B" => { specifier: "@ngrok/mantle/button", name: "Button" } }
  */
-export function mantleImports(program: unknown): Map<string, MantleImport> {
+export function mantleImports(
+	program: unknown,
+	declared: ReadonlySet<string> = declaredNames(program),
+): Map<string, MantleImport> {
 	const imports = new Map<string, MantleImport>();
-	const declared = declaredNames(program);
 	const body = isRecord(program) && Array.isArray(program.body) ? program.body : [];
 	for (const statement of body) {
 		if (
@@ -572,8 +583,9 @@ const DOCS = "https://mantle.ngrok.com/components";
  * The `mantle-no-hand-rolled-disclosure` report for a JSX opening element, or `null`. A
  * hand-written `aria-expanded` means the code wires its own disclosure. It often has no
  * `aria-controls`, unmounts the closed content so find-in-page misses it, and skips the motion
- * and keyboard contract that mantle's parts ship. An element that also sets `aria-haspopup`
- * opens a popup, such as a navigation sheet, so the check passes it.
+ * and keyboard contract that mantle's parts ship. An element that opens a popup passes: one that
+ * sets `aria-haspopup` to a value other than `false`, such as a navigation sheet's trigger, or a
+ * `combobox`, whose listbox popup is implicit.
  *
  * @example
  * noHandRolledDisclosure(openingOf("<Button aria-expanded={open} />"));
@@ -586,26 +598,33 @@ export function noHandRolledDisclosure(
 		return null;
 	}
 	const expanded = attribute(opening, "aria-expanded");
-	if (expanded == null || attribute(opening, "aria-haspopup") != null) {
+	const popup = attribute(opening, "aria-haspopup");
+	const popupValue = popup == null ? false : staticValue(popup);
+	const role = attribute(opening, "role");
+	if (
+		expanded == null ||
+		(popupValue !== false && popupValue !== "false") ||
+		(role != null && staticValue(role) === "combobox")
+	) {
 		return null;
 	}
 	return {
 		attribute: expanded,
-		message: `Do not set \`aria-expanded\` by hand. To show and hide content, use \`Accordion\` or \`Details\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion). They set \`aria-expanded\` and \`aria-controls\`, keep closed content findable, and animate. ${GAP}`,
+		message: `Do not set \`aria-expanded\` by hand. To show and hide content, use \`Accordion\` or \`Details\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion). \`Accordion\` sets \`aria-expanded\` and \`aria-controls\` and animates, \`Details\` uses the native disclosure, and both keep closed content findable. ${GAP}`,
 	};
 }
 
 const ELEMENT_PART_LINKS: Readonly<Record<string, string>> = {
 	details: `\`Details\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion#details-and-summary)`,
-	hr: `\`Separator\` from \`@ngrok/mantle/separator\` (${DOCS}/structure/separator)`,
+	hr: `\`Separator\` from \`@ngrok/mantle/separator\` (${DOCS}/structure/separator), with \`semantic\` when it marks a real boundary`,
 	kbd: `\`Kbd\` from \`@ngrok/mantle/kbd\` (${DOCS}/data-display/kbd)`,
 	summary: `\`Summary\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion#details-and-summary)`,
 };
 
 /**
  * The `mantle-prefer-part` message for a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`, or
- * `null`. Each mantle part renders the same element with the theme's tokens, and
- * `Kbd` adds `translate="no"`.
+ * `null`. Each mantle part renders the element with the theme's tokens, and `Kbd` adds
+ * `translate="no"`. `Separator` is decoration unless it sets `semantic`.
  *
  * @example
  * preferPart(openingOf("<hr />"), new Set());
@@ -619,7 +638,7 @@ export function preferPart(opening: unknown, allow: ReadonlySet<string>): string
 	if (typeof tag !== "string" || allow.has(tag)) {
 		return null;
 	}
-	const part = ELEMENT_PART_LINKS[tag];
+	const part = Object.hasOwn(ELEMENT_PART_LINKS, tag) ? ELEMENT_PART_LINKS[tag] : undefined;
 	return part == null ? null : `Use ${part} instead of a raw \`<${tag}>\`. ${GAP}`;
 }
 
@@ -639,7 +658,10 @@ function partPath(
 	imports: MantleImports,
 ): { specifier: string; path: string } | null {
 	const [first, ...rest] = nameSegments(opening.name);
-	const use = first == null || /^[a-z]/.test(first) ? undefined : imports.get(first);
+	// Why: only a lone lowercase name, such as `<input>`, is a DOM element. `fields.Input` reads a
+	// namespace import.
+	const intrinsic = rest.length === 0 && first != null && /^[a-z]/.test(first);
+	const use = first == null || intrinsic ? undefined : imports.get(first);
 	if (use == null) {
 		return null;
 	}
@@ -647,127 +669,223 @@ function partPath(
 	return head == null ? null : { specifier: use.specifier, path: [head, ...rest].join(".") };
 }
 
-/** Whether an opening element sets a naming attribute or spreads props that can carry one. */
-function hasName(opening: AstRecord): boolean {
-	return attributes(opening).some(
-		(item) =>
-			item.type === "JSXSpreadAttribute" ||
-			(isRecord(item.name) && NAMING_ATTRIBUTES.includes(String(item.name.name))),
-	);
+/**
+ * Whether an opening element spreads props or sets one of `names` to a value that can name it.
+ * `""`, whitespace, `{null}`, or a bare attribute names nothing. An expression can, so it counts.
+ */
+function hasName(opening: AstRecord, names: readonly string[] = NAMING_ATTRIBUTES): boolean {
+	return attributes(opening).some((item) => {
+		if (item.type === "JSXSpreadAttribute") {
+			return true;
+		}
+		if (!isRecord(item.name) || !names.includes(String(item.name.name))) {
+			return false;
+		}
+		const value = staticValue(item);
+		return (
+			value === undefined ||
+			typeof value === "number" ||
+			(typeof value === "string" && value.trim() !== "")
+		);
+	});
 }
 
 /**
- * Whether an element names the controls inside it: a `<label>`, mantle `Label`, `Field.Control`,
- * or an `Input` or `Select.Root` that sets a name or an `id`, which it passes to its
- * `InputCapture` or trigger.
+ * Whether an `Input` renders children instead of its default input, as `Boolean(children)` does
+ * in `InputControl`. A literal `null`, `false`, or `""` child renders the default input.
  */
-function namesDescendants(opening: AstRecord, imports: MantleImports): boolean {
-	const segments = nameSegments(opening.name);
-	if (segments.length === 1 && segments[0] === "label") {
+function hasInputChildren(element: AstRecord, opening: AstRecord): boolean {
+	if (attribute(opening, "children") != null) {
 		return true;
 	}
-	const part = partPath(opening, imports);
-	if (part == null) {
-		return false;
-	}
-	const key = `${part.specifier} ${part.path}`;
-	return (
-		(key === "@ngrok/mantle/input Input" && hasName(opening)) ||
-		key === "@ngrok/mantle/label Label" ||
-		key === "@ngrok/mantle/field Field.Control" ||
-		key === "@ngrok/mantle/field Control" ||
-		((key === "@ngrok/mantle/select Select.Root" || key === "@ngrok/mantle/select Root") &&
-			hasName(opening))
-	);
+	const children = Array.isArray(element.children) ? element.children.filter(isRecord) : [];
+	return children.some((child) => {
+		if (isBlank(child)) {
+			return false;
+		}
+		const expression = child.type === "JSXExpressionContainer" ? child.expression : undefined;
+		return !(
+			isRecord(expression) &&
+			expression.type === "Literal" &&
+			(expression.value == null || expression.value === false || expression.value === "")
+		);
+	});
 }
 
-/**
- * Whether a control shows its own content that can name it: an `Input` that holds an
- * `InputCapture` (the rule checks the capture instead), or a `Select.Trigger` with a child other
- * than `Select.Value`.
- */
-function hasOwnContent(element: AstRecord, path: string, imports: MantleImports): boolean {
-	const children = (
-		Array.isArray(element.children) ? element.children.filter(isRecord) : []
-	).filter((child) => !isBlank(child));
-	if (path === "Input") {
-		return children.length > 0;
+/** The names that a function's parameters, or a block's own declarations, bind. */
+function scopeBindings(node: AstRecord): Set<string> {
+	const names = new Set<string>();
+	if (
+		node.type === "FunctionDeclaration" ||
+		node.type === "FunctionExpression" ||
+		node.type === "ArrowFunctionExpression"
+	) {
+		addBindings(node.params, names);
+		if (node.type === "FunctionExpression") {
+			addBindings(node.id, names);
+		}
+	} else if (node.type === "CatchClause") {
+		addBindings(node.param, names);
+	} else if (
+		(node.type === "Program" || node.type === "BlockStatement" || node.type === "StaticBlock") &&
+		Array.isArray(node.body)
+	) {
+		for (const item of node.body) {
+			const statement =
+				isRecord(item) &&
+				(item.type === "ExportNamedDeclaration" || item.type === "ExportDefaultDeclaration") &&
+				isRecord(item.declaration)
+					? item.declaration
+					: item;
+			if (!isRecord(statement)) {
+				continue;
+			}
+			if (statement.type === "VariableDeclaration" && Array.isArray(statement.declarations)) {
+				statement.declarations
+					.filter(isRecord)
+					.forEach((declarator) => addBindings(declarator.id, names));
+			} else if (
+				statement.type === "FunctionDeclaration" ||
+				statement.type === "ClassDeclaration"
+			) {
+				addBindings(statement.id, names);
+			}
+		}
 	}
-	if (path !== "Select.Trigger") {
-		return false;
-	}
-	return children.some((child) => {
-		const opening =
-			child.type === "JSXElement" && isRecord(child.openingElement) ? child.openingElement : null;
-		const part = opening == null ? null : partPath(opening, imports);
-		return part?.path !== "Select.Value";
-	});
+	return names;
 }
 
 /** One report of `unlabeledControls`: the opening element and its message. */
 export type UnlabeledControl = { node: AstRecord; message: string };
 
+/** What the walk knows about the elements around a node. */
+type LabelScope = {
+	/** The mantle imports that no enclosing scope shadows. */
+	imports: MantleImports;
+	/** Inside a `<label>` or `Label` with no `htmlFor`. */
+	label: boolean;
+	/** Inside `Field.Control`, whose context gives a `Select.Trigger` its `id`. */
+	fieldControl: boolean;
+	/** The node is a direct child element of `Field.Control`, which clones its `id` onto it. */
+	direct: boolean;
+	/** Inside a `Select.Root` with an `id`, which it passes to its trigger. */
+	selectRoot: boolean;
+	/** The nearest `Input` around an `InputCapture`: `"named"`, `"unnamed"`, or `null` for none. */
+	input: "named" | "unnamed" | null;
+	/** The nearest enclosing element is a component imported from another module. */
+	external: boolean;
+};
+
+const LABEL_MESSAGE = `has no label. A placeholder is not a label: it disappears once the user types. Wrap the control in \`Field.Control\` inside \`Field.Item\` with \`Field.Label\` from \`@ngrok/mantle/field\` (${DOCS}/forms/field). When the layout has no room for a visible label, give \`Field.Label\` the \`sr-only\` class, or set \`aria-label\`.`;
+
 /**
  * Every mantle text control or `Select.Trigger` in a program that nothing names. A placeholder is
  * not a name: it disappears once the user types, and many screen readers do not read it. A
- * control passes when it sets `aria-label`, `aria-labelledby`, `id`, or `title`, spreads props,
- * shows its own content, sits inside a `<label>`, `Label`, `Field.Control`, or a named
- * `Select.Root`, or is the child of a component from another module, which can wrap it in a
- * label. The walk is top-down, so it needs no parent links.
+ * `Select.Trigger`'s text is its value, not its name. A control passes when it sets a non-empty
+ * `aria-label`, `aria-labelledby`, `id`, or `title`, spreads props, sits inside a `<label>` or
+ * `Label` with no `htmlFor`, is the direct child of `Field.Control`, is a trigger inside
+ * `Field.Control` or a `Select.Root` with an `id`, is a capture inside a named `Input`, or is the
+ * child of a component imported from another module, which can wrap it in a label. Fragments are
+ * transparent. The walk is top-down, so it needs no parent links, and it resolves each JSX name in
+ * the scope that uses it.
  *
  * @example
- * unlabeledControls(program, imports); // <Input placeholder="Search" />
+ * unlabeledControls(program); // <Input placeholder="Search" />
  * // => [{ node, message: "`Input` has no label. …" }]
  */
-export function unlabeledControls(program: unknown, imports: MantleImports): UnlabeledControl[] {
+export function unlabeledControls(program: unknown): UnlabeledControl[] {
 	const found: UnlabeledControl[] = [];
-	if (imports.size === 0) {
+	const all = mantleImports(program, new Set());
+	if (all.size === 0) {
 		return found;
 	}
-	// `named`: an enclosing element names the control. `enclosing`: the nearest enclosing element's
-	// mantle path, `"component"` for a component from another module, which can wrap its children
-	// in a label, or `null` for a host element or none.
-	const visit = (node: unknown, scope: { named: boolean; enclosing: string | null }): void => {
+	const external = importedNames(program);
+	const visit = (node: unknown, scope: LabelScope): void => {
 		if (Array.isArray(node)) {
 			node.forEach((item) => visit(item, scope));
 			return;
 		}
-		const { named, enclosing } = scope;
 		if (!isRecord(node) || typeof node.type !== "string") {
 			return;
 		}
-		let inside = named;
-		let nearest = enclosing;
-		if (node.type === "JSXElement" && isRecord(node.openingElement)) {
-			const opening = node.openingElement;
-			const part = partPath(opening, imports);
-			const [first] = nameSegments(opening.name);
-			if (
-				!named &&
-				enclosing !== "component" &&
-				part != null &&
-				// Why: an `InputCapture` outside an `Input` in this file, such as in a fragment of
-				// default children, gets its props from an `Input` that another site renders.
-				(part.path !== "InputCapture" || enclosing === "Input") &&
-				NAMED_CONTROLS[part.specifier]?.includes(part.path) === true &&
-				!hasName(opening) &&
-				!hasOwnContent(node, part.path, imports)
-			) {
-				found.push({
-					node: opening,
-					message: `\`${nameSegments(opening.name).join(".")}\` has no label. A placeholder is not a label: it disappears once the user types. Wrap the control in \`Field.Item\` with \`Field.Label\` and \`Field.Control\` from \`@ngrok/mantle/field\` (${DOCS}/forms/field). When the layout has no room for a visible label, give \`Field.Label\` the \`sr-only\` class, or set \`aria-label\`.`,
-				});
-			}
-			inside = named || namesDescendants(opening, imports);
-			nearest = part?.path ?? (first != null && /^[A-Z]/.test(first) ? "component" : null);
+		let imports = scope.imports;
+		const bound = scopeBindings(node);
+		if ([...bound].some((name) => imports.has(name))) {
+			const next = new Map(imports);
+			bound.forEach((name) => next.delete(name));
+			imports = next;
 		}
-		for (const [key, value] of Object.entries(node)) {
-			// Why skip `parent`: oxlint links each node to its parent, and the walk must not loop.
-			if (key !== "parent" && typeof value === "object") {
-				visit(value, { named: inside, enclosing: nearest });
+		const inner: LabelScope = { ...scope, imports, direct: false };
+		if (node.type !== "JSXElement" || !isRecord(node.openingElement)) {
+			for (const [key, value] of Object.entries(node)) {
+				// Why skip `parent`: oxlint links each node to its parent, and the walk must not loop.
+				if (key !== "parent" && typeof value === "object") {
+					visit(value, inner);
+				}
 			}
+			return;
+		}
+		const opening = node.openingElement;
+		const segments = nameSegments(opening.name);
+		const label = segments.join(".");
+		if (label === "Fragment" || label === "React.Fragment") {
+			visit(node.children, inner);
+			return;
+		}
+		const part = partPath(opening, imports);
+		const key = part == null ? "" : `${part.specifier} ${part.path}`;
+		const path = part?.path ?? "";
+		const isControl = part != null && NAMED_CONTROLS[part.specifier]?.includes(path) === true;
+		const ownName = hasName(opening);
+		if (isControl && !scope.external) {
+			const named =
+				ownName ||
+				scope.label ||
+				scope.direct ||
+				(path === "Select.Trigger" && (scope.fieldControl || scope.selectRoot)) ||
+				(path === "InputCapture" && scope.input !== "unnamed") ||
+				(path === "Input" && hasInputChildren(node, opening));
+			if (!named) {
+				found.push({ node: opening, message: `\`${label}\` ${LABEL_MESSAGE}` });
+			}
+		}
+		const [first] = segments;
+		const isHost = segments.length === 1 && first != null && /^[a-z]/.test(first);
+		const isLabel = (isHost && first === "label") || key === "@ngrok/mantle/label Label";
+		const isFieldControl =
+			key === "@ngrok/mantle/field Field.Control" || key === "@ngrok/mantle/field Control";
+		const isSelectRoot =
+			key === "@ngrok/mantle/select Select.Root" || key === "@ngrok/mantle/select Root";
+		let input = scope.input;
+		if (key === "@ngrok/mantle/input Input") {
+			input = ownName || scope.direct || scope.label ? "named" : "unnamed";
+		}
+		const child: LabelScope = {
+			imports,
+			label: scope.label || (isLabel && attribute(opening, "htmlFor") == null),
+			fieldControl: scope.fieldControl || isFieldControl,
+			direct: false,
+			selectRoot: isSelectRoot ? hasName(opening, ["id"]) : scope.selectRoot,
+			input,
+			external: part == null && !isHost && first != null && external.has(first),
+		};
+		visit(opening, child);
+		const children = Array.isArray(node.children) ? node.children : [];
+		for (const item of children) {
+			visit(item, {
+				...child,
+				direct: isFieldControl && isRecord(item) && item.type === "JSXElement",
+			});
 		}
 	};
-	visit(program, { named: false, enclosing: null });
+	visit(program, {
+		imports: all,
+		label: false,
+		fieldControl: false,
+		direct: false,
+		selectRoot: false,
+		input: null,
+		external: false,
+	});
 	return found;
 }

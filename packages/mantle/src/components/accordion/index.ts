@@ -31,10 +31,9 @@ import { Details, Summary } from "./details.js";
  * - `Tabs`: one section shows at a time, and a row of tabs switches between them.
  * - `Strata`: every section stays open, with its title and explanation beside its content.
  *
- * @do Use `Accordion` or `Details` for any section that shows and hides, instead of a toggle with
- * `aria-expanded`, local state, and `{open && children}`. Such a toggle drops `aria-controls`,
- * unmounts closed content so find-in-page misses it, and skips the motion. The
- * `ngrok/mantle-no-hand-rolled-disclosure` rule in `@ngrok/oxlint-plugin` reports it.
+ * @do Use `Accordion` or `Details` for any section that shows and hides, because a toggle built from
+ * `aria-expanded` and `{open && children}` drops `aria-controls` and hides closed content from
+ * find-in-page. The `ngrok/mantle-no-hand-rolled-disclosure` rule in `@ngrok/oxlint-plugin` reports it.
  * @do Set `type="single"` on `Accordion.Root` when opening one section must close the others.
  * In that mode, `value` and `defaultValue` are a `string`, and `""` means no section is open.
  * @do Put `Accordion.TriggerIcon` as the last child of `Accordion.Trigger`, and wrap the content

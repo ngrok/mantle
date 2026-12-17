@@ -102,8 +102,8 @@ const InputControl = ({ children, className, ref, ...props }: InputControlProps)
  * @dont Pass `error`, `status="error"`, or `isInvalid`, as MUI, Ant Design, and Chakra UI v2 teach. Set
  * `validation="error"`, or render `Field.Errors` in the `Field.Item`.
  * @dont Name the field with only a `placeholder`. It disappears once the user types, and many screen
- * readers skip it. Put `Input` in `Field.Item` with a `Field.Label` (`sr-only` when the layout has
- * no room), or set `aria-label`. The `ngrok/mantle-require-control-label` rule reports a field with
+ * readers skip it. Put `Input` in `Field.Control` inside `Field.Item` with a `Field.Label` (`sr-only`
+ * when the layout has no room), or set `aria-label`. The `ngrok/mantle-require-control-label` rule reports a field with
  * no name.
  *
  * @see https://mantle.ngrok.com/components/forms/input

@@ -641,6 +641,12 @@ export function checkCode({
 	const imports = mantleImports(parsed.program);
 	const names = importedNames(parsed.program);
 	const noControls = new Set<string>();
+	// Why: mantle added `Details` and `Summary` in 0.101.0. Do not suggest an import that this
+	// version lacks.
+	const accordion = data.exportsBySpecifier.get("@ngrok/mantle/accordion");
+	const noDisclosureParts = new Set(
+		accordion?.names.has("Details") === true ? [] : ["details", "summary"],
+	);
 	walk(parsed.program, (node) => {
 		const offset = typeof node.start === "number" ? node.start : 0;
 		if (node.type === "JSXOpeningElement") {
@@ -665,7 +671,7 @@ export function checkCode({
 					message: disclosure.message,
 				});
 			}
-			const part = preferPart(node, noControls);
+			const part = preferPart(node, noDisclosureParts);
 			if (part != null) {
 				add(offset, { code: "raw-element", severity: "warning", message: part });
 			}
@@ -676,7 +682,7 @@ export function checkCode({
 		}
 	});
 
-	for (const found of unlabeledControls(parsed.program, imports)) {
+	for (const found of unlabeledControls(parsed.program)) {
 		add(typeof found.node.start === "number" ? found.node.start : 0, {
 			code: "unlabeled-control",
 			severity: "warning",
