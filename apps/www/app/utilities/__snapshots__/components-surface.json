@@ -2362,7 +2362,7 @@
       "Register the features in `tableFeatures`, once at module scope, with the row model of each feature that has one and runs on the client, such as `sortedRowModel` for `rowSortingFeature`. Type the columns with `createColumnHelper<typeof features, Row>()`, and wrap the list in `columnHelper.columns([...])`.",
       "Wrap each body cell in `DataTable.Cell` and each header in `DataTable.Header`, except where `DataTable.ActionCell`, `ControlCell`, `ActionHeader`, or `ExpandHeader` is already the cell. For a sortable column, put `DataTable.HeaderSortButton` with a `sortingMode` inside the header, and pass both the same `column`.",
       "Key each `DataTable.Row` with `row.id`. When `rows.length` is `0`, render a `DataTable.EmptyRow` in `DataTable.Body`.",
-      "Pass `onClick` to `DataTable.Row` for a row that opens a record. It adds `cursor-pointer` itself. Put a `Link` in the primary cell, wrapped in `SandboxedOnClick asChild allowClickEventDefault`, as the keyboard path.",
+      "Pass `onClick` to `DataTable.Row` for a row that opens a record. It adds `cursor-pointer` itself. Put a `Link` in the primary cell, wrapped in `SandboxedOnClick asChild allowClickEventDefault`, as the keyboard path. In development, a clickable row with no focusable control logs a warning.",
       "Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and `DataTable.ActionCell`."
     ],
     "donts": [

@@ -52,9 +52,11 @@ import invariant from "tiny-invariant";
 import type { SelfClosingWithAsChild } from "../../types/as-child.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { getPrefersReducedMotion } from "../../hooks/use-prefers-reduced-motion.js";
+import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
+import { CONTENT_CONTROL_SELECTOR } from "../../utils/interactive-target.js";
 import type { SortingMode } from "../../utils/sorting/direction.js";
 import { Button, type ButtonAppearance } from "../button/button.js";
 import {
@@ -1380,6 +1382,39 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
 }
 
 /**
+ * Why a local declaration: the package compiles without Node types, and a consumer's bundler
+ * replaces `process.env.NODE_ENV` the same way it does for `tiny-invariant`.
+ */
+declare const process: { env: { NODE_ENV?: string } };
+
+/** Whether a page already warned about a clickable row with no control. One warning names the fix. */
+let warnedAboutRowWithoutControl = false;
+
+/**
+ * Warns once, in development, when a clickable row holds no focusable control. A `<tr>` takes no
+ * focus, so a keyboard or screen reader cannot run the row's `onClick`. A ref callback, so it runs
+ * once when the row attaches with its cells, and never in production.
+ */
+const warnIfRowHasNoControl =
+	process.env.NODE_ENV === "production"
+		? undefined
+		: (node: HTMLTableRowElement | null) => {
+				if (
+					node == null ||
+					warnedAboutRowWithoutControl ||
+					node.querySelector(CONTENT_CONTROL_SELECTOR) != null
+				) {
+					return;
+				}
+				warnedAboutRowWithoutControl = true;
+				// oxlint-disable-next-line no-console -- Why: a development-only warning for a misuse that no type or lint can see, because columns render the cells.
+				console.warn(
+					"DataTable.Row has an `onClick` but no focusable control, so a keyboard cannot open it. Render a `<Link>` to the same destination in the row's primary cell, wrapped in `<SandboxedOnClick asChild allowClickEventDefault>`. See https://mantle.ngrok.com/components/data-display/data-table#datatablerow",
+					node,
+				);
+			};
+
+/**
  * A single data table body row rendered from a TanStack Table row instance.
  * Does not accept children: cells come from each column's `cell` definition.
  *
@@ -1397,6 +1432,8 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
  * around a link is not nested interactive content, because the row has no
  * widget role. Never add `tabIndex` or `role="button"` to the row, because a
  * widget role that contains a focusable link is nested interactive content.
+ * In development, the first clickable row with no focusable control logs a
+ * console warning.
  * Never reach for `role="grid"`, because it commits the table to roving focus
  * and arrow-key navigation. Wrap the link in
  * `<SandboxedOnClick asChild allowClickEventDefault>` so its click does not
@@ -1428,7 +1465,8 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerow
  *
  * @example
- * Clickable row navigating to a detail page:
+ * Clickable row navigating to a detail page. The row's primary cell renders a
+ * `<Link>` to the same page, wrapped in `SandboxedOnClick`, for the keyboard:
  * ```tsx
  * const navigate = useNavigate();
  *
@@ -1467,11 +1505,13 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 	className,
 	onClick,
 	onPointerDown,
+	ref,
 	renderExpanded,
 	row,
 	...props
 }: DataTableRowProps<TFeatures, TData>) {
 	const pressedOnSelection = useRef(false);
+	const composedRef = useComposedRefs(ref, onClick == null ? undefined : warnIfRowHasNoControl);
 	const closingRowIds = useContext(RowCollapseContext)?.closingRowIds ?? noClosingRowIds;
 	const renderRow = () => {
 		const isClosing = isRowClosing(row, closingRowIds);
@@ -1484,6 +1524,7 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 
 		const dataRow = (
 			<Table.Row
+				ref={composedRef}
 				data-slot={joinDataSlot(dataSlot, "data-table-row")}
 				// Styling hook for the "this row is expanded" state (e.g. to pair the
 				// parent row visually with its `DataTable.ExpandedRow`). Absent when the
