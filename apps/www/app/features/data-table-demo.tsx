@@ -114,9 +114,9 @@ const paymentColumns = paymentColumnHelper.columns([
 		),
 		cell: (props) => (
 			<DataTable.Cell>
-				<DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+				<DataTable.RowAnchor asChild aria-label={`Payment ${props.getValue()}`}>
 					<Link to={`?payment=${props.getValue()}`} preventScrollReset />
-				</DataTable.RowLink>
+				</DataTable.RowAnchor>
 				{props.getValue()}
 			</DataTable.Cell>
 		),
@@ -1195,12 +1195,12 @@ const subRowColumns = subRowColumnHelper.columns([
 	subRowColumnHelper.accessor("name", {
 		id: "name",
 		header: () => <DataTable.Header className="px-0">Deployment</DataTable.Header>,
-		// The row link makes the whole row open the workload, from a pointer and from the keyboard.
+		// The row anchor makes the whole row open the workload, from a pointer and from the keyboard.
 		cell: (props) => (
 			<DataTable.Cell className="pl-0">
-				<DataTable.RowLink asChild aria-label={`Workload ${props.getValue()}`}>
+				<DataTable.RowAnchor asChild aria-label={`Workload ${props.getValue()}`}>
 					<Link to={workloadHref(props.row.original)} preventScrollReset />
-				</DataTable.RowLink>
+				</DataTable.RowAnchor>
 				<p className="text-strong">{props.getValue()}</p>
 				<p className="font-mono text-mono text-muted">{props.row.original.host}</p>
 			</DataTable.Cell>
@@ -1387,13 +1387,13 @@ export function RowOpensDemo() {
 							<DataTable.Cell>
 								{resource.opens === "page" && (
 									// A client navigation: your router's link, through `asChild`.
-									<DataTable.RowLink asChild aria-label={`Endpoint ${resource.name}`}>
+									<DataTable.RowAnchor asChild aria-label={`Endpoint ${resource.name}`}>
 										<Link to={`?resource=${resource.id}`} preventScrollReset />
-									</DataTable.RowLink>
+									</DataTable.RowAnchor>
 								)}
 								{resource.opens === "docs" && (
 									// A document navigation: a plain `href`.
-									<DataTable.RowLink
+									<DataTable.RowAnchor
 										href="https://ngrok.com/docs/universal-gateway/endpoints/"
 										target="_blank"
 										rel="noreferrer"

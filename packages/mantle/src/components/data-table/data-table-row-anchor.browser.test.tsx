@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { commands, page, userEvent as pointer } from "vitest/browser";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { DropdownMenu } from "../dropdown-menu/index.js";
 import * as DataTable from "./data-table-parts.js";
 import { createColumnHelper, tableFeatures, useTable } from "./index.js";
 
@@ -51,7 +52,7 @@ function renderPayments(onOpen: (payment: Payment) => void, onMenu: () => void) 
 			cell: (props) => (
 				<DataTable.Cell width={props.row.original.opens === "button" ? "fit" : undefined}>
 					{props.row.original.opens === "link" ? (
-						<DataTable.RowLink
+						<DataTable.RowAnchor
 							href={`#${props.getValue()}`}
 							aria-label={`Payment ${props.getValue()}`}
 						/>
@@ -184,4 +185,101 @@ test("each row is one tab stop, and the row draws the focus ring on every cell",
 	for (const cell of button.closest("tr")?.children ?? []) {
 		expect(getComputedStyle(cell).boxShadow).toContain("rgb(0, 0, 255)");
 	}
+});
+
+/** Renders one link row whose action cell holds a dropdown menu, or two plain buttons. */
+function renderActionRow(actions: "menu" | "two buttons", onSecond: () => void) {
+	const columns = columnHelper.columns([
+		columnHelper.accessor("id", {
+			header: () => <DataTable.Header>Payment</DataTable.Header>,
+			cell: (props) => (
+				<DataTable.Cell>
+					<DataTable.RowAnchor
+						href={`#${props.getValue()}`}
+						aria-label={`Payment ${props.getValue()}`}
+					/>
+					{props.getValue()}
+				</DataTable.Cell>
+			),
+		}),
+		columnHelper.display({
+			id: "actions",
+			header: () => <DataTable.ActionHeader />,
+			cell: () => (
+				<DataTable.ActionCell>
+					{actions === "menu" ? (
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+							<DropdownMenu.Content>
+								<DropdownMenu.Item>Refund</DropdownMenu.Item>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					) : (
+						<>
+							<button type="button">First</button>
+							<button type="button" onClick={onSecond}>
+								Second
+							</button>
+						</>
+					)}
+				</DataTable.ActionCell>
+			),
+		}),
+	]);
+	function Payments() {
+		const table = useTable({
+			features,
+			data: payments.slice(0, 1),
+			columns,
+			getRowId: (p) => p.id,
+		});
+		return (
+			<DataTable.Root table={table}>
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row} />
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+		);
+	}
+	render(<Payments />);
+	const cell = document.querySelector<HTMLElement>("[data-slot~=data-table-action-cell]");
+	if (cell == null) {
+		throw new Error("No action cell.");
+	}
+	return cell;
+}
+
+test("a click on the action cell's padding opens its menu, and a second one closes it", async () => {
+	const cell = renderActionRow("menu", vi.fn());
+	const trigger = screen.getByRole("button", { name: "Actions" });
+	// The padding is the cell's own box, 2px inside its left edge.
+	const padding = { position: { x: 2, y: cell.getBoundingClientRect().height / 2 } };
+	expect(elementAt(cell, 2)).toBe(cell);
+
+	await pointer.click(page.elementLocator(cell), padding);
+	await expect.element(page.getByRole("menuitem", { name: "Refund" })).toBeVisible();
+	expect(trigger).toHaveAttribute("aria-expanded", "true");
+	expect(window.location.hash).not.toBe("#pay_1");
+
+	await pointer.click(page.elementLocator(cell), padding);
+	await expect.poll(() => trigger.getAttribute("aria-expanded")).toBe("false");
+	// Why a DOM query: the closed menu stays mounted and hidden, so a role query skips it.
+	await expect
+		.poll(() => document.querySelector("[role=menuitem]")?.checkVisibility() ?? false)
+		.toBe(false);
+	expect(trigger).toHaveAttribute("aria-expanded", "false");
+	expect(window.location.hash).not.toBe("#pay_1");
+});
+
+test("a click on the padding of an action cell with two buttons presses neither", async () => {
+	const onSecond = vi.fn<() => void>();
+	const cell = renderActionRow("two buttons", onSecond);
+	await pointer.click(page.elementLocator(cell), {
+		position: { x: 2, y: cell.getBoundingClientRect().height / 2 },
+	});
+	expect(onSecond).not.toHaveBeenCalled();
+	expect(screen.getByRole("button", { name: "First" })).not.toHaveFocus();
+	expect(window.location.hash).not.toBe("#pay_1");
 });

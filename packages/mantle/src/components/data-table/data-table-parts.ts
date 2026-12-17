@@ -16,7 +16,7 @@ export {
 	HeaderSortButton,
 	Row,
 	RowButton,
-	RowLink,
+	RowAnchor,
 	ExpandHeader,
 	ControlCell,
 	RowExpandButton,

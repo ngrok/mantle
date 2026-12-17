@@ -21,7 +21,7 @@ import * as OverlayLinkParts from "./overlay-link-parts.js";
  * @useWhen Make a whole card or row open a link, with the controls inside it still working.
  *
  * @siblings
- * - `DataTable`: the box is a table row; use `DataTable.RowLink`.
+ * - `DataTable`: the box is a table row; use `DataTable.RowAnchor`.
  * - `Anchor`: the link is a run of text, not a whole box.
  * - `SandboxedOnClick`: a control inside a clickable box must not also trigger the box's own click handler.
  *

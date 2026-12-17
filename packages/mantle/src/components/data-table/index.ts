@@ -53,7 +53,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  * pass both the same `column`.
  * @do Key each `DataTable.Row` with `row.id`. When `rows.length` is `0`, render a
  * `DataTable.EmptyRow` in `DataTable.Body`.
- * @do Put a `DataTable.RowLink` in the primary cell for a row that opens a record, with a
+ * @do Put a `DataTable.RowAnchor` in the primary cell for a row that opens a record, with a
  * plain `href` or `asChild` and your router's `Link`. Use `DataTable.RowButton` for a row that runs
  * an action, such as opening a sheet. Give either one an `aria-label` that names the record.
  * @do Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and
@@ -71,7 +71,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  * header. A raw cell skips the mantle styling, a raw `<th>` skips `aria-sort`, and a plain button
  * skips the sort icon.
  * @dont Pass `onClick`, `tabIndex`, or `role="button"` to `DataTable.Row`. `onClick` is deprecated:
- * a keyboard cannot run it, and the browser shows no URL for it. Use `DataTable.RowLink` or
+ * a keyboard cannot run it, and the browser shows no URL for it. Use `DataTable.RowAnchor` or
  * `DataTable.RowButton`, which is the row's one tab stop.
  *
  * @see https://mantle.ngrok.com/components/data-display/data-table
@@ -91,7 +91,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  *     │   ├── DataTable.ControlCell
  *     │   │   └── DataTable.RowExpandButton
  *     │   ├── DataTable.Cell
- *     │   │   └── DataTable.RowLink | DataTable.RowButton
+ *     │   │   └── DataTable.RowAnchor | DataTable.RowButton
  *     │   └── DataTable.ActionCell
  *     ├── DataTable.ExpandedRow
  *     └── DataTable.EmptyRow
@@ -385,7 +385,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  * ```
  *
  * @example
- * A row that opens a detail page. `DataTable.RowLink` covers the row, so a click anywhere on the
+ * A row that opens a detail page. `DataTable.RowAnchor` covers the row, so a click anywhere on the
  * row opens the link, and the link is the row's one tab stop. Use `DataTable.RowButton` instead
  * for a row that runs an action:
  * ```tsx
@@ -397,9 +397,9 @@ export { expandedRowId } from "./expanded-row-id.js";
  *   header: () => <DataTable.Header>Email</DataTable.Header>,
  *   cell: (props) => (
  *     <DataTable.Cell>
- *       <DataTable.RowLink asChild aria-label={`Payment ${props.row.original.id}`}>
+ *       <DataTable.RowAnchor asChild aria-label={`Payment ${props.row.original.id}`}>
  *         <Link to={href("/payments/:id", { id: props.row.original.id })} />
- *       </DataTable.RowLink>
+ *       </DataTable.RowAnchor>
  *       {props.getValue()}
  *     </DataTable.Cell>
  *   ),

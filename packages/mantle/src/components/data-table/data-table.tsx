@@ -1273,8 +1273,8 @@ type DataTableRowProps<TFeatures extends TableFeatures, TData extends RowData> =
 	 * Runs on a plain primary click on the row.
 	 *
 	 * @deprecated A `<tr>` takes no focus, so a keyboard and a screen reader cannot run it. Put a
-	 * `DataTable.RowLink` in a cell for a row that opens a page, or a `DataTable.RowButton` for a
-	 * row that runs an action. See https://mantle.ngrok.com/migrations/data-table-row-link-migration
+	 * `DataTable.RowAnchor` in a cell for a row that opens a page, or a `DataTable.RowButton` for a
+	 * row that runs an action. See https://mantle.ngrok.com/migrations/data-table-row-anchor-migration
 	 */
 	onClick?: ComponentProps<typeof Table.Row>["onClick"];
 } & WithDataSlot;
@@ -1395,7 +1395,7 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
 }
 
 /**
- * The classes that let a row hold a `DataTable.RowLink` or a `DataTable.RowButton`. Why `relative`:
+ * The classes that let a row hold a `DataTable.RowAnchor` or a `DataTable.RowButton`. Why `relative`:
  * the row is the box that the part covers. Why a ring on each cell: a sticky cell paints above
  * anything drawn on the `<tr>`, so a ring on the row would stop at the sticky cell. Why `:has()`
  * names each path from the row to the part, `td > part` for a column with a `width` and
@@ -1406,12 +1406,12 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
 const rowOverlayClassName = cx(
 	"relative",
 	overlayControlsClassName,
-	"[&:has(>td>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible)>*]:shadow-[inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
-	"[&:has(>td>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible)>*:first-child]:shadow-[inset_4px_0_var(--ring-color-focus-accent),inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
-	"[&:has(>td>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible)>*:last-child]:shadow-[inset_-4px_0_var(--ring-color-focus-accent),inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
+	"[&:has(>td>:is([data-slot~=data-table-row-anchor],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-anchor],[data-slot~=data-table-row-button]):focus-visible)>*]:shadow-[inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
+	"[&:has(>td>:is([data-slot~=data-table-row-anchor],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-anchor],[data-slot~=data-table-row-button]):focus-visible)>*:first-child]:shadow-[inset_4px_0_var(--ring-color-focus-accent),inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
+	"[&:has(>td>:is([data-slot~=data-table-row-anchor],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-anchor],[data-slot~=data-table-row-button]):focus-visible)>*:last-child]:shadow-[inset_-4px_0_var(--ring-color-focus-accent),inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
 );
 
-type DataTableRowLinkProps = OverlayLinkLinkProps;
+type DataTableRowAnchorProps = OverlayLinkLinkProps;
 
 /**
  * The link that a whole data table row opens. Render it as a direct child of one cell of the row,
@@ -1426,7 +1426,7 @@ type DataTableRowLinkProps = OverlayLinkLinkProps;
  *
  * | Data Attribute | Value                                       | Description                                             |
  * | -------------- | ------------------------------------------- | ------------------------------------------------------- |
- * | `data-slot`    | `"data-table-row-link overlay-link-link"`   | On the link, and joined onto the child under `asChild`. |
+ * | `data-slot`    | `"data-table-row-anchor overlay-link-link"`   | On the link, and joined onto the child under `asChild`. |
  *
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerowlink
  *
@@ -1436,17 +1436,17 @@ type DataTableRowLinkProps = OverlayLinkLinkProps;
  *   header: () => <DataTable.Header>Payment</DataTable.Header>,
  *   cell: (props) => (
  *     <DataTable.Cell>
- *       <DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+ *       <DataTable.RowAnchor asChild aria-label={`Payment ${props.getValue()}`}>
  *         <Link to={href("/payments/:id", { id: props.getValue() })} />
- *       </DataTable.RowLink>
+ *       </DataTable.RowAnchor>
  *       {props.getValue()}
  *     </DataTable.Cell>
  *   ),
  * });
  * ```
  */
-function RowLink({ "data-slot": dataSlot, ...props }: DataTableRowLinkProps) {
-	return <OverlayLinkLink data-slot={joinDataSlot(dataSlot, "data-table-row-link")} {...props} />;
+function RowAnchor({ "data-slot": dataSlot, ...props }: DataTableRowAnchorProps) {
+	return <OverlayLinkLink data-slot={joinDataSlot(dataSlot, "data-table-row-anchor")} {...props} />;
 }
 
 type DataTableRowButtonProps = Omit<ComponentProps<"button">, "aria-label" | "children"> &
@@ -1465,7 +1465,7 @@ type DataTableRowButtonProps = Omit<ComponentProps<"button">, "aria-label" | "ch
  * the row draws its focus ring. It renders a
  * `<button type="button">` with no visible content that covers the row, so a click anywhere on the
  * row presses it, and Enter or Space presses it from the keyboard. It is the row's one tab stop.
- * Links, buttons, and form controls in the row sit above it. Use `DataTable.RowLink` when the row
+ * Links, buttons, and form controls in the row sit above it. Use `DataTable.RowAnchor` when the row
  * opens a page, so the browser can open it in a new tab.
  *
  * | Data Attribute | Value                     | Description                                               |
@@ -1511,7 +1511,7 @@ function RowButton({
  * A single data table body row rendered from a TanStack Table row instance.
  * Does not accept children: cells come from each column's `cell` definition.
  *
- * A row that holds a `DataTable.RowLink` or a `DataTable.RowButton` opens it on a click anywhere
+ * A row that holds a `DataTable.RowAnchor` or a `DataTable.RowButton` opens it on a click anywhere
  * on the row. The part covers the row, so the browser shows the link's URL, right-click offers
  * "Open link in new tab", and a middle-click or a modified click opens a new tab. Links, buttons,
  * and form controls in the row sit above the part and take their own clicks, and the whole
@@ -1553,9 +1553,9 @@ function RowButton({
  *   header: () => <DataTable.Header>Payment</DataTable.Header>,
  *   cell: (props) => (
  *     <DataTable.Cell>
- *       <DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+ *       <DataTable.RowAnchor asChild aria-label={`Payment ${props.getValue()}`}>
  *         <Link to={href("/payments/:id", { id: props.getValue() })} />
- *       </DataTable.RowLink>
+ *       </DataTable.RowAnchor>
  *       {props.getValue()}
  *     </DataTable.Cell>
  *   ),
@@ -1958,8 +1958,18 @@ type DataTableActionCellProps = ComponentProps<typeof Table.Cell> & WithDataSlot
  *
  * A click inside the cell never reaches a clickable row: the cell stops
  * propagation and keeps the click's default action, so an action menu opens
- * without the row navigating. Your own `onClick` still runs. The `<td>` keeps
- * its `role="cell"`.
+ * without the row navigating. Your own `onClick` still runs. The cell sits
+ * above a `DataTable.RowAnchor` or `DataTable.RowButton`, so it never opens the row.
+ *
+ * The whole cell is its control's pointer target, as in `DataTable.ControlCell`:
+ * when the cell holds one enabled button or input, a click on its padding
+ * focuses and clicks that control, so a click that misses a small menu trigger
+ * still opens the menu. A menu opened that way anchors to its trigger. A click
+ * on the padding while the menu is open only closes it. With several controls,
+ * or none, the padding does nothing. The cell keeps its `role="cell"` and gets
+ * no `tabIndex`, so the control stays the one tab stop. Call
+ * `event.preventDefault()` in your `onClick` to stop the padding click from
+ * reaching the control.
  *
  * **Structure.** `children` render inside a
  * `<span data-slot="data-table-action-cell-label">`. The sticky-column indicator is a permanent element sibling,
@@ -1996,6 +2006,7 @@ function ActionCell({
 	children,
 	className,
 	onClick,
+	onPointerDownCapture,
 	...props
 }: DataTableActionCellProps) {
 	// Why only `onClick`: `sandboxedOnClickProps` also returns `role="presentation"`,
@@ -2004,6 +2015,12 @@ function ActionCell({
 		allowClickEventDefault: true,
 		onClick,
 	});
+	// The forwarded click bubbles back to this cell. It is the same click, so `onClick` already ran
+	// for it.
+	const isForwarding = useRef(false);
+	// Why read the state at the press: the press dismisses an open menu before the click arrives,
+	// so a forwarded click could open the menu again.
+	const wasExpandedAtPress = useRef(false);
 	return (
 		<Table.Cell
 			// Marks this cell as a sticky right-edge column so Table.Root can suppress
@@ -2016,10 +2033,43 @@ function ActionCell({
 				// Avoid `display: flex` here: it overrides `display: table-cell`,
 				// preventing the cell from stretching to the full row height in
 				// `border-separate` mode.
-				"sticky z-10 right-0 text-end align-middle bg-inherit p-2",
+				"sticky z-10 right-0 text-end align-middle bg-inherit p-2 has-[button:enabled,input:enabled]:cursor-pointer",
 				className,
 			)}
-			onClick={sandboxedOnClick}
+			onPointerDownCapture={(event) => {
+				onPointerDownCapture?.(event);
+				wasExpandedAtPress.current =
+					onlyActionCellControl(event.currentTarget)?.getAttribute("aria-expanded") === "true";
+			}}
+			onClick={(event) => {
+				if (isForwarding.current) {
+					event.stopPropagation();
+					return;
+				}
+				sandboxedOnClick(event);
+				const wasExpanded = wasExpandedAtPress.current;
+				wasExpandedAtPress.current = false;
+				const control = onlyActionCellControl(event.currentTarget);
+				const label = event.currentTarget.querySelector(
+					"[data-slot~=data-table-action-cell-label]",
+				);
+				// Why only a click outside the label: the label holds the control, its text, and a menu
+				// that renders in place, and each of those owns its own clicks.
+				if (
+					control == null ||
+					event.defaultPrevented ||
+					wasExpanded ||
+					!isNode(event.target) ||
+					label?.contains(event.target) === true
+				) {
+					return;
+				}
+				// Focus first, as a native `<label>` click does, so the next Tab starts from the control.
+				control.focus({ preventScroll: true });
+				isForwarding.current = true;
+				control.click();
+				isForwarding.current = false;
+			}}
 			width="fit"
 			{...props}
 		>
@@ -2112,6 +2162,15 @@ type DataTableControlCellProps = ComponentProps<typeof Table.Cell> & WithDataSlo
 const controlCellControlSelector = "button:not(:disabled), input:not(:disabled)";
 
 /**
+ * The one enabled control in an action cell, or `null` when the cell holds none or several. Why
+ * only one: with several, a click on the padding has no single control to go to.
+ */
+function onlyActionCellControl(cell: HTMLElement) {
+	const controls = cell.querySelectorAll<HTMLElement>(controlCellControlSelector);
+	return controls.length === 1 ? (controls[0] ?? null) : null;
+}
+
+/**
  * Whether an event target is a DOM node. Why not `instanceof Node`: a row in
  * a framed preview has another realm's `Node`.
  */
@@ -2188,7 +2247,7 @@ function ControlCell({
 			className={cx(
 				"w-9 min-w-9 px-0 align-top content-start has-[button:enabled,input:enabled]:cursor-pointer",
 				// Why above the row's overlay: a click on the cell's padding goes to its control, not to a
-				// `DataTable.RowLink`.
+				// `DataTable.RowAnchor`.
 				"relative z-1",
 				className,
 			)}
@@ -2609,7 +2668,7 @@ export {
 	HeaderSortButton,
 	Row,
 	RowButton,
-	RowLink,
+	RowAnchor,
 	ExpandHeader,
 	ControlCell,
 	RowExpandButton,
