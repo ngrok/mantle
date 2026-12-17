@@ -126,6 +126,8 @@
     "REGEXP_ONLY_DIGITS",
     "REGEXP_ONLY_DIGITS_AND_CHARS"
   ],
+  "overlay-link-parts.js": ["Link", "Raised", "Root"],
+  "overlay-link.js": ["OverlayLink"],
   "pagination.js": ["CursorPagination", "PaginationRange", "getOffsetPaginatedSlice"],
   "panel-parts.js": ["Body", "Footer", "Header", "Root"],
   "panel.js": ["Panel"],

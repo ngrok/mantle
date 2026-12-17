@@ -35,9 +35,8 @@ import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import { PencilSimpleIcon } from "@ngrok/mantle-icons/PencilSimple";
 import { TrashIcon } from "@ngrok/mantle-icons/Trash";
 import { TrayIcon } from "@ngrok/mantle-icons/Tray";
-import { SandboxedOnClick } from "@ngrok/mantle/sandboxed-on-click";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 type Payment = {
 	id: string;
@@ -113,7 +112,14 @@ const paymentColumns = paymentColumnHelper.columns([
 				</DataTable.HeaderSortButton>
 			</DataTable.Header>
 		),
-		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+		cell: (props) => (
+			<DataTable.Cell>
+				<DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+					<Link to={`?payment=${props.getValue()}`} preventScrollReset />
+				</DataTable.RowLink>
+				{props.getValue()}
+			</DataTable.Cell>
+		),
 	}),
 	paymentColumnHelper.accessor("amount", {
 		id: "amount",
@@ -187,15 +193,7 @@ export function PaymentsDemo() {
 			<DataTable.Head />
 			<DataTable.Body>
 				{rows.length > 0 ? (
-					rows.map((row) => (
-						<DataTable.Row
-							key={row.id}
-							onClick={() => {
-								window.alert(`Clicked payment row: ${row.original.id}`);
-							}}
-							row={row}
-						/>
-					))
+					rows.map((row) => <DataTable.Row key={row.id} row={row} />)
 				) : (
 					<DataTable.EmptyRow>
 						<Empty.Root>
@@ -1197,19 +1195,13 @@ const subRowColumns = subRowColumnHelper.columns([
 	subRowColumnHelper.accessor("name", {
 		id: "name",
 		header: () => <DataTable.Header className="px-0">Deployment</DataTable.Header>,
-		// The link is the keyboard and screen-reader path to the page that a
-		// row click opens.
+		// The row link makes the whole row open the workload, from a pointer and from the keyboard.
 		cell: (props) => (
 			<DataTable.Cell className="pl-0">
-				<SandboxedOnClick asChild allowClickEventDefault>
-					<Link
-						className="text-strong hover:underline"
-						to={workloadHref(props.row.original)}
-						preventScrollReset
-					>
-						{props.getValue()}
-					</Link>
-				</SandboxedOnClick>
+				<DataTable.RowLink asChild aria-label={`Workload ${props.getValue()}`}>
+					<Link to={workloadHref(props.row.original)} preventScrollReset />
+				</DataTable.RowLink>
+				<p className="text-strong">{props.getValue()}</p>
 				<p className="font-mono text-mono text-muted">{props.row.original.host}</p>
 			</DataTable.Cell>
 		),
@@ -1247,7 +1239,6 @@ const subRowColumns = subRowColumnHelper.columns([
  * expands; a click anywhere else on a row opens that deployment or replica.
  */
 export function SubRowsDemo() {
-	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const openedWorkload = searchParams.get("workload");
 	const [expanded, setExpanded] = useState<ExpandedState>({});
@@ -1266,13 +1257,7 @@ export function SubRowsDemo() {
 				<DataTable.Head />
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row
-							key={row.id}
-							row={row}
-							onClick={() => {
-								void navigate(workloadHref(row.original), { preventScrollReset: true });
-							}}
-						/>
+						<DataTable.Row key={row.id} row={row} />
 					))}
 				</DataTable.Body>
 			</DataTable.Root>
@@ -1367,5 +1352,92 @@ export function FitColumnDemo() {
 				))}
 			</DataTable.Body>
 		</DataTable.Root>
+	);
+}
+
+type Resource = {
+	id: string;
+	name: string;
+	opens: "page" | "docs" | "sheet";
+};
+
+const resources: Resource[] = [
+	{ id: "ep_1", name: "api.example.com", opens: "page" },
+	{ id: "docs", name: "Endpoints guide", opens: "docs" },
+	{ id: "rep_1", name: "replica-1", opens: "sheet" },
+];
+
+const resourceFeatures = tableFeatures({});
+
+const resourceColumnHelper = createColumnHelper<typeof resourceFeatures, Resource>();
+
+/**
+ * Demo of the three ways a row opens: a router link, a plain link, and a button.
+ */
+export function RowOpensDemo() {
+	const [opened, setOpened] = useState<string>();
+	const columns = useMemo(
+		() =>
+			resourceColumnHelper.columns([
+				resourceColumnHelper.accessor("name", {
+					header: () => <DataTable.Header>Name</DataTable.Header>,
+					cell: (props) => {
+						const resource = props.row.original;
+						return (
+							<DataTable.Cell>
+								{resource.opens === "page" && (
+									// A client navigation: your router's link, through `asChild`.
+									<DataTable.RowLink asChild aria-label={`Endpoint ${resource.name}`}>
+										<Link to={`?resource=${resource.id}`} preventScrollReset />
+									</DataTable.RowLink>
+								)}
+								{resource.opens === "docs" && (
+									// A document navigation: a plain `href`.
+									<DataTable.RowLink
+										href="https://ngrok.com/docs/universal-gateway/endpoints/"
+										target="_blank"
+										rel="noreferrer"
+										aria-label="Endpoints guide"
+									/>
+								)}
+								{resource.opens === "sheet" && (
+									// An action: a button, with no URL to open in a new tab.
+									<DataTable.RowButton
+										aria-label={`Open replica ${resource.name}`}
+										onClick={() => setOpened(resource.name)}
+									/>
+								)}
+								{resource.name}
+							</DataTable.Cell>
+						);
+					},
+				}),
+				resourceColumnHelper.accessor("opens", {
+					header: () => <DataTable.Header>Opens</DataTable.Header>,
+					cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+				}),
+			]),
+		[],
+	);
+	const table = useTable({
+		features: resourceFeatures,
+		data: resources,
+		columns,
+		getRowId: (row) => row.id,
+	});
+	return (
+		<div className="w-full between:mbe-3">
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row} />
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+			<p className="text-muted text-sm" aria-live="polite">
+				{opened ? `Opened ${opened}` : "Click a row to open it."}
+			</p>
+		</div>
 	);
 }

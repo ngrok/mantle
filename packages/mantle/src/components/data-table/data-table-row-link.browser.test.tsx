@@ -1,0 +1,187 @@
+import { render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { commands, page, userEvent as pointer } from "vitest/browser";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import * as DataTable from "./data-table-parts.js";
+import { createColumnHelper, tableFeatures, useTable } from "./index.js";
+
+type Payment = { id: string; customer: string; opens: "link" | "button" };
+
+const payments: Payment[] = [
+	{ id: "pay_1", customer: "Acme", opens: "link" },
+	{ id: "pay_2", customer: "Globex", opens: "button" },
+];
+
+const features = tableFeatures({});
+const columnHelper = createColumnHelper<typeof features, Payment>();
+
+let styleElement: HTMLStyleElement;
+
+beforeAll(async () => {
+	styleElement = document.createElement("style");
+	styleElement.textContent = [
+		"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
+		":root { --ring-color-focus-accent: rgb(0, 0, 255); }",
+		"table { width: 640px; border-collapse: collapse; } td { padding: 12px; }",
+		await commands.tailwindCss(["./data-table.tsx", "../overlay-link/overlay-link.tsx"]),
+	].join("\n");
+	document.head.appendChild(styleElement);
+});
+
+afterAll(() => {
+	styleElement.remove();
+});
+
+/** Renders a link row and a button row, each with a checkbox cell, a text cell, and an action button. */
+function renderPayments(onOpen: (payment: Payment) => void, onMenu: () => void) {
+	const columns = columnHelper.columns([
+		columnHelper.display({
+			id: "select",
+			header: () => <DataTable.Header />,
+			cell: (props) => (
+				<DataTable.ControlCell>
+					<input type="checkbox" aria-label={`Select ${props.row.original.id}`} />
+				</DataTable.ControlCell>
+			),
+		}),
+		columnHelper.accessor("id", {
+			header: () => <DataTable.Header>Payment</DataTable.Header>,
+			// Why `width` on the button row only: a cell with a `width` renders its content with no
+			// wrapper, so the two rows cover both paths from the row to its part.
+			cell: (props) => (
+				<DataTable.Cell width={props.row.original.opens === "button" ? "fit" : undefined}>
+					{props.row.original.opens === "link" ? (
+						<DataTable.RowLink
+							href={`#${props.getValue()}`}
+							aria-label={`Payment ${props.getValue()}`}
+						/>
+					) : (
+						<DataTable.RowButton
+							aria-label={`Open payment ${props.getValue()}`}
+							onClick={() => onOpen(props.row.original)}
+						/>
+					)}
+					{props.getValue()}
+				</DataTable.Cell>
+			),
+		}),
+		columnHelper.accessor("customer", {
+			header: () => <DataTable.Header>Customer</DataTable.Header>,
+			cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+		}),
+		columnHelper.display({
+			id: "actions",
+			header: () => <DataTable.ActionHeader />,
+			cell: () => (
+				<DataTable.ActionCell>
+					<button type="button" onClick={onMenu}>
+						Menu
+					</button>
+				</DataTable.ActionCell>
+			),
+		}),
+	]);
+	function Payments() {
+		const table = useTable({
+			features,
+			data: payments,
+			columns,
+			getRowId: (payment) => payment.id,
+		});
+		return (
+			<DataTable.Root table={table}>
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row} />
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+		);
+	}
+	render(<Payments />);
+}
+
+/** The element a pointer reaches at the center of `element`, or `offsetX` pixels right of its left edge. */
+function elementAt(element: Element, offsetX?: number) {
+	const box = element.getBoundingClientRect();
+	return document.elementFromPoint(
+		offsetX == null ? box.left + box.width / 2 : box.left + offsetX,
+		box.top + box.height / 2,
+	);
+}
+
+test("a pointer anywhere on a link row is on the link, except on the row's controls", () => {
+	renderPayments(vi.fn(), vi.fn());
+	const link = screen.getByRole("link", { name: "Payment pay_1" });
+	const row = link.closest("tr");
+	if (row == null) {
+		throw new Error("The link is not in a row.");
+	}
+
+	// The link covers the row, so the browser shows its URL and its menu everywhere on the row.
+	expect(link.getBoundingClientRect().width).toBe(row.getBoundingClientRect().width);
+	expect(elementAt(screen.getByText("Acme"))).toBe(link);
+	expect(elementAt(screen.getByText("Acme"), 2)).toBe(link);
+
+	const checkbox = screen.getByRole("checkbox", { name: "Select pay_1" });
+	expect(elementAt(checkbox)).toBe(checkbox);
+	// The padding of the control cell is above the link too, so it reaches the checkbox's cell.
+	const controlCell = checkbox.closest("td");
+	if (controlCell == null) {
+		throw new Error("The checkbox is not in a cell.");
+	}
+	expect(elementAt(controlCell, 1)).not.toBe(link);
+	const [menu] = screen.getAllByRole("button", { name: "Menu" });
+	expect(elementAt(menu ?? document.body)).toBe(menu);
+});
+
+test("a click on a row's text presses its row button, and a click on its controls does not", async () => {
+	const user = userEvent.setup();
+	const onOpen = vi.fn<(payment: Payment) => void>();
+	const onMenu = vi.fn<() => void>();
+	renderPayments(onOpen, onMenu);
+
+	// Why force: the button covers the text, so a real click on the text lands on the button, and
+	// an actionability check would refuse a click on covered text.
+	await pointer.click(page.getByText("Globex"), { force: true });
+	expect(onOpen).toHaveBeenCalledTimes(1);
+	expect(onOpen).toHaveBeenCalledWith(payments[1]);
+
+	await user.click(screen.getByRole("checkbox", { name: "Select pay_2" }));
+	const [, menu] = screen.getAllByRole("button", { name: "Menu" });
+	await user.click(menu ?? document.body);
+	expect(onOpen).toHaveBeenCalledTimes(1);
+	expect(onMenu).toHaveBeenCalledTimes(1);
+	expect(screen.getByRole("checkbox", { name: "Select pay_2" })).toBeChecked();
+});
+
+test("each row is one tab stop, and the row draws the focus ring on every cell", async () => {
+	renderPayments(vi.fn(), vi.fn());
+	const link = screen.getByRole("link", { name: "Payment pay_1" });
+	const cells = Array.from(link.closest("tr")?.children ?? []);
+	expect(cells.map((cell) => getComputedStyle(cell).boxShadow)).toEqual(cells.map(() => "none"));
+
+	await pointer.tab();
+	expect(screen.getByRole("checkbox", { name: "Select pay_1" })).toHaveFocus();
+	await pointer.tab();
+	expect(link).toHaveFocus();
+
+	// Why the real Tab key: `:focus-visible` matches only focus from real keyboard input.
+	// The ring is on each cell, so the sticky action cell cannot cover it.
+	for (const cell of cells) {
+		expect(getComputedStyle(cell).boxShadow).toContain("rgb(0, 0, 255)");
+	}
+	await pointer.tab();
+	expect(screen.getAllByRole("button", { name: "Menu" })[0]).toHaveFocus();
+	for (const cell of cells) {
+		expect(getComputedStyle(cell).boxShadow).toBe("none");
+	}
+
+	await pointer.tab();
+	await pointer.tab();
+	const button = screen.getByRole("button", { name: "Open payment pay_2" });
+	expect(button).toHaveFocus();
+	for (const cell of button.closest("tr")?.children ?? []) {
+		expect(getComputedStyle(cell).boxShadow).toContain("rgb(0, 0, 255)");
+	}
+});

@@ -1,0 +1,120 @@
+---
+title: Data Table Row Link Migration
+description: onClick on DataTable.Row is deprecated. Put a DataTable.RowLink or a DataTable.RowButton in the row's primary cell, and delete the cell link and its SandboxedOnClick.
+---
+
+# Mantle Data Table Row Link Migration Guide
+
+`onClick` on `DataTable.Row` is deprecated. A keyboard cannot run it, the browser shows no URL for it, and a middle-click opens nothing. Two new parts replace it: `DataTable.RowLink` covers the row with a real link, and `DataTable.RowButton` covers the row with a button. `onClick` still works, so nothing breaks today.
+
+**TL;DR:** For each `DataTable.Row` with `onClick`, remove `onClick`. When the handler navigates, put a `DataTable.RowLink` with the same URL in the row's primary cell. When it runs an action, such as opening a sheet, put a `DataTable.RowButton` with the handler there. Give either one an `aria-label` that names the row's record. Then delete the primary cell's keyboard link and its `SandboxedOnClick` wrapper, and keep the cell's text.
+
+## Codemod
+
+Codemod: manual: each row link needs the handler's URL and an `aria-label` that names the row's record, and neither one can be read from the syntax.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for `onClick` on `DataTable.Row`, under any local name of `DataTable` imported from `@ngrok/mantle/data-table`. Leave a `Table.Row` from `@ngrok/mantle/table` and other libraries' rows alone.
+2. When the handler only navigates, such as `onClick={() => navigate(href("/payments/:id", { id }))}`, remove `onClick`. In the row's primary cell, render `<DataTable.RowLink asChild aria-label={…}><Link to={…} /></DataTable.RowLink>` with the same URL, before the cell's content. For a URL outside the app, pass `href` to `DataTable.RowLink` instead of a child. Remove `useNavigate` and the `navigate` constant when nothing else reads them.
+3. When the handler runs an action, such as `setSelected(row.original)`, remove `onClick`. In the row's primary cell, render `<DataTable.RowButton aria-label={…} onClick={…} />` with the same action, before the cell's content.
+4. Name the record in `aria-label`, such as `` `Payment ${row.original.id}` `` or `` `Open replica ${row.original.name}` ``. Two rows never share a name.
+5. In the primary cell, delete the `Link` that served as the keyboard path, and its `SandboxedOnClick asChild allowClickEventDefault` wrapper. Keep the link's text as the cell's content. Remove the `SandboxedOnClick` import when nothing else reads it.
+6. Leave other `SandboxedOnClick` wrappers in the row, such as around a dropdown menu or a checkbox, until the row has no `onClick`; then delete them too. Controls sit above the row link and take their own clicks.
+7. When a reader must copy text in a covered cell, such as an ID, wrap the text in `OverlayLink.Raised` from `@ngrok/mantle/overlay-link`, or give it a copy button. Text under the row link does not select with a drag.
+8. In tests: a test that clicks the `<tr>` with `fireEvent.click(row)` or `user.click(row)` now clicks the row link. Query it with `getByRole("link", { name: "Payment pay_1" })` or `getByRole("button", { name: "Open replica rep_1" })`, and click that.
+9. After editing, run the project's formatter, linter, type checker, and tests.
+
+> **Why a link?** A `<tr>` with a click handler is not a link: a keyboard cannot reach it, a screen reader does not name it, and the browser offers no URL, no "Open link in new tab", and no middle-click. `DataTable.RowLink` is a real `<a>` that covers the row, so a click anywhere on the row opens it, it works before hydration, and it is the row's one tab stop.
+
+---
+
+## Before → after
+
+### A row that opens a page
+
+```tsx
+// BEFORE
+const navigate = useNavigate();
+
+columnHelper.accessor("id", {
+	header: () => <DataTable.Header>ID</DataTable.Header>,
+	cell: (props) => (
+		<DataTable.Cell>
+			<SandboxedOnClick asChild allowClickEventDefault>
+				<Link to={href("/payments/:id", { id: props.getValue() })}>{props.getValue()}</Link>
+			</SandboxedOnClick>
+		</DataTable.Cell>
+	),
+});
+
+<DataTable.Row
+	key={row.id}
+	row={row}
+	onClick={() => navigate(href("/payments/:id", { id: row.original.id }))}
+/>;
+```
+
+```tsx
+// AFTER
+columnHelper.accessor("id", {
+	header: () => <DataTable.Header>ID</DataTable.Header>,
+	cell: (props) => (
+		<DataTable.Cell>
+			<DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+				<Link to={href("/payments/:id", { id: props.getValue() })} />
+			</DataTable.RowLink>
+			{props.getValue()}
+		</DataTable.Cell>
+	),
+});
+
+<DataTable.Row key={row.id} row={row} />;
+```
+
+### A row that opens a sheet
+
+```tsx
+// BEFORE
+<DataTable.Row key={row.id} row={row} onClick={() => setSelected(row.original)} />
+```
+
+```tsx
+// AFTER: in the primary cell
+<DataTable.Cell>
+	<DataTable.RowButton
+		aria-label={`Open replica ${props.row.original.name}`}
+		onClick={() => setSelected(props.row.original)}
+	/>
+	{props.getValue()}
+</DataTable.Cell>
+
+<DataTable.Row key={row.id} row={row} />
+```
+
+### A row that opens a page outside the app
+
+```tsx
+// BEFORE
+<DataTable.Row key={row.id} row={row} onClick={() => window.open(row.original.docsUrl)} />
+```
+
+```tsx
+// AFTER: in the primary cell
+<DataTable.RowLink
+	href={props.row.original.docsUrl}
+	aria-label={`${props.row.original.name} guide`}
+/>
+```
+
+## Edge cases & gotchas
+
+- A row with a `DataTable.RowLink` or `DataTable.RowButton` draws mantle's focus ring on every cell while the part has keyboard focus. Remove a custom row focus style.
+- The whole `DataTable.ControlCell` sits above the row link, so a click on an expander cell's padding never opens the row.
+- A handler that reads the click event, such as `event.metaKey` to open a new tab, has nothing to replace: the browser handles a modified click on the row link.
+
+## How to verify
+
+Run the project's formatter, linter, type checker, and tests, and apply the `In tests:` step. Then tab through a table: each row is one tab stop, Enter opens it, and a middle-click on a row opens a new tab.

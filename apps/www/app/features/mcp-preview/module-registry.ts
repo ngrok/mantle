@@ -65,6 +65,7 @@ export const previewModules: Readonly<Record<string, () => Promise<unknown>>> = 
 	"@ngrok/mantle/message": () => import("@ngrok/mantle/message"),
 	"@ngrok/mantle/multi-select": () => import("@ngrok/mantle/multi-select"),
 	"@ngrok/mantle/otp-input": () => import("@ngrok/mantle/otp-input"),
+	"@ngrok/mantle/overlay-link": () => import("@ngrok/mantle/overlay-link"),
 	"@ngrok/mantle/overlay-prompt": () => import("@ngrok/mantle/overlay-prompt"),
 	"@ngrok/mantle/pagination": () => import("@ngrok/mantle/pagination"),
 	"@ngrok/mantle/panel": () => import("@ngrok/mantle/panel"),

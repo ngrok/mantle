@@ -65,6 +65,13 @@ import {
 import type { ButtonIntent } from "../button/intents.js";
 import type { SvgAttributes } from "../icon/types.js";
 import { SortIcon } from "../icons/sort.js";
+import {
+	OverlayLinkLink,
+	type OverlayLinkLinkProps,
+	overlayControlsClassName,
+	overlayTargetClassName,
+} from "../overlay-link/overlay-link.js";
+import { Slot } from "../slot/index.js";
 import { sandboxedOnClickProps } from "../sandboxed-on-click/sandboxed-on-click-props.js";
 import * as Table from "../table/table-parts.js";
 import { expandedRowId } from "./expanded-row-id.js";
@@ -1262,6 +1269,14 @@ type DataTableRowProps<TFeatures extends TableFeatures, TData extends RowData> =
 	 * multiple panels), omit this and render `DataTable.ExpandedRow` yourself.
 	 */
 	renderExpanded?: (row: TableRow<TFeatures, TData>) => ReactNode;
+	/**
+	 * Runs on a plain primary click on the row.
+	 *
+	 * @deprecated A `<tr>` takes no focus, so a keyboard and a screen reader cannot run it. Put a
+	 * `DataTable.RowLink` in a cell for a row that opens a page, or a `DataTable.RowButton` for a
+	 * row that runs an action. See https://mantle.ngrok.com/migrations/data-table-row-link-migration
+	 */
+	onClick?: ComponentProps<typeof Table.Row>["onClick"];
 } & WithDataSlot;
 
 /**
@@ -1380,29 +1395,133 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
 }
 
 /**
+ * The classes that let a row hold a `DataTable.RowLink` or a `DataTable.RowButton`. Why `relative`:
+ * the row is the box that the part covers. Why a ring on each cell: a sticky cell paints above
+ * anything drawn on the `<tr>`, so a ring on the row would stop at the sticky cell. Why `:has()`
+ * names each path from the row to the part, `td > part` for a column with a `width` and
+ * `td > content > div > part` for one without: a `:has()` that searches every descendant makes
+ * Chromium restyle the row's cells for each node inserted under the row. So the part must be a
+ * direct child of its `DataTable.Cell`.
+ */
+const rowOverlayClassName = cx(
+	"relative",
+	overlayControlsClassName,
+	"[&:has(>td>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible)>*]:shadow-[inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
+	"[&:has(>td>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible)>*:first-child]:shadow-[inset_4px_0_var(--ring-color-focus-accent),inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
+	"[&:has(>td>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible,>td>[data-slot=table-cell-content]>*>:is([data-slot~=data-table-row-link],[data-slot~=data-table-row-button]):focus-visible)>*:last-child]:shadow-[inset_-4px_0_var(--ring-color-focus-accent),inset_0_4px_var(--ring-color-focus-accent),inset_0_-4px_var(--ring-color-focus-accent)]",
+);
+
+type DataTableRowLinkProps = OverlayLinkLinkProps;
+
+/**
+ * The link that a whole data table row opens. Render it as a direct child of one cell of the row,
+ * usually the primary cell, so the row draws its focus ring. It renders an `<a>` with no visible content that covers the row, so a click
+ * anywhere on the row opens it, the browser shows its URL, right-click offers "Open link in new
+ * tab", and a middle-click or a modified click opens a new tab. It works before hydration, and it
+ * is the row's one tab stop. Links, buttons, and form controls in the row sit above it.
+ *
+ * Pass `href` for a document navigation. Pass `asChild` with your router's link for a client
+ * navigation; mantle imports no router. Each row picks its own. `aria-label` is required and names
+ * the row's record, such as `Payment pay_123`, so two rows never share a name.
+ *
+ * | Data Attribute | Value                                       | Description                                             |
+ * | -------------- | ------------------------------------------- | ------------------------------------------------------- |
+ * | `data-slot`    | `"data-table-row-link overlay-link-link"`   | On the link, and joined onto the child under `asChild`. |
+ *
+ * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerowlink
+ *
+ * @example
+ * ```tsx
+ * columnHelper.accessor("id", {
+ *   header: () => <DataTable.Header>Payment</DataTable.Header>,
+ *   cell: (props) => (
+ *     <DataTable.Cell>
+ *       <DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+ *         <Link to={href("/payments/:id", { id: props.getValue() })} />
+ *       </DataTable.RowLink>
+ *       {props.getValue()}
+ *     </DataTable.Cell>
+ *   ),
+ * });
+ * ```
+ */
+function RowLink({ "data-slot": dataSlot, ...props }: DataTableRowLinkProps) {
+	return <OverlayLinkLink data-slot={joinDataSlot(dataSlot, "data-table-row-link")} {...props} />;
+}
+
+type DataTableRowButtonProps = Omit<ComponentProps<"button">, "aria-label" | "children"> &
+	SelfClosingWithAsChild &
+	WithDataSlot & {
+		/**
+		 * The name of the button for screen readers and voice control. Required, because the button
+		 * shows no text of its own. Name the action and the record, such as `Open replica rep_1`.
+		 */
+		"aria-label": string;
+	};
+
+/**
+ * The button that a whole data table row presses, for a row that runs an action instead of
+ * opening a page, such as opening a sheet. Render it as a direct child of one cell of the row, so
+ * the row draws its focus ring. It renders a
+ * `<button type="button">` with no visible content that covers the row, so a click anywhere on the
+ * row presses it, and Enter or Space presses it from the keyboard. It is the row's one tab stop.
+ * Links, buttons, and form controls in the row sit above it. Use `DataTable.RowLink` when the row
+ * opens a page, so the browser can open it in a new tab.
+ *
+ * | Data Attribute | Value                     | Description                                               |
+ * | -------------- | ------------------------- | --------------------------------------------------------- |
+ * | `data-slot`    | `"data-table-row-button"` | On the button, and joined onto the child under `asChild`. |
+ *
+ * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerowbutton
+ *
+ * @example
+ * ```tsx
+ * columnHelper.accessor("name", {
+ *   header: () => <DataTable.Header>Replica</DataTable.Header>,
+ *   cell: (props) => (
+ *     <DataTable.Cell>
+ *       <DataTable.RowButton
+ *         aria-label={`Open replica ${props.getValue()}`}
+ *         onClick={() => openReplica(props.row.original)}
+ *       />
+ *       {props.getValue()}
+ *     </DataTable.Cell>
+ *   ),
+ * });
+ * ```
+ */
+function RowButton({
+	"data-slot": dataSlot,
+	asChild = false,
+	className,
+	...props
+}: DataTableRowButtonProps) {
+	const Component = asChild ? Slot : "button";
+	return (
+		<Component
+			type={asChild ? undefined : "button"}
+			data-slot={joinDataSlot(dataSlot, "data-table-row-button")}
+			className={cx(overlayTargetClassName, "cursor-pointer", className)}
+			{...props}
+		/>
+	);
+}
+
+/**
  * A single data table body row rendered from a TanStack Table row instance.
  * Does not accept children: cells come from each column's `cell` definition.
  *
- * When `onClick` is set, the row receives `cursor-pointer` and `data-clickable`.
- * Pass a different `cursor-*` class via `className` (e.g. `cursor-default`,
- * `cursor-wait`) to override the cursor. The row runs `onClick` only for a
- * plain primary click. A modified click (`⌘`, `Ctrl`, `Shift`, `Alt`), a
- * non-primary button, and a click that ends a text selection inside the row
- * all skip it. The link inside the row answers a modified click with a new
- * tab, and a selection copies text, so neither is a request to navigate.
+ * A row that holds a `DataTable.RowLink` or a `DataTable.RowButton` opens it on a click anywhere
+ * on the row. The part covers the row, so the browser shows the link's URL, right-click offers
+ * "Open link in new tab", and a middle-click or a modified click opens a new tab. Links, buttons,
+ * and form controls in the row sit above the part and take their own clicks, and the whole
+ * `DataTable.ControlCell` does too. The row draws mantle's focus ring while the part has keyboard
+ * focus. Text under the part does not select with a drag; wrap the text a reader must copy in
+ * `OverlayLink.Raised`.
  *
- * A `<tr>` is not focusable, so also render a `<Link>` inside the primary cell.
- * The link is the keyboard and screen-reader path to the same destination, not
- * a redundancy. The row keeps its structural `role="row"`: a `<tr onClick>`
- * around a link is not nested interactive content, because the row has no
- * widget role. Never add `tabIndex` or `role="button"` to the row, because a
- * widget role that contains a focusable link is nested interactive content.
- * Never reach for `role="grid"`, because it commits the table to roving focus
- * and arrow-key navigation. Wrap the link in
- * `<SandboxedOnClick asChild allowClickEventDefault>` so its click does not
- * also run the row handler. `DataTable.ActionCell`, `DataTable.ControlCell`,
- * and `DataTable.RowExpandButton` stop their own clicks. Put a selection
- * checkbox in a `DataTable.ControlCell`.
+ * `onClick` on the row is deprecated: a `<tr>` takes no focus, so a keyboard cannot run it. While it
+ * stays, the row receives `cursor-pointer` and `data-clickable` with it, and runs it only for a
+ * plain primary click that ends no text selection.
  *
  * Pass `renderExpanded` to give the row an inline detail panel: when the row is
  * expanded the row renders its data `<tr>` plus a sibling `DataTable.ExpandedRow`
@@ -1421,24 +1540,28 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
  *
  * | Data Attribute   | Value                         | Description                                             |
  * | ---------------- | ----------------------------- | ------------------------------------------------------- |
- * | `data-clickable` | present when `onClick` is set | Presence-only. The row runs a handler on a plain click. |
+ * | `data-clickable` | present when `onClick` is set | Presence-only. The row runs a handler on a plain click. Deprecated with `onClick`. |
  * | `data-expanded`  | present when expanded         | Presence-only. The row's detail panel is open.          |
  * | `data-closing` | present while it fades out | Presence-only. An ancestor row collapsed. The row is `inert` until it unmounts. Closing the row's own panel marks `DataTable.ExpandedRow`, not the row. |
  *
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerow
  *
  * @example
- * Clickable row navigating to a detail page:
+ * A row that opens a detail page. The link goes in a cell, and the whole row opens it:
  * ```tsx
- * const navigate = useNavigate();
+ * columnHelper.accessor("id", {
+ *   header: () => <DataTable.Header>Payment</DataTable.Header>,
+ *   cell: (props) => (
+ *     <DataTable.Cell>
+ *       <DataTable.RowLink asChild aria-label={`Payment ${props.getValue()}`}>
+ *         <Link to={href("/payments/:id", { id: props.getValue() })} />
+ *       </DataTable.RowLink>
+ *       {props.getValue()}
+ *     </DataTable.Cell>
+ *   ),
+ * });
  *
- * {rows.map((row) => (
- *   <DataTable.Row
- *     key={row.id}
- *     row={row}
- *     onClick={() => navigate(href("/payments/:id", { id: row.original.id }))}
- *   />
- * ))}
+ * {rows.map((row) => <DataTable.Row key={row.id} row={row} />)}
  * ```
  *
  * @example
@@ -1465,6 +1588,7 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
 function Row<TFeatures extends TableFeatures, TData extends RowData>({
 	"data-slot": dataSlot,
 	className,
+	// oxlint-disable-next-line typescript/no-deprecated -- Why: the row still runs the deprecated prop until it is removed.
 	onClick,
 	onPointerDown,
 	renderExpanded,
@@ -1500,6 +1624,7 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 					row.depth > 0 && expandMotionClassName,
 					isSubRow(row) && subRowSizingClassName,
 					onClick != null && "cursor-pointer",
+					rowOverlayClassName,
 					className,
 				)}
 				onPointerDown={(event) => {
@@ -2062,6 +2187,9 @@ function ControlCell({
 			// to click; an empty cell keeps the row's cursor.
 			className={cx(
 				"w-9 min-w-9 px-0 align-top content-start has-[button:enabled,input:enabled]:cursor-pointer",
+				// Why above the row's overlay: a click on the cell's padding goes to its control, not to a
+				// `DataTable.RowLink`.
+				"relative z-1",
 				className,
 			)}
 			onClick={(event) => {
@@ -2480,6 +2608,8 @@ export {
 	Header,
 	HeaderSortButton,
 	Row,
+	RowButton,
+	RowLink,
 	ExpandHeader,
 	ControlCell,
 	RowExpandButton,

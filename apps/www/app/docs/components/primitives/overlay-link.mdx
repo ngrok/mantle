@@ -1,0 +1,139 @@
+---
+title: Overlay Link
+description: Makes a whole card or row open one link, and keeps the controls inside it working.
+aliases: [stretched link, card link, block link, clickable card]
+---
+
+import { Example } from "~/components/example";
+
+# Overlay Link
+
+Makes a whole card or row open one link, and keeps the controls inside it working. A pointer anywhere on the box is on a real link: the browser shows its URL, right-click offers "Open link in new tab", and a middle-click or a modified click opens a new tab. It needs no JavaScript and works before hydration.
+
+<Example name="components/primitives/overlay-link/overview" title="Overlay Link example">
+
+```tsx
+import { Button } from "@ngrok/mantle/button";
+import { OverlayLink } from "@ngrok/mantle/overlay-link";
+import { useState } from "react";
+import { Link } from "react-router";
+
+function EndpointCard({ id, url }: { id: string; url: string }) {
+	const [paused, setPaused] = useState(false);
+	return (
+		<OverlayLink.Root className="flex items-center gap-4 rounded-lg border border-card bg-card p-4 hover:bg-card-hover">
+			<OverlayLink.Link asChild aria-label={`Endpoint ${id}`}>
+				<Link to={`/endpoints/${id}`} />
+			</OverlayLink.Link>
+			<div className="min-w-0 flex-1">
+				<p className="truncate font-medium text-strong">{url}</p>
+				<OverlayLink.Raised className="font-mono text-sm text-muted">{id}</OverlayLink.Raised>
+			</div>
+			<Button
+				type="button"
+				appearance="outlined"
+				intent="neutral"
+				onClick={() => setPaused((value) => !value)}
+			>
+				{paused ? "Resume" : "Pause"}
+			</Button>
+		</OverlayLink.Root>
+	);
+}
+```
+
+</Example>
+
+## When to use
+
+- Make a whole card or list item open one page, with buttons or links inside it that still take their own clicks.
+- Prefer [`DataTable.RowLink`](/components/data-display/data-table#navigating-on-row-click) for a table row. It builds on `OverlayLink` and draws the row's focus ring.
+- Prefer [`Anchor`](/components/navigation/anchor) when the link is a run of text, not a whole box.
+- Prefer a plain `<a>` around the box when the box holds no other link, button, or form control, and its whole text makes a short link name.
+
+## Do and don't
+
+<DosAndDonts />
+
+## Composition
+
+```text showLineNumbers=false
+OverlayLink.Root
+├── OverlayLink.Link
+└── OverlayLink.Raised
+```
+
+- Render one `OverlayLink.Link` in each `OverlayLink.Root`. Its place in the box sets its place in the tab order.
+- Links, buttons, and form controls in the box need no wrapper: `OverlayLink.Root` puts each one above the link.
+- Text under the link does not select with a drag. Wrap text that a reader must copy, such as an ID, in `OverlayLink.Raised`. A click on raised text does not open the link.
+
+## Polymorphism
+
+Each part accepts an `asChild` prop. Pass `asChild` to `OverlayLink.Link` with your router's link for a client navigation, or pass a plain `href` for a document navigation; mantle imports no router. Pass `asChild` to `OverlayLink.Root` to make a semantic element the box, such as an `<article>` or an `<li>`.
+
+<Example name="components/primitives/overlay-link/polymorphism" title="Overlay Link polymorphism example">
+
+```tsx
+import { OverlayLink } from "@ngrok/mantle/overlay-link";
+
+<OverlayLink.Root asChild>
+	<article className="rounded-lg border border-card bg-card p-4 hover:bg-card-hover">
+		<OverlayLink.Link
+			href="https://ngrok.com/docs/universal-gateway/endpoints/"
+			target="_blank"
+			rel="noreferrer"
+			aria-label="Endpoints guide"
+		/>
+		<p className="font-medium text-strong">Endpoints guide</p>
+		<p className="text-sm text-muted">How ngrok routes traffic to your upstream services.</p>
+	</article>
+</OverlayLink.Root>;
+```
+
+</Example>
+
+## API Reference
+
+### OverlayLink.Root
+
+The box that the link covers. Renders a positioned `<div>`, puts each link, button, and form control in it above the link, and draws mantle's focus ring while the link has keyboard focus.
+
+All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
+
+| Prop       | Type      | Default | Description                                                      |
+| ---------- | --------- | ------- | ---------------------------------------------------------------- |
+| `asChild?` | `boolean` | `false` | Renders the single child with the box's props, classes, and ref. |
+
+| Data Attribute | Value                 | Description                                            |
+| -------------- | --------------------- | ------------------------------------------------------ |
+| `data-slot`    | `"overlay-link-root"` | On the box, and joined onto the child under `asChild`. |
+
+### OverlayLink.Link
+
+The link that covers its `OverlayLink.Root`. Renders an `<a>` with no visible content.
+
+All props from [a](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes) except `children`, plus:
+
+| Prop         | Type      | Default | Description                                                                                     |
+| ------------ | --------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `aria-label` | `string`  |         | Names the target for screen readers and voice control, such as `Endpoint ep_123`. **Required.** |
+| `href?`      | `string`  |         | The URL to open. Leave it out under `asChild` and set the child's own `to` or `href`.           |
+| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the link's props, classes, and ref.     |
+
+| Data Attribute | Value                 | Description                                             |
+| -------------- | --------------------- | ------------------------------------------------------- |
+| `data-slot`    | `"overlay-link-link"` | On the link, and joined onto the child under `asChild`. |
+
+### OverlayLink.Raised
+
+Content that sits above the link. Renders a `<span>`. Its text selects with a drag, and a click on it does not open the link.
+
+All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
+
+| Prop       | Type      | Default | Description                                                       |
+| ---------- | --------- | ------- | ----------------------------------------------------------------- |
+| `asChild?` | `boolean` | `false` | Renders the single child with the span's props, classes, and ref. |
+
+| Data Attribute | Value                   | Description                                             |
+| -------------- | ----------------------- | ------------------------------------------------------- |
+| `data-slot`    | `"overlay-link-raised"` | On the span, and joined onto the child under `asChild`. |

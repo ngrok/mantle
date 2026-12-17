@@ -1,3 +1,4 @@
+// oxlint-disable typescript/no-deprecated -- Why: these tests cover `DataTable.Row` `onClick`, which still ships until it is removed.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import {
