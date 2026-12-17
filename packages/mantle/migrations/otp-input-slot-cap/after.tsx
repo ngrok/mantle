@@ -68,3 +68,42 @@ export const Shadowed = ({ OtpInput }: { OtpInput: typeof AcmeOtp }) => (
 		))}
 	</OtpInput.Group>
 );
+
+declare function label(ids: readonly number[] | number[]): string;
+
+// Skip: the slot index is the second parameter, which stays `number`.
+export const Positional = () => (
+	<OtpInput.Group>
+		{[10, 20].map((id, i, ids) => (
+			<OtpInput.Slot key={id} index={i} title={label(ids)} />
+		))}
+	</OtpInput.Group>
+);
+
+// Skip: an annotation keeps the parameter `number`.
+export const Annotated = () => (
+	<OtpInput.Group>
+		{[0, 1].map((index: number) => (
+			<OtpInput.Slot key={index} index={index} />
+		))}
+	</OtpInput.Group>
+);
+
+// Skip: a local in the callback shadows the import.
+export const LocalShadow = () => (
+	<AcmeOtp.Group>
+		{[0, 1].map((i) => {
+			const OtpInput = AcmeOtp;
+			return <OtpInput.Slot key={i} index={i} />;
+		})}
+	</AcmeOtp.Group>
+);
+
+// Rewrite: a short parameter name.
+export const ShortName = () => (
+	<OtpInput.Group>
+		{([0, 1] as const).map((i) => (
+			<OtpInput.Slot key={i} index={i} />
+		))}
+	</OtpInput.Group>
+);

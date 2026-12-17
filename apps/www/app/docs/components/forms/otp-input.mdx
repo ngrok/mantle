@@ -231,10 +231,6 @@ const [value, setValue] = useState("");
 
 </Example>
 
-## Width
-
-Each slot is 40px square. In a narrow container, such as a card on a phone, the slots shrink to fit, down to 24px wide and 32px tall. `maxLength` takes 1 to 8, so eight slots in two groups, with one separator, fit a card on a 320px screen. The [pasted and suggested codes](#pasted-and-suggested-codes) example shows eight slots.
-
 ## Disabled
 
 Pass `disabled` to the root to disable the entire input.
@@ -322,6 +318,10 @@ semantic span, or wrapping a group in a styled label.
 ```
 
 </Example>
+
+## Width
+
+Each slot is 40px square. In a narrow container, such as a card on a phone, the slots shrink to fit, down to 24px wide and 32px tall. `maxLength` takes 1 to 8, so eight slots in two groups, with one separator, fit a card on a 320px screen. In a grid, an element between the grid and `OtpInput.Root`, such as a `<form>`, needs `min-w-0`, or the grid keeps the slots at their full width. A size class on `OtpInput.Slot`, such as `size-12`, still sets its size. The [pasted and suggested codes](#pasted-and-suggested-codes) example shows eight slots.
 
 ## Accessibility
 

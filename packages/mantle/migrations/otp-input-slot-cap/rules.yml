@@ -98,23 +98,51 @@ rule:
           has:
             field: arguments
             has:
-              stopBy: end
-              pattern: <$PART.Slot $$$ATTRS />
-    # Why: a parameter or a local under the import's name shadows it.
-    - not:
-        inside:
-          stopBy: end
-          matches: scope
-          has:
-            stopBy:
-              matches: scope
-            any:
-              - matches: binding-name
-                pattern: $PART
-              - matches: function-declaration
-                has:
-                  field: name
-                  pattern: $PART
+              kind: arrow_function
+              # Why one untyped parameter: a second parameter stays `number`, a third
+              # turns readonly, and `index: number` keeps the error that `as const` fixes.
+              any:
+                - pattern: ($INDEX) => $BODY
+                  not:
+                    has:
+                      field: parameters
+                      has:
+                        kind: required_parameter
+                        has:
+                          kind: type_annotation
+                - has:
+                    field: parameter
+                    pattern: $INDEX
+              has:
+                stopBy: end
+                kind: jsx_attribute
+                pattern:
+                  context: <X index={$INDEX} />
+                  selector: jsx_attribute
+                inside:
+                  any:
+                    - kind: jsx_self_closing_element
+                    - kind: jsx_opening_element
+                  # Why `all`: the name binds `$PART` before the guard reads it.
+                  all:
+                    - has:
+                        field: name
+                        pattern: $PART.Slot
+                    # Why the guard on the slot: a local in the callback can shadow the import.
+                    - not:
+                        inside:
+                          stopBy: end
+                          matches: scope
+                          has:
+                            stopBy:
+                              matches: scope
+                            any:
+                              - matches: binding-name
+                                pattern: $PART
+                              - matches: function-declaration
+                                has:
+                                  field: name
+                                  pattern: $PART
     - inside:
         stopBy: end
         kind: program

@@ -840,10 +840,8 @@ describe("OtpInput (browser)", () => {
 		 */
 		const renderCodeIn = (
 			width: number,
-			{ display = "flex", fill = false }: { display?: "flex" | "grid"; fill?: boolean } = {},
+			{ display = "flex", slot }: { display?: "flex" | "grid"; slot?: string } = {},
 		) => {
-			const slot = fill ? "w-auto flex-1" : undefined;
-			const group = fill ? "flex-1" : undefined;
 			const { container } = render(
 				<div
 					style={
@@ -852,19 +850,15 @@ describe("OtpInput (browser)", () => {
 							: { display, flexDirection: "column", alignItems: "center", width }
 					}
 				>
-					<OtpInput.Root
-						maxLength={8}
-						aria-label="otp"
-						containerClassName={fill ? "w-full" : undefined}
-					>
-						<OtpInput.Group className={group}>
+					<OtpInput.Root maxLength={8} aria-label="otp">
+						<OtpInput.Group>
 							<OtpInput.Slot className={slot} index={0} />
 							<OtpInput.Slot className={slot} index={1} />
 							<OtpInput.Slot className={slot} index={2} />
 							<OtpInput.Slot className={slot} index={3} />
 						</OtpInput.Group>
 						<OtpInput.Separator />
-						<OtpInput.Group className={group}>
+						<OtpInput.Group>
 							<OtpInput.Slot className={slot} index={4} />
 							<OtpInput.Slot className={slot} index={5} />
 							<OtpInput.Slot className={slot} index={6} />
@@ -907,12 +901,11 @@ describe("OtpInput (browser)", () => {
 			},
 		);
 
-		test("slots that a class widens to fill the row stay 40px tall", () => {
-			const { slots } = renderCodeIn(640, { fill: true });
+		test("a size class on the slots still sets their size", () => {
+			const { slots } = renderCodeIn(640, { slot: "size-12" });
 
 			for (const slot of slots) {
-				expect(slot.width).toBeGreaterThan(40);
-				expect(slot.height).toBe(40);
+				expect([slot.width, slot.height]).toEqual([48, 48]);
 			}
 		});
 	});
