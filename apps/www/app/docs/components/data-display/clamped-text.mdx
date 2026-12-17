@@ -1,0 +1,229 @@
+---
+title: Clamped Text
+description: Shows the first few lines of long text, with a trigger that opens the rest in place. The trigger renders only when the text is cut.
+aliases: [line clamp, show more, read more, expandable text]
+---
+
+import { Example } from "~/components/example";
+
+# Clamped Text
+
+Shows the first few lines of long text, with a trigger that opens the rest in place. The trigger renders only when the text is cut.
+
+<Example name="components/data-display/clamped-text/overview" title="Clamped Text example">
+
+```tsx
+import { ClampedText } from "@ngrok/mantle/clamped-text";
+
+const expression =
+	"req.url.path.startsWith('/api/v2') && req.method in ['POST', 'PUT', 'PATCH'] && !(conn.client_ip in ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']) && req.headers['x-ngrok-tenant'].exists(tenant, tenant in vars.allowed_tenants) && size(req.body) < 1048576";
+
+<div className="w-96 max-w-full">
+	<ClampedText.Root lines={3}>
+		<ClampedText.Text asChild>
+			<code translate="no" className="font-mono text-sm">
+				{expression}
+			</code>
+		</ClampedText.Text>
+		<ClampedText.Trigger />
+	</ClampedText.Root>
+</div>;
+```
+
+</Example>
+
+## When to use
+
+- Show the first few lines of long text, such as a rule expression, a log line, or a description, and let the reader open the rest in place.
+- Prefer [`TruncatedText`](/components/data-display/truncated-text) for a one-line value, such as an ID or a URL, whose end must stay visible.
+- Prefer [`Accordion`](/components/data-display/accordion) when the hidden content has its own title.
+- Prefer [`CodeBlock`](/components/data-display/code-block) for a block of code that needs a copy button or highlighting.
+
+## Do and don't
+
+<DosAndDonts />
+
+## Lines
+
+`lines` sets how many lines show while the text is closed. It is `3` by default. Text that fits in that many lines shows whole, and the trigger does not render.
+
+<Example name="components/data-display/clamped-text/lines" title="Clamped Text lines example">
+
+```tsx
+import { ClampedText } from "@ngrok/mantle/clamped-text";
+
+<div className="w-96 max-w-full">
+	<ClampedText.Root lines={2}>
+		<ClampedText.Text asChild>
+			<p className="text-sm">
+				This endpoint forwards traffic to the staging cluster in us-east-1. It terminates TLS at the
+				edge, adds the tenant header from the JWT, and rejects requests from outside the allowlist.
+				Ask the platform team before you change the upstream URL, because two other services read
+				it.
+			</p>
+		</ClampedText.Text>
+		<ClampedText.Trigger />
+	</ClampedText.Root>
+</div>;
+```
+
+</Example>
+
+## Custom trigger
+
+Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. To swap the label with the state, put `group` on the trigger, `group-aria-expanded:hidden` on the closed label, and `not-group-aria-expanded:hidden` on the open label.
+
+<Example name="components/data-display/clamped-text/custom-trigger" title="Clamped Text custom trigger example">
+
+```tsx
+import { Button } from "@ngrok/mantle/button";
+import { ClampedText } from "@ngrok/mantle/clamped-text";
+
+const expression =
+	"req.url.path.startsWith('/api/v2') && req.method in ['POST', 'PUT', 'PATCH'] && !(conn.client_ip in ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']) && req.headers['x-ngrok-tenant'].exists(tenant, tenant in vars.allowed_tenants) && size(req.body) < 1048576";
+
+<div className="w-96 max-w-full">
+	<ClampedText.Root lines={3}>
+		<ClampedText.Text asChild>
+			<code translate="no" className="font-mono text-sm">
+				{expression}
+			</code>
+		</ClampedText.Text>
+		<ClampedText.Trigger asChild>
+			<Button type="button" appearance="link" intent="neutral" className="group">
+				<span className="group-aria-expanded:hidden">Show the whole rule</span>
+				<span className="not-group-aria-expanded:hidden">Hide the rule</span>
+			</Button>
+		</ClampedText.Trigger>
+	</ClampedText.Root>
+</div>;
+```
+
+</Example>
+
+## In a table
+
+Each row clamps on its own, and a long token wraps at any character, so a narrow cell never scrolls sideways. CSS finds which rows are cut, so a page of rows runs no script for it.
+
+<Example name="components/data-display/clamped-text/in-a-table" title="Clamped Text in a table example">
+
+```tsx
+import { ClampedText } from "@ngrok/mantle/clamped-text";
+import { Table } from "@ngrok/mantle/table";
+
+const expression =
+	"req.url.path.startsWith('/api/v2') && req.method in ['POST', 'PUT', 'PATCH'] && !(conn.client_ip in ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']) && req.headers['x-ngrok-tenant'].exists(tenant, tenant in vars.allowed_tenants) && size(req.body) < 1048576";
+
+const rules = [
+	{ name: "Allow API writes", expression },
+	{ name: "Block bots", expression: "req.user_agent.matches('(?i)bot|crawler')" },
+	{
+		name: "Rate limit by tenant",
+		expression:
+			"req.headers['x-ngrok-tenant'].exists(tenant, tenant in vars.metered_tenants) && !(req.url.path in ['/healthz', '/readyz', '/metrics']) && conn.geo.country_code in ['US', 'CA', 'MX']",
+	},
+];
+
+<Table.Root>
+	<Table.Element>
+		<Table.Head>
+			<Table.Row>
+				<Table.Header width="fit">Rule</Table.Header>
+				<Table.Header>Expression</Table.Header>
+			</Table.Row>
+		</Table.Head>
+		<Table.Body>
+			{rules.map((rule) => (
+				<Table.Row key={rule.name}>
+					<Table.Cell width="fit" className="font-medium">
+						{rule.name}
+					</Table.Cell>
+					<Table.Cell>
+						<ClampedText.Root lines={2}>
+							<ClampedText.Text asChild>
+								<code translate="no" className="font-mono text-sm">
+									{rule.expression}
+								</code>
+							</ClampedText.Text>
+							<ClampedText.Trigger />
+						</ClampedText.Root>
+					</Table.Cell>
+				</Table.Row>
+			))}
+		</Table.Body>
+	</Table.Element>
+</Table.Root>;
+```
+
+</Example>
+
+## Composition
+
+```text showLineNumbers=false
+ClampedText.Root
+├── ClampedText.Text
+└── ClampedText.Trigger
+```
+
+## Polymorphism
+
+Each part takes `asChild`:
+
+- `ClampedText.Root`: render a `<section>` or a list item in place of the `<div>`.
+- `ClampedText.Text`: render a `<code translate="no">` for an expression, or a `<p>` for prose.
+- `ClampedText.Trigger`: render a mantle `Button` or your own button. The child keeps `aria-expanded`, `aria-controls`, and the hide-while-it-fits behavior.
+
+## How it works
+
+The whole text stays in the DOM, so find in page, copy, and screen readers reach every line. When find in page scrolls a match into a cut line, the text opens at once so the highlight shows.
+
+CSS decides whether the text is cut. The text is a scroll container that clips its extra lines, and a scroll timeline is active only while it has lines to clip. The trigger reads that through a style query, so it shows in the server HTML before any script runs, and a resize renders no component. A browser without scroll-driven animations uses one shared `ResizeObserver` for every instance.
+
+The height eases open and closed in 200ms on the `ease-out-strong` curve, where the browser supports `calc-size()`. Other browsers and reduced motion open and close at once. The last line fades while text is cut below it.
+
+## API Reference
+
+### ClampedText.Root
+
+Owns the open state and sets the line count. Renders a `<div>`. Accepts all `<div>` props, plus:
+
+| Prop       | Type      | Default | Description                                                                                    |
+| :--------- | :-------- | :------ | :--------------------------------------------------------------------------------------------- |
+| `lines?`   | `number`  | `3`     | How many lines show while the text is closed. A positive integer. Sets `--clamped-text-lines`. |
+| `asChild?` | `boolean` | `false` | Render the single child element in place of the `<div>`, and merge the props onto it.          |
+
+| CSS Variable           | Default | Description                                                 |
+| ---------------------- | ------- | ----------------------------------------------------------- |
+| `--clamped-text-lines` | `3`     | The lines that show while closed. The `lines` prop sets it. |
+
+| Data Attribute     | Value                         | Description                                                                                      |
+| ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| `data-slot`        | `"clamped-text"`              | The part.                                                                                        |
+| `data-open`        | present while open            | Presence-only. Style children with `group-data-open:`.                                           |
+| `data-closing`     | present while the text closes | Presence-only. Keeps the trigger shown until the close ends.                                     |
+| `data-overflowing` | present while the text is cut | Presence-only. Set only in a browser without scroll-driven animations, where CSS cannot find it. |
+
+### ClampedText.Text
+
+The text that clamps. Renders a `<div>`. Accepts all `<div>` props except `id`, which the trigger names in `aria-controls`, plus:
+
+| Prop       | Type      | Default | Description                                                                           |
+| :--------- | :-------- | :------ | :------------------------------------------------------------------------------------ |
+| `asChild?` | `boolean` | `false` | Render the single child element in place of the `<div>`, and merge the props onto it. |
+
+| Data Attribute | Value                 | Description                      |
+| -------------- | --------------------- | -------------------------------- |
+| `data-slot`    | `"clamped-text-text"` | The part.                        |
+| `data-open`    | present while open    | Presence-only. Shows every line. |
+
+### ClampedText.Trigger
+
+The button that opens and closes the text. It renders only while the text is cut or open. With no children, it reads "Show all" while closed and "Show less" while open. A consumer `onClick` runs first, and a call to `preventDefault()` stops the toggle. Accepts all `<button>` props except `type`, which is always `"button"`, plus:
+
+| Prop       | Type      | Default | Description                                                                              |
+| :--------- | :-------- | :------ | :--------------------------------------------------------------------------------------- |
+| `asChild?` | `boolean` | `false` | Render the single child element in place of the `<button>`, and merge the props onto it. |
+
+| Data Attribute | Value                    | Description |
+| -------------- | ------------------------ | ----------- |
+| `data-slot`    | `"clamped-text-trigger"` | The part.   |

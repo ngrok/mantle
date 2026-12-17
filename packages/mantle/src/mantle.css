@@ -2062,6 +2062,94 @@ MARK: UTILITIES
 	}
 }
 
+/*
+ * `ClampedText`. The text part shows the first `--clamped-text-lines` lines and
+ * is the scroll container of a scroll timeline. The timeline is active only while
+ * the text has more lines than it shows, so CSS knows the overflow in the server
+ * HTML, before any script runs. The root reads the timeline through
+ * `timeline-scope` and sets `--_clamped-text-overflow`, which the trigger reads
+ * with a style query.
+ */
+@keyframes clamped-text-overflow {
+	from,
+	to {
+		--_clamped-text-overflow: 1;
+	}
+}
+
+@utility clamped-text {
+	/* Why: a nested root must not read the overflow of the root around it. */
+	--_clamped-text-overflow: initial;
+	timeline-scope: --clamped-text;
+
+	@supports (animation-timeline: scroll()) {
+		animation: clamped-text-overflow 1ms linear both;
+		animation-timeline: --clamped-text;
+	}
+}
+
+@utility clamped-text-text {
+	display: block;
+	/* Why: the clamp counts lines of text, so padding stays outside it. */
+	box-sizing: content-box;
+	overflow: hidden;
+	/* Why: a long token, such as a URL, wraps in a narrow column or a table cell. */
+	overflow-wrap: anywhere;
+	scroll-timeline: --clamped-text block;
+	/* Why `calc-size()`: unlike `max-height`, it interpolates to `auto`, so the box eases open and closed. */
+	height: calc-size(auto, min(size, var(--clamped-text-lines, 3) * 1lh));
+	interpolate-size: allow-keywords;
+	@apply transition-[height] duration-200 ease-out-strong motion-reduce:transition-none;
+
+	/* The last line fades out while text is cut below it, as `scroll-fade-b` does. */
+	--_fade-bottom: var(--_scroll-fade-bottom);
+	isolation: isolate;
+	mask-image: var(--_fade-on)
+		linear-gradient(to bottom, black calc(100% - 1lh), var(--_fade-bottom));
+
+	@supports (animation-timeline: scroll()) {
+		animation-name: scroll-fade-y-end, scroll-fade-mask;
+		animation-fill-mode: both;
+		animation-timing-function: linear;
+		animation-range:
+			calc(100% - 2px) 100%,
+			normal;
+		animation-timeline: scroll(self block), scroll(self block);
+		animation-duration: 1ms;
+	}
+
+	/* Why: without `calc-size()`, the clamp is a `max-height`, and the box opens and closes at once. */
+	@supports not (height: calc-size(auto, size)) {
+		max-height: calc(var(--clamped-text-lines, 3) * 1lh);
+	}
+
+	&[data-open] {
+		height: auto;
+		max-height: none;
+	}
+}
+
+/*
+ * Why the root's `data-open`: open text does not overflow, and the trigger must
+ * stay to close it. Why `data-closing`: a close starts at full height.
+ */
+@utility clamped-text-trigger {
+	@supports (animation-timeline: scroll()) {
+		@container not style(--_clamped-text-overflow: 1) {
+			[data-slot~="clamped-text"]:not([data-open], [data-closing]) & {
+				display: none;
+			}
+		}
+	}
+
+	/* Why: without scroll timelines, a shared `ResizeObserver` sets `data-overflowing`. */
+	@supports not (animation-timeline: scroll()) {
+		[data-slot~="clamped-text"]:not([data-open], [data-closing], [data-overflowing]) & {
+			display: none;
+		}
+	}
+}
+
 @utility scroll-cue-y {
 	/*
 	 * Fades the top and bottom edges of a vertical scroll container while it has
