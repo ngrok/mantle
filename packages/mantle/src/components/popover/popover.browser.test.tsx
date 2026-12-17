@@ -498,8 +498,11 @@ describe("Popover.Trigger openOnHover", () => {
 
 	test("a press over the trigger that the pointer moved away from does not hold off a hover after Escape", async () => {
 		// Why: the test before ends with the pointer on its trigger, where this trigger renders.
-		// Chromium then opens this popover with no hover, and its content covers the trigger.
-		await browserUser.hover(document.documentElement, { position: { x: 0, y: 0 } });
+		// Chromium then opens this popover with no hover, and its content covers the trigger. Why the
+		// top-right corner: this trigger renders at the top left, 200px wide, so it covers (0, 0).
+		await browserUser.hover(document.documentElement, {
+			position: { x: document.documentElement.clientWidth - 1, y: 0 },
+		});
 		render(
 			<div>
 				<Popover.Root>
