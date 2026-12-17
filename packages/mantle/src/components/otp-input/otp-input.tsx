@@ -11,7 +11,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { flushSync } from "react-dom";
 import invariant from "tiny-invariant";
 import { useControllableState } from "../../behaviors/use-controllable-state.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -82,6 +81,151 @@ const fitsBadgeGutter = (box: HTMLElement): boolean => {
 	return document.documentElement.clientWidth - right >= BADGE_GUTTER;
 };
 
+/** Whitespace and dashes, which a code can show between its groups, such as `BCDF-GHJK`. */
+const separatorPattern = /[\s\p{Pd}\u2212]/u;
+
+/**
+ * `text` without separators and without the characters that `pattern` rejects.
+ * An empty `pattern` allows each character that is not a separator.
+ */
+const codeCharacters = (text: string, pattern: string): string => {
+	const allowed = pattern === "" ? null : new RegExp(pattern);
+	let characters = "";
+	for (const character of text) {
+		if (!separatorPattern.test(character) && (allowed == null || allowed.test(character))) {
+			characters += character;
+		}
+	}
+	return characters;
+};
+
+/**
+ * The value and the caret after `text` goes into `value` at `start`. The code
+ * characters of `text` replace the range from `start` to `end`, and the slots
+ * after it, then the value is cut to `maxLength`. `null` when `text` holds no
+ * code character.
+ *
+ * @example
+ * ```ts
+ * fillCode({ value: "", start: 0, end: 0, text: "BCDF-GHJK", maxLength: 8, pattern: "" });
+ * // { value: "BCDFGHJK", caret: 8 }
+ * ```
+ */
+const fillCode = ({
+	value,
+	start,
+	end,
+	text,
+	maxLength,
+	pattern,
+}: {
+	value: string;
+	start: number;
+	end: number;
+	text: string;
+	maxLength: number;
+	pattern: string;
+}): { value: string; caret: number } | null => {
+	const content = codeCharacters(text, pattern);
+	if (content === "") {
+		return null;
+	}
+	return {
+		value: (
+			value.slice(0, start) +
+			content +
+			value.slice(Math.max(end, start + content.length))
+		).slice(0, maxLength),
+		caret: Math.min(start + content.length, maxLength),
+	};
+};
+
+/** The {@link fillCode} result for `text` at the selection of `input`. */
+const fillInput = (
+	input: HTMLInputElement,
+	text: string,
+	maxLength: number,
+): { value: string; caret: number } | null =>
+	fillCode({
+		value: input.value,
+		start: input.selectionStart ?? input.value.length,
+		end: input.selectionEnd ?? input.value.length,
+		text,
+		maxLength,
+		pattern: input.pattern,
+	});
+
+/**
+ * Writes `next` and its caret to `input`, then fires `input`, so the root's
+ * `onChange` reads it as it reads a keystroke.
+ */
+const writeInput = (input: HTMLInputElement, next: { value: string; caret: number }) => {
+	// Why the prototype setter: React tracks the value through the element's own setter,
+	// and a write there hides the change from `onChange`.
+	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+		input,
+		next.value,
+	);
+	input.setSelectionRange(next.caret, next.caret);
+	input.dispatchEvent(new Event("input", { bubbles: true }));
+};
+
+/**
+ * Returns a ref callback that sends each insertion of more than one character,
+ * or of a character that `fillCode` drops, through `fillCode`: a phone keyboard
+ * suggestion, a drop, an autofill, and an IME commit. A single code character
+ * keeps the native keystroke.
+ */
+// Why native listeners: React's `onBeforeInput` reports no `inputType`.
+const normalizeInsertions = (maxLength: number) => (input: HTMLInputElement | null) => {
+	if (input == null) {
+		return;
+	}
+	let composing: { value: string; start: number; end: number } | null = null;
+	const handleBeforeInput = (event: InputEvent) => {
+		const text = event.data ?? event.dataTransfer?.getData("text/plain") ?? "";
+		// Why skip a composition: its text is not final until `compositionend`.
+		if (
+			!event.cancelable ||
+			!event.inputType.startsWith("insert") ||
+			event.inputType.includes("Composition") ||
+			event.isComposing ||
+			text === "" ||
+			(text.length === 1 && codeCharacters(text, input.pattern) === text)
+		) {
+			return;
+		}
+		event.preventDefault();
+		const next = fillInput(input, text, maxLength);
+		if (next != null) {
+			writeInput(input, next);
+		}
+	};
+	const handleCompositionStart = () => {
+		composing = {
+			value: input.value,
+			start: input.selectionStart ?? input.value.length,
+			end: input.selectionEnd ?? input.value.length,
+		};
+	};
+	const handleCompositionEnd = (event: CompositionEvent) => {
+		const next =
+			composing && fillCode({ ...composing, text: event.data, maxLength, pattern: input.pattern });
+		composing = null;
+		if (next != null && next.value !== input.value) {
+			writeInput(input, next);
+		}
+	};
+	input.addEventListener("beforeinput", handleBeforeInput);
+	input.addEventListener("compositionstart", handleCompositionStart);
+	input.addEventListener("compositionend", handleCompositionEnd);
+	return () => {
+		input.removeEventListener("beforeinput", handleBeforeInput);
+		input.removeEventListener("compositionstart", handleCompositionStart);
+		input.removeEventListener("compositionend", handleCompositionEnd);
+	};
+};
+
 type OtpInputRootProps = Omit<
 	ComponentProps<"input">,
 	"children" | "maxLength" | "onChange" | "value"
@@ -113,8 +257,9 @@ type OtpInputRootProps = Omit<
 		 */
 		onComplete?: (value: string) => void;
 		/**
-		 * Rewrites the pasted text before the input reads it, for example to remove
-		 * dashes and spaces.
+		 * Rewrites the pasted text before the input reads it, for example to take
+		 * the code out of a message. The input then drops spaces, dashes, and each
+		 * character that `pattern` rejects.
 		 */
 		pasteTransformer?: (pasted: string) => string;
 		/**
@@ -154,6 +299,11 @@ type OtpInputRootProps = Omit<
  *
  * **Accessibility.** The input needs an accessible name. Inside a `Field.Item`,
  * `Field.Label` supplies it. On its own, pass `aria-label`.
+ *
+ * **Insertion.** A paste, a drop, an autofill, an IME commit, and a phone
+ * keyboard suggestion drop spaces, dashes, and each character that `pattern`
+ * rejects, then fill the slots from the active one. `BCDF-GHJK` fills eight
+ * slots with `BCDFGHJK`.
  *
  * **Password managers.** The input sets `autocomplete="one-time-code"`, so
  * 1Password, Bitwarden, Dashlane, and Proton Pass can fill the code. Each can
@@ -242,28 +392,32 @@ const Root = ({
 	// Why a ref: `slotSelection` reads the last selection to tell which way the caret moved.
 	const lastSelection = useRef<OtpSelection | null>(null);
 	const lastValue = useRef(value);
-	const composedRef = useComposedRefs(ref, inputRef);
+	const insertionRef = useMemo(() => normalizeInsertions(maxLength), [maxLength]);
+	const composedRef = useComposedRefs(ref, inputRef, insertionRef);
 
 	// Why `useCallback`: the `selectionchange` listener effect depends on it.
-	const syncSelection = useCallback((input: HTMLInputElement) => {
-		const next = slotSelection({
-			selection: {
-				start: input.selectionStart ?? 0,
-				end: input.selectionEnd ?? 0,
-				direction: input.selectionDirection ?? "none",
-			},
-			length: input.value.length,
-			maxLength: input.maxLength,
-			previous: lastSelection.current,
-		});
-		if (next.start !== input.selectionStart || next.end !== input.selectionEnd) {
-			input.setSelectionRange(next.start, next.end, next.direction);
-		}
-		lastSelection.current = next;
-		setSelection((current) =>
-			current?.start === next.start && current.end === next.end ? current : next,
-		);
-	}, []);
+	const syncSelection = useCallback(
+		(input: HTMLInputElement) => {
+			const next = slotSelection({
+				selection: {
+					start: input.selectionStart ?? 0,
+					end: input.selectionEnd ?? 0,
+					direction: input.selectionDirection ?? "none",
+				},
+				length: input.value.length,
+				maxLength,
+				previous: lastSelection.current,
+			});
+			if (next.start !== input.selectionStart || next.end !== input.selectionEnd) {
+				input.setSelectionRange(next.start, next.end, next.direction);
+			}
+			lastSelection.current = next;
+			setSelection((current) =>
+				current?.start === next.start && current.end === next.end ? current : next,
+			);
+		},
+		[maxLength],
+	);
 
 	// Why `pattern` here: a native `pattern` only marks the value invalid, and the slots
 	// must never show a character it rejects.
@@ -311,7 +465,7 @@ const Root = ({
 			return;
 		}
 		if (input.value !== value) {
-			changeValue(input.value.slice(0, maxLength));
+			changeValue(codeCharacters(input.value, input.pattern).slice(0, maxLength));
 		}
 		// Why here and not in `onChange`: a parent that sets the full value also completes the code.
 		if (value !== lastValue.current) {
@@ -410,7 +564,8 @@ const Root = ({
 								? { ...style, ...$cssProperties({ "--_otp-badge-gutter": `${BADGE_GUTTER}px` }) }
 								: style
 						}
-						maxLength={maxLength}
+						// Why no `maxLength`: a browser cuts an insertion to it before any event, and
+						// the separators then take the place of code characters. `fillCode` cuts the code.
 						pattern={pattern}
 						value={value}
 						onBlur={(event) => {
@@ -419,6 +574,30 @@ const Root = ({
 						}}
 						onChange={(event) => {
 							const input = event.currentTarget;
+							// Why: a password manager or a script writes the whole code, with no
+							// `beforeinput`. Why not while composing: a write ends the composition.
+							if (!(event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing)) {
+								const raw = input.value;
+								let start = 0;
+								while (start < value.length && value[start] === raw[start]) {
+									start++;
+								}
+								let kept = 0;
+								while (
+									kept < Math.min(value.length, raw.length) - start &&
+									value.at(-1 - kept) === raw.at(-1 - kept)
+								) {
+									kept++;
+								}
+								const inserted = raw.slice(start, raw.length - kept);
+								const content = codeCharacters(inserted, input.pattern);
+								if (content !== inserted) {
+									input.value = raw.slice(0, start) + content + raw.slice(raw.length - kept);
+									if (document.activeElement === input) {
+										input.setSelectionRange(start + content.length, start + content.length);
+									}
+								}
+							}
 							// Why the focus check: a password manager or a script can fill the input
 							// without focus, and then no slot is active.
 							if (
@@ -439,28 +618,20 @@ const Root = ({
 						onPaste={(event) => {
 							onPaste?.(event);
 							const input = event.currentTarget;
-							// Why iOS: a native paste into this input fails in iOS Safari.
-							if (
-								event.defaultPrevented ||
-								input.readOnly ||
-								(pasteTransformer == null && !CSS.supports?.("-webkit-touch-callout", "none"))
-							) {
+							if (event.defaultPrevented || input.readOnly) {
 								return;
 							}
+							// Why each paste: a native paste into this input fails in iOS Safari.
 							event.preventDefault();
 							const pasted = event.clipboardData.getData("text/plain");
-							const content = pasteTransformer ? pasteTransformer(pasted) : pasted;
-							const next = (
-								value.slice(0, input.selectionStart ?? value.length) +
-								content +
-								value.slice(input.selectionEnd ?? value.length)
-							).slice(0, maxLength);
-							// Why `flushSync`: the selection goes after the value that React commits, and a
-							// controlled parent can keep its own value.
-							flushSync(() => changeValue(next));
-							const length = input.value.length;
-							input.setSelectionRange(Math.min(length, maxLength - 1), length);
-							syncSelection(input);
+							const next = fillInput(
+								input,
+								pasteTransformer ? pasteTransformer(pasted) : pasted,
+								maxLength,
+							);
+							if (next != null) {
+								writeInput(input, next);
+							}
 						}}
 					/>
 				</div>

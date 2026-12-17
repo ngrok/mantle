@@ -189,6 +189,10 @@ import { OtpInput, REGEXP_ONLY_DIGITS } from "@ngrok/mantle/otp-input";
 
 </Example>
 
+## Pasted and suggested codes
+
+A paste, a drop, an autofill, an IME commit, and a phone keyboard suggestion all follow one rule. `OtpInput` drops spaces, dashes, and each character that `pattern` rejects, cuts the rest to `maxLength`, and fills the slots from the active one. A code shown as `BCDF-GHJK` fills eight slots with `BCDFGHJK`. A typed space or dash changes nothing.
+
 ## Disabled
 
 Pass `disabled` to the root to disable the entire input.

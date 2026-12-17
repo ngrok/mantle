@@ -40,6 +40,12 @@ declare module "vitest/browser" {
 			hover?: "hover" | "none";
 		}) => Promise<void>;
 		/**
+		 * Inserts `text` into the focused element as one trusted `insertText`
+		 * input, as a phone keyboard suggestion does. Browser project only; the
+		 * config registers the command.
+		 */
+		insertText: (text: string) => Promise<void>;
+		/**
 		 * Compiles the Tailwind utilities that one or more source files use, with
 		 * paths relative to the test file. Browser project only; the config
 		 * registers the command. `theme` adds the first `@theme` block of

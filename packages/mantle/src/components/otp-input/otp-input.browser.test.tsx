@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent as browserUser } from "vitest/browser";
 import * as Field from "../field/field-parts.js";
 import * as OtpInput from "./otp-input-parts.js";
-import { REGEXP_ONLY_DIGITS } from "./patterns.js";
+import { REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS } from "./patterns.js";
 
 /**
  * Render a default 6-slot OTP input. Returns the native input that takes
@@ -263,6 +263,115 @@ describe("OtpInput (browser)", () => {
 			await user.paste("999999");
 
 			expect(input).toHaveValue("129999");
+		});
+	});
+
+	// Why `commands.insertText`: a phone keyboard suggestion inserts the whole code as one
+	// `insertText` input, and the browser cuts it to `maxLength` before `onChange` runs.
+	describe("insertion of more than one character", () => {
+		/** Renders an eight-slot code in two groups of four, as `BCDF-GHJK` shows it. */
+		const renderCode = (props: RenderOtpProps = {}) => {
+			const result = render(
+				<OtpInput.Root maxLength={8} aria-label="otp" inputMode="text" {...props}>
+					<OtpInput.Group>
+						{[0, 1, 2, 3].map((index) => (
+							<OtpInput.Slot key={index} index={index} />
+						))}
+					</OtpInput.Group>
+					<OtpInput.Separator />
+					<OtpInput.Group>
+						{[4, 5, 6, 7].map((index) => (
+							<OtpInput.Slot key={index} index={index} />
+						))}
+					</OtpInput.Group>
+				</OtpInput.Root>,
+			);
+			const input = screen.getByRole<HTMLInputElement>("textbox", { name: "otp" });
+			const slots = [...result.container.querySelectorAll('[data-slot="otp-input-slot"]')];
+			return { input, slots };
+		};
+
+		const highlighted = (slots: Element[]) =>
+			slots.flatMap((slot, index) => (slot.hasAttribute("data-highlighted") ? [index] : []));
+
+		test.each([
+			["a hyphen", "BCDF-GHJK", undefined],
+			["a space", "BCDF GHJK", undefined],
+			["an en dash and spaces", " BCDF \u2013 GHJK ", undefined],
+			["a no-break space", "BCDF\u00a0GHJK", undefined],
+			["a dot that the pattern rejects", "BCDF.GHJK", REGEXP_ONLY_CHARS],
+		])("a suggestion with %s fills every slot with the code", async (_case, text, pattern) => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input, slots } = renderCode({ pattern, onComplete: handleComplete });
+
+			await browserUser.click(input);
+			await commands.insertText(text);
+
+			expect(input).toHaveValue("BCDFGHJK");
+			expect(slots.map((slot) => slot.textContent).join("")).toBe("BCDFGHJK");
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("BCDFGHJK");
+			await expect.poll(() => highlighted(slots)).toEqual([7]);
+		});
+
+		test("a part of the code fills the slots from the active slot, and the next slot takes the caret", async () => {
+			const { input, slots } = renderCode({ defaultValue: "ZZZZZZZZ" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(2, 3);
+			await expect.poll(() => highlighted(slots)).toEqual([2]);
+			await commands.insertText("BC-D");
+
+			expect(input).toHaveValue("ZZBCDZZZ");
+			await expect.poll(() => highlighted(slots)).toEqual([5]);
+		});
+
+		test("a short code in an empty input puts the caret after it", async () => {
+			const { input, slots } = renderCode();
+
+			await browserUser.click(input);
+			await commands.insertText("BC D");
+
+			expect(input).toHaveValue("BCD");
+			await expect.poll(() => highlighted(slots)).toEqual([3]);
+		});
+
+		test("a typed separator changes nothing, and the next character goes into the same slot", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input, slots } = renderCode({ onChange: handleChange });
+
+			await browserUser.click(input);
+			await browserUser.keyboard("B- C");
+
+			expect(input).toHaveValue("BC");
+			expect(handleChange.mock.calls).toEqual([["B"], ["BC"]]);
+			await expect.poll(() => highlighted(slots)).toEqual([2]);
+		});
+
+		test("a script that writes the code, as a password manager does, fills every slot with it", async () => {
+			const { input } = renderCode();
+
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+				input,
+				"BCDF-GHJK",
+			);
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+
+			await expect.poll(() => input.value).toBe("BCDFGHJK");
+		});
+
+		test("an IME commit that the browser cut to maxLength fills every slot with the code", async () => {
+			const { input } = renderCode();
+
+			await browserUser.click(input);
+			input.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+				input,
+				"BCDF-GHJ",
+			);
+			input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+			input.dispatchEvent(new CompositionEvent("compositionend", { data: "BCDF-GHJK" }));
+
+			await expect.poll(() => input.value).toBe("BCDFGHJK");
 		});
 	});
 
