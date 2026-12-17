@@ -52,6 +52,15 @@ const textAlignClasses = {
 	right: "text-right",
 } as const;
 
+/**
+ * The number of slots that `OtpInput.Root` takes. Eight slots in two groups,
+ * with one separator, fit a card on a 320px screen.
+ */
+type OtpInputLength = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+/** The zero-based index of one slot, below the largest `OtpInputLength`. */
+type OtpInputSlotIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
 /** The value and selection that each `OtpInput.Slot` reads. */
 type OtpInputContextValue = {
 	value: string;
@@ -317,9 +326,11 @@ type OtpInputRootProps = Omit<
 		 */
 		containerClassName?: string;
 		/**
-		 * The total number of character slots.
+		 * The total number of character slots, from 1 to 8. The slots shrink to
+		 * fit the width, so eight slots in two groups, with one separator, fit a
+		 * card on a 320px screen.
 		 */
-		maxLength: number;
+		maxLength: OtpInputLength;
 		/**
 		 * The CSS that shows the input when JavaScript is off, in a `<noscript>`. It
 		 * selects the input with `[data-input-otp]`. When omitted, the input shows
@@ -376,6 +387,10 @@ type OtpInputRootProps = Omit<
  * `Field.Control` flows the generated `id`, `aria-invalid`, `aria-describedby`,
  * and `aria-errormessage` through to the underlying focusable input via
  * `FieldControlContext`.
+ *
+ * **Width.** Each slot is 40px square, and it shrinks to fit a narrow
+ * container, down to 24px wide and 32px tall. `maxLength` is at most 8, so
+ * eight slots in two groups, with one separator, fit a card on a 320px screen.
  *
  * **Accessibility.** The input needs an accessible name. Inside a `Field.Item`,
  * `Field.Label` supplies it. On its own, pass `aria-label`.
@@ -621,9 +636,12 @@ const Root = ({
 					<style>{`@layer utilities{${noScriptCSSFallback}}`}</style>
 				</noscript>
 			)}
+			{/* Why `max-w-full` and `min-w-0`: a parent that sizes the box to its content, such as
+			a centered flex column or a grid track, gets the full slot width, and the slots then
+			shrink to the parent. */}
 			<div
 				className={cx(
-					"pointer-events-none relative flex items-center gap-2 select-none has-disabled:opacity-50",
+					"pointer-events-none relative flex max-w-full min-w-0 items-center gap-2 select-none has-disabled:opacity-50",
 					containerClassName,
 				)}
 				data-input-otp-container
@@ -894,7 +912,8 @@ const Group = ({
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "otp-input-group")}
 			className={cx(
-				"relative flex items-center rounded-md",
+				// Why `min-w-0`: the group shrinks below the width of its slots, so the slots shrink too.
+				"relative flex min-w-0 items-center rounded-md",
 				// A "range" selection within this group means two or more
 				// slots are simultaneously active. CSS `:has()` with the
 				// general sibling combinator catches that without us
@@ -918,10 +937,10 @@ const Group = ({
 
 type OtpInputSlotProps = Omit<ComponentProps<"div">, "translate"> & {
 	/**
-	 * The zero-based index of the character slot to render. Must be a valid
-	 * index within the parent `OtpInput.Root`'s `maxLength`.
+	 * The zero-based index of the character slot to render, from 0 to 7. Must be
+	 * below the `maxLength` of the parent `OtpInput.Root`.
 	 */
-	index: number;
+	index: OtpInputSlotIndex;
 } & WithDataSlot;
 
 /**
@@ -985,7 +1004,9 @@ const OtpInputSlotImpl = ({
 			data-slot={joinDataSlot(dataSlot, "otp-input-slot")}
 			data-highlighted={isActive ? "" : undefined}
 			className={cx(
-				"border-form bg-form text-strong relative flex h-10 w-10 items-center justify-center border-y border-e text-sm shadow-sm outline-hidden transition-all duration-150 ease-out",
+				// Why: a slot is 40px square, and it shrinks to fit a narrow container. Below
+				// 32px wide it stops at 32px tall, so the box never reads as a thin bar.
+				"border-form bg-form text-strong relative flex aspect-square min-h-8 w-10 min-w-6 items-center justify-center border-y border-e text-sm shadow-sm outline-hidden transition-all duration-150 ease-out",
 				"first:rounded-s-md first:border-s last:rounded-e-md",
 				// When this slot is immediately followed by the caret
 				// slot, hide our `border-e` so the active slot's
