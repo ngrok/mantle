@@ -153,6 +153,11 @@ describe("mantleAudienceRemarkPlugin", () => {
 		);
 	});
 
+	test("drops a list step that held only the other audience's block", () => {
+		const steps = `1. <Audience for="humans">Click</Audience>\n2. <Audience for="agents">POST</Audience>\n3. Verify.\n`;
+		expect(toMarkdown(steps).trim()).toBe("1. POST\n2. Verify.");
+	});
+
 	test("keeps a one-line block's HTML element out of a paragraph", () => {
 		expect(toMarkdown('<Audience for="agents"><p>Hi</p></Audience>\n').trim()).toBe("<p>Hi</p>");
 	});
