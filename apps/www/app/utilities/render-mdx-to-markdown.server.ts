@@ -140,6 +140,47 @@ const proseTypes: Partial<Record<string, "paragraph" | "strong" | "emphasis">> =
 	strong: "strong",
 };
 
+/** Whether `node` is a native `<p>` tag. */
+function isParagraphTag(node: unknown): node is MdxJsxElement {
+	return isMdxJsxElement(node) && node.name === "p";
+}
+
+/**
+ * A paragraph that holds `<p>` tags, split into one paragraph for each tag and
+ * for each run of text between them, or `undefined` when it holds none. Why:
+ * converted in place, the paragraphs nest, and the stringifier joins their text.
+ */
+function splitParagraph(node: unknown): unknown[] | undefined {
+	if (!isRecord(node) || node.type !== "paragraph" || !Array.isArray(node.children)) {
+		return undefined;
+	}
+	if (!node.children.some(isParagraphTag)) {
+		return undefined;
+	}
+	const result: Array<{ type: "paragraph"; children: unknown[] }> = [];
+	let run: unknown[] = [];
+	const flush = () => {
+		if (
+			run.some(
+				(child) => textOf(child).trim() !== "" || !(isRecord(child) && child.type === "text"),
+			)
+		) {
+			result.push({ type: "paragraph", children: run });
+		}
+		run = [];
+	};
+	for (const child of node.children) {
+		if (isParagraphTag(child)) {
+			flush();
+			result.push({ type: "paragraph", children: child.children });
+		} else {
+			run.push(child);
+		}
+	}
+	flush();
+	return result;
+}
+
 /** The text of a node and its descendants, joined. */
 function textOf(node: unknown): string {
 	if (typeof node !== "object" || node == null) {
@@ -256,6 +297,12 @@ function walk(parent: { children?: unknown }): void {
 
 		// Why: an agent block often holds native prose tags, and the default handler would drop
 		// their text from the markdown.
+		const split = splitParagraph(node);
+		if (split != null) {
+			children.splice(i, 1, ...split);
+			i--;
+			continue;
+		}
 		const proseType = isMdxJsxElement(node) ? proseTypes[node.name ?? ""] : undefined;
 		if (isMdxJsxElement(node) && proseType != null) {
 			const replacement = { type: proseType, children: node.children };
@@ -284,6 +331,8 @@ function walk(parent: { children?: unknown }): void {
 					continue;
 				}
 				case "replace": {
+					// Why walk: a handler such as `Example` keeps children, which can hold native tags.
+					walk({ children: result.nodes });
 					children.splice(i, 1, ...result.nodes);
 					i += result.nodes.length - 1;
 					continue;

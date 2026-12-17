@@ -206,6 +206,52 @@ describe("mantleAudienceRemarkPlugin", () => {
 		expect((await toHtmlModule(source)).includes("_components.p")).toBe(hasParagraph);
 	});
 
+	test("stops the build on an Audience in a link title", async () => {
+		await expect(
+			toHtmlModule('[Setup](/setup "Use <Audience for=\\"agents\\">POST</Audience>")\n'),
+		).rejects.toThrow(/title/);
+	});
+
+	test("allows a literal Audience in a code span in alt text", async () => {
+		expect(await toHtmlModule("![The `<Audience>` example](/demo.png)\n")).toContain("example");
+	});
+
+	test.each([
+		[
+			"a block inside a link",
+			'<Audience for="humans"><a href="/docs"><div>Docs</div></a></Audience>\n',
+		],
+		["an HTML paragraph around it", '<p>\n<Audience for="humans">Open.</Audience>\n</p>\n'],
+	])("adds no paragraph for %s", async (_, source) => {
+		expect(await toHtmlModule(source)).not.toContain("_components.p");
+	});
+
+	test.each([
+		[
+			"an emptied sublist",
+			'1. <Audience for="agents">Create.</Audience>\n   - <Audience for="agents">Send JSON.</Audience>\n2. Verify.\n',
+		],
+		[
+			"an emptied reference link",
+			'1. [<Audience for="agents">Token</Audience>][api]\n2. Verify.\n\n[api]: /api\n',
+		],
+	])("drops a step left with %s", async (_, steps) => {
+		expect((await toHtmlModule(steps)).match(/_components\.li/g)).toHaveLength(1);
+	});
+
+	test("drops a step left with only whitespace between deleted blocks", () => {
+		const steps = `1. <Audience for="humans">Click</Audience>\n   <Audience for="humans">Click</Audience>\n2. Verify.\n`;
+		expect(toMarkdown(steps).trim()).toBe("1. Verify.");
+	});
+
+	test("collapses the space a deleted word leaves in a heading, and drops an emptied heading", async () => {
+		const kept = await toHtmlModule('## Create <Audience for="agents">API</Audience> key\n');
+		expect(kept).toContain('"Create "');
+		expect(kept).toContain('"key"');
+		const emptied = await toHtmlModule('## <Audience for="agents">API</Audience>\n\nText.\n');
+		expect(emptied).not.toContain("_components.h2");
+	});
+
 	test("keeps a one-line block's HTML element out of a paragraph", () => {
 		expect(toMarkdown('<Audience for="agents"><p>Hi</p></Audience>\n').trim()).toBe("<p>Hi</p>");
 	});

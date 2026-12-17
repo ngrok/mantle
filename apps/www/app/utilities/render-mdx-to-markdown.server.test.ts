@@ -97,6 +97,16 @@ describe("renderMdxToMarkdown", () => {
 			'<Audience for="agents"><p>Send a <code>POST</code> request <strong>now</strong>.</p></Audience>',
 			"Send a `POST` request **now**.",
 		],
+		[
+			"a native tag inside a shell example",
+			'<Audience for="agents">\n<Example name="centered-layout" title="Demo">\nUse <code>PlanPicker</code>.\n</Example>\n</Audience>',
+			"Use `PlanPicker`.",
+		],
+		[
+			"two native paragraphs",
+			'<Audience for="agents"><p><code>npm install</code></p><p><code>npm start</code></p></Audience>',
+			"`npm install`\n\n`npm start`",
+		],
 	])("writes %s in a kept agent block as text", (_, source, expected) => {
 		const result = renderMdxToMarkdown(source);
 		expect(result).toContain(expected);
