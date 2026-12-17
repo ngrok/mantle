@@ -189,6 +189,48 @@ import { OtpInput, REGEXP_ONLY_DIGITS } from "@ngrok/mantle/otp-input";
 
 </Example>
 
+## Pasted and suggested codes
+
+Every insertion follows one rule: a paste, a drop, an autofill, an IME commit, and a phone keyboard suggestion. `OtpInput` drops spaces, dashes, and characters that `pattern` rejects, then fills the slots from the active one. A typed space or dash changes nothing.
+
+Try each button. A keyboard suggestion arrives as one `insertText` input, not a paste. The demo uppercases the value in `onChange`.
+
+<Example
+	name="components/forms/otp-input/pasted-and-suggested-codes"
+	title="OTP Input pasted and suggested codes example"
+>
+
+```tsx
+import { OtpInput, REGEXP_ONLY_CHARS } from "@ngrok/mantle/otp-input";
+
+const [value, setValue] = useState("");
+
+<OtpInput.Root
+	aria-label="Device code"
+	inputMode="text"
+	maxLength={8}
+	pattern={REGEXP_ONLY_CHARS}
+	value={value}
+	onChange={(next) => setValue(next.toUpperCase())}
+>
+	<OtpInput.Group>
+		<OtpInput.Slot index={0} />
+		<OtpInput.Slot index={1} />
+		<OtpInput.Slot index={2} />
+		<OtpInput.Slot index={3} />
+	</OtpInput.Group>
+	<OtpInput.Separator />
+	<OtpInput.Group>
+		<OtpInput.Slot index={4} />
+		<OtpInput.Slot index={5} />
+		<OtpInput.Slot index={6} />
+		<OtpInput.Slot index={7} />
+	</OtpInput.Group>
+</OtpInput.Root>;
+```
+
+</Example>
+
 ## Disabled
 
 Pass `disabled` to the root to disable the entire input.
