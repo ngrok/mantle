@@ -11,7 +11,7 @@ The mechanism, the update-by-update table of what breaks, and the rejected alter
 
 ## Requirements
 
-- Node.js 26 (`^26.0.0`)
+- Node.js 26 (`^26.15.1`)
 - oxlint 1.94 or a later 1.x release (`^1.94.0`)
 - `@tailwindcss/node` 4.3 or a later 4.x release (`^4.3.0`), for `ngrok/tailwind-no-empty-class` only. Use the
   version that matches your `tailwindcss`.
