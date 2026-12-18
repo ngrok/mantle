@@ -178,11 +178,6 @@ const createListboxState = () => {
  * straight to the DOM, so a move of the highlight renders nothing.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/listbox/
- *
- * @example
- * ```ts
- * const listbox = useListbox({ selected: value == null ? [] : [value], onSelect: setValue, ownerRef: triggerRef });
- * ```
  */
 const useListbox = ({
 	selected,
@@ -362,22 +357,11 @@ const childId = ({
  * `aria-selected`, highlight on hover, and selection on click. The option
  * holds no subscription: the open list writes its `data-highlighted`, so it
  * re-renders only when its selection changes.
- *
- * @example
- * ```tsx
- * const { optionProps } = useOption(listbox, { value: "apple" });
- * return <div {...optionProps}>Apple</div>;
- * ```
  */
 /**
  * Whether a click on an option opens its link in another tab or window: the
  * option is a link, and the click has a modifier or a non-primary button. Such
  * a click must not pick, so this page keeps its value.
- *
- * @example
- * ```ts
- * opensElsewhere(event); // => true for a Ctrl-click on `<a href>`
- * ```
  */
 const opensElsewhere = (event: MouseEvent<HTMLElement>) =>
 	event.currentTarget.matches("a[href]") &&

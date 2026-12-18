@@ -112,12 +112,6 @@ const calendarClassNames = {
  *   selected={selectedDate}
  *   onSelect={setSelectedDate}
  * />
- *
- * <Calendar
- *   mode="range"
- *   selected={dateRange}
- *   onSelect={setDateRange}
- * />
  * ```
  */
 function Calendar({

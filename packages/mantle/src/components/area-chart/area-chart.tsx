@@ -88,11 +88,6 @@ type AreaChartAreaProps = {
 	 *
 	 * A static CSS color (raw hex) cannot follow the two themes, so prefer a
 	 * `var(--your-token)` declared per theme.
-	 *
-	 * @example
-	 * ```tsx
-	 * <AreaChart.Area dataKey="egress" label="Egress" color="blue" />
-	 * ```
 	 */
 	color: SeriesColor;
 	/**
@@ -103,11 +98,6 @@ type AreaChartAreaProps = {
 	/**
 	 * `"last"` marks the last point that has a value with a dot and a surface
 	 * ring, at any density: the end dot of a sparkline.
-	 *
-	 * @example
-	 * ```tsx
-	 * <AreaChart.Area dataKey="used" label="Used" color="warning" markers="last" />
-	 * ```
 	 */
 	markers?: "last";
 	/**
@@ -220,14 +210,7 @@ type AreaChartCopyButtonProps = CopyButtonPrimitiveProps;
  *
  * @example
  * ```tsx
- * const data = [
- *   { date: new Date("2026-07-15"), http: 4200, tcp: 1400 },
- *   { date: new Date("2026-07-16"), http: 5100, tcp: 1650 },
- *   { date: new Date("2026-07-17"), http: 4700, tcp: 1500 },
- * ];
- *
  * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
  *   <AreaChart.XAxis />
  *   <AreaChart.YAxis />
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
@@ -260,14 +243,8 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
- *   <AreaChart.XAxis />
- *   <AreaChart.YAxis />
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Tooltip />
- *   <AreaChart.Legend />
  * </AreaChart.Root>
  * ```
  */
@@ -281,14 +258,9 @@ const Area = (props: AreaChartAreaProps) => useSeriesPrimitive("AreaChart.Area",
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.Grid />
- *   <AreaChart.XAxis />
- *   <AreaChart.YAxis />
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Tooltip />
- *   <AreaChart.Legend />
  * </AreaChart.Root>
  * ```
  */
@@ -302,14 +274,9 @@ const Grid = (props: AreaChartGridProps) => useGridPrimitive("AreaChart.Grid", p
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.XAxis tickFormat={(date) => new Date(date).toLocaleDateString()} />
- *   <AreaChart.YAxis />
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Tooltip />
- *   <AreaChart.Legend />
  * </AreaChart.Root>
  * ```
  */
@@ -323,14 +290,9 @@ const XAxis = (props: AreaChartXAxisProps) => useXAxisPrimitive("AreaChart.XAxis
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
- *   <AreaChart.XAxis />
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.YAxis tickFormat={(value) => `${value / 1000}k`} />
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Tooltip />
- *   <AreaChart.Legend />
  * </AreaChart.Root>
  * ```
  */
@@ -359,14 +321,11 @@ type AreaChartAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="time" aria-label="Bandwidth">
- *   <AreaChart.XAxis>
- *     <AreaChart.AxisTitle>time</AreaChart.AxisTitle>
- *   </AreaChart.XAxis>
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.YAxis>
- *     <AreaChart.AxisTitle>value</AreaChart.AxisTitle>
+ *     <AreaChart.AxisTitle>Requests</AreaChart.AxisTitle>
  *   </AreaChart.YAxis>
- *   <AreaChart.Area dataKey="bytes" label="Bytes" color="blue" />
+ *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
  * </AreaChart.Root>
  * ```
  */
@@ -383,15 +342,9 @@ const AxisTitle = (props: AreaChartAxisTitleProps) => (
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
- *   <AreaChart.XAxis />
- *   <AreaChart.YAxis />
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
  *   <AreaChart.ReferenceLine y={6000} label="Capacity" />
- *   <AreaChart.Tooltip />
- *   <AreaChart.Legend />
  * </AreaChart.Root>
  * ```
  */
@@ -421,14 +374,9 @@ const ReferenceLine = (props: AreaChartReferenceLineProps) =>
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
- *   <AreaChart.XAxis />
- *   <AreaChart.YAxis />
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Tooltip valueFormat={(value) => `${value} requests`} footer="Click to view logs" />
- *   <AreaChart.Legend />
+ *   <AreaChart.Tooltip valueFormat={(value) => `${value} requests`} />
  * </AreaChart.Root>
  * ```
  */
@@ -462,13 +410,9 @@ const Tooltip = (props: AreaChartTooltipProps) => useTooltipPrimitive("AreaChart
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
- *   <AreaChart.Grid />
- *   <AreaChart.XAxis />
- *   <AreaChart.YAxis />
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic by protocol">
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
  *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Tooltip />
  *   <AreaChart.Legend />
  * </AreaChart.Root>
  * ```
@@ -489,10 +433,8 @@ const Legend = (props: AreaChartLegendProps) => (
  *
  * @example
  * ```tsx
- * <AreaChart.Root data={data} xKey="date" stacked aria-label="Traffic by protocol">
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
  *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- *   <AreaChart.Area dataKey="tcp" label="TCP" color="emerald" />
- *   <AreaChart.Legend />
  *   <AreaChart.CopyButton />
  * </AreaChart.Root>
  * ```

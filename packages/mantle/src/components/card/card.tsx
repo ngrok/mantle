@@ -20,18 +20,6 @@ type CardProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *     <p>Laborum in aute officia adipisicing elit velit.</p>
  *   </Card.Body>
  * </Card.Root>
- *
- * <Card.Root>
- *   <Card.Header>
- *     <Card.Title>Card Title Here</Card.Title>
- *   </Card.Header>
- *   <Card.Body>
- *     <p>Laborum in aute officia adipisicing elit velit.</p>
- *   </Card.Body>
- *   <Card.Footer>
- *     <p>Card footer</p>
- *   </Card.Footer>
- * </Card.Root>
  * ```
  */
 const Root = ({
@@ -68,18 +56,6 @@ const Root = ({
  *     <p>Laborum in aute officia adipisicing elit velit.</p>
  *   </Card.Body>
  * </Card.Root>
- *
- * <Card.Root>
- *   <Card.Header>
- *     <Card.Title>Card Title Here</Card.Title>
- *   </Card.Header>
- *   <Card.Body>
- *     <p>Laborum in aute officia adipisicing elit velit.</p>
- *   </Card.Body>
- *   <Card.Footer>
- *     <p>Card footer</p>
- *   </Card.Footer>
- * </Card.Root>
  * ```
  */
 const Body = ({
@@ -113,12 +89,6 @@ const Body = ({
  * @example
  * ```tsx
  * <Card.Root>
- *   <Card.Header>
- *     <Card.Title>Card Title Here</Card.Title>
- *   </Card.Header>
- *   <Card.Body>
- *     <p>Laborum in aute officia adipisicing elit velit.</p>
- *   </Card.Body>
  *   <Card.Footer>
  *     <p>Card footer</p>
  *   </Card.Footer>
@@ -159,12 +129,6 @@ const Footer = ({
  *   <Card.Header>
  *     <Card.Title>Card Title Here</Card.Title>
  *   </Card.Header>
- *   <Card.Body>
- *     <p>Laborum in aute officia adipisicing elit velit.</p>
- *   </Card.Body>
- *   <Card.Footer>
- *     <p>Card footer</p>
- *   </Card.Footer>
  * </Card.Root>
  * ```
  */
@@ -201,17 +165,9 @@ type CardTitleProps = ComponentProps<"h3"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Card.Root>
- *   <Card.Header>
- *     <Card.Title>Card Title Here</Card.Title>
- *   </Card.Header>
- *   <Card.Body>
- *     <p>Laborum in aute officia adipisicing elit velit.</p>
- *   </Card.Body>
- *   <Card.Footer>
- *     <p>Card footer</p>
- *   </Card.Footer>
- * </Card.Root>
+ * <Card.Header>
+ *   <Card.Title>Card Title Here</Card.Title>
+ * </Card.Header>
  * ```
  */
 const Title = ({ "data-slot": dataSlot, className, asChild, ref, ...props }: CardTitleProps) => {

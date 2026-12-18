@@ -8,9 +8,6 @@ import type { GrammarId } from "./grammars.js";
  * first meets one. The build replaces this module (see
  * `scripts/precompile-grammar-regexes.ts`) with one lazy chunk for each
  * grammar's table, so the browser skips most of that translation.
- *
- * @example
- * await loadPrecompiledRegexes("yaml"); // undefined in source, a JSON array after the build
  */
 async function loadPrecompiledRegexes(_grammar: GrammarId): Promise<string | undefined> {
 	return undefined;

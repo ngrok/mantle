@@ -837,12 +837,6 @@ class SvgBackend implements PaintBackend {
 
 /**
  * Build the SVG backend of one chart.
- *
- * @example
- * ```ts
- * const backend = createSvgBackend({ root, plot, slotName: "bar-chart", onColorsChange });
- * plot.prepend(backend.element);
- * ```
  */
 const createSvgBackend: PaintBackendFactory = Object.assign(
 	(options: PaintBackendOptions): PaintBackend => new SvgBackend(options),

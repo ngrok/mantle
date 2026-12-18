@@ -23,11 +23,6 @@ const bezierAxis = (p1: number, p2: number, s: number): number =>
 /**
  * The `ease-out-strong` token, `cubic-bezier(0.23, 1, 0.32, 1)`, for a canvas
  * paint that has no CSS timing function. Most of the distance moves at once.
- *
- * @example
- * ```ts
- * easeOutStrong(0.5); // about 0.97
- * ```
  */
 const easeOutStrong = (t: number): number => {
 	if (t <= 0 || t >= 1) {
@@ -50,15 +45,6 @@ const easeOutStrong = (t: number): number => {
 /**
  * A reusable tween over a vector of numbers. Buffers are reused across
  * retargets, with no per-frame allocation.
- *
- * @example
- * ```ts
- * const tween = new ValueTween();
- * tween.retarget([0, 100], { duration: 280, now: performance.now() });
- * // each frame:
- * const stillAnimating = tween.tick(performance.now());
- * const [min, max] = tween.values();
- * ```
  */
 class ValueTween {
 	#ease: (progress: number) => number;
@@ -197,16 +183,6 @@ class ValueTween {
  * `glide` moves to a target in a straight line over a set duration. A stream
  * uses it to scroll at a constant speed between appends; `aim` and `jump`
  * return to the chase.
- *
- * @example
- * ```ts
- * const chase = new ChaseTween();
- * chase.jump([0, 60]);
- * chase.aim([10, 70]);
- * // each frame:
- * const stillAnimating = chase.tick(performance.now());
- * const [min, max] = chase.values();
- * ```
  */
 class ChaseTween {
 	#target: Float64Array = new Float64Array(0);

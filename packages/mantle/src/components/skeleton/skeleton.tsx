@@ -59,13 +59,6 @@ type Props = Omit<ComponentProps<"div">, "children"> & SelfClosingWithAsChild & 
  * ```tsx
  * import { Skeleton } from "@ngrok/mantle/skeleton";
  *
- * // Text-line placeholder.
- * <Skeleton className="w-1/2" />
- *
- * // Avatar placeholder.
- * <Skeleton className="h-12 w-12 rounded-full" />
- *
- * // Announce loading state to assistive tech.
  * <div role="status" aria-live="polite">
  *   <span className="sr-only">Loading profile…</span>
  *   <Skeleton className="h-12 w-12 rounded-full" />

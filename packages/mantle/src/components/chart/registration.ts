@@ -216,11 +216,6 @@ type ContinuousXAxisPrimitiveProps = XAxisPrimitiveProps & {
 	 * the marks past a fixed end, and hover and the arrow keys stop at the last
 	 * row inside it. The data table ignores the domain, and holds the same rows
 	 * as without one.
-	 *
-	 * @example
-	 * ```tsx
-	 * <LineChart.XAxis domain={[-0.1, 0.1]} />
-	 * ```
 	 */
 	domain?: XDomain;
 };
@@ -268,11 +263,6 @@ type YAxisBaseProps = {
 	 * `tickCount`, and an `AxisTitle`. A hidden axis that overrides an
 	 * earlier `YAxis` with an `AxisTitle` on the same side throws: set
 	 * `hidden` on the titled axis.
-	 *
-	 * @example
-	 * ```tsx
-	 * <LineChart.YAxis domain={[0, 200]} hidden />
-	 * ```
 	 */
 	hidden?: boolean;
 	/**
@@ -324,11 +314,6 @@ type YAxisPrimitiveProps<
 				/**
 				 * Fix either end of the axis's domain; an `"auto"` end follows the data.
 				 * Ticks still land on round steps inside a fixed domain.
-				 *
-				 * @example
-				 * ```tsx
-				 * <LineChart.YAxis domain={[0, "auto"]} />
-				 * ```
 				 */
 				domain?: TDomain;
 		  }
@@ -345,11 +330,6 @@ type YAxisPrimitiveProps<
 						 * `"auto"` end, or one at or below zero, follows the data: the
 						 * minimum is a power of ten at least one decade below the smallest
 						 * positive value.
-						 *
-						 * @example
-						 * ```tsx
-						 * <BarChart.YAxis scale={logScale} domain={[0, maxCount]} />
-						 * ```
 						 */
 						domain?: YDomain;
 					}

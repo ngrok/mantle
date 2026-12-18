@@ -83,11 +83,6 @@ const routeBreadcrumb = Object.assign(
 		/**
 		 * Creates a prefix crumb: one that never links. The renderer draws it as
 		 * a non-link `Breadcrumb.Label`.
-		 *
-		 * @example
-		 * ```ts
-		 * const handle = { breadcrumb: () => [routeBreadcrumb.label("Settings")] };
-		 * ```
 		 */
 		label: (label: ReactNode): Crumb => ({ kind: "label", label }),
 		/**
@@ -99,11 +94,6 @@ const routeBreadcrumb = Object.assign(
 		 * bare string lands as a direct text child of `Breadcrumb.List`'s `<ol>`,
 		 * where a removal throws on a translated page. Wrap it in a
 		 * `Breadcrumb.Item`, or in whatever the segment already renders.
-		 *
-		 * @example
-		 * ```tsx
-		 * const handle = { breadcrumb: () => [routeBreadcrumb.content(<AppTrail appId="app_123" />)] };
-		 * ```
 		 */
 		content: (content: ReactNode): Crumb => ({ kind: "content", content }),
 	},

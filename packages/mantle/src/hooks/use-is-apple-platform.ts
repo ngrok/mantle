@@ -42,12 +42,6 @@ function getServerSnapshot(): boolean {
  * Why `useSyncExternalStore` over `useState` plus an effect: React reads
  * `getServerSnapshot` for the hydration render, so the HTML still matches the
  * server. A client mount needs no second commit to show the real value.
- *
- * @example
- * ```tsx
- * const isApple = useIsApplePlatform();
- * const shortcut = isApple ? "Meta+K" : "Control+K";
- * ```
  */
 function useIsApplePlatform(): boolean {
 	return useSyncExternalStore(subscribeToNothing, isApplePlatform, getServerSnapshot);

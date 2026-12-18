@@ -43,25 +43,12 @@ const scope = createScope();
  *
  * @example
  * ```tsx
- * <Dialog.Root>
+ * <Dialog.Root open={open} onOpenChange={setOpen}>
  *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
+ *     <Button type="button" appearance="filled" intent="neutral">Open</Button>
  *   </Dialog.Trigger>
  *   <Dialog.Content>
- *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
- *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
+ *     <Dialog.Title>Edit project</Dialog.Title>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```
@@ -77,24 +64,8 @@ const Root = (props: Omit<RootProps, "scope">) => <DialogPrimitiveRoot scope={sc
  * ```tsx
  * <Dialog.Root>
  *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
+ *     <Button type="button" appearance="filled" intent="neutral">Open</Button>
  *   </Dialog.Trigger>
- *   <Dialog.Content>
- *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
- *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
- *   </Dialog.Content>
  * </Dialog.Root>
  * ```
  */
@@ -128,23 +99,12 @@ const Portal = DialogPrimitivePortal;
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
- *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
- *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
+ *     <Dialog.Title>Edit project</Dialog.Title>
  *     <Dialog.Footer>
  *       <Dialog.Close asChild>
  *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
  *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
  *     </Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
@@ -225,47 +185,14 @@ type ContentProps = Omit<
  * ```tsx
  * <Dialog.Root>
  *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
+ *     <Button type="button" appearance="outlined" intent="neutral">Edit project</Button>
  *   </Dialog.Trigger>
- *   <Dialog.Content>
+ *   <Dialog.Content preferredWidth="max-w-xl">
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
+ *       <Dialog.Title>Edit project</Dialog.Title>
  *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
- *   </Dialog.Content>
- * </Dialog.Root>
- * ```
- *
- * @example
- * Full bleed, for content that needs the whole viewport:
- * ```tsx
- * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
- *   <Dialog.Content appearance="full-bleed">
- *     <Dialog.Header>
- *       <Dialog.Title>Request log</Dialog.Title>
- *       <Dialog.CloseIconButton />
- *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Dialog.Close>
- *     </Dialog.Footer>
+ *     <Dialog.Body>…</Dialog.Body>
+ *     <Dialog.Footer>…</Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```
@@ -308,24 +235,11 @@ const Content = ({
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
+ *       <Dialog.Title>Edit domain</Dialog.Title>
  *       <Dialog.CloseIconButton />
  *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```
@@ -344,24 +258,10 @@ const CloseIconButton = (props: CloseIconButtonProps) => (
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
+ *       <Dialog.Title>Edit domain</Dialog.Title>
  *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```
@@ -391,24 +291,11 @@ const Title = ({
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
+ *       <Dialog.Title>Edit domain</Dialog.Title>
+ *       <Dialog.Description>Changes apply to new connections.</Dialog.Description>
  *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```

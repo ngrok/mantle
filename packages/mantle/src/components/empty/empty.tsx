@@ -16,12 +16,8 @@ import { Slot } from "../slot/index.js";
  * @example
  * ```tsx
  * <Empty.Root>
- *   <Empty.Icon svg={<GhostIcon />} />
  *   <Empty.Title>No results found</Empty.Title>
  *   <Empty.Description>Try adjusting your search or filters.</Empty.Description>
- *   <Empty.Actions>
- *     <Button appearance="outlined" intent="neutral">Clear filters</Button>
- *   </Empty.Actions>
  * </Empty.Root>
  * ```
  */
@@ -62,11 +58,6 @@ type EmptyIconProps = Omit<SvgAttributes, "children"> & {
  * ```tsx
  * <Empty.Root>
  *   <Empty.Icon svg={<GhostIcon />} />
- *   <Empty.Title>No endpoints yet</Empty.Title>
- *   <Empty.Description>Create your first endpoint to get started.</Empty.Description>
- *   <Empty.Actions>
- *     <Button appearance="filled" intent="neutral">Create endpoint</Button>
- *   </Empty.Actions>
  * </Empty.Root>
  * ```
  */
@@ -90,17 +81,10 @@ const Icon = ({ "data-slot": dataSlot, className, svg, ...props }: EmptyIconProp
  * @example
  * ```tsx
  * <Empty.Root>
- *   <Empty.Icon svg={<GhostIcon />} />
- *   <Empty.Title>No endpoints yet</Empty.Title>
- *   <Empty.Description>Create your first endpoint to get started.</Empty.Description>
- *   <Empty.Actions>
- *     <Button appearance="filled" intent="neutral">Create endpoint</Button>
- *   </Empty.Actions>
+ *   <Empty.Title asChild>
+ *     <h2>No endpoints yet</h2>
+ *   </Empty.Title>
  * </Empty.Root>
- *
- * <Empty.Title asChild>
- *   <h2>No results found</h2>
- * </Empty.Title>
  * ```
  */
 const Title = ({
@@ -133,18 +117,11 @@ const Title = ({
  * @example
  * ```tsx
  * <Empty.Root>
- *   <Empty.Icon svg={<GhostIcon />} />
- *   <Empty.Title>No endpoints yet</Empty.Title>
- *   <Empty.Description>Create your first endpoint to get started.</Empty.Description>
- *   <Empty.Actions>
- *     <Button appearance="filled" intent="neutral">Create endpoint</Button>
- *   </Empty.Actions>
+ *   <Empty.Description>
+ *     <p>Something went wrong.</p>
+ *     <p>Please try again in a few minutes.</p>
+ *   </Empty.Description>
  * </Empty.Root>
- *
- * <Empty.Description>
- *   <p>Something went wrong.</p>
- *   <p>Please try again in a few minutes.</p>
- * </Empty.Description>
  * ```
  */
 const Description = ({
@@ -175,12 +152,9 @@ const Description = ({
  * @example
  * ```tsx
  * <Empty.Root>
- *   <Empty.Icon svg={<GhostIcon />} />
- *   <Empty.Title>No endpoints yet</Empty.Title>
- *   <Empty.Description>Create your first endpoint to get started.</Empty.Description>
  *   <Empty.Actions>
- *     <Button appearance="filled" intent="neutral">Create endpoint</Button>
- *     <Button appearance="outlined" intent="neutral">Go back</Button>
+ *     <Button type="button" appearance="filled" intent="neutral">Create endpoint</Button>
+ *     <Button type="button" appearance="outlined" intent="neutral">Go back</Button>
  *   </Empty.Actions>
  * </Empty.Root>
  * ```

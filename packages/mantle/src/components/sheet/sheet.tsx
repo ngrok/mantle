@@ -50,93 +50,12 @@ const scope = createScope();
  *
  * @example
  * ```tsx
- * // Triggering a stateful sheet
  * <Sheet.Root>
  *   <Sheet.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">
- *       Open Sheet
- *     </Button>
+ *     <Button type="button" appearance="filled" intent="neutral">Open</Button>
  *   </Sheet.Trigger>
  *   <Sheet.Content>
- *     <Sheet.Header>
- *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
- *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
- *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
- *   </Sheet.Content>
- * </Sheet.Root>
- * ```
- *
- * @example
- * ```tsx
- * // Sheet without a trigger (e.g. router controlled)
- * <Sheet.Root open onOpenChange={() => onClose()}>
- *   <Sheet.Content>
- *     <Sheet.Header>
- *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
- *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
- *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
+ *     <Sheet.Title>Filters</Sheet.Title>
  *   </Sheet.Content>
  * </Sheet.Root>
  * ```
@@ -156,30 +75,8 @@ const Root = (props: Omit<RootProps, "scope">) => <SheetPrimitiveRoot scope={sco
  * ```tsx
  * <Sheet.Root>
  *   <Sheet.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Sheet</Button>
+ *     <Button type="button" appearance="filled" intent="neutral">Open</Button>
  *   </Sheet.Trigger>
- *   <Sheet.Content>
- *     <Sheet.Header>
- *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
- *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone.
- *       </Sheet.Description>
- *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>Sheet content.</p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Sheet.Footer>
- *   </Sheet.Content>
  * </Sheet.Root>
  * ```
  */
@@ -207,29 +104,12 @@ const Trigger = ({
  * @example
  * ```tsx
  * <Sheet.Root>
- *   <Sheet.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Sheet</Button>
- *   </Sheet.Trigger>
  *   <Sheet.Content>
- *     <Sheet.Header>
- *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
- *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone.
- *       </Sheet.Description>
- *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>Sheet content.</p>
- *     </Sheet.Body>
+ *     <Sheet.Title>Filters</Sheet.Title>
  *     <Sheet.Footer>
  *       <Sheet.Close asChild>
  *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
  *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
  *     </Sheet.Footer>
  *   </Sheet.Content>
  * </Sheet.Root>
@@ -296,44 +176,16 @@ type SheetContentProps = Omit<
  *
  * @example
  * ```tsx
- * // Sheet without a trigger (e.g. router controlled)
- * <Sheet.Root open onOpenChange={() => onClose()}>
- *   <Sheet.Content>
+ * <Sheet.Root>
+ *   <Sheet.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Filters</Button>
+ *   </Sheet.Trigger>
+ *   <Sheet.Content side="right">
  *     <Sheet.Header>
- *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
- *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
+ *       <Sheet.Title>Filters</Sheet.Title>
  *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
+ *     <Sheet.Body>…</Sheet.Body>
+ *     <Sheet.Footer>…</Sheet.Footer>
  *   </Sheet.Content>
  * </Sheet.Root>
  * ```
@@ -374,44 +226,16 @@ const Content = ({
  *
  * @example
  * ```tsx
- * // Sheet without a trigger (e.g. router controlled)
- * <Sheet.Root open onOpenChange={() => onClose()}>
+ * <Sheet.Root>
  *   <Sheet.Content>
  *     <Sheet.Header>
  *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
  *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
  *           <Sheet.CloseIconButton />
  *         </Sheet.Actions>
  *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
  *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
  *   </Sheet.Content>
  * </Sheet.Root>
  * ```
@@ -430,44 +254,13 @@ const CloseIconButton = (props: CloseIconButtonProps) => (
  *
  * @example
  * ```tsx
- * // Sheet without a trigger (e.g. router controlled)
- * <Sheet.Root open onOpenChange={() => onClose()}>
+ * <Sheet.Root>
  *   <Sheet.Content>
  *     <Sheet.Header>
  *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
  *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
  *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
  *   </Sheet.Content>
  * </Sheet.Root>
  * ```
@@ -492,44 +285,14 @@ const Title = ({
  *
  * @example
  * ```tsx
- * // Sheet without a trigger (e.g. router controlled)
- * <Sheet.Root open onOpenChange={() => onClose()}>
+ * <Sheet.Root>
  *   <Sheet.Content>
  *     <Sheet.Header>
  *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
  *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
+ *       <Sheet.Description>Changes apply to new connections.</Sheet.Description>
  *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
  *   </Sheet.Content>
  * </Sheet.Root>
  * ```

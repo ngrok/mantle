@@ -74,14 +74,6 @@ type ToasterProps = WithStyleProps & {
  * `Number.POSITIVE_INFINITY`. `NaN`, such as from a failed number parse, is
  * no value, so the `Toaster`'s duration applies. Every other value passes
  * through unchanged.
- *
- * @example
- * ```ts
- * resolveToastDuration(0); // Number.POSITIVE_INFINITY
- * resolveToastDuration(5000); // 5000
- * resolveToastDuration(undefined); // undefined
- * resolveToastDuration(Number.NaN); // undefined
- * ```
  */
 function resolveToastDuration(duration_ms: number | undefined) {
 	if (duration_ms == null || Number.isNaN(duration_ms)) {
@@ -101,11 +93,6 @@ const stackListeners = new Set<() => void>();
 /**
  * Starts the stack chunk load, once. When it loads, each mounted `Toaster`
  * renders the toasts in the store.
- *
- * @example
- * ```ts
- * void loadStack(); // the first call starts the load; later calls do nothing
- * ```
  */
 async function loadStack(): Promise<void> {
 	if (stack != null || isLoadingStack) {
@@ -277,23 +264,12 @@ type MakeToastOptions = {
  *
  * @example
  * ```tsx
- * // Basic toast with auto-dismiss (default 4000ms, inherits from `<Toaster>`)
  * makeToast(
  *   <Toast.Root intent="success">
  *     <Toast.Icon />
  *     <Toast.Message>Operation completed successfully!</Toast.Message>
  *     <Toast.Action>Dismiss</Toast.Action>
- *   </Toast.Root>
- * );
- *
- * // Toast that stays open until manually dismissed
- * makeToast(
- *   <Toast.Root intent="warning">
- *     <Toast.Icon />
- *     <Toast.Message>Action required</Toast.Message>
- *     <Toast.Action>Dismiss</Toast.Action>
  *   </Toast.Root>,
- *   { duration_ms: Number.POSITIVE_INFINITY }
  * );
  * ```
  */

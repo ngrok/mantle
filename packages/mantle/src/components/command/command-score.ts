@@ -116,13 +116,6 @@ const formatInput = (string: string): string =>
  * Scores how well `search` matches `value` and its `keywords`, from 0 (no
  * match) to 1 (an exact match). `Command.Root` hides an item that scores 0 and
  * puts the highest score first. This is the default `filter`.
- *
- * @example
- * ```ts
- * commandScore("Calendar", "cal"); // 0.99
- * commandScore("Calendar", "xyz"); // 0
- * commandScore("Profile", "account", ["account", "user"]); // > 0
- * ```
  */
 const commandScore = (value: string, search: string, keywords?: readonly string[]): number => {
 	const string = keywords != null && keywords.length > 0 ? `${value} ${keywords.join(" ")}` : value;

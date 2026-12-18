@@ -14,12 +14,6 @@ const URL_NOISE = /[\u0000-\u0020\u007F]/g;
  * allowed scheme: `http:`, `https:`, `mailto:`, and `tel:` for a link, and
  * `http:` and `https:` for an image. So `javascript:` and `data:` never reach
  * the DOM.
- *
- * @example
- * safeUrl("https://ngrok.com", "link"); // "https://ngrok.com"
- * safeUrl("/docs", "link"); // "/docs"
- * safeUrl("javascript:alert(1)", "link"); // undefined
- * safeUrl("mailto:support@ngrok.com", "image"); // undefined
  */
 function safeUrl(url: string, kind: "link" | "image"): string | undefined {
 	const scheme = SCHEME.exec(url.replace(URL_NOISE, ""))?.[1];

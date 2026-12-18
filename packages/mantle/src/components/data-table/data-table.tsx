@@ -737,39 +737,16 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = Co
  *
  * @example
  * ```tsx
- * import {
- *   DataTable,
- *   createColumnHelper,
- *   tableFeatures,
- *   useTable,
- * } from "@ngrok/mantle/data-table";
+ * const table = useTable({ features, data, columns });
  *
- * type Row = { id: string; name: string };
- * const features = tableFeatures({});
- * const columnHelper = createColumnHelper<typeof features, Row>();
- * const columns = columnHelper.columns([
- *   columnHelper.accessor("name", {
- *     id: "name",
- *     header: () => <DataTable.Header>Name</DataTable.Header>,
- *     cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
- *   }),
- * ]);
- *
- * function MyTable({ data }: { data: Row[] }) {
- *   const table = useTable({ features, data, columns });
- *   const rows = table.getRowModel().rows;
- *
- *   return (
- *     <DataTable.Root table={table}>
- *       <DataTable.Head />
- *       <DataTable.Body>
- *         {rows.length > 0
- *           ? rows.map((row) => <DataTable.Row key={row.id} row={row} />)
- *           : <DataTable.EmptyRow>No results.</DataTable.EmptyRow>}
- *       </DataTable.Body>
- *     </DataTable.Root>
- *   );
- * }
+ * <DataTable.Root table={table}>
+ *   <DataTable.Head />
+ *   <DataTable.Body>
+ *     {table.getRowModel().rows.map((row) => (
+ *       <DataTable.Row key={row.id} row={row} />
+ *     ))}
+ *   </DataTable.Body>
+ * </DataTable.Root>
  * ```
  */
 function Root<TFeatures extends TableFeatures, TData extends RowData>({
@@ -880,17 +857,6 @@ type DataTableHeaderSortButtonProps<
  *
  * @example
  * ```tsx
- * const features = tableFeatures({
- *   rowSortingFeature,
- *   sortedRowModel: createSortedRowModel(),
- *   sortFns: {
- *     alphanumeric: sortFn_alphanumeric,
- *     datetime: sortFn_datetime,
- *     text: sortFn_text,
- *   },
- * });
- * const columnHelper = createColumnHelper<typeof features, Row>();
- *
  * columnHelper.accessor("email", {
  *   id: "email",
  *   header: (props) => (
@@ -900,7 +866,6 @@ type DataTableHeaderSortButtonProps<
  *       </DataTable.HeaderSortButton>
  *     </DataTable.Header>
  *   ),
- *   cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
  * });
  * ```
  */
@@ -1017,12 +982,6 @@ type DataTableHeaderProps<
  * The `aria-sort` value for a column's current sort state. `undefined` when the
  * column is unsorted or absent, because WAI-ARIA asks authors to set
  * `aria-sort` on one header at a time.
- *
- * @example
- * ```ts
- * resolveAriaSort(sortedAscendingColumn); // => "ascending"
- * resolveAriaSort(unsortedColumn); // => undefined
- * ```
  */
 function resolveAriaSort<
 	TFeatures extends TableFeatures,
@@ -1193,9 +1152,6 @@ function Cell<TFeatures extends TableFeatures, TData extends RowData, TValue ext
  *
  * @example
  * ```tsx
- * const table = useTable({ features, data, columns });
- * const rows = table.getRowModel().rows;
- *
  * <DataTable.Root table={table}>
  *   <DataTable.Head />
  *   <DataTable.Body>
@@ -1224,15 +1180,12 @@ type DataTableHeadProps = Omit<ComponentProps<typeof Table.Head>, "children"> & 
  *
  * @example
  * ```tsx
- * const table = useTable({ features, data, columns });
- * const rows = table.getRowModel().rows;
- *
  * <DataTable.Root table={table}>
  *   <DataTable.Head />
  *   <DataTable.Body>
- *     {rows.length > 0
- *       ? rows.map((row) => <DataTable.Row key={row.id} row={row} />)
- *       : <DataTable.EmptyRow>No results.</DataTable.EmptyRow>}
+ *     {table.getRowModel().rows.map((row) => (
+ *       <DataTable.Row key={row.id} row={row} />
+ *     ))}
  *   </DataTable.Body>
  * </DataTable.Root>
  * ```
@@ -1440,36 +1393,19 @@ function RowPartCheck({
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerow
  *
  * @example
- * A row that opens a detail page. The whole row opens the anchor:
  * ```tsx
- * {rows.map((row) => (
- *   <DataTable.Row key={row.id} row={row}>
- *     <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
- *       <Link to={href("/payments/:id", { id: row.original.id })} />
- *     </DataTable.RowAnchor>
- *   </DataTable.Row>
- * ))}
- * ```
- *
- * @example
- * Expandable row with an inline JSON detail panel (lazy: built only when open):
- * ```tsx
- * import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
- *
- * {rows.map((row) => (
- *   <DataTable.Row
- *     key={row.id}
- *     row={row}
- *     renderExpanded={(row) => (
- *       <CodeBlock.Root>
- *         <CodeBlock.Body>
- *           <CodeBlock.CopyButton />
- *           <CodeBlock.Code value={jsonCodeBlockValue(row.original)} />
- *         </CodeBlock.Body>
- *       </CodeBlock.Root>
- *     )}
- *   />
- * ))}
+ * <DataTable.Root table={table}>
+ *   <DataTable.Head />
+ *   <DataTable.Body>
+ *     {rows.map((row) => (
+ *       <DataTable.Row key={row.id} row={row}>
+ *         <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+ *           <Link to={href("/payments/:id", { id: row.original.id })} />
+ *         </DataTable.RowAnchor>
+ *       </DataTable.Row>
+ *     ))}
+ *   </DataTable.Body>
+ * </DataTable.Root>
  * ```
  */
 function Row<TFeatures extends TableFeatures, TData extends RowData>({
@@ -1580,47 +1516,32 @@ type DataTableEmptyRowProps = ComponentProps<typeof Table.Row> & WithDataSlot;
  *
  * @example
  * ```tsx
- * import { DataTable } from "@ngrok/mantle/data-table";
- * import { Empty } from "@ngrok/mantle/empty";
- * import { Button } from "@ngrok/mantle/button";
- * import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
- * import { TrayIcon } from "@ngrok/mantle-icons/Tray";
- *
- * // `table` is your useTable instance; derive everything else from it.
- * const rows = table.getRowModel().rows;
- * const isFiltered = (table.state.globalFilter ?? "") !== "";
- *
- * // EmptyRow already spans every column and Empty.Root centers itself. Drop a
- * // single Empty.Root in as the child; don't hand-roll a <td> or any centering.
- * <DataTable.Body>
- *   {rows.length > 0 ? (
- *     rows.map((row) => <DataTable.Row key={row.id} row={row} />)
- *   ) : isFiltered ? (
- *     <DataTable.EmptyRow>
- *       <Empty.Root>
- *         <Empty.Icon svg={<MagnifyingGlassIcon />} />
- *         <Empty.Title>No results match your filter</Empty.Title>
- *         <Empty.Actions>
- *           <Button
- *             type="button"
- *             appearance="outlined"
- *             intent="neutral"
- *             onClick={() => table.setGlobalFilter("")}
- *           >
- *             Clear filters
- *           </Button>
- *         </Empty.Actions>
- *       </Empty.Root>
- *     </DataTable.EmptyRow>
- *   ) : (
- *     <DataTable.EmptyRow>
- *       <Empty.Root>
- *         <Empty.Icon svg={<TrayIcon />} />
- *         <Empty.Title>No endpoints yet</Empty.Title>
- *       </Empty.Root>
- *     </DataTable.EmptyRow>
- *   )}
- * </DataTable.Body>
+ * <DataTable.Root table={table}>
+ *   <DataTable.Head />
+ *   <DataTable.Body>
+ *     {rows.length > 0 ? (
+ *       rows.map((row) => <DataTable.Row key={row.id} row={row} />)
+ *     ) : isFiltered ? (
+ *       <DataTable.EmptyRow>
+ *         <Empty.Root>
+ *           <Empty.Title>No results match your filter</Empty.Title>
+ *           <Empty.Actions>
+ *             <Button type="button" appearance="outlined" intent="neutral" onClick={() => table.setGlobalFilter("")}>
+ *               Clear filters
+ *             </Button>
+ *           </Empty.Actions>
+ *         </Empty.Root>
+ *       </DataTable.EmptyRow>
+ *     ) : (
+ *       <DataTable.EmptyRow>
+ *         <Empty.Root>
+ *           <Empty.Icon svg={<TrayIcon />} />
+ *           <Empty.Title>No endpoints yet</Empty.Title>
+ *         </Empty.Root>
+ *       </DataTable.EmptyRow>
+ *     )}
+ *   </DataTable.Body>
+ * </DataTable.Root>
  * ```
  */
 function EmptyRow({ "data-slot": dataSlot, children, ...props }: DataTableEmptyRowProps) {
@@ -1870,7 +1791,7 @@ type DataTableActionCellProps = ComponentProps<typeof Table.Cell> & WithDataSlot
  *   header: () => <DataTable.ActionHeader />,
  *   cell: () => (
  *     <DataTable.ActionCell>
- *       <DropdownMenu.Root>...</DropdownMenu.Root>
+ *       <IconButton type="button" appearance="ghost" intent="neutral" label="Actions" icon={<DotsThreeIcon />} />
  *     </DataTable.ActionCell>
  *   ),
  * });
@@ -1995,8 +1916,12 @@ type DataTableActionHeaderProps = ComponentProps<typeof Table.Header> & WithData
  * columnHelper.display({
  *   id: "actions",
  *   header: () => <DataTable.ActionHeader />,
- *   cell: () => <DataTable.ActionCell>{...}</DataTable.ActionCell>,
- * })
+ *   cell: () => (
+ *     <DataTable.ActionCell>
+ *       <IconButton type="button" appearance="ghost" intent="neutral" label="Actions" icon={<DotsThreeIcon />} />
+ *     </DataTable.ActionCell>
+ *   ),
+ * });
  * ```
  */
 function ActionHeader({
@@ -2310,12 +2235,6 @@ type DataTableRowExpandButtonProps<
  *
  * @example
  * ```tsx
- * const features = tableFeatures({
- *   rowExpandingFeature,
- *   expandedRowModel: createExpandedRowModel(),
- * });
- * const columnHelper = createColumnHelper<typeof features, Row>();
- *
  * columnHelper.display({
  *   id: "expander",
  *   header: () => <DataTable.ExpandHeader />,
@@ -2456,29 +2375,22 @@ type DataTableExpandedRowProps<TFeatures extends TableFeatures, TData extends Ro
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatableexpandedrow
  *
  * @example
- * Render the row's underlying object as JSON (a common detail-panel use case).
- * `jsonCodeBlockValue` highlights the JSON entirely on the client (no Shiki
- * runtime, no build-time plugin, no server roundtrip), so it works for runtime
- * data and matches server/build-time highlighting:
  * ```tsx
- * import { CodeBlock, jsonCodeBlockValue } from "@ngrok/mantle/code-block";
- * import { Fragment } from "react";
- *
- * {table.getRowModel().rows.map((row) => (
- *   <Fragment key={row.id}>
- *     <DataTable.Row row={row} />
- *     {row.getIsExpanded() && (
- *       <DataTable.ExpandedRow row={row}>
- *         <CodeBlock.Root>
- *           <CodeBlock.Body>
- *             <CodeBlock.CopyButton />
- *             <CodeBlock.Code value={jsonCodeBlockValue(row.original)} />
- *           </CodeBlock.Body>
- *         </CodeBlock.Root>
- *       </DataTable.ExpandedRow>
- *     )}
- *   </Fragment>
- * ))}
+ * <DataTable.Root table={table}>
+ *   <DataTable.Head />
+ *   <DataTable.Body>
+ *     {table.getRowModel().rows.map((row) => (
+ *       <Fragment key={row.id}>
+ *         <DataTable.Row row={row} />
+ *         {row.getIsExpanded() && (
+ *           <DataTable.ExpandedRow row={row}>
+ *             <pre>{JSON.stringify(row.original, null, 2)}</pre>
+ *           </DataTable.ExpandedRow>
+ *         )}
+ *       </Fragment>
+ *     ))}
+ *   </DataTable.Body>
+ * </DataTable.Root>
  * ```
  */
 function ExpandedRow<TFeatures extends TableFeatures, TData extends RowData>({
@@ -2577,22 +2489,10 @@ function DefaultSortIcon({ direction, mode, ...props }: DefaultSortIconProps) {
 }
 
 /**
- * Toggle the sorting direction of a column.
- * This ordering is typically toggled by clicking the column header.
- *
- * @example
- * ```md
- * Each click cycles through...
- *
- * For alphanumeric sorting:
- *   unsorted ➡️ ascending ➡️ descending ➡️ unsorted ➡️ ...
- *
- * For time sorting:
- *   unsorted ➡️ newest-to-oldest ➡️ oldest-to-newest ➡️ unsorted ➡️ ...
- *
- *   this is equivalent to the inverse of alphanumeric sorting, or
- *   unsorted ➡️ descending ➡️ ascending ➡️ unsorted ➡️ ...
- * ```
+ * Moves a column to its next sort direction, as a click on its header does.
+ * An alphanumeric column cycles unsorted → ascending → descending → unsorted.
+ * A time column cycles the other way: unsorted → descending (newest first) →
+ * ascending → unsorted.
  */
 function toggleNextSortingDirection<
 	TFeatures extends SortableTableFeatures,

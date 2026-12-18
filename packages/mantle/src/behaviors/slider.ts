@@ -50,17 +50,6 @@ const RANGE_END_PROPERTY = "--_end";
  * The handlers keep no React state. They read the values from the
  * `--_value` property of each `[data-slot="slider-thumb"]` element, so an
  * uncontrolled slider changes the DOM and renders nothing during a drag.
- *
- * @example
- * ```tsx
- * const { rootProps, inputProps } = sliderBehavior({ controlled: false, min: 0, max: 100, ... });
- * <span {...rootProps}>
- *   <span data-slot="slider-track"><span data-slot="slider-range" /></span>
- *   <span data-slot="slider-thumb" style={{ "--_value": 50 }}>
- *     <input type="range" {...inputProps} />
- *   </span>
- * </span>
- * ```
  */
 function sliderBehavior({
 	controlled,
@@ -293,11 +282,6 @@ function sliderBehavior({
  * uncontrolled slider back to its default; the thumbs and `onValueChange`
  * follow through each input's own `onChange`. It also stops native touch
  * handling on the inputs.
- *
- * @example
- * ```tsx
- * <span ref={useComposedRefs(ref, sliderRootRef)} />
- * ```
  */
 function sliderRootRef(root: HTMLSpanElement | null) {
 	if (root == null) {
@@ -374,11 +358,6 @@ function onStepGrid(value: number, { min, step }: { min: number; step: number })
  * The CSS custom properties that place a thumb and the range for `values`.
  * The thumb takes `--_value`. The range takes its ends: the start of the
  * track and the only value, or the lowest and the highest value.
- *
- * @example
- * ```ts
- * sliderStyles([20, 70], 0); // { range: { "--_start": 20, "--_end": 70 }, thumbs: [{ "--_value": 20 }, { "--_value": 70 }] }
- * ```
  */
 function sliderStyles(values: number[], min: number) {
 	return {
@@ -548,12 +527,6 @@ function valueAtPoint({
  * The values after the thumb at `index` asks for `next`, and the index that the
  * thumb lands on once the values sort. `null` when nothing changes, or when two
  * thumbs would sit closer than `minStepsBetweenThumbs`.
- *
- * @example
- * ```ts
- * nextValues({ values: [40, 50], next: 57, index: 0, min: 0, max: 100, step: 5, minStepsBetweenThumbs: 1, preserveThumbOrder: false });
- * // { values: [50, 55], index: 1 }
- * ```
  */
 function nextValues({
 	values,

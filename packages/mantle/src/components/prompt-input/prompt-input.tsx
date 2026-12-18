@@ -104,19 +104,11 @@ type PromptInputRootProps = ComponentProps<"form"> &
  *   onStop={stop}
  *   onSubmit={(event) => {
  *     event.preventDefault();
- *     send(draft);
+ *     send(new FormData(event.currentTarget).get("message"));
  *   }}
  * >
- *   <PromptInput.TextArea
- *     aria-label="Message the assistant"
- *     name="message"
- *     placeholder="Ask about your endpoints…"
- *     value={draft}
- *     onChange={(event) => setDraft(event.target.value)}
- *   />
- *   <PromptInput.Footer>
- *     <PromptInput.Submit />
- *   </PromptInput.Footer>
+ *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
+ *   <PromptInput.Footer>…</PromptInput.Footer>
  * </PromptInput.Root>
  * ```
  */
@@ -227,14 +219,7 @@ type PromptInputTextAreaProps = Omit<
  *
  * @example
  * ```tsx
- * <PromptInput.Root
- *   streaming={isAnswering}
- *   onStop={stop}
- *   onSubmit={(event) => {
- *     event.preventDefault();
- *     send(draft);
- *   }}
- * >
+ * <PromptInput.Root onSubmit={send}>
  *   <PromptInput.TextArea
  *     aria-label="Message the assistant"
  *     name="message"
@@ -242,9 +227,6 @@ type PromptInputTextAreaProps = Omit<
  *     value={draft}
  *     onChange={(event) => setDraft(event.target.value)}
  *   />
- *   <PromptInput.Footer>
- *     <PromptInput.Submit />
- *   </PromptInput.Footer>
  * </PromptInput.Root>
  * ```
  */
@@ -400,21 +382,8 @@ type PromptInputFooterProps = ComponentProps<"div"> & WithAsChild & WithDataSlot
  *
  * @example
  * ```tsx
- * <PromptInput.Root
- *   streaming={isAnswering}
- *   onStop={stop}
- *   onSubmit={(event) => {
- *     event.preventDefault();
- *     send(draft);
- *   }}
- * >
- *   <PromptInput.TextArea
- *     aria-label="Message the assistant"
- *     name="message"
- *     placeholder="Ask about your endpoints…"
- *     value={draft}
- *     onChange={(event) => setDraft(event.target.value)}
- *   />
+ * <PromptInput.Root onSubmit={send}>
+ *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
  *   <PromptInput.Footer>
  *     <PromptInput.Submit />
  *   </PromptInput.Footer>
@@ -481,21 +450,8 @@ type PromptInputSubmitProps = Omit<
  *
  * @example
  * ```tsx
- * <PromptInput.Root
- *   streaming={isAnswering}
- *   onStop={stop}
- *   onSubmit={(event) => {
- *     event.preventDefault();
- *     send(draft);
- *   }}
- * >
- *   <PromptInput.TextArea
- *     aria-label="Message the assistant"
- *     name="message"
- *     placeholder="Ask about your endpoints…"
- *     value={draft}
- *     onChange={(event) => setDraft(event.target.value)}
- *   />
+ * <PromptInput.Root onSubmit={send}>
+ *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
  *   <PromptInput.Footer>
  *     <PromptInput.Submit />
  *   </PromptInput.Footer>
@@ -578,17 +534,6 @@ type PromptInputAttachButtonProps = Omit<
  * @example
  * ```tsx
  * <PromptInput.Root onFilesAdd={addFiles} onSubmit={send}>
- *   {files.length > 0 && (
- *     <Attachment.List aria-label="Attachments" className="px-3 pt-3">
- *       {files.map((file) => (
- *         <Attachment.Root key={file.id}>
- *           <Attachment.Name>{file.name}</Attachment.Name>
- *           <Attachment.Size bytes={file.size} />
- *           <Attachment.Remove label={`Remove ${file.name}`} onClick={() => removeFile(file.id)} />
- *         </Attachment.Root>
- *       ))}
- *     </Attachment.List>
- *   )}
  *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
  *   <PromptInput.Footer>
  *     <PromptInput.AttachButton accept="image/*,.txt" />
@@ -781,12 +726,7 @@ type PromptInputDictateProps = Omit<
  * @example
  * ```tsx
  * <PromptInput.Root onSubmit={send}>
- *   <PromptInput.TextArea
- *     aria-label="Message the assistant"
- *     name="message"
- *     value={draft}
- *     onChange={(event) => setDraft(event.target.value)}
- *   />
+ *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
  *   <PromptInput.Footer>
  *     <PromptInput.Dictate />
  *     <PromptInput.Submit />

@@ -10,8 +10,6 @@ import { type Breakpoint, type TailwindBreakpoint, tailwindBreakpoints } from ".
  * Shares one app-wide subscription to the min-width media queries through
  * `useSyncExternalStore`.
  *
- * @returns {Breakpoint} The current breakpoint that matches the viewport width.
- *
  * @example
  * const breakpoint = useBreakpoint();
  * if (breakpoint === "lg") {
@@ -32,12 +30,7 @@ function useBreakpoint(): Breakpoint {
  * Reads a `window.matchMedia` max-width query through `useSyncExternalStore`, so
  * the value stays correct under React's concurrent rendering.
  *
- * @param {TailwindBreakpoint} breakpoint - The breakpoint to check against (e.g., "md", "lg").
- *
- * @returns {boolean} `true` if the viewport width is below the breakpoint, otherwise `false`.
- *
  * @example
- * // Check if viewport is below medium (768px)
  * const isBelowMd = useIsBelowBreakpoint("md");
  */
 function useIsBelowBreakpoint(breakpoint: TailwindBreakpoint): boolean {
@@ -54,24 +47,8 @@ export {
 	useIsBelowBreakpoint,
 };
 
-/**
- * A CSS media query string representing a minimum width in `rem` units.
- *
- * @example
- * const query: MinWidthQuery = "(min-width: 48rem)";
- *
- * @private
- */
 type MinWidthQuery = `(min-width: ${number}rem)`;
 
-/**
- * A CSS media query string representing a maximum width in `rem` units.
- *
- * @example
- * const query: MaxWidthQuery = "(max-width: 47.99rem)";
- *
- * @private
- */
 type MaxWidthQuery = `(max-width: ${number}rem)`;
 
 /**
@@ -131,12 +108,6 @@ let minWidthMQLs: Record<TailwindBreakpoint, MediaQueryList> | null = null;
  */
 let maxWidthMQLs: Record<TailwindBreakpoint, MediaQueryList> | null = null;
 
-/**
- * Get (and lazily create) the cached `MediaQueryList` objects for min-width queries.
- *
- * @returns A record of `MediaQueryList` keyed by Tailwind breakpoint.
- * @private
- */
 function getMinWidthMQLs(): Record<TailwindBreakpoint, MediaQueryList> {
 	if (!minWidthMQLs) {
 		minWidthMQLs = {
@@ -152,13 +123,6 @@ function getMinWidthMQLs(): Record<TailwindBreakpoint, MediaQueryList> {
 	return minWidthMQLs;
 }
 
-/**
- * Get (and lazily create) the cached `MediaQueryList` for a specific max-width breakpoint.
- *
- * @param breakpoint - Tailwind breakpoint identifier (e.g., "md").
- * @returns The corresponding `MediaQueryList`.
- * @private
- */
 function getMaxWidthMQL(breakpoint: TailwindBreakpoint): MediaQueryList {
 	if (!maxWidthMQLs) {
 		maxWidthMQLs = {
@@ -185,13 +149,6 @@ function getMaxWidthMQL(breakpoint: TailwindBreakpoint): MediaQueryList {
  */
 let currentBreakpointValue: Breakpoint = "default";
 
-/**
- * Set of component listeners subscribed to the singleton breakpoint store.
- *
- * Each listener is invoked when the current breakpoint value changes.
- *
- * @private
- */
 const breakpointListeners = new Set<() => void>();
 
 /**
@@ -203,13 +160,6 @@ const breakpointListeners = new Set<() => void>();
  */
 let breakpointSubscriptionActive = false;
 
-/**
- * Compute the current breakpoint by checking the cached min-width
- * `MediaQueryList` objects from largest to smallest.
- *
- * @returns {Breakpoint} The largest matching breakpoint, or `"default"`.
- * @private
- */
 function getCurrentBreakpoint(): Breakpoint {
 	const mqls = getMinWidthMQLs();
 	for (const breakpoint of tailwindBreakpoints) {
@@ -252,14 +202,11 @@ function updateCurrentBreakpoint() {
  * runs once on subscribe, so a viewport change between the mount render and
  * this passive effect still reaches React.
  *
- * @param callback - Listener invoked when the breakpoint value may have changed.
- * @returns Cleanup function to unsubscribe the listener.
  * @private
  */
 function subscribeToBreakpointChanges(callback: () => void) {
 	breakpointListeners.add(callback);
 
-	// Attach global listeners once
 	if (!breakpointSubscriptionActive) {
 		breakpointSubscriptionActive = true;
 		const mqls = getMinWidthMQLs();
@@ -268,7 +215,6 @@ function subscribeToBreakpointChanges(callback: () => void) {
 		// change in between fires no listener.
 		currentBreakpointValue = getCurrentBreakpoint();
 
-		// Attach listeners to every breakpoint's `MediaQueryList`
 		for (const mql of Object.values(mqls)) {
 			mql.addEventListener("change", updateCurrentBreakpoint);
 		}
@@ -276,7 +222,6 @@ function subscribeToBreakpointChanges(callback: () => void) {
 
 	callback();
 
-	// Cleanup
 	return () => {
 		breakpointListeners.delete(callback);
 
@@ -331,8 +276,6 @@ const belowBreakpointSubscribeCache = new Map<
  * Uses a cached `MediaQueryList` and rAF-throttled change handler to avoid
  * bursty updates during resize.
  *
- * @param breakpoint - Tailwind breakpoint identifier (e.g., "lg").
- * @returns A stable `subscribe` function suitable for `useSyncExternalStore`.
  * @private
  */
 function createBelowBreakpointSubscribe(breakpoint: TailwindBreakpoint) {
@@ -344,7 +287,6 @@ function createBelowBreakpointSubscribe(breakpoint: TailwindBreakpoint) {
 	cached = (callback: () => void) => {
 		const mediaQuery = getMaxWidthMQL(breakpoint);
 
-		// rAF throttle the change callback during active resize
 		let pending = false;
 		const onChange = () => {
 			if (!pending) {
@@ -377,12 +319,8 @@ function createBelowBreakpointSubscribe(breakpoint: TailwindBreakpoint) {
 const belowBreakpointSnapshotCache = new Map<TailwindBreakpoint, () => boolean>();
 
 /**
- * Get (or create and cache) a `getSnapshot` function for a specific "below" breakpoint.
+ * Get (or create and cache) a stable `getSnapshot` function for a specific "below" breakpoint.
  *
- * Uses the cached `MediaQueryList` for the target breakpoint.
- *
- * @param breakpoint - Tailwind breakpoint identifier (e.g., "lg").
- * @returns A stable function that returns `true` when the viewport is below the breakpoint.
  * @private
  */
 function createBelowBreakpointGetSnapshot(breakpoint: TailwindBreakpoint) {

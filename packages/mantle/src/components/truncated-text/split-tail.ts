@@ -54,18 +54,6 @@ const printableAscii = /^[\x20-\x7E]*$/;
  * The split lands on a grapheme boundary, so an emoji sequence, a flag, or a
  * letter with a combining mark never splits in half. Throws when a count is
  * negative or not an integer.
- *
- * @example
- * ```ts
- * splitTail("ep_2abcdEFGhijKL123456", { tail: 6 });
- * // { head: "ep_2abcdEFGhijKL", lead: null, tail: "123456", tailGraphemes: 6 }
- *
- * splitTail("ep_2abcdEFGhijKL123456", { head: 3, tail: 6 });
- * // { head: "ep_2abcdEFGhijKL", lead: "ep_", tail: "123456", tailGraphemes: 6 }
- *
- * splitTail("short", { tail: 8 });
- * // { head: "", lead: null, tail: "short", tailGraphemes: 5 }
- * ```
  */
 function splitTail(value: string, { head, tail }: SplitCounts): SplitValue {
 	invariant(

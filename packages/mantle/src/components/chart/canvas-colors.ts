@@ -46,12 +46,6 @@ const probeFor = (host: HTMLElement): HTMLSpanElement => {
  * `host`'s cascade, so chart-root-scoped custom property overrides apply to a
  * host anywhere under the Root. It is the fallback for a value the canvas
  * cannot parse; `createColorResolver` resolves the common case without it.
- *
- * @example
- * ```ts
- * resolveThroughProbe(rootElement, "color-mix(in oklab, var(--accent) 70%, black)");
- * // "rgb(28, 61, 145)" (computed, canvas-paintable)
- * ```
  */
 const resolveThroughProbe = (host: HTMLElement, cssColor: string): string => {
 	const probe = probeFor(host);
@@ -91,12 +85,6 @@ const PARSE_SENTINELS = ["#010203", "#030201"] as const;
  * assignment keeps the previous value, so the check assigns a sentinel first
  * and reads back. A value equal to the first sentinel is tested against the
  * second, because no value equals both.
- *
- * @example
- * ```ts
- * canvasParses(context, "oklch(0.62 0.2 259)"); // true
- * canvasParses(context, "var(--color-chart-blue)"); // false
- * ```
  */
 // Why a cache: every chart on a page resolves the same token values, and a
 // `fillStyle` round trip costs more than the computed-style read it checks.
@@ -159,15 +147,6 @@ const UNRESOLVED = /var\(|currentcolor|light-dark\(/i;
  * as-is. Whatever the canvas rejects resolves through the probe, which mounts
  * in `host`. With no parse context (a test DOM) a non-empty value passes
  * through unchecked.
- *
- * @example
- * ```ts
- * const resolver = createColorResolver(root, {
- *   computed: getComputedStyle(root),
- *   parseContext: colorParseContext(root.ownerDocument),
- * });
- * resolver.resolve("var(--color-chart-blue)"); // "oklch(62.2% .203 259)"
- * ```
  */
 const createColorResolver = (
 	host: HTMLElement,
@@ -206,24 +185,12 @@ const createColorResolver = (
 
 /**
  * Resolve a series color (token or custom CSS string) through a resolver.
- *
- * @example
- * ```ts
- * resolveSeriesColor(resolver, "emerald"); // "oklch(47.8% .106 159.7)"
- * resolveSeriesColor(resolver, "#e40014"); // "#e40014"
- * ```
  */
 const resolveSeriesColor = (resolver: ColorResolver, color: SeriesColor): string =>
 	resolver.resolve(cssSeriesColor(color));
 
 /**
  * Resolve the chrome color set through a resolver.
- *
- * @example
- * ```ts
- * const chrome = resolveChromeColors(resolver);
- * context.strokeStyle = chrome.grid;
- * ```
  */
 const resolveChromeColors = (resolver: ColorResolver): ChartChromeColors => ({
 	grid: resolver.resolve(CHART_CHROME_CSS.grid),
@@ -254,11 +221,6 @@ const themeWatches = new WeakMap<HTMLElement, ThemeWatch>();
  * document shares one observer, and listeners run only when the signature
  * changed, so a same-value attribute rewrite re-resolves nothing. The callback
  * invalidates caches and schedules a commit; it never resolves synchronously.
- *
- * @example
- * ```ts
- * const disconnect = observeThemeChanges(document.documentElement, () => engine.invalidateColors());
- * ```
  */
 const observeThemeChanges = (documentElement: HTMLElement, onChange: () => void): (() => void) => {
 	let watch = themeWatches.get(documentElement);

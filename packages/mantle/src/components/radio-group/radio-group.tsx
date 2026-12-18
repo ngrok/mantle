@@ -196,10 +196,12 @@ const defaultRadioIndicator = (
  *
  * @example
  * ```tsx
- * <RadioGroup.Item value="option1">
- *   <RadioGroup.Indicator />
- *   <span>Option 1</span>
- * </RadioGroup.Item>
+ * <RadioGroup.Root defaultValue="option1">
+ *   <RadioGroup.Item value="option1">
+ *     <RadioGroup.Indicator />
+ *     <span>Option 1</span>
+ *   </RadioGroup.Item>
+ * </RadioGroup.Root>
  * ```
  */
 const Indicator = ({
@@ -237,20 +239,13 @@ const Indicator = ({
  *
  * @example
  * ```tsx
- * <RadioGroup.Root defaultValue="option1">
- *   <RadioGroup.List>
- *     <RadioGroup.ListItem value="option1">
- *       <RadioGroup.ItemContent>
- *         <Text>Option 1</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.ListItem>
- *     <RadioGroup.ListItem value="option2">
- *       <RadioGroup.ItemContent>
- *         <Text>Option 2</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.ListItem>
- *   </RadioGroup.List>
- * </RadioGroup.Root>
+ * <RadioGroup.List defaultValue="option1">
+ *   <RadioGroup.ListItem value="option1">
+ *     <RadioGroup.ItemContent>
+ *       <Text>Option 1</Text>
+ *     </RadioGroup.ItemContent>
+ *   </RadioGroup.ListItem>
+ * </RadioGroup.List>
  * ```
  */
 const List = ({ "data-slot": dataSlot, className, ref, ...props }: RadioGroupProps) => {
@@ -289,22 +284,14 @@ type RadioListItemProps = RadioItemProps & WithDataSlot;
  *
  * @example
  * ```tsx
- * <RadioGroup.Root defaultValue="item1">
- *   <RadioGroup.List>
- *     <RadioGroup.ListItem value="item1">
- *       <RadioGroup.ItemContent>
- *         <Text>List Item 1</Text>
- *         <Text size="sm" className="text-muted">First option</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.ListItem>
- *     <RadioGroup.ListItem value="item2">
- *       <RadioGroup.ItemContent>
- *         <Text>List Item 2</Text>
- *         <Text size="sm" className="text-muted">Second option</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.ListItem>
- *   </RadioGroup.List>
- * </RadioGroup.Root>
+ * <RadioGroup.List defaultValue="item1">
+ *   <RadioGroup.ListItem value="item1">
+ *     <RadioGroup.ItemContent>
+ *       <Text>List Item 1</Text>
+ *       <Text size="sm" className="text-muted">First option</Text>
+ *     </RadioGroup.ItemContent>
+ *   </RadioGroup.ListItem>
+ * </RadioGroup.List>
  * ```
  */
 const ListItem = ({ className, ...props }: RadioListItemProps) => (
@@ -346,20 +333,12 @@ type RadioCardProps = RadioItemProps & WithDataSlot;
  * @example
  * ```tsx
  * <RadioGroup.Root defaultValue="basic">
- *   <div className="between:mbe-3">
- *     <RadioGroup.Card value="basic">
- *       <RadioGroup.ItemContent>
- *         <Text weight="strong">Basic Plan</Text>
- *         <Text>$10/month</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.Card>
- *     <RadioGroup.Card value="pro">
- *       <RadioGroup.ItemContent>
- *         <Text weight="strong">Pro Plan</Text>
- *         <Text>$25/month</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.Card>
- *   </div>
+ *   <RadioGroup.Card value="basic">
+ *     <RadioGroup.ItemContent>
+ *       <Text weight="strong">Basic Plan</Text>
+ *       <Text>$10/month</Text>
+ *     </RadioGroup.ItemContent>
+ *   </RadioGroup.Card>
  * </RadioGroup.Root>
  * ```
  */
@@ -434,7 +413,7 @@ type RadioInputSandboxProps = ComponentProps<"div"> & WithDataSlot;
  *     <RadioGroup.ItemContent>
  *       <Text>Custom amount</Text>
  *       <RadioGroup.InputSandbox>
- *         <NumberInput placeholder="Enter amount" />
+ *         <NumberInput aria-label="Custom amount" placeholder="Enter amount" />
  *       </RadioGroup.InputSandbox>
  *     </RadioGroup.ItemContent>
  *   </RadioGroup.Item>

@@ -13,14 +13,12 @@ function isIndentation(input: unknown): input is Indentation {
 /**
  * Infers the indentation type based on the language and preferred indentation.
  *
- * @param language - The language to check.
  * @param preferredIndentation - The preferred indentation type (overrides what is detected).
  */
 function inferIndentation(
 	language: SupportedLanguage,
 	preferredIndentation: Indentation | undefined,
 ) {
-	// if the user has a preferred indentation, use that regardless of the language
 	if (preferredIndentation) {
 		return preferredIndentation;
 	}

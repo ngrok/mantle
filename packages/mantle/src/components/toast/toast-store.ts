@@ -127,9 +127,6 @@ function upsertToast(record: Omit<ToastRecord, "closing" | "version">) {
  * const id = makeToast(<UploadToast />, { duration_ms: Number.POSITIVE_INFINITY });
  * await upload(file);
  * dismissToast(id);
- *
- * // In a test setup file, after each test:
- * dismissToast();
  * ```
  */
 function dismissToast(id?: string | number) {

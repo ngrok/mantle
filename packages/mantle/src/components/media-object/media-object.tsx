@@ -59,9 +59,7 @@ const Root = ({
  *   <MediaObject.Media>
  *     <ExampleMedia />
  *   </MediaObject.Media>
- *   <MediaObject.Content>
- *     <p>Ea culpa id id ea minim labore.</p>
- *   </MediaObject.Content>
+ *   <MediaObject.Content>…</MediaObject.Content>
  * </MediaObject.Root>
  * ```
  */
@@ -95,9 +93,7 @@ const Media = ({
  * @example
  * ```tsx
  * <MediaObject.Root>
- *   <MediaObject.Media>
- *     <ExampleMedia />
- *   </MediaObject.Media>
+ *   <MediaObject.Media>…</MediaObject.Media>
  *   <MediaObject.Content>
  *     <p>Ea culpa id id ea minim labore.</p>
  *   </MediaObject.Content>

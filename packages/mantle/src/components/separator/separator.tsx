@@ -26,16 +26,6 @@ type Orientation = (typeof orientations)[number];
  *   <h3>ngrok mantle</h3>
  *   <Separator />
  * </HorizontalSeparatorGroup>
- *
- * <HorizontalSeparatorGroup>
- *   <h3>ngrok mantle</h3>
- *   <Separator />
- * </HorizontalSeparatorGroup>
- *
- * <HorizontalSeparatorGroup>
- *   <Separator />
- *   <h3>ngrok mantle</h3>
- * </HorizontalSeparatorGroup>
  * ```
  */
 const HorizontalSeparatorGroup = ({
@@ -127,16 +117,6 @@ type SeparatorProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <Separator className="my-4" />
- *
- * <Separator className="my-4" semantic />
- *
- * <div className="flex h-5 items-center gap-4 text-sm">
- *   Blog
- *   <Separator orientation="vertical" />
- *   Docs
- *   <Separator orientation="vertical" />
- *   Source
- * </div>
  * ```
  */
 const Separator = ({

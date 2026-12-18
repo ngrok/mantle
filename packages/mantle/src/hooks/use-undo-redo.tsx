@@ -9,9 +9,9 @@ type UseUndoRedoReturn<T> = {
 	canRedo: boolean;
 	/** Push a snapshot onto the undo stack. Clears the redo stack. */
 	push: (snapshot: T) => void;
-	/** Pop the last snapshot from the undo stack. Returns `undefined` if empty. */
+	/** Pop the last snapshot from the undo stack and push `current` onto the redo stack. Returns `undefined` if empty. */
 	undo: (current: T) => T | undefined;
-	/** Pop the last snapshot from the redo stack. Returns `undefined` if empty. */
+	/** Pop the last snapshot from the redo stack and push `current` onto the undo stack. Returns `undefined` if empty. */
 	redo: (current: T) => T | undefined;
 };
 
@@ -46,53 +46,19 @@ type StackLengths = {
  *   cannot itself be stored as a snapshot, and `null` snapshots would
  *   defeat the truthiness checks used at typical call sites.
  *
- * @returns An object with the current undo/redo capability flags and
- *   actions:
- *   - `canUndo`: `true` when there is at least one snapshot on the undo
- *     stack.
- *   - `canRedo`: `true` when there is at least one snapshot on the redo
- *     stack.
- *   - `push(snapshot)`: Push a snapshot onto the undo stack and clear the
- *     redo stack. Call this *before* mutating state.
- *   - `undo(current)`: Pop the latest undo snapshot and return it; returns
- *     `undefined` when the undo stack is empty. The supplied `current` is
- *     pushed onto the redo stack so you can redo back to it.
- *   - `redo(current)`: Pop the latest redo snapshot and return it; returns
- *     `undefined` when the redo stack is empty. The supplied `current` is
- *     pushed onto the undo stack.
- *
  * @example
- * // Snapshot before mutating, then wire up keyboard shortcuts
  * const [items, setItems] = useState<string[]>([]);
- * const { push, undo, redo, canUndo, canRedo } = useUndoRedo<string[]>();
+ * const { push, undo, canUndo } = useUndoRedo<string[]>();
  *
  * function removeItem(item: string) {
  *   push(items); // snapshot before mutation
  *   setItems((prev) => prev.filter((entry) => entry !== item));
  * }
  *
- * function handleKeyDown(event: React.KeyboardEvent) {
- *   const cmd = event.metaKey || event.ctrlKey;
- *   if (cmd && event.key === "z" && !event.shiftKey) {
- *     const previous = undo(items);
- *     if (previous) {
- *       setItems(previous);
- *     }
- *   }
- *   if (cmd && ((event.shiftKey && event.key === "z") || event.key === "y")) {
- *     const next = redo(items);
- *     if (next) {
- *       setItems(next);
- *     }
- *   }
+ * function handleUndo() {
+ *   const previous = undo(items);
+ *   if (previous) setItems(previous);
  * }
- *
- * return (
- *   <div tabIndex={0} onKeyDown={handleKeyDown}>
- *     <button disabled={!canUndo} onClick={() => { const previous = undo(items); if (previous) setItems(previous); }}>Undo</button>
- *     <button disabled={!canRedo} onClick={() => { const next = redo(items); if (next) setItems(next); }}>Redo</button>
- *   </div>
- * );
  */
 function useUndoRedo<T extends {}>(): UseUndoRedoReturn<T> {
 	/**

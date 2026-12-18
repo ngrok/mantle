@@ -159,18 +159,6 @@ type IconButtonProps = Omit<ComponentProps<"button">, "aria-label" | "children">
  *   onClick={handleDelete}
  * />
  * ```
- *
- * @example
- * Submit a form. Opt in with `type="submit"` (the default `"button"` does not submit):
- * ```tsx
- * <IconButton
- *   type="submit"
- *   appearance="outlined"
- *   intent="neutral"
- *   icon={<MagnifyingGlassIcon />}
- *   label="Search"
- * />
- * ```
  */
 const IconButton = ({
 	"aria-disabled": _ariaDisabled,

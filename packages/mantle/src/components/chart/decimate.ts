@@ -36,11 +36,6 @@ type DecimatedColumns = {
 
 /**
  * Decide whether to decimate, with hysteresis around the enter/exit ratios.
- *
- * @example
- * ```ts
- * const decimate = shouldDecimate({ pointCount: 100_000, columnCount: 800, wasDecimated: false }); // true
- * ```
  */
 const shouldDecimate = (options: {
 	pointCount: number;
@@ -61,14 +56,6 @@ const shouldDecimate = (options: {
  * Bucket `values[i]` for `i` in `[startIndex, endIndex]` into device-pixel
  * columns. `xs` must be ascending; `positionK`/`positionB` map an x value to a
  * device-pixel offset from the plot's left edge; `NaN` values are gaps.
- *
- * @example
- * ```ts
- * const columns = decimateColumns({
- * 	xs, values, startIndex: 0, endIndex: xs.length - 1,
- * 	positionK: k, positionB: b, columnCount: plotWidthDevicePx,
- * });
- * ```
  */
 const decimateColumns = (options: {
 	xs: Float64Array;

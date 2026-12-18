@@ -93,11 +93,6 @@ type DialogLayoutProps =
 
 /**
  * The classes of the `Dialog.Content` surface for a layout, without motion.
- *
- * @example
- * ```ts
- * contentSurfaceClassName({ appearance: "centered", preferredWidth: undefined }); // a card capped at `max-w-lg`
- * ```
  */
 function contentSurfaceClassName({
 	appearance,
@@ -135,24 +130,12 @@ const descriptionClassName = "text-muted";
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
+ *       <Dialog.Title>Edit domain</Dialog.Title>
+ *       <Dialog.Description>Changes apply to new connections.</Dialog.Description>
  *       <Dialog.CloseIconButton />
  *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```
@@ -206,13 +189,6 @@ type CloseIconButtonProps = Partial<
 /**
  * The look of `Dialog.CloseIconButton`. Each backend wraps it in its own
  * `Close` part, which adds the close behavior.
- *
- * @example
- * ```tsx
- * <DialogPrimitiveClose asChild>
- *   <CloseIconButtonView />
- * </DialogPrimitiveClose>
- * ```
  */
 const CloseIconButtonView = ({
 	"data-slot": dataSlot,
@@ -243,24 +219,13 @@ const CloseIconButtonView = ({
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
+ *       <Dialog.Title>Edit project</Dialog.Title>
  *     </Dialog.Header>
  *     <Dialog.Body>
  *       <p>This is the dialog content.</p>
  *     </Dialog.Body>
- *     <Dialog.Footer>
- *       <Dialog.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *       </Dialog.Close>
- *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *     </Dialog.Footer>
  *   </Dialog.Content>
  * </Dialog.Root>
  * ```
@@ -288,18 +253,11 @@ const Body = ({
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>
- *     <Button type="button" appearance="filled" intent="neutral">Open Dialog</Button>
- *   </Dialog.Trigger>
  *   <Dialog.Content>
  *     <Dialog.Header>
- *       <Dialog.Title>Dialog Title</Dialog.Title>
- *       <Dialog.Description>This is an optional description.</Dialog.Description>
- *       <Dialog.CloseIconButton />
+ *       <Dialog.Title>Edit project</Dialog.Title>
  *     </Dialog.Header>
- *     <Dialog.Body>
- *       <p>This is the dialog content.</p>
- *     </Dialog.Body>
+ *     <Dialog.Body>…</Dialog.Body>
  *     <Dialog.Footer>
  *       <Dialog.Close asChild>
  *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>

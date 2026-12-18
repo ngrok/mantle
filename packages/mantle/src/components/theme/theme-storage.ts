@@ -277,10 +277,6 @@ type GetStoredThemeOptions = {
  *
  * @example
  * getStoredTheme({ cookie: `${THEME_STORAGE_KEY}=dark; session=abc` }) // "dark"
- * @example
- * getStoredTheme({ cookie: `${THEME_STORAGE_KEY}=dark-high-contrast` }) // "dark"
- * @example
- * getStoredTheme({ cookie: "" }) // DEFAULT_THEME
  */
 function getStoredTheme({ cookie }: GetStoredThemeOptions): Theme {
 	if (!cookie) {

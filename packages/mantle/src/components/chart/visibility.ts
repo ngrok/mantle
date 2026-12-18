@@ -225,21 +225,6 @@ const releasePanelObservers = (
  * `IntersectionObserver` (a jsdom test) every band reports in view at once, so
  * a chart there paints and reveals at mount. With `far: false` no observer
  * holds the element for the `far` band, and `onChange` gets no `far` entry.
- *
- * @example
- * ```ts
- * const stop = observeChartVisibility(plot, {
- *   onChange: ({ band, inView }) => {
- *     if (band === "near") {
- *       engine.setInView(inView);
- *     } else if (band === "visible") {
- *       engine.setOnScreen(inView);
- *     } else if (band === "far" && !inView) {
- *       engine.releaseBackingStores();
- *     }
- *   },
- * });
- * ```
  */
 const observeChartVisibility = (
 	element: Element,

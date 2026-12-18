@@ -13,11 +13,6 @@ import { shownText } from "../utils/shown-text.js";
  * `matches` reads each item's text only as the caller asks for the next one.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction
- *
- * @example
- * ```ts
- * const result = typeahead({ key: "b", text: "", items, current: 0 });
- * ```
  */
 function typeahead<T extends HTMLElement>({
 	key,

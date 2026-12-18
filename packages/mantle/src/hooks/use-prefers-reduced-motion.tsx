@@ -27,7 +27,6 @@ const query = "(prefers-reduced-motion: no-preference)";
  * the user's preference on the client.
  *
  * @example
- * // Skip a one-off entrance animation in a click handler
  * function onOpen() {
  *   if (getPrefersReducedMotion()) {
  *     element.style.opacity = "1";
@@ -56,21 +55,11 @@ export function getPrefersReducedMotion(): boolean {
  * `(prefers-reduced-motion: no-preference)` inverted: if the system has not
  * opted out, animations are allowed.
  *
- * @returns `true` when the user prefers reduced motion (animations should be
- *   shortened or skipped), `false` when full motion is acceptable.
- *
  * @example
- * // Conditionally shorten or skip transitions
  * const prefersReducedMotion = usePrefersReducedMotion();
  * const duration = prefersReducedMotion ? 0 : 200;
  *
  * return <Modal transitionDuration={duration} />;
- *
- * @example
- * // Disable an autoplaying carousel when motion is reduced
- * const prefersReducedMotion = usePrefersReducedMotion();
- *
- * return <Carousel autoplay={!prefersReducedMotion} />;
  */
 export function usePrefersReducedMotion(): boolean {
 	// Why invert: `useMatchesMediaQuery` answers `false` on the server and in the

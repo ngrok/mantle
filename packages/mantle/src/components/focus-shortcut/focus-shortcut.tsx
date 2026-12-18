@@ -209,7 +209,6 @@ type FocusShortcutFieldProps = Omit<HTMLAttributes<HTMLElement>, "children"> &
  * ```tsx
  * <FocusShortcut.Root>
  *   <Input>
- *     <MagnifyingGlassIcon />
  *     <FocusShortcut.Field>
  *       <InputCapture aria-label="Filter endpoints" placeholder="Filter endpoints" />
  *     </FocusShortcut.Field>
@@ -373,7 +372,6 @@ type FocusShortcutHintProps = Omit<ComponentProps<"kbd">, "children" | "hidden" 
  * ```tsx
  * <FocusShortcut.Root>
  *   <Input>
- *     <MagnifyingGlassIcon />
  *     <FocusShortcut.Field>
  *       <InputCapture aria-label="Filter endpoints" placeholder="Filter endpoints" />
  *     </FocusShortcut.Field>

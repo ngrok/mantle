@@ -63,10 +63,6 @@ const grammarByLanguage = {
 /**
  * Returns the grammar that highlights `language`, or `undefined` when the
  * language renders as plain text.
- *
- * @example
- * grammarForLanguage("ts"); // "typescript"
- * grammarForLanguage("text"); // undefined
  */
 function grammarForLanguage(language: SupportedLanguage): GrammarId | undefined {
 	return grammarByLanguage[language];
@@ -101,9 +97,6 @@ const grammarLoaders = {
 
 /**
  * Loads the registrations of `grammar`.
- *
- * @example
- * const registrations = await loadGrammar("yaml"); // [{ name: "yaml", scopeName: "source.yaml", … }]
  */
 async function loadGrammar(grammar: GrammarId): Promise<LanguageRegistration[]> {
 	const module = await grammarLoaders[grammar]();

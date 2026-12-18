@@ -14,9 +14,6 @@ import { copyToClipboard } from "../utils/copy-to-clipboard.js";
  *
  * Inspired by: https://usehooks.com/usecopytoclipboard
  *
- * @returns An async function `(value: string) => Promise<void>` that writes
- *   `value` to the clipboard and rejects on failure.
- *
  * @example
  * // Copy a token on click and surface a toast on success/failure
  * const copy = useCopyToClipboard();

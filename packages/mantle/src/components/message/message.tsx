@@ -101,20 +101,6 @@ type MessageRootProps = ComponentProps<"article"> &
  *   <Message.Root from="user">
  *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
  *   </Message.Root>
- *   <Message.Root from="assistant">
- *     <Message.Content>{answer}</Message.Content>
- *     {isAnswering && <Message.Pending>Thinking…</Message.Pending>}
- *     <Message.Actions>
- *       <IconButton
- *         appearance="ghost"
- *         intent="neutral"
- *         size="sm"
- *         label="Copy the answer"
- *         icon={<CopyIcon />}
- *         onClick={() => copyToClipboard(answer)}
- *       />
- *     </Message.Actions>
- *   </Message.Root>
  * </Chat.Content>
  * ```
  */
@@ -178,25 +164,9 @@ type MessageContentProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Chat.Content>
- *   <Message.Root from="user">
- *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
- *   </Message.Root>
- *   <Message.Root from="assistant">
- *     <Message.Content>{answer}</Message.Content>
- *     {isAnswering && <Message.Pending>Thinking…</Message.Pending>}
- *     <Message.Actions>
- *       <IconButton
- *         appearance="ghost"
- *         intent="neutral"
- *         size="sm"
- *         label="Copy the answer"
- *         icon={<CopyIcon />}
- *         onClick={() => copyToClipboard(answer)}
- *       />
- *     </Message.Actions>
- *   </Message.Root>
- * </Chat.Content>
+ * <Message.Root from="assistant">
+ *   <Message.Content>{answer}</Message.Content>
+ * </Message.Root>
  * ```
  */
 // Why no asChild: the part renders its speaker label beside the children, and `Slot` takes one child.
@@ -231,25 +201,12 @@ type MessageActionsProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Chat.Content>
- *   <Message.Root from="user">
- *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
- *   </Message.Root>
- *   <Message.Root from="assistant">
- *     <Message.Content>{answer}</Message.Content>
- *     {isAnswering && <Message.Pending>Thinking…</Message.Pending>}
- *     <Message.Actions>
- *       <IconButton
- *         appearance="ghost"
- *         intent="neutral"
- *         size="sm"
- *         label="Copy the answer"
- *         icon={<CopyIcon />}
- *         onClick={() => copyToClipboard(answer)}
- *       />
- *     </Message.Actions>
- *   </Message.Root>
- * </Chat.Content>
+ * <Message.Root from="assistant">
+ *   <Message.Content>{answer}</Message.Content>
+ *   <Message.Actions>
+ *     <IconButton appearance="ghost" intent="neutral" size="sm" label="Copy the answer" icon={<CopyIcon />} />
+ *   </Message.Actions>
+ * </Message.Root>
  * ```
  */
 function Actions({
@@ -290,25 +247,10 @@ type MessagePendingProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Chat.Content>
- *   <Message.Root from="user">
- *     <Message.Content>Which endpoints have no traffic policy?</Message.Content>
- *   </Message.Root>
- *   <Message.Root from="assistant">
- *     <Message.Content>{answer}</Message.Content>
- *     {isAnswering && <Message.Pending>Thinking…</Message.Pending>}
- *     <Message.Actions>
- *       <IconButton
- *         appearance="ghost"
- *         intent="neutral"
- *         size="sm"
- *         label="Copy the answer"
- *         icon={<CopyIcon />}
- *         onClick={() => copyToClipboard(answer)}
- *       />
- *     </Message.Actions>
- *   </Message.Root>
- * </Chat.Content>
+ * <Message.Root from="assistant">
+ *   <Message.Content>{answer}</Message.Content>
+ *   {isAnswering && <Message.Pending>Thinking…</Message.Pending>}
+ * </Message.Root>
  * ```
  */
 // Why no asChild: the part wraps its children in the label that pulses.

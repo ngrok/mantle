@@ -171,9 +171,6 @@ const mergeTemplate = (strings: TemplateStringsArray, values: ClassValue[]): str
  * // Conditional + object syntax; later class wins on conflict
  * cx("px-4 py-2", isActive && "bg-blue-500", { "text-red-500": hasError });
  * // → "px-4 py-2 bg-blue-500 text-red-500"  (when isActive && hasError)
- *
- * @example
- * cx("text-red-500", "text-blue-500"); // → "text-blue-500"
  */
 export const cx: ClassNameFunction = (
 	first?: TemplateStringsArray | ClassValue,
@@ -202,10 +199,6 @@ export const cx: ClassNameFunction = (
  *
  * Why it gives the same result as `cx`: the fold writes a call only when the build merge
  * removes no static class, so `merged` is the class list as written.
- *
- * @example
- * cxFolded("flex p-4", undefined); // → "flex p-4"
- * cxFolded("flex p-4", "p-2"); // → "flex p-2"
  */
 export const cxFolded = (merged: string, className: ClassValue): string =>
 	className ? cx(merged, className) : merged;

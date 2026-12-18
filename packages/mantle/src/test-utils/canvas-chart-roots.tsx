@@ -11,15 +11,6 @@ import type { LineChartRootProps } from "../components/line-chart/index.js";
  * tests only. The shipped Roots paint SVG. Both backends draw the same calls
  * from `renderer.ts`, so a test reads canvas pixels to pin the geometry, and
  * the parity test uses the canvas as the reference for the SVG.
- *
- * @example
- * ```tsx
- * render(
- *   <CanvasBarChartRoot data={data} xKey="month" aria-label="Visitors">
- *     <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   </CanvasBarChartRoot>,
- * );
- * ```
  */
 export const CanvasBarChartRoot = <
 	TDatum extends ChartDatum = ChartDatum,
@@ -38,13 +29,6 @@ export const CanvasBarChartRoot = <
 
 /**
  * A Line Root on the canvas backend. See {@link CanvasBarChartRoot}.
- *
- * @example
- * ```tsx
- * <CanvasLineChartRoot data={data} xKey="time" aria-label="Latency">
- *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- * </CanvasLineChartRoot>
- * ```
  */
 export const CanvasLineChartRoot = <
 	TDatum extends ChartDatum = ChartDatum,
@@ -63,13 +47,6 @@ export const CanvasLineChartRoot = <
 
 /**
  * An Area Root on the canvas backend. See {@link CanvasBarChartRoot}.
- *
- * @example
- * ```tsx
- * <CanvasAreaChartRoot data={data} xKey="time" stacked aria-label="Traffic">
- *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
- * </CanvasAreaChartRoot>
- * ```
  */
 export const CanvasAreaChartRoot = <
 	TDatum extends ChartDatum = ChartDatum,

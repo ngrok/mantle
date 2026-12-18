@@ -55,23 +55,10 @@ type RootProps = ComponentProps<typeof DropdownMenu.Root> &
  *
  * @example
  * ```tsx
- * <SplitButton.Root>
- *   <SplitButton.PrimaryAction icon={<CopyIcon />} onClick={copyMarkdownPage}>
- *     Copy page
- *   </SplitButton.PrimaryAction>
+ * <SplitButton.Root size="sm">
+ *   <SplitButton.PrimaryAction onClick={copyMarkdownPage}>Copy page</SplitButton.PrimaryAction>
  *   <SplitButton.MenuTrigger label="Open doc actions menu" />
- *   <SplitButton.MenuContent>
- *     <SplitButton.MenuItem onClick={copyMarkdownPage}>
- *       Copy page
- *       <Icon svg={<CopyIcon />} />
- *     </SplitButton.MenuItem>
- *     <SplitButton.MenuItem asChild onClick={copyMarkdownPage}>
- *       <a href={markdownUrl} target="_blank" rel="noopener noreferrer">
- *         View as Markdown
- *         <Icon svg={<FileTextIcon />} />
- *       </a>
- *     </SplitButton.MenuItem>
- *   </SplitButton.MenuContent>
+ *   <SplitButton.MenuContent>…</SplitButton.MenuContent>
  * </SplitButton.Root>
  * ```
  */
@@ -129,19 +116,6 @@ type PrimaryActionProps = Omit<ComponentProps<typeof Button>, "appearance" | "in
  *   <SplitButton.PrimaryAction icon={<CopyIcon />} onClick={copyMarkdownPage}>
  *     Copy page
  *   </SplitButton.PrimaryAction>
- *   <SplitButton.MenuTrigger label="Open doc actions menu" />
- *   <SplitButton.MenuContent>
- *     <SplitButton.MenuItem onClick={copyMarkdownPage}>
- *       Copy page
- *       <Icon svg={<CopyIcon />} />
- *     </SplitButton.MenuItem>
- *     <SplitButton.MenuItem asChild onClick={copyMarkdownPage}>
- *       <a href={markdownUrl} target="_blank" rel="noopener noreferrer">
- *         View as Markdown
- *         <Icon svg={<FileTextIcon />} />
- *       </a>
- *     </SplitButton.MenuItem>
- *   </SplitButton.MenuContent>
  * </SplitButton.Root>
  * ```
  */
@@ -180,22 +154,8 @@ type MenuTriggerProps = Omit<
  * @example
  * ```tsx
  * <SplitButton.Root>
- *   <SplitButton.PrimaryAction icon={<CopyIcon />} onClick={copyMarkdownPage}>
- *     Copy page
- *   </SplitButton.PrimaryAction>
+ *   <SplitButton.PrimaryAction onClick={copyMarkdownPage}>Copy page</SplitButton.PrimaryAction>
  *   <SplitButton.MenuTrigger label="Open doc actions menu" />
- *   <SplitButton.MenuContent>
- *     <SplitButton.MenuItem onClick={copyMarkdownPage}>
- *       Copy page
- *       <Icon svg={<CopyIcon />} />
- *     </SplitButton.MenuItem>
- *     <SplitButton.MenuItem asChild onClick={copyMarkdownPage}>
- *       <a href={markdownUrl} target="_blank" rel="noopener noreferrer">
- *         View as Markdown
- *         <Icon svg={<FileTextIcon />} />
- *       </a>
- *     </SplitButton.MenuItem>
- *   </SplitButton.MenuContent>
  * </SplitButton.Root>
  * ```
  */
@@ -261,21 +221,9 @@ const rootOf = (trigger: HTMLElement) => {
  * @example
  * ```tsx
  * <SplitButton.Root>
- *   <SplitButton.PrimaryAction icon={<CopyIcon />} onClick={copyMarkdownPage}>
- *     Copy page
- *   </SplitButton.PrimaryAction>
  *   <SplitButton.MenuTrigger label="Open doc actions menu" />
- *   <SplitButton.MenuContent>
- *     <SplitButton.MenuItem onClick={copyMarkdownPage}>
- *       Copy page
- *       <Icon svg={<CopyIcon />} />
- *     </SplitButton.MenuItem>
- *     <SplitButton.MenuItem asChild onClick={copyMarkdownPage}>
- *       <a href={markdownUrl} target="_blank" rel="noopener noreferrer">
- *         View as Markdown
- *         <Icon svg={<FileTextIcon />} />
- *       </a>
- *     </SplitButton.MenuItem>
+ *   <SplitButton.MenuContent width="root">
+ *     <SplitButton.MenuItem onClick={copyMarkdownPage}>Copy page</SplitButton.MenuItem>
  *   </SplitButton.MenuContent>
  * </SplitButton.Root>
  * ```
@@ -321,24 +269,14 @@ const MenuContent = ({
  *
  * @example
  * ```tsx
- * <SplitButton.Root>
- *   <SplitButton.PrimaryAction icon={<CopyIcon />} onClick={copyMarkdownPage}>
- *     Copy page
- *   </SplitButton.PrimaryAction>
- *   <SplitButton.MenuTrigger label="Open doc actions menu" />
- *   <SplitButton.MenuContent>
- *     <SplitButton.MenuItem onClick={copyMarkdownPage}>
- *       Copy page
- *       <Icon svg={<CopyIcon />} />
- *     </SplitButton.MenuItem>
- *     <SplitButton.MenuItem asChild onClick={copyMarkdownPage}>
- *       <a href={markdownUrl} target="_blank" rel="noopener noreferrer">
- *         View as Markdown
- *         <Icon svg={<FileTextIcon />} />
- *       </a>
- *     </SplitButton.MenuItem>
- *   </SplitButton.MenuContent>
- * </SplitButton.Root>
+ * <SplitButton.MenuContent>
+ *   <SplitButton.MenuItem asChild>
+ *     <a href={markdownUrl} target="_blank" rel="noopener noreferrer">
+ *       View as Markdown
+ *       <Icon svg={<FileTextIcon />} />
+ *     </a>
+ *   </SplitButton.MenuItem>
+ * </SplitButton.MenuContent>
  * ```
  */
 const MenuItem = ({

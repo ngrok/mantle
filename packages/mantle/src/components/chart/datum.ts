@@ -11,24 +11,12 @@
 
 /**
  * Read `key` off a chart datum.
- *
- * @example
- * ```ts
- * const raw = datumValue(row, "desktop");
- * const value = typeof raw === "number" ? raw : Number.NaN;
- * ```
  */
 const datumValue = (datum: object, key: string): unknown => Reflect.get(datum, key);
 
 /**
  * Coerce a consumer x value for continuous scales. Time scales accept `Date`,
  * epoch milliseconds, or parseable date strings; anything else is `NaN`.
- *
- * @example
- * ```ts
- * toEpochOrNumber(new Date("2026-07-18T00:00:00Z"), true); // 1784332800000
- * toEpochOrNumber("2026-07-18", false); // NaN
- * ```
  */
 const toEpochOrNumber = (raw: unknown, isTime: boolean): number => {
 	if (raw instanceof Date) {
@@ -47,12 +35,6 @@ const toEpochOrNumber = (raw: unknown, isTime: boolean): number => {
  * The message for a key that no row carries, the way the engine's ingest
  * reports it. It lists the keys of every row, because a key that only some
  * rows carry is valid.
- *
- * @example
- * ```ts
- * missingKeyMessage("BarChart.Bar", "dataKey", "visits", rows);
- * // 'BarChart.Bar dataKey "visits" does not match any key in the provided data. Available keys: month, desktop.'
- * ```
  */
 const missingKeyMessage = (
 	owner: string,
@@ -108,13 +90,6 @@ const hasKey = (candidates: readonly object[], key: string): boolean =>
  * commit instead of in the observer task that activates it. On a continuous
  * scale the series and depth keys are checked against the rows the engine
  * plots (those with a finite x), and no plotted row leaves nothing to check.
- *
- * @example
- * ```ts
- * const names = { root: "BarChart.Root", part: "BarChart.Bar", keys: { x: "xKey", series: "dataKey" } };
- * assertChartKeys({ names, rows, xKey: "month", xScale: "band", dataKeys: ["desktop"], zKey: null, sizeKey: null });
- * // throws when no row carries "month" or "desktop"
- * ```
  */
 const assertChartKeys = ({
 	names,

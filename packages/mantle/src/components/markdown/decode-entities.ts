@@ -52,10 +52,6 @@ function fromCodePoint(codePoint: number): string {
  * as an HTML renderer would: `&amp;` becomes `&`, and `&#x2192;` becomes `→`.
  * A text node shows its text as written, so React-rendered Markdown needs this
  * step that `innerHTML` does for free.
- *
- * @example
- * decodeEntities("Fish &amp; chips &#8212; &rarr;"); // "Fish & chips — →"
- * decodeEntities("&unknown;"); // "&unknown;"
  */
 function decodeEntities(text: string): string {
 	if (!text.includes("&")) {

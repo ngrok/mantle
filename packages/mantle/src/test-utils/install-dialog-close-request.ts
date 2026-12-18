@@ -7,11 +7,6 @@
  * opened, and closes it unless a `cancel` listener prevents that. The browser
  * project runs the real behavior. It installs once per window, because the
  * unit project shares one window across test files.
- *
- * @example
- * ```ts
- * if ("happyDOM" in window) installDialogCloseRequest();
- * ```
  */
 const INSTALLED = Symbol.for("@ngrok/mantle/dialog-close-request");
 

@@ -54,15 +54,6 @@ const defaultNoun: PaginationNoun = { singular: "result", plural: "results" };
  * page gets no range, because the range repeats the rows above it. Throws when
  * a count is out of range. It checks `offset` and `pageSize` while the total
  * is `null` too, so a bad value fails before the load ends.
- *
- * @example
- * ```ts
- * const noun = { singular: "domain", plural: "domains" };
- * formatPaginationRange({ offset: 0, pageSize: 20, total: 2396, noun }); // "1–20 of 2,396 domains"
- * formatPaginationRange({ offset: 2380, pageSize: 20, total: 2396, noun }); // "2,381–2,396 of 2,396 domains"
- * formatPaginationRange({ offset: 0, pageSize: 20, total: 1, noun }); // "1 domain"
- * formatPaginationRange({ offset: 0, pageSize: 20, total: 0, noun }); // ""
- * ```
  */
 function formatPaginationRange({
 	offset,
@@ -145,25 +136,16 @@ type PaginationRangeProps = Omit<ComponentProps<"span">, "children"> &
  *
  * @example
  * ```tsx
- * import { CursorPagination, PaginationRange, useOffsetPagination } from "@ngrok/mantle/pagination";
+ * import { PaginationRange, useOffsetPagination } from "@ngrok/mantle/pagination";
  *
  * const pagination = useOffsetPagination({ listSize: domains.length, pageSize: 20 });
  *
- * <CursorPagination.Root pageSize={pagination.pageSize} onChangePageSize={pagination.setPageSize}>
- *   <PaginationRange
- *     offset={pagination.offset}
- *     pageSize={pagination.pageSize}
- *     total={domains.length}
- *     noun={{ singular: "domain", plural: "domains" }}
- *   />
- *   <CursorPagination.PageSizeSelect />
- *   <CursorPagination.Buttons
- *     hasNextPage={pagination.hasNextPage}
- *     hasPreviousPage={pagination.hasPreviousPage}
- *     onNextPage={pagination.nextPage}
- *     onPreviousPage={pagination.previousPage}
- *   />
- * </CursorPagination.Root>
+ * <PaginationRange
+ *   offset={pagination.offset}
+ *   pageSize={pagination.pageSize}
+ *   total={domains.length}
+ *   noun={{ singular: "domain", plural: "domains" }}
+ * />
  * ```
  */
 function PaginationRange({

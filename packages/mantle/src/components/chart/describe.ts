@@ -48,12 +48,6 @@ const timeOfDayDate = ({
  * Summarize the x column in one pass. Category scales keep data order; a
  * continuous scale drops rows whose x is not a finite number or date, as
  * ingest does.
- *
- * @example
- * ```ts
- * scanX([{ t: new Date("2026-07-02") }, { t: new Date("2026-07-01") }], "t", "time");
- * // { count: 2, first: 2026-07-01, last: 2026-07-02, hasTimeOfDay: false }
- * ```
  */
 const scanX = (data: readonly ChartDatum[], xKey: string, xScale: XScaleKind): XSummary => {
 	let timeOfDay = false;
@@ -136,11 +130,6 @@ type DescribeChartOptions = {
 /**
  * The series sentence of a description, with its leading space; empty with
  * no series.
- *
- * @example
- * ```ts
- * describeSeries(["Requests", "Errors"]); // " Series: Requests, Errors."
- * ```
  */
 const describeSeries = (seriesLabels: readonly string[]): string =>
 	seriesLabels.length > 0 ? ` Series: ${seriesLabels.join(", ")}.` : "";
@@ -150,12 +139,6 @@ const describeSeries = (seriesLabels: readonly string[]): string =>
  * kind, its count, and its x range, and the keyboard instructions with their
  * leading space. The series sentence between them comes from
  * {@link describeSeries}, written separately once the parts registered.
- *
- * @example
- * ```ts
- * const { sentence, instructions } = describeChartParts({ kind: "line", summary, hydrated: true });
- * // sentence: "Line chart with 30 data points from Jul 1, 2026 to Jul 30, 2026."
- * ```
  */
 const describeChartParts = ({
 	kind,
@@ -184,12 +167,6 @@ const describeChartParts = ({
 /**
  * Compose the overlay's description: the chart kind, how many points or
  * categories it holds, their x range, the series, and the keyboard keys.
- *
- * @example
- * ```ts
- * describeChart({ kind: "line", summary, seriesLabels: ["Requests", "Errors"], hydrated: true });
- * // "Line chart with 30 data points from Jul 1, 2026 to Jul 30, 2026. Series: Requests, Errors. Use the left and right arrow keys …"
- * ```
  */
 const describeChart = ({ kind, summary, seriesLabels, hydrated }: DescribeChartOptions): string => {
 	const { sentence, instructions } = describeChartParts({ kind, summary, hydrated });

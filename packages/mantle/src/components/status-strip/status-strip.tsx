@@ -228,11 +228,9 @@ type StatusStripSegmentProps = Omit<ComponentProps<"span">, "children"> &
  *
  * @example
  * ```tsx
- * <StatusStrip.Root aria-label="In stock 50% of the 3 hours with a reading">
+ * <StatusStrip.Root aria-label="In stock 50% of the 2 hours with a reading">
  *   <StatusStrip.Segment value={1} title="09:00 UTC: in stock" />
- *   <StatusStrip.Segment value={0.5} title="10:00 UTC: in stock in 1 of 2 readings" />
- *   <StatusStrip.Segment value={0} title="11:00 UTC: sold out" />
- *   <StatusStrip.Segment value={null} title="12:00 UTC: no reading" />
+ *   <StatusStrip.Segment value={0} title="10:00 UTC: sold out" />
  * </StatusStrip.Root>
  * ```
  */

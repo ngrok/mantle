@@ -51,13 +51,6 @@ type AlertDismissIconButtonProps = Partial<
  * moves focus only when focus did fall to `<body>`, and only to a neighbor
  * that the same commit left connected and tabbable. It tries the neighbors
  * in order until one holds focus.
- *
- * @example
- * ```tsx
- * const buttonRef = useRef<HTMLButtonElement | null>(null);
- * useDismissFocusRedirect(buttonRef);
- * return <IconButton ref={buttonRef} … />;
- * ```
  */
 function useDismissFocusRedirect(buttonRef: RefObject<HTMLButtonElement | null>): void {
 	const neighborsRef = useRef<HTMLElement[]>([]);
@@ -133,14 +126,10 @@ function useDismissFocusRedirect(buttonRef: RefObject<HTMLButtonElement | null>)
  *
  * @example
  * ```tsx
- * <Alert.Root intent="warning">
- *   <Alert.Icon />
- *   <Alert.Content>
- *     <Alert.Title>Usage limit approaching</Alert.Title>
- *     <Alert.ExpandButton count={2} expanded={isExpanded} onClick={toggle} />
- *     <Alert.DismissIconButton onClick={dismiss} />
- *   </Alert.Content>
- * </Alert.Root>
+ * <Alert.Content>
+ *   <Alert.Title>Usage limit approaching</Alert.Title>
+ *   <Alert.DismissIconButton onClick={dismiss} />
+ * </Alert.Content>
  * ```
  */
 const DismissIconButton = ({

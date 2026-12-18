@@ -135,11 +135,6 @@ type SliderProps = SliderBaseProps &
 		 * The text of a value. It sets `aria-valuetext` on each thumb, and the text
 		 * of each {@link SliderValue}. When omitted, a value reads as its number.
 		 * An uncontrolled slider takes a new `formatValue` at its next change.
-		 *
-		 * @example
-		 * ```tsx
-		 * <Slider aria-label="Price" defaultValue={40} formatValue={(value) => `$${value}`} />
-		 * ```
 		 */
 		formatValue?: (value: number) => string;
 		/**
@@ -195,35 +190,7 @@ type SliderProps = SliderBaseProps &
  *
  * @example
  * ```tsx
- * // single thumb
- * <Slider
- *   aria-label="Volume"
- *   defaultValue={75}
- *   max={100}
- *   step={1}
- * />
- * ```
- *
- * @example
- * ```tsx
- * // range
- *  <Slider
- *    aria-label="Price"
- *    defaultValue={[25, 50]}
- *    max={100}
- *    step={5}
- *  />
- * ```
- *
- * @example
- * ```tsx
- * // multiple thumbs
- * <Slider
- *   aria-label="Breakpoint"
- *   defaultValue={[10, 20, 70]}
- *   max={100}
- *   step={10}
- *  />
+ * <Slider aria-label="Volume" defaultValue={75} max={100} step={1} />
  * ```
  */
 function Slider({

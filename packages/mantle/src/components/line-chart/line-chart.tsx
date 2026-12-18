@@ -92,11 +92,6 @@ type LineChartLineProps = {
 	 *
 	 * A static CSS color (raw hex) cannot follow the two themes, so prefer a
 	 * `var(--your-token)` declared per theme.
-	 *
-	 * @example
-	 * ```tsx
-	 * <LineChart.Line dataKey="p99" label="p99" color="blue" />
-	 * ```
 	 */
 	color: SeriesColor;
 	/**
@@ -109,11 +104,6 @@ type LineChartLineProps = {
 	 * hides the markers when points are denser than ~12px apart. `"last"`
 	 * marks only the last point that has a value, at any density: the end dot
 	 * of a sparkline.
-	 *
-	 * @example
-	 * ```tsx
-	 * <LineChart.Line dataKey="used" label="Used" color="warning" markers="last" />
-	 * ```
 	 */
 	markers?: boolean | "last";
 	/**
@@ -133,11 +123,6 @@ type LineChartLineProps = {
 	 * The stroke the line and its legend key draw: `"solid"` (the default),
 	 * `"dashed"`, or `"dotted"`. Like `shape`, it keeps series apart without
 	 * color, and it still reads on a dense line where markers hide.
-	 *
-	 * @example
-	 * ```tsx
-	 * <LineChart.Line dataKey="cached" label="Cached input" color="gray" lineStyle="dashed" />
-	 * ```
 	 */
 	lineStyle?: LineStyle;
 	/**
@@ -244,16 +229,13 @@ type LineChartCopyButtonProps = CopyButtonPrimitiveProps;
  * const data = [
  *   { time: new Date("2026-07-18T10:00:00Z"), p50: 120, p99: 480 },
  *   { time: new Date("2026-07-18T10:01:00Z"), p50: 132, p99: 510 },
- *   { time: new Date("2026-07-18T10:02:00Z"), p50: 101, p99: 460 },
  * ];
  *
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
  *   <LineChart.XAxis />
  *   <LineChart.YAxis />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- *   <LineChart.Line dataKey="p99" label="p99" curve="monotone" color="emerald" />
- *   <LineChart.Tooltip />
+ *   <LineChart.Line dataKey="p99" label="p99" color="emerald" />
  *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
@@ -280,12 +262,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
- *   <LineChart.XAxis />
- *   <LineChart.YAxis />
- *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
  *   <LineChart.Line dataKey="p99" label="p99" curve="monotone" color="emerald" />
- *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
  */
@@ -301,10 +278,7 @@ const Line = (props: LineChartLineProps) => useSeriesPrimitive("LineChart.Line",
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
  *   <LineChart.Grid />
- *   <LineChart.XAxis />
- *   <LineChart.YAxis />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
  */
@@ -319,11 +293,8 @@ const Grid = (props: LineChartGridProps) => useGridPrimitive("LineChart.Grid", p
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
  *   <LineChart.XAxis tickFormat={(time) => (time instanceof Date ? time.toLocaleTimeString() : String(time))} />
- *   <LineChart.YAxis />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
  */
@@ -338,11 +309,8 @@ const XAxis = (props: LineChartXAxisProps) => useXAxisPrimitive("LineChart.XAxis
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
- *   <LineChart.XAxis />
  *   <LineChart.YAxis tickFormat={(value) => `${value}ms`} />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
  */
@@ -372,11 +340,8 @@ type LineChartAxisTitleProps = AxisTitlePrimitiveProps;
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.XAxis>
- *     <LineChart.AxisTitle>time</LineChart.AxisTitle>
- *   </LineChart.XAxis>
  *   <LineChart.YAxis>
- *     <LineChart.AxisTitle>value</LineChart.AxisTitle>
+ *     <LineChart.AxisTitle>latency (ms)</LineChart.AxisTitle>
  *   </LineChart.YAxis>
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
  * </LineChart.Root>
@@ -396,12 +361,8 @@ const AxisTitle = (props: LineChartAxisTitleProps) => (
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
- *   <LineChart.XAxis />
- *   <LineChart.YAxis />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
  *   <LineChart.ReferenceLine y={500} label="SLO" />
- *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
  */
@@ -438,11 +399,7 @@ const ReferenceLine = (props: LineChartReferenceLineProps) =>
  *
  * @example
  * ```tsx
- * const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
- * const formatUsd = (value: number) => usd.format(value);
- *
  * <LineChart.Root data={data} xKey="week" aria-label="Token cost by week">
- *   <LineChart.XAxis />
  *   <LineChart.Line dataKey="costUsd" label="Cost" color="green" markers />
  *   <LineChart.ValueLabels dataKey="costUsd" format={formatUsd} />
  * </LineChart.Root>
@@ -475,12 +432,8 @@ const ValueLabels = (props: LineChartValueLabelsProps) =>
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
- *   <LineChart.XAxis />
- *   <LineChart.YAxis />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
  *   <LineChart.Tooltip valueFormat={(value) => `${value}ms`} footer="Click to view logs" />
- *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
  */
@@ -515,11 +468,8 @@ const Tooltip = (props: LineChartTooltipProps) => useTooltipPrimitive("LineChart
  * @example
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
- *   <LineChart.Grid />
- *   <LineChart.XAxis />
- *   <LineChart.YAxis />
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- *   <LineChart.Line dataKey="p99" label="p99" curve="monotone" color="emerald" />
+ *   <LineChart.Line dataKey="p99" label="p99" color="emerald" />
  *   <LineChart.Legend />
  * </LineChart.Root>
  * ```
@@ -542,8 +492,6 @@ const Legend = (props: LineChartLegendProps) => (
  * ```tsx
  * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
  *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
- *   <LineChart.Line dataKey="p99" label="p99" color="emerald" />
- *   <LineChart.Legend />
  *   <LineChart.CopyButton />
  * </LineChart.Root>
  * ```

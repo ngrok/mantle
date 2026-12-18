@@ -142,12 +142,6 @@ type CodeEdit = { start: number; end: number; text: string };
  * character that `pattern` rejects on its own also drops out. The code
  * replaces the selection and the slots after it, up to `maxLength`. `null`
  * when `text` holds no code character.
- *
- * @example
- * ```ts
- * codeEdit({ value: "", start: 0, end: 0, text: "BCDF-GHJK", maxLength: 8, pattern: "" });
- * // { start: 0, end: 0, text: "BCDFGHJK" }
- * ```
  */
 const codeEdit = ({
 	value,
@@ -423,14 +417,11 @@ type OtpInputRootProps = Omit<
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={6}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={6} pattern={REGEXP_ONLY_DIGITS}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
  *     <OtpInput.Slot index={1} />
  *     <OtpInput.Slot index={2} />
- *   </OtpInput.Group>
- *   <OtpInput.Separator />
- *   <OtpInput.Group>
  *     <OtpInput.Slot index={3} />
  *     <OtpInput.Slot index={4} />
  *     <OtpInput.Slot index={5} />
@@ -882,17 +873,11 @@ type OtpInputGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={6}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={3}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
  *     <OtpInput.Slot index={1} />
  *     <OtpInput.Slot index={2} />
- *   </OtpInput.Group>
- *   <OtpInput.Separator />
- *   <OtpInput.Group>
- *     <OtpInput.Slot index={3} />
- *     <OtpInput.Slot index={4} />
- *     <OtpInput.Slot index={5} />
  *   </OtpInput.Group>
  * </OtpInput.Root>
  * ```
@@ -968,17 +953,10 @@ type OtpInputSlotProps = Omit<ComponentProps<"div">, "translate"> & {
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={6}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={2}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
  *     <OtpInput.Slot index={1} />
- *     <OtpInput.Slot index={2} />
- *   </OtpInput.Group>
- *   <OtpInput.Separator />
- *   <OtpInput.Group>
- *     <OtpInput.Slot index={3} />
- *     <OtpInput.Slot index={4} />
- *     <OtpInput.Slot index={5} />
  *   </OtpInput.Group>
  * </OtpInput.Root>
  * ```
@@ -1102,17 +1080,13 @@ type OtpInputSeparatorProps = ComponentProps<"div"> &
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={6}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={2}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
- *     <OtpInput.Slot index={1} />
- *     <OtpInput.Slot index={2} />
  *   </OtpInput.Group>
  *   <OtpInput.Separator />
  *   <OtpInput.Group>
- *     <OtpInput.Slot index={3} />
- *     <OtpInput.Slot index={4} />
- *     <OtpInput.Slot index={5} />
+ *     <OtpInput.Slot index={1} />
  *   </OtpInput.Group>
  * </OtpInput.Root>
  * ```

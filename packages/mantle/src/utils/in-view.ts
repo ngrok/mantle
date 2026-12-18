@@ -4,9 +4,7 @@ type MarginValue = `${number}${"px" | "%"}`;
  * Margin string used to expand or contract the intersection root's bounding box.
  * Follows the same syntax as the CSS `margin` shorthand (1–4 values).
  *
- * @example "10px"
  * @example "10% 20px"
- * @example "10px 20px 10px 20px"
  */
 type MarginType =
 	| MarginValue
@@ -59,7 +57,6 @@ const thresholds = {
  * viewport. If `onStart` returns nothing, the element is unobserved after
  * the first entry.
  *
- * @param element - The DOM element to observe.
  * @param onStart - Called when the element enters the viewport. Optionally
  *   returns a cleanup function called when the element leaves.
  * @param options - Options for the intersection root, margin, and threshold.

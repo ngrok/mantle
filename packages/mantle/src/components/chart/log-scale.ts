@@ -11,11 +11,6 @@ let compact: Intl.NumberFormat | null = null;
  * keeps one to two decades of length. An automatic maximum is the power of ten
  * at or above the largest value. A positive fixed end is kept; a fixed end at
  * or below zero follows the data, because a log axis has no zero.
- *
- * @example
- * ```ts
- * logDomain([3, 4200], ["auto", "auto"]); // [-1, 4]
- * ```
  */
 const logDomain = (
 	positive: readonly [number, number] | null,
@@ -41,13 +36,6 @@ const logDomain = (
  * The tick values of a log axis over the exponent domain `[lo, hi]`: powers of
  * ten, at most `max` of them, with every decade or every nth decade. `null`
  * when the domain holds fewer than two powers of ten.
- *
- * @example
- * ```ts
- * logTicks([0, 4], 5); // [1, 10, 100, 1000, 10000]
- * logTicks([0, 12], 4); // [1, 10000, 100000000, 1000000000000]
- * logTicks([0.3, 0.9], 5); // null
- * ```
  */
 const logTicks = (domain: readonly [number, number], max: number): number[] | null => {
 	// Why the tolerance: an end such as `log10(1000)` can land a hair off 3.
@@ -82,7 +70,10 @@ const logTicks = (domain: readonly [number, number], max: number): number[] | nu
  * ```tsx
  * import { BarChart, logScale } from "@ngrok/mantle/bar-chart";
  *
- * <BarChart.YAxis scale={mode === "log" ? logScale : "linear"} domain={[0, "auto"]} />
+ * <BarChart.Root data={data} xKey="route" aria-label="Requests by route">
+ *   <BarChart.YAxis scale={logScale} />
+ *   <BarChart.Bar dataKey="requests" label="Requests" color="blue" />
+ * </BarChart.Root>
  * ```
  */
 const logScale: YScale = {

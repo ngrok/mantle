@@ -94,6 +94,15 @@ const CommandDialogContext = createContext<CommandDialogState | null>(null);
  *     </Command.Item>
  *   );
  * }
+ *
+ * <Command.DialogRoot>
+ *   <Command.DialogContent>
+ *     <Command.Input placeholder="Type a command or search..." />
+ *     <Command.List>
+ *       <SearchEverythingItem query="tunnels" />
+ *     </Command.List>
+ *   </Command.DialogContent>
+ * </Command.DialogRoot>
  * ```
  */
 function useCommandDialog(): CommandDialogState {

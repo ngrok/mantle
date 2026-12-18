@@ -124,17 +124,6 @@ let scatter3dLoad: Promise<typeof Scatter3d> | null = null;
  * Why at mount: a dormant chart builds its engine at print, and the print
  * snapshot cannot wait for an import. A chart that loads the code when it
  * mounts has it before any paint.
- *
- * @example
- * ```ts
- * useEffect(() => {
- * 	if (zKey != null) {
- * 		preloadScatter3d().catch(() => {
- * 			// `preloadScatter3d` reported the failure. The first 3D paint loads the code again.
- * 		});
- * 	}
- * }, [zKey]);
- * ```
  */
 const preloadScatter3d = (): Promise<typeof Scatter3d> => {
 	scatter3dLoad ??= import("./scatter-3d.js").then(
@@ -527,11 +516,6 @@ class ScatterView implements PointView {
 /**
  * Build the scatter view for one engine. ScatterPlot passes this function to
  * its Root; the other families pass nothing.
- *
- * @example
- * ```ts
- * const engine = new ChartEngine({ kind: "scatter", scatter: createScatterView, ...rest });
- * ```
  */
 const createScatterView = (host: ScatterHost): ScatterView => new ScatterView(host);
 

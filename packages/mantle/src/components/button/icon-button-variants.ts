@@ -95,11 +95,6 @@ type IconButtonVariants = {
  * its own module (rather than `icon-button.tsx`) so that components which only
  * need the classes (e.g. `Calendar`'s nav buttons) can import them without
  * pulling the `IconButton` implementation into their module graph.
- *
- * @example
- * ```tsx
- * const navButtonClasses = iconButtonVariants({ appearance: "ghost", intent: "neutral", size: "sm" });
- * ```
  */
 const iconButtonVariants = ({ appearance, isLoading, size = "md" }: IconButtonVariants): string =>
 	clsx(

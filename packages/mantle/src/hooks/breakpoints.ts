@@ -5,15 +5,6 @@
  * to determine the current viewport size.
  *
  * @see https://tailwindcss.com/docs/screens
- *
- * @example
- * "2xl" // ≥96rem (1536px)
- * "xl"  // ≥80rem (1280px)
- * "lg"  // ≥64rem (1024px)
- * "md"  // ≥48rem (768px)
- * "sm"  // ≥40rem (640px)
- * "xs"  // ≥30rem (480px)
- * "2xs" // ≥22.5rem (360px)
  */
 const tailwindBreakpoints = ["2xl", "xl", "lg", "md", "sm", "xs", "2xs"] as const;
 
@@ -22,15 +13,6 @@ const tailwindBreakpoints = ["2xl", "xl", "lg", "md", "sm", "xs", "2xs"] as cons
  *
  * @example
  * const bp: TailwindBreakpoint = "md"; // ≥48rem (768px)
- *
- * @example
- * "2xl" // ≥96rem (1536px)
- * "xl"  // ≥80rem (1280px)
- * "lg"  // ≥64rem (1024px)
- * "md"  // ≥48rem (768px)
- * "sm"  // ≥40rem (640px)
- * "xs"  // ≥30rem (480px)
- * "2xs" // ≥22.5rem (360px)
  */
 type TailwindBreakpoint = (typeof tailwindBreakpoints)[number];
 
@@ -67,16 +49,6 @@ const breakpoints = ["default", ...tailwindBreakpoints] as const;
  *
  * @example
  * const bp: Breakpoint = "default"; // ≥0px
- *
- * @example
- * "default" // ≥0rem (0px)
- * "2xs"     // ≥22.5rem (360px)
- * "xs"      // ≥30rem (480px)
- * "sm"      // ≥40rem (640px)
- * "md"      // ≥48rem (768px)
- * "lg"      // ≥64rem (1024px)
- * "xl"      // ≥80rem (1280px)
- * "2xl"     // ≥96rem (1536px)
  */
 type Breakpoint = (typeof breakpoints)[number];
 

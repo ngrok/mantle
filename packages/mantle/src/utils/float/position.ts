@@ -91,18 +91,6 @@ function alignOnAxis({
  * It shifts along the side to stay `VIEWPORT_PADDING` inside the viewport.
  * With `overlapAnchor`, beside an anchor on screen, when neither side fits, it
  * also moves over the anchor to stay inside the viewport.
- *
- * @example
- * ```ts
- * computePlacement({
- *   anchor: { top: 10, bottom: 30, left: 100, right: 160, width: 60, height: 20 },
- *   size: { width: 80, height: 40 },
- *   viewport: { width: 1280, height: 720 },
- *   side: "top",
- *   align: "center",
- *   sideOffset: 4,
- * }); // { side: "bottom", x: 90, y: 34 }: no room above, so it flips below
- * ```
  */
 function computePlacement({
 	align,
@@ -351,13 +339,6 @@ function observeMove(element: HTMLElement, onMove: () => void): () => void {
  * that faces the anchor, at the point nearest the anchor's center. A child
  * with `data-float-arrow` moves to the edge that faces the anchor and centers
  * on the anchor.
- *
- * @example
- * ```ts
- * const stop = trackFloat({ anchor: trigger, floating: content, side: "bottom", align: "start", sideOffset: 4 });
- * // later, when the float closes
- * stop();
- * ```
  */
 function trackFloat({
 	align: logicalAlign,

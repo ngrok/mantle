@@ -255,10 +255,6 @@ function revealOrigin(
 /**
  * Returns the start and end `clip-path` of the reveal: a circle centered on
  * `origin` that grows until it covers the farthest corner of the viewport.
- *
- * @example
- * revealCircle({ left: 0, top: 0, width: 20, height: 20 }, { width: 100, height: 100 })
- * // { from: "circle(0px at 10px 10px)", to: "circle(127.28px at 10px 10px)" }
  */
 function revealCircle(
 	origin: Pick<DOMRect, "left" | "top" | "width" | "height">,

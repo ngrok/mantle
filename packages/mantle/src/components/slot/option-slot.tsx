@@ -41,15 +41,6 @@ type OptionSlotProps = HTMLAttributes<HTMLElement> & {
  * highlight; the others re-render only when their selection changes.
  *
  * Internal: `option-slot.test.ts` lists the parts that may import it.
- *
- * @example
- * ```tsx
- * typeof children === "function" ? (
- *   <OptionSlot {...elementProps} listbox={listbox} render={children} renderContent={renderContent} />
- * ) : (
- *   <div {...elementProps}>{renderContent(children)}</div>
- * );
- * ```
  */
 const OptionSlot = ({
 	followAsChild = false,

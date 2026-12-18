@@ -57,24 +57,14 @@ type GetInitialHtmlThemePropsOptions = {
  *
  * @example
  * ```tsx
- * // app/root.tsx
- * export function loader({ request }: Route.LoaderArgs) {
- *   return { ssrCookie: extractThemeCookie(request.headers.get("Cookie")) };
- * }
- *
- * export function Layout({ children }: PropsWithChildren) {
- *   const loaderData = useRouteLoaderData<typeof loader>("root");
- *   return (
- *     <html lang="en" {...getInitialHtmlThemeProps({ className: "h-full", ssrCookie: loaderData?.ssrCookie })}>
- *       <head>
- *         <PreventWrongThemeFlashScript />
- *       </head>
- *       <body>
- *         <ThemeProvider ssrCookie={loaderData?.ssrCookie}>{children}</ThemeProvider>
- *       </body>
- *     </html>
- *   );
- * }
+ * <html lang="en" {...getInitialHtmlThemeProps({ className: "h-full", ssrCookie })}>
+ *   <head>
+ *     <PreventWrongThemeFlashScript />
+ *   </head>
+ *   <body>
+ *     <ThemeProvider ssrCookie={ssrCookie}>{children}</ThemeProvider>
+ *   </body>
+ * </html>
  * ```
  */
 function getInitialHtmlThemeProps({

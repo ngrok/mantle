@@ -465,14 +465,6 @@ function parseByType(member: TypedMember): ParsedComparison {
  * The operator characters must sit outside quotes, so `name:"=api"` contains
  * `=api`. A comparison whose operator the key does not accept is `null`, but
  * the operator stays, so a check can say which part is wrong.
- *
- * @example
- * ```ts
- * parseTypedComparison({ key: { type: "number" }, source: ">=3", literal: ">=3", resolveEnumValue });
- * // => { operator: "gte", comparison: { operator: "gte", operand: { type: "number", value: 3 } } }
- * parseTypedComparison({ key: { type: "text" }, source: "api*", literal: "api*", resolveEnumValue });
- * // => { operator: "starts-with", comparison: { operator: "starts-with", operand: { type: "text", value: "api" } } }
- * ```
  */
 function parseTypedComparison(member: TypedMember): ParsedComparison {
 	const parsed = parseByType(member);
@@ -605,12 +597,6 @@ function matchesText(operator: FilterOperator, field: string, operand: string) {
  * Compiles one comparison into a test of one field value. It resolves the
  * operand, its case, and its bounds once, so the test per item only compares.
  * A `null`, an `undefined`, or a field of the wrong type matches nothing.
- *
- * @example
- * ```ts
- * const isRecent = compileComparison({ type: "date", comparison, now: Date.now() });
- * isRecent(project.createdAt); // => true for a project created after 7 days ago, with `created:>7d`
- * ```
  */
 function compileComparison({
 	type,

@@ -923,22 +923,25 @@ Components, hooks, functions, and prop types each need:
    - A compound part: append that part's API-reference anchor:
      `…/components/feedback/alert#alertroot` for `### Alert.Root`, as `alert.tsx` does.
    - Layout: `https://mantle.ngrok.com/layouts/<layout-name>`.
-4. At least one `@example` with realistic props and the key expected behavior.
+4. On a public export (one a `package.json#exports` subpath reaches), one short `@example` with realistic props and the key expected behavior. A compound namespace carries two
+   ([§4.2](#42-compound-components-one-tree-on-the-namespace)). Put each further variant on the docs page.
 5. A CSS-variable table when the symbol reads or sets a public variable ([§5](#5-css-variables-are-api)).
 6. A data-attribute table for any documented `data-*` it stamps ([§6](#6-data-attributes-are-api)).
 
 Every prop in a props type gets its own doc comment, including its `@default` where one exists, and a note
 when the prop is required-with-no-default on purpose.
 
-### 4.2. Compound components: the full-tree rule
+### 4.2. Compound components: one tree, on the namespace
 
 - The JSDoc on the **namespace alias** in `index.ts` ([§3.4](#34-compound-namespace)) carries two `@example`
-  blocks, in order: a `Composition:` ASCII tree in a plain fence, then a full-tree JSX usage example.
-- **Every part declaration repeats the full-tree JSX example**: all commonly-used parts, not an abbreviated
-  snippet. A hover on `MyComponent.Title` shows the JSDoc of its part declaration. This is deliberate
-  duplication: each is an entry point a reader or agent may hover first, and each must show the whole shape.
-  Never "de-duplicate" these examples. A variant part may use a distinct full tree that demonstrates that
-  variant.
+  blocks, in order: a `Composition:` ASCII tree in a plain fence, then a full-tree JSX usage example. This is
+  the only full tree in the source. The agent manifest (`agent.json`) and the MCP `get` tool read it from here.
+- **Each part declaration carries one short snippet**: the part inside its direct parent, and inside each
+  ancestor whose context it reads, with the props that matter for that part, in about 10 lines or fewer. Never repeat the full tree on a part. A hover on a part
+  shows its summary, its snippet, and its `@see` anchor, and the namespace and the docs page show the whole
+  shape.
+- **Variant and long examples go on the docs page**, as a live `<Example>` ([§7.3](#73-examples-must-be-live-and-complete)), not in
+  JSDoc. The MCP `read_docs` tool and the docs site serve them.
 - The tree uses real box-drawing characters (`├` U+251C, `─` U+2500, `└` U+2514, `│` U+2502) with 4-char
   per-level indentation, and must match the docs page's `## Composition` tree exactly.
 
@@ -1328,8 +1331,8 @@ beside it, because a wrapper makes the consumer's element a grandchild and break
   `## API Reference`.
 - A section titled `Composition` that actually describes `asChild` → rename to `## Polymorphism`. Describing
   something else → rename to a content-accurate title (ask if unclear).
-- An abbreviated `@example` on a part declaration → replace with the full-tree example already present
-  elsewhere in the same file.
+- A full-tree `@example` on a part declaration → replace it with a short snippet of the part inside its
+  direct parent ([§4.2](#42-compound-components-one-tree-on-the-namespace)).
 - Prose, a heading, a list, or a code block between the page title and the primary example → keep the lead
   ([§7.2](#72-required-structure-in-order) item 4), and move the rest below the primary example: short
   guidance into `## When to use`, and long guidance into its own optional section.
@@ -1436,9 +1439,10 @@ Run this against the diff before calling a component done. Each line is a defect
 
 **Docs**
 
-- [ ] JSDoc on every export: contract description, `@see` (with part anchor), `@example`; per-prop docs with
-      defaults.
-- [ ] Compound: composition tree first, then full-tree JSX, repeated on every part declaration.
+- [ ] JSDoc on every export: contract description, `@see` (with part anchor); one `@example` on each public
+      export; per-prop docs with defaults.
+- [ ] Compound: composition tree first, then full-tree JSX, on the namespace only; each part has a short
+      snippet.
 - [ ] Every public CSS variable documented in **both** the JSDoc and the docs-page API reference, with the
       default a consumer actually observes. Private variables use `--_` and stay undocumented.
 - [ ] Every `data-*` the component renders appears in the JSDoc and in a `Data Attribute` table under the

@@ -63,8 +63,14 @@ import { FieldValidationProvider } from "./validation-context.js";
  * <Field.Set>
  *   <Field.Legend>Notification frequency</Field.Legend>
  *   <RadioGroup.Root name="frequency" defaultValue="daily">
- *     <RadioGroup.Item value="daily" id="freq-daily">…</RadioGroup.Item>
- *     <RadioGroup.Item value="weekly" id="freq-weekly">…</RadioGroup.Item>
+ *     <RadioGroup.Item value="daily">
+ *       <RadioGroup.Indicator />
+ *       <span>Daily</span>
+ *     </RadioGroup.Item>
+ *     <RadioGroup.Item value="weekly">
+ *       <RadioGroup.Indicator />
+ *       <span>Weekly</span>
+ *     </RadioGroup.Item>
  *   </RadioGroup.Root>
  * </Field.Set>
  * ```
@@ -104,8 +110,14 @@ const FieldSet = ({
  * <Field.Set>
  *   <Field.Legend>Notification frequency</Field.Legend>
  *   <RadioGroup.Root name="frequency" defaultValue="daily">
- *     <RadioGroup.Item value="daily" id="freq-daily">…</RadioGroup.Item>
- *     <RadioGroup.Item value="weekly" id="freq-weekly">…</RadioGroup.Item>
+ *     <RadioGroup.Item value="daily">
+ *       <RadioGroup.Indicator />
+ *       <span>Daily</span>
+ *     </RadioGroup.Item>
+ *     <RadioGroup.Item value="weekly">
+ *       <RadioGroup.Indicator />
+ *       <span>Weekly</span>
+ *     </RadioGroup.Item>
  *   </RadioGroup.Root>
  * </Field.Set>
  * ```
@@ -152,30 +164,11 @@ type FieldLabelProps = Omit<ComponentProps<typeof Label>, "htmlFor">;
  *
  * @example
  * ```tsx
- * // htmlFor is wired automatically from Field.Item.
  * <Field.Item name="apiKey">
  *   <Field.Label>API key</Field.Label>
  *   <Field.Control>
  *     <Input />
  *   </Field.Control>
- * </Field.Item>
- *
- * // Field.Item's id names the control; the label follows it.
- * <Field.Item name="password" id="password">
- *   <Field.Label>Password</Field.Label>
- *   <Field.Control>
- *     <PasswordInput />
- *   </Field.Control>
- * </Field.Item>
- *
- * // A checkbox row: the label wraps the control.
- * <Field.Item name="terms">
- *   <Field.Label className="flex items-center gap-2">
- *     <Field.Control>
- *       <Checkbox />
- *     </Field.Control>
- *     Accept terms and conditions
- *   </Field.Label>
  * </Field.Item>
  * ```
  */
@@ -267,24 +260,18 @@ const LabelText = ({
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="apiKey">
+ *   <Field.LabelRow>
+ *     <Field.Label>API key</Field.Label>
+ *     <Field.Help>
+ *       <Field.HelpTrigger label="What is an API key?" />
+ *       <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
+ *     </Field.Help>
+ *   </Field.LabelRow>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ * </Field.Item>
  * ```
  */
 const LabelRow = ({
@@ -320,24 +307,13 @@ const LabelRow = ({
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.LabelRow>
+ *   <Field.Label>API key</Field.Label>
+ *   <Field.Help>
+ *     <Field.HelpTrigger label="What is an API key?" />
+ *     <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
+ *   </Field.Help>
+ * </Field.LabelRow>
  * ```
  */
 const Help = Popover.Root;
@@ -392,24 +368,10 @@ type FieldHelpTriggerProps = Partial<
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Help>
+ *   <Field.HelpTrigger label="What is an API key?" />
+ *   <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
+ * </Field.Help>
  * ```
  */
 const HelpTrigger = ({
@@ -454,24 +416,10 @@ const HelpTrigger = ({
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Help>
+ *   <Field.HelpTrigger label="What is an API key?" />
+ *   <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
+ * </Field.Help>
  * ```
  */
 const HelpContent = ({
@@ -497,24 +445,14 @@ const HelpContent = ({
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="apiKey">
+ *   <Field.Label>
+ *     API key <Field.Optional />
+ *   </Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ * </Field.Item>
  * ```
  */
 const Optional = ({
@@ -551,21 +489,17 @@ const Optional = ({
  * @example
  * ```tsx
  * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
+ *   <Field.Item name="email">
+ *     <Field.Label>Email</Field.Label>
  *     <Field.Control>
- *       <Input />
+ *       <Input type="email" />
  *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
+ *   </Field.Item>
+ *   <Field.Item name="password">
+ *     <Field.Label>Password</Field.Label>
+ *     <Field.Control>
+ *       <Input type="password" />
+ *     </Field.Control>
  *   </Field.Item>
  * </Field.Group>
  * ```
@@ -655,19 +589,10 @@ type FieldItemProps = Omit<ComponentProps<"div">, "id"> &
  * ```tsx
  * <Field.Group>
  *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
+ *     <Field.Label>API key</Field.Label>
  *     <Field.Control>
  *       <Input />
  *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
  *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
  *   </Field.Item>
  * </Field.Group>
@@ -774,28 +699,6 @@ type FieldControlRenderProps = {
  *   ARIA props and places them on a control of the caller's choosing. The
  *   caller owns the rendered element, so DOM/Slot props and `ref` are
  *   excluded from this variant at the type level.
- *
- * @example
- * ```tsx
- * // Element form: Slot splats id, name, and ARIA props onto <Input/>
- * <Field.Item name="email">
- *   <Field.Control>
- *     <Input type="email" />
- *   </Field.Control>
- * </Field.Item>
- *
- * // Render-prop form: caller spreads the props onto its own element
- * <Field.Item name="acceptTerms">
- *   <Field.Control>
- *     {(controlProps) => (
- *       <label>
- *         Accept terms
- *         <input type="checkbox" {...controlProps} />
- *       </label>
- *     )}
- *   </Field.Control>
- * </Field.Item>
- * ```
  */
 type FieldControlProps = FieldControlElementProps | FieldControlRenderProps;
 
@@ -819,24 +722,12 @@ type FieldControlProps = FieldControlElementProps | FieldControlRenderProps;
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="apiKey">
+ *   <Field.Label>API key</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ * </Field.Item>
  * ```
  */
 const Control = ({ children, ref, ...props }: FieldControlProps) => {
@@ -905,24 +796,13 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="apiKey">
+ *   <Field.Label>API key</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ *   <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
+ * </Field.Item>
  * ```
  */
 const Description = ({
@@ -966,19 +846,15 @@ const Description = ({
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="username">
- *     <Field.Label>Username</Field.Label>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.ErrorList>
- *       <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
- *       <Field.ErrorItem>Use letters, numbers, hyphens, or underscores.</Field.ErrorItem>
- *     </Field.ErrorList>
- *     <Field.Description>Pick something memorable.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="username" validation="error">
+ *   <Field.Label>Username</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ *   <Field.ErrorList>
+ *     <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
+ *   </Field.ErrorList>
+ * </Field.Item>
  * ```
  */
 const FieldErrorItem = ({
@@ -1041,24 +917,13 @@ type FieldErrorsProps = Omit<ComponentProps<"ul">, "children" | "id"> & {
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="apiKey">
- *     <Field.LabelRow>
- *       <Field.Label>
- *         API key <Field.Optional />
- *       </Field.Label>
- *       <Field.Help>
- *         <Field.HelpTrigger label="What is an API key?" />
- *         <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
- *       </Field.Help>
- *     </Field.LabelRow>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.Errors messages={["API key is required."]} />
- *     <Field.Description>You can find this in the ngrok dashboard.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="apiKey" validation="error">
+ *   <Field.Label>API key</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ *   <Field.Errors messages={["API key is required."]} />
+ * </Field.Item>
  * ```
  */
 const FieldErrors = ({ messages, ref, ...props }: FieldErrorsProps) => (
@@ -1094,19 +959,16 @@ const FieldErrors = ({ messages, ref, ...props }: FieldErrorsProps) => (
  *
  * @example
  * ```tsx
- * <Field.Group>
- *   <Field.Item name="username">
- *     <Field.Label>Username</Field.Label>
- *     <Field.Control>
- *       <Input />
- *     </Field.Control>
- *     <Field.ErrorList>
- *       <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
- *       <Field.ErrorItem>Use letters, numbers, hyphens, or underscores.</Field.ErrorItem>
- *     </Field.ErrorList>
- *     <Field.Description>Pick something memorable.</Field.Description>
- *   </Field.Item>
- * </Field.Group>
+ * <Field.Item name="username" validation="error">
+ *   <Field.Label>Username</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ *   <Field.ErrorList>
+ *     <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
+ *     <Field.ErrorItem>Use letters, numbers, hyphens, or underscores.</Field.ErrorItem>
+ *   </Field.ErrorList>
+ * </Field.Item>
  * ```
  */
 const FieldErrorList = ({

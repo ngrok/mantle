@@ -67,13 +67,6 @@ const ringProgress = (elapsed: number): number =>
  * What the world map's React parts tell its view: the land, the region to
  * show, the connectors, and the callouts. A Root owns one scene for
  * its lifetime, so a view that the engine builds again reads the same parts.
- *
- * @example
- * ```tsx
- * const [scene] = useState(() => new GeoScene(WORLD_LAND, bounds ?? null));
- *
- * <ChartRootPrimitive scatterView={scene.createView} … />
- * ```
  */
 class GeoScene {
 	readonly land: GeoLand;

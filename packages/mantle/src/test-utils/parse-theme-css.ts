@@ -21,11 +21,6 @@ type CssRule = {
 
 /**
  * Strip `/* … *​/` comments from a CSS string.
- *
- * @example
- * ```ts
- * stripCssComments("a /* note *​/ b") // => "a  b"
- * ```
  */
 function stripCssComments(css: string): string {
 	return css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -35,12 +30,6 @@ function stripCssComments(css: string): string {
  * Convert Tailwind's build-time `--alpha(<color> / <alpha>)` function into the
  * standard `color-mix()` it compiles to, so theme CSS can be injected into a
  * real browser without a Tailwind build step.
- *
- * @example
- * ```ts
- * normalizeAlphaFunctions("--alpha(var(--color-neutral-500) / 0.3)")
- * // => "color-mix(in oklab, var(--color-neutral-500) 30%, transparent)"
- * ```
  */
 function normalizeAlphaFunctions(value: string): string {
 	return value.replace(
@@ -80,12 +69,6 @@ function findMatchingCloseBrace(source: string, openIndex: number): number {
  * order. Nested rules stay inside their parent's `body`. The rules inside a
  * top-level `@supports` block count as top-level: mantle.css wraps theme rules
  * in one that every browser passes (see the note at its top).
- *
- * @example
- * ```ts
- * extractTopLevelRules(":root { --a: 1; }")
- * // => [{ selector: ":root", body: " --a: 1; " }]
- * ```
  */
 function extractTopLevelRules(css: string): CssRule[] {
 	const source = stripCssComments(css);
@@ -121,12 +104,6 @@ function extractTopLevelRules(css: string): CssRule[] {
  * whitespace-collapsed and `--alpha()`-normalized; later duplicates win,
  * matching the cascade within a rule. Nested rules inside the body produce
  * garbage keys (brace-prefixed) that callers never query.
- *
- * @example
- * ```ts
- * parseDeclarations("--color-a: oklch(18.2% 0 0); color-scheme: dark;")
- * // => Map { "--color-a" => "oklch(18.2% 0 0)", "color-scheme" => "dark" }
- * ```
  */
 function parseDeclarations(body: string): Map<string, string> {
 	const declarations = new Map<string, string>();
@@ -155,12 +132,6 @@ function parseDeclarations(body: string): Map<string, string> {
  * source order, so a later declaration wins.
  * Throws when nothing matches: a signal the theme sources changed shape and
  * the calling test needs updating.
- *
- * @example
- * ```ts
- * const dark = parseDeclarationBlock(darkCss, (sel) => sel.includes(":root.dark"));
- * dark.get("--color-neutral-50"); // => "oklch(18.2% 0 0)"
- * ```
  */
 function parseDeclarationBlock(
 	css: string,
@@ -177,12 +148,6 @@ function parseDeclarationBlock(
  * Parse the `@utility invert-theme` rule: its own declarations (the palette
  * aliases) and its one nested rule (the light palette restore), with `&`
  * resolved to `.invert-theme`. Throws when the rule changed shape.
- *
- * @example
- * ```ts
- * const { aliases, restoreSelector, restore } = parseInvertThemeUtility(mantleCss);
- * aliases.get("--color-accent-500"); // => "var(--color-sky-500)"
- * ```
  */
 function parseInvertThemeUtility(css: string) {
 	const utility = extractTopLevelRules(css).find(
@@ -210,11 +175,6 @@ const tailwindStylesheets: Record<string, string> = {
 /**
  * Loads a stylesheet that `mantle.css` imports, for Tailwind's `compile`. The preflight and
  * `tw-animate-css` load empty: they declare no token or utility that a test reads.
- *
- * @example
- * ```ts
- * const compiler = await compile(mantleCss, { loadStylesheet: loadMantleImport });
- * ```
  */
 async function loadMantleImport(id: string, base: string) {
 	return { base, content: tailwindStylesheets[id] ?? "", path: id };
@@ -223,11 +183,6 @@ async function loadMantleImport(id: string, base: string) {
 /**
  * Compiles `mantle.css` with Tailwind for the `invert-theme` candidate, and returns the
  * `@layer utilities` block it emits: the island CSS exactly as a consumer's build ships it.
- *
- * @example
- * ```ts
- * style.textContent = await compileInvertThemeUtility(mantleCss);
- * ```
  */
 async function compileInvertThemeUtility(mantleCss: string) {
 	const compiler = await compile(mantleCss, { loadStylesheet: loadMantleImport });
@@ -251,11 +206,6 @@ const serializeRules = (rules: CssRule[]) =>
  *
  * Why: a test that collects every declaration in one file reads the last one,
  * so it reads the dark value of a token that both themes declare.
- *
- * @example
- * ```ts
- * const { light, dark } = splitDarkThemeRule(mantleCss);
- * ```
  */
 function splitDarkThemeRule(css: string): { light: string; dark: string } {
 	const rules = extractTopLevelRules(css);

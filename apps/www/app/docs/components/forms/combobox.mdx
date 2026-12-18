@@ -253,6 +253,69 @@ function Example() {
 
 </Example>
 
+## Free-text entry
+
+To accept text that is not an option, set `autoSelect={false}` on `Combobox.Input`, so no option has the highlight until the user moves to one. Enter in an open list never submits the form, so submit it in `onKeyDown` when no option is active and no input method is composing text.
+
+<Example name="components/forms/combobox/free-text-entry" title="Combobox free-text entry example">
+
+```tsx
+import { Button } from "@ngrok/mantle/button";
+import { Combobox } from "@ngrok/mantle/combobox";
+import { Field } from "@ngrok/mantle/field";
+import { useState } from "react";
+
+const integrations = ["GitHub", "Stripe"];
+
+function Example() {
+	const [integration, setIntegration] = useState("");
+	const matches = integrations.filter((name) =>
+		name.toLowerCase().includes(integration.toLowerCase()),
+	);
+	return (
+		<form
+			className="flex items-end gap-2"
+			onSubmit={(event) => {
+				event.preventDefault();
+				window.alert(`Submitted: ${integration}`);
+			}}
+		>
+			<Field.Item name="integration">
+				<Field.Label>Integration</Field.Label>
+				<Combobox.Root inputValue={integration} onInputValueChange={setIntegration}>
+					<Field.Control>
+						<Combobox.Input
+							autoSelect={false}
+							placeholder="Type or pick a name..."
+							onKeyDown={(event) => {
+								const hasActiveOption =
+									event.currentTarget.getAttribute("aria-activedescendant") != null;
+								// Why 229: Safari ends composition before keydown, so only keyCode 229 marks the confirming Enter.
+								const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+								if (event.key === "Enter" && !composing && !hasActiveOption) {
+									event.preventDefault();
+									event.currentTarget.form?.requestSubmit();
+								}
+							}}
+						/>
+					</Field.Control>
+					<Combobox.Content>
+						{matches.map((name) => (
+							<Combobox.Item key={name} value={name} />
+						))}
+					</Combobox.Content>
+				</Combobox.Root>
+			</Field.Item>
+			<Button type="submit" appearance="filled" intent="neutral">
+				Add
+			</Button>
+		</form>
+	);
+}
+```
+
+</Example>
+
 ## Polymorphism
 
 `Combobox.Content`, `Combobox.Item`, `Combobox.Group`, and `Combobox.GroupLabel` support `asChild` to render as a different element or your own component while keeping the combobox behavior and styling.

@@ -46,29 +46,6 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  *   <h1>Page title</h1>
  * </Main>
  * ```
- *
- * @example
- * In an app shell, `AppLayout.Body` renders it:
- * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <Sidebar.Trigger />
- *           <Breadcrumbs />
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
- * ```
  */
 const Main = ({
 	className,

@@ -37,12 +37,6 @@ type SelectBehavior = {
  * `useSelectTrigger` in the trigger and `useOption` in each option.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
- *
- * @example
- * ```tsx
- * const select = useSelect({ defaultValue: "apple" });
- * return <SelectContext value={select}>{children}</SelectContext>;
- * ```
  */
 const useSelect = ({
 	value: valueProp,
@@ -102,12 +96,6 @@ const moveKeys: Record<string, MoveTarget> = {
  * the keyboard contract of the select-only combobox pattern. DOM focus stays
  * on the trigger while the list is open, and the open list sets the
  * trigger's `aria-activedescendant`.
- *
- * @example
- * ```tsx
- * const triggerProps = useSelectTrigger(select);
- * return <button {...triggerProps}>{label}</button>;
- * ```
  */
 const useSelectTrigger = (select: SelectBehavior) => {
 	const { open, setOpen, listbox, disabled } = select;

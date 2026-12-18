@@ -60,12 +60,6 @@ type FocusMove = "previous" | "next" | "first" | "last";
  * forward, and Up and Left move back, in each orientation.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/
- *
- * @example
- * ```ts
- * focusMoveForKey("ArrowRight"); // "next"
- * focusMoveForKey("Tab"); // undefined
- * ```
  */
 function focusMoveForKey(key: string): FocusMove | undefined {
 	switch (key) {
@@ -88,12 +82,6 @@ function focusMoveForKey(key: string): FocusMove | undefined {
  * Returns the index that a focus move reaches from `index` in a list of
  * `length` items. The moves stop at each end and do not wrap, as in the APG
  * example.
- *
- * @example
- * ```ts
- * moveIndex({ index: 2, length: 3, move: "next" }); // 2
- * moveIndex({ index: 2, length: 3, move: "first" }); // 0
- * ```
  */
 function moveIndex({
 	index,
@@ -271,11 +259,6 @@ function observeDisclosureNavPanel(panel: HTMLElement): () => void {
  *   a find in the page opens the panel that holds the match.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation-hybrid/
- *
- * @example
- * ```tsx
- * <nav ref={(nav) => (nav == null ? undefined : connectDisclosureNav(nav))}>…</nav>
- * ```
  */
 function connectDisclosureNav(nav: HTMLElement): () => void {
 	const ownerDocument = nav.ownerDocument;

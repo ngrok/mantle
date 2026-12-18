@@ -151,12 +151,6 @@ function parseStoredValue(raw: string, defaultValue: string): string {
  *   the page reloads. A later write that succeeds, or a `storage` event
  *   from another document, restores storage as the source of truth.
  *
- * @param key - The sessionStorage key to read and write.
- * @param defaultValue - Returned when no valid entry exists for `key` and
- *   during server rendering.
- * @returns A `[value, setValue]` tuple. `setValue` persists the value for
- *   the rest of the tab session and notifies every same-key hook instance.
- *
  * @example
  * ```tsx
  * const [showWarning, setShowWarning] = useSessionStorage("show-warning", "true");

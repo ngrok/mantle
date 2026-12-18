@@ -31,12 +31,6 @@ const OFFSET = 8;
  * the server and during hydration it is `null` too, so the server
  * markup and the first client render match; the popup mounts in the commit
  * after hydration.
- *
- * @example
- * ```tsx
- * const { portalTarget, popupRef } = usePopup({ anchorRef: triggerRef });
- * return portalTarget != null && createPortal(<div popover={hasPopoverApi ? "manual" : undefined} ref={popupRef} role="listbox" />, portalTarget);
- * ```
  */
 const usePopup = ({
 	anchorRef,

@@ -58,7 +58,6 @@ function parseLanguage(
 	}
 
 	// remove leading "language-" and "lang-" prefixes
-	// find first '-' and slice from there
 	const prefixSeparatorIndex = trimmed.indexOf("-");
 	const maybeLanguage =
 		prefixSeparatorIndex === -1 ? trimmed : trimmed.slice(prefixSeparatorIndex + 1);

@@ -957,29 +957,7 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) 
  * ```tsx
  * import { TruncatedText } from "@ngrok/mantle/truncated-text";
  *
- * // A URL whose last path segment tells it apart from its neighbors.
- * <TruncatedText
- *   className="font-mono text-sm"
- *   value="https://example.ngrok.app/api/items?filter=%7B%22name%22%3A%22x%22%7D&limit=200"
- * />
- *
- * // Keep the six characters that tell two IDs apart.
  * <TruncatedText className="font-mono text-sm" tail={6} value="ep_2abcdEFGhijKL123456" />
- *
- * // Show an ID as its type prefix, an ellipsis, and its last eight characters.
- * <TruncatedText className="font-mono text-sm" head={4} value="mem_21h80N9qQuAmhSB8nlTA8KImPbQ" />
- *
- * // Mute the type prefix and the ellipsis, and keep the tail at body color.
- * <TruncatedText
- *   className="font-mono text-sm [&>[data-slot=truncated-text-head]]:text-muted [&>[data-slot=truncated-text-tail]]:text-body"
- *   head={4}
- *   value="mem_21h80N9qQuAmhSB8nlTA8KImPbQ"
- * />
- *
- * // As a <code> element.
- * <TruncatedText asChild tail={12} value="ghcr.io/ngrok/ngrok-operator:0.14.0">
- *   <code />
- * </TruncatedText>
  * ```
  */
 const TruncatedText = ({

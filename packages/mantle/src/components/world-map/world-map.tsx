@@ -91,11 +91,6 @@ type WorldMapRootProps<
 		 * those points. The data table still lists them. The map ends at the
 		 * antimeridian, so a region that reaches past ±180° stops there. `west`
 		 * must be less than `east`. When omitted, the map shows the whole world.
-		 *
-		 * @example
-		 * ```tsx
-		 * <WorldMap.Root bounds={{ west: -15, south: 35, east: 35, north: 62 }} … />
-		 * ```
 		 */
 		bounds?: GeoBounds;
 	};
@@ -254,7 +249,6 @@ type WorldMapLegendProps = LegendPrimitiveProps;
  * const agents = [
  *   { name: "sfo-edge-1", longitude: -122.42, latitude: 37.77, sessions: 12 },
  *   { name: "fra-edge-1", longitude: 8.68, latitude: 50.11, sessions: 30 },
- *   { name: "syd-edge-1", longitude: 151.21, latitude: -33.87, sessions: 4 },
  * ];
  *
  * <WorldMap.Root
@@ -264,10 +258,7 @@ type WorldMapLegendProps = LegendPrimitiveProps;
  *   sizeKey="sessions"
  *   aria-label="Agents by location"
  * >
- *   <WorldMap.Graticule />
  *   <WorldMap.Point latitudeKey="latitude" label="Agents" color="blue" />
- *   <WorldMap.Tooltip />
- *   <WorldMap.Legend />
  * </WorldMap.Root>
  * ```
  */
@@ -319,17 +310,8 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  *
  * @example
  * ```tsx
- * <WorldMap.Root
- *   data={agents}
- *   longitudeKey="longitude"
- *   labelKey="name"
- *   sizeKey="sessions"
- *   aria-label="Agents by location"
- * >
- *   <WorldMap.Graticule />
+ * <WorldMap.Root data={agents} longitudeKey="longitude" aria-label="Agents by location">
  *   <WorldMap.Point latitudeKey="latitude" label="Agents" color="blue" />
- *   <WorldMap.Tooltip />
- *   <WorldMap.Legend />
  * </WorldMap.Root>
  * ```
  */
@@ -344,17 +326,9 @@ const Point = ({ latitudeKey, ...props }: WorldMapPointProps) =>
  *
  * @example
  * ```tsx
- * <WorldMap.Root
- *   data={agents}
- *   longitudeKey="longitude"
- *   labelKey="name"
- *   sizeKey="sessions"
- *   aria-label="Agents by location"
- * >
+ * <WorldMap.Root data={agents} longitudeKey="longitude" aria-label="Agents by location">
  *   <WorldMap.Graticule />
  *   <WorldMap.Point latitudeKey="latitude" label="Agents" color="blue" />
- *   <WorldMap.Tooltip />
- *   <WorldMap.Legend />
  * </WorldMap.Root>
  * ```
  */
@@ -385,17 +359,9 @@ const Graticule = () => useGridPrimitive("WorldMap.Graticule", {});
  *
  * @example
  * ```tsx
- * <WorldMap.Root
- *   data={agents}
- *   longitudeKey="longitude"
- *   labelKey="name"
- *   sizeKey="sessions"
- *   aria-label="Agents by location"
- * >
- *   <WorldMap.Graticule />
+ * <WorldMap.Root data={agents} longitudeKey="longitude" aria-label="Agents by location">
  *   <WorldMap.Point latitudeKey="latitude" label="Agents" color="blue" />
  *   <WorldMap.Tooltip footer="Select a point to open the agent" />
- *   <WorldMap.Legend />
  * </WorldMap.Root>
  * ```
  */
@@ -428,16 +394,9 @@ const Tooltip = ({ indicator, ...props }: WorldMapTooltipProps) =>
  *
  * @example
  * ```tsx
- * <WorldMap.Root
- *   data={agents}
- *   longitudeKey="longitude"
- *   labelKey="name"
- *   aria-label="Agents by status"
- * >
- *   <WorldMap.Graticule />
+ * <WorldMap.Root data={agents} longitudeKey="longitude" aria-label="Agents by status">
  *   <WorldMap.Point latitudeKey="online" label="Online" color="success" />
  *   <WorldMap.Point latitudeKey="offline" label="Offline" color="neutral" shape="square" />
- *   <WorldMap.Tooltip />
  *   <WorldMap.Legend />
  * </WorldMap.Root>
  * ```
@@ -468,23 +427,10 @@ const useGeoScene = (partName: string): GeoScene => {
  *
  * @example
  * ```tsx
- * const client = { longitude: -87.63, latitude: 41.88 };
- * const pop = { longitude: -82.99, latitude: 39.96 };
- *
- * <WorldMap.Root
- *   data={[
- *     { name: "Chicago, Illinois", ...client, client: client.latitude, pop: null },
- *     { name: "ngrok Ohio", ...pop, client: null, pop: pop.latitude },
- *   ]}
- *   longitudeKey="longitude"
- *   labelKey="name"
- *   bounds={{ west: -105, south: 30, east: -65, north: 50 }}
- *   aria-label="Client location"
- * >
+ * <WorldMap.Root data={places} longitudeKey="longitude" aria-label="Client location">
  *   <WorldMap.Point latitudeKey="client" label="Client" color="success" />
  *   <WorldMap.Point latitudeKey="pop" label="ngrok edge" color="accent" shape="diamond" />
  *   <WorldMap.Connector from={client} to={pop} color="accent" />
- *   <WorldMap.Callout {...client}>Chicago, Illinois, United States</WorldMap.Callout>
  * </WorldMap.Root>
  * ```
  */
@@ -540,23 +486,11 @@ const Connector = ({
  *
  * @example
  * ```tsx
- * const client = { longitude: -87.63, latitude: 41.88 };
- * const pop = { longitude: -82.99, latitude: 39.96 };
- *
- * <WorldMap.Root
- *   data={[
- *     { name: "Chicago, Illinois", ...client, client: client.latitude, pop: null },
- *     { name: "ngrok Ohio", ...pop, client: null, pop: pop.latitude },
- *   ]}
- *   longitudeKey="longitude"
- *   labelKey="name"
- *   bounds={{ west: -105, south: 30, east: -65, north: 50 }}
- *   aria-label="Client location"
- * >
+ * <WorldMap.Root data={places} longitudeKey="longitude" aria-label="Client location">
  *   <WorldMap.Point latitudeKey="client" label="Client" color="success" />
- *   <WorldMap.Point latitudeKey="pop" label="ngrok edge" color="accent" shape="diamond" />
- *   <WorldMap.Connector from={client} to={pop} color="accent" />
- *   <WorldMap.Callout {...client}>Chicago, Illinois, United States</WorldMap.Callout>
+ *   <WorldMap.Callout longitude={-87.63} latitude={41.88}>
+ *     Chicago, Illinois, United States
+ *   </WorldMap.Callout>
  * </WorldMap.Root>
  * ```
  */
