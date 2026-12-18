@@ -63,8 +63,14 @@ import { FieldValidationProvider } from "./validation-context.js";
  * <Field.Set>
  *   <Field.Legend>Notification frequency</Field.Legend>
  *   <RadioGroup.Root name="frequency" defaultValue="daily">
- *     <RadioGroup.Item value="daily" id="freq-daily">…</RadioGroup.Item>
- *     <RadioGroup.Item value="weekly" id="freq-weekly">…</RadioGroup.Item>
+ *     <RadioGroup.Item value="daily">
+ *       <RadioGroup.Indicator />
+ *       <span>Daily</span>
+ *     </RadioGroup.Item>
+ *     <RadioGroup.Item value="weekly">
+ *       <RadioGroup.Indicator />
+ *       <span>Weekly</span>
+ *     </RadioGroup.Item>
  *   </RadioGroup.Root>
  * </Field.Set>
  * ```
@@ -103,7 +109,16 @@ const FieldSet = ({
  * ```tsx
  * <Field.Set>
  *   <Field.Legend>Notification frequency</Field.Legend>
- *   <RadioGroup.Root name="frequency" defaultValue="daily">…</RadioGroup.Root>
+ *   <RadioGroup.Root name="frequency" defaultValue="daily">
+ *     <RadioGroup.Item value="daily">
+ *       <RadioGroup.Indicator />
+ *       <span>Daily</span>
+ *     </RadioGroup.Item>
+ *     <RadioGroup.Item value="weekly">
+ *       <RadioGroup.Indicator />
+ *       <span>Weekly</span>
+ *     </RadioGroup.Item>
+ *   </RadioGroup.Root>
  * </Field.Set>
  * ```
  */
@@ -248,7 +263,10 @@ const LabelText = ({
  * <Field.Item name="apiKey">
  *   <Field.LabelRow>
  *     <Field.Label>API key</Field.Label>
- *     <Field.Help>…</Field.Help>
+ *     <Field.Help>
+ *       <Field.HelpTrigger label="What is an API key?" />
+ *       <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
+ *     </Field.Help>
  *   </Field.LabelRow>
  *   <Field.Control>
  *     <Input />
@@ -352,7 +370,7 @@ type FieldHelpTriggerProps = Partial<
  * ```tsx
  * <Field.Help>
  *   <Field.HelpTrigger label="What is an API key?" />
- *   <Field.HelpContent>…</Field.HelpContent>
+ *   <Field.HelpContent>Copy this from the dashboard.</Field.HelpContent>
  * </Field.Help>
  * ```
  */
@@ -427,9 +445,14 @@ const HelpContent = ({
  *
  * @example
  * ```tsx
- * <Field.Label>
- *   API key <Field.Optional />
- * </Field.Label>
+ * <Field.Item name="apiKey">
+ *   <Field.Label>
+ *     API key <Field.Optional />
+ *   </Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ * </Field.Item>
  * ```
  */
 const Optional = ({
@@ -466,8 +489,18 @@ const Optional = ({
  * @example
  * ```tsx
  * <Field.Group>
- *   <Field.Item name="email">…</Field.Item>
- *   <Field.Item name="password">…</Field.Item>
+ *   <Field.Item name="email">
+ *     <Field.Label>Email</Field.Label>
+ *     <Field.Control>
+ *       <Input type="email" />
+ *     </Field.Control>
+ *   </Field.Item>
+ *   <Field.Item name="password">
+ *     <Field.Label>Password</Field.Label>
+ *     <Field.Control>
+ *       <Input type="password" />
+ *     </Field.Control>
+ *   </Field.Item>
  * </Field.Group>
  * ```
  */
@@ -764,6 +797,7 @@ const Control = ({ children, ref, ...props }: FieldControlProps) => {
  * @example
  * ```tsx
  * <Field.Item name="apiKey">
+ *   <Field.Label>API key</Field.Label>
  *   <Field.Control>
  *     <Input />
  *   </Field.Control>
@@ -812,9 +846,15 @@ const Description = ({
  *
  * @example
  * ```tsx
- * <Field.ErrorList>
- *   <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
- * </Field.ErrorList>
+ * <Field.Item name="username" validation="error">
+ *   <Field.Label>Username</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
+ *   <Field.ErrorList>
+ *     <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
+ *   </Field.ErrorList>
+ * </Field.Item>
  * ```
  */
 const FieldErrorItem = ({
@@ -877,7 +917,8 @@ type FieldErrorsProps = Omit<ComponentProps<"ul">, "children" | "id"> & {
  *
  * @example
  * ```tsx
- * <Field.Item name="apiKey">
+ * <Field.Item name="apiKey" validation="error">
+ *   <Field.Label>API key</Field.Label>
  *   <Field.Control>
  *     <Input />
  *   </Field.Control>
@@ -918,7 +959,11 @@ const FieldErrors = ({ messages, ref, ...props }: FieldErrorsProps) => (
  *
  * @example
  * ```tsx
- * <Field.Item name="username">
+ * <Field.Item name="username" validation="error">
+ *   <Field.Label>Username</Field.Label>
+ *   <Field.Control>
+ *     <Input />
+ *   </Field.Control>
  *   <Field.ErrorList>
  *     <Field.ErrorItem>Must be at least 3 characters.</Field.ErrorItem>
  *     <Field.ErrorItem>Use letters, numbers, hyphens, or underscores.</Field.ErrorItem>

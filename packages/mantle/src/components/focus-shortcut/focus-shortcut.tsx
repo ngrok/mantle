@@ -207,12 +207,14 @@ type FocusShortcutFieldProps = Omit<HTMLAttributes<HTMLElement>, "children"> &
  *
  * @example
  * ```tsx
- * <Input>
- *   <FocusShortcut.Field>
- *     <InputCapture aria-label="Filter endpoints" placeholder="Filter endpoints" />
- *   </FocusShortcut.Field>
- *   <FocusShortcut.Hint />
- * </Input>
+ * <FocusShortcut.Root>
+ *   <Input>
+ *     <FocusShortcut.Field>
+ *       <InputCapture aria-label="Filter endpoints" placeholder="Filter endpoints" />
+ *     </FocusShortcut.Field>
+ *     <FocusShortcut.Hint />
+ *   </Input>
+ * </FocusShortcut.Root>
  * ```
  */
 // Why no asChild: the part renders no element of its own, and it always merges onto its child.
@@ -368,12 +370,14 @@ type FocusShortcutHintProps = Omit<ComponentProps<"kbd">, "children" | "hidden" 
  *
  * @example
  * ```tsx
- * <Input>
- *   <FocusShortcut.Field>
- *     <InputCapture aria-label="Filter endpoints" placeholder="Filter endpoints" />
- *   </FocusShortcut.Field>
- *   <FocusShortcut.Hint />
- * </Input>
+ * <FocusShortcut.Root>
+ *   <Input>
+ *     <FocusShortcut.Field>
+ *       <InputCapture aria-label="Filter endpoints" placeholder="Filter endpoints" />
+ *     </FocusShortcut.Field>
+ *     <FocusShortcut.Hint />
+ *   </Input>
+ * </FocusShortcut.Root>
  * ```
  */
 function Hint({

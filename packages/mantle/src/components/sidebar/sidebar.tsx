@@ -1254,14 +1254,16 @@ type SidebarHeaderProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.Nav aria-label="Main">
- *   <Sidebar.Header>
- *     <Sidebar.SwitcherTrigger>
- *       <GlobeIcon />
- *       <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *     </Sidebar.SwitcherTrigger>
- *   </Sidebar.Header>
- * </Sidebar.Nav>
+ * <Sidebar.Root>
+ *   <Sidebar.Nav aria-label="Main">
+ *     <Sidebar.Header>
+ *       <Sidebar.SwitcherTrigger>
+ *         <GlobeIcon />
+ *         <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
+ *       </Sidebar.SwitcherTrigger>
+ *     </Sidebar.Header>
+ *   </Sidebar.Nav>
+ * </Sidebar.Root>
  * ```
  */
 const Header = ({
@@ -1314,11 +1316,13 @@ type SidebarBodyProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.Nav aria-label="Main">
- *   <Sidebar.Body>
- *     <Sidebar.Group>…</Sidebar.Group>
- *   </Sidebar.Body>
- * </Sidebar.Nav>
+ * <Sidebar.Root>
+ *   <Sidebar.Nav aria-label="Main">
+ *     <Sidebar.Body>
+ *       <Sidebar.Group>…</Sidebar.Group>
+ *     </Sidebar.Body>
+ *   </Sidebar.Nav>
+ * </Sidebar.Root>
  * ```
  */
 const Body = ({
@@ -1372,12 +1376,14 @@ type SidebarFooterProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.Nav aria-label="Main">
- *   <Sidebar.Footer>
- *     <Sidebar.Separator />
- *     <DropdownMenu.Root>…</DropdownMenu.Root>
- *   </Sidebar.Footer>
- * </Sidebar.Nav>
+ * <Sidebar.Root>
+ *   <Sidebar.Nav aria-label="Main">
+ *     <Sidebar.Footer>
+ *       <Sidebar.Separator />
+ *       <DropdownMenu.Root>…</DropdownMenu.Root>
+ *     </Sidebar.Footer>
+ *   </Sidebar.Nav>
+ * </Sidebar.Root>
  * ```
  */
 const Footer = ({
@@ -1487,12 +1493,16 @@ type SidebarGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.Body>
- *   <Sidebar.Group>
- *     <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *     <Sidebar.List>…</Sidebar.List>
- *   </Sidebar.Group>
- * </Sidebar.Body>
+ * <Sidebar.Root>
+ *   <Sidebar.Nav aria-label="Main">
+ *     <Sidebar.Body>
+ *       <Sidebar.Group>
+ *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
+ *         <Sidebar.List>…</Sidebar.List>
+ *       </Sidebar.Group>
+ *     </Sidebar.Body>
+ *   </Sidebar.Nav>
+ * </Sidebar.Root>
  * ```
  */
 const Group = ({
@@ -1535,10 +1545,12 @@ type SidebarGroupLabelProps = ComponentProps<"div"> & WithAsChild & WithDataSlot
  *
  * @example
  * ```tsx
- * <Sidebar.Group>
- *   <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *   <Sidebar.List>…</Sidebar.List>
- * </Sidebar.Group>
+ * <Sidebar.Root>
+ *   <Sidebar.Group>
+ *     <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
+ *     <Sidebar.List>…</Sidebar.List>
+ *   </Sidebar.Group>
+ * </Sidebar.Root>
  * ```
  */
 const GroupLabel = ({
@@ -1607,11 +1619,13 @@ type SidebarListProps = ComponentProps<"ul"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.Group>
- *   <Sidebar.List>
- *     <Sidebar.Item>…</Sidebar.Item>
- *   </Sidebar.List>
- * </Sidebar.Group>
+ * <Sidebar.Root>
+ *   <Sidebar.Group>
+ *     <Sidebar.List>
+ *       <Sidebar.Item>…</Sidebar.Item>
+ *     </Sidebar.List>
+ *   </Sidebar.Group>
+ * </Sidebar.Root>
  * ```
  */
 const List = ({
@@ -1648,16 +1662,18 @@ type SidebarItemProps = ComponentProps<"li"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.List>
- *   <Sidebar.Item>
- *     <Sidebar.ItemButton asChild current>
- *       <a href="/endpoints">
- *         <GraphIcon />
- *         Endpoints
- *       </a>
- *     </Sidebar.ItemButton>
- *   </Sidebar.Item>
- * </Sidebar.List>
+ * <Sidebar.Root>
+ *   <Sidebar.List>
+ *     <Sidebar.Item>
+ *       <Sidebar.ItemButton asChild current>
+ *         <a href="/endpoints">
+ *           <GraphIcon />
+ *           Endpoints
+ *         </a>
+ *       </Sidebar.ItemButton>
+ *     </Sidebar.Item>
+ *   </Sidebar.List>
+ * </Sidebar.Root>
  * ```
  */
 const Item = ({
@@ -1888,9 +1904,13 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  * parent would otherwise re-derive:
  *
  * ```tsx
- * <Sidebar.ItemButton asChild icon={<GraphIcon />}>
- *   <NavLink to="/endpoints">Endpoints</NavLink>
- * </Sidebar.ItemButton>
+ * <Sidebar.Root>
+ *   <Sidebar.Item>
+ *     <Sidebar.ItemButton asChild icon={<GraphIcon />}>
+ *       <NavLink to="/endpoints">Endpoints</NavLink>
+ *     </Sidebar.ItemButton>
+ *   </Sidebar.Item>
+ * </Sidebar.Root>
  * ```
  *
  * The row sizes its **leading** icon to 20px. Trailing visuals (a caret, a
@@ -1916,14 +1936,16 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  *
  * @example
  * ```tsx
- * <Sidebar.Item>
- *   <Sidebar.ItemButton asChild current>
- *     <a href="/endpoints">
- *       <GraphIcon />
- *       Endpoints
- *     </a>
- *   </Sidebar.ItemButton>
- * </Sidebar.Item>
+ * <Sidebar.Root>
+ *   <Sidebar.Item>
+ *     <Sidebar.ItemButton asChild current>
+ *       <a href="/endpoints">
+ *         <GraphIcon />
+ *         Endpoints
+ *       </a>
+ *     </Sidebar.ItemButton>
+ *   </Sidebar.Item>
+ * </Sidebar.Root>
  * ```
  */
 const ItemButton = ({
@@ -2039,15 +2061,17 @@ type SidebarDisclosureProps = ComponentProps<"li"> &
  *
  * @example
  * ```tsx
- * <Sidebar.List>
- *   <Sidebar.Disclosure defaultOpen={pathname.startsWith("/mcp")}>
- *     <Sidebar.DisclosureTrigger>
- *       <PlugsIcon />
- *       MCP Gateway
- *     </Sidebar.DisclosureTrigger>
- *     <Sidebar.DisclosureList>…</Sidebar.DisclosureList>
- *   </Sidebar.Disclosure>
- * </Sidebar.List>
+ * <Sidebar.Root>
+ *   <Sidebar.List>
+ *     <Sidebar.Disclosure defaultOpen={pathname.startsWith("/mcp")}>
+ *       <Sidebar.DisclosureTrigger>
+ *         <PlugsIcon />
+ *         MCP Gateway
+ *       </Sidebar.DisclosureTrigger>
+ *       <Sidebar.DisclosureList>…</Sidebar.DisclosureList>
+ *     </Sidebar.Disclosure>
+ *   </Sidebar.List>
+ * </Sidebar.Root>
  * ```
  */
 const Disclosure = ({
@@ -2287,13 +2311,15 @@ type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
  *
  * @example
  * ```tsx
- * <Sidebar.Disclosure>
- *   <Sidebar.DisclosureTrigger>
- *     <PlugsIcon />
- *     MCP Gateway
- *   </Sidebar.DisclosureTrigger>
- *   <Sidebar.DisclosureList>…</Sidebar.DisclosureList>
- * </Sidebar.Disclosure>
+ * <Sidebar.Root>
+ *   <Sidebar.Disclosure>
+ *     <Sidebar.DisclosureTrigger>
+ *       <PlugsIcon />
+ *       MCP Gateway
+ *     </Sidebar.DisclosureTrigger>
+ *     <Sidebar.DisclosureList>…</Sidebar.DisclosureList>
+ *   </Sidebar.Disclosure>
+ * </Sidebar.Root>
  * ```
  */
 const DisclosureTrigger = ({
@@ -2542,16 +2568,18 @@ type SidebarDisclosureListProps = ComponentProps<"ul"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sidebar.Disclosure>
- *   <Sidebar.DisclosureTrigger>…</Sidebar.DisclosureTrigger>
- *   <Sidebar.DisclosureList>
- *     <Sidebar.Item>
- *       <Sidebar.ItemButton asChild current={pathname === "/mcp/servers"}>
- *         <a href="/mcp/servers">Servers</a>
- *       </Sidebar.ItemButton>
- *     </Sidebar.Item>
- *   </Sidebar.DisclosureList>
- * </Sidebar.Disclosure>
+ * <Sidebar.Root>
+ *   <Sidebar.Disclosure>
+ *     <Sidebar.DisclosureTrigger>…</Sidebar.DisclosureTrigger>
+ *     <Sidebar.DisclosureList>
+ *       <Sidebar.Item>
+ *         <Sidebar.ItemButton asChild current={pathname === "/mcp/servers"}>
+ *           <a href="/mcp/servers">Servers</a>
+ *         </Sidebar.ItemButton>
+ *       </Sidebar.Item>
+ *     </Sidebar.DisclosureList>
+ *   </Sidebar.Disclosure>
+ * </Sidebar.Root>
  * ```
  */
 const DisclosureList = ({
@@ -3001,14 +3029,26 @@ type SidebarSearchTriggerProps = ComponentProps<"button"> &
  *
  * @example
  * ```tsx
- * <Sidebar.Body>
- *   <Command.SearchTrigger>
- *     <Sidebar.SearchTrigger shortcut={<><MetaKey /><Kbd>K</Kbd></>}>
- *       <MagnifyingGlassIcon />
- *       <span className="min-w-0 flex-1 truncate">Search</span>
- *     </Sidebar.SearchTrigger>
- *   </Command.SearchTrigger>
- * </Sidebar.Body>
+ * <Sidebar.Root>
+ *   <Command.DialogRoot>
+ *     <Sidebar.Nav aria-label="Main">
+ *       <Sidebar.Body>
+ *         <Sidebar.Tooltip label="Search">
+ *           <Command.SearchTrigger>
+ *             <Sidebar.SearchTrigger shortcut={<><MetaKey /><Kbd>K</Kbd></>}>
+ *               <MagnifyingGlassIcon />
+ *               <span className="min-w-0 flex-1 truncate">Search</span>
+ *             </Sidebar.SearchTrigger>
+ *           </Command.SearchTrigger>
+ *         </Sidebar.Tooltip>
+ *       </Sidebar.Body>
+ *     </Sidebar.Nav>
+ *     <Command.DialogContent>
+ *       <Command.Input placeholder="Search pages…" />
+ *       <Command.List>…</Command.List>
+ *     </Command.DialogContent>
+ *   </Command.DialogRoot>
+ * </Sidebar.Root>
  * ```
  */
 const SearchTrigger = ({
@@ -3287,16 +3327,18 @@ type SidebarTooltipProps = Omit<ComponentProps<typeof Tooltip.Content>, "childre
  *
  * @example
  * ```tsx
- * <Sidebar.Item>
- *   <Sidebar.Tooltip label="Endpoints">
- *     <Sidebar.ItemButton asChild current>
- *       <a href="/endpoints">
- *         <GraphIcon />
- *         Endpoints
- *       </a>
- *     </Sidebar.ItemButton>
- *   </Sidebar.Tooltip>
- * </Sidebar.Item>
+ * <Sidebar.Root>
+ *   <Sidebar.Item>
+ *     <Sidebar.Tooltip label="Endpoints">
+ *       <Sidebar.ItemButton asChild current>
+ *         <a href="/endpoints">
+ *           <GraphIcon />
+ *           Endpoints
+ *         </a>
+ *       </Sidebar.ItemButton>
+ *     </Sidebar.Tooltip>
+ *   </Sidebar.Item>
+ * </Sidebar.Root>
  * ```
  */
 const SidebarTooltip = ({
@@ -3397,10 +3439,14 @@ type SidebarSeparatorProps = Omit<ComponentProps<typeof Separator>, "asChild" | 
  *
  * @example
  * ```tsx
- * <Sidebar.Footer>
- *   <Sidebar.Separator />
- *   <DropdownMenu.Root>…</DropdownMenu.Root>
- * </Sidebar.Footer>
+ * <Sidebar.Root>
+ *   <Sidebar.Nav aria-label="Main">
+ *     <Sidebar.Footer>
+ *       <Sidebar.Separator />
+ *       <DropdownMenu.Root>…</DropdownMenu.Root>
+ *     </Sidebar.Footer>
+ *   </Sidebar.Nav>
+ * </Sidebar.Root>
  * ```
  */
 const SidebarSeparator = ({

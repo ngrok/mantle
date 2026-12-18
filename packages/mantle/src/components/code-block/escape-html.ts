@@ -10,6 +10,12 @@
  * - \> => `&gt;`;
  * - \" => `&quot;`;
  * - \' => `&#39;`;
+ *
+ * @example
+ * ```ts
+ * escapeHtml(`<a href="x">Tom & Jerry's</a>`);
+ * // => "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;"
+ * ```
  */
 function escapeHtml(value: string): string {
 	return escapeWith(value, "&#39;");

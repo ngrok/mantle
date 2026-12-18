@@ -196,10 +196,12 @@ const defaultRadioIndicator = (
  *
  * @example
  * ```tsx
- * <RadioGroup.Item value="option1">
- *   <RadioGroup.Indicator />
- *   <span>Option 1</span>
- * </RadioGroup.Item>
+ * <RadioGroup.Root defaultValue="option1">
+ *   <RadioGroup.Item value="option1">
+ *     <RadioGroup.Indicator />
+ *     <span>Option 1</span>
+ *   </RadioGroup.Item>
+ * </RadioGroup.Root>
  * ```
  */
 const Indicator = ({
@@ -237,15 +239,13 @@ const Indicator = ({
  *
  * @example
  * ```tsx
- * <RadioGroup.Root defaultValue="option1">
- *   <RadioGroup.List>
- *     <RadioGroup.ListItem value="option1">
- *       <RadioGroup.ItemContent>
- *         <Text>Option 1</Text>
- *       </RadioGroup.ItemContent>
- *     </RadioGroup.ListItem>
- *   </RadioGroup.List>
- * </RadioGroup.Root>
+ * <RadioGroup.List defaultValue="option1">
+ *   <RadioGroup.ListItem value="option1">
+ *     <RadioGroup.ItemContent>
+ *       <Text>Option 1</Text>
+ *     </RadioGroup.ItemContent>
+ *   </RadioGroup.ListItem>
+ * </RadioGroup.List>
  * ```
  */
 const List = ({ "data-slot": dataSlot, className, ref, ...props }: RadioGroupProps) => {
@@ -365,13 +365,15 @@ const Card = ({ className, ...props }: RadioCardProps) => (
  *
  * @example
  * ```tsx
- * <RadioGroup.Item value="option1">
- *   <RadioGroup.Indicator />
- *   <RadioGroup.ItemContent>
- *     <Text weight="strong">Option 1</Text>
- *     <Text size="sm">Description for option 1</Text>
- *   </RadioGroup.ItemContent>
- * </RadioGroup.Item>
+ * <RadioGroup.Root defaultValue="option1">
+ *   <RadioGroup.Item value="option1">
+ *     <RadioGroup.Indicator />
+ *     <RadioGroup.ItemContent>
+ *       <Text weight="strong">Option 1</Text>
+ *       <Text size="sm">Description for option 1</Text>
+ *     </RadioGroup.ItemContent>
+ *   </RadioGroup.Item>
+ * </RadioGroup.Root>
  * ```
  */
 const ItemContent = ({
@@ -405,12 +407,17 @@ type RadioInputSandboxProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <RadioGroup.ItemContent>
- *   <Text>Custom amount</Text>
- *   <RadioGroup.InputSandbox>
- *     <NumberInput placeholder="Enter amount" />
- *   </RadioGroup.InputSandbox>
- * </RadioGroup.ItemContent>
+ * <RadioGroup.Root defaultValue="custom">
+ *   <RadioGroup.Item value="custom">
+ *     <RadioGroup.Indicator />
+ *     <RadioGroup.ItemContent>
+ *       <Text>Custom amount</Text>
+ *       <RadioGroup.InputSandbox>
+ *         <NumberInput aria-label="Custom amount" placeholder="Enter amount" />
+ *       </RadioGroup.InputSandbox>
+ *     </RadioGroup.ItemContent>
+ *   </RadioGroup.Item>
+ * </RadioGroup.Root>
  * ```
  */
 const InputSandbox = ({

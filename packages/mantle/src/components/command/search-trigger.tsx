@@ -91,7 +91,12 @@ type CommandSearchTriggerProps = Omit<ComponentProps<typeof Slot>, "children"> &
  *       <span>Search…</span>
  *     </button>
  *   </Command.SearchTrigger>
- *   <Command.DialogContent>…</Command.DialogContent>
+ *   <Command.DialogContent>
+ *     <Command.Input placeholder="Type a command or search..." />
+ *     <Command.List>
+ *       <Command.Item>Calendar</Command.Item>
+ *     </Command.List>
+ *   </Command.DialogContent>
  * </Command.DialogRoot>
  * ```
  */

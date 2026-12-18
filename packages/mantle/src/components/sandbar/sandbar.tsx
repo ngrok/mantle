@@ -822,9 +822,12 @@ const Actions = ({ asChild, className, "data-slot": dataSlot, ...props }: Sandba
  *
  * @example
  * ```tsx
- * <Sandbar.Actions>
- *   <Sandbar.SaveButton type="submit" isLoading={isPending}>Save</Sandbar.SaveButton>
- * </Sandbar.Actions>
+ * <Sandbar.Root open={isDirty}>
+ *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
+ *   <Sandbar.Actions>
+ *     <Sandbar.SaveButton type="submit" isLoading={isPending}>Save</Sandbar.SaveButton>
+ *   </Sandbar.Actions>
+ * </Sandbar.Root>
  * ```
  */
 type SandbarSaveButtonProps = Omit<ButtonProps, "appearance" | "children" | "intent"> &
@@ -871,9 +874,12 @@ type SandbarSaveButtonProps = Omit<ButtonProps, "appearance" | "children" | "int
  *
  * @example
  * ```tsx
- * <Sandbar.Actions>
- *   <Sandbar.SaveButton type="submit" isLoading={isPending}>Save</Sandbar.SaveButton>
- * </Sandbar.Actions>
+ * <Sandbar.Root open={isDirty}>
+ *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
+ *   <Sandbar.Actions>
+ *     <Sandbar.SaveButton type="submit" isLoading={isPending}>Save</Sandbar.SaveButton>
+ *   </Sandbar.Actions>
+ * </Sandbar.Root>
  * ```
  */
 const SaveButton = ({

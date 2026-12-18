@@ -774,10 +774,12 @@ const CodeLineGroup = memo(function CodeLineGroup({
  *
  * @example
  * ```tsx
- * <CodeBlock.Body>
- *   <CodeBlock.CopyButton />
- *   <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- * </CodeBlock.Body>
+ * <CodeBlock.Root>
+ *   <CodeBlock.Body>
+ *     <CodeBlock.CopyButton />
+ *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
+ *   </CodeBlock.Body>
+ * </CodeBlock.Root>
  * ```
  */
 const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProps) => {
@@ -1106,10 +1108,12 @@ type CodeBlockCopyButtonProps = Omit<ComponentProps<"button">, "aria-label" | "c
  *
  * @example
  * ```tsx
- * <CodeBlock.Body>
- *   <CodeBlock.CopyButton />
- *   <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- * </CodeBlock.Body>
+ * <CodeBlock.Root>
+ *   <CodeBlock.Body>
+ *     <CodeBlock.CopyButton />
+ *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
+ *   </CodeBlock.Body>
+ * </CodeBlock.Root>
  * ```
  */
 const CopyButton = ({
@@ -1457,10 +1461,22 @@ type CodeBlockTabTriggerProps = ComponentProps<"button"> &
  *
  * @example
  * ```tsx
- * <CodeBlock.TabList>
- *   <CodeBlock.TabTrigger value="yml">policy.yml</CodeBlock.TabTrigger>
- *   <CodeBlock.TabTrigger value="json">policy.json</CodeBlock.TabTrigger>
- * </CodeBlock.TabList>
+ * <CodeBlock.Root defaultTab="yml">
+ *   <CodeBlock.Header>
+ *     <CodeBlock.TabList>
+ *       <CodeBlock.TabTrigger value="yml">policy.yml</CodeBlock.TabTrigger>
+ *       <CodeBlock.TabTrigger value="json">policy.json</CodeBlock.TabTrigger>
+ *     </CodeBlock.TabList>
+ *   </CodeBlock.Header>
+ *   <CodeBlock.Body>
+ *     <CodeBlock.TabContent value="yml">
+ *       <CodeBlock.Code value={ymlValue} />
+ *     </CodeBlock.TabContent>
+ *     <CodeBlock.TabContent value="json">
+ *       <CodeBlock.Code value={jsonValue} />
+ *     </CodeBlock.TabContent>
+ *   </CodeBlock.Body>
+ * </CodeBlock.Root>
  * ```
  */
 const TabTrigger = ({
@@ -1519,11 +1535,22 @@ type CodeBlockTabContentProps = ComponentProps<"div"> &
  *
  * @example
  * ```tsx
- * <CodeBlock.Body>
- *   <CodeBlock.TabContent value="yml">
- *     <CodeBlock.Code value={ymlValue} />
- *   </CodeBlock.TabContent>
- * </CodeBlock.Body>
+ * <CodeBlock.Root defaultTab="yml">
+ *   <CodeBlock.Header>
+ *     <CodeBlock.TabList>
+ *       <CodeBlock.TabTrigger value="yml">policy.yml</CodeBlock.TabTrigger>
+ *       <CodeBlock.TabTrigger value="json">policy.json</CodeBlock.TabTrigger>
+ *     </CodeBlock.TabList>
+ *   </CodeBlock.Header>
+ *   <CodeBlock.Body>
+ *     <CodeBlock.TabContent value="yml">
+ *       <CodeBlock.Code value={ymlValue} />
+ *     </CodeBlock.TabContent>
+ *     <CodeBlock.TabContent value="json">
+ *       <CodeBlock.Code value={jsonValue} />
+ *     </CodeBlock.TabContent>
+ *   </CodeBlock.Body>
+ * </CodeBlock.Root>
  * ```
  */
 const TabContent = ({

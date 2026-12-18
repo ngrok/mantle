@@ -11,30 +11,39 @@ export function ControlledVisibilityExample() {
 	const [showPassword, setShowPassword] = useState(false);
 
 	return (
-		<Field.Item className="max-w-sm" name="password-controlled">
-			<Field.Label>Controlled visibility</Field.Label>
-			<Field.Control>
-				{(controlProps) => (
-					<div className="flex flex-wrap items-center gap-2">
-						<PasswordInput
-							{...controlProps}
-							showValue={showPassword}
-							onValueVisibilityChange={setShowPassword}
-						/>
-						<Button
-							type="button"
-							appearance="outlined"
-							intent="neutral"
-							onClick={() => {
-								setShowPassword((value) => !value);
-							}}
-						>
-							{showPassword ? "Hide" : "Show"} Password
-						</Button>
-					</div>
-				)}
-			</Field.Control>
-		</Field.Item>
+		<div className="flex max-w-sm flex-col gap-4">
+			<Field.Item name="new-password">
+				<Field.Label>New password</Field.Label>
+				<Field.Control>
+					<PasswordInput
+						autoComplete="new-password"
+						showValue={showPassword}
+						onValueVisibilityChange={setShowPassword}
+					/>
+				</Field.Control>
+			</Field.Item>
+			<Field.Item name="confirm-password">
+				<Field.Label>Confirm password</Field.Label>
+				<Field.Control>
+					<PasswordInput
+						autoComplete="new-password"
+						showValue={showPassword}
+						onValueVisibilityChange={setShowPassword}
+					/>
+				</Field.Control>
+			</Field.Item>
+			<Button
+				type="button"
+				appearance="outlined"
+				intent="neutral"
+				className="self-start"
+				onClick={() => {
+					setShowPassword((value) => !value);
+				}}
+			>
+				{showPassword ? "Hide passwords" : "Show passwords"}
+			</Button>
+		</div>
 	);
 }
 

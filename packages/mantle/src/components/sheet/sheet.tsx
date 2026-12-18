@@ -103,11 +103,16 @@ const Trigger = ({
  *
  * @example
  * ```tsx
- * <Sheet.Footer>
- *   <Sheet.Close asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *   </Sheet.Close>
- * </Sheet.Footer>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Title>Filters</Sheet.Title>
+ *     <Sheet.Footer>
+ *       <Sheet.Close asChild>
+ *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
+ *       </Sheet.Close>
+ *     </Sheet.Footer>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Close = ({
@@ -172,7 +177,9 @@ type SheetContentProps = Omit<
  * @example
  * ```tsx
  * <Sheet.Root>
- *   <Sheet.Trigger asChild>…</Sheet.Trigger>
+ *   <Sheet.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Filters</Button>
+ *   </Sheet.Trigger>
  *   <Sheet.Content side="right">
  *     <Sheet.Header>
  *       <Sheet.Title>Filters</Sheet.Title>
@@ -219,12 +226,18 @@ const Content = ({
  *
  * @example
  * ```tsx
- * <Sheet.TitleGroup>
- *   <Sheet.Title>Edit endpoint</Sheet.Title>
- *   <Sheet.Actions>
- *     <Sheet.CloseIconButton />
- *   </Sheet.Actions>
- * </Sheet.TitleGroup>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.TitleGroup>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
+ *         <Sheet.Actions>
+ *           <Sheet.CloseIconButton />
+ *         </Sheet.Actions>
+ *       </Sheet.TitleGroup>
+ *     </Sheet.Header>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const CloseIconButton = (props: CloseIconButtonProps) => (
@@ -241,10 +254,15 @@ const CloseIconButton = (props: CloseIconButtonProps) => (
  *
  * @example
  * ```tsx
- * <Sheet.TitleGroup>
- *   <Sheet.Title>Edit endpoint</Sheet.Title>
- *   <Sheet.Actions>…</Sheet.Actions>
- * </Sheet.TitleGroup>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.TitleGroup>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
+ *       </Sheet.TitleGroup>
+ *     </Sheet.Header>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Title = ({
@@ -267,10 +285,16 @@ const Title = ({
  *
  * @example
  * ```tsx
- * <Sheet.Header>
- *   <Sheet.TitleGroup>…</Sheet.TitleGroup>
- *   <Sheet.Description>Changes apply to new connections.</Sheet.Description>
- * </Sheet.Header>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.TitleGroup>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
+ *       </Sheet.TitleGroup>
+ *       <Sheet.Description>Changes apply to new connections.</Sheet.Description>
+ *     </Sheet.Header>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Description = ({

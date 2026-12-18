@@ -129,13 +129,15 @@ const descriptionClassName = "text-muted";
  *
  * @example
  * ```tsx
- * <Dialog.Content>
- *   <Dialog.Header>
- *     <Dialog.Title>Edit domain</Dialog.Title>
- *     <Dialog.Description>Changes apply to new connections.</Dialog.Description>
- *     <Dialog.CloseIconButton />
- *   </Dialog.Header>
- * </Dialog.Content>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Header>
+ *       <Dialog.Title>Edit domain</Dialog.Title>
+ *       <Dialog.Description>Changes apply to new connections.</Dialog.Description>
+ *       <Dialog.CloseIconButton />
+ *     </Dialog.Header>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const Header = ({
@@ -216,14 +218,16 @@ const CloseIconButtonView = ({
  *
  * @example
  * ```tsx
- * <Dialog.Content>
- *   <Dialog.Header>
- *     <Dialog.Title>Edit project</Dialog.Title>
- *   </Dialog.Header>
- *   <Dialog.Body>
- *     <p>This is the dialog content.</p>
- *   </Dialog.Body>
- * </Dialog.Content>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Header>
+ *       <Dialog.Title>Edit project</Dialog.Title>
+ *     </Dialog.Header>
+ *     <Dialog.Body>
+ *       <p>This is the dialog content.</p>
+ *     </Dialog.Body>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const Body = ({
@@ -248,18 +252,20 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <Dialog.Content>
- *   <Dialog.Header>
- *     <Dialog.Title>Edit project</Dialog.Title>
- *   </Dialog.Header>
- *   <Dialog.Body>…</Dialog.Body>
- *   <Dialog.Footer>
- *     <Dialog.Close asChild>
- *       <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *     </Dialog.Close>
- *     <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *   </Dialog.Footer>
- * </Dialog.Content>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Header>
+ *       <Dialog.Title>Edit project</Dialog.Title>
+ *     </Dialog.Header>
+ *     <Dialog.Body>…</Dialog.Body>
+ *     <Dialog.Footer>
+ *       <Dialog.Close asChild>
+ *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
+ *       </Dialog.Close>
+ *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
+ *     </Dialog.Footer>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const Footer = ({

@@ -128,6 +128,7 @@ type ToolCallTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSlo
  *   <ToolCall.Trigger>
  *     <ToolCall.Name>list_endpoints</ToolCall.Name>
  *   </ToolCall.Trigger>
+ *   <ToolCall.Content>…</ToolCall.Content>
  * </ToolCall.Root>
  * ```
  */
@@ -189,9 +190,12 @@ type ToolCallNameProps = Omit<ComponentProps<"code">, "translate"> & WithAsChild
  *
  * @example
  * ```tsx
- * <ToolCall.Trigger>
- *   <ToolCall.Name>list_endpoints</ToolCall.Name>
- * </ToolCall.Trigger>
+ * <ToolCall.Root status="done">
+ *   <ToolCall.Trigger>
+ *     <ToolCall.Name>list_endpoints</ToolCall.Name>
+ *   </ToolCall.Trigger>
+ *   <ToolCall.Content>…</ToolCall.Content>
+ * </ToolCall.Root>
  * ```
  */
 function Name({
@@ -235,6 +239,9 @@ type ToolCallContentProps = ComponentProps<"div"> & WithDataSlot;
  * @example
  * ```tsx
  * <ToolCall.Root status="done">
+ *   <ToolCall.Trigger>
+ *     <ToolCall.Name>list_endpoints</ToolCall.Name>
+ *   </ToolCall.Trigger>
  *   <ToolCall.Content>
  *     <CodeBlock.Root>
  *       <CodeBlock.Body>

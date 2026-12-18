@@ -387,9 +387,11 @@ type QrCodePatternProps = ComponentProps<"path"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <QrCode.Frame>
- *   <QrCode.Pattern />
- * </QrCode.Frame>
+ * <QrCode.Root value="https://ngrok.com">
+ *   <QrCode.Frame>
+ *     <QrCode.Pattern />
+ *   </QrCode.Frame>
+ * </QrCode.Root>
  * ```
  */
 const Pattern = ({ "data-slot": dataSlot, className, ref, ...props }: QrCodePatternProps) => {
@@ -424,7 +426,9 @@ type QrCodeOverlayProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * @example
  * ```tsx
  * <QrCode.Root value="https://ngrok.com" ecc="H">
- *   <QrCode.Frame>…</QrCode.Frame>
+ *   <QrCode.Frame>
+ *     <QrCode.Pattern />
+ *   </QrCode.Frame>
  *   <QrCode.Overlay>
  *     <NgrokLettermarkIcon className="size-7" />
  *   </QrCode.Overlay>

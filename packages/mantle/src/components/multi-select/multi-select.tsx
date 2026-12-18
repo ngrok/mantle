@@ -98,8 +98,13 @@ type MultiSelectProps = UseMultiSelectProps & {
  * @example
  * ```tsx
  * <MultiSelect.Root>
- *   <MultiSelect.Trigger>…</MultiSelect.Trigger>
- *   <MultiSelect.Content>…</MultiSelect.Content>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *   </MultiSelect.Content>
  * </MultiSelect.Root>
  * ```
  */
@@ -130,8 +135,11 @@ type MultiSelectTriggerProps = ComponentProps<"div"> & WithValidation & WithData
  * <MultiSelect.Root>
  *   <MultiSelect.Trigger>
  *     <MultiSelect.TagValues />
- *     <MultiSelect.Input placeholder="Select items..." />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
  *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *   </MultiSelect.Content>
  * </MultiSelect.Root>
  * ```
  */
@@ -264,9 +272,17 @@ type TagProps = Omit<ComponentProps<"span">, "children"> & {
  *
  * @example
  * ```tsx
- * <MultiSelect.TagValues>
- *   {(props) => <MultiSelect.Tag key={props.value} {...props} />}
- * </MultiSelect.TagValues>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues>
+ *       {(props) => <MultiSelect.Tag key={props.value} {...props} />}
+ *     </MultiSelect.TagValues>
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const Tag = ({
@@ -369,10 +385,15 @@ type MultiSelectTagValuesProps = {
  *
  * @example
  * ```tsx
- * <MultiSelect.Trigger>
- *   <MultiSelect.TagValues />
- *   <MultiSelect.Input placeholder="Select items..." />
- * </MultiSelect.Trigger>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const TagValues = ({
@@ -567,10 +588,15 @@ type MultiSelectInputProps = Omit<
  *
  * @example
  * ```tsx
- * <MultiSelect.Trigger>
- *   <MultiSelect.TagValues />
- *   <MultiSelect.Input placeholder="Select items..." />
- * </MultiSelect.Trigger>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const Input = ({
@@ -731,7 +757,10 @@ type MultiSelectContentProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <MultiSelect.Root>
- *   <MultiSelect.Trigger>…</MultiSelect.Trigger>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
  *   <MultiSelect.Content>
  *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
  *     <MultiSelect.Item value="banana">Banana</MultiSelect.Item>
@@ -908,10 +937,16 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  *
  * @example
  * ```tsx
- * <MultiSelect.Content>
- *   <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
- *   <MultiSelect.Item value="banana">Banana</MultiSelect.Item>
- * </MultiSelect.Content>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     <MultiSelect.Item value="banana">Banana</MultiSelect.Item>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const Item = ({
@@ -1016,12 +1051,18 @@ type MultiSelectGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <MultiSelect.Content>
- *   <MultiSelect.Group>
- *     <MultiSelect.GroupLabel>Fruits</MultiSelect.GroupLabel>
- *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
- *   </MultiSelect.Group>
- * </MultiSelect.Content>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Group>
+ *       <MultiSelect.GroupLabel>Fruits</MultiSelect.GroupLabel>
+ *       <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     </MultiSelect.Group>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const Group = ({
@@ -1059,10 +1100,18 @@ type MultiSelectGroupLabelProps = ComponentProps<"div"> & WithAsChild & WithData
  *
  * @example
  * ```tsx
- * <MultiSelect.Group>
- *   <MultiSelect.GroupLabel>Fruits</MultiSelect.GroupLabel>
- *   <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
- * </MultiSelect.Group>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Group>
+ *       <MultiSelect.GroupLabel>Fruits</MultiSelect.GroupLabel>
+ *       <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     </MultiSelect.Group>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const GroupLabel = ({
@@ -1097,13 +1146,21 @@ type MultiSelectGroupDescriptionProps = ComponentProps<"p"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <MultiSelect.Group>
- *   <MultiSelect.GroupLabel>Regional Aliases</MultiSelect.GroupLabel>
- *   <MultiSelect.GroupDescription>
- *     Include all points of presence that are geographically within the region.
- *   </MultiSelect.GroupDescription>
- *   <MultiSelect.Item value="global">global</MultiSelect.Item>
- * </MultiSelect.Group>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Group>
+ *       <MultiSelect.GroupLabel>Regional Aliases</MultiSelect.GroupLabel>
+ *       <MultiSelect.GroupDescription>
+ *         Include all points of presence that are geographically within the region.
+ *       </MultiSelect.GroupDescription>
+ *       <MultiSelect.Item value="global">global</MultiSelect.Item>
+ *     </MultiSelect.Group>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const GroupDescription = ({
@@ -1132,11 +1189,17 @@ const GroupDescription = ({
  *
  * @example
  * ```tsx
- * <MultiSelect.Content>
- *   <MultiSelect.Group>…</MultiSelect.Group>
- *   <MultiSelect.Separator />
- *   <MultiSelect.Group>…</MultiSelect.Group>
- * </MultiSelect.Content>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     <MultiSelect.Separator />
+ *     <MultiSelect.Item value="carrot">Carrot</MultiSelect.Item>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const MultiSelectSeparatorComponent = ({
@@ -1162,9 +1225,15 @@ type MultiSelectEmptyProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <MultiSelect.Content>
- *   {matches.length === 0 && <MultiSelect.Empty>No results found</MultiSelect.Empty>}
- * </MultiSelect.Content>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     {matches.length === 0 && <MultiSelect.Empty>No results found</MultiSelect.Empty>}
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const Empty = ({
@@ -1205,13 +1274,19 @@ type MultiSelectContentFooterProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <MultiSelect.Content>
- *   <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
- *   <MultiSelect.ContentFooter>
- *     <p>Upgrade to unlock more options.</p>
- *     <Button type="button" appearance="filled" intent="accent">Upgrade</Button>
- *   </MultiSelect.ContentFooter>
- * </MultiSelect.Content>
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     <MultiSelect.ContentFooter>
+ *       <p>Upgrade to unlock more options.</p>
+ *       <Button type="button" appearance="filled" intent="accent">Upgrade</Button>
+ *     </MultiSelect.ContentFooter>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
  * ```
  */
 const ContentFooter = ({

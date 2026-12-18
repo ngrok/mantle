@@ -132,7 +132,7 @@ const findItemText = (node: ReactNode, value: string): string | undefined => {
  * @example
  * ```tsx
  * <Combobox.Root>
- *   <Combobox.Input />
+ *   <Combobox.Input aria-label="Fruit" />
  *   <Combobox.Content>
  *     <Combobox.Item value="Apple" />
  *     <Combobox.Item value="Banana" />
@@ -203,7 +203,10 @@ type ComboboxInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue"
  * @example
  * ```tsx
  * <Combobox.Root>
- *   <Combobox.Input placeholder="Search fruits..." />
+ *   <Combobox.Input aria-label="Fruit" placeholder="Search fruits..." />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="Apple" />
+ *   </Combobox.Content>
  * </Combobox.Root>
  * ```
  */
@@ -332,7 +335,7 @@ type ComboboxContentProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <Combobox.Root>
- *   <Combobox.Input />
+ *   <Combobox.Input aria-label="Fruit" />
  *   <Combobox.Content sameWidth={false}>
  *     <Combobox.Item value="Apple" />
  *   </Combobox.Content>
@@ -497,10 +500,13 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  *
  * @example
  * ```tsx
- * <Combobox.Content>
- *   <Combobox.Item value="Apple" />
- *   <Combobox.Item value="Banana" />
- * </Combobox.Content>
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="Apple" />
+ *     <Combobox.Item value="Banana" />
+ *   </Combobox.Content>
+ * </Combobox.Root>
  * ```
  */
 const Item = ({
@@ -603,12 +609,15 @@ type ComboboxGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Combobox.Content>
- *   <Combobox.Group>
- *     <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
- *     <Combobox.Item value="Apple" />
- *   </Combobox.Group>
- * </Combobox.Content>
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Group>
+ *       <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
+ *       <Combobox.Item value="Apple" />
+ *     </Combobox.Group>
+ *   </Combobox.Content>
+ * </Combobox.Root>
  * ```
  */
 const Group = ({
@@ -650,10 +659,15 @@ type ComboboxGroupLabelProps = ComponentProps<"div"> & WithAsChild & WithDataSlo
  *
  * @example
  * ```tsx
- * <Combobox.Group>
- *   <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
- *   <Combobox.Item value="Apple" />
- * </Combobox.Group>
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Group>
+ *       <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
+ *       <Combobox.Item value="Apple" />
+ *     </Combobox.Group>
+ *   </Combobox.Content>
+ * </Combobox.Root>
  * ```
  */
 const GroupLabel = ({
@@ -713,10 +727,15 @@ type ComboboxItemValueProps = Omit<ComponentProps<"span">, "children"> &
  *
  * @example
  * ```tsx
- * <Combobox.Item value="Apple">
- *   🍎
- *   <Combobox.ItemValue />
- * </Combobox.Item>
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="Apple">
+ *       🍎
+ *       <Combobox.ItemValue />
+ *     </Combobox.Item>
+ *   </Combobox.Content>
+ * </Combobox.Root>
  * ```
  */
 const ItemValue = ({
@@ -812,14 +831,17 @@ type ComboboxContentFooterProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Combobox.Content>
- *   <Combobox.Item value="v1.2.0" />
- *   <Combobox.ContentFooter>
- *     <Button type="button" appearance="ghost" intent="accent" onClick={loadMore}>
- *       Load more releases
- *     </Button>
- *   </Combobox.ContentFooter>
- * </Combobox.Content>
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Release" />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="v1.2.0" />
+ *     <Combobox.ContentFooter>
+ *       <Button type="button" appearance="ghost" intent="accent" onClick={loadMore}>
+ *         Load more releases
+ *       </Button>
+ *     </Combobox.ContentFooter>
+ *   </Combobox.Content>
+ * </Combobox.Root>
  * ```
  */
 const ContentFooter = ({
@@ -854,11 +876,14 @@ const ContentFooter = ({
  *
  * @example
  * ```tsx
- * <Combobox.Content>
- *   <Combobox.Item value="Apple" />
- *   <Combobox.Separator />
- *   <Combobox.Item value="Banana" />
- * </Combobox.Content>
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="Apple" />
+ *     <Combobox.Separator />
+ *     <Combobox.Item value="Banana" />
+ *   </Combobox.Content>
+ * </Combobox.Root>
  * ```
  */
 const ComboboxSeparatorComponent = ({

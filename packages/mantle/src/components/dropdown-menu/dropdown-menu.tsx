@@ -130,9 +130,11 @@ const RadioGroupContext = createContext<RadioGroupState | null>(null);
  * ```tsx
  * <DropdownMenu.Root>
  *   <DropdownMenu.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">Open Menu</Button>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
  *   </DropdownMenu.Trigger>
- *   <DropdownMenu.Content>…</DropdownMenu.Content>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Item>Edit</DropdownMenu.Item>
+ *   </DropdownMenu.Content>
  * </DropdownMenu.Root>
  * ```
  */
@@ -231,12 +233,17 @@ const Trigger = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.Group>
- *     <DropdownMenu.Label>Account</DropdownMenu.Label>
- *     <DropdownMenu.Item>Profile</DropdownMenu.Item>
- *   </DropdownMenu.Group>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Group>
+ *       <DropdownMenu.Label>Account</DropdownMenu.Label>
+ *       <DropdownMenu.Item>Profile</DropdownMenu.Item>
+ *     </DropdownMenu.Group>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const Group = ({
@@ -263,12 +270,19 @@ const Group = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.Sub>
- *     <DropdownMenu.SubTrigger>More options</DropdownMenu.SubTrigger>
- *     <DropdownMenu.SubContent>…</DropdownMenu.SubContent>
- *   </DropdownMenu.Sub>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Sub>
+ *       <DropdownMenu.SubTrigger>More options</DropdownMenu.SubTrigger>
+ *       <DropdownMenu.SubContent>
+ *         <DropdownMenu.Item>Archive</DropdownMenu.Item>
+ *       </DropdownMenu.SubContent>
+ *     </DropdownMenu.Sub>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const Sub = ({
@@ -302,12 +316,17 @@ const Sub = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.RadioGroup value={value} onValueChange={setValue}>
- *     <DropdownMenu.RadioItem value="option1">Option 1</DropdownMenu.RadioItem>
- *     <DropdownMenu.RadioItem value="option2">Option 2</DropdownMenu.RadioItem>
- *   </DropdownMenu.RadioGroup>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.RadioGroup value={value} onValueChange={setValue}>
+ *       <DropdownMenu.RadioItem value="option1">Option 1</DropdownMenu.RadioItem>
+ *       <DropdownMenu.RadioItem value="option2">Option 2</DropdownMenu.RadioItem>
+ *     </DropdownMenu.RadioGroup>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const RadioGroup = ({
@@ -444,7 +463,9 @@ type DropdownMenuContentProps = MenuPanelProps & {
  * @example
  * ```tsx
  * <DropdownMenu.Root>
- *   <DropdownMenu.Trigger asChild>…</DropdownMenu.Trigger>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
  *   <DropdownMenu.Content>
  *     <DropdownMenu.Item>Item 1</DropdownMenu.Item>
  *     <DropdownMenu.Item>Item 2</DropdownMenu.Item>
@@ -747,10 +768,19 @@ function renderSubTriggerContent({ icon }: { icon: ReactNode }) {
  *
  * @example
  * ```tsx
- * <DropdownMenu.Sub>
- *   <DropdownMenu.SubTrigger>Share</DropdownMenu.SubTrigger>
- *   <DropdownMenu.SubContent>…</DropdownMenu.SubContent>
- * </DropdownMenu.Sub>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Sub>
+ *       <DropdownMenu.SubTrigger>Share</DropdownMenu.SubTrigger>
+ *       <DropdownMenu.SubContent>
+ *         <DropdownMenu.Item>Copy link</DropdownMenu.Item>
+ *       </DropdownMenu.SubContent>
+ *     </DropdownMenu.Sub>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const SubTrigger = ({
@@ -860,13 +890,20 @@ const SubTrigger = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Sub>
- *   <DropdownMenu.SubTrigger>Export</DropdownMenu.SubTrigger>
- *   <DropdownMenu.SubContent>
- *     <DropdownMenu.Item>Export as PDF</DropdownMenu.Item>
- *     <DropdownMenu.Item>Export as CSV</DropdownMenu.Item>
- *   </DropdownMenu.SubContent>
- * </DropdownMenu.Sub>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Sub>
+ *       <DropdownMenu.SubTrigger>Export</DropdownMenu.SubTrigger>
+ *       <DropdownMenu.SubContent>
+ *         <DropdownMenu.Item>Export as PDF</DropdownMenu.Item>
+ *         <DropdownMenu.Item>Export as CSV</DropdownMenu.Item>
+ *       </DropdownMenu.SubContent>
+ *     </DropdownMenu.Sub>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const SubContent = (props: DropdownMenuSubContentProps) => {
@@ -1089,9 +1126,14 @@ function useItemContent({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.Item onSelect={() => duplicate()}>Duplicate</DropdownMenu.Item>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Item onSelect={() => duplicate()}>Duplicate</DropdownMenu.Item>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const Item = ({
@@ -1229,11 +1271,16 @@ type DropdownMenuCheckboxItemProps = ItemProps & {
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.CheckboxItem checked={checked} onCheckedChange={setChecked}>
- *     Show notifications
- *   </DropdownMenu.CheckboxItem>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.CheckboxItem checked={checked} onCheckedChange={setChecked}>
+ *       Show notifications
+ *     </DropdownMenu.CheckboxItem>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const CheckboxItem = ({
@@ -1366,10 +1413,17 @@ type DropdownMenuRadioItemProps = ItemProps & {
  *
  * @example
  * ```tsx
- * <DropdownMenu.RadioGroup value={size} onValueChange={setSize}>
- *   <DropdownMenu.RadioItem value="small">Small</DropdownMenu.RadioItem>
- *   <DropdownMenu.RadioItem value="large">Large</DropdownMenu.RadioItem>
- * </DropdownMenu.RadioGroup>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.RadioGroup value={size} onValueChange={setSize}>
+ *       <DropdownMenu.RadioItem value="small">Small</DropdownMenu.RadioItem>
+ *       <DropdownMenu.RadioItem value="large">Large</DropdownMenu.RadioItem>
+ *     </DropdownMenu.RadioGroup>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const RadioItem = ({
@@ -1460,10 +1514,15 @@ const RadioItem = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.Label>My Account</DropdownMenu.Label>
- *   <DropdownMenu.Item>Profile</DropdownMenu.Item>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Label>My Account</DropdownMenu.Label>
+ *     <DropdownMenu.Item>Profile</DropdownMenu.Item>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const Label = ({
@@ -1495,11 +1554,16 @@ const Label = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Content>
- *   <DropdownMenu.Item>Edit</DropdownMenu.Item>
- *   <DropdownMenu.Separator />
- *   <DropdownMenu.Item>Delete</DropdownMenu.Item>
- * </DropdownMenu.Content>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Item>Edit</DropdownMenu.Item>
+ *     <DropdownMenu.Separator />
+ *     <DropdownMenu.Item>Delete</DropdownMenu.Item>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const DropdownSeparator = ({
@@ -1522,10 +1586,17 @@ const DropdownSeparator = ({
  *
  * @example
  * ```tsx
- * <DropdownMenu.Item>
- *   Save
- *   <DropdownMenu.Shortcut>⌘S</DropdownMenu.Shortcut>
- * </DropdownMenu.Item>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Options</Button>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content>
+ *     <DropdownMenu.Item>
+ *       Save
+ *       <DropdownMenu.Shortcut>⌘S</DropdownMenu.Shortcut>
+ *     </DropdownMenu.Item>
+ *   </DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const Shortcut = ({

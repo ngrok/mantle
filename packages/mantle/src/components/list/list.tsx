@@ -256,9 +256,11 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <List.Item onClick={() => switchTo(account.id)}>
- *   <List.ItemTitle>{account.name}</List.ItemTitle>
- * </List.Item>
+ * <List.Root aria-label="Your accounts">
+ *   <List.Item onClick={() => switchTo(account.id)}>
+ *     <List.ItemTitle>{account.name}</List.ItemTitle>
+ *   </List.Item>
+ * </List.Root>
  * ```
  */
 const ItemTitle = ({
@@ -283,10 +285,12 @@ const ItemTitle = ({
  *
  * @example
  * ```tsx
- * <List.Item onClick={() => switchTo(account.id)}>
- *   <List.ItemTitle>{account.name}</List.ItemTitle>
- *   <List.ItemDescription>{account.plan}</List.ItemDescription>
- * </List.Item>
+ * <List.Root aria-label="Your accounts">
+ *   <List.Item onClick={() => switchTo(account.id)}>
+ *     <List.ItemTitle>{account.name}</List.ItemTitle>
+ *     <List.ItemDescription>{account.plan}</List.ItemDescription>
+ *   </List.Item>
+ * </List.Root>
  * ```
  */
 const ItemDescription = ({

@@ -265,8 +265,12 @@ type SelectProps = PropsWithChildren & {
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>…</Select.Trigger>
- *   <Select.Content>…</Select.Content>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *   </Select.Content>
  * </Select.Root>
  * ```
  */
@@ -397,13 +401,17 @@ const Root = ({
  *
  * @example
  * ```tsx
- * <Select.Content>
- *   <Select.Group>
- *     <Select.Label>Fruits</Select.Label>
- *     <Select.Item value="apple">Apple</Select.Item>
- *     <Select.Item value="banana">Banana</Select.Item>
- *   </Select.Group>
- * </Select.Content>
+ * <Select.Root>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Group>
+ *       <Select.Label>Fruits</Select.Label>
+ *       <Select.Item value="apple">Apple</Select.Item>
+ *     </Select.Group>
+ *   </Select.Content>
+ * </Select.Root>
  * ```
  */
 const Group = ({
@@ -475,9 +483,14 @@ type SelectValueProps = Omit<ComponentProps<"span">, "placeholder"> &
  *
  * @example
  * ```tsx
- * <Select.Trigger>
- *   <Select.Value placeholder="Select a fruit" />
- * </Select.Trigger>
+ * <Select.Root>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *   </Select.Content>
+ * </Select.Root>
  * ```
  */
 const Value = ({
@@ -622,9 +635,12 @@ type SelectTriggerProps = ComponentProps<"button"> &
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *   </Select.Content>
  * </Select.Root>
  * ```
  */
@@ -759,7 +775,9 @@ type SelectContentProps = Omit<ComponentProps<"div">, "dir"> &
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>…</Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
  *   <Select.Content>
  *     <Select.Item value="apple">Apple</Select.Item>
  *     <Select.Item value="banana">Banana</Select.Item>
@@ -836,10 +854,17 @@ const OpenContent = ({
  *
  * @example
  * ```tsx
- * <Select.Group>
- *   <Select.Label>Fruits</Select.Label>
- *   <Select.Item value="apple">Apple</Select.Item>
- * </Select.Group>
+ * <Select.Root>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Group>
+ *       <Select.Label>Fruits</Select.Label>
+ *       <Select.Item value="apple">Apple</Select.Item>
+ *     </Select.Group>
+ *   </Select.Content>
+ * </Select.Root>
  * ```
  */
 const Label = ({
@@ -937,10 +962,15 @@ type SelectItemProps = Omit<ComponentProps<"div">, "children"> &
  *
  * @example
  * ```tsx
- * <Select.Content>
- *   <Select.Item value="apple">Apple</Select.Item>
- *   <Select.Item value="banana">Banana</Select.Item>
- * </Select.Content>
+ * <Select.Root>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *     <Select.Item value="banana">Banana</Select.Item>
+ *   </Select.Content>
+ * </Select.Root>
  * ```
  */
 const Item = ({
@@ -1065,11 +1095,16 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <Select.Content>
- *   <Select.Group>…</Select.Group>
- *   <Select.Separator />
- *   <Select.Group>…</Select.Group>
- * </Select.Content>
+ * <Select.Root>
+ *   <Select.Trigger aria-label="Food">
+ *     <Select.Value placeholder="Select a food" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *     <Select.Separator />
+ *     <Select.Item value="carrot">Carrot</Select.Item>
+ *   </Select.Content>
+ * </Select.Root>
  * ```
  */
 const SelectSeparatorComponent = ({

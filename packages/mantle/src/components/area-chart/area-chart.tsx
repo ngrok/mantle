@@ -321,9 +321,12 @@ type AreaChartAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <AreaChart.YAxis>
- *   <AreaChart.AxisTitle>Requests</AreaChart.AxisTitle>
- * </AreaChart.YAxis>
+ * <AreaChart.Root data={data} xKey="date" aria-label="Traffic">
+ *   <AreaChart.YAxis>
+ *     <AreaChart.AxisTitle>Requests</AreaChart.AxisTitle>
+ *   </AreaChart.YAxis>
+ *   <AreaChart.Area dataKey="http" label="HTTP" color="blue" />
+ * </AreaChart.Root>
  * ```
  */
 const AxisTitle = (props: AreaChartAxisTitleProps) => (

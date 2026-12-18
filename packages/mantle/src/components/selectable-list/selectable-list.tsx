@@ -440,10 +440,16 @@ function controlIdFor(listId: string, value: string): string {
  *
  * @example
  * ```tsx
- * <SelectableList.Item value={option.value}>
- *   <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- *   <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
- * </SelectableList.Item>
+ * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
+ *   <SelectableList.Viewport aria-label="Access keys">
+ *     {(option) => (
+ *       <SelectableList.Item value={option.value}>
+ *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ *         <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
+ *       </SelectableList.Item>
+ *     )}
+ *   </SelectableList.Viewport>
+ * </SelectableList.Root>
  * ```
  */
 type SelectableListItemProps = Omit<ComponentProps<"div">, "children" | "id"> & {
@@ -481,13 +487,15 @@ type SelectableListItemProps = Omit<ComponentProps<"div">, "children" | "id"> & 
  *
  * @example
  * ```tsx
- * <SelectableList.Viewport aria-label="Access keys" className="max-h-80">
- *   {(option) => (
- *     <SelectableList.Item value={option.value}>
- *       <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- *     </SelectableList.Item>
- *   )}
- * </SelectableList.Viewport>
+ * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
+ *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80">
+ *     {(option) => (
+ *       <SelectableList.Item value={option.value}>
+ *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ *       </SelectableList.Item>
+ *     )}
+ *   </SelectableList.Viewport>
+ * </SelectableList.Root>
  * ```
  */
 const Item = ({
@@ -544,9 +552,15 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <SelectableList.Item value={option.value}>
- *   <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- * </SelectableList.Item>
+ * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
+ *   <SelectableList.Viewport aria-label="Access keys">
+ *     {(option) => (
+ *       <SelectableList.Item value={option.value}>
+ *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ *       </SelectableList.Item>
+ *     )}
+ *   </SelectableList.Viewport>
+ * </SelectableList.Root>
  * ```
  */
 const ItemTitle = ({
@@ -565,10 +579,16 @@ const ItemTitle = ({
  *
  * @example
  * ```tsx
- * <SelectableList.Item value={option.value}>
- *   <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- *   <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
- * </SelectableList.Item>
+ * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
+ *   <SelectableList.Viewport aria-label="Access keys">
+ *     {(option) => (
+ *       <SelectableList.Item value={option.value}>
+ *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ *         <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
+ *       </SelectableList.Item>
+ *     )}
+ *   </SelectableList.Viewport>
+ * </SelectableList.Root>
  * ```
  */
 const ItemDescription = ({
@@ -688,7 +708,9 @@ function useViewportItems(
  *
  * @example
  * ```tsx
- * <SelectableList.Viewport aria-label="Access keys" className="max-h-80" />
+ * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
+ *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80" />
+ * </SelectableList.Root>
  * ```
  */
 type SelectableListViewportProps = Omit<ComponentProps<"div">, "children"> & {
@@ -759,7 +781,9 @@ const Viewport = ({
  *
  * @example
  * ```tsx
- * <SelectableList.VirtualViewport aria-label="Access keys" className="max-h-80" estimateItemHeight={44} />
+ * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
+ *   <SelectableList.VirtualViewport aria-label="Access keys" className="max-h-80" estimateItemHeight={44} />
+ * </SelectableList.Root>
  * ```
  */
 type SelectableListVirtualViewportProps = SelectableListViewportProps & {

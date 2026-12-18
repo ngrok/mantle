@@ -142,14 +142,16 @@ const CloseIconButtonView = ({
  *
  * @example
  * ```tsx
- * <Sheet.Content>
- *   <Sheet.Header>
- *     <Sheet.Title>Filters</Sheet.Title>
- *   </Sheet.Header>
- *   <Sheet.Body>
- *     <p>This is the sheet content.</p>
- *   </Sheet.Body>
- * </Sheet.Content>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.Title>Filters</Sheet.Title>
+ *     </Sheet.Header>
+ *     <Sheet.Body>
+ *       <p>This is the sheet content.</p>
+ *     </Sheet.Body>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Body = ({
@@ -175,14 +177,16 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <Sheet.Content>
- *   <Sheet.Header>
- *     <Sheet.TitleGroup>
- *       <Sheet.Title>Filters</Sheet.Title>
- *     </Sheet.TitleGroup>
- *     <Sheet.Description>Changes apply to new connections.</Sheet.Description>
- *   </Sheet.Header>
- * </Sheet.Content>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.TitleGroup>
+ *         <Sheet.Title>Filters</Sheet.Title>
+ *       </Sheet.TitleGroup>
+ *       <Sheet.Description>Changes apply to new connections.</Sheet.Description>
+ *     </Sheet.Header>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Header = ({
@@ -209,18 +213,20 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <Sheet.Content>
- *   <Sheet.Header>
- *     <Sheet.Title>Filters</Sheet.Title>
- *   </Sheet.Header>
- *   <Sheet.Body>…</Sheet.Body>
- *   <Sheet.Footer>
- *     <Sheet.Close asChild>
- *       <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *     </Sheet.Close>
- *     <Button type="button" appearance="filled" intent="neutral">Save</Button>
- *   </Sheet.Footer>
- * </Sheet.Content>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.Title>Filters</Sheet.Title>
+ *     </Sheet.Header>
+ *     <Sheet.Body>…</Sheet.Body>
+ *     <Sheet.Footer>
+ *       <Sheet.Close asChild>
+ *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
+ *       </Sheet.Close>
+ *       <Button type="button" appearance="filled" intent="neutral">Save</Button>
+ *     </Sheet.Footer>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Footer = ({
@@ -245,14 +251,18 @@ const Footer = ({
  *
  * @example
  * ```tsx
- * <Sheet.Header>
- *   <Sheet.TitleGroup>
- *     <Sheet.Title>Edit endpoint</Sheet.Title>
- *     <Sheet.Actions>
- *       <Sheet.CloseIconButton />
- *     </Sheet.Actions>
- *   </Sheet.TitleGroup>
- * </Sheet.Header>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.TitleGroup>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
+ *         <Sheet.Actions>
+ *           <Sheet.CloseIconButton />
+ *         </Sheet.Actions>
+ *       </Sheet.TitleGroup>
+ *     </Sheet.Header>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const TitleGroup = ({
@@ -279,14 +289,20 @@ const TitleGroup = ({
  *
  * @example
  * ```tsx
- * <Sheet.TitleGroup>
- *   <Sheet.Title>Edit endpoint</Sheet.Title>
- *   <Sheet.Actions>
- *     <IconButton appearance="ghost" intent="neutral" type="button" icon={<TrashSimple />} label="Delete" />
- *     <Separator orientation="vertical" className="h-[80%]" />
- *     <Sheet.CloseIconButton />
- *   </Sheet.Actions>
- * </Sheet.TitleGroup>
+ * <Sheet.Root>
+ *   <Sheet.Content>
+ *     <Sheet.Header>
+ *       <Sheet.TitleGroup>
+ *         <Sheet.Title>Edit endpoint</Sheet.Title>
+ *         <Sheet.Actions>
+ *           <IconButton appearance="ghost" intent="neutral" type="button" icon={<TrashSimple />} label="Delete" />
+ *           <Separator orientation="vertical" className="h-[80%]" />
+ *           <Sheet.CloseIconButton />
+ *         </Sheet.Actions>
+ *       </Sheet.TitleGroup>
+ *     </Sheet.Header>
+ *   </Sheet.Content>
+ * </Sheet.Root>
  * ```
  */
 const Actions = ({

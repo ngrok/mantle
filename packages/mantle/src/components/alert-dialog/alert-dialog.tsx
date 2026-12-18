@@ -75,6 +75,10 @@ type AlertDialogProps = Omit<RootProps, "scope"> & {
  *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
  *     <AlertDialog.Title>Delete project?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Action type="button">Delete</AlertDialog.Action>
+ *     </AlertDialog.Footer>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
@@ -231,15 +235,20 @@ const Content = ({
  *
  * @example
  * ```tsx
- * <AlertDialog.Content>
- *   <AlertDialog.Icon />
- *   <AlertDialog.Body>
- *     <AlertDialog.Header>
- *       <AlertDialog.Title>Delete project?</AlertDialog.Title>
- *     </AlertDialog.Header>
- *     <AlertDialog.Footer>…</AlertDialog.Footer>
- *   </AlertDialog.Body>
- * </AlertDialog.Content>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Icon />
+ *     <AlertDialog.Body>
+ *       <AlertDialog.Header>
+ *         <AlertDialog.Title>Delete project?</AlertDialog.Title>
+ *       </AlertDialog.Header>
+ *       <AlertDialog.Footer>
+ *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *         <AlertDialog.Action type="button">Delete</AlertDialog.Action>
+ *       </AlertDialog.Footer>
+ *     </AlertDialog.Body>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Body = ({
@@ -268,12 +277,16 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <AlertDialog.Body>
- *   <AlertDialog.Header>
- *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
- *     <AlertDialog.Description>Traffic to it stops at once.</AlertDialog.Description>
- *   </AlertDialog.Header>
- * </AlertDialog.Body>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Body>
+ *       <AlertDialog.Header>
+ *         <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *         <AlertDialog.Description>Traffic to it stops at once.</AlertDialog.Description>
+ *       </AlertDialog.Header>
+ *     </AlertDialog.Body>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Header = ({
@@ -302,12 +315,17 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <AlertDialog.Body>
- *   <AlertDialog.Footer>
- *     <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *     <AlertDialog.Action type="button">Delete</AlertDialog.Action>
- *   </AlertDialog.Footer>
- * </AlertDialog.Body>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Body>
+ *       <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *       <AlertDialog.Footer>
+ *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *         <AlertDialog.Action type="button">Delete</AlertDialog.Action>
+ *       </AlertDialog.Footer>
+ *     </AlertDialog.Body>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Footer = ({
@@ -339,9 +357,13 @@ const Footer = ({
  *
  * @example
  * ```tsx
- * <AlertDialog.Header>
- *   <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
- * </AlertDialog.Header>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Header>
+ *       <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     </AlertDialog.Header>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Title = ({
@@ -371,10 +393,14 @@ const Title = ({
  *
  * @example
  * ```tsx
- * <AlertDialog.Header>
- *   <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
- *   <AlertDialog.Description>Traffic to it stops at once.</AlertDialog.Description>
- * </AlertDialog.Header>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Header>
+ *       <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *       <AlertDialog.Description>Traffic to it stops at once.</AlertDialog.Description>
+ *     </AlertDialog.Header>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Description = ({
@@ -433,10 +459,15 @@ const actionIntentByDialogIntent = {
  *
  * @example
  * ```tsx
- * <AlertDialog.Footer>
- *   <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *   <AlertDialog.Action type="button" onClick={deleteEndpoint}>Delete</AlertDialog.Action>
- * </AlertDialog.Footer>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Action type="button" onClick={deleteEndpoint}>Delete</AlertDialog.Action>
+ *     </AlertDialog.Footer>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Action = ({
@@ -492,10 +523,15 @@ type AlertDialogCancelProps = Omit<ButtonProps, "appearance" | "intent"> & {
  *
  * @example
  * ```tsx
- * <AlertDialog.Footer>
- *   <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *   <AlertDialog.Action type="button">Delete</AlertDialog.Action>
- * </AlertDialog.Footer>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Action type="button">Delete</AlertDialog.Action>
+ *     </AlertDialog.Footer>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Cancel = ({
@@ -551,12 +587,14 @@ const defaultIconColors = {
  *
  * @example
  * ```tsx
- * <AlertDialog.Content>
- *   <AlertDialog.Icon />
- *   <AlertDialog.Body>
- *     <AlertDialog.Title>Delete project?</AlertDialog.Title>
- *   </AlertDialog.Body>
- * </AlertDialog.Content>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Icon />
+ *     <AlertDialog.Body>
+ *       <AlertDialog.Title>Delete project?</AlertDialog.Title>
+ *     </AlertDialog.Body>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Icon = ({ "data-slot": dataSlot, className, ref, svg, ...props }: AlertDialogIconProps) => {
@@ -587,14 +625,19 @@ const Icon = ({ "data-slot": dataSlot, className, ref, svg, ...props }: AlertDia
  *
  * @example
  * ```tsx
- * <AlertDialog.Footer>
- *   <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *   <AlertDialog.Close asChild>
- *     <AlertDialog.Action type="button" onClick={() => doThing()}>
- *       Do thing and close
- *     </AlertDialog.Action>
- *   </AlertDialog.Close>
- * </AlertDialog.Footer>
+ * <AlertDialog.Root intent="danger">
+ *   <AlertDialog.Content>
+ *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Close asChild>
+ *         <AlertDialog.Action type="button" onClick={() => doThing()}>
+ *           Do thing and close
+ *         </AlertDialog.Action>
+ *       </AlertDialog.Close>
+ *     </AlertDialog.Footer>
+ *   </AlertDialog.Content>
+ * </AlertDialog.Root>
  * ```
  */
 const Close = ({

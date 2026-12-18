@@ -60,6 +60,14 @@ type SeriesMark = "bar" | "line" | "area" | "scatter";
  * `var(--your-token)` a consumer declares per theme. A series that carries
  * good/bad meaning (error rate, pass/fail) should wear a functional color.
  * See the [chart color tokens](https://mantle.ngrok.com/components/charts/bar-chart#chart-color-tokens).
+ *
+ * @example
+ * ```ts
+ * import type { SeriesColor } from "@ngrok/mantle/bar-chart";
+ *
+ * const errorColor: SeriesColor = "danger";
+ * const brandColor: SeriesColor = "var(--brand-chart)";
+ * ```
  */
 type SeriesColor = Color | (string & {});
 

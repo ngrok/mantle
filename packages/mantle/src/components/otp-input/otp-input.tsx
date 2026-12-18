@@ -417,7 +417,7 @@ type OtpInputRootProps = Omit<
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={6} pattern={REGEXP_ONLY_DIGITS}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={6} pattern={REGEXP_ONLY_DIGITS}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
  *     <OtpInput.Slot index={1} />
@@ -873,7 +873,7 @@ type OtpInputGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={3}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={3}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
  *     <OtpInput.Slot index={1} />
@@ -953,10 +953,12 @@ type OtpInputSlotProps = Omit<ComponentProps<"div">, "translate"> & {
  *
  * @example
  * ```tsx
- * <OtpInput.Group>
- *   <OtpInput.Slot index={0} />
- *   <OtpInput.Slot index={1} />
- * </OtpInput.Group>
+ * <OtpInput.Root aria-label="Verification code" maxLength={2}>
+ *   <OtpInput.Group>
+ *     <OtpInput.Slot index={0} />
+ *     <OtpInput.Slot index={1} />
+ *   </OtpInput.Group>
+ * </OtpInput.Root>
  * ```
  */
 // Why no asChild: the slot renders its character, its active state, and the
@@ -1078,7 +1080,7 @@ type OtpInputSeparatorProps = ComponentProps<"div"> &
  *
  * @example
  * ```tsx
- * <OtpInput.Root maxLength={2}>
+ * <OtpInput.Root aria-label="Verification code" maxLength={2}>
  *   <OtpInput.Group>
  *     <OtpInput.Slot index={0} />
  *   </OtpInput.Group>

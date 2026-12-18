@@ -115,12 +115,14 @@ const Root = ({ asChild, className, "data-slot": dataSlot, ref, ...props }: Root
  *
  * @example
  * ```tsx
- * <DisclosureNav.List>
- *   <DisclosureNav.Item>
- *     <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- *     <DisclosureNav.Content>…</DisclosureNav.Content>
- *   </DisclosureNav.Item>
- * </DisclosureNav.List>
+ * <DisclosureNav.Root aria-label="Main">
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>
+ *       <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ *       <DisclosureNav.Content>…</DisclosureNav.Content>
+ *     </DisclosureNav.Item>
+ *   </DisclosureNav.List>
+ * </DisclosureNav.Root>
  * ```
  */
 const Item = ({
@@ -178,10 +180,14 @@ type TriggerProps = Omit<ComponentProps<"button">, "children" | "aria-label"> &
  *
  * @example
  * ```tsx
- * <DisclosureNav.Item>
- *   <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- *   <DisclosureNav.Content>…</DisclosureNav.Content>
- * </DisclosureNav.Item>
+ * <DisclosureNav.Root aria-label="Main">
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>
+ *       <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ *       <DisclosureNav.Content>…</DisclosureNav.Content>
+ *     </DisclosureNav.Item>
+ *   </DisclosureNav.List>
+ * </DisclosureNav.Root>
  * ```
  */
 const Trigger = ({
@@ -251,16 +257,20 @@ const Trigger = ({
  *
  * @example
  * ```tsx
- * <DisclosureNav.Item>
- *   <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- *   <DisclosureNav.Content>
- *     <DisclosureNav.List>
- *       <DisclosureNav.Item>
- *         <DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- *       </DisclosureNav.Item>
- *     </DisclosureNav.List>
- *   </DisclosureNav.Content>
- * </DisclosureNav.Item>
+ * <DisclosureNav.Root aria-label="Main">
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>
+ *       <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ *       <DisclosureNav.Content>
+ *         <DisclosureNav.List>
+ *           <DisclosureNav.Item>
+ *             <DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ *           </DisclosureNav.Item>
+ *         </DisclosureNav.List>
+ *       </DisclosureNav.Content>
+ *     </DisclosureNav.Item>
+ *   </DisclosureNav.List>
+ * </DisclosureNav.Root>
  * ```
  */
 type ContentProps = Omit<ComponentProps<"div">, "id"> &

@@ -378,12 +378,17 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <Accordion.Item value="shipping">
- *   <Accordion.Trigger>
- *     How long does shipping take?
- *     <Accordion.TriggerIcon />
- *   </Accordion.Trigger>
- * </Accordion.Item>
+ * <Accordion.Root type="single" defaultValue="shipping">
+ *   <Accordion.Item value="shipping">
+ *     <Accordion.Trigger>
+ *       How long does shipping take?
+ *       <Accordion.TriggerIcon />
+ *     </Accordion.Trigger>
+ *     <Accordion.Content>
+ *       <Accordion.Body>Two to five business days.</Accordion.Body>
+ *     </Accordion.Content>
+ *   </Accordion.Item>
+ * </Accordion.Root>
  * ```
  */
 const Trigger = ({
@@ -443,10 +448,17 @@ const defaultTriggerIcon = <CaretDownBoldIcon />;
  *
  * @example
  * ```tsx
- * <Accordion.Trigger>
- *   How long does shipping take?
- *   <Accordion.TriggerIcon />
- * </Accordion.Trigger>
+ * <Accordion.Root type="single" defaultValue="shipping">
+ *   <Accordion.Item value="shipping">
+ *     <Accordion.Trigger>
+ *       How long does shipping take?
+ *       <Accordion.TriggerIcon />
+ *     </Accordion.Trigger>
+ *     <Accordion.Content>
+ *       <Accordion.Body>Two to five business days.</Accordion.Body>
+ *     </Accordion.Content>
+ *   </Accordion.Item>
+ * </Accordion.Root>
  * ```
  */
 const TriggerIcon = ({
@@ -498,15 +510,17 @@ const TriggerIcon = ({
  *
  * @example
  * ```tsx
- * <Accordion.Item value="shipping">
- *   <Accordion.Trigger>
- *     How long does shipping take?
- *     <Accordion.TriggerIcon />
- *   </Accordion.Trigger>
- *   <Accordion.Content>
- *     <Accordion.Body>Two to five business days.</Accordion.Body>
- *   </Accordion.Content>
- * </Accordion.Item>
+ * <Accordion.Root type="single" defaultValue="shipping">
+ *   <Accordion.Item value="shipping">
+ *     <Accordion.Trigger>
+ *       How long does shipping take?
+ *       <Accordion.TriggerIcon />
+ *     </Accordion.Trigger>
+ *     <Accordion.Content>
+ *       <Accordion.Body>Two to five business days.</Accordion.Body>
+ *     </Accordion.Content>
+ *   </Accordion.Item>
+ * </Accordion.Root>
  * ```
  */
 const Content = ({
@@ -679,9 +693,17 @@ const Content = ({
  *
  * @example
  * ```tsx
- * <Accordion.Content>
- *   <Accordion.Body className="pb-6">Two to five business days.</Accordion.Body>
- * </Accordion.Content>
+ * <Accordion.Root type="single" defaultValue="shipping">
+ *   <Accordion.Item value="shipping">
+ *     <Accordion.Trigger>
+ *       How long does shipping take?
+ *       <Accordion.TriggerIcon />
+ *     </Accordion.Trigger>
+ *     <Accordion.Content>
+ *       <Accordion.Body className="pb-6">Two to five business days.</Accordion.Body>
+ *     </Accordion.Content>
+ *   </Accordion.Item>
+ * </Accordion.Root>
  * ```
  */
 const Body = ({

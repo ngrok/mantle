@@ -173,12 +173,14 @@ const Notice = ({
  *
  * @example
  * ```tsx
- * <AppLayout.Root className="fixed inset-0">
- *   <AppLayout.Workspace>
- *     <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *     <AppLayout.Content>…</AppLayout.Content>
- *   </AppLayout.Workspace>
- * </AppLayout.Root>
+ * <Sidebar.Root>
+ *   <AppLayout.Root className="fixed inset-0">
+ *     <AppLayout.Workspace>
+ *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
+ *       <AppLayout.Content>…</AppLayout.Content>
+ *     </AppLayout.Workspace>
+ *   </AppLayout.Root>
+ * </Sidebar.Root>
  * ```
  */
 const Workspace = ({
@@ -250,7 +252,6 @@ const Workspace = ({
  * @example
  * ```tsx
  * <AppLayout.Workspace>
- *   <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
  *   <AppLayout.Content>
  *     <AppLayout.Header>…</AppLayout.Header>
  *     <AppLayout.Body>
@@ -410,11 +411,18 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <AppLayout.Header>
- *   <AppLayout.HeaderStart>
- *     <Sidebar.Trigger />
- *   </AppLayout.HeaderStart>
- * </AppLayout.Header>
+ * <Sidebar.Root>
+ *   <AppLayout.Workspace>
+ *     <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
+ *     <AppLayout.Content>
+ *       <AppLayout.Header>
+ *         <AppLayout.HeaderStart>
+ *           <Sidebar.Trigger />
+ *         </AppLayout.HeaderStart>
+ *       </AppLayout.Header>
+ *     </AppLayout.Content>
+ *   </AppLayout.Workspace>
+ * </Sidebar.Root>
  * ```
  */
 const HeaderStart = ({
@@ -611,7 +619,9 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanel aria-label="Assistant" mobileBreakpoint="md">…</AppLayout.SidePanel>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant" mobileBreakpoint="md">…</AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 type AppLayoutSidePanelMobileBreakpoint = "sm" | "md" | "lg";
@@ -1656,14 +1666,15 @@ const SidePanelBox = ({
  *
  * @example
  * ```tsx
- * <AppLayout.Workspace>
- *   <AppLayout.Content>…</AppLayout.Content>
- *   <AppLayout.SidePanel aria-label="Assistant">
- *     <AppLayout.SidePanelHeader>…</AppLayout.SidePanelHeader>
- *     <AppLayout.SidePanelBody>…</AppLayout.SidePanelBody>
- *     <AppLayout.SidePanelFooter>…</AppLayout.SidePanelFooter>
- *   </AppLayout.SidePanel>
- * </AppLayout.Workspace>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.Workspace>
+ *     <AppLayout.Content>…</AppLayout.Content>
+ *     <AppLayout.SidePanel aria-label="Assistant">
+ *       <AppLayout.SidePanelHeader>…</AppLayout.SidePanelHeader>
+ *       <AppLayout.SidePanelBody>…</AppLayout.SidePanelBody>
+ *     </AppLayout.SidePanel>
+ *   </AppLayout.Workspace>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanel = (props: AppLayoutSidePanelProps) => {
@@ -1714,7 +1725,13 @@ const SidePanel = (props: AppLayoutSidePanelProps) => {
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelHeader>
+ *       <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ *     </AppLayout.SidePanelHeader>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 type AppLayoutSidePanelTriggerProps = Omit<
@@ -1789,9 +1806,18 @@ const defaultSidePanelTriggerIcon = <SidebarSimpleIcon mirrored />;
  *
  * @example
  * ```tsx
- * <AppLayout.HeaderActions>
- *   <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- * </AppLayout.HeaderActions>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.Workspace>
+ *     <AppLayout.Content>
+ *       <AppLayout.Header>
+ *         <AppLayout.HeaderActions>
+ *           <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
+ *         </AppLayout.HeaderActions>
+ *       </AppLayout.Header>
+ *     </AppLayout.Content>
+ *     <AppLayout.SidePanel aria-label="Assistant">…</AppLayout.SidePanel>
+ *   </AppLayout.Workspace>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelTrigger = ({
@@ -1894,12 +1920,14 @@ const SidePanelTrigger = ({
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanel aria-label="Assistant">
- *   <AppLayout.SidePanelHeader>
- *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *     <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *   </AppLayout.SidePanelHeader>
- * </AppLayout.SidePanel>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelHeader>
+ *       <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
+ *       <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ *     </AppLayout.SidePanelHeader>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelHeader = ({
@@ -1959,12 +1987,14 @@ const SidePanelHeader = ({
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanel aria-label="Assistant">
- *   <AppLayout.SidePanelHeader>…</AppLayout.SidePanelHeader>
- *   <AppLayout.SidePanelBody>
- *     <AssistantChat />
- *   </AppLayout.SidePanelBody>
- * </AppLayout.SidePanel>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelHeader>…</AppLayout.SidePanelHeader>
+ *     <AppLayout.SidePanelBody>
+ *       <AssistantChat />
+ *     </AppLayout.SidePanelBody>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelBody = ({
@@ -2002,12 +2032,14 @@ const SidePanelBody = ({
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanel aria-label="Assistant">
- *   <AppLayout.SidePanelBody>…</AppLayout.SidePanelBody>
- *   <AppLayout.SidePanelFooter>
- *     <AssistantComposer />
- *   </AppLayout.SidePanelFooter>
- * </AppLayout.SidePanel>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelBody>…</AppLayout.SidePanelBody>
+ *     <AppLayout.SidePanelFooter>
+ *       <AssistantComposer />
+ *     </AppLayout.SidePanelFooter>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelFooter = ({

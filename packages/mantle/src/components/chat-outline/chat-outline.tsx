@@ -349,9 +349,11 @@ type ChatOutlineItemProps = Omit<ComponentProps<typeof Popover.Close>, "type"> &
  *
  * @example
  * ```tsx
- * <ChatOutline.Content>
- *   <ChatOutline.Item target="message-1">How do I rotate an API key?</ChatOutline.Item>
- * </ChatOutline.Content>
+ * <ChatOutline.Root>
+ *   <ChatOutline.Content>
+ *     <ChatOutline.Item target="message-1">How do I rotate an API key?</ChatOutline.Item>
+ *   </ChatOutline.Content>
+ * </ChatOutline.Root>
  * ```
  */
 function Item({

@@ -112,7 +112,9 @@ type BarChartBarProps = {
 			 *
 			 * @example
 			 * ```tsx
-			 * <BarChart.Bar dataKey="errors" label="Errors" color="danger" />
+			 * <BarChart.Root data={data} xKey="day" aria-label="Errors by day">
+			 *   <BarChart.Bar dataKey="errors" label="Errors" color="danger" />
+			 * </BarChart.Root>
 			 * ```
 			 */
 			color: SeriesColor;
@@ -295,6 +297,7 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * <BarChart.Root data={data} xKey="month" stacked aria-label="Visitors by month">
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
  *   <BarChart.Bar dataKey="mobile" label="Mobile" color="blue" texture="hatch" />
+ *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -350,11 +353,13 @@ const BarLevelContext = createContext<string | null>(null);
  *
  * @example
  * ```tsx
- * <BarChart.Bar dataKey="count" label="Pool size">
- *   <BarChart.Level label="Good" color="success" />
- *   <BarChart.Level from={160} label="Approaching limit" color="warning" />
- *   <BarChart.Level from={200} label="At limit" color="danger" />
- * </BarChart.Bar>
+ * <BarChart.Root data={data} xKey="hour" aria-label="Pool size by hour">
+ *   <BarChart.Bar dataKey="count" label="Pool size">
+ *     <BarChart.Level label="Good" color="success" />
+ *     <BarChart.Level from={160} label="Approaching limit" color="warning" />
+ *     <BarChart.Level from={200} label="At limit" color="danger" />
+ *   </BarChart.Bar>
+ * </BarChart.Root>
  * ```
  */
 const Level = ({ from = Number.NEGATIVE_INFINITY, label, color }: BarChartLevelProps): null => {
@@ -449,9 +454,12 @@ type BarChartAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <BarChart.YAxis>
- *   <BarChart.AxisTitle>requests</BarChart.AxisTitle>
- * </BarChart.YAxis>
+ * <BarChart.Root data={data} xKey="month" aria-label="Requests by month">
+ *   <BarChart.YAxis>
+ *     <BarChart.AxisTitle>requests</BarChart.AxisTitle>
+ *   </BarChart.YAxis>
+ *   <BarChart.Bar dataKey="requests" label="Requests" color="blue" />
+ * </BarChart.Root>
  * ```
  */
 const AxisTitle = (props: BarChartAxisTitleProps) => (

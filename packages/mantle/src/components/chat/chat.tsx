@@ -106,7 +106,15 @@ type ChatRootProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <Chat.Root streaming={isAnswering} className="flex-1">
- *   <Chat.Viewport>…</Chat.Viewport>
+ *   <Chat.Viewport>
+ *     <Chat.Content aria-label="Chat with the assistant">
+ *       {messages.map((message) => (
+ *         <Message.Root key={message.id} from={message.role}>
+ *           <Message.Content>{message.text}</Message.Content>
+ *         </Message.Root>
+ *       ))}
+ *     </Chat.Content>
+ *   </Chat.Viewport>
  *   <Chat.ScrollButton />
  * </Chat.Root>
  * ```
@@ -270,7 +278,13 @@ type ChatViewportProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * ```tsx
  * <Chat.Root streaming={isAnswering}>
  *   <Chat.Viewport>
- *     <Chat.Content aria-label="Chat with the assistant">…</Chat.Content>
+ *     <Chat.Content aria-label="Chat with the assistant">
+ *       {messages.map((message) => (
+ *         <Message.Root key={message.id} from={message.role}>
+ *           <Message.Content>{message.text}</Message.Content>
+ *         </Message.Root>
+ *       ))}
+ *     </Chat.Content>
  *   </Chat.Viewport>
  * </Chat.Root>
  * ```
@@ -925,15 +939,17 @@ type ChatContentProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Chat.Viewport>
- *   <Chat.Content aria-label="Chat with the assistant" className="mx-auto max-w-3xl p-4">
- *     {messages.map((message) => (
- *       <Message.Root key={message.id} from={message.role}>
- *         <Message.Content>{message.text}</Message.Content>
- *       </Message.Root>
- *     ))}
- *   </Chat.Content>
- * </Chat.Viewport>
+ * <Chat.Root streaming={isAnswering}>
+ *   <Chat.Viewport>
+ *     <Chat.Content aria-label="Chat with the assistant" className="mx-auto max-w-3xl p-4">
+ *       {messages.map((message) => (
+ *         <Message.Root key={message.id} from={message.role}>
+ *           <Message.Content>{message.text}</Message.Content>
+ *         </Message.Root>
+ *       ))}
+ *     </Chat.Content>
+ *   </Chat.Viewport>
+ * </Chat.Root>
  * ```
  */
 function Content({
@@ -986,7 +1002,15 @@ type ChatScrollButtonProps = Omit<
  * @example
  * ```tsx
  * <Chat.Root streaming={isAnswering}>
- *   <Chat.Viewport>…</Chat.Viewport>
+ *   <Chat.Viewport>
+ *     <Chat.Content aria-label="Chat with the assistant">
+ *       {messages.map((message) => (
+ *         <Message.Root key={message.id} from={message.role}>
+ *           <Message.Content>{message.text}</Message.Content>
+ *         </Message.Root>
+ *       ))}
+ *     </Chat.Content>
+ *   </Chat.Viewport>
  *   <Chat.ScrollButton />
  * </Chat.Root>
  * ```

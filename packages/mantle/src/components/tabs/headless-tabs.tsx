@@ -202,6 +202,8 @@ type ListProps = ComponentProps<"div"> &
  *     <HeadlessTabs.Trigger value="api">API gateway</HeadlessTabs.Trigger>
  *     <HeadlessTabs.Trigger value="webhooks">Webhooks</HeadlessTabs.Trigger>
  *   </HeadlessTabs.List>
+ *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
+ *   <HeadlessTabs.Content value="webhooks">Verify every webhook.</HeadlessTabs.Content>
  * </HeadlessTabs.Root>
  * ```
  */
@@ -268,11 +270,14 @@ type TriggerProps = ComponentProps<"button"> &
  *
  * @example
  * ```tsx
- * <HeadlessTabs.List aria-label="Use cases">
- *   <HeadlessTabs.Trigger value="api" className="p-6 aria-selected:bg-card-hover">
- *     API gateway
- *   </HeadlessTabs.Trigger>
- * </HeadlessTabs.List>
+ * <HeadlessTabs.Root defaultValue="api">
+ *   <HeadlessTabs.List aria-label="Use cases">
+ *     <HeadlessTabs.Trigger value="api" className="p-6 aria-selected:bg-card-hover">
+ *       API gateway
+ *     </HeadlessTabs.Trigger>
+ *   </HeadlessTabs.List>
+ *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
+ * </HeadlessTabs.Root>
  * ```
  */
 const Trigger = ({
@@ -414,6 +419,9 @@ type ContentProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <HeadlessTabs.Root defaultValue="api">
+ *   <HeadlessTabs.List aria-label="Use cases">
+ *     <HeadlessTabs.Trigger value="api">API gateway</HeadlessTabs.Trigger>
+ *   </HeadlessTabs.List>
  *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
  * </HeadlessTabs.Root>
  * ```

@@ -339,9 +339,12 @@ type LineChartAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <LineChart.YAxis>
- *   <LineChart.AxisTitle>latency (ms)</LineChart.AxisTitle>
- * </LineChart.YAxis>
+ * <LineChart.Root data={data} xKey="time" aria-label="Request latency">
+ *   <LineChart.YAxis>
+ *     <LineChart.AxisTitle>latency (ms)</LineChart.AxisTitle>
+ *   </LineChart.YAxis>
+ *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
+ * </LineChart.Root>
  * ```
  */
 const AxisTitle = (props: LineChartAxisTitleProps) => (

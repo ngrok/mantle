@@ -104,7 +104,7 @@ type PromptInputRootProps = ComponentProps<"form"> &
  *   onStop={stop}
  *   onSubmit={(event) => {
  *     event.preventDefault();
- *     send(draft);
+ *     send(new FormData(event.currentTarget).get("message"));
  *   }}
  * >
  *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
@@ -450,9 +450,12 @@ type PromptInputSubmitProps = Omit<
  *
  * @example
  * ```tsx
- * <PromptInput.Footer>
- *   <PromptInput.Submit />
- * </PromptInput.Footer>
+ * <PromptInput.Root onSubmit={send}>
+ *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
+ *   <PromptInput.Footer>
+ *     <PromptInput.Submit />
+ *   </PromptInput.Footer>
+ * </PromptInput.Root>
  * ```
  */
 // Why no asChild: the part owns its element so it can swap between submit and stop without losing focus.
@@ -722,10 +725,13 @@ type PromptInputDictateProps = Omit<
  *
  * @example
  * ```tsx
- * <PromptInput.Footer>
- *   <PromptInput.Dictate />
- *   <PromptInput.Submit />
- * </PromptInput.Footer>
+ * <PromptInput.Root onSubmit={send}>
+ *   <PromptInput.TextArea aria-label="Message the assistant" name="message" />
+ *   <PromptInput.Footer>
+ *     <PromptInput.Dictate />
+ *     <PromptInput.Submit />
+ *   </PromptInput.Footer>
+ * </PromptInput.Root>
  * ```
  */
 // Why no asChild: the part owns its button so it can report the listening state with aria-pressed.

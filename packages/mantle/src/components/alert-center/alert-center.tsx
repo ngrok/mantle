@@ -33,7 +33,10 @@ import * as Alert from "../alert/alert-parts.js";
  *
  * @example
  * ```tsx
- * <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
+ * <AlertCenter.Root>
+ *   <AlertCenter.Bar />
+ *   <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
+ * </AlertCenter.Root>
  * ```
  */
 type AlertCenterIntent = "danger" | "important" | "info" | "success" | "warning";
@@ -792,6 +795,7 @@ type AlertCenterItemProps = {
  * @example
  * ```tsx
  * <AlertCenter.Root>
+ *   <AlertCenter.Bar />
  *   <AlertCenter.Item id="transfer-limit" intent="warning">
  *     <Alert.Icon />
  *     <Alert.Content>
@@ -931,13 +935,16 @@ type AlertCenterDismissIconButtonProps = ComponentProps<typeof Alert.DismissIcon
  *
  * @example
  * ```tsx
- * <AlertCenter.Item id="transfer-limit" intent="warning">
- *   <Alert.Icon />
- *   <Alert.Content>
- *     <Alert.Title>Approaching your data transfer limit</Alert.Title>
- *     <AlertCenter.DismissIconButton onClick={() => dismiss("transfer-limit")} />
- *   </Alert.Content>
- * </AlertCenter.Item>
+ * <AlertCenter.Root>
+ *   <AlertCenter.Bar />
+ *   <AlertCenter.Item id="transfer-limit" intent="warning">
+ *     <Alert.Icon />
+ *     <Alert.Content>
+ *       <Alert.Title>Approaching your data transfer limit</Alert.Title>
+ *       <AlertCenter.DismissIconButton onClick={() => dismiss("transfer-limit")} />
+ *     </Alert.Content>
+ *   </AlertCenter.Item>
+ * </AlertCenter.Root>
  * ```
  */
 const DismissIconButton = ({

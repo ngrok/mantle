@@ -65,6 +65,16 @@ const logTicks = (domain: readonly [number, number], max: number): number[] | nu
  * `scale`. The ticks are powers of ten with compact labels (`1K`, `1M`). A
  * value at or below zero has no mark; the tooltip and the data table keep it.
  * A chart that does not import it ships none of its code.
+ *
+ * @example
+ * ```tsx
+ * import { BarChart, logScale } from "@ngrok/mantle/bar-chart";
+ *
+ * <BarChart.Root data={data} xKey="route" aria-label="Requests by route">
+ *   <BarChart.YAxis scale={logScale} />
+ *   <BarChart.Bar dataKey="requests" label="Requests" color="blue" />
+ * </BarChart.Root>
+ * ```
  */
 const logScale: YScale = {
 	name: "log",

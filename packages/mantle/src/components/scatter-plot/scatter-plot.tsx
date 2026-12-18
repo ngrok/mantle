@@ -416,9 +416,12 @@ type ScatterPlotAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <ScatterPlot.XAxis>
- *   <ScatterPlot.AxisTitle>latency (ms)</ScatterPlot.AxisTitle>
- * </ScatterPlot.XAxis>
+ * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
+ *   <ScatterPlot.XAxis>
+ *     <ScatterPlot.AxisTitle>latency (ms)</ScatterPlot.AxisTitle>
+ *   </ScatterPlot.XAxis>
+ *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
+ * </ScatterPlot.Root>
  * ```
  */
 const AxisTitle = (props: ScatterPlotAxisTitleProps) => (

@@ -347,7 +347,9 @@ type HoverCardContentProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <HoverCard.Root>
- *   <HoverCard.Trigger asChild>…</HoverCard.Trigger>
+ *   <HoverCard.Trigger asChild>
+ *     <Anchor href="/docs">Docs</Anchor>
+ *   </HoverCard.Trigger>
  *   <HoverCard.Content>
  *     <p>Unified ingress for developers.</p>
  *   </HoverCard.Content>

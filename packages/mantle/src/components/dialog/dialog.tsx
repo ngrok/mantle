@@ -98,11 +98,16 @@ const Portal = DialogPrimitivePortal;
  *
  * @example
  * ```tsx
- * <Dialog.Footer>
- *   <Dialog.Close asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
- *   </Dialog.Close>
- * </Dialog.Footer>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Title>Edit project</Dialog.Title>
+ *     <Dialog.Footer>
+ *       <Dialog.Close asChild>
+ *         <Button type="button" appearance="outlined" intent="neutral">Cancel</Button>
+ *       </Dialog.Close>
+ *     </Dialog.Footer>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const Close = ({
@@ -179,7 +184,9 @@ type ContentProps = Omit<
  * @example
  * ```tsx
  * <Dialog.Root>
- *   <Dialog.Trigger asChild>…</Dialog.Trigger>
+ *   <Dialog.Trigger asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Edit project</Button>
+ *   </Dialog.Trigger>
  *   <Dialog.Content preferredWidth="max-w-xl">
  *     <Dialog.Header>
  *       <Dialog.Title>Edit project</Dialog.Title>
@@ -227,10 +234,14 @@ const Content = ({
  *
  * @example
  * ```tsx
- * <Dialog.Header>
- *   <Dialog.Title>Edit domain</Dialog.Title>
- *   <Dialog.CloseIconButton />
- * </Dialog.Header>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Header>
+ *       <Dialog.Title>Edit domain</Dialog.Title>
+ *       <Dialog.CloseIconButton />
+ *     </Dialog.Header>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const CloseIconButton = (props: CloseIconButtonProps) => (
@@ -246,10 +257,13 @@ const CloseIconButton = (props: CloseIconButtonProps) => (
  *
  * @example
  * ```tsx
- * <Dialog.Header>
- *   <Dialog.Title>Edit domain</Dialog.Title>
- *   <Dialog.CloseIconButton />
- * </Dialog.Header>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Header>
+ *       <Dialog.Title>Edit domain</Dialog.Title>
+ *     </Dialog.Header>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const Title = ({
@@ -276,10 +290,14 @@ const Title = ({
  *
  * @example
  * ```tsx
- * <Dialog.Header>
- *   <Dialog.Title>Edit domain</Dialog.Title>
- *   <Dialog.Description>Changes apply to new connections.</Dialog.Description>
- * </Dialog.Header>
+ * <Dialog.Root>
+ *   <Dialog.Content>
+ *     <Dialog.Header>
+ *       <Dialog.Title>Edit domain</Dialog.Title>
+ *       <Dialog.Description>Changes apply to new connections.</Dialog.Description>
+ *     </Dialog.Header>
+ *   </Dialog.Content>
+ * </Dialog.Root>
  * ```
  */
 const Description = ({
