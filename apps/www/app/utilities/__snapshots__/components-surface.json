@@ -1832,6 +1832,101 @@
     ]
   },
   {
+    "name": "Clamped Text",
+    "slug": "components/data-display/clamped-text",
+    "kind": "component",
+    "category": "Data Display",
+    "status": "stable",
+    "importPath": "@ngrok/mantle/clamped-text",
+    "summary": "Shows the first few lines of long text, with a trigger that opens the rest in place. The trigger renders only when the text is cut.",
+    "jsdoc": "Long text that shows its first few lines, with a trigger that shows the rest.",
+    "examples": [
+      "Composition:\n```\nClampedText.Root\n├── ClampedText.Text\n└── ClampedText.Trigger\n```",
+      "```tsx\n<ClampedText.Root lines={3}>\n  <ClampedText.Text asChild>\n    <code translate=\"no\">{expression}</code>\n  </ClampedText.Text>\n  <ClampedText.Trigger />\n</ClampedText.Root>\n```"
+    ],
+    "aliases": [
+      "line clamp",
+      "show more",
+      "read more",
+      "expandable text"
+    ],
+    "siblings": [
+      {
+        "name": "TruncatedText",
+        "boundary": "the value is one line, such as an ID or a URL, and its end must stay visible."
+      },
+      {
+        "name": "Accordion",
+        "boundary": "the hidden content has a title and is not the rest of one text."
+      },
+      {
+        "name": "CodeBlock",
+        "boundary": "the text is a block of code that needs a copy button or highlighting."
+      }
+    ],
+    "useWhen": "Show the first few lines of long text, such as an expression, a log line, or a description, and let the reader open the rest in place.",
+    "dos": [
+      "Put the text in `ClampedText.Text`, and use `asChild` for a `<code translate=\"no\">` or a `<p>`.",
+      "Render `ClampedText.Trigger` always. It shows itself only while the text is cut or open.",
+      "Swap a custom label with `group-aria-expanded/trigger:` variants on the children of `ClampedText.Trigger`."
+    ],
+    "donts": [
+      "Measure the overflow with a `ResizeObserver` and render the toggle only when it overflows, as hand-built \"show more\" code does. The trigger pops in after hydration, and a page of rows runs one observer each.",
+      "Clamp with `line-clamp-*`, as Tailwind teaches. It needs a script to know when to show the toggle, and the box cannot ease open.",
+      "Unmount the hidden lines or slice the string, as a \"read more\" plugin does. Find in page, copy, and screen readers then miss the rest."
+    ],
+    "dataAttributes": [
+      {
+        "part": "ClampedText.Root",
+        "name": "data-slot",
+        "value": "`\"clamped-text\"`",
+        "description": "The part."
+      },
+      {
+        "part": "ClampedText.Root",
+        "name": "data-open",
+        "value": "present while open",
+        "description": "Presence-only. Style children with `group-data-open:`."
+      },
+      {
+        "part": "ClampedText.Root",
+        "name": "data-closing",
+        "value": "present while the text closes",
+        "description": "Presence-only. Keeps the trigger shown until the close ends."
+      },
+      {
+        "part": "ClampedText.Root",
+        "name": "data-overflowing",
+        "value": "present while the text is cut",
+        "description": "Presence-only. Set only in a browser without scroll-driven animations, where CSS cannot find it."
+      },
+      {
+        "part": "ClampedText.Text",
+        "name": "data-slot",
+        "value": "`\"clamped-text-text\"`",
+        "description": "The part."
+      },
+      {
+        "part": "ClampedText.Text",
+        "name": "data-open",
+        "value": "present while open",
+        "description": "Presence-only. Shows every line."
+      },
+      {
+        "part": "ClampedText.Trigger",
+        "name": "data-slot",
+        "value": "`\"clamped-text-trigger\"`",
+        "description": "The part."
+      },
+      {
+        "part": "ClampedText.Trigger",
+        "name": "data-slot",
+        "value": "`\"clamped-text-trigger-label\"`",
+        "description": "The default label: an `inline-grid` `<span>` that stacks both labels, so the width stays the same."
+      }
+    ]
+  },
+  {
     "name": "Code",
     "slug": "components/data-display/code",
     "kind": "component",

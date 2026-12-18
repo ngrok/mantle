@@ -30,6 +30,7 @@ export const previewModules: Readonly<Record<string, () => Promise<unknown>>> = 
 	"@ngrok/mantle/checkbox": () => import("@ngrok/mantle/checkbox"),
 	"@ngrok/mantle/chip": () => import("@ngrok/mantle/chip"),
 	"@ngrok/mantle/choice": () => import("@ngrok/mantle/choice"),
+	"@ngrok/mantle/clamped-text": () => import("@ngrok/mantle/clamped-text"),
 	"@ngrok/mantle/code": () => import("@ngrok/mantle/code"),
 	"@ngrok/mantle/code-block": () => import("@ngrok/mantle/code-block"),
 	"@ngrok/mantle/highlight-utils": () => import("@ngrok/mantle/highlight-utils"),
