@@ -1,5 +1,11 @@
 # @ngrok/mantle-icons
 
+## 0.1.1
+
+### Patch Changes
+
+- [#2186](https://github.com/ngrok/mantle/pull/2186) [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Set `engines.node` to `^26.15.1`. Node 26.15.1 fixes CVE-2026-143945, a memory corruption bug in `JSON.parse()` that affects Node 26.0.0 to 26.15.0.
+
 ## 0.1.0
 
 ### Minor Changes
