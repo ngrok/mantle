@@ -20,6 +20,8 @@ bun.lockb
 packages/mantle/migrations/*/before.ts
 packages/mantle/migrations/*/before.tsx
 packages/mantle/migrations/*/before.*.tsx
+# The codemod writes `onClick={(…)}` with its parentheses, and the fixture must match that output.
+packages/mantle/migrations/data-table-row-anchor/after.tsx
 
 # Upstream data that scripts/vendor.ts writes; a format pass would hide upstream diffs.
 packages/mantle-icons/vendor/

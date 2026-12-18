@@ -90,6 +90,7 @@
   "combobox.js": ["Combobox"],
   "command.js": ["Command", "searchActionFromKeyDown", "searchActionFromPaste"],
   "cx.js": ["clsx", "cx"],
+  "data-table-parts.js": ["RowAnchor", "RowButton"],
   "data-table.js": ["DataTable", "expandedRowId"],
   "description-list-parts.js": ["Item", "Label", "Root", "Value"],
   "description-list.js": ["DescriptionList"],
@@ -126,6 +127,8 @@
     "REGEXP_ONLY_DIGITS",
     "REGEXP_ONLY_DIGITS_AND_CHARS"
   ],
+  "overlay-link-parts.js": ["Link", "Raised", "Root"],
+  "overlay-link.js": ["OverlayLink"],
   "pagination.js": ["CursorPagination", "PaginationRange", "getOffsetPaginatedSlice"],
   "panel-parts.js": ["Body", "Footer", "Header", "Root"],
   "panel.js": ["Panel"],

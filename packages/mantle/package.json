@@ -333,6 +333,11 @@
 			"types": "./dist/otp-input.d.ts",
 			"import": "./dist/otp-input.js"
 		},
+		"./overlay-link": {
+			"@ngrok/src-live-types": "./src/components/overlay-link/index.ts",
+			"types": "./dist/overlay-link.d.ts",
+			"import": "./dist/overlay-link.js"
+		},
 		"./overlay-prompt": {
 			"@ngrok/src-live-types": "./src/components/overlay-prompt/index.ts",
 			"types": "./dist/overlay-prompt.d.ts",

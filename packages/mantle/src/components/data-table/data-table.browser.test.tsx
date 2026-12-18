@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { type ComponentProps, type ReactNode, useMemo } from "react";
+import { act, render, screen } from "@testing-library/react";
+import { type ReactNode, useMemo } from "react";
 import invariant from "tiny-invariant";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { commands, userEvent } from "vitest/browser";
+import { commands } from "vitest/browser";
 import type { ButtonAppearance, ButtonIntent } from "../button/index.js";
 import * as Empty from "../empty/empty-parts.js";
 import * as DataTable from "./data-table-parts.js";
@@ -36,100 +36,6 @@ const columns = columnHelper.columns([
 	}),
 ]);
 const data: Row[] = [{ id: "row-1", name: "Alice", email: "alice@example.com" }];
-
-// Why omit `renderExpanded`: its `row` parameter is typed against the generic
-// constraint, and v9 rows are invariant in their features, so the spread cannot
-// unify with the concrete row. This harness renders no detail panel.
-function Harness(props: Omit<ComponentProps<typeof DataTable.Row>, "row" | "renderExpanded">) {
-	const table = useTable({ features, data, columns });
-	const row = table.getRowModel().rows[0];
-	invariant(row, "Harness expected at least one row");
-	return (
-		<DataTable.Root table={table}>
-			<DataTable.Body>
-				<DataTable.Row data-testid="row" row={row} {...props} />
-			</DataTable.Body>
-		</DataTable.Root>
-	);
-}
-
-// Why browser mode: the guard reads the live `Selection`, and only a real mouse
-// drag proves that the browser fires `click` on the row after it selects text.
-describe("DataTable.Row (browser): text selection", () => {
-	test("a drag-select across the row's cells skips onClick; a click on unselected text runs it", async () => {
-		const handleClick = vi.fn<() => void>();
-		render(<Harness onClick={handleClick} />);
-		const nameCell = screen.getByRole("cell", { name: "Alice" });
-
-		// A real drag: mouse down on the name, move to the email, mouse up. The
-		// browser selects the text between and fires `click` on the common
-		// ancestor, the row.
-		await userEvent.dragAndDrop(nameCell, screen.getByRole("cell", { name: "alice@example.com" }));
-
-		expect(document.getSelection()?.isCollapsed).toBe(false);
-		expect(handleClick).not.toHaveBeenCalled();
-
-		// A click on selected text collapses the selection on mouseup, after the
-		// browser has already decided the click, so that click only deselects.
-		// Why aim at the selection: engines start a drag's selection at different
-		// character edges, so the drag's start point can sit just outside it.
-		const selected = document.getSelection()?.getRangeAt(0).getClientRects()[0];
-		invariant(selected, "expected the drag to select text in the name cell");
-		const cell = nameCell.getBoundingClientRect();
-		await userEvent.click(nameCell, {
-			position: {
-				x: (selected.left + selected.right) / 2 - cell.left,
-				y: (selected.top + selected.bottom) / 2 - cell.top,
-			},
-		});
-		expect(document.getSelection()?.isCollapsed).toBe(true);
-		expect(handleClick).not.toHaveBeenCalled();
-
-		// With nothing selected, the same click runs the handler.
-		await userEvent.click(nameCell);
-		expect(handleClick).toHaveBeenCalledTimes(1);
-	});
-
-	test("a press on selected text with no click after it does not block a later click", async () => {
-		const handleClick = vi.fn<() => void>();
-		render(<Harness onClick={handleClick} />);
-		const nameCell = screen.getByRole("cell", { name: "Alice" });
-		await userEvent.dragAndDrop(nameCell, screen.getByRole("cell", { name: "alice@example.com" }));
-		const selected = document.getSelection()?.getRangeAt(0).getClientRects()[0];
-		invariant(selected, "expected the drag to select text in the name cell");
-		const cell = nameCell.getBoundingClientRect();
-
-		// A right click fires no `click`. Then the selection clears elsewhere, and
-		// a keyboard or script click reaches the row with no press before it.
-		await userEvent.click(nameCell, {
-			button: "right",
-			position: {
-				x: (selected.left + selected.right) / 2 - cell.left,
-				y: (selected.top + selected.bottom) / 2 - cell.top,
-			},
-		});
-		document.getSelection()?.removeAllRanges();
-		screen.getByTestId("row").click();
-
-		expect(handleClick).toHaveBeenCalledTimes(1);
-	});
-
-	test("a selection anchored outside the row does not block onClick", () => {
-		const handleClick = vi.fn<() => void>();
-		render(
-			<>
-				<p>Elsewhere</p>
-				<Harness onClick={handleClick} />
-			</>,
-		);
-		document.getSelection()?.selectAllChildren(screen.getByText("Elsewhere"));
-
-		// Synthesized on purpose: a real mousedown collapses the selection, and the
-		// guard must ignore a selection that is not anchored in this row either way.
-		fireEvent.click(screen.getByTestId("row"));
-		expect(handleClick).toHaveBeenCalledTimes(1);
-	});
-});
 
 const sortableFeatures = tableFeatures({
 	rowSortingFeature,

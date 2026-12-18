@@ -15,6 +15,8 @@ export {
 	Header,
 	HeaderSortButton,
 	Row,
+	RowButton,
+	RowAnchor,
 	ExpandHeader,
 	ControlCell,
 	RowExpandButton,

@@ -37,8 +37,8 @@ import {
 import {
 	type ComponentProps,
 	Fragment,
-	type MouseEvent,
-	type PointerEvent,
+	type ReactElement,
+	type RefObject,
 	type ReactNode,
 	createContext,
 	useCallback,
@@ -67,6 +67,8 @@ import type { SvgAttributes } from "../icon/types.js";
 import { SortIcon } from "../icons/sort.js";
 import { sandboxedOnClickProps } from "../sandboxed-on-click/sandboxed-on-click-props.js";
 import * as Table from "../table/table-parts.js";
+import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
+import { RowAnchor, RowButton, rowOverlayClassName } from "./data-table-row-parts.js";
 import { expandedRowId } from "./expanded-row-id.js";
 import { getNextSortDirection, resolveColumnWidth } from "./helpers.js";
 import type { SortDirection } from "./types.js";
@@ -1154,18 +1156,32 @@ type DataTableCellProps<
  */
 function Cell<TFeatures extends TableFeatures, TData extends RowData, TValue extends CellData>({
 	"data-slot": dataSlot,
+	children,
 	className,
 	column,
 	...props
 }: DataTableCellProps<TFeatures, TData, TValue>) {
 	const width = resolveColumnWidth(column?.columnDef.meta);
+	const part = useContext(RowPartContext);
 	return (
 		<Table.Cell
 			data-slot={joinDataSlot(dataSlot, "data-table-cell")}
 			className={className}
 			width={width}
 			{...props}
-		/>
+		>
+			{part == null ? (
+				children
+			) : (
+				<>
+					{part}
+					{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+					<span data-slot="data-table-cell-label" className="contents">
+						{children}
+					</span>
+				</>
+			)}
+		</Table.Cell>
 	);
 }
 
@@ -1245,7 +1261,7 @@ function Head({ "data-slot": dataSlot, ...props }: DataTableHeadProps) {
 
 type DataTableRowProps<TFeatures extends TableFeatures, TData extends RowData> = Omit<
 	ComponentProps<typeof Table.Row>,
-	"children"
+	"children" | "onClick"
 > & {
 	/** The TanStack Table row instance to render. */
 	row: TableRow<TFeatures, TData>;
@@ -1262,6 +1278,12 @@ type DataTableRowProps<TFeatures extends TableFeatures, TData extends RowData> =
 	 * multiple panels), omit this and render `DataTable.ExpandedRow` yourself.
 	 */
 	renderExpanded?: (row: TableRow<TFeatures, TData>) => ReactNode;
+	/**
+	 * The row's one primary action: a `DataTable.RowAnchor` for a row that opens a page, or a
+	 * `DataTable.RowButton` for a row that runs an action. The row puts it in its first data cell
+	 * and covers the row with it. Leave it out for a row that opens nothing.
+	 */
+	children?: ReactElement | false | null;
 } & WithDataSlot;
 
 /**
@@ -1326,83 +1348,74 @@ function isRowClosing<TFeatures extends TableFeatures, TData extends RowData>(
 const DetailPanelContext = createContext(false);
 
 /**
- * Whether a click on a clickable row is a request to run its `onClick`. A
- * modified click (`⌘`, `Ctrl`, `Shift`, `Alt`) or a non-primary button asks the
- * browser for a new tab or a context menu. The link inside the row answers
- * that. A click that ends a text selection inside the row copies text.
+ * The `DataTable.RowAnchor` or `DataTable.RowButton` that the enclosing `DataTable.Row` puts in
+ * this cell, or `null`. The row gives every cell a provider, so the tree keeps its shape when the
+ * part moves to another cell.
  */
-function isRowActivationClick(event: MouseEvent<HTMLTableRowElement>): boolean {
-	if (event.button !== 0) {
-		return false;
-	}
-	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-		return false;
-	}
-	// Why `ownerDocument`: a row inside an iframe (a framed docs preview) selects
-	// in its own document, not in the top window's.
-	const selection = event.currentTarget.ownerDocument.getSelection();
-	if (selection == null || selection.isCollapsed) {
-		return true;
-	}
-	// A stale selection elsewhere on the page survives a mousedown on
-	// non-selectable content, so only a selection anchored in this row counts.
-	return !event.currentTarget.contains(selection.anchorNode);
-}
+const RowPartContext = createContext<ReactNode>(null);
 
 /**
- * Whether a press lands on text selected inside the row. Why at the press:
- * Firefox collapses the selection before it fires the `click`, so the click
- * alone cannot tell a press that only deselects from a new activation.
+ * Throws when a row rendered a different number of `DataTable.RowAnchor` or `DataTable.RowButton`
+ * parts than it was given, or a part off the paths that its focus ring reads. Why a component that
+ * renders nothing: its effect runs after each render of the row's cells, including one the table
+ * store starts without rendering `Row`. Why read the DOM: the row cannot see which element a
+ * column's `cell` renders.
  */
-function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolean {
-	const selection = event.currentTarget.ownerDocument.getSelection();
-	if (
-		selection == null ||
-		selection.isCollapsed ||
-		!event.currentTarget.contains(selection.anchorNode)
-	) {
-		return false;
-	}
-	// Why each range: Firefox keeps one range for each Ctrl+drag.
-	for (let index = 0; index < selection.rangeCount; index++) {
-		for (const rect of selection.getRangeAt(index).getClientRects()) {
-			if (
-				event.clientX >= rect.left &&
-				event.clientX <= rect.right &&
-				event.clientY >= rect.top &&
-				event.clientY <= rect.bottom
-			) {
-				return true;
-			}
+function RowPartCheck({
+	expected,
+	rowId,
+	rowRef,
+}: {
+	expected: number;
+	rowId: string;
+	rowRef: RefObject<HTMLTableRowElement | null>;
+}) {
+	useEffect(() => {
+		const row = rowRef.current;
+		if (row == null) {
+			return;
 		}
-	}
-	return false;
+		// Why the filters: a nested table's part belongs to its own row, and a cell that Suspense
+		// hid keeps its old part in the DOM.
+		const parts = Array.from(
+			row.querySelectorAll<HTMLElement>(
+				"[data-slot~=data-table-row-anchor], [data-slot~=data-table-row-button]",
+			),
+		).filter(
+			(element) =>
+				element.closest("tr") === row && element.closest('[style*="display: none"]') == null,
+		);
+		invariant(
+			parts.length === expected,
+			`DataTable.Row takes one DataTable.RowAnchor or DataTable.RowButton as its child, and renders it in its first data cell, which must be a DataTable.Cell. Do not render either part yourself. Row "${rowId}" was given ${expected} and rendered ${parts.length}.`,
+		);
+		const [element] = parts;
+		const parent = element?.parentElement;
+		invariant(
+			element == null ||
+				parent?.tagName === "TD" ||
+				parent?.parentElement?.dataset.slot === "table-cell-content",
+			`The asChild child of a DataTable.RowAnchor or DataTable.RowButton must render the <a> or <button> itself, with no wrapper element. Row "${rowId}".`,
+		);
+	});
+	return null;
 }
 
 /**
- * A single data table body row rendered from a TanStack Table row instance.
- * Does not accept children: cells come from each column's `cell` definition.
+ * A single data table body row rendered from a TanStack Table row instance. Its
+ * cells come from each column's `cell` definition.
  *
- * When `onClick` is set, the row receives `cursor-pointer` and `data-clickable`.
- * Pass a different `cursor-*` class via `className` (e.g. `cursor-default`,
- * `cursor-wait`) to override the cursor. The row runs `onClick` only for a
- * plain primary click. A modified click (`⌘`, `Ctrl`, `Shift`, `Alt`), a
- * non-primary button, and a click that ends a text selection inside the row
- * all skip it. The link inside the row answers a modified click with a new
- * tab, and a selection copies text, so neither is a request to navigate.
- *
- * A `<tr>` is not focusable, so also render a `<Link>` inside the primary cell.
- * The link is the keyboard and screen-reader path to the same destination, not
- * a redundancy. The row keeps its structural `role="row"`: a `<tr onClick>`
- * around a link is not nested interactive content, because the row has no
- * widget role. Never add `tabIndex` or `role="button"` to the row, because a
- * widget role that contains a focusable link is nested interactive content.
- * Never reach for `role="grid"`, because it commits the table to roving focus
- * and arrow-key navigation. Wrap the link in
- * `<SandboxedOnClick asChild allowClickEventDefault>` so its click does not
- * also run the row handler. `DataTable.ActionCell`, `DataTable.ControlCell`,
- * and `DataTable.RowExpandButton` stop their own clicks. Put a selection
- * checkbox in a `DataTable.ControlCell`.
+ * Its one optional child is the row's primary action: a `DataTable.RowAnchor`
+ * for a row that opens a page, or a `DataTable.RowButton` for a row that runs
+ * an action. The row renders it in its first data cell, the first visible
+ * column with an accessor, and the part covers the row: a click anywhere on the
+ * row opens it, and it is the row's one tab stop. Links, buttons, labels, and
+ * form controls in the row sit above the part and take their own clicks, and so
+ * does a `DataTable.ControlCell` or `DataTable.ActionCell` that holds an
+ * enabled control. The row draws mantle's focus ring while the part has
+ * keyboard focus. Text under the part does not select with a drag; wrap the
+ * text a reader must copy in `OverlayLink.Raised`. The row throws when its
+ * first data cell is not a `DataTable.Cell`, or when the child renders no part.
  *
  * Pass `renderExpanded` to give the row an inline detail panel: when the row is
  * expanded the row renders its data `<tr>` plus a sibling `DataTable.ExpandedRow`
@@ -1421,23 +1434,20 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
  *
  * | Data Attribute   | Value                         | Description                                             |
  * | ---------------- | ----------------------------- | ------------------------------------------------------- |
- * | `data-clickable` | present when `onClick` is set | Presence-only. The row runs a handler on a plain click. |
  * | `data-expanded`  | present when expanded         | Presence-only. The row's detail panel is open.          |
  * | `data-closing` | present while it fades out | Presence-only. An ancestor row collapsed. The row is `inert` until it unmounts. Closing the row's own panel marks `DataTable.ExpandedRow`, not the row. |
  *
  * @see https://mantle.ngrok.com/components/data-display/data-table#datatablerow
  *
  * @example
- * Clickable row navigating to a detail page:
+ * A row that opens a detail page. The whole row opens the anchor:
  * ```tsx
- * const navigate = useNavigate();
- *
  * {rows.map((row) => (
- *   <DataTable.Row
- *     key={row.id}
- *     row={row}
- *     onClick={() => navigate(href("/payments/:id", { id: row.original.id }))}
- *   />
+ *   <DataTable.Row key={row.id} row={row}>
+ *     <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+ *       <Link to={href("/payments/:id", { id: row.original.id })} />
+ *     </DataTable.RowAnchor>
+ *   </DataTable.Row>
  * ))}
  * ```
  *
@@ -1464,14 +1474,16 @@ function isPressOnRowSelection(event: PointerEvent<HTMLTableRowElement>): boolea
  */
 function Row<TFeatures extends TableFeatures, TData extends RowData>({
 	"data-slot": dataSlot,
+	children: part,
 	className,
-	onClick,
-	onPointerDown,
+	ref,
 	renderExpanded,
 	row,
 	...props
 }: DataTableRowProps<TFeatures, TData>) {
-	const pressedOnSelection = useRef(false);
+	const rowRef = useRef<HTMLTableRowElement>(null);
+	const composedRef = useComposedRefs(ref, rowRef);
+	const hasPart = part != null && part !== false;
 	const closingRowIds = useContext(RowCollapseContext)?.closingRowIds ?? noClosingRowIds;
 	const renderRow = () => {
 		const isClosing = isRowClosing(row, closingRowIds);
@@ -1481,6 +1493,9 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 		// table without those features renders every cell and never expands.
 		const isExpanded = callMemoOrStaticFn(row, "getIsExpanded", row_getIsExpanded);
 		const cells = callMemoOrStaticFn(row, "getVisibleCells", row_getVisibleCells);
+		// The first data cell: the first visible column with an accessor. A display column holds a
+		// checkbox, an expander, or actions. Hiding or moving a column moves the part with it.
+		const partCellId = (cells.find((cell) => cell.column.accessorFn != null) ?? cells[0])?.id;
 
 		const dataRow = (
 			<Table.Row
@@ -1493,43 +1508,29 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 				// once; it is gone for the user before it is gone from the DOM.
 				data-closing={isClosing || undefined}
 				inert={isClosing || undefined}
-				// Styling and test hook for "this row runs a handler on click", so a
-				// consumer never has to read `cursor-pointer` off the class list.
-				data-clickable={onClick != null ? "" : undefined}
 				className={cx(
 					row.depth > 0 && expandMotionClassName,
 					isSubRow(row) && subRowSizingClassName,
-					onClick != null && "cursor-pointer",
+					hasPart && rowOverlayClassName,
 					className,
 				)}
-				onPointerDown={(event) => {
-					pressedOnSelection.current = onClick != null && isPressOnRowSelection(event);
-					onPointerDown?.(event);
-				}}
-				onClick={
-					onClick &&
-					((event) => {
-						// Why reset here: a press that no click follows, such as a right
-						// click, must not block a later click. Why only a pointer click
-						// (`detail` > 0): a keyboard or script click has no press.
-						const pressed = pressedOnSelection.current;
-						pressedOnSelection.current = false;
-						if (!(pressed && event.detail > 0) && isRowActivationClick(event)) {
-							onClick(event);
-						}
-					})
-				}
+				ref={composedRef}
 				{...props}
 			>
 				<DetailPanelContext.Provider value={renderExpanded != null}>
+					<RowPartCheck rowRef={rowRef} rowId={row.id} expected={hasPart ? 1 : 0} />
 					{cells.map((cell) => (
 						// Why flexRender, not FlexRender: the column's `cell` definition owns
 						// the `<td>`. `FlexRender` renders `null` for a grouped row's
 						// placeholder cells, which would drop their `<td>` and shift every
-						// cell after them one column to the left.
-						<Fragment key={cell.id}>
+						// cell after them one column to the left. Why a provider on every
+						// cell: the tree keeps one shape when the part moves to another cell.
+						<RowPartContext.Provider
+							key={cell.id}
+							value={hasPart && cell.id === partCellId ? part : null}
+						>
 							{flexRender(cell.column.columnDef.cell, cell.getContext())}
-						</Fragment>
+						</RowPartContext.Provider>
 					))}
 				</DetailPanelContext.Provider>
 			</Table.Row>
@@ -1831,10 +1832,19 @@ type DataTableActionCellProps = ComponentProps<typeof Table.Cell> & WithDataSlot
  * A sticky-right `<td>` for per-row action buttons (typically an `IconButton`
  * that opens a `DropdownMenu`). Pair with `DataTable.ActionHeader`.
  *
- * A click inside the cell never reaches a clickable row: the cell stops
- * propagation and keeps the click's default action, so an action menu opens
- * without the row navigating. Your own `onClick` still runs. The `<td>` keeps
- * its `role="cell"`.
+ * A click inside the cell never opens the row: the cell sits above a
+ * `DataTable.RowAnchor` or `DataTable.RowButton`, stops propagation, and keeps
+ * the click's default action. Your own `onClick` still runs.
+ *
+ * The whole cell is its control's pointer target, as in `DataTable.ControlCell`:
+ * when the cell holds one enabled button or input, a click on its padding
+ * focuses and clicks that control, so a click that misses a small menu trigger
+ * still opens the menu. A menu opened that way anchors to its trigger. A click
+ * on the padding while the menu is open only closes it. With several controls,
+ * or none, the padding does nothing. The cell keeps its `role="cell"` and gets
+ * no `tabIndex`, so the control stays the one tab stop. Call
+ * `event.preventDefault()` in your `onClick` to stop the padding click from
+ * reaching the control.
  *
  * **Structure.** `children` render inside a
  * `<span data-slot="data-table-action-cell-label">`. The sticky-column indicator is a permanent element sibling,
@@ -1871,6 +1881,7 @@ function ActionCell({
 	children,
 	className,
 	onClick,
+	onPointerDownCapture,
 	...props
 }: DataTableActionCellProps) {
 	// Why only `onClick`: `sandboxedOnClickProps` also returns `role="presentation"`,
@@ -1879,6 +1890,12 @@ function ActionCell({
 		allowClickEventDefault: true,
 		onClick,
 	});
+	// The forwarded click bubbles back to this cell. It is the same click, so `onClick` already ran
+	// for it.
+	const isForwarding = useRef(false);
+	// Why read the state at the press: the press dismisses an open menu before the click arrives,
+	// so a forwarded click could open the menu again.
+	const wasExpandedAtPress = useRef(false);
 	return (
 		<Table.Cell
 			// Marks this cell as a sticky right-edge column so Table.Root can suppress
@@ -1891,10 +1908,50 @@ function ActionCell({
 				// Avoid `display: flex` here: it overrides `display: table-cell`,
 				// preventing the cell from stretching to the full row height in
 				// `border-separate` mode.
-				"sticky z-10 right-0 text-end align-middle bg-inherit p-2",
+				"sticky z-10 right-0 text-end align-middle bg-inherit p-2 has-[button:enabled,input:enabled]:cursor-pointer",
 				className,
 			)}
-			onClick={sandboxedOnClick}
+			onPointerDownCapture={(event) => {
+				onPointerDownCapture?.(event);
+				// Why only a popup: a press outside an open menu or dialog closes it, and a disclosure
+				// stays open until its own click.
+				const control = onlyActionCellControl(event.currentTarget);
+				wasExpandedAtPress.current =
+					control?.getAttribute("aria-expanded") === "true" &&
+					control.hasAttribute("aria-haspopup");
+			}}
+			onClick={(event) => {
+				if (isForwarding.current) {
+					event.stopPropagation();
+					return;
+				}
+				sandboxedOnClick(event);
+				const wasExpanded = wasExpandedAtPress.current;
+				wasExpandedAtPress.current = false;
+				const control = onlyActionCellControl(event.currentTarget);
+				const label = event.currentTarget.querySelector(
+					"[data-slot~=data-table-action-cell-label]",
+				);
+				// Why only a click outside the label: the label holds the control, its text, and a menu
+				// that renders in place, and each of those owns its own clicks.
+				// Why `contains`: React bubbles a click inside a portal, such as a dialog the control
+				// opened, through this cell, though the portal is elsewhere in the DOM.
+				if (
+					control == null ||
+					event.defaultPrevented ||
+					wasExpanded ||
+					!isNode(event.target) ||
+					!event.currentTarget.contains(event.target) ||
+					label?.contains(event.target) === true
+				) {
+					return;
+				}
+				// Focus first, as a native `<label>` click does, so the next Tab starts from the control.
+				control.focus({ preventScroll: true });
+				isForwarding.current = true;
+				control.click();
+				isForwarding.current = false;
+			}}
 			width="fit"
 			{...props}
 		>
@@ -1987,6 +2044,20 @@ type DataTableControlCellProps = ComponentProps<typeof Table.Cell> & WithDataSlo
 const controlCellControlSelector = "button:not(:disabled), input:not(:disabled)";
 
 /**
+ * The one enabled control in an action cell, or `null` when the cell holds none or several. Why
+ * only one: with several, a click on the padding has no single control to go to.
+ */
+function onlyActionCellControl(cell: HTMLElement) {
+	const controls = cell.querySelectorAll<HTMLElement>(actionCellControlSelector);
+	const [control] = controls;
+	return controls.length === 1 && control?.matches(controlCellControlSelector) ? control : null;
+}
+
+/** Every control a click on an action cell's padding could mean. */
+const actionCellControlSelector =
+	"a[href], button:enabled, input:enabled:not([type=hidden]), select:enabled, textarea:enabled, [tabindex]:not([tabindex='-1'])";
+
+/**
  * Whether an event target is a DOM node. Why not `instanceof Node`: a row in
  * a framed preview has another realm's `Node`.
  */
@@ -1997,7 +2068,8 @@ function isNode(target: EventTarget | null): target is Node {
 /**
  * A `<td>` for a row's own control: a `DataTable.RowExpandButton` or a
  * selection `Checkbox`. The whole cell is the control's pointer target, and a
- * click anywhere in it never runs a clickable row's `onClick`.
+ * click anywhere in it never opens the row's `DataTable.RowAnchor` or
+ * `DataTable.RowButton`.
  *
  * - A click on the cell's padding focuses and clicks the control, so a click
  *   that misses a small control still toggles it instead of navigating.
@@ -2062,6 +2134,9 @@ function ControlCell({
 			// to click; an empty cell keeps the row's cursor.
 			className={cx(
 				"w-9 min-w-9 px-0 align-top content-start has-[button:enabled,input:enabled]:cursor-pointer",
+				// Why above the row's part only while it holds an enabled control: a click on the
+				// padding goes to the control, and a click on an empty cell opens the row.
+				"has-[button:enabled,input:enabled]:relative has-[button:enabled,input:enabled]:z-2",
 				className,
 			)}
 			onClick={(event) => {
@@ -2221,8 +2296,8 @@ type DataTableRowExpandButtonProps<
  * Renders a real `<button>` (keyboard operable) that sets `aria-expanded` and,
  * while a detail panel is open, `aria-controls` pointing at the
  * `DataTable.ExpandedRow`. A row with sub-rows has no panel, so it gets no
- * `aria-controls`. It stops click propagation so it never triggers a row-level
- * `onClick` (e.g. row navigation), and renders nothing when
+ * `aria-controls`. It stops click propagation so it never triggers a click
+ * handler on an ancestor, and renders nothing when
  * `row.getCanExpand()` is false so a `getRowCanExpand` predicate cleanly hides
  * it. Forwards `IconButton` props, so pass `onClick` to run side effects before
  * the toggle (call `event.preventDefault()` to veto it).
@@ -2298,8 +2373,8 @@ function RowExpandButton<TFeatures extends ExpandableTableFeatures, TData extend
 						: `${isExpanded ? "Hide" : "Show"} details for ${label}`
 				}
 				onClick={(event) => {
-					// Always keep the toggle click from bubbling to a row-level onClick
-					// (e.g. navigation), even when a consumer vetoes the toggle below.
+					// Always keep the toggle click from bubbling to an ancestor's handler,
+					// even when a consumer vetoes the toggle below.
 					event.stopPropagation();
 					onClick?.(event);
 					if (event.defaultPrevented) {
@@ -2480,6 +2555,8 @@ export {
 	Header,
 	HeaderSortButton,
 	Row,
+	RowButton,
+	RowAnchor,
 	ExpandHeader,
 	ControlCell,
 	RowExpandButton,

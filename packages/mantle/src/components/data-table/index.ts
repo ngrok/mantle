@@ -53,9 +53,10 @@ export { expandedRowId } from "./expanded-row-id.js";
  * pass both the same `column`.
  * @do Key each `DataTable.Row` with `row.id`. When `rows.length` is `0`, render a
  * `DataTable.EmptyRow` in `DataTable.Body`.
- * @do Pass `onClick` to `DataTable.Row` for a row that opens a record. It adds `cursor-pointer`
- * itself. Put a `Link` in the primary cell, wrapped in `SandboxedOnClick asChild
- * allowClickEventDefault`, as the keyboard path.
+ * @do Pass one `DataTable.RowAnchor` as the child of `DataTable.Row` for a row that opens a record,
+ * with a plain `href` or `asChild` and your router's `Link`, as with `Anchor`. Pass one
+ * `DataTable.RowButton` for a row that runs an action, such as opening a sheet. Name the record in
+ * its `aria-label`. The row puts it in its first data cell.
  * @do Put an action column last, with `columnHelper.display`, `DataTable.ActionHeader`, and
  * `DataTable.ActionCell`.
  * @dont Pass `columns` with `dataSource` or `rows` and let the table render the rows, as Ant Design
@@ -70,8 +71,9 @@ export { expandedRowId } from "./expanded-row-id.js";
  * @dont Render a raw `<td>` or `<th>`, or a plain `<button>` that calls `column.toggleSorting()` in a
  * header. A raw cell skips the mantle styling, a raw `<th>` skips `aria-sort`, and a plain button
  * skips the sort icon.
- * @dont Add `tabIndex` or `role="button"` to a clickable row. The row keeps `role="row"`, so the
- * link inside it is not nested interactive content.
+ * @dont Put `onClick` with `navigate()`, `tabIndex`, or `role="button"` on a `<tr>`, as many React
+ * table examples teach. A keyboard cannot run it, and the browser shows no URL for it. Pass a
+ * `DataTable.RowAnchor` or a `DataTable.RowButton` to `DataTable.Row`.
  *
  * @see https://mantle.ngrok.com/components/data-display/data-table
  *
@@ -87,6 +89,7 @@ export { expandedRowId } from "./expanded-row-id.js";
  * │       └── DataTable.ActionHeader
  * └── DataTable.Body
  *     ├── DataTable.Row
+ *     │   ├── DataTable.RowAnchor | DataTable.RowButton
  *     │   ├── DataTable.ControlCell
  *     │   │   └── DataTable.RowExpandButton
  *     │   ├── DataTable.Cell
@@ -383,49 +386,20 @@ export { expandedRowId } from "./expanded-row-id.js";
  * ```
  *
  * @example
- * Clickable row navigating to a detail page. A `<tr>` is not focusable, so the
- * primary cell also renders a `<Link>` as the keyboard and screen-reader path.
- * `SandboxedOnClick` keeps the link's click from also running the row handler:
+ * A row that opens a detail page. `DataTable.RowAnchor` covers the row, so a click anywhere on the
+ * row opens the link, and the link is the row's one tab stop. Pass `DataTable.RowButton` instead
+ * for a row that runs an action:
  * ```tsx
- * import { DataTable, useTable } from "@ngrok/mantle/data-table";
- * import { SandboxedOnClick } from "@ngrok/mantle/sandboxed-on-click";
- * import { Link, href, useNavigate } from "react-router";
+ * import { DataTable } from "@ngrok/mantle/data-table";
+ * import { Link, href } from "react-router";
  *
- * function PaymentsTable({ data }: { data: Payment[] }) {
- *   const navigate = useNavigate();
- *   const table = useTable({ features, data, columns });
- *   const rows = table.getRowModel().rows;
- *
- *   return (
- *     <DataTable.Root table={table}>
- *       <DataTable.Head />
- *       <DataTable.Body>
- *         {rows.map((row) => (
- *           <DataTable.Row
- *             key={row.id}
- *             row={row}
- *             onClick={() => navigate(href("/payments/:id", { id: row.original.id }))}
- *           />
- *         ))}
- *       </DataTable.Body>
- *     </DataTable.Root>
- *   );
- * }
- *
- * // The primary column's cell renders a <Link> for keyboard / a11y reachability.
- * columnHelper.accessor("email", {
- *   id: "email",
- *   header: (props) => <DataTable.Header>Email</DataTable.Header>,
- *   cell: (props) => (
- *     <DataTable.Cell>
- *       <SandboxedOnClick asChild allowClickEventDefault>
- *         <Link to={href("/payments/:id", { id: props.row.original.id })}>
- *           {props.getValue()}
- *         </Link>
- *       </SandboxedOnClick>
- *     </DataTable.Cell>
- *   ),
- * });
+ * {rows.map((row) => (
+ *   <DataTable.Row key={row.id} row={row}>
+ *     <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+ *       <Link to={href("/payments/:id", { id: row.original.id })} />
+ *     </DataTable.RowAnchor>
+ *   </DataTable.Row>
+ * ))}
  * ```
  */
 const DataTable = DataTableParts;

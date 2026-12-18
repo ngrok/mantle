@@ -35,9 +35,8 @@ import { MagnifyingGlassIcon } from "@ngrok/mantle-icons/MagnifyingGlass";
 import { PencilSimpleIcon } from "@ngrok/mantle-icons/PencilSimple";
 import { TrashIcon } from "@ngrok/mantle-icons/Trash";
 import { TrayIcon } from "@ngrok/mantle-icons/Tray";
-import { SandboxedOnClick } from "@ngrok/mantle/sandboxed-on-click";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 type Payment = {
 	id: string;
@@ -188,13 +187,12 @@ export function PaymentsDemo() {
 			<DataTable.Body>
 				{rows.length > 0 ? (
 					rows.map((row) => (
-						<DataTable.Row
-							key={row.id}
-							onClick={() => {
-								window.alert(`Clicked payment row: ${row.original.id}`);
-							}}
-							row={row}
-						/>
+						// The row anchor makes the whole row open the payment.
+						<DataTable.Row key={row.id} row={row}>
+							<DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+								<Link to={`?payment=${row.original.id}`} preventScrollReset />
+							</DataTable.RowAnchor>
+						</DataTable.Row>
 					))
 				) : (
 					<DataTable.EmptyRow>
@@ -1197,19 +1195,9 @@ const subRowColumns = subRowColumnHelper.columns([
 	subRowColumnHelper.accessor("name", {
 		id: "name",
 		header: () => <DataTable.Header className="px-0">Deployment</DataTable.Header>,
-		// The link is the keyboard and screen-reader path to the page that a
-		// row click opens.
 		cell: (props) => (
 			<DataTable.Cell className="pl-0">
-				<SandboxedOnClick asChild allowClickEventDefault>
-					<Link
-						className="text-strong hover:underline"
-						to={workloadHref(props.row.original)}
-						preventScrollReset
-					>
-						{props.getValue()}
-					</Link>
-				</SandboxedOnClick>
+				<p className="text-strong">{props.getValue()}</p>
 				<p className="font-mono text-mono text-muted">{props.row.original.host}</p>
 			</DataTable.Cell>
 		),
@@ -1247,7 +1235,6 @@ const subRowColumns = subRowColumnHelper.columns([
  * expands; a click anywhere else on a row opens that deployment or replica.
  */
 export function SubRowsDemo() {
-	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const openedWorkload = searchParams.get("workload");
 	const [expanded, setExpanded] = useState<ExpandedState>({});
@@ -1266,13 +1253,13 @@ export function SubRowsDemo() {
 				<DataTable.Head />
 				<DataTable.Body>
 					{table.getRowModel().rows.map((row) => (
-						<DataTable.Row
-							key={row.id}
-							row={row}
-							onClick={() => {
-								void navigate(workloadHref(row.original), { preventScrollReset: true });
-							}}
-						/>
+						// The row anchor makes the whole row open the workload, from a pointer and from the
+						// keyboard.
+						<DataTable.Row key={row.id} row={row}>
+							<DataTable.RowAnchor asChild aria-label={`Workload ${row.original.name}`}>
+								<Link to={workloadHref(row.original)} preventScrollReset />
+							</DataTable.RowAnchor>
+						</DataTable.Row>
 					))}
 				</DataTable.Body>
 			</DataTable.Root>
@@ -1367,5 +1354,98 @@ export function FitColumnDemo() {
 				))}
 			</DataTable.Body>
 		</DataTable.Root>
+	);
+}
+
+type Resource = {
+	id: string;
+	name: string;
+	opens: "page" | "docs" | "sheet";
+};
+
+const resources: Resource[] = [
+	{ id: "ep_1", name: "api.example.com", opens: "page" },
+	{ id: "docs", name: "Endpoints guide", opens: "docs" },
+	{ id: "rep_1", name: "replica-1", opens: "sheet" },
+];
+
+const resourceFeatures = tableFeatures({});
+
+const resourceColumnHelper = createColumnHelper<typeof resourceFeatures, Resource>();
+
+const resourceColumns = resourceColumnHelper.columns([
+	resourceColumnHelper.accessor("name", {
+		header: () => <DataTable.Header>Name</DataTable.Header>,
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+	}),
+	resourceColumnHelper.accessor("opens", {
+		header: () => <DataTable.Header>Opens</DataTable.Header>,
+		cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,
+	}),
+]);
+
+/**
+ * Demo of the three ways a row opens: a router link, a plain link, and a button.
+ */
+export function RowOpensDemo() {
+	const [searchParams] = useSearchParams();
+	const [sheet, setSheet] = useState<string>();
+	const page = resources.find((resource) => resource.id === searchParams.get("resource"))?.name;
+	const opened = sheet ?? page;
+	// Each row picks its own part: one child, a link or a button.
+	const rowPart = (resource: Resource) => {
+		if (resource.opens === "page") {
+			// A client navigation: your router's link, through `asChild`.
+			return (
+				<DataTable.RowAnchor asChild aria-label={`Endpoint ${resource.name}`}>
+					<Link
+						to={`?resource=${resource.id}`}
+						preventScrollReset
+						onClick={() => setSheet(undefined)}
+					/>
+				</DataTable.RowAnchor>
+			);
+		}
+		if (resource.opens === "docs") {
+			// A document navigation: a plain `href`.
+			return (
+				<DataTable.RowAnchor
+					href="https://ngrok.com/docs/universal-gateway/endpoints/"
+					target="_blank"
+					rel="noreferrer"
+					aria-label="Endpoints guide"
+				/>
+			);
+		}
+		// An action: a button, with no URL to open in a new tab.
+		return (
+			<DataTable.RowButton
+				aria-label={`Open replica ${resource.name}`}
+				onClick={() => setSheet(resource.name)}
+			/>
+		);
+	};
+	const table = useTable({
+		features: resourceFeatures,
+		data: resources,
+		columns: resourceColumns,
+		getRowId: (row) => row.id,
+	});
+	return (
+		<div className="w-full between:mbe-3">
+			<DataTable.Root table={table}>
+				<DataTable.Head />
+				<DataTable.Body>
+					{table.getRowModel().rows.map((row) => (
+						<DataTable.Row key={row.id} row={row}>
+							{rowPart(row.original)}
+						</DataTable.Row>
+					))}
+				</DataTable.Body>
+			</DataTable.Root>
+			<p className="text-muted text-sm" aria-live="polite">
+				{opened ? `Opened ${opened}` : "Click a row to open it."}
+			</p>
+		</div>
 	);
 }
