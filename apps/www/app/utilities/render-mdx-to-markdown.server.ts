@@ -1,3 +1,4 @@
+import { mantleAudienceRemarkPlugin } from "@ngrok/mantle-vite-plugins/audience";
 import type { Root, RootContent } from "mdast";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
@@ -26,6 +27,10 @@ export function renderMdxToMarkdown(rawMdx: string): string {
 		.use(remarkMdx)
 		.parse(rawMdx);
 
+	// Why before `transform`: it keeps the `for="agents"` blocks, which the default handler would drop.
+	mantleAudienceRemarkPlugin({ target: "markdown" })(tree, { value: rawMdx });
+	// Why before `transform`: a handler such as `Example` keeps children that `walk` then skips.
+	normalizeExpressions(tree);
 	transform(tree);
 
 	const output = unified()
@@ -126,6 +131,69 @@ const handlers: Record<string, Handler> = {
 	},
 };
 
+/** The markdown node type for each native prose tag that keeps its content. */
+const proseTypes: Partial<Record<string, "paragraph" | "strong" | "emphasis">> = {
+	b: "strong",
+	em: "emphasis",
+	i: "emphasis",
+	p: "paragraph",
+	strong: "strong",
+};
+
+/** Whether `node` is a native `<p>` tag. */
+function isParagraphTag(node: unknown): node is MdxJsxElement {
+	return isMdxJsxElement(node) && node.name === "p";
+}
+
+/**
+ * A paragraph that holds `<p>` tags, split into one paragraph for each tag and
+ * for each run of text between them, or `undefined` when it holds none. Why:
+ * converted in place, the paragraphs nest, and the stringifier joins their text.
+ */
+function splitParagraph(node: unknown): unknown[] | undefined {
+	if (!isRecord(node) || node.type !== "paragraph" || !Array.isArray(node.children)) {
+		return undefined;
+	}
+	if (!node.children.some(isParagraphTag)) {
+		return undefined;
+	}
+	const result: Array<{ type: "paragraph"; children: unknown[] }> = [];
+	let run: unknown[] = [];
+	const flush = () => {
+		if (
+			run.some(
+				(child) => textOf(child).trim() !== "" || !(isRecord(child) && child.type === "text"),
+			)
+		) {
+			result.push({ type: "paragraph", children: run });
+		}
+		run = [];
+	};
+	for (const child of node.children) {
+		if (isParagraphTag(child)) {
+			flush();
+			result.push({ type: "paragraph", children: child.children });
+		} else {
+			run.push(child);
+		}
+	}
+	flush();
+	return result;
+}
+
+/** The text of a node and its descendants, joined. */
+function textOf(node: unknown): string {
+	if (typeof node !== "object" || node == null) {
+		return "";
+	}
+	if ("value" in node && typeof node.value === "string") {
+		return node.value;
+	}
+	return "children" in node && Array.isArray(node.children)
+		? node.children.map(textOf).join("")
+		: "";
+}
+
 /**
  * Fallback for JSX tags without a registered handler. We drop the element
  * silently but leave a trail comment so readers (especially LLMs) know
@@ -145,6 +213,62 @@ function isMdxJsxElement(node: unknown): node is MdxJsxElement {
 	}
 	const type = (node as { type?: unknown }).type;
 	return type === "mdxJsxFlowElement" || type === "mdxJsxTextElement";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value != null;
+}
+
+/** The ESTree statements of an MDX expression node, or `undefined` for any other node. */
+function expressionBody(node: unknown): unknown[] | undefined {
+	if (!isRecord(node) || (node.type !== "mdxFlowExpression" && node.type !== "mdxTextExpression")) {
+		return undefined;
+	}
+	const estree = isRecord(node.data) ? node.data.estree : undefined;
+	const body: unknown = isRecord(estree) ? estree.body : undefined;
+	return Array.isArray(body) ? body : undefined;
+}
+
+/** The text of an expression that is one string or number literal, such as `{" "}` or `{3}`. */
+function stringLiteral(body: unknown[]): string | undefined {
+	const [statement] = body;
+	const expression = isRecord(statement) ? statement.expression : undefined;
+	return body.length === 1 &&
+		isRecord(expression) &&
+		expression.type === "Literal" &&
+		(typeof expression.value === "string" || typeof expression.value === "number")
+		? String(expression.value)
+		: undefined;
+}
+
+/**
+ * Drops each comment-only expression and writes each string literal as text.
+ * Why: plain markdown has no node for an expression, so the stringifier throws
+ * and the page's `.md` and `llms-full.txt` fail.
+ */
+function normalizeExpressions(parent: { children?: unknown }): void {
+	const children = parent.children;
+	if (!Array.isArray(children)) {
+		return;
+	}
+	for (let i = 0; i < children.length; i++) {
+		const node = children[i];
+		const body = expressionBody(node);
+		const literal = body == null ? undefined : stringLiteral(body);
+		if (body?.length === 0) {
+			children.splice(i, 1);
+			i--;
+		} else if (literal != null) {
+			const text = { type: "text", value: literal };
+			const isFlow = isRecord(node) && node.type === "mdxFlowExpression";
+			children[i] = isFlow ? { type: "paragraph", children: [text] } : text;
+		} else if (body != null) {
+			// Why a comment: the value is known only at run time, and the stringifier throws on the node.
+			children[i] = { type: "html", value: "<!-- expression omitted in markdown output -->" };
+		} else if (node != null && typeof node === "object") {
+			normalizeExpressions(node);
+		}
+	}
 }
 
 function transform(root: Root): void {
@@ -171,6 +295,26 @@ function walk(parent: { children?: unknown }): void {
 			continue;
 		}
 
+		// Why: an agent block often holds native prose tags, and the default handler would drop
+		// their text from the markdown.
+		const split = splitParagraph(node);
+		if (split != null) {
+			children.splice(i, 1, ...split);
+			i--;
+			continue;
+		}
+		const proseType = isMdxJsxElement(node) ? proseTypes[node.name ?? ""] : undefined;
+		if (isMdxJsxElement(node) && proseType != null) {
+			const replacement = { type: proseType, children: node.children };
+			children[i] = replacement;
+			walk(replacement);
+			continue;
+		}
+		if (isMdxJsxElement(node) && node.name === "code") {
+			children[i] = { type: "inlineCode", value: textOf(node) };
+			continue;
+		}
+
 		if (isMdxJsxElement(node)) {
 			const handler = (node.name && handlers[node.name.split(".")[0] ?? ""]) || defaultHandler;
 			const result = handler(node);
@@ -187,6 +331,8 @@ function walk(parent: { children?: unknown }): void {
 					continue;
 				}
 				case "replace": {
+					// Why walk: a handler such as `Example` keeps children, which can hold native tags.
+					walk({ children: result.nodes });
 					children.splice(i, 1, ...result.nodes);
 					i += result.nodes.length - 1;
 					continue;

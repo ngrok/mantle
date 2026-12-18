@@ -58,6 +58,61 @@ describe("renderMdxToMarkdown", () => {
 		expect(result).not.toContain("/preview/");
 	});
 
+	test("keeps the agent block's markdown and drops the human block", () => {
+		// Why here too: the default handler drops any unknown element, agent text included,
+		// unless the audience filter runs first.
+		const result = renderMdxToMarkdown(
+			[
+				'<Audience for="humans">',
+				"Click **Create account**.",
+				"</Audience>",
+				"",
+				'<Audience for="agents">',
+				// Why a comment: unwrapping the block exposes it to the stringifier, which threw on it.
+				"{/* editorial note */}",
+				"",
+				"Send a `POST` request to `/v1/accounts`.",
+				"</Audience>",
+			].join("\n"),
+		);
+
+		expect(result.trim()).toBe("Send a `POST` request to `/v1/accounts`.");
+	});
+
+	test.each([
+		["a JSX space", '<Audience for="agents">A{" "}B</Audience>', "A B"],
+		["a number", '<Audience for="agents">Retry {3} times.</Audience>', "Retry 3 times."],
+		[
+			"a literal between comments",
+			'<Audience for="agents">A{/* x */ "word" /* y */}B</Audience>',
+			"AwordB",
+		],
+		[
+			"a comment inside a shell example",
+			'<Audience for="agents">\n<Example name="centered-layout">\n\n{/* note */}\n\nAPI_ONLY\n\n</Example>\n</Audience>',
+			"API_ONLY",
+		],
+		[
+			"native prose tags",
+			'<Audience for="agents"><p>Send a <code>POST</code> request <strong>now</strong>.</p></Audience>',
+			"Send a `POST` request **now**.",
+		],
+		[
+			"a native tag inside a shell example",
+			'<Audience for="agents">\n<Example name="centered-layout" title="Demo">\nUse <code>PlanPicker</code>.\n</Example>\n</Audience>',
+			"Use `PlanPicker`.",
+		],
+		[
+			"two native paragraphs",
+			'<Audience for="agents"><p><code>npm install</code></p><p><code>npm start</code></p></Audience>',
+			"`npm install`\n\n`npm start`",
+		],
+	])("writes %s in a kept agent block as text", (_, source, expected) => {
+		const result = renderMdxToMarkdown(source);
+		expect(result).toContain(expected);
+		expect(result).not.toContain("/*");
+	});
+
 	test("replaces unhandled components with an omission comment", () => {
 		const result = renderMdxToMarkdown("<Mystery />");
 
