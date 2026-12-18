@@ -1,6 +1,6 @@
 # CI passes `.nvmrc` as NODE_VERSION, and the default covers a build without it.
 # `pnpm run check:node-version` fails when the default is not `.nvmrc`.
-ARG NODE_VERSION=26.15.0
+ARG NODE_VERSION=26.15.1
 FROM node:${NODE_VERSION}-slim AS base
 
 # Base dependencies
