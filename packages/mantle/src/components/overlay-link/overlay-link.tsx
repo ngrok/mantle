@@ -9,11 +9,11 @@ import { Slot } from "../slot/index.js";
  * Lifts every control in a box above the box's overlay link or button, so the control takes its
  * own clicks. Why `:where` on both sides: the rule has no specificity, so a control that sets its
  * own position, such as a sticky cell's button, keeps it. Why `label`: a click on a control's label
- * toggles the control. Why not a `td` or `th` with `tabindex`: a positioned cell would hold the
+ * toggles the control. Why `:enabled`: a disabled control takes no click, so the box takes it. Why not a `td` or `th` with `tabindex`: a positioned cell would hold the
  * overlay inside itself.
  */
 const overlayControlsClassName =
-	"[:where(&)_:where(a[href],button,input,select,textarea,summary,label,[tabindex]:not(td,th))]:relative [:where(&)_:where(a[href],button,input,select,textarea,summary,label,[tabindex]:not(td,th))]:z-2";
+	"[:where(&)_:where(a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,summary,label,[tabindex]:not(td,th))]:relative [:where(&)_:where(a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,summary,label,[tabindex]:not(td,th))]:z-2";
 
 /**
  * The overlay: it covers its positioned ancestor and paints above its static content, so the

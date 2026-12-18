@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { userEvent } from "@testing-library/user-event";
 import { commands, page, userEvent as pointer } from "vitest/browser";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
@@ -190,8 +191,8 @@ test("each row is one tab stop, and the row draws the focus ring on every cell",
 	}
 });
 
-/** Renders one link row whose action cell holds a dropdown menu, or two plain buttons. */
-function renderActionRow(actions: "menu" | "two buttons", onSecond: () => void) {
+/** Renders one link row whose action cell holds `actions`. */
+function renderActionRow(actions: ReactNode) {
 	const columns = columnHelper.columns([
 		columnHelper.accessor("id", {
 			header: () => <DataTable.Header>Payment</DataTable.Header>,
@@ -200,25 +201,7 @@ function renderActionRow(actions: "menu" | "two buttons", onSecond: () => void) 
 		columnHelper.display({
 			id: "actions",
 			header: () => <DataTable.ActionHeader />,
-			cell: () => (
-				<DataTable.ActionCell>
-					{actions === "menu" ? (
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
-							<DropdownMenu.Content>
-								<DropdownMenu.Item>Refund</DropdownMenu.Item>
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					) : (
-						<>
-							<button type="button">First</button>
-							<button type="button" onClick={onSecond}>
-								Second
-							</button>
-						</>
-					)}
-				</DataTable.ActionCell>
-			),
+			cell: () => <DataTable.ActionCell>{actions}</DataTable.ActionCell>,
 		}),
 	]);
 	function Payments() {
@@ -249,7 +232,14 @@ function renderActionRow(actions: "menu" | "two buttons", onSecond: () => void) 
 }
 
 test("a click on the action cell's padding opens its menu, and a second one closes it", async () => {
-	const cell = renderActionRow("menu", vi.fn());
+	const cell = renderActionRow(
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+			<DropdownMenu.Content>
+				<DropdownMenu.Item>Refund</DropdownMenu.Item>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>,
+	);
 	const trigger = screen.getByRole("button", { name: "Actions" });
 	// The padding is the cell's own box, 2px inside its left edge.
 	const padding = { position: { x: 2, y: cell.getBoundingClientRect().height / 2 } };
@@ -272,12 +262,81 @@ test("a click on the action cell's padding opens its menu, and a second one clos
 
 test("a click on the padding of an action cell with two buttons presses neither", async () => {
 	const onSecond = vi.fn<() => void>();
-	const cell = renderActionRow("two buttons", onSecond);
+	const cell = renderActionRow(
+		<>
+			<button type="button">First</button>
+			<button type="button" onClick={onSecond}>
+				Second
+			</button>
+		</>,
+	);
 	await pointer.click(page.elementLocator(cell), {
 		position: { x: 2, y: cell.getBoundingClientRect().height / 2 },
 	});
 	expect(onSecond).not.toHaveBeenCalled();
 	expect(screen.getByRole("button", { name: "First" })).not.toHaveFocus();
+	expect(window.location.hash).not.toBe("#pay_1");
+});
+
+test("a click on the padding of an action cell with a link and a button presses neither", async () => {
+	const onButton = vi.fn<() => void>();
+	const cell = renderActionRow(
+		<>
+			<a href="#docs">Docs</a>
+			<button type="button" onClick={onButton}>
+				Edit
+			</button>
+		</>,
+	);
+	await pointer.click(page.elementLocator(cell), {
+		position: { x: 2, y: cell.getBoundingClientRect().height / 2 },
+	});
+	expect(onButton).not.toHaveBeenCalled();
+	expect(window.location.hash).not.toBe("#docs");
+	expect(window.location.hash).not.toBe("#pay_1");
+});
+
+/** A disclosure button that shows a panel in a portal. */
+function Toggle() {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+				Toggle
+			</button>
+			{open &&
+				createPortal(
+					<div>
+						<button type="button">Inside</button>
+					</div>,
+					document.body,
+				)}
+		</>
+	);
+}
+
+test("a click inside a portal the action cell's control opened does not press the control again", async () => {
+	// Why no popup: the cell already skips a click made while a popup was open, so only a
+	// disclosure shows whether the cell tells a portal click from a padding click.
+	renderActionRow(<Toggle />);
+	const trigger = screen.getByRole("button", { name: "Toggle" });
+	await pointer.click(page.elementLocator(trigger));
+	expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+	await pointer.click(page.getByRole("button", { name: "Inside" }));
+	expect(trigger).toHaveAttribute("aria-expanded", "true");
+	expect(window.location.hash).not.toBe("#pay_1");
+});
+
+test("a click on the action cell's padding closes an open disclosure", async () => {
+	const cell = renderActionRow(<Toggle />);
+	const trigger = screen.getByRole("button", { name: "Toggle" });
+	const padding = { position: { x: 2, y: cell.getBoundingClientRect().height / 2 } };
+
+	await pointer.click(page.elementLocator(cell), padding);
+	expect(trigger).toHaveAttribute("aria-expanded", "true");
+	await pointer.click(page.elementLocator(cell), padding);
+	expect(trigger).toHaveAttribute("aria-expanded", "false");
 	expect(window.location.hash).not.toBe("#pay_1");
 });
 
@@ -373,4 +432,20 @@ test("a child's unset name keeps the part's name, and an unset type keeps the bu
 		</DataTable.RowAnchor>,
 	);
 	expect(screen.getByRole("link", { name: "Invoice inv_1" })).toBeInTheDocument();
+});
+
+test("a slotted row button with no type does not submit its form", () => {
+	const onSubmit = vi.fn<() => void>();
+	document.addEventListener("submit", onSubmit);
+	renderInvoice(
+		<DataTable.RowButton asChild aria-label="Open invoice inv_1">
+			{/* oxlint-disable-next-line react/button-has-type -- Why: the test checks the type the part sets. */}
+			<button />
+		</DataTable.RowButton>,
+	);
+	const button = screen.getByRole("button", { name: "Open invoice inv_1" });
+	expect(button).toHaveAttribute("type", "button");
+	button.click();
+	expect(onSubmit).not.toHaveBeenCalled();
+	document.removeEventListener("submit", onSubmit);
 });

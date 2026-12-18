@@ -38,6 +38,7 @@ import {
 	type ComponentProps,
 	Fragment,
 	type ReactElement,
+	type RefObject,
 	type ReactNode,
 	createContext,
 	useCallback,
@@ -1169,8 +1170,17 @@ function Cell<TFeatures extends TableFeatures, TData extends RowData, TValue ext
 			width={width}
 			{...props}
 		>
-			{part}
-			{children}
+			{part == null ? (
+				children
+			) : (
+				<>
+					{part}
+					{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
+					<span data-slot="data-table-cell-label" className="contents">
+						{children}
+					</span>
+				</>
+			)}
 		</Table.Cell>
 	);
 }
@@ -1345,6 +1355,53 @@ const DetailPanelContext = createContext(false);
 const RowPartContext = createContext<ReactNode>(null);
 
 /**
+ * Throws when a row rendered a different number of `DataTable.RowAnchor` or `DataTable.RowButton`
+ * parts than it was given, or a part off the paths that its focus ring reads. Why a component that
+ * renders nothing: its effect runs after each render of the row's cells, including one the table
+ * store starts without rendering `Row`. Why read the DOM: the row cannot see which element a
+ * column's `cell` renders.
+ */
+function RowPartCheck({
+	expected,
+	rowId,
+	rowRef,
+}: {
+	expected: number;
+	rowId: string;
+	rowRef: RefObject<HTMLTableRowElement | null>;
+}) {
+	useEffect(() => {
+		const row = rowRef.current;
+		if (row == null) {
+			return;
+		}
+		// Why the filters: a nested table's part belongs to its own row, and a cell that Suspense
+		// hid keeps its old part in the DOM.
+		const parts = Array.from(
+			row.querySelectorAll<HTMLElement>(
+				"[data-slot~=data-table-row-anchor], [data-slot~=data-table-row-button]",
+			),
+		).filter(
+			(element) =>
+				element.closest("tr") === row && element.closest('[style*="display: none"]') == null,
+		);
+		invariant(
+			parts.length === expected,
+			`DataTable.Row takes one DataTable.RowAnchor or DataTable.RowButton as its child, and renders it in its first data cell, which must be a DataTable.Cell. Do not render either part yourself. Row "${rowId}" was given ${expected} and rendered ${parts.length}.`,
+		);
+		const [element] = parts;
+		const parent = element?.parentElement;
+		invariant(
+			element == null ||
+				parent?.tagName === "TD" ||
+				parent?.parentElement?.dataset.slot === "table-cell-content",
+			`The asChild child of a DataTable.RowAnchor or DataTable.RowButton must render the <a> or <button> itself, with no wrapper element. Row "${rowId}".`,
+		);
+	});
+	return null;
+}
+
+/**
  * A single data table body row rendered from a TanStack Table row instance. Its
  * cells come from each column's `cell` definition.
  *
@@ -1427,21 +1484,6 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 	const rowRef = useRef<HTMLTableRowElement>(null);
 	const composedRef = useComposedRefs(ref, rowRef);
 	const hasPart = part != null && part !== false;
-	// Why after commit: the row cannot see which element a column's `cell` renders, so it checks
-	// the DOM that the cells produced. Why throw: a row with no part, or two, opens nothing or the
-	// wrong thing, with no sign in the UI.
-	useEffect(() => {
-		if (!hasPart || rowRef.current == null) {
-			return;
-		}
-		const parts = rowRef.current.querySelectorAll(
-			":scope > td [data-slot~=data-table-row-anchor], :scope > td [data-slot~=data-table-row-button]",
-		);
-		invariant(
-			parts.length === 1,
-			`DataTable.Row takes one DataTable.RowAnchor or DataTable.RowButton as its child, and renders it in its first data cell, a DataTable.Cell. Row "${row.id}" rendered ${parts.length}.`,
-		);
-	});
 	const closingRowIds = useContext(RowCollapseContext)?.closingRowIds ?? noClosingRowIds;
 	const renderRow = () => {
 		const isClosing = isRowClosing(row, closingRowIds);
@@ -1476,6 +1518,7 @@ function Row<TFeatures extends TableFeatures, TData extends RowData>({
 				{...props}
 			>
 				<DetailPanelContext.Provider value={renderExpanded != null}>
+					<RowPartCheck rowRef={rowRef} rowId={row.id} expected={hasPart ? 1 : 0} />
 					{cells.map((cell) => (
 						// Why flexRender, not FlexRender: the column's `cell` definition owns
 						// the `<td>`. `FlexRender` renders `null` for a grouped row's
@@ -1870,8 +1913,12 @@ function ActionCell({
 			)}
 			onPointerDownCapture={(event) => {
 				onPointerDownCapture?.(event);
+				// Why only a popup: a press outside an open menu or dialog closes it, and a disclosure
+				// stays open until its own click.
+				const control = onlyActionCellControl(event.currentTarget);
 				wasExpandedAtPress.current =
-					onlyActionCellControl(event.currentTarget)?.getAttribute("aria-expanded") === "true";
+					control?.getAttribute("aria-expanded") === "true" &&
+					control.hasAttribute("aria-haspopup");
 			}}
 			onClick={(event) => {
 				if (isForwarding.current) {
@@ -1887,11 +1934,14 @@ function ActionCell({
 				);
 				// Why only a click outside the label: the label holds the control, its text, and a menu
 				// that renders in place, and each of those owns its own clicks.
+				// Why `contains`: React bubbles a click inside a portal, such as a dialog the control
+				// opened, through this cell, though the portal is elsewhere in the DOM.
 				if (
 					control == null ||
 					event.defaultPrevented ||
 					wasExpanded ||
 					!isNode(event.target) ||
+					!event.currentTarget.contains(event.target) ||
 					label?.contains(event.target) === true
 				) {
 					return;
@@ -1998,9 +2048,14 @@ const controlCellControlSelector = "button:not(:disabled), input:not(:disabled)"
  * only one: with several, a click on the padding has no single control to go to.
  */
 function onlyActionCellControl(cell: HTMLElement) {
-	const controls = cell.querySelectorAll<HTMLElement>(controlCellControlSelector);
-	return controls.length === 1 ? (controls[0] ?? null) : null;
+	const controls = cell.querySelectorAll<HTMLElement>(actionCellControlSelector);
+	const [control] = controls;
+	return controls.length === 1 && control?.matches(controlCellControlSelector) ? control : null;
 }
+
+/** Every control a click on an action cell's padding could mean. */
+const actionCellControlSelector =
+	"a[href], button:enabled, input:enabled:not([type=hidden]), select:enabled, textarea:enabled, [tabindex]:not([tabindex='-1'])";
 
 /**
  * Whether an event target is a DOM node. Why not `instanceof Node`: a row in

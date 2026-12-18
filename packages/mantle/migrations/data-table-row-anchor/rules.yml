@@ -83,6 +83,8 @@ constraints:
       any:
         - kind: ternary_expression
         - kind: binary_expression
+        - kind: parenthesized_expression
+        - has: { kind: optional_chain, stopBy: end }
         - kind: "undefined"
         - kind: "null"
 rule:

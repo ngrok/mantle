@@ -23,7 +23,7 @@ In a project that installs `@ngrok/mantle`:
 npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/data-table-row-anchor.yml --update-all <path>
 ```
 
-The rule applies step 2 for every handler: it moves a self-closing row's `onClick={handler}` into a `<DataTable.RowButton onClick={handler} />` child. It writes no `aria-label`, so the type checker names each new part, and step 3 finishes it. The rule reads `DataTable` through its import from `@ngrok/mantle/data-table`, under its own name or an alias. A function that binds `DataTable` to a parameter or a local shadows the import, so the rule leaves that function alone. A row with children, a conditional handler such as `cond ? handler : undefined`, or an `onClick` that comes through a spread stays manual; the type checker flags it. Render the part only when the condition holds, as in `{cond && <DataTable.RowButton … />}`. Steps 3 to 6 stay manual, because a URL, a record's name, and which cell link to delete are choices per call site. A second run changes nothing. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.
+The rule applies step 2 for every handler: it moves a self-closing row's `onClick={handler}` into a `<DataTable.RowButton onClick={handler} />` child. It writes no `aria-label`, so the type checker names each new part, and step 3 finishes it. The rule reads `DataTable` through its import from `@ngrok/mantle/data-table`, under its own name or an alias. A function that binds `DataTable` to a parameter or a local shadows the import, so the rule leaves that function alone. A row with children, or a handler that can be `undefined`, such as `cond ? handler : undefined`, `(…)`, or `handlers?.open`, stays manual; the type checker flags it. Render the part only when the condition holds, as in `{cond && <DataTable.RowButton … />}`. Steps 3 to 6 stay manual, because a URL, a record's name, and which cell link to delete are choices per call site. A row inside another row's `renderExpanded` needs a second run; after that, a run changes nothing. Pass `--dry-run` to print the rewrites first, and run your formatter after the rewrite.
 
 ---
 
@@ -123,10 +123,12 @@ columnHelper.accessor("id", {
 
 ## Edge cases & gotchas
 
-- The row renders the part in its first data cell: the first visible column with an accessor. That cell must be a `DataTable.Cell`, or the row throws. Hiding the column moves the part to the next one.
+- The row renders the part in its first data cell: the first visible column with an accessor. That cell must be a `DataTable.Cell`, or the row throws. Hiding the column moves the part to the next one. Keep at least one accessor column visible.
+- Under `asChild`, the child must render the `<a>` or `<button>` itself. A router link wrapped in another element loses the row's focus ring, so the row throws.
 - The row throws when its child renders no part, or two, such as a fragment with two anchors.
 - A `DataTable.ControlCell` or `DataTable.ActionCell` that holds an enabled control sits above the part, so a click on its padding goes to the control. An empty control cell, such as a leaf row's expander cell, lets a click open the row.
 - A row with a part draws mantle's focus ring on every cell while the part has keyboard focus. Remove a custom row focus style.
+- An `onClick` that reaches the row through a spread, such as `{...rowProps}`, still lands on the `<tr>`, and a click on the part bubbles to it. Remove `onClick` from the spread object.
 - A handler that read the click event, such as `event.metaKey` to open a new tab, has nothing to replace: the browser handles a modified click on the row anchor.
 
 ## How to verify

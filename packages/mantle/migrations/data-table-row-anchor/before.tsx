@@ -4,9 +4,11 @@ import { DataTable as OtherTable } from "other-table";
 import { useNavigate } from "react-router";
 
 export function Payments({
+	handlers,
 	rows,
 	open,
 }: {
+	handlers?: { open: () => void };
 	rows: Array<{ id: string }>;
 	open: (id: string) => void;
 }) {
@@ -26,6 +28,12 @@ export function Payments({
 			{/* A conditional handler stays manual. */}
 			{rows.map((row) => (
 				<DataTable.Row key={row.id} row={row} onClick={open ? () => open(row.id) : undefined} />
+			))}
+			{rows.map((row) => (
+				<DataTable.Row key={row.id} row={row} onClick={(open ? () => open(row.id) : undefined)} />
+			))}
+			{rows.map((row) => (
+				<DataTable.Row key={row.id} row={row} onClick={handlers?.open} />
 			))}
 			{/* A row with no onClick stays as it is. */}
 			{rows.map((row) => (

@@ -124,8 +124,9 @@ function RowButton({
 			isValidElement<{ "aria-label"?: string }>(children) && children.props["aria-label"] == null
 				? cloneElement(children, { "aria-label": ariaLabel })
 				: children;
+		// Why `type` under `asChild` too: a slotted `<button>` with no type submits its form.
 		return (
-			<Slot aria-label={ariaLabel} {...shared}>
+			<Slot aria-label={ariaLabel} {...{ type: type ?? "button" }} {...shared}>
 				{child}
 			</Slot>
 		);
