@@ -76,10 +76,10 @@ A rule tagged `(lint: name)` has an oxlint check, and the lint message says why 
 ### JSDoc
 
 - Add JSDoc to all exported functions, methods, hooks, components, and prop types.
-- Add JSDoc to complex file-local logic whose intent or contract would not be immediately obvious from the implementation and types alone.
+- Add JSDoc to file-local logic only when the code and types do not show its contract.
 - JSDoc prose follows [Writing](#writing): lead with one summary sentence stating the contract, not the implementation or the history. Delete a `@param` or `@returns` that only restates the name or the type.
-- JSDoc for functions, hooks, and components SHOULD include at least one concise `@example`.
-- Each `@example` should demonstrate the intended call or render shape with realistic inputs/props and the key expected behavior or result. Keep setup minimal.
+- A public export (one a `package.json#exports` subpath reaches) carries one short `@example`. A compound namespace carries two ([COMPONENT_SPEC.md §4.2](./COMPONENT_SPEC.md#42-compound-components-one-tree-on-the-namespace)). Internal code needs no `@example`.
+- The `@example` shows the intended call or render shape with realistic inputs or props and the key result. Keep setup minimal. Put variants on the docs page: each JSDoc line ships in the published `.d.ts`.
 - Generated code, code-gen output, and config files are exempt.
 
 ### TypeScript
@@ -151,7 +151,7 @@ These rules are [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical E
 - **Put the warning above the code it guards.**
 - **Lead with one summary sentence, then state the contract:** inputs, outputs, errors, units, ranges, defaults, side effects, invariants, and nothing more. Delete a `@param` or `@returns` that only restates the name or the type. Keep one that names a unit, a range, a default, or a side effect. [JSDoc](#jsdoc) says which exports need one. [COMPONENT_SPEC.md §4](./COMPONENT_SPEC.md#4-jsdoc) owns _what_ a component's JSDoc must contain; this section owns _how_ those sentences read.
 - **Restructure instead of explaining.** If a comment excuses confusing code, rename or split the code.
-- **`@example` prose follows these rules; the code in the fence does not.** Never paraphrase example code. Never de-duplicate the repeated full-tree examples [COMPONENT_SPEC.md §4.2](./COMPONENT_SPEC.md#42-compound-components-the-full-tree-rule) requires.
+- **`@example` prose follows these rules; the code in the fence does not.** Never paraphrase example code.
 - **Editing a JSDoc summary is a multi-file change.** The same summary often repeats on a part declaration, the namespace JSDoc in `index.ts`, and an `.mdx` page. Fix every copy. Editing a summary or an `@example` also changes `apps/www/app/utilities/__snapshots__/components-surface.json`. Regenerate it with `pnpm -F @app/www test -u` or CI fails.
 - **Two spans are not yours to edit.** Never rewrite quoted upstream text that carries a `@see` citation (MDN's `autocomplete` values in `packages/mantle/src/components/input/types.ts`), because an edit forks it from its source. oxlint parses the `oxlint-disable` and `oxlint-enable` directive text, so only the `-- reason` clause after it is prose. A fragment there is fine.
 
