@@ -74,18 +74,6 @@ type SerializeChartMarkdownOptions = {
  * chart's sr-only data table twin. Output is machine-stable (ISO 8601 dates,
  * un-separated numbers, em dash for gaps) so pasted tables stay parseable by
  * humans, spreadsheets, and LLMs alike.
- *
- * @example
- * ```ts
- * serializeChartMarkdown({
- *   data: [{ time: new Date("2026-07-18T10:00:00Z"), p50: 120 }],
- *   xKey: "time",
- *   series: [{ dataKey: "p50", label: "p50" }],
- * });
- * // | time | p50 |
- * // | --- | --- |
- * // | 2026-07-18T10:00:00.000Z | 120 |
- * ```
  */
 const serializeChartMarkdown = ({
 	data,

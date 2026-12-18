@@ -237,3 +237,46 @@ export function WithAFooterExample() {
 		</PreviewCanvas>
 	);
 }
+
+/** The "Free-text entry" example on the Combobox docs page. */
+export function FreeTextEntryExample() {
+	const [integration, setIntegration] = useState("");
+	return (
+		<PreviewCanvas className="min-h-160">
+			<form
+				className="flex items-end gap-2"
+				onSubmit={(event) => {
+					event.preventDefault();
+					window.alert(`Submitted: ${integration}`);
+				}}
+			>
+				<Field.Item name="integration">
+					<Field.Label>Integration</Field.Label>
+					<Combobox.Root inputValue={integration} onInputValueChange={setIntegration}>
+						<Field.Control>
+							<Combobox.Input
+								autoSelect={false}
+								placeholder="Type or pick a name..."
+								onKeyDown={(event) => {
+									const hasActiveOption =
+										event.currentTarget.getAttribute("aria-activedescendant") != null;
+									if (event.key === "Enter" && !event.nativeEvent.isComposing && !hasActiveOption) {
+										event.preventDefault();
+										event.currentTarget.form?.requestSubmit();
+									}
+								}}
+							/>
+						</Field.Control>
+						<Combobox.Content>
+							<Combobox.Item value="GitHub" />
+							<Combobox.Item value="Stripe" />
+						</Combobox.Content>
+					</Combobox.Root>
+				</Field.Item>
+				<Button type="submit" appearance="filled" intent="neutral">
+					Add
+				</Button>
+			</form>
+		</PreviewCanvas>
+	);
+}

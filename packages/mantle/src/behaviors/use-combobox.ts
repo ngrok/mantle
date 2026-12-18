@@ -64,12 +64,6 @@ type ComboboxBehavior = {
  * option.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/
- *
- * @example
- * ```tsx
- * const combobox = useCombobox({ defaultInputValue: "" });
- * return <ComboboxContext value={combobox}>{children}</ComboboxContext>;
- * ```
  */
 const useCombobox = ({
 	inputValue: inputValueProp,
@@ -190,12 +184,6 @@ const useCombobox = ({
  * Enter picks it. `"always"` also highlights it when the list opens.
  *
  * A click or a Tab into the input opens the list. Focus from script does not.
- *
- * @example
- * ```tsx
- * const inputProps = useComboboxInput(combobox, { autoSelect: "always" });
- * return <input {...inputProps} />;
- * ```
  */
 const useComboboxInput = (
 	combobox: ComboboxBehavior,
@@ -383,12 +371,6 @@ const focusAfter = (anchor: HTMLElement, popup: HTMLElement): boolean => {
  * - A press on a footer control keeps focus on the input, unless the control is a text field.
  *
  * Put `footerRef` on the element that holds the footer.
- *
- * @example
- * ```tsx
- * const popupProps = useComboboxPopup(combobox, { anchorRef: combobox.inputRef });
- * return <div {...popupProps}>{listbox}{footer}</div>;
- * ```
  */
 const useComboboxPopup = (
 	combobox: ComboboxBehavior,

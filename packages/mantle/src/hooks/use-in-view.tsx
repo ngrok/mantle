@@ -52,34 +52,11 @@ type UseInViewOptions = {
  * React hook that tracks whether a DOM element is visible within the viewport
  * (or a scrollable container) using the `IntersectionObserver` API.
  *
- * @param ref - A ref attached to the element to observe.
- * @param options - Options controlling the scroll root, margin, threshold,
- *   initial state, and one-time detection.
- * @returns `true` if the element is currently in view, otherwise `false`.
- *
  * @example
- * // Basic usage
  * const ref = useRef<HTMLDivElement>(null);
  * const isInView = useInView(ref);
  *
  * return <div ref={ref}>{isInView ? "Visible!" : "Hidden"}</div>;
- *
- * @example
- * // Trigger once when the element first enters the viewport
- * const ref = useRef<HTMLDivElement>(null);
- * const isInView = useInView(ref, { once: true });
- *
- * return (
- *   <div
- *     ref={ref}
- *     style={{ opacity: isInView ? 1 : 0, transition: "opacity 0.5s" }}
- *   />
- * );
- *
- * @example
- * // Require 50% of the element to be visible
- * const ref = useRef<HTMLDivElement>(null);
- * const isInView = useInView(ref, { amount: 0.5 });
  */
 function useInView(
 	ref: RefObject<Element | null>,

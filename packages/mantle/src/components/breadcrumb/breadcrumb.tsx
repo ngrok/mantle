@@ -25,15 +25,7 @@ import { overrideSlotChild, useSlotChild } from "../slot/slot.js";
  * <Breadcrumb.Root>
  * 	<Breadcrumb.List>
  * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
+ * 			<Breadcrumb.Page>Endpoints</Breadcrumb.Page>
  * 		</Breadcrumb.Item>
  * 	</Breadcrumb.List>
  * </Breadcrumb.Root>
@@ -75,21 +67,11 @@ const Root = ({
  *
  * @example
  * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
- * 		</Breadcrumb.Item>
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
+ * <Breadcrumb.List>
+ * 	<Breadcrumb.Item>
+ * 		<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
+ * 	</Breadcrumb.Item>
+ * </Breadcrumb.List>
  * ```
  */
 const Item = ({
@@ -126,17 +108,9 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Label>Settings</Breadcrumb.Label>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>General</Breadcrumb.Page>
- * 		</Breadcrumb.Item>
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
+ * <Breadcrumb.Item>
+ * 	<Breadcrumb.Label>Settings</Breadcrumb.Label>
+ * </Breadcrumb.Item>
  * ```
  */
 const Label = ({
@@ -171,21 +145,9 @@ const Label = ({
  *
  * @example
  * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
- * 		</Breadcrumb.Item>
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
+ * <Breadcrumb.Item>
+ * 	<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
+ * </Breadcrumb.Item>
  * ```
  */
 const Page = ({
@@ -251,21 +213,15 @@ type BreadcrumbSeparatorProps = Omit<ComponentProps<"li">, "children"> &
  *
  * @example
  * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
- * 		</Breadcrumb.Item>
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
+ * <Breadcrumb.List>
+ * 	<Breadcrumb.Item>
+ * 		<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
+ * 	</Breadcrumb.Item>
+ * 	<Breadcrumb.Separator />
+ * 	<Breadcrumb.Item>
+ * 		<Breadcrumb.Page>Endpoints</Breadcrumb.Page>
+ * 	</Breadcrumb.Item>
+ * </Breadcrumb.List>
  * ```
  */
 const Separator = ({
@@ -327,15 +283,13 @@ type BreadcrumbSkeletonProps = Omit<ComponentProps<"li">, "children"> & {
  *
  * @example
  * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/apps">Apps</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Skeleton className="w-40" />
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
+ * <Breadcrumb.List>
+ * 	<Breadcrumb.Item>
+ * 		<Breadcrumb.Link href="/apps">Apps</Breadcrumb.Link>
+ * 	</Breadcrumb.Item>
+ * 	<Breadcrumb.Separator />
+ * 	<Breadcrumb.Skeleton className="w-40" />
+ * </Breadcrumb.List>
  * ```
  */
 // Why no asChild: the part's whole value is the placeholder bar it renders;

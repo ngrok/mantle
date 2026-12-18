@@ -76,6 +76,10 @@ type CommandSearchTriggerProps = Omit<ComponentProps<typeof Slot>, "children"> &
  * `aria-hidden` there, since `aria-keyshortcuts` already announces the chord.
  * `Sidebar.SearchTrigger`'s `shortcut` prop does that for you.
  *
+ * `Command.DialogRoot` sits above `Sidebar.Nav` in a sidebar: below
+ * `mobileBreakpoint` the nav is a sheet that unmounts its subtree when it
+ * closes, and a root inside it takes the `⌘K` binding with it.
+ *
  * @see https://mantle.ngrok.com/components/navigation/command#commandsearchtrigger
  *
  * @example
@@ -87,65 +91,8 @@ type CommandSearchTriggerProps = Omit<ComponentProps<typeof Slot>, "children"> &
  *       <span>Search…</span>
  *     </button>
  *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
+ *   <Command.DialogContent>…</Command.DialogContent>
  * </Command.DialogRoot>
- * ```
- *
- * @example
- * In a sidebar, where `Sidebar.SearchTrigger` owns the row's appearance in both
- * panel states (including its hover-revealed shortcut hint) and
- * `Sidebar.Tooltip` labels it in the collapsed sidebar. `Command.DialogRoot` sits
- * above `Sidebar.Nav`: below `mobileBreakpoint` the nav is a sheet that
- * unmounts its subtree when it closes, and a root inside it takes the `⌘K`
- * binding with it.
- * ```tsx
- * <Sidebar.Root>
- *   <Command.DialogRoot>
- *     <Sidebar.Nav aria-label="Main">
- *       <Sidebar.Body>
- *         <Sidebar.Tooltip label="Search">
- *           <Command.SearchTrigger>
- *             <Sidebar.SearchTrigger
- *               shortcut={
- *                 <>
- *                   <MetaKey />
- *                   <Kbd>K</Kbd>
- *                 </>
- *               }
- *             >
- *               <MagnifyingGlassIcon />
- *               <span className="min-w-0 flex-1 truncate">Search</span>
- *             </Sidebar.SearchTrigger>
- *           </Command.SearchTrigger>
- *         </Sidebar.Tooltip>
- *       </Sidebar.Body>
- *     </Sidebar.Nav>
- *     <Command.DialogContent>
- *       <Command.Input placeholder="Search endpoints, agents, and settings..." />
- *       <Command.List>
- *         <Command.Empty>No results found.</Command.Empty>
- *       </Command.List>
- *     </Command.DialogContent>
- *   </Command.DialogRoot>
- *   <Sidebar.Trigger />
- * </Sidebar.Root>
  * ```
  */
 // Why no `asChild` prop: this part is *only* a child-cloning wrapper, so

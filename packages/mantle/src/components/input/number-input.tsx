@@ -134,10 +134,6 @@ const NumberInput = ({
 /**
  * The value of a number field: `null` when the browser reports `NaN`, which it
  * does for an empty field and for text that is not a number yet.
- *
- * @example
- * parseNumberValue(Number.NaN); // => null
- * parseNumberValue(4); // => 4
  */
 function parseNumberValue(valueAsNumber: number): number | null {
 	return Number.isNaN(valueAsNumber) ? null : valueAsNumber;

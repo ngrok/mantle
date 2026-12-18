@@ -16,12 +16,6 @@ type OutlinePlace = {
  * Finds which messages show in `viewport` and which one the reader is at.
  * A `null` entry is a message that is not in the document; it is never in
  * view and never current.
- *
- * @example
- * ```ts
- * outlinePlace([{ top: -200, bottom: -100 }, { top: 50, bottom: 90 }], { top: 0, bottom: 600 });
- * // { inView: [false, true], current: 1 }
- * ```
  */
 function outlinePlace(messages: (Edges | null)[], viewport: Edges): OutlinePlace {
 	const inView = messages.map(

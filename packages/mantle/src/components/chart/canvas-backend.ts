@@ -171,12 +171,6 @@ class CanvasBackend implements PaintBackend {
 
 /**
  * Build the canvas backend of one chart.
- *
- * @example
- * ```ts
- * const backend = createCanvasBackend({ root, plot, slotName: "scatter-plot", onColorsChange });
- * plot.prepend(backend.element);
- * ```
  */
 const createCanvasBackend: PaintBackendFactory = Object.assign(
 	(options: PaintBackendOptions): PaintBackend => new CanvasBackend(options),

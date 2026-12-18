@@ -5,13 +5,6 @@ import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js"
  * blocked action. The element must compose `motion-safe:data-shake:animate-shake`.
  * A call while a shake runs restarts it from rest. Under reduced motion, or with
  * no Web Animations API, the call does nothing.
- *
- * @example
- * ```tsx
- * <span ref={tagRef} className="motion-safe:data-shake:animate-shake" />;
- *
- * shakeElement(tagRef.current);
- * ```
  */
 function shakeElement(element: HTMLElement): void {
 	if (getPrefersReducedMotion() || typeof element.getAnimations !== "function") {

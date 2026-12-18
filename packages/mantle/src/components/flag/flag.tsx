@@ -90,11 +90,6 @@ const sizingClasses = {
  * ```tsx
  * import { Flag } from "@ngrok/mantle/flag";
  *
- * <Flag code="US" />
- * <Flag code="JP" size="m" loading="eager" />
- * <Flag code="CA" size="s" />
- *
- * // Inline next to a country label.
  * <span className="inline-flex items-center gap-2">
  *   <Flag code="GB" size="s" aria-hidden />
  *   <span>United Kingdom</span>

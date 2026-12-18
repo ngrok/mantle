@@ -79,12 +79,6 @@ const DEGREES = Math.PI / 180;
  *
  * Interpolation is d3's second-order central difference between the three
  * table rows around the latitude, so the two agree to floating-point error.
- *
- * @example
- * ```ts
- * robinson(0, 0); // [0, 0]
- * robinson(180, 90); // [π × 0.5322, 1.5934]
- * ```
  */
 const robinson = (longitude: number, latitude: number): [x: number, y: number] => {
 	// Why wrap only past the edges: the wrap rounds, and it would move a longitude just inside +180 to the west edge.
@@ -120,13 +114,6 @@ type GeoFit = {
  * the tight side so the outline stroke stays whole. The region keeps its
  * aspect ratio, so the plot shows more of the map on the loose side. The map
  * ends at the antimeridian, so a region that reaches past ±180° stops there.
- *
- * @example
- * ```ts
- * const plot = { left: 0, top: 0, width: 800, height: 400 };
- * const fit = fitBounds(plot, { west: -15, south: 35, east: 35, north: 60 }, { inset: 0 });
- * const [x, y] = toScreen(fit, 13.4, 52.5); // Berlin
- * ```
  */
 const fitBounds = (
 	plot: { left: number; top: number; width: number; height: number },
@@ -163,11 +150,6 @@ const fitBounds = (
 
 /**
  * Projects a longitude and latitude to a pixel in the fitted plot.
- *
- * @example
- * ```ts
- * const [x, y] = toScreen(fit, 13.4, 52.5); // Berlin
- * ```
  */
 const toScreen = (fit: GeoFit, longitude: number, latitude: number): [x: number, y: number] => {
 	const [x, y] = robinson(longitude, latitude);
@@ -260,11 +242,6 @@ const worldPathsByLand = new WeakMap<GeoLand, WorldPaths>();
 /**
  * A land's world paths. The first call for a land decodes, projects, and
  * traces it; each map that shows the land shares the result.
- *
- * @example
- * ```ts
- * ctx.fill(placePath(worldPaths(WORLD_LAND).land, fit));
- * ```
  */
 const worldPaths = (land: GeoLand): WorldPaths => {
 	const cached = worldPathsByLand.get(land);
@@ -296,11 +273,6 @@ const worldPaths = (land: GeoLand): WorldPaths => {
  * Places a path of projection units in a plot, as a new path in pixels.
  * Why `addPath`: the browser maps each point itself, so a new plot size does
  * not trace the land again in JavaScript.
- *
- * @example
- * ```ts
- * ctx.stroke(placePath(worldPaths(WORLD_LAND).outline, fit));
- * ```
  */
 const placePath = (path: Path2D, fit: GeoFit): Path2D => {
 	const placed = new Path2D();
@@ -320,12 +292,6 @@ const toUnit = (longitude: number, latitude: number): [number, number, number] =
  * pieces of interleaved degrees: `[lng0, lat0, lng1, lat1, …]`. A route that
  * crosses the antimeridian is cut there: one piece ends on the edge that the
  * route leaves, and the next piece starts on the opposite edge.
- *
- * @example
- * ```ts
- * greatCircle({ longitude: 139.7, latitude: 35.7 }, { longitude: -122.4, latitude: 37.8 });
- * // [[139.7, 35.7, …, 180, 48.2], [-180, 48.2, …, -122.4, 37.8]]
- * ```
  */
 const greatCircle = (from: GeoPlace, to: GeoPlace): number[][] => {
 	const a = toUnit(from.longitude, from.latitude);
@@ -372,11 +338,6 @@ const greatCircle = (from: GeoPlace, to: GeoPlace): number[][] => {
  * The great-circle route between two places, as a path in projection units.
  * Where the route crosses the antimeridian, the path runs to the edge of the
  * map and starts again at the opposite edge.
- *
- * @example
- * ```ts
- * ctx.stroke(placePath(connectorPath(chicago, ohio), fit));
- * ```
  */
 const connectorPath = (from: GeoPlace, to: GeoPlace): Path2D => {
 	const path = new Path2D();
@@ -398,11 +359,6 @@ const formatHemisphere = (value: number, [positive, negative]: [string, string])
 /**
  * Formats a coordinate pair for people: `"37.8° N, 122.4° W"`. One decimal
  * is about 11 km, finer than IP geolocation resolves.
- *
- * @example
- * ```ts
- * formatCoordinates(-122.42, 37.77); // "37.8° N, 122.4° W"
- * ```
  */
 const formatCoordinates = (longitude: number, latitude: number): string =>
 	`${formatHemisphere(latitude, ["N", "S"])}, ${formatHemisphere(longitude, ["E", "W"])}`;

@@ -176,14 +176,7 @@ function buildCodeFromTemplate(strings: TemplateStringsArray, values: unknown[])
  *
  * @example
  * ```tsx
- * // Static string (line numbers shown by default)
- * mantleCode("typescript")`const x: string = "hello";`
- * // Interpolated string
  * mantleCode("typescript")`const greeting = "Hello, ${name}!";`
- * // Disable line numbers
- * mantleCode("typescript", { showLineNumbers: false })`const x = 1;`
- * // Single-line shell: line numbers hidden by default
- * mantleCode("bash")`npm install @ngrok/mantle`
  * ```
  */
 function mantleCode(

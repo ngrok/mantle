@@ -30,12 +30,6 @@
  *   straight through.
  * @param name - The cookie's name, matched exactly.
  * @returns The trimmed `name=value` pair, or `undefined`.
- *
- * @example
- * ```ts
- * findCookiePair("a=1; mantle-theme=dark", "mantle-theme"); // "mantle-theme=dark"
- * findCookiePair("a=1", "mantle-theme"); // undefined
- * ```
  */
 function findCookiePair(cookieString: string | null | undefined, name: string): string | undefined {
 	if (!cookieString) {
@@ -69,13 +63,6 @@ function findCookiePair(cookieString: string | null | undefined, name: string): 
  * @param name - The cookie's name, matched exactly.
  * @returns The decoded value (possibly `""` for a present-but-empty cookie), or
  *   `undefined` when absent or undecodable.
- *
- * @example
- * ```ts
- * readCookie("mantle-theme=dark", "mantle-theme"); // "dark"
- * readCookie("mantle-theme=%E0%A4%A", "mantle-theme"); // undefined (malformed, not a throw)
- * readCookie("", "mantle-theme"); // undefined
- * ```
  */
 function readCookie(cookieString: string | null | undefined, name: string): string | undefined {
 	const pair = findCookiePair(cookieString, name);

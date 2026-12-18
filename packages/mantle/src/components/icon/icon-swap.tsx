@@ -25,14 +25,6 @@ type IconSwapProps<Key extends string> = Omit<ComponentProps<"span">, "children"
  * motion, the swap is instant. Each icon is in a `data-slot="icon-swap-item"`
  * span. The spans of the other icons have `aria-hidden`, and they are
  * `visibility: hidden` once the swap ends.
- *
- * @example
- * ```tsx
- * <IconSwap
- *   active={wasCopied ? "check" : "copy"}
- *   icons={{ check: <CheckIcon />, copy: <CopyIcon /> }}
- * />
- * ```
  */
 const IconSwap = <Key extends string>({
 	"data-slot": dataSlot,

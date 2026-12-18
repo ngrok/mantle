@@ -48,12 +48,6 @@ const CHART_CHROME_CSS: ChartChromeColors = {
 /**
  * A series color as CSS: a mantle color name reads its chart token, and any
  * other string is already CSS.
- *
- * @example
- * ```ts
- * cssSeriesColor("emerald"); // "var(--color-chart-emerald)"
- * cssSeriesColor("#e40014"); // "#e40014"
- * ```
  */
 const cssSeriesColor = (color: SeriesColor): string =>
 	isColor(color) ? `var(--color-chart-${color})` : color;

@@ -104,14 +104,6 @@ const flickRestMs = 100;
  * pointer was moving toward the edge faster than `flickVelocity` when
  * released. An offset of zero never dismisses, so a drag the wrong way is a
  * spring back even when it ends in a flick back to the resting position.
- *
- * @example
- * ```ts
- * shouldDismissSwipe({ offset: 100, size: 384, velocity: 0, threshold: 0.25, flickVelocity: 0.4 }); // true
- * shouldDismissSwipe({ offset: 40, size: 384, velocity: 0.8, threshold: 0.25, flickVelocity: 0.4 }); // true
- * shouldDismissSwipe({ offset: 40, size: 384, velocity: 0.1, threshold: 0.25, flickVelocity: 0.4 }); // false
- * shouldDismissSwipe({ offset: 0, size: 384, velocity: 8, threshold: 0.25, flickVelocity: 0.4 }); // false
- * ```
  */
 function shouldDismissSwipe({
 	offset,
@@ -136,12 +128,6 @@ function shouldDismissSwipe({
  * The displacement for a drag past the resting position, with the resistance
  * of an iOS scroll view: it grows ever more slowly with `distance` and never
  * reaches `size`. Zero when the target has no size.
- *
- * @example
- * ```ts
- * rubberBand(100, 300); // ≈ 46, less than the 100px the pointer moved
- * rubberBand(200, 300); // ≈ 80, less than twice the displacement at 100
- * ```
  */
 function rubberBand(distance: number, size: number): number {
 	if (size <= 0) {
@@ -256,28 +242,20 @@ function clearDisplacement(session: SwipeSession) {
  *
  * @example
  * ```tsx
- * function FloatingPanel({ open, setOpen, children }: FloatingPanelProps) {
- *   const panelRef = useRef<HTMLElement>(null);
- *   const headerRef = useRef<HTMLDivElement>(null);
- *   useSwipeToDismiss(headerRef, {
- *     target: panelRef,
- *     onDismiss: () => setOpen(false),
- *   });
+ * const panelRef = useRef<HTMLElement>(null);
+ * const headerRef = useRef<HTMLDivElement>(null);
+ * useSwipeToDismiss(headerRef, { target: panelRef, onDismiss: () => setOpen(false) });
  *
- *   return (
- *     <aside
- *       ref={panelRef}
- *       aria-label="Assistant"
- *       data-open={open ? "" : undefined}
- *       className="transition-[translate] duration-200 ease-out-strong motion-reduce:transition-none not-data-open:translate-x-full"
- *     >
- *       <div ref={headerRef} className="touch-pan-y">
- *         Assistant
- *       </div>
- *       {children}
- *     </aside>
- *   );
- * }
+ * return (
+ *   <aside
+ *     ref={panelRef}
+ *     data-open={open ? "" : undefined}
+ *     className="transition-[translate] motion-reduce:transition-none not-data-open:translate-x-full"
+ *   >
+ *     <div ref={headerRef} className="touch-pan-y">Assistant</div>
+ *     {children}
+ *   </aside>
+ * );
  * ```
  */
 function useSwipeToDismiss(

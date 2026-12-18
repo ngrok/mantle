@@ -81,14 +81,8 @@ function useChoiceContext(part: string): ChoiceContextValue {
  *
  * @example
  * ```tsx
- * <Choice.Root name="notify">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
- *   </Choice.Content>
+ * <Choice.Root name="notify" disabled={!canNotify}>
+ *   …
  * </Choice.Root>
  * ```
  */
@@ -235,10 +229,7 @@ type ChoiceIndicatorProps = ComponentProps<"span"> & WithDataSlot;
  *   <Choice.Indicator>
  *     <Checkbox />
  *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
- *   </Choice.Content>
+ *   <Choice.Content>…</Choice.Content>
  * </Choice.Root>
  * ```
  */
@@ -296,9 +287,7 @@ type ChoiceContentProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * @example
  * ```tsx
  * <Choice.Root name="notify">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
+ *   <Choice.Indicator>…</Choice.Indicator>
  *   <Choice.Content>
  *     <Choice.Label>Email</Choice.Label>
  *     <Choice.Description>Get notified by email.</Choice.Description>
@@ -351,15 +340,9 @@ type ChoiceLabelProps = Omit<ComponentProps<typeof Label>, "htmlFor" | "disabled
  *
  * @example
  * ```tsx
- * <Choice.Root name="notify">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
- *   </Choice.Content>
- * </Choice.Root>
+ * <Choice.Content>
+ *   <Choice.Label>Email</Choice.Label>
+ * </Choice.Content>
  * ```
  */
 const ChoiceLabel = ({ "data-slot": dataSlot, className, ref, ...props }: ChoiceLabelProps) => {
@@ -403,15 +386,9 @@ const ChoiceLabel = ({ "data-slot": dataSlot, className, ref, ...props }: Choice
  *
  * @example
  * ```tsx
- * <Choice.Root id="onboarding-key">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Title>Onboarding Key</Choice.Title>
- *     <Choice.Description>ng-3FaThZL***8xiA</Choice.Description>
- *   </Choice.Content>
- * </Choice.Root>
+ * <Choice.Content>
+ *   <Choice.Title>Onboarding Key</Choice.Title>
+ * </Choice.Content>
  * ```
  */
 const Title = ({
@@ -502,15 +479,10 @@ function shouldForwardDescriptionClick(event: MouseEvent<HTMLElement>): boolean 
  *
  * @example
  * ```tsx
- * <Choice.Root name="notify">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
- *   </Choice.Content>
- * </Choice.Root>
+ * <Choice.Content>
+ *   <Choice.Label>Email</Choice.Label>
+ *   <Choice.Description>Get notified by email.</Choice.Description>
+ * </Choice.Content>
  * ```
  */
 const Description = ({

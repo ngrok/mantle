@@ -39,12 +39,6 @@ function isLineRangeString(value: string): value is LineRange {
  * decimal-digit string (e.g. `"3"`), or a range string (e.g. `"5-9"`); any
  * other shape (including non-positive bounds) yields `undefined` so callers
  * can drop the entry. Whitespace around string inputs is tolerated.
- *
- * @example
- * parseSingle(3);       // 3
- * parseSingle("5-9");   // "5-9"
- * parseSingle("0");     // undefined
- * parseSingle("foo");   // undefined
  */
 function parseSingle(item: unknown): LineRange | number | undefined {
 	if (typeof item === "number") {

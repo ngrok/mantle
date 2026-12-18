@@ -112,50 +112,6 @@ import * as SheetParts from "./sheet-parts.js";
  *   </Sheet.Content>
  * </Sheet.Root>
  * ```
- *
- * @example
- * ```tsx
- * // Sheet without a trigger (e.g. router controlled)
- * <Sheet.Root open onOpenChange={() => onClose()}>
- *   <Sheet.Content>
- *     <Sheet.Header>
- *       <Sheet.TitleGroup>
- *         <Sheet.Title>Are you absolutely sure?</Sheet.Title>
- *         <Sheet.Actions>
- *           <IconButton
- *             appearance="ghost"
- *             intent="neutral"
- *             type="button"
- *             icon={<TrashSimple />}
- *             label="Delete"
- *           />
- *           <Separator orientation="vertical" className="h-[80%]" />
- *           <Sheet.CloseIconButton />
- *         </Sheet.Actions>
- *       </Sheet.TitleGroup>
- *       <Sheet.Description>
- *         This action cannot be undone. This will permanently delete your account and remove your data from our servers.
- *       </Sheet.Description>
- *     </Sheet.Header>
- *     <Sheet.Body>
- *       <p>
- *         Consequat do voluptate culpa fugiat consequat nostrud duis
- *         aliqua minim. Tempor voluptate cillum elit velit. Voluptate
- *         aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit
- *         proident amet.
- *       </p>
- *     </Sheet.Body>
- *     <Sheet.Footer>
- *       <Sheet.Close asChild>
- *         <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *       </Sheet.Close>
- *       <Button type="button" appearance="filled" intent="neutral">
- *         Save
- *       </Button>
- *     </Sheet.Footer>
- *   </Sheet.Content>
- * </Sheet.Root>
- * ```
  */
 const Sheet = SheetParts;
 

@@ -75,20 +75,8 @@ type CheckboxGroupRootProps = Omit<ComponentProps<"div">, "defaultValue" | "ref"
  * @example
  * ```tsx
  * <CheckboxGroup.Root aria-label="Interests" defaultValue={["tunnels"]} name="interests">
- *   <CheckboxGroup.Card value="tunnels">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">Tunnels</p>
- *       <p className="text-muted">Put a local service online.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
- *   <CheckboxGroup.Card value="gateway">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">API gateway</p>
- *       <p className="text-muted">Secure and route API traffic.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
+ *   <CheckboxGroup.Card value="tunnels">…</CheckboxGroup.Card>
+ *   <CheckboxGroup.Card value="gateway">…</CheckboxGroup.Card>
  * </CheckboxGroup.Root>
  * ```
  */
@@ -257,18 +245,10 @@ type CheckboxGroupCardProps = Omit<ComponentProps<"div">, "children"> & {
  *
  * @example
  * ```tsx
- * <CheckboxGroup.Root aria-label="Interests" defaultValue={["tunnels"]} name="interests">
+ * <CheckboxGroup.Root aria-label="Interests" name="interests">
  *   <CheckboxGroup.Card value="tunnels">
  *     <CheckboxGroup.ItemContent>
  *       <p className="text-strong font-medium">Tunnels</p>
- *       <p className="text-muted">Put a local service online.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
- *   <CheckboxGroup.Card value="gateway">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">API gateway</p>
- *       <p className="text-muted">Secure and route API traffic.</p>
  *     </CheckboxGroup.ItemContent>
  *     <CheckboxGroup.Indicator />
  *   </CheckboxGroup.Card>
@@ -466,22 +446,10 @@ const defaultCheckboxIndicator = (
  *
  * @example
  * ```tsx
- * <CheckboxGroup.Root aria-label="Interests" defaultValue={["tunnels"]} name="interests">
- *   <CheckboxGroup.Card value="tunnels">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">Tunnels</p>
- *       <p className="text-muted">Put a local service online.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
- *   <CheckboxGroup.Card value="gateway">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">API gateway</p>
- *       <p className="text-muted">Secure and route API traffic.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
- * </CheckboxGroup.Root>
+ * <CheckboxGroup.Card value="tunnels">
+ *   <CheckboxGroup.ItemContent>…</CheckboxGroup.ItemContent>
+ *   <CheckboxGroup.Indicator />
+ * </CheckboxGroup.Card>
  * ```
  */
 const Indicator = ({
@@ -521,22 +489,13 @@ type CheckboxGroupItemContentProps = ComponentProps<"div"> & WithAsChild & WithD
  *
  * @example
  * ```tsx
- * <CheckboxGroup.Root aria-label="Interests" defaultValue={["tunnels"]} name="interests">
- *   <CheckboxGroup.Card value="tunnels">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">Tunnels</p>
- *       <p className="text-muted">Put a local service online.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
- *   <CheckboxGroup.Card value="gateway">
- *     <CheckboxGroup.ItemContent>
- *       <p className="text-strong font-medium">API gateway</p>
- *       <p className="text-muted">Secure and route API traffic.</p>
- *     </CheckboxGroup.ItemContent>
- *     <CheckboxGroup.Indicator />
- *   </CheckboxGroup.Card>
- * </CheckboxGroup.Root>
+ * <CheckboxGroup.Card value="tunnels">
+ *   <CheckboxGroup.ItemContent>
+ *     <p className="text-strong font-medium">Tunnels</p>
+ *     <p className="text-muted">Put a local service online.</p>
+ *   </CheckboxGroup.ItemContent>
+ *   <CheckboxGroup.Indicator />
+ * </CheckboxGroup.Card>
  * ```
  */
 const ItemContent = ({

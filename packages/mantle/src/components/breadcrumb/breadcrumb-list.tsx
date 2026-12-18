@@ -14,14 +14,10 @@ import { Slot } from "../slot/index.js";
  * position away from the reader: their own scroll survives every other commit,
  * resize, and re-measure.
  *
- * @param element - The trail's scroll container.
  * @param previousEnd - The end offset this last pinned at, or `undefined` before
  *   the first pin.
  * @returns The end offset the trail counts as pinned from now on, or
  *   `previousEnd` when a focused crumb held the pin back.
- *
- * @example
- * pinnedEnds.set(list, pinTrailToEnd(list, pinnedEnds.get(list)));
  */
 function pinTrailToEnd(element: Element, previousEnd: number | undefined) {
 	// The end is an offset, not a width, so a row that narrows around unchanged
@@ -67,12 +63,6 @@ const pinnedEnds = new WeakMap<Element, number | undefined>();
  *
  * A commit that changes none of them reads no layout. The cleanup stops the
  * observers, so a list node that React replaces gets its own.
- *
- * @example
- * ```tsx
- * const composedRef = useComposedRefs(ref, followTrailEnd);
- * return <ol ref={composedRef}>{children}</ol>;
- * ```
  */
 const followTrailEnd = (element: HTMLElement | null): (() => void) | undefined => {
 	// Why the check: jsdom has no ResizeObserver, and a throw here would break the
@@ -154,11 +144,7 @@ const followTrailEnd = (element: HTMLElement | null): (() => void) | undefined =
  * 		</Breadcrumb.Item>
  * 		<Breadcrumb.Separator />
  * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
+ * 			<Breadcrumb.Page>Endpoints</Breadcrumb.Page>
  * 		</Breadcrumb.Item>
  * 	</Breadcrumb.List>
  * </Breadcrumb.Root>

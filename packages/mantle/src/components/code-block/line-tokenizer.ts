@@ -85,9 +85,6 @@ function getHighlighter(): Promise<HighlighterCore> {
 /**
  * Adds a grammar and each grammar it embeds, from `loadGrammar`. Highlight a
  * block of the grammar only after this resolves.
- *
- * @example
- * await registerGrammar(await loadGrammar("yaml"));
  */
 async function registerGrammar(registrations: LanguageRegistration[]): Promise<void> {
 	const highlighter = await getHighlighter();
@@ -101,13 +98,6 @@ async function registerGrammar(registrations: LanguageRegistration[]): Promise<v
  * work, not the whole block.
  *
  * The grammar must be registered first, with `registerGrammar`.
- *
- * @example
- * const state = { lines: [], endStates: [] };
- * await tokenizeChangedLines({ state, code: "const a = 1;\nconst b", grammar: "typescript" });
- * // { start: 0, lines: [[…], […]], lineCount: 2 }
- * await tokenizeChangedLines({ state, code: "const a = 1;\nconst b = 2;", grammar: "typescript" });
- * // { start: 1, lines: [[…]], lineCount: 2 }
  */
 async function tokenizeChangedLines({
 	state,
@@ -219,9 +209,6 @@ function foldRangesOf(
 /**
  * Adds a grammar's table from `loadPrecompiledRegexes`. Why apart from `registerGrammar`: a grammar must
  * not wait for its table, and a pattern that the tokenizer has not met yet still uses a table that comes later.
- *
- * @example
- * addPrecompiledRegexes(registrations, await loadPrecompiledRegexes("yaml"));
  */
 function addPrecompiledRegexes(
 	registrations: readonly LanguageRegistration[],

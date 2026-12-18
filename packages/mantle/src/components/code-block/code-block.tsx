@@ -183,14 +183,8 @@ function holdsExpanderButton(node: unknown, depth: number): boolean {
  * @example
  * ```tsx
  * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
+ *   <CodeBlock.Header>…</CodeBlock.Header>
+ *   <CodeBlock.Body>…</CodeBlock.Body>
  *   <CodeBlock.ExpanderButton />
  * </CodeBlock.Root>
  * ```
@@ -285,15 +279,11 @@ const Root = ({
  * @example
  * ```tsx
  * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
+ *   <CodeBlock.Header>…</CodeBlock.Header>
  *   <CodeBlock.Body>
  *     <CodeBlock.CopyButton />
  *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
  *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
  * </CodeBlock.Root>
  * ```
  */
@@ -784,17 +774,10 @@ const CodeLineGroup = memo(function CodeLineGroup({
  *
  * @example
  * ```tsx
- * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
- * </CodeBlock.Root>
+ * <CodeBlock.Body>
+ *   <CodeBlock.CopyButton />
+ *   <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
+ * </CodeBlock.Body>
  * ```
  */
 const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProps) => {
@@ -1015,11 +998,7 @@ const Code = ({ className, dir, style, value, ref, ...props }: CodeBlockCodeProp
  *     <CodeBlock.Icon preset="file" />
  *     <CodeBlock.Title>example.ts</CodeBlock.Title>
  *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
+ *   <CodeBlock.Body>…</CodeBlock.Body>
  * </CodeBlock.Root>
  * ```
  */
@@ -1058,17 +1037,10 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
- * </CodeBlock.Root>
+ * <CodeBlock.Header>
+ *   <CodeBlock.Icon preset="file" />
+ *   <CodeBlock.Title>example.ts</CodeBlock.Title>
+ * </CodeBlock.Header>
  * ```
  */
 const Title = ({
@@ -1134,17 +1106,10 @@ type CodeBlockCopyButtonProps = Omit<ComponentProps<"button">, "aria-label" | "c
  *
  * @example
  * ```tsx
- * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
- * </CodeBlock.Root>
+ * <CodeBlock.Body>
+ *   <CodeBlock.CopyButton />
+ *   <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
+ * </CodeBlock.Body>
  * ```
  */
 const CopyButton = ({
@@ -1330,14 +1295,7 @@ const ExpanderButtonPart = ({
  * @example
  * ```tsx
  * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
+ *   <CodeBlock.Body>…</CodeBlock.Body>
  *   <CodeBlock.ExpanderButton />
  * </CodeBlock.Root>
  * ```
@@ -1388,17 +1346,10 @@ type CodeBlockIconProps = Omit<SvgAttributes, "children"> &
  *
  * @example
  * ```tsx
- * <CodeBlock.Root>
- *   <CodeBlock.Header>
- *     <CodeBlock.Icon preset="file" />
- *     <CodeBlock.Title>example.ts</CodeBlock.Title>
- *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.Code value={mantleCode("typescript")`const x = "hello";`} />
- *   </CodeBlock.Body>
- *   <CodeBlock.ExpanderButton />
- * </CodeBlock.Root>
+ * <CodeBlock.Header>
+ *   <CodeBlock.Icon preset="file" />
+ *   <CodeBlock.Title>example.ts</CodeBlock.Title>
+ * </CodeBlock.Header>
  * ```
  */
 function CodeBlockIconComponent({
@@ -1456,15 +1407,7 @@ type CodeBlockTabListProps = ComponentProps<"div"> & WithDataSlot;
  *       <CodeBlock.TabTrigger value="json">policy.json</CodeBlock.TabTrigger>
  *     </CodeBlock.TabList>
  *   </CodeBlock.Header>
- *   <CodeBlock.Body>
- *     <CodeBlock.CopyButton />
- *     <CodeBlock.TabContent value="yml">
- *       <CodeBlock.Code value={ymlValue} />
- *     </CodeBlock.TabContent>
- *     <CodeBlock.TabContent value="json">
- *       <CodeBlock.Code value={jsonValue} />
- *     </CodeBlock.TabContent>
- *   </CodeBlock.Body>
+ *   <CodeBlock.Body>…</CodeBlock.Body>
  * </CodeBlock.Root>
  * ```
  */
@@ -1577,12 +1520,8 @@ type CodeBlockTabContentProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <CodeBlock.Body>
- *   <CodeBlock.CopyButton />
  *   <CodeBlock.TabContent value="yml">
  *     <CodeBlock.Code value={ymlValue} />
- *   </CodeBlock.TabContent>
- *   <CodeBlock.TabContent value="json">
- *     <CodeBlock.Code value={jsonValue} />
  *   </CodeBlock.TabContent>
  * </CodeBlock.Body>
  * ```

@@ -29,12 +29,6 @@ const ROWS = [
  * the cue off for a frame. An item taller than the list never shows in full,
  * so its edge keeps the state it had when it came into view. A list that
  * mounts in a hidden panel watches again when the panel shows.
- *
- * @example
- * ```tsx
- * const ref = useComposedRefs(props.ref, observeScrollEdges);
- * return <div ref={ref} role="listbox" className="scroll-cue-y overflow-y-auto">{options}</div>;
- * ```
  */
 const observeScrollEdges = (list: HTMLElement | null): (() => void) | undefined => {
 	// Why the observer checks: jsdom has neither, and a throw here would break

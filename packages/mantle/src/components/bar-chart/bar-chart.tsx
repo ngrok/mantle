@@ -258,19 +258,8 @@ type BarChartCopyButtonProps = CopyButtonPrimitiveProps;
  *
  * @example
  * ```tsx
- * const data = [
- *   { month: "January", desktop: 186, mobile: 80 },
- *   { month: "February", desktop: 305, mobile: 200 },
- *   { month: "March", desktop: 237, mobile: 120 },
- * ];
- *
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   <BarChart.Bar dataKey="mobile" label="Mobile" color="emerald" />
- *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -303,13 +292,9 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  *
  * @example
  * ```tsx
- * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
+ * <BarChart.Root data={data} xKey="month" stacked aria-label="Visitors by month">
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   <BarChart.Bar dataKey="mobile" label="Mobile" color="emerald" />
- *   <BarChart.Legend />
+ *   <BarChart.Bar dataKey="mobile" label="Mobile" color="blue" texture="hatch" />
  * </BarChart.Root>
  * ```
  */
@@ -365,19 +350,11 @@ const BarLevelContext = createContext<string | null>(null);
  *
  * @example
  * ```tsx
- * <BarChart.Root data={days} xKey="day" aria-label="Largest pool, highest count each day">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
- *   <BarChart.Bar dataKey="count" label="Pool size">
- *     <BarChart.Level label="Good" color="success" />
- *     <BarChart.Level from={160} label="Approaching limit" color="warning" />
- *     <BarChart.Level from={200} label="At limit" color="danger" />
- *   </BarChart.Bar>
- *   <BarChart.ReferenceLine y={200} label="Limit 200" color="danger" />
- *   <BarChart.Tooltip />
- *   <BarChart.Legend />
- * </BarChart.Root>
+ * <BarChart.Bar dataKey="count" label="Pool size">
+ *   <BarChart.Level label="Good" color="success" />
+ *   <BarChart.Level from={160} label="Approaching limit" color="warning" />
+ *   <BarChart.Level from={200} label="At limit" color="danger" />
+ * </BarChart.Bar>
  * ```
  */
 const Level = ({ from = Number.NEGATIVE_INFINITY, label, color }: BarChartLevelProps): null => {
@@ -408,10 +385,7 @@ const Level = ({ from = Number.NEGATIVE_INFINITY, label, color }: BarChartLevelP
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
  *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -427,11 +401,8 @@ const Grid = (props: BarChartGridProps) => useGridPrimitive("BarChart.Grid", pro
  * @example
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
  *   <BarChart.XAxis tickFormat={(month) => String(month).slice(0, 3)} />
- *   <BarChart.YAxis />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -447,11 +418,8 @@ const XAxis = (props: BarChartXAxisProps) => useXAxisPrimitive("BarChart.XAxis",
  * @example
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
  *   <BarChart.YAxis tickFormat={(value) => `${value / 1000}k`} />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -481,15 +449,9 @@ type BarChartAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <BarChart.Root data={data} xKey="day" aria-label="Requests by day">
- *   <BarChart.XAxis>
- *     <BarChart.AxisTitle>day</BarChart.AxisTitle>
- *   </BarChart.XAxis>
- *   <BarChart.YAxis>
- *     <BarChart.AxisTitle>value</BarChart.AxisTitle>
- *   </BarChart.YAxis>
- *   <BarChart.Bar dataKey="requests" label="Requests" color="blue" />
- * </BarChart.Root>
+ * <BarChart.YAxis>
+ *   <BarChart.AxisTitle>requests</BarChart.AxisTitle>
+ * </BarChart.YAxis>
  * ```
  */
 const AxisTitle = (props: BarChartAxisTitleProps) => (
@@ -506,12 +468,8 @@ const AxisTitle = (props: BarChartAxisTitleProps) => (
  * @example
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
  *   <BarChart.ReferenceLine y={250} label="Capacity" />
- *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -534,15 +492,8 @@ const ReferenceLine = (props: BarChartReferenceLineProps) =>
  *
  * @example
  * ```tsx
- * const hours = [
- *   { hour: "13:00", bytesOut: 60, bytesIn: 40 },
- *   { hour: "14:00", bytesOut: null, bytesIn: null },
- *   { hour: "15:00", bytesOut: 0, bytesIn: 0 },
- * ];
- *
- * <BarChart.Root data={hours} xKey="hour" stacked aria-label="Traffic by hour">
+ * <BarChart.Root data={hours} xKey="hour" aria-label="Traffic by hour">
  *   <BarChart.Bar dataKey="bytesOut" label="Bytes out" color="neutral" />
- *   <BarChart.Bar dataKey="bytesIn" label="Bytes in" color="neutral" texture="hatch" />
  *   <BarChart.EmptySlot label="No traffic reported" />
  * </BarChart.Root>
  * ```
@@ -574,12 +525,8 @@ const EmptySlot = (props: BarChartEmptySlotProps) =>
  * @example
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
  *   <BarChart.Tooltip valueFormat={(value) => `${value} visits`} footer="Click to view logs" />
- *   <BarChart.Legend />
  * </BarChart.Root>
  * ```
  */
@@ -614,9 +561,6 @@ const Tooltip = (props: BarChartTooltipProps) => useTooltipPrimitive("BarChart.T
  * @example
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
- *   <BarChart.Grid />
- *   <BarChart.XAxis />
- *   <BarChart.YAxis />
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
  *   <BarChart.Bar dataKey="mobile" label="Mobile" color="emerald" />
  *   <BarChart.Legend />
@@ -641,8 +585,6 @@ const Legend = (props: BarChartLegendProps) => (
  * ```tsx
  * <BarChart.Root data={data} xKey="month" aria-label="Visitors by month">
  *   <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *   <BarChart.Bar dataKey="mobile" label="Mobile" color="emerald" />
- *   <BarChart.Legend />
  *   <BarChart.CopyButton />
  * </BarChart.Root>
  * ```
@@ -670,7 +612,6 @@ const CopyButton = (props: BarChartCopyButtonProps) => (
  *   {agents.map((agent) => (
  *     <BarChart.Root key={agent.id} data={agent.rows} xKey="month" aria-label={agent.name}>
  *       <BarChart.Bar dataKey="desktop" label="Desktop" color="blue" />
- *       <BarChart.Tooltip />
  *     </BarChart.Root>
  *   ))}
  * </BarChart.List>

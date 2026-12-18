@@ -203,35 +203,8 @@ type ComboboxInputProps = Omit<ComponentProps<"input">, "value" | "defaultValue"
  * @example
  * ```tsx
  * <Combobox.Root>
- *   <Combobox.Input />
- *   <Combobox.Content>
- *     <Combobox.Item value="Apple" />
- *     <Combobox.Item value="Banana" />
- *   </Combobox.Content>
+ *   <Combobox.Input placeholder="Search fruits..." />
  * </Combobox.Root>
- * ```
- *
- * @example
- * Free-text entry: Enter submits the typed text unless the user moved to a suggestion or an input method is still composing text.
- * ```tsx
- * <form onSubmit={handleSubmit}>
- *   <Combobox.Root inputValue={name} onInputValueChange={setName}>
- *     <Combobox.Input
- *       autoSelect={false}
- *       onKeyDown={(event) => {
- *         const hasActiveOption = event.currentTarget.getAttribute("aria-activedescendant") != null;
- *         if (event.key === "Enter" && !event.nativeEvent.isComposing && !hasActiveOption) {
- *           event.preventDefault();
- *           event.currentTarget.form?.requestSubmit();
- *         }
- *       }}
- *     />
- *     <Combobox.Content>
- *       <Combobox.Item value="GitHub" />
- *       <Combobox.Item value="Stripe" />
- *     </Combobox.Content>
- *   </Combobox.Root>
- * </form>
  * ```
  */
 const Input = ({
@@ -360,9 +333,8 @@ type ComboboxContentProps = ComponentProps<"div"> &
  * ```tsx
  * <Combobox.Root>
  *   <Combobox.Input />
- *   <Combobox.Content>
+ *   <Combobox.Content sameWidth={false}>
  *     <Combobox.Item value="Apple" />
- *     <Combobox.Item value="Banana" />
  *   </Combobox.Content>
  * </Combobox.Root>
  * ```
@@ -525,14 +497,10 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  *
  * @example
  * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input />
- *   <Combobox.Content>
- *     <Combobox.Item value="Apple" />
- *     <Combobox.Item value="Banana" />
- *     <Combobox.Item value="Orange" />
- *   </Combobox.Content>
- * </Combobox.Root>
+ * <Combobox.Content>
+ *   <Combobox.Item value="Apple" />
+ *   <Combobox.Item value="Banana" />
+ * </Combobox.Content>
  * ```
  */
 const Item = ({
@@ -635,16 +603,12 @@ type ComboboxGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input />
- *   <Combobox.Content>
- *     <Combobox.Group>
- *       <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
- *       <Combobox.Item value="Apple" />
- *       <Combobox.Item value="Banana" />
- *     </Combobox.Group>
- *   </Combobox.Content>
- * </Combobox.Root>
+ * <Combobox.Content>
+ *   <Combobox.Group>
+ *     <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
+ *     <Combobox.Item value="Apple" />
+ *   </Combobox.Group>
+ * </Combobox.Content>
  * ```
  */
 const Group = ({
@@ -686,16 +650,10 @@ type ComboboxGroupLabelProps = ComponentProps<"div"> & WithAsChild & WithDataSlo
  *
  * @example
  * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input />
- *   <Combobox.Content>
- *     <Combobox.Group>
- *       <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
- *       <Combobox.Item value="Apple" />
- *       <Combobox.Item value="Banana" />
- *     </Combobox.Group>
- *   </Combobox.Content>
- * </Combobox.Root>
+ * <Combobox.Group>
+ *   <Combobox.GroupLabel>Fruits</Combobox.GroupLabel>
+ *   <Combobox.Item value="Apple" />
+ * </Combobox.Group>
  * ```
  */
 const GroupLabel = ({
@@ -755,19 +713,10 @@ type ComboboxItemValueProps = Omit<ComponentProps<"span">, "children"> &
  *
  * @example
  * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input />
- *   <Combobox.Content>
- *     <Combobox.Item value="Apple">
- *       🍎
- *       <Combobox.ItemValue />
- *     </Combobox.Item>
- *     <Combobox.Item value="Banana">
- *       🍌
- *       <Combobox.ItemValue />
- *     </Combobox.Item>
- *   </Combobox.Content>
- * </Combobox.Root>
+ * <Combobox.Item value="Apple">
+ *   🍎
+ *   <Combobox.ItemValue />
+ * </Combobox.Item>
  * ```
  */
 const ItemValue = ({
@@ -863,18 +812,14 @@ type ComboboxContentFooterProps = ComponentProps<"div"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input aria-label="Release" />
- *   <Combobox.Content>
- *     <Combobox.Item value="v1.2.0" />
- *     <Combobox.Item value="v1.1.0" />
- *     <Combobox.ContentFooter>
- *       <Button type="button" appearance="ghost" intent="accent" onClick={loadMore}>
- *         Load more releases
- *       </Button>
- *     </Combobox.ContentFooter>
- *   </Combobox.Content>
- * </Combobox.Root>
+ * <Combobox.Content>
+ *   <Combobox.Item value="v1.2.0" />
+ *   <Combobox.ContentFooter>
+ *     <Button type="button" appearance="ghost" intent="accent" onClick={loadMore}>
+ *       Load more releases
+ *     </Button>
+ *   </Combobox.ContentFooter>
+ * </Combobox.Content>
  * ```
  */
 const ContentFooter = ({
@@ -909,19 +854,11 @@ const ContentFooter = ({
  *
  * @example
  * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input />
- *   <Combobox.Content>
- *     <Combobox.Group>
- *       <Combobox.Item value="Apple" />
- *       <Combobox.Item value="Banana" />
- *     </Combobox.Group>
- *     <Combobox.Separator />
- *     <Combobox.Item>
- *       Click me!
- *     </Combobox.Item>
- *   </Combobox.Content>
- * </Combobox.Root>
+ * <Combobox.Content>
+ *   <Combobox.Item value="Apple" />
+ *   <Combobox.Separator />
+ *   <Combobox.Item value="Banana" />
+ * </Combobox.Content>
  * ```
  */
 const ComboboxSeparatorComponent = ({

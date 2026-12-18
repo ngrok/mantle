@@ -45,11 +45,6 @@ const GroupContext = createContext<GroupContextValue | null>(null);
 
 /**
  * The checked value of the radio group around the caller.
- *
- * @example
- * ```ts
- * const value = useRadioGroupValue(); // "free"
- * ```
  */
 function useRadioGroupValue(): string | undefined {
 	return useContext(GroupContext)?.radio.value;
@@ -177,12 +172,6 @@ const Root = ({
  * The enabled radio of the same group that an arrow key moves to, or `null`
  * for another key. The move wraps at either end. In right-to-left text, left
  * and right swap.
- *
- * @example
- * ```ts
- * // On the last enabled radio of "plan", ArrowDown wraps to the first one.
- * arrowTarget({ radio: lastRadio, key: "ArrowDown", group }); // firstRadio
- * ```
  */
 function arrowTarget({
 	radio,

@@ -29,16 +29,6 @@ type ItemSpan = {
 /**
  * The index of the enabled item whose center is nearest to `point`, or `-1`
  * when every item is disabled.
- *
- * @example
- * ```ts
- * const items = [
- *   { start: 0, end: 100, disabled: false },
- *   { start: 100, end: 200, disabled: true },
- *   { start: 200, end: 300, disabled: false },
- * ];
- * nearestItem(items, 160); // 2, because the disabled item never wins
- * ```
  */
 function nearestItem(items: readonly ItemSpan[], point: number): number {
 	let nearest = -1;
@@ -58,12 +48,6 @@ function nearestItem(items: readonly ItemSpan[], point: number): number {
  * `[min, max]` the thumb follows the pointer one to one. Past an end, it
  * meets rubber-band resistance and never moves more than `give` pixels past
  * that end.
- *
- * @example
- * ```ts
- * thumbOffset({ travel: -40, min: -200, max: 0, give: 4 }); // -40
- * thumbOffset({ travel: 60, min: -200, max: 0, give: 4 }); // ≈ 3.6, less than the 4px give
- * ```
  */
 function thumbOffset({
 	travel,

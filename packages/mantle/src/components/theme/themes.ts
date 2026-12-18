@@ -73,13 +73,6 @@ function isResolvedTheme(value: unknown): value is ResolvedTheme {
  * press always gets the user back to the OS default.
  *
  * @see https://lea.verou.me/blog/2026/dark-mode-toggles/
- *
- * @example
- * ```ts
- * getToggledTheme({ theme: "system", prefersDarkMode: false }); // "dark"
- * getToggledTheme({ theme: "dark", prefersDarkMode: false }); // "system"
- * getToggledTheme({ theme: "system", prefersDarkMode: true }); // "light"
- * ```
  */
 function getToggledTheme({
 	theme,
@@ -103,12 +96,6 @@ const prefersDarkModeMediaQuery = "(prefers-color-scheme: dark)";
 /**
  * Resolves `"system"` against the OS dark-mode preference, and returns any other theme unchanged.
  * The result mirrors what lands on the `<html>` element.
- *
- * @example
- * ```ts
- * resolveTheme("system", { prefersDarkMode: true }); // "dark"
- * resolveTheme("light", { prefersDarkMode: true }); // "light"
- * ```
  */
 function resolveTheme(
 	theme: Theme,

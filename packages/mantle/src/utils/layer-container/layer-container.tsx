@@ -39,16 +39,6 @@ const ModalLayerContext = createContext(false);
  * The nearest overlay's layer container, or `null` outside every overlay.
  * Pass the result to a portal's `container` prop; `null` falls back to
  * `document.body`.
- *
- * @example
- * ```tsx
- * const layerContainer = useLayerContainer();
- * return (
- *   <PopoverPrimitivePortal container={layerContainer}>
- *     <PopoverPrimitiveContent>…</PopoverPrimitiveContent>
- *   </PopoverPrimitivePortal>
- * );
- * ```
  */
 function useLayerContainer(): Element | DocumentFragment | null {
 	// Why here: each float and each overlay calls this hook on mount, so these
@@ -73,16 +63,6 @@ function useIsInsideModalLayer(): boolean {
  * into it later land on the content's ancestor chain and
  * paint above the content. The caller passes the positioning classes and the
  * `data-slot`; this component carries none of its own.
- *
- * @example
- * ```tsx
- * <Portal>
- *   <Overlay />
- *   <LayerContainer data-slot="dialog-positioner" className="fixed inset-4 z-60 flex items-center justify-center">
- *     <DialogPrimitiveContent>…</DialogPrimitiveContent>
- *   </LayerContainer>
- * </Portal>
- * ```
  */
 function LayerContainer({
 	active = true,
@@ -171,12 +151,6 @@ function registerOverlay(overlay: OpenOverlay): () => void {
  * A native float paints in the top layer, above every overlay, so a covered
  * float must not show: it would paint over a dialog that hides its anchor. An
  * overlay that opened from inside the float (`float`) does not cover it.
- *
- * @example
- * ```tsx
- * const covered = useIsCoveredByOverlay(useLayerContainer(), floatRef);
- * const visible = open && !covered;
- * ```
  */
 function useIsCoveredByOverlay(
 	floatContainer: Element | DocumentFragment | null,
@@ -200,12 +174,6 @@ function useIsCoveredByOverlay(
  * Whether the top open modal overlay covers `floatContainer` now, for a layer
  * that decides at open whether to open as a modal of its own. An overlay that
  * plays its exit does not count: the overlay under it is on top.
- *
- * @example
- * ```ts
- * // a sheet is open, and the popover's trigger is on the page under it
- * isCoveredByOverlay(null); // true
- * ```
  */
 function isCoveredByOverlay(floatContainer: Element | DocumentFragment | null): boolean {
 	// Why `:modal`: a non-modal dialog paints under a modal one that opened first.
@@ -249,12 +217,6 @@ const notCoveringLayers = "[data-mantle-modal-content], .overlay-prompt";
  * Why a frame: its key presses and its focus moves never reach the page, so
  * the overlay must yield them. A layer of page elements gets the same Escape
  * as the overlay, and it ignores an Escape that the overlay prevented.
- *
- * @example
- * ```ts
- * // a payment challenge fills the viewport above the open sheet
- * getCoveringFrame(); // the frame the script put on `<body>`
- * ```
  */
 function getCoveringFrame(): HTMLIFrameElement | null {
 	const overlay = openOverlays.at(-1);

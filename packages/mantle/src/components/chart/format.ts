@@ -34,13 +34,6 @@ type FormatNumberOptions = {
  * Thousands-separated number formatting for value ticks and tooltip values:
  * clean numbers, never scientific notation. Values between -1 and 1 keep four
  * significant digits so small-magnitude data never rounds to a bare "0".
- *
- * @example
- * ```ts
- * formatNumber(1284.5); // "1,284.5"
- * formatNumber(0.0004); // "0.0004"
- * formatNumber(0.0001, { maximumFractionDigits: 4 }); // "0.0001"
- * ```
  */
 const formatNumber = (value: number, options?: FormatNumberOptions): string => {
 	// Normalize negative zero so computed/stacked values (e.g. `0 * -1`) never
@@ -65,13 +58,6 @@ const formatNumber = (value: number, options?: FormatNumberOptions): string => {
  * The fraction digits tick labels need for a given tick step so neighboring
  * labels never collapse into duplicates. Tick steps are 1/2/5 × 10^k, so the
  * step's own magnitude is exactly enough precision.
- *
- * @example
- * ```ts
- * tickFractionDigits(0.0001); // 4
- * tickFractionDigits(0.5); // 1
- * tickFractionDigits(50); // 0
- * ```
  */
 const tickFractionDigits = (step: number): number => {
 	if (!Number.isFinite(step) || step <= 0) {
@@ -101,12 +87,6 @@ const defaultDateOnlyFormatter = (): Intl.DateTimeFormat =>
 /**
  * True when a date carries a time-of-day component (anything past local
  * midnight).
- *
- * @example
- * ```ts
- * hasTimeOfDay(new Date(2026, 6, 18, 14, 30)); // true
- * hasTimeOfDay(new Date(2026, 6, 18)); // false
- * ```
  */
 const hasTimeOfDay = (value: Date): boolean =>
 	value.getHours() !== 0 ||
@@ -131,14 +111,6 @@ type FormatXValueOptions = {
  * all-midnight (daily) data as a date with year, anything with a time
  * component as a compact date-time. Invalid dates render as an em dash
  * instead of throwing.
- *
- * @example
- * ```ts
- * formatXValue("January"); // "January"
- * formatXValue(new Date(2026, 6, 18, 14, 30)); // "Jul 18, 2:30 PM"
- * formatXValue(new Date(2026, 6, 18)); // "Jul 18, 2026"
- * formatXValue(new Date(2026, 6, 18), { datasetHasTimeOfDay: true }); // "Jul 18, 12:00 AM"
- * ```
  */
 const formatXValue = (value: XValue, options?: FormatXValueOptions): string => {
 	if (typeof value === "string") {

@@ -204,15 +204,8 @@ type QueryRootProps<Item extends object> = Omit<ComponentProps<"div">, "defaultV
  * const [query, setQuery] = useState("");
  *
  * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
+ *   <Query.Input aria-label="Filter projects" placeholder="Filter projects" />
+ *   <Query.Content>…</Query.Content>
  * </Query.Root>
  * ```
  */
@@ -519,18 +512,9 @@ type QueryInputProps = Omit<
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
  * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
  *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
+ *   <Query.Content>…</Query.Content>
  * </Query.Root>
  * ```
  */
@@ -826,17 +810,11 @@ type QueryContentProps = Omit<
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
  * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
+ *   <Query.Input aria-label="Filter projects" placeholder="Filter projects" />
  *   <Query.Content>
  *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
  *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
  *   </Query.Content>
  * </Query.Root>
  * ```
@@ -923,19 +901,9 @@ type QueryListProps = Omit<ComponentProps<"div">, "children" | "id" | "role"> &
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
- * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
- * </Query.Root>
+ * <Query.Content>
+ *   <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
+ * </Query.Content>
  * ```
  */
 // Why no asChild: the part renders the section groups and their headings itself.
@@ -1029,19 +997,7 @@ type QueryItemProps = Omit<ComponentProps<"div">, "aria-selected" | "id" | "role
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
- * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
- * </Query.Root>
+ * <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
  * ```
  */
 // Why no asChild: the input names the row through `aria-activedescendant`, so the row stays an option.
@@ -1153,19 +1109,10 @@ type QueryEmptyProps = Omit<ComponentProps<"div">, "id"> &
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
- * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
- * </Query.Root>
+ * <Query.Content>
+ *   <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
+ *   <Query.Empty />
+ * </Query.Content>
  * ```
  */
 // Why no asChild: the default message is a choice of elements, so there is no single child to merge onto.
@@ -1306,19 +1253,13 @@ type QueryFooterProps = Omit<ComponentProps<"div">, "id"> & WithAsChild & WithDa
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
- * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
- * </Query.Root>
+ * <Query.Content>
+ *   <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
+ *   <Query.Footer>
+ *     <Query.Legend />
+ *     <Query.KeyboardHints />
+ *   </Query.Footer>
+ * </Query.Content>
  * ```
  */
 function Footer({
@@ -1370,19 +1311,9 @@ type QueryLegendProps = Omit<ComponentProps<"p">, "children"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
- * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
- * </Query.Root>
+ * <Query.Footer>
+ *   <Query.Legend />
+ * </Query.Footer>
  * ```
  */
 // Why no asChild: the part renders its rules from the grammar.
@@ -1459,19 +1390,9 @@ type QueryKeyboardHintsProps = Omit<ComponentProps<"p">, "children"> &
  *
  * @example
  * ```tsx
- * const [query, setQuery] = useState("");
- *
- * <Query.Root grammar={projectFilterGrammar} items={projects} value={query} onValueChange={setQuery}>
- *   <Query.Input aria-label="Filter projects" placeholder="Filter projects, or type a filter like is:shared" />
- *   <Query.Content>
- *     <Query.List>{(suggestion) => <Query.Item suggestion={suggestion} />}</Query.List>
- *     <Query.Empty />
- *     <Query.Footer>
- *       <Query.Legend />
- *       <Query.KeyboardHints />
- *     </Query.Footer>
- *   </Query.Content>
- * </Query.Root>
+ * <Query.Footer>
+ *   <Query.KeyboardHints />
+ * </Query.Footer>
  * ```
  */
 // Why no asChild: the part renders its own key chips.

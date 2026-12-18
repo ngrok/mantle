@@ -411,12 +411,6 @@ function useSlotHost(children: ReactNode, { enabled }: { enabled: boolean }): Re
  * It resolves a lazy or keyed child from React Flight to its element first, so
  * the tree is the same in each delivery shape. With `enabled` as `false`, it
  * returns `undefined` and calls nothing, so a part calls it on each render.
- *
- * @example
- * ```tsx
- * const slotted = useSlotContent(children, renderContent, { enabled: asChild });
- * return <Component>{asChild ? slotted : renderContent(children)}</Component>;
- * ```
  */
 function useSlotContent(
 	children: ReactNode,

@@ -58,11 +58,6 @@ import { Slot } from "../slot/index.js";
  * <p>
  *   Use the <Code>console.log()</Code> function to debug your code.
  * </p>
- *
- * // As a link, preserving Code styling.
- * <Code asChild>
- *   <a href="/api">/api/components.json</a>
- * </Code>
  * ```
  */
 const Code = ({

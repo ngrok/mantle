@@ -660,13 +660,6 @@ const POINT_SHAPE_TRACERS: Record<
  * Trace one point glyph into the current path, centered on (x, y). Non-circle
  * sizes are scaled so every shape carries roughly the same visual weight
  * (equal fill area) as a circle of `radius`.
- *
- * @example
- * ```ts
- * ctx.beginPath();
- * tracePointShape(ctx, x, y, MARKER_RADIUS, "diamond");
- * ctx.fill();
- * ```
  */
 const tracePointShape = (
 	ctx: PathTraceContext,

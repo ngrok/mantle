@@ -77,12 +77,6 @@ function isTabbable(element: Element): element is HTMLElement {
  * The caller tries each element that `isTabbable` still accepts until one
  * takes focus, because the commit that removes `anchor` can remove or disable
  * its nearest neighbor too.
- *
- * @example
- * ```ts
- * // <button>Before</button> <div id="alert">…</div> <button>After</button>
- * findTabbableNeighbors(alert); // → [afterButton, beforeButton]
- * ```
  */
 function findTabbableNeighbors(anchor: Element): HTMLElement[] {
 	const following: HTMLElement[] = [];
@@ -105,12 +99,6 @@ function findTabbableNeighbors(anchor: Element): HTMLElement[] {
 /**
  * The tabbable elements inside `container`, in document order. Returns an
  * empty array when nothing inside it can take a Tab.
- *
- * @example
- * ```ts
- * // <div id="panel"><button>Close</button><input /></div>
- * findTabbableDescendants(panel); // → [closeButton, input]
- * ```
  */
 function findTabbableDescendants(container: Element): HTMLElement[] {
 	return Array.from(container.querySelectorAll(TABBABLE_CANDIDATE_SELECTOR)).filter(isTabbable);

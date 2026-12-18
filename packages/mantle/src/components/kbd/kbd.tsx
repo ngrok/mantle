@@ -55,18 +55,6 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  *
  * @example
  * ```tsx
- * import { Kbd } from "@ngrok/mantle/kbd";
- *
- * // Letter key.
- * <Kbd>K</Kbd>
- *
- * // Symbol: a visually hidden label names the key, and the glyph is hidden.
- * <Kbd>
- *   <span className="sr-only">Enter</span>
- *   <span aria-hidden>↵</span>
- * </Kbd>
- *
- * // Chord: render each key separately.
  * <span className="inline-flex items-center gap-1">
  *   <Kbd>
  *     <span className="sr-only">Command</span>

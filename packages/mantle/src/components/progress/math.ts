@@ -1,13 +1,7 @@
-/**
- * Clamp a value between a minimum and maximum value.
- */
 function clamp(value: number, { min, max }: { min: number; max: number }): number {
 	return Math.min(max, Math.max(min, value));
 }
 
-/**
- * Check if a value is a number.
- */
 function isNumber(value: unknown): value is number {
 	return typeof value === "number";
 }

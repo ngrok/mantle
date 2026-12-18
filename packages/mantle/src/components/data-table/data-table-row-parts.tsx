@@ -53,13 +53,18 @@ type DataTableRowAnchorProps = OverlayLinkLinkProps;
  *
  * @example
  * ```tsx
- * {rows.map((row) => (
- *   <DataTable.Row key={row.id} row={row}>
- *     <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
- *       <Link to={href("/payments/:id", { id: row.original.id })} />
- *     </DataTable.RowAnchor>
- *   </DataTable.Row>
- * ))}
+ * <DataTable.Root table={table}>
+ *   <DataTable.Head />
+ *   <DataTable.Body>
+ *     {rows.map((row) => (
+ *       <DataTable.Row key={row.id} row={row}>
+ *         <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>
+ *           <Link to={href("/payments/:id", { id: row.original.id })} />
+ *         </DataTable.RowAnchor>
+ *       </DataTable.Row>
+ *     ))}
+ *   </DataTable.Body>
+ * </DataTable.Root>
  * ```
  */
 function RowAnchor({ "data-slot": dataSlot, ...props }: DataTableRowAnchorProps) {
@@ -93,14 +98,19 @@ type DataTableRowButtonProps = Omit<ComponentProps<"button">, "aria-label" | "ch
  *
  * @example
  * ```tsx
- * {rows.map((row) => (
- *   <DataTable.Row key={row.id} row={row}>
- *     <DataTable.RowButton
- *       aria-label={`Open replica ${row.original.name}`}
- *       onClick={() => openReplica(row.original)}
- *     />
- *   </DataTable.Row>
- * ))}
+ * <DataTable.Root table={table}>
+ *   <DataTable.Head />
+ *   <DataTable.Body>
+ *     {rows.map((row) => (
+ *       <DataTable.Row key={row.id} row={row}>
+ *         <DataTable.RowButton
+ *           aria-label={`Open replica ${row.original.name}`}
+ *           onClick={() => openReplica(row.original)}
+ *         />
+ *       </DataTable.Row>
+ *     ))}
+ *   </DataTable.Body>
+ * </DataTable.Root>
  * ```
  */
 function RowButton({

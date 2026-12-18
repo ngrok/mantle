@@ -87,12 +87,6 @@ const tickSpec = (
  * Human-friendly tick values (1/2/5 stepping) spanning `[start, stop]` for the
  * requested approximate `count`. Returns `[start]` for a flat domain (unless
  * integer mode excludes a fractional one) and `[]` for a non-positive count.
- *
- * @example
- * ```ts
- * ticks(0, 1000, 5); // [0, 200, 400, 600, 800, 1000]
- * ticks(0, 3, 5, { integer: true }); // [0, 1, 2, 3]
- * ```
  */
 const ticks = (start: number, stop: number, count: number, options?: TickOptions): number[] => {
 	if (!(count > 0)) {
@@ -141,12 +135,6 @@ const tickTotal = (start: number, stop: number, count: number, options?: TickOpt
  * The tick increment for `[start, stop]`: a positive result is the step size; a
  * negative `-inc` encodes a sub-integer step of `1 / inc`. Callers snap outward
  * with this by scaling up, rounding, and scaling back down.
- *
- * @example
- * ```ts
- * tickIncrement(0, 100, 5); // 20
- * tickIncrement(0, 1, 5); // -5  (i.e. a step of 0.2)
- * ```
  */
 const tickIncrement = (start: number, stop: number, count: number): number =>
 	tickSpec(start, stop, count)[2];
@@ -155,12 +143,6 @@ const tickIncrement = (start: number, stop: number, count: number): number =>
  * Plain multiply-add coefficients derived from a linear domain→range mapping.
  * A paint loop maps each point with `value * k + b`, so 100k+ points cost no
  * call per point.
- *
- * @example
- * ```ts
- * const { k, b } = linearCoefficients([0, 100], [0, 640]);
- * const x = 25 * k + b; // 160
- * ```
  */
 type LinearCoefficients = {
 	k: number;
@@ -170,12 +152,6 @@ type LinearCoefficients = {
 /**
  * Derive `pos = value * k + b` coefficients for a linear domain→range mapping.
  * A degenerate (zero-width) domain maps every value to the range midpoint.
- *
- * @example
- * ```ts
- * const { k, b } = linearCoefficients([0, 10], [0, 100]);
- * expect(5 * k + b).toBe(50);
- * ```
  */
 const linearCoefficients = (
 	domain: readonly [number, number],
@@ -193,11 +169,6 @@ const linearCoefficients = (
  * Whether a projected position lies in `[start, start + size]`. Why the
  * slack: `value * k + b` rounds, and the error grows with the size of `b`, as
  * on an epoch time axis or a narrow domain around a large value.
- *
- * @example
- * ```ts
- * expect(inPlotSpan(100.0005, 0, 0, 100)).toBe(true);
- * ```
  */
 const inPlotSpan = (position: number, intercept: number, start: number, size: number): boolean => {
 	// Why the cap: a narrow domain around a huge value must not admit a point well outside.
@@ -227,12 +198,6 @@ type BandLayout = {
 
 /**
  * Lay out `count` categorical bands across a pixel range.
- *
- * @example
- * ```ts
- * const layout = computeBandLayout({ count: 4, rangeStart: 0, rangeEnd: 400, paddingInner: 0.2, paddingOuter: 0.1 });
- * const x = bandStart(layout, 0);
- * ```
  */
 const computeBandLayout = (options: {
 	count: number;
@@ -256,22 +221,12 @@ const computeBandLayout = (options: {
 
 /**
  * The pixel where band `index` starts.
- *
- * @example
- * ```ts
- * const x = bandStart(layout, 2);
- * ```
  */
 const bandStart = (layout: BandLayout, index: number): number =>
 	layout.rangeStart + layout.offset + index * layout.step;
 
 /**
  * The pixel at the center of band `index`.
- *
- * @example
- * ```ts
- * const centerX = bandCenter(layout, 0);
- * ```
  */
 const bandCenter = (layout: BandLayout, index: number): number =>
 	bandStart(layout, index) + layout.bandwidth / 2;
@@ -281,12 +236,6 @@ const bandCenter = (layout: BandLayout, index: number): number =>
  * padding air on either side of the band itself. This is exactly the span
  * {@link invertBand} maps back to `index`, so a hover highlight drawn from it
  * covers one category and no part of a neighbor.
- *
- * @example
- * ```ts
- * const region = bandHitRegion(layout, index);
- * band.style.width = `${region.size}px`;
- * ```
  */
 const bandHitRegion = (layout: BandLayout, index: number): { start: number; size: number } => ({
 	start: bandStart(layout, index) - (layout.step - layout.bandwidth) / 2,
@@ -298,11 +247,6 @@ const bandHitRegion = (layout: BandLayout, index: number): { start: number; size
  * Returns `null` when the layout has no bands. Any pixel within a band's whole
  * step (including its padding air) hits that band, so hover targets are never
  * smaller than the step.
- *
- * @example
- * ```ts
- * const index = invertBand(layout, pointerX);
- * ```
  */
 const invertBand = (layout: BandLayout, pixel: number): number | null => {
 	if (layout.count === 0 || layout.step === 0) {
@@ -319,12 +263,6 @@ const invertBand = (layout: BandLayout, pixel: number): number | null => {
  * Human-friendly ticks (1/2/5 stepping) for a linear domain. With
  * `{ integer: true }` the step is clamped to whole numbers, so an axis backed
  * by integer-only data (counts) never grows fractional ticks like `1.5`.
- *
- * @example
- * ```ts
- * linearTicks([0, 1000], 5); // [0, 200, 400, 600, 800, 1000]
- * linearTicks([0, 3], 5, { integer: true }); // [0, 1, 2, 3]
- * ```
  */
 const linearTicks = (
 	domain: readonly [number, number],
@@ -337,13 +275,6 @@ const linearTicks = (
  * stepper can return almost twice the `count` it is asked for, so this lowers
  * the count until the result fits, which selects a larger step. `count` is the
  * first count it tries, and defaults to `max`.
- *
- * @example
- * ```ts
- * linearTicks([0, 200], 3); // [0, 50, 100, 150, 200]
- * linearTicksAtMost([0, 200], 3); // [0, 100, 200]
- * linearTicksAtMost([0, 1000], 9, { count: 5 }); // [0, 200, 400, 600, 800, 1000]
- * ```
  */
 const linearTicksAtMost = (
 	domain: readonly [number, number],
@@ -363,11 +294,6 @@ const linearTicksAtMost = (
 /**
  * Expand a `[min, max]` domain to "nice" human-friendly bounds that land on
  * tick values.
- *
- * @example
- * ```ts
- * niceDomain([3, 97], 5); // [0, 100]
- * ```
  */
 const niceDomain = (domain: readonly [number, number], count: number): [number, number] => {
 	if (domain[0] > domain[1]) {
@@ -418,12 +344,6 @@ const niceDomain = (domain: readonly [number, number], count: number): [number, 
  * never widen the axis below it: an all-zero series has a flat domain, which
  * `niceDomain` pads to `[-1, 1]` and which would float the baseline mid-plot.
  * A domain that genuinely reaches below zero keeps its niced bound.
- *
- * @example
- * ```ts
- * niceZeroAnchoredDomain([0, 0], 5); // [0, 1]
- * niceZeroAnchoredDomain([-3, 5], 5); // [-4, 6], same as niceDomain
- * ```
  */
 const niceZeroAnchoredDomain = (
 	domain: readonly [number, number],
@@ -447,19 +367,6 @@ const ALIGNED_STEPS = [1, 2, 3, 4, 5, 6, 8];
  * multiple of a step of one significant digit) on each tick of the first
  * axis. Returns `null` when no step within a few sizes of the data meets the
  * fixed ends.
- *
- * @example
- * ```ts
- * // Left axis 0–100 with ticks every 20; right data reaches 2.2 billion.
- * alignedDomain({
- *   domain: [0, 100],
- *   tick: 0,
- *   step: 20,
- *   extent: [0, 2.2e9],
- *   fixed: [0, null],
- *   integer: true,
- * }); // [0, 2.5e9]: right ticks 0, 0.5e9, 1e9, … sit on the left's 0, 20, 40, …
- * ```
  */
 const alignedDomain = (options: {
 	/** The first axis's domain. */

@@ -9,16 +9,6 @@
  * Why on the window: the press closes the popup before its click arrives.
  * Why skip `detail` 0: a keyboard or script click has no press, so a press that
  * makes no click, such as on a disabled button, cannot eat it.
- *
- * @example
- * ```ts
- * document.addEventListener("pointerdown", (event) => {
- *   if (event.button === 0 && event.target instanceof Node && !popup.contains(event.target)) {
- *     swallowOutsideClick();
- *     close();
- *   }
- * }, { capture: true });
- * ```
  */
 function swallowOutsideClick(shouldSwallow?: () => boolean): void {
 	const swallow = (click: MouseEvent) => {

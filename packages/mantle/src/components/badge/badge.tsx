@@ -106,11 +106,6 @@ type BadgeProps = ComponentProps<"span"> &
  * <Badge appearance="muted" color="success" icon={<CheckCircleIcon />}>
  *   Succeeded
  * </Badge>
- *
- * // Polymorphic: render the badge as a link, preserving its styling.
- * <Badge appearance="muted" color="info" asChild>
- *   <a href="/status">Operational</a>
- * </Badge>
  * ```
  */
 const Badge = ({

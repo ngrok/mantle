@@ -22,15 +22,6 @@ const shakeStyle = `
 
 /**
  * Adds the shake stylesheet to the document for the tests in the calling file.
- *
- * @example
- * ```ts
- * installShakeStyle();
- *
- * test("shakes", () => {
- * 	shakeElement(element);
- * });
- * ```
  */
 function installShakeStyle() {
 	let styleElement: HTMLStyleElement | undefined;

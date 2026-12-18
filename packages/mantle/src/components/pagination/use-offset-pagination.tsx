@@ -155,31 +155,14 @@ function clampPage(page: number, totalPages: number): number {
  * return (
  *   <div>
  *     <p>Page {pagination.currentPage} of {pagination.totalPages}</p>
- *     <button onClick={pagination.previousPage} disabled={!pagination.hasPreviousPage}>
+ *     <button type="button" onClick={pagination.previousPage} disabled={!pagination.hasPreviousPage}>
  *       Previous
  *     </button>
- *     <button onClick={pagination.nextPage} disabled={!pagination.hasNextPage}>
+ *     <button type="button" onClick={pagination.nextPage} disabled={!pagination.hasNextPage}>
  *       Next
  *     </button>
  *   </div>
  * );
- * ```
- *
- * @example
- * Controlled page, kept in the URL, that survives a refetch:
- * ```tsx
- * const [searchParams, setSearchParams] = useSearchParams();
- * const pagination = useOffsetPagination({
- *   listSize: items.length,
- *   pageSize: 10,
- *   page: Number(searchParams.get("page") ?? 1),
- *   onPageChange: (page) =>
- *     setSearchParams((params) => {
- *       params.set("page", String(page));
- *       return params;
- *     }),
- *   resetPageOnListSizeChange: false,
- * });
  * ```
  */
 function useOffsetPagination({

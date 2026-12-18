@@ -49,20 +49,6 @@ import {
  *   description: "sk-…4f2a",
  * };
  * ```
- *
- * @example
- * ```tsx
- * // A rich label pairs with labelText (the filter's match target).
- * const option: SelectableListOption = {
- *   value: "key_123",
- *   label: (
- *     <>
- *       <KeyIcon /> Onboarding key
- *     </>
- *   ),
- *   labelText: "Onboarding key",
- * };
- * ```
  */
 type SelectableListOption = {
 	/** Stable, unique selection value. This is what flows through `value` / `onValueChange`. */
@@ -312,9 +298,7 @@ const Root = ({
  * ```tsx
  * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
  *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
  *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80" />
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
  * </SelectableList.Root>
  * ```
  */
@@ -372,10 +356,8 @@ const Filter = ({
  * @example
  * ```tsx
  * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
  *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
  *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80" />
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
  * </SelectableList.Root>
  * ```
  */
@@ -499,19 +481,13 @@ type SelectableListItemProps = Omit<ComponentProps<"div">, "children" | "id"> & 
  *
  * @example
  * ```tsx
- * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
- *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80">
- *     {(option) => (
- *       <SelectableList.Item value={option.value}>
- *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- *         <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
- *       </SelectableList.Item>
- *     )}
- *   </SelectableList.Viewport>
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
- * </SelectableList.Root>
+ * <SelectableList.Viewport aria-label="Access keys" className="max-h-80">
+ *   {(option) => (
+ *     <SelectableList.Item value={option.value}>
+ *       <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ *     </SelectableList.Item>
+ *   )}
+ * </SelectableList.Viewport>
  * ```
  */
 const Item = ({
@@ -568,19 +544,9 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
- *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80">
- *     {(option) => (
- *       <SelectableList.Item value={option.value}>
- *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- *         <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
- *       </SelectableList.Item>
- *     )}
- *   </SelectableList.Viewport>
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
- * </SelectableList.Root>
+ * <SelectableList.Item value={option.value}>
+ *   <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ * </SelectableList.Item>
  * ```
  */
 const ItemTitle = ({
@@ -599,19 +565,10 @@ const ItemTitle = ({
  *
  * @example
  * ```tsx
- * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
- *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80">
- *     {(option) => (
- *       <SelectableList.Item value={option.value}>
- *         <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
- *         <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
- *       </SelectableList.Item>
- *     )}
- *   </SelectableList.Viewport>
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
- * </SelectableList.Root>
+ * <SelectableList.Item value={option.value}>
+ *   <SelectableList.ItemTitle>{option.label}</SelectableList.ItemTitle>
+ *   <SelectableList.ItemDescription>{option.description}</SelectableList.ItemDescription>
+ * </SelectableList.Item>
  * ```
  */
 const ItemDescription = ({
@@ -759,10 +716,7 @@ type SelectableListViewportProps = Omit<ComponentProps<"div">, "children"> & {
  * @example
  * ```tsx
  * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
  *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80" />
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
  * </SelectableList.Root>
  * ```
  */
@@ -829,10 +783,7 @@ type SelectableListVirtualViewportProps = SelectableListViewportProps & {
  * @example
  * ```tsx
  * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
  *   <SelectableList.VirtualViewport aria-label="Access keys" className="max-h-80" />
- *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
  * </SelectableList.Root>
  * ```
  */
@@ -892,8 +843,6 @@ const VirtualViewport = ({
  * @example
  * ```tsx
  * <SelectableList.Root options={options} value={selected} onValueChange={setSelected}>
- *   <SelectableList.Filter placeholder="Filter access keys…" />
- *   <SelectableList.SelectAll>Select all</SelectableList.SelectAll>
  *   <SelectableList.Viewport aria-label="Access keys" className="max-h-80" />
  *   <SelectableList.Empty>No access keys found.</SelectableList.Empty>
  * </SelectableList.Root>

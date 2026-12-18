@@ -161,27 +161,10 @@ type ListItemProps = Omit<ComponentProps<"button">, "type"> &
  *
  * @example
  * ```tsx
- * // Action items.
  * <List.Root aria-label="Your accounts" className="max-h-80">
  *   {accounts.map((account) => (
  *     <List.Item key={account.id} onClick={() => switchTo(account.id)}>
  *       <List.ItemTitle>{account.name}</List.ItemTitle>
- *       <List.ItemDescription>{account.plan}</List.ItemDescription>
- *     </List.Item>
- *   ))}
- * </List.Root>
- * ```
- *
- * @example
- * ```tsx
- * // Navigation items via asChild.
- * <List.Root aria-label="SSO providers" className="max-h-80">
- *   {providers.map((provider) => (
- *     <List.Item key={provider.id} asChild>
- *       <a href={`/sso/${provider.id}`}>
- *         <List.ItemTitle>{provider.name}</List.ItemTitle>
- *         <List.ItemDescription>{provider.domain}</List.ItemDescription>
- *       </a>
  *     </List.Item>
  *   ))}
  * </List.Root>
@@ -273,14 +256,9 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <List.Root aria-label="Your accounts" className="max-h-80">
- *   {accounts.map((account) => (
- *     <List.Item key={account.id} onClick={() => switchTo(account.id)}>
- *       <List.ItemTitle>{account.name}</List.ItemTitle>
- *       <List.ItemDescription>{account.plan}</List.ItemDescription>
- *     </List.Item>
- *   ))}
- * </List.Root>
+ * <List.Item onClick={() => switchTo(account.id)}>
+ *   <List.ItemTitle>{account.name}</List.ItemTitle>
+ * </List.Item>
  * ```
  */
 const ItemTitle = ({
@@ -305,14 +283,10 @@ const ItemTitle = ({
  *
  * @example
  * ```tsx
- * <List.Root aria-label="Your accounts" className="max-h-80">
- *   {accounts.map((account) => (
- *     <List.Item key={account.id} onClick={() => switchTo(account.id)}>
- *       <List.ItemTitle>{account.name}</List.ItemTitle>
- *       <List.ItemDescription>{account.plan}</List.ItemDescription>
- *     </List.Item>
- *   ))}
- * </List.Root>
+ * <List.Item onClick={() => switchTo(account.id)}>
+ *   <List.ItemTitle>{account.name}</List.ItemTitle>
+ *   <List.ItemDescription>{account.plan}</List.ItemDescription>
+ * </List.Item>
  * ```
  */
 const ItemDescription = ({

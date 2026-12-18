@@ -420,9 +420,6 @@ function nextReveal(
  * Why: a stream can deliver many chunks in one frame, and each one would
  * otherwise render the answer again. Some models also send a whole answer at
  * the end of their turn, which would otherwise show as one block.
- *
- * @example
- * const { shown, revealing, fade } = useRevealedText(text, { streaming, truncated });
  */
 function useRevealedText(
 	text: string,

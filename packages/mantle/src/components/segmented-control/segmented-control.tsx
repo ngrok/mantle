@@ -205,14 +205,6 @@ const Thumb = ({ groupRef }: { groupRef: RefObject<HTMLElement | null> }) => {
  *   <SegmentedControl.Item value="production">Prod</SegmentedControl.Item>
  * </SegmentedControl.Root>
  * ```
- *
- * @example
- * ```tsx
- * <SegmentedControl.Root aria-label="Layout" defaultValue="list" className="w-fit">
- *   <SegmentedControl.Item value="list" icon={<ListIcon />} aria-label="List" />
- *   <SegmentedControl.Item value="grid" icon={<SquaresFourIcon />} aria-label="Grid" />
- * </SegmentedControl.Root>
- * ```
  */
 // Why no asChild: the item is the `<div>` that holds its native radio.
 const Item = ({ children, className, icon, ...props }: SegmentedControlItemProps) => {

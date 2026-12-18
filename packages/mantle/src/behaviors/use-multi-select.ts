@@ -46,12 +46,6 @@ const EMPTY: readonly string[] = [];
  * option.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/listbox/#keyboardinteraction
- *
- * @example
- * ```tsx
- * const multiSelect = useMultiSelect({ defaultValue: ["us"] });
- * return <MultiSelectContext value={multiSelect}>{children}</MultiSelectContext>;
- * ```
  */
 const useMultiSelect = ({
 	value: valueProp,

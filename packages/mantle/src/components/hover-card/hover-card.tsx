@@ -205,9 +205,7 @@ function Root({
  *   <HoverCard.Trigger asChild>
  *     <a href="https://ngrok.com">ngrok</a>
  *   </HoverCard.Trigger>
- *   <HoverCard.Content>
- *     <p>Unified ingress for developers.</p>
- *   </HoverCard.Content>
+ *   <HoverCard.Content>…</HoverCard.Content>
  * </HoverCard.Root>
  * ```
  */
@@ -349,9 +347,7 @@ type HoverCardContentProps = ComponentProps<"div"> &
  * @example
  * ```tsx
  * <HoverCard.Root>
- *   <HoverCard.Trigger asChild>
- *     <a href="https://ngrok.com">ngrok</a>
- *   </HoverCard.Trigger>
+ *   <HoverCard.Trigger asChild>…</HoverCard.Trigger>
  *   <HoverCard.Content>
  *     <p>Unified ingress for developers.</p>
  *   </HoverCard.Content>
@@ -487,15 +483,10 @@ type HoverCardArrowProps = Omit<ComponentProps<"svg">, "children" | "width" | "h
  *
  * @example
  * ```tsx
- * <HoverCard.Root>
- *   <HoverCard.Trigger asChild>
- *     <a href="https://ngrok.com">ngrok</a>
- *   </HoverCard.Trigger>
- *   <HoverCard.Content>
- *     <HoverCard.Arrow />
- *     <p>Unified ingress for developers.</p>
- *   </HoverCard.Content>
- * </HoverCard.Root>
+ * <HoverCard.Content>
+ *   <HoverCard.Arrow />
+ *   <p>Unified ingress for developers.</p>
+ * </HoverCard.Content>
  * ```
  */
 const Arrow = ({ "data-slot": dataSlot, ...props }: HoverCardArrowProps) => (

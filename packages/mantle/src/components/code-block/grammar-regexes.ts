@@ -14,9 +14,6 @@ const CHANGES_IN_ES2018 = /\\[pP]\{\^?\s*(?:print|graph)|\[:\^?(?:print|graph):\
  * slowly: the first 64 lines of a TypeScript block took 1,287 ms in WebKit with `v` and 153 ms with `u`.
  * Why not for each pattern: ES2018 matches some patterns differently. A YAML comment with `…` was not a
  * comment, and `\b` after `(?i:script)` took the Kelvin sign `K` as a letter. These keep the default.
- *
- * @example
- * translatePattern("\\b(?:const|let)\\b"); // a RegExp with the flags "dgu"
  */
 function translatePattern(pattern: string): RegExp {
 	return defaultJavaScriptRegexConstructor(pattern, {
@@ -93,9 +90,6 @@ function hashPatterns(patterns: readonly string[]): number {
  * Translates each pattern of `registrations` and returns the table as JSON: the
  * hash of the patterns, then one `TableEntry` for each pattern. The build runs
  * it, so the browser skips the translation of each pattern that the table holds.
- *
- * @example
- * precompileRegexes(await loadGrammar("json")); // a JSON array: a hash, then one entry for each pattern
  */
 function precompileRegexes(registrations: readonly LanguageRegistration[]): string {
 	const patterns = grammarPatterns(registrations);
@@ -121,11 +115,6 @@ function precompileRegexes(registrations: readonly LanguageRegistration[]): stri
  * Reads a table from `precompileRegexes` into `into`: the source and flags of
  * each pattern that the table holds. Reads nothing when the table was built
  * from other patterns.
- *
- * @example
- * const regexes = new Map();
- * readPrecompiledRegexes(registrations, table, regexes);
- * regexes.get("\\b(?:const|let)\\b"); // ["\\b(?:const|let)\\b", "dgu"]
  */
 function readPrecompiledRegexes(
 	registrations: readonly LanguageRegistration[],

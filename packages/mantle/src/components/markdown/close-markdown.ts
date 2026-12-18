@@ -18,9 +18,6 @@
  * One pass over the lines finds the last paragraph, and one pass over its
  * characters finds the open markers. The cost grows with the length of the
  * last paragraph, not of the answer.
- *
- * @example
- * closeMarkdown("Read **the [guide](https://ngr", { math: false }); // "Read **the guide**"
  */
 function closeMarkdown(text: string, { math }: { math: boolean }): string {
 	const blocks = scanBlocks(text, { math });

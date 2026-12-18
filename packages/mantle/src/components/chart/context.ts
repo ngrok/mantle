@@ -163,53 +163,6 @@ type ChartAccessibilityProps<TMode extends ChartMode = ChartMode> = {
 	 * sibling of the Root, not as a child.
 	 *
 	 * @default "interactive"
-	 *
-	 * @example
-	 * ```tsx
-	 * // Interactive: a dashboard panel a reader explores.
-	 * <LineChart.Root data={latency} xKey="time" aria-labelledby="latency-heading">
-	 *   <LineChart.Grid />
-	 *   <LineChart.XAxis />
-	 *   <LineChart.YAxis />
-	 *   <LineChart.Line dataKey="p50" label="p50" color="blue" />
-	 *   <LineChart.Line dataKey="p99" label="p99" color="emerald" />
-	 *   <LineChart.Tooltip />
-	 *   <LineChart.Legend />
-	 * </LineChart.Root>
-	 * ```
-	 *
-	 * @example
-	 * ```tsx
-	 * // Static: a sparkline in a table cell, with the total beside it as text.
-	 * <div className="flex items-center gap-2">
-	 *   <BarChart.Root
-	 *     data={service.requests}
-	 *     xKey="day"
-	 *     mode="static"
-	 *     aria-label={`Requests for ${service.name}, last 30 days`}
-	 *     className="aspect-auto h-6 w-28"
-	 *   >
-	 *     <BarChart.Bar dataKey="count" label="Requests" color="blue" />
-	 *   </BarChart.Root>
-	 *   <span className="text-muted text-xs tabular-nums">{compact(service.requestTotal)}</span>
-	 * </div>
-	 * ```
-	 *
-	 * @example
-	 * ```tsx
-	 * // Decorative: the message is a sibling of the chart, so AT still announces it.
-	 * <div className="relative w-full">
-	 *   <BarChart.Root data={placeholderUsage} xKey="day" mode="decorative">
-	 *     <BarChart.Bar dataKey="value" color="blue" />
-	 *   </BarChart.Root>
-	 *   <Empty.Root className="absolute inset-0 m-auto h-fit w-fit">
-	 *     <Empty.Title>No usage yet</Empty.Title>
-	 *     <Empty.Description>
-	 *       <p>Traffic will appear here once your endpoints start receiving requests.</p>
-	 *     </Empty.Description>
-	 *   </Empty.Root>
-	 * </div>
-	 * ```
 	 */
 	mode?: TMode;
 } & (TMode extends "decorative"

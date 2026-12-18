@@ -698,11 +698,6 @@ class ChartEngine {
 	/**
 	 * Report whether the chart is inside the viewport. Off screen, the chart
 	 * paints each new state at once, and motion in flight ends at its target.
-	 *
-	 * @example
-	 * ```ts
-	 * engine.setOnScreen(entry.isIntersecting);
-	 * ```
 	 */
 	setOnScreen(onScreen: boolean): void {
 		if (onScreen === this.#onScreen || this.#destroyed) {
@@ -754,12 +749,6 @@ class ChartEngine {
 	 * Run the pending commit now, inside the caller's task, instead of on the
 	 * next animation frame. Activation calls it so a chart paints in the task
 	 * that activated it.
-	 *
-	 * @example
-	 * ```ts
-	 * engine.setRows(rows);
-	 * engine.commitNow(); // painted before this line returns
-	 * ```
 	 */
 	commitNow(): void {
 		if (this.#destroyed) {
@@ -775,11 +764,6 @@ class ChartEngine {
 	 * Hand the engine its tooltip container once the Root mounts it. The
 	 * container arrives on the first hover, so a chart nobody points at never
 	 * holds one. Passing `null` detaches it.
-	 *
-	 * @example
-	 * ```ts
-	 * engine.attachTooltip(tooltipElement);
-	 * ```
 	 */
 	attachTooltip(element: HTMLElement | null): void {
 		if (this.#elements.tooltip === element || this.#destroyed) {
@@ -799,11 +783,6 @@ class ChartEngine {
 	 * Paint for the print snapshot. No animation frame runs between
 	 * `beforeprint` and the snapshot, so a chart that waited for a frame would
 	 * print blank. Idempotent within one print: a second call is a no-op.
-	 *
-	 * @example
-	 * ```ts
-	 * window.addEventListener("beforeprint", () => engine.paintForPrint());
-	 * ```
 	 */
 	paintForPrint(): void {
 		if (this.#destroyed || this.#printing) {
@@ -834,11 +813,6 @@ class ChartEngine {
 	/**
 	 * End the print snapshot: a chart away from the viewport frees the surface
 	 * memory the print allocated.
-	 *
-	 * @example
-	 * ```ts
-	 * window.addEventListener("afterprint", () => engine.afterPrint());
-	 * ```
 	 */
 	afterPrint(): void {
 		if (this.#destroyed || !this.#printing) {
@@ -1176,13 +1150,6 @@ class ChartEngine {
 	 * device-pixel column when decimated so dense charts stay traversable.
 	 * The engine handles Escape, Enter, and Space only while a datum is active.
 	 * Pass the event's `repeat`: a held Enter or Space activates once.
-	 *
-	 * @example
-	 * ```ts
-	 * if (engine.handleKeyDown(event.key, { repeat: event.repeat })) {
-	 * 	event.preventDefault();
-	 * }
-	 * ```
 	 */
 	handleKeyDown(key: string, { repeat = false }: { repeat?: boolean } = {}): boolean {
 		// Why the window: a fixed x domain clips the rows past its ends, so the keys step only the rows inside it.

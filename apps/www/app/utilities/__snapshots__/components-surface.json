@@ -448,7 +448,7 @@
     "summary": "A fundamental component for rendering links to external addresses.",
     "jsdoc": "A styled hyperlink: a native `<a>` with mantle's link styling, focus treatment, optional leading/trailing icon, and a safer default for the `rel` attribute.",
     "examples": [
-      "```tsx\nimport { Anchor } from \"@ngrok/mantle/anchor\";\nimport { BookIcon } from \"@ngrok/mantle-icons/Book\";\nimport { Link } from \"react-router\";\n\n// Basic external link.\n<Anchor href=\"https://ngrok.com/\">ngrok.com</Anchor>\n\n// External link in a new tab with a leading icon. `rel` defaults to\n// \"noopener noreferrer\" when `target=\"_blank\"`.\n<Anchor href=\"https://ngrok.com/docs\" target=\"_blank\" icon={<BookIcon />}>\n  ngrok docs\n</Anchor>\n\n// Compose Anchor styling onto a react-router Link for internal navigation.\n<Anchor asChild>\n  <Link to=\"/dashboard\">Open dashboard</Link>\n</Anchor>\n```"
+      "```tsx\nimport { Anchor } from \"@ngrok/mantle/anchor\";\n\n<Anchor href=\"https://ngrok.com/\">ngrok.com</Anchor>\n```"
     ],
     "aliases": [
       "link",
@@ -956,7 +956,7 @@
     "summary": "A non-interactive label used to highlight short, scannable information (a status, a category tag, or a count) in the smallest possible footprint.",
     "jsdoc": "A non-interactive label used to highlight short, scannable information (a status, a category tag, or a count) in the smallest possible footprint.",
     "examples": [
-      "```tsx\nimport { Badge } from \"@ngrok/mantle/badge\";\nimport { CheckCircleIcon } from \"@ngrok/mantle-icons/CheckCircle\";\n\n<Badge appearance=\"muted\" color=\"success\" icon={<CheckCircleIcon />}>\n  Succeeded\n</Badge>\n\n// Polymorphic: render the badge as a link, preserving its styling.\n<Badge appearance=\"muted\" color=\"info\" asChild>\n  <a href=\"/status\">Operational</a>\n</Badge>\n```"
+      "```tsx\nimport { Badge } from \"@ngrok/mantle/badge\";\nimport { CheckCircleIcon } from \"@ngrok/mantle-icons/CheckCircle\";\n\n<Badge appearance=\"muted\" color=\"success\" icon={<CheckCircleIcon />}>\n  Succeeded\n</Badge>\n```"
     ],
     "aliases": [
       "tag",
@@ -1279,12 +1279,7 @@
     "summary": "Initiates an action, such as completing a task or submitting information.",
     "jsdoc": "Renders a button or a component that looks like a button, an interactive element activated by a user with a mouse, keyboard, finger, voice command, or other assistive technology.",
     "examples": [
-      "The default primary action (filled + neutral):\n```tsx\n<Button appearance=\"filled\" intent=\"neutral\" onClick={handleClick}>\n  Click me\n</Button>\n```",
-      "Submit a form. Opt in with `type=\"submit\"` (the default `\"button\"` does not submit):\n```tsx\n<Button type=\"submit\" appearance=\"filled\" intent=\"neutral\">\n  Save\n</Button>\n```",
-      "Pass the icon through `icon`, never as a child:\n```tsx\n// ❌ <Button appearance=\"filled\" intent=\"neutral\"><PlusIcon />Create endpoint</Button>\n<Button appearance=\"filled\" intent=\"neutral\" icon={<PlusIcon />}>\n  Create endpoint\n</Button>\n```",
-      "Gate the button on readiness and on a pending action. An explicit `disabled`\nwins over `isLoading`, so `disabled` must cover both:\n```tsx\n<Button\n  type=\"submit\"\n  appearance=\"filled\"\n  intent=\"neutral\"\n  isLoading={isPending}\n  disabled={!isReady || isPending}\n>\n  Save\n</Button>\n```",
-      "A button-styled link wraps a plain `<a>`, not `Anchor`:\n```tsx\n<Button asChild appearance=\"outlined\" intent=\"neutral\" icon={<ArrowSquareOutIcon />} iconPlacement=\"end\">\n  <a href=\"https://ngrok.com/docs\" target=\"_blank\" rel=\"noreferrer\">\n    Read the docs\n  </a>\n</Button>\n```",
-      "Icon-only buttons are not `Button`s. Use `IconButton` instead (an icon-only\n`Button` has no accessible name and keeps its text-box padding):\n```tsx\n// ❌ <Button appearance=\"outlined\" intent=\"neutral\" icon={<CopyIcon />} onClick={copyPage} />\n<IconButton appearance=\"outlined\" intent=\"neutral\" icon={<CopyIcon />} label=\"Copy page\" onClick={copyPage} />\n```"
+      "The default primary action (filled + neutral):\n```tsx\n<Button appearance=\"filled\" intent=\"neutral\" onClick={handleClick}>\n  Click me\n</Button>\n```"
     ],
     "aliases": [
       "cta",
@@ -1373,7 +1368,7 @@
     "summary": "A calendar component that allows users to select a date or a range of dates.",
     "jsdoc": "A calendar component that allows users to select a date or a range of dates.",
     "examples": [
-      "```tsx\n<Calendar\n  mode=\"single\"\n  selected={selectedDate}\n  onSelect={setSelectedDate}\n/>\n\n<Calendar\n  mode=\"range\"\n  selected={dateRange}\n  onSelect={setDateRange}\n/>\n```"
+      "```tsx\n<Calendar\n  mode=\"single\"\n  selected={selectedDate}\n  onSelect={setSelectedDate}\n/>\n```"
     ],
     "aliases": [
       "date picker",
@@ -1846,7 +1841,7 @@
     "summary": "Marks a short fragment of inline computer code, such as a function name, a variable, a CLI flag, or a key.",
     "jsdoc": "Marks a short fragment of inline computer code: a function name, a variable, a CLI flag, a key.",
     "examples": [
-      "```tsx\nimport { Code } from \"@ngrok/mantle/code\";\n\n<p>\n  Use the <Code>console.log()</Code> function to debug your code.\n</p>\n\n// As a link, preserving Code styling.\n<Code asChild>\n  <a href=\"/api\">/api/components.json</a>\n</Code>\n```"
+      "```tsx\nimport { Code } from \"@ngrok/mantle/code\";\n\n<p>\n  Use the <Code>console.log()</Code> function to debug your code.\n</p>\n```"
     ],
     "aliases": [
       "inline code",
@@ -2334,10 +2329,7 @@
     "jsdoc": "Use `DataTable` for INTERACTIVE tabular data: sorting, filtering, pagination, row selection, expandable rows (a detail panel or sub-rows), and server-side or client-side data.",
     "examples": [
       "Composition:\n```\nDataTable.Root\n├── DataTable.Head\n│   └── DataTable.Row\n│       ├── DataTable.ExpandHeader\n│       ├── DataTable.Header\n│       │   └── DataTable.HeaderSortButton\n│       └── DataTable.ActionHeader\n└── DataTable.Body\n    ├── DataTable.Row\n    │   ├── DataTable.RowAnchor | DataTable.RowButton\n    │   ├── DataTable.ControlCell\n    │   │   └── DataTable.RowExpandButton\n    │   ├── DataTable.Cell\n    │   └── DataTable.ActionCell\n    ├── DataTable.ExpandedRow\n    └── DataTable.EmptyRow\n```",
-      "A minimal, read-only table with a single sortable column:\n```tsx\nimport {\n  DataTable,\n  createColumnHelper,\n  createSortedRowModel,\n  rowSortingFeature,\n  sortFn_alphanumeric,\n  sortFn_datetime,\n  sortFn_text,\n  tableFeatures,\n  useTable,\n} from \"@ngrok/mantle/data-table\";\n\ntype Row = { id: string; name: string };\n\n// Register only the features the table uses. Auto-sort resolves the\n// `alphanumeric`, `text`, and `datetime` comparators by name, so register those three.\nconst features = tableFeatures({\n  rowSortingFeature,\n  sortedRowModel: createSortedRowModel(),\n  sortFns: {\n    alphanumeric: sortFn_alphanumeric,\n    datetime: sortFn_datetime,\n    text: sortFn_text,\n  },\n});\n\nconst columnHelper = createColumnHelper<typeof features, Row>();\nconst columns = columnHelper.columns([\n  columnHelper.accessor(\"name\", {\n    id: \"name\",\n    header: (props) => (\n      <DataTable.Header column={props.column}>\n        <DataTable.HeaderSortButton column={props.column} sortingMode=\"alphanumeric\">\n          Name\n        </DataTable.HeaderSortButton>\n      </DataTable.Header>\n    ),\n    cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,\n  }),\n]);\n\nfunction MyTable({ data }: { data: Row[] }) {\n  const table = useTable({ features, data, columns });\n  const rows = table.getRowModel().rows;\n\n  return (\n    <DataTable.Root table={table}>\n      <DataTable.Head />\n      <DataTable.Body>\n        {rows.length > 0\n          ? rows.map((row) => <DataTable.Row key={row.id} row={row} />)\n          : <DataTable.EmptyRow>No results.</DataTable.EmptyRow>}\n      </DataTable.Body>\n    </DataTable.Root>\n  );\n}\n```",
-      "Sortable, filterable, paginated, with both empty states: a global text\nfilter, the no-data vs. no-results-for-filter empty states (an `Empty`\ndropped into `DataTable.EmptyRow`), and `CursorPagination` with a page-size\ndropdown:\n```tsx\nimport {\n  DataTable,\n  columnFilteringFeature,\n  createColumnHelper,\n  createFilteredRowModel,\n  createPaginatedRowModel,\n  createSortedRowModel,\n  globalFilteringFeature,\n  rowPaginationFeature,\n  rowSortingFeature,\n  sortFn_alphanumeric,\n  sortFn_datetime,\n  sortFn_text,\n  tableFeatures,\n  useTable,\n} from \"@ngrok/mantle/data-table\";\nimport { Button } from \"@ngrok/mantle/button\";\nimport { CursorPagination, PaginationRange } from \"@ngrok/mantle/pagination\";\nimport { Empty } from \"@ngrok/mantle/empty\";\nimport { Input } from \"@ngrok/mantle/input\";\nimport { MagnifyingGlassIcon } from \"@ngrok/mantle-icons/MagnifyingGlass\";\nimport { TrayIcon } from \"@ngrok/mantle-icons/Tray\";\nimport { useState } from \"react\";\n\ntype Payment = { id: string; amount: number; status: \"pending\" | \"succeeded\" | \"failed\"; email: string };\n\n// The table's initial page size. It must be one of PageSizeSelect's pageSizes\n// (default 5 | 10 | 20 | 50 | 100).\nconst DEFAULT_PAGE_SIZE = 10;\n\n// `globalFilteringFeature` builds on `columnFilteringFeature`, so register both.\nconst features = tableFeatures({\n  columnFilteringFeature,\n  globalFilteringFeature,\n  rowPaginationFeature,\n  rowSortingFeature,\n  filteredRowModel: createFilteredRowModel(),\n  paginatedRowModel: createPaginatedRowModel(),\n  sortedRowModel: createSortedRowModel(),\n  sortFns: {\n    alphanumeric: sortFn_alphanumeric,\n    datetime: sortFn_datetime,\n    text: sortFn_text,\n  },\n});\n\nconst columnHelper = createColumnHelper<typeof features, Payment>();\nconst columns = columnHelper.columns([\n  columnHelper.accessor(\"status\", {\n    id: \"status\",\n    header: (props) => (\n      <DataTable.Header column={props.column}>\n        <DataTable.HeaderSortButton column={props.column} sortingMode=\"alphanumeric\">\n          Status\n        </DataTable.HeaderSortButton>\n      </DataTable.Header>\n    ),\n    cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,\n  }),\n  columnHelper.accessor(\"email\", {\n    id: \"email\",\n    header: (props) => (\n      <DataTable.Header column={props.column}>\n        <DataTable.HeaderSortButton column={props.column} sortingMode=\"alphanumeric\">\n          Email\n        </DataTable.HeaderSortButton>\n      </DataTable.Header>\n    ),\n    cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,\n  }),\n  columnHelper.accessor(\"amount\", {\n    id: \"amount\",\n    header: (props) => (\n      <DataTable.Header className=\"text-right\">\n        <DataTable.HeaderSortButton\n          column={props.column}\n          sortingMode=\"alphanumeric\"\n          className=\"justify-end\"\n          iconPlacement=\"start\"\n        >\n          Amount\n        </DataTable.HeaderSortButton>\n      </DataTable.Header>\n    ),\n    cell: (props) => (\n      <DataTable.Cell className=\"text-right tabular-nums\">\n        {new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: \"USD\" }).format(props.getValue())}\n      </DataTable.Cell>\n    ),\n  }),\n]);\n\nfunction PaymentsTable({ data }: { data: Payment[] }) {\n  const [globalFilter, setGlobalFilter] = useState(\"\");\n\n  const table = useTable({\n    features,\n    data,\n    columns,\n    state: { globalFilter },\n    onGlobalFilterChange: setGlobalFilter,\n    initialState: { pagination: { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE } },\n  });\n  const rows = table.getRowModel().rows;\n  const isFiltered = globalFilter.trim() !== \"\";\n\n  return (\n    <div className=\"between:mbe-4\">\n      <Input\n        placeholder=\"Filter payments…\"\n        value={globalFilter}\n        onChange={(event) => setGlobalFilter(event.target.value)}\n      />\n      <DataTable.Root table={table}>\n        <DataTable.Head />\n        <DataTable.Body>\n          {rows.length > 0 ? (\n            rows.map((row) => <DataTable.Row key={row.id} row={row} />)\n          ) : isFiltered ? (\n            // No results for the active filter: give the user a way out.\n            <DataTable.EmptyRow>\n              <Empty.Root>\n                <Empty.Icon svg={<MagnifyingGlassIcon />} />\n                <Empty.Title>No payments match your filter</Empty.Title>\n                <Empty.Description>\n                  <p>Try a different search, or clear the filter to see everything.</p>\n                </Empty.Description>\n                <Empty.Actions>\n                  <Button\n                    type=\"button\"\n                    appearance=\"outlined\"\n                    intent=\"neutral\"\n                    onClick={() => setGlobalFilter(\"\")}\n                  >\n                    Clear filters\n                  </Button>\n                </Empty.Actions>\n              </Empty.Root>\n            </DataTable.EmptyRow>\n          ) : (\n            // No data yet: informational, optionally a primary \"create\" action.\n            <DataTable.EmptyRow>\n              <Empty.Root>\n                <Empty.Icon svg={<TrayIcon />} />\n                <Empty.Title>No payments yet</Empty.Title>\n                <Empty.Description>\n                  <p>Payments you receive will appear here.</p>\n                </Empty.Description>\n              </Empty.Root>\n            </DataTable.EmptyRow>\n          )}\n        </DataTable.Body>\n      </DataTable.Root>\n      <CursorPagination.Root\n        className=\"flex flex-wrap justify-between\"\n        pageSize={table.state.pagination.pageSize}\n        onChangePageSize={(size) => {\n          table.setPageSize(size);\n          table.setPageIndex(0); // reset to the first page when the size changes\n        }}\n      >\n        <PaginationRange\n          offset={table.state.pagination.pageIndex * table.state.pagination.pageSize}\n          pageSize={table.state.pagination.pageSize}\n          total={table.getRowCount()}\n          noun={{ singular: \"payment\", plural: \"payments\" }}\n        />\n        <div className=\"flex items-center gap-2\">\n          <CursorPagination.PageSizeSelect />\n          <CursorPagination.Buttons\n            hasPreviousPage={table.getCanPreviousPage()}\n            hasNextPage={table.getCanNextPage()}\n            onPreviousPage={() => table.previousPage()}\n            onNextPage={() => table.nextPage()}\n          />\n        </div>\n      </CursorPagination.Root>\n    </div>\n  );\n}\n```",
-      "Row action column: a sticky right-edge cell with a dropdown menu of actions.\nThe cell stops its own clicks, so the menu opens without a clickable row\nnavigating:\n```tsx\nimport { DataTable, createColumnHelper } from \"@ngrok/mantle/data-table\";\nimport { DropdownMenu } from \"@ngrok/mantle/dropdown-menu\";\nimport { IconButton } from \"@ngrok/mantle/button\";\nimport { DotsThreeVerticalIcon } from \"@ngrok/mantle-icons/DotsThreeVertical\";\n\nconst columnHelper = createColumnHelper<typeof features, Payment>();\n\nconst columns = columnHelper.columns([\n  // …other columns…\n  columnHelper.display({\n    id: \"actions\",\n    header: () => <DataTable.ActionHeader />,\n    cell: (props) => (\n      <DataTable.ActionCell>\n        <DropdownMenu.Root>\n          <DropdownMenu.Trigger asChild>\n            <IconButton type=\"button\" appearance=\"outlined\" intent=\"neutral\" label=\"Actions\" icon={<DotsThreeVerticalIcon />} />\n          </DropdownMenu.Trigger>\n          <DropdownMenu.Content align=\"end\">\n            <DropdownMenu.Item onSelect={() => copy(props.row.original.id)}>\n              Copy ID\n            </DropdownMenu.Item>\n            <DropdownMenu.Item onSelect={() => refund(props.row.original.id)}>\n              Refund\n            </DropdownMenu.Item>\n          </DropdownMenu.Content>\n        </DropdownMenu.Root>\n      </DataTable.ActionCell>\n    ),\n  }),\n]);\n```",
-      "A row that opens a detail page. `DataTable.RowAnchor` covers the row, so a click anywhere on the\nrow opens the link, and the link is the row's one tab stop. Pass `DataTable.RowButton` instead\nfor a row that runs an action:\n```tsx\nimport { DataTable } from \"@ngrok/mantle/data-table\";\nimport { Link, href } from \"react-router\";\n\n{rows.map((row) => (\n  <DataTable.Row key={row.id} row={row}>\n    <DataTable.RowAnchor asChild aria-label={`Payment ${row.original.id}`}>\n      <Link to={href(\"/payments/:id\", { id: row.original.id })} />\n    </DataTable.RowAnchor>\n  </DataTable.Row>\n))}\n```"
+      "A minimal, read-only table with a single sortable column:\n```tsx\nimport {\n  DataTable,\n  createColumnHelper,\n  createSortedRowModel,\n  rowSortingFeature,\n  sortFn_alphanumeric,\n  sortFn_datetime,\n  sortFn_text,\n  tableFeatures,\n  useTable,\n} from \"@ngrok/mantle/data-table\";\n\ntype Row = { id: string; name: string };\n\n// Register only the features the table uses. Auto-sort resolves the\n// `alphanumeric`, `text`, and `datetime` comparators by name, so register those three.\nconst features = tableFeatures({\n  rowSortingFeature,\n  sortedRowModel: createSortedRowModel(),\n  sortFns: {\n    alphanumeric: sortFn_alphanumeric,\n    datetime: sortFn_datetime,\n    text: sortFn_text,\n  },\n});\n\nconst columnHelper = createColumnHelper<typeof features, Row>();\nconst columns = columnHelper.columns([\n  columnHelper.accessor(\"name\", {\n    id: \"name\",\n    header: (props) => (\n      <DataTable.Header column={props.column}>\n        <DataTable.HeaderSortButton column={props.column} sortingMode=\"alphanumeric\">\n          Name\n        </DataTable.HeaderSortButton>\n      </DataTable.Header>\n    ),\n    cell: (props) => <DataTable.Cell>{props.getValue()}</DataTable.Cell>,\n  }),\n]);\n\nfunction MyTable({ data }: { data: Row[] }) {\n  const table = useTable({ features, data, columns });\n  const rows = table.getRowModel().rows;\n\n  return (\n    <DataTable.Root table={table}>\n      <DataTable.Head />\n      <DataTable.Body>\n        {rows.length > 0\n          ? rows.map((row) => <DataTable.Row key={row.id} row={row} />)\n          : <DataTable.EmptyRow>No results.</DataTable.EmptyRow>}\n      </DataTable.Body>\n    </DataTable.Root>\n  );\n}\n```"
     ],
     "aliases": [
       "data grid",
@@ -3275,7 +3267,7 @@
     "summary": "Displays a flag as an SVG for the country code you pass.",
     "jsdoc": "Renders a country flag from an [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) country code, served as an SVG from ngrok's CDN.",
     "examples": [
-      "```tsx\nimport { Flag } from \"@ngrok/mantle/flag\";\n\n<Flag code=\"US\" />\n<Flag code=\"JP\" size=\"m\" loading=\"eager\" />\n<Flag code=\"CA\" size=\"s\" />\n\n// Inline next to a country label.\n<span className=\"inline-flex items-center gap-2\">\n  <Flag code=\"GB\" size=\"s\" aria-hidden />\n  <span>United Kingdom</span>\n</span>\n```"
+      "```tsx\nimport { Flag } from \"@ngrok/mantle/flag\";\n\n<span className=\"inline-flex items-center gap-2\">\n  <Flag code=\"GB\" size=\"s\" aria-hidden />\n  <span>United Kingdom</span>\n</span>\n```"
     ],
     "aliases": [
       "country flag"
@@ -3421,7 +3413,7 @@
     "summary": "Decorates an svg icon with automatic sizing. Useful when applying base styles to phosphor icons.",
     "jsdoc": "Decorates an svg icon with automatic sizing styles and a `shrink-0` class.",
     "examples": [
-      "```tsx\nimport { ShrimpIcon } from \"@ngrok/mantle-icons/Shrimp\";\n\n// Decorative: renders aria-hidden=\"true\".\n<Icon svg={<ShrimpIcon />} />\n\n// Meaningful: the name keeps it exposed.\n<Icon svg={<ShrimpIcon />} role=\"img\" aria-label=\"Shrimp\" />\n```"
+      "```tsx\nimport { ShrimpIcon } from \"@ngrok/mantle-icons/Shrimp\";\n\n<Icon svg={<ShrimpIcon />} className=\"size-4\" />\n```"
     ],
     "aliases": [
       "svg icon"
@@ -3457,8 +3449,7 @@
     "summary": "Initiates an action, such as completing a task or submitting information. Renders one icon and nothing else, with a required label prop that carries the accessible name.",
     "jsdoc": "A button that renders one icon and nothing else.",
     "examples": [
-      "```tsx\n<IconButton\n  icon={<TrashIcon />}\n  label=\"Delete item\"\n  appearance=\"ghost\"\n  intent=\"neutral\"\n  size=\"sm\"\n  onClick={handleDelete}\n/>\n```",
-      "Submit a form. Opt in with `type=\"submit\"` (the default `\"button\"` does not submit):\n```tsx\n<IconButton\n  type=\"submit\"\n  appearance=\"outlined\"\n  intent=\"neutral\"\n  icon={<MagnifyingGlassIcon />}\n  label=\"Search\"\n/>\n```"
+      "```tsx\n<IconButton\n  icon={<TrashIcon />}\n  label=\"Delete item\"\n  appearance=\"ghost\"\n  intent=\"neutral\"\n  size=\"sm\"\n  onClick={handleDelete}\n/>\n```"
     ],
     "aliases": [
       "icon only button",
@@ -3653,7 +3644,7 @@
     "summary": "A square, centered keyboard \"key\" chip for rendering keyboard shortcut hints, such as K, ⌘, ⌃, or Enter.",
     "jsdoc": "A square, centered keyboard \"key\" chip for rendering shortcut hints: \"K\", \"⌘\", \"⌃\", \"Enter\".",
     "examples": [
-      "```tsx\nimport { Kbd } from \"@ngrok/mantle/kbd\";\n\n// Letter key.\n<Kbd>K</Kbd>\n\n// Symbol: a visually hidden label names the key, and the glyph is hidden.\n<Kbd>\n  <span className=\"sr-only\">Enter</span>\n  <span aria-hidden>↵</span>\n</Kbd>\n\n// Chord: render each key separately.\n<span className=\"inline-flex items-center gap-1\">\n  <Kbd>\n    <span className=\"sr-only\">Command</span>\n    <span aria-hidden>⌘</span>\n  </Kbd>\n  <span>+</span>\n  <Kbd>K</Kbd>\n</span>\n```"
+      "```tsx\n<span className=\"inline-flex items-center gap-1\">\n  <Kbd>\n    <span className=\"sr-only\">Command</span>\n    <span aria-hidden>⌘</span>\n  </Kbd>\n  <span>+</span>\n  <Kbd>K</Kbd>\n</span>\n```"
     ],
     "aliases": [
       "keyboard shortcut",
@@ -3693,7 +3684,7 @@
     "summary": "A caption for a form control, such as an input, a checkbox, a radio, a switch, or a select.",
     "jsdoc": "A caption for a form control: input, checkbox, radio, switch, select.",
     "examples": [
-      "```tsx\nimport { Label } from \"@ngrok/mantle/label\";\nimport { Input } from \"@ngrok/mantle/input\";\n\n// Implicit: control nested inside the label.\n<Label className=\"grid gap-1\">\n  <span>Email</span>\n  <Input type=\"email\" name=\"email\" />\n</Label>\n\n// Explicit: htmlFor matches the control's id.\n<div className=\"grid gap-1\">\n  <Label htmlFor=\"api-key\">API key</Label>\n  <Input id=\"api-key\" name=\"apiKey\" />\n</div>\n\n// Inline label for a checkbox.\n<Label className=\"flex items-center gap-2\">\n  <Checkbox name=\"terms\" />\n  <span>I agree to the terms</span>\n</Label>\n```"
+      "```tsx\n<Label className=\"grid gap-1\">\n  <span>Email</span>\n  <Input type=\"email\" name=\"email\" />\n</Label>\n```"
     ],
     "aliases": [
       "form label"
@@ -4064,8 +4055,7 @@
     "summary": "A focusable `<main>` landmark for the page's primary content.",
     "jsdoc": "A focusable `<main>` landmark for the page's primary content.",
     "examples": [
-      "```tsx\n<SkipToMainLink />\n<Header />\n<Main>\n  <h1>Page title</h1>\n</Main>\n```",
-      "In an app shell, `AppLayout.Body` renders it:\n```tsx\n<Sidebar.Root>\n  <AppLayout.Root className=\"fixed inset-0\">\n    <SkipToMainLink />\n    <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>\n    <AppLayout.Workspace>\n      <Sidebar.Nav aria-label=\"Main\">…</Sidebar.Nav>\n      <AppLayout.Content>\n        <AppLayout.Header>\n          <Sidebar.Trigger />\n          <Breadcrumbs />\n        </AppLayout.Header>\n        <AppLayout.Body>\n          <Outlet />\n        </AppLayout.Body>\n      </AppLayout.Content>\n    </AppLayout.Workspace>\n  </AppLayout.Root>\n</Sidebar.Root>\n```"
+      "```tsx\n<SkipToMainLink />\n<Header />\n<Main>\n  <h1>Page title</h1>\n</Main>\n```"
     ],
     "aliases": [
       "main landmark"
@@ -4873,7 +4863,7 @@
     "summary": "Fundamental component for password inputs.",
     "jsdoc": "An input optimized for password and other sensitive-value entry.",
     "examples": [
-      "```tsx\nimport { PasswordInput } from \"@ngrok/mantle/input\";\nimport { Label } from \"@ngrok/mantle/label\";\nimport { useState } from \"react\";\n\n// Basic: uncontrolled visibility.\n<Label className=\"grid gap-1\">\n  <span>Password</span>\n  <PasswordInput name=\"password\" autoComplete=\"current-password\" />\n</Label>\n\n// Validation state.\n<PasswordInput validation=\"error\" />\n\n// Controlled visibility: one toggle reveals multiple fields.\nfunction PasswordPair() {\n  const [show, setShow] = useState(false);\n  return (\n    <>\n      <PasswordInput showValue={show} onValueVisibilityChange={setShow} />\n      <PasswordInput showValue={show} onValueVisibilityChange={setShow} />\n    </>\n  );\n}\n```"
+      "```tsx\nimport { PasswordInput } from \"@ngrok/mantle/input\";\nimport { Label } from \"@ngrok/mantle/label\";\n\n<Label className=\"grid gap-1\">\n  <span>Password</span>\n  <PasswordInput name=\"password\" autoComplete=\"current-password\" />\n</Label>\n```"
     ],
     "aliases": [
       "password field"
@@ -6556,7 +6546,7 @@
     "summary": "Visually or semantically separates content.",
     "jsdoc": "Visually or semantically separates content.",
     "examples": [
-      "```tsx\n<Separator className=\"my-4\" />\n\n<Separator className=\"my-4\" semantic />\n\n<div className=\"flex h-5 items-center gap-4 text-sm\">\n  Blog\n  <Separator orientation=\"vertical\" />\n  Docs\n  <Separator orientation=\"vertical\" />\n  Source\n</div>\n```"
+      "```tsx\n<Separator className=\"my-4\" />\n```"
     ],
     "aliases": [
       "divider",
@@ -6632,8 +6622,7 @@
     "jsdoc": "A container that overlays the current view from the edge of the screen.",
     "examples": [
       "Composition:\n```\nSheet.Root\n├── Sheet.Trigger\n└── Sheet.Content\n    ├── Sheet.Header\n    │   ├── Sheet.TitleGroup\n    │   │   ├── Sheet.Title\n    │   │   └── Sheet.Actions\n    │   └── Sheet.Description\n    ├── Sheet.Body\n    └── Sheet.Footer\n        └── Sheet.Close\n```",
-      "```tsx\n// Triggering a stateful sheet\n<Sheet.Root>\n  <Sheet.Trigger asChild>\n    <Button type=\"button\" appearance=\"filled\" intent=\"neutral\">\n      Open Sheet\n    </Button>\n  </Sheet.Trigger>\n  <Sheet.Content>\n    <Sheet.Header>\n      <Sheet.TitleGroup>\n        <Sheet.Title>Are you absolutely sure?</Sheet.Title>\n        <Sheet.Actions>\n          <IconButton\n            appearance=\"ghost\"\n            intent=\"neutral\"\n            type=\"button\"\n            icon={<TrashSimple />}\n            label=\"Delete\"\n          />\n          <Separator orientation=\"vertical\" className=\"h-[80%]\" />\n          <Sheet.CloseIconButton />\n        </Sheet.Actions>\n      </Sheet.TitleGroup>\n      <Sheet.Description>\n        This action cannot be undone. This will permanently delete your account and remove your data from our servers.\n      </Sheet.Description>\n    </Sheet.Header>\n    <Sheet.Body>\n      <p>\n        Consequat do voluptate culpa fugiat consequat nostrud duis\n        aliqua minim. Tempor voluptate cillum elit velit. Voluptate\n        aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit\n        proident amet.\n      </p>\n    </Sheet.Body>\n    <Sheet.Footer>\n      <Sheet.Close asChild>\n        <Button type=\"button\" appearance=\"outlined\" intent=\"neutral\">Close</Button>\n      </Sheet.Close>\n      <Button type=\"button\" appearance=\"filled\" intent=\"neutral\">\n        Save\n      </Button>\n    </Sheet.Footer>\n  </Sheet.Content>\n</Sheet.Root>\n```",
-      "```tsx\n// Sheet without a trigger (e.g. router controlled)\n<Sheet.Root open onOpenChange={() => onClose()}>\n  <Sheet.Content>\n    <Sheet.Header>\n      <Sheet.TitleGroup>\n        <Sheet.Title>Are you absolutely sure?</Sheet.Title>\n        <Sheet.Actions>\n          <IconButton\n            appearance=\"ghost\"\n            intent=\"neutral\"\n            type=\"button\"\n            icon={<TrashSimple />}\n            label=\"Delete\"\n          />\n          <Separator orientation=\"vertical\" className=\"h-[80%]\" />\n          <Sheet.CloseIconButton />\n        </Sheet.Actions>\n      </Sheet.TitleGroup>\n      <Sheet.Description>\n        This action cannot be undone. This will permanently delete your account and remove your data from our servers.\n      </Sheet.Description>\n    </Sheet.Header>\n    <Sheet.Body>\n      <p>\n        Consequat do voluptate culpa fugiat consequat nostrud duis\n        aliqua minim. Tempor voluptate cillum elit velit. Voluptate\n        aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit\n        proident amet.\n      </p>\n    </Sheet.Body>\n    <Sheet.Footer>\n      <Sheet.Close asChild>\n        <Button type=\"button\" appearance=\"outlined\" intent=\"neutral\">Close</Button>\n      </Sheet.Close>\n      <Button type=\"button\" appearance=\"filled\" intent=\"neutral\">\n        Save\n      </Button>\n    </Sheet.Footer>\n  </Sheet.Content>\n</Sheet.Root>\n```"
+      "```tsx\n// Triggering a stateful sheet\n<Sheet.Root>\n  <Sheet.Trigger asChild>\n    <Button type=\"button\" appearance=\"filled\" intent=\"neutral\">\n      Open Sheet\n    </Button>\n  </Sheet.Trigger>\n  <Sheet.Content>\n    <Sheet.Header>\n      <Sheet.TitleGroup>\n        <Sheet.Title>Are you absolutely sure?</Sheet.Title>\n        <Sheet.Actions>\n          <IconButton\n            appearance=\"ghost\"\n            intent=\"neutral\"\n            type=\"button\"\n            icon={<TrashSimple />}\n            label=\"Delete\"\n          />\n          <Separator orientation=\"vertical\" className=\"h-[80%]\" />\n          <Sheet.CloseIconButton />\n        </Sheet.Actions>\n      </Sheet.TitleGroup>\n      <Sheet.Description>\n        This action cannot be undone. This will permanently delete your account and remove your data from our servers.\n      </Sheet.Description>\n    </Sheet.Header>\n    <Sheet.Body>\n      <p>\n        Consequat do voluptate culpa fugiat consequat nostrud duis\n        aliqua minim. Tempor voluptate cillum elit velit. Voluptate\n        aliqua ipsum aliqua dolore in nisi ea fugiat aliqua velit\n        proident amet.\n      </p>\n    </Sheet.Body>\n    <Sheet.Footer>\n      <Sheet.Close asChild>\n        <Button type=\"button\" appearance=\"outlined\" intent=\"neutral\">Close</Button>\n      </Sheet.Close>\n      <Button type=\"button\" appearance=\"filled\" intent=\"neutral\">\n        Save\n      </Button>\n    </Sheet.Footer>\n  </Sheet.Content>\n</Sheet.Root>\n```"
     ],
     "aliases": [
       "side panel",
@@ -7031,7 +7020,7 @@
     "summary": "Use Skeleton to show a placeholder while content is loading.",
     "jsdoc": "A skeleton is a placeholder for content that is loading.",
     "examples": [
-      "```tsx\nimport { Skeleton } from \"@ngrok/mantle/skeleton\";\n\n// Text-line placeholder.\n<Skeleton className=\"w-1/2\" />\n\n// Avatar placeholder.\n<Skeleton className=\"h-12 w-12 rounded-full\" />\n\n// Announce loading state to assistive tech.\n<div role=\"status\" aria-live=\"polite\">\n  <span className=\"sr-only\">Loading profile…</span>\n  <Skeleton className=\"h-12 w-12 rounded-full\" />\n</div>\n```"
+      "```tsx\nimport { Skeleton } from \"@ngrok/mantle/skeleton\";\n\n<div role=\"status\" aria-live=\"polite\">\n  <span className=\"sr-only\">Loading profile…</span>\n  <Skeleton className=\"h-12 w-12 rounded-full\" />\n</div>\n```"
     ],
     "aliases": [
       "shimmer",
@@ -7115,9 +7104,7 @@
     "summary": "An input where the user selects a value from within a given range.",
     "jsdoc": "An input where the user selects a value from within a given range.",
     "examples": [
-      "```tsx\n// single thumb\n<Slider\n  aria-label=\"Volume\"\n  defaultValue={75}\n  max={100}\n  step={1}\n/>\n```",
-      "```tsx\n// range\n <Slider\n   aria-label=\"Price\"\n   defaultValue={[25, 50]}\n   max={100}\n   step={5}\n />\n```",
-      "```tsx\n// multiple thumbs\n<Slider\n  aria-label=\"Breakpoint\"\n  defaultValue={[10, 20, 70]}\n  max={100}\n  step={10}\n />\n```"
+      "```tsx\n<Slider aria-label=\"Volume\" defaultValue={75} max={100} step={1} />\n```"
     ],
     "aliases": [
       "range slider",
@@ -7845,8 +7832,7 @@
     "summary": "The canonical light/dark toggle for headers and toolbars, plus the same toggle as one item for account menus.",
     "jsdoc": "The canonical theme control for headers and toolbars: an icon button (ghost by default) that shows the applied theme and flips between light and dark on each click.",
     "examples": [
-      "```tsx\n<ThemeProvider>\n  <header>\n    <ThemeSwitcher />\n  </header>\n</ThemeProvider>\n```",
-      "```tsx\n<ThemeSwitcher appearance=\"outlined\" label=\"Cambiar tema\" />\n```"
+      "```tsx\n<ThemeProvider>\n  <header>\n    <ThemeSwitcher />\n  </header>\n</ThemeProvider>\n```"
     ],
     "aliases": [
       "theme toggle",
@@ -8200,7 +8186,7 @@
     "summary": "Renders one long opaque value, such as a URL, a resource ID, a container image reference, or a token, on a single line and keeps its tail visible when it overflows.",
     "jsdoc": "Renders one long opaque value (a URL, a resource ID, an image reference, a token) on a single line.",
     "examples": [
-      "```tsx\nimport { TruncatedText } from \"@ngrok/mantle/truncated-text\";\n\n// A URL whose last path segment tells it apart from its neighbors.\n<TruncatedText\n  className=\"font-mono text-sm\"\n  value=\"https://example.ngrok.app/api/items?filter=%7B%22name%22%3A%22x%22%7D&limit=200\"\n/>\n\n// Keep the six characters that tell two IDs apart.\n<TruncatedText className=\"font-mono text-sm\" tail={6} value=\"ep_2abcdEFGhijKL123456\" />\n\n// Show an ID as its type prefix, an ellipsis, and its last eight characters.\n<TruncatedText className=\"font-mono text-sm\" head={4} value=\"mem_21h80N9qQuAmhSB8nlTA8KImPbQ\" />\n\n// Mute the type prefix and the ellipsis, and keep the tail at body color.\n<TruncatedText\n  className=\"font-mono text-sm [&>[data-slot=truncated-text-head]]:text-muted [&>[data-slot=truncated-text-tail]]:text-body\"\n  head={4}\n  value=\"mem_21h80N9qQuAmhSB8nlTA8KImPbQ\"\n/>\n\n// As a <code> element.\n<TruncatedText asChild tail={12} value=\"ghcr.io/ngrok/ngrok-operator:0.14.0\">\n  <code />\n</TruncatedText>\n```"
+      "```tsx\nimport { TruncatedText } from \"@ngrok/mantle/truncated-text\";\n\n<TruncatedText className=\"font-mono text-sm\" tail={6} value=\"ep_2abcdEFGhijKL123456\" />\n```"
     ],
     "aliases": [
       "ellipsis",
@@ -8366,8 +8352,7 @@
     "summary": "A recessed, inset container used to group and de-emphasize content.",
     "jsdoc": "A recessed, inset container used to visually group and de-emphasize content relative to the surrounding surface, such as code samples, supplementary notes, or read-only summaries.",
     "examples": [
-      "```tsx\n<Well>\n  <p>Eu ad sint laborum nostrud ullamco esse.</p>\n</Well>\n```",
-      "```tsx\n<Well asChild>\n  <section aria-label=\"Summary\">…</section>\n</Well>\n```"
+      "```tsx\n<Well>\n  <p>Eu ad sint laborum nostrud ullamco esse.</p>\n</Well>\n```"
     ],
     "aliases": [
       "inset"

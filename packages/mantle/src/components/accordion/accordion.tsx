@@ -32,12 +32,6 @@ import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
  * current `type`. Kept as a standalone function so the discriminated-union
  * narrowing on `props.type` (and thus the matching `onValueChange` signature) is
  * preserved without a type assertion.
- *
- * @example
- * ```ts
- * emitValueChange({ type: "single", onValueChange }, ["a"]);        // onValueChange("a")
- * emitValueChange({ type: "multiple", onValueChange }, ["a", "b"]); // onValueChange(["a", "b"])
- * ```
  */
 function emitValueChange(props: AccordionRootProps, next: readonly string[]): void {
 	if (props.type === "single") {
@@ -52,11 +46,6 @@ function emitValueChange(props: AccordionRootProps, next: readonly string[]): vo
  * settles at its end values, then restores the consumer's inline value. Overrides only the
  * `transition-property` longhand: the `transition` shorthand reads as empty when only some
  * longhands are set, so restoring it would delete them.
- *
- * @example
- * ```ts
- * settle(node, () => { node.style.height = "auto"; });
- * ```
  */
 function settle(node: HTMLElement, apply: () => void) {
 	const { transitionProperty } = node.style;
@@ -204,15 +193,8 @@ type AccordionRootProps = (AccordionSingleProps | AccordionMultipleProps) &
  * @example
  * ```tsx
  * <Accordion.Root type="single" defaultValue="shipping">
- *   <Accordion.Item value="shipping">
- *     <Accordion.Trigger>
- *       How long does shipping take?
- *       <Accordion.TriggerIcon />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body>Two to five business days.</Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
+ *   <Accordion.Item value="shipping">…</Accordion.Item>
+ *   <Accordion.Item value="returns">…</Accordion.Item>
  * </Accordion.Root>
  * ```
  */
@@ -330,15 +312,13 @@ const Root = (props: AccordionRootProps) => {
  *
  * @example
  * ```tsx
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
+ * <Accordion.Root type="single" defaultValue="shipping">
+ *   <Accordion.Item value="shipping">
  *     <Accordion.Trigger>
- *       Is it accessible?
+ *       How long does shipping take?
  *       <Accordion.TriggerIcon />
  *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body>Yes. It adheres to the WAI-ARIA disclosure pattern.</Accordion.Body>
- *     </Accordion.Content>
+ *     <Accordion.Content>…</Accordion.Content>
  *   </Accordion.Item>
  * </Accordion.Root>
  * ```
@@ -398,17 +378,12 @@ const Item = ({
  *
  * @example
  * ```tsx
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
- *     <Accordion.Trigger>
- *       Is it accessible?
- *       <Accordion.TriggerIcon />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body>Yes. It adheres to the WAI-ARIA disclosure pattern.</Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
- * </Accordion.Root>
+ * <Accordion.Item value="shipping">
+ *   <Accordion.Trigger>
+ *     How long does shipping take?
+ *     <Accordion.TriggerIcon />
+ *   </Accordion.Trigger>
+ * </Accordion.Item>
  * ```
  */
 const Trigger = ({
@@ -468,36 +443,10 @@ const defaultTriggerIcon = <CaretDownBoldIcon />;
  *
  * @example
  * ```tsx
- * // Default caret
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
- *     <Accordion.Trigger>
- *       Is it accessible?
- *       <Accordion.TriggerIcon />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body>Yes. It adheres to the WAI-ARIA disclosure pattern.</Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
- * </Accordion.Root>
- * ```
- *
- * @example
- * ```tsx
- * // Custom icon
- * import { PlusIcon } from "@ngrok/mantle-icons/Plus";
- *
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
- *     <Accordion.Trigger>
- *       Is it accessible?
- *       <Accordion.TriggerIcon svg={<PlusIcon />} />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body>Yes. It adheres to the WAI-ARIA disclosure pattern.</Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
- * </Accordion.Root>
+ * <Accordion.Trigger>
+ *   How long does shipping take?
+ *   <Accordion.TriggerIcon />
+ * </Accordion.Trigger>
  * ```
  */
 const TriggerIcon = ({
@@ -549,17 +498,15 @@ const TriggerIcon = ({
  *
  * @example
  * ```tsx
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
- *     <Accordion.Trigger>
- *       Is it accessible?
- *       <Accordion.TriggerIcon />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body>Yes. It adheres to the WAI-ARIA disclosure pattern.</Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
- * </Accordion.Root>
+ * <Accordion.Item value="shipping">
+ *   <Accordion.Trigger>
+ *     How long does shipping take?
+ *     <Accordion.TriggerIcon />
+ *   </Accordion.Trigger>
+ *   <Accordion.Content>
+ *     <Accordion.Body>Two to five business days.</Accordion.Body>
+ *   </Accordion.Content>
+ * </Accordion.Item>
  * ```
  */
 const Content = ({
@@ -732,19 +679,9 @@ const Content = ({
  *
  * @example
  * ```tsx
- * <Accordion.Root type="single" defaultValue="item-1">
- *   <Accordion.Item value="item-1">
- *     <Accordion.Trigger>
- *       Is it accessible?
- *       <Accordion.TriggerIcon />
- *     </Accordion.Trigger>
- *     <Accordion.Content>
- *       <Accordion.Body className="pb-6">
- *         Yes. It adheres to the WAI-ARIA disclosure pattern.
- *       </Accordion.Body>
- *     </Accordion.Content>
- *   </Accordion.Item>
- * </Accordion.Root>
+ * <Accordion.Content>
+ *   <Accordion.Body className="pb-6">Two to five business days.</Accordion.Body>
+ * </Accordion.Content>
  * ```
  */
 const Body = ({

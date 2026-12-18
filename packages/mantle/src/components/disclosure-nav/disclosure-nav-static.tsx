@@ -17,24 +17,9 @@ import { Slot } from "../slot/index.js";
  * @example
  * ```tsx
  * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>…</DisclosureNav.Item>
+ *   </DisclosureNav.List>
  * </DisclosureNav.Root>
  * ```
  */
@@ -89,26 +74,11 @@ type LinkProps = ComponentProps<"a"> &
  *
  * @example
  * ```tsx
- * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
- * </DisclosureNav.Root>
+ * <DisclosureNav.Item>
+ *   <DisclosureNav.Link href="/pricing" current>
+ *     Pricing
+ *   </DisclosureNav.Link>
+ * </DisclosureNav.Item>
  * ```
  */
 const Link = ({
@@ -150,24 +120,8 @@ const Link = ({
  * @example
  * ```tsx
  * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
+ *   <DisclosureNav.List>…</DisclosureNav.List>
+ *   <DisclosureNav.Viewport />
  * </DisclosureNav.Root>
  * ```
  */

@@ -83,10 +83,6 @@ const EXIT_TRANSITION_TIMEOUT_MS = 400;
  *
  * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
  *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
  * </Sandbar.Root>
  * ```
  */
@@ -128,13 +124,6 @@ type SandbarPresence = "closed" | "closing" | "open" | "opening";
 /**
  * Returns the presence that the controlled `open` prop asks for. It returns
  * `current` when `current` already moves toward `open`.
- *
- * @example
- * ```ts
- * nextPresenceForOpen({ current: "closed", open: true }); // "opening"
- * nextPresenceForOpen({ current: "closing", open: true }); // "open"
- * nextPresenceForOpen({ current: "opening", open: false }); // "closed"
- * ```
  */
 function nextPresenceForOpen({
 	current,
@@ -707,12 +696,8 @@ const Root = ({
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
+ * <Sandbar.Root open={isDirty}>
  *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
  * </Sandbar.Root>
  * ```
  */
@@ -734,12 +719,8 @@ type SandbarMessageProps = ComponentProps<"p"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
+ * <Sandbar.Root open={isDirty}>
  *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
  * </Sandbar.Root>
  * ```
  */
@@ -787,8 +768,7 @@ const Message = ({
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
- *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
+ * <Sandbar.Root open={isDirty}>
  *   <Sandbar.Actions>
  *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
  *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
@@ -813,8 +793,7 @@ type SandbarActionsProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
- *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
+ * <Sandbar.Root open={isDirty}>
  *   <Sandbar.Actions>
  *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
  *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
@@ -843,13 +822,9 @@ const Actions = ({ asChild, className, "data-slot": dataSlot, ...props }: Sandba
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
- *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
- * </Sandbar.Root>
+ * <Sandbar.Actions>
+ *   <Sandbar.SaveButton type="submit" isLoading={isPending}>Save</Sandbar.SaveButton>
+ * </Sandbar.Actions>
  * ```
  */
 type SandbarSaveButtonProps = Omit<ButtonProps, "appearance" | "children" | "intent"> &
@@ -896,13 +871,9 @@ type SandbarSaveButtonProps = Omit<ButtonProps, "appearance" | "children" | "int
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
- *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
- * </Sandbar.Root>
+ * <Sandbar.Actions>
+ *   <Sandbar.SaveButton type="submit" isLoading={isPending}>Save</Sandbar.SaveButton>
+ * </Sandbar.Actions>
  * ```
  */
 const SaveButton = ({
@@ -973,13 +944,9 @@ const SaveButton = ({
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
- *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
- * </Sandbar.Root>
+ * <Sandbar.Actions>
+ *   <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
+ * </Sandbar.Actions>
  * ```
  */
 type SandbarDiscardButtonProps = Omit<ButtonProps, "appearance" | "children" | "intent"> &
@@ -1020,13 +987,9 @@ type SandbarDiscardButtonProps = Omit<ButtonProps, "appearance" | "children" | "
  *
  * @example
  * ```tsx
- * <Sandbar.Root open={isDirty} handleRef={sandbarHandle}>
- *   <Sandbar.Message>You have unsaved changes</Sandbar.Message>
- *   <Sandbar.Actions>
- *     <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
- *     <Sandbar.SaveButton onClick={save} isLoading={isPending}>Save</Sandbar.SaveButton>
- *   </Sandbar.Actions>
- * </Sandbar.Root>
+ * <Sandbar.Actions>
+ *   <Sandbar.DiscardButton onClick={reset}>Discard</Sandbar.DiscardButton>
+ * </Sandbar.Actions>
  * ```
  */
 const DiscardButton = ({

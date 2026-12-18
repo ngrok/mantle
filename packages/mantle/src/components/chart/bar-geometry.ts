@@ -61,14 +61,6 @@ const BAR_MAX_THICKNESS = 64;
  * Pass the slot, not the bandwidth. Grouped series split one band, and each bar
  * fills its own slot up to the same cap, so a group tightens rather than
  * outgrowing its band.
- *
- * @example
- * ```ts
- * // Seven days across a 650px plot: a 93px step, a 91px band.
- * barThickness({ step: 92.9, slot: 90.9 }); // 55.7 (the fill rule)
- * // Sixty points across the same plot: the step is too narrow to reach the cap.
- * barThickness({ step: 10.8, slot: 8.8 }); // 8.8 (the whole slot)
- * ```
  */
 const barThickness = (options: { step: number; slot: number }): number => {
 	const { step, slot } = options;
@@ -109,13 +101,6 @@ const dataEndOf = (lower: number, upper: number): number => (lower < 0 ? lower :
  *   its own boundary. Halving keeps the painted extent rising with the value.
  *   Skipping the carve below a threshold instead makes a taller segment paint
  *   shorter than the one beside it.
- *
- * @example
- * ```ts
- * // The 0.4 → 0.6 segment of a stack, on an axis where 0 is 200px and 1 is 0px.
- * stackedSegmentEdges({ lower: 0.4, upper: 0.6, toPixel: (v) => 200 - v * 200, reveal: 1, gap: 2 });
- * // { baseline: 118, value: 80 } (2px carved off the 120px baseline edge)
- * ```
  */
 const stackedSegmentEdges = (options: {
 	lower: number;
@@ -147,13 +132,6 @@ const BAR_ENTER_SHARE = 0.5;
 /**
  * One bar's reveal at a point in its series' enter. Bars start one after
  * another in category order, and each one eases out from the baseline.
- *
- * @example
- * ```ts
- * // Halfway through the enter, the first of three bars is full and the last has not started.
- * barReveal({ progress: 0.5, index: 0, count: 3 }); // 1
- * barReveal({ progress: 0.5, index: 2, count: 3 }); // 0
- * ```
  */
 const barReveal = (options: {
 	/** Linear time progress of the series' enter, `0` to `1`. */
@@ -184,13 +162,6 @@ const barReveal = (options: {
  *
  * `lower` and `upper` are each series' settled boundaries, in stack order. A
  * `NaN` upper is a gap and stays `NaN`.
- *
- * @example
- * ```ts
- * // Two series of 1 and 2, half revealed: the column reads 0.5 and 1.5.
- * revealStack({ lower: [[0], [1]], upper: [[1], [3]], reveal: () => 0.5, count: 1 });
- * // { lower: [[0], [0.5]], upper: [[0.5], [1.5]] }
- * ```
  */
 const revealStack = (options: {
 	lower: readonly ArrayLike<number>[];

@@ -204,15 +204,6 @@ const sync = () => {
  * before it sets the boundary again. DOM focus stays where it is: the owner
  * keeps it, and the owner's keyboard handler keeps Tab inside. Call it from
  * the popup's ref callback while the popup is open.
- *
- * @example
- * ```ts
- * const exit = enterModal([trigger, popupHost]);
- * // when the trigger gets a new element while the popup stays open
- * exit.update([nextTrigger, popupHost]);
- * // later, when the popup closes
- * exit();
- * ```
  */
 const enterModal = (
 	keep: readonly Element[],

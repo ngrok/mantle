@@ -74,25 +74,9 @@ type LabelProps = ComponentProps<"label"> & {
  *
  * @example
  * ```tsx
- * import { Label } from "@ngrok/mantle/label";
- * import { Input } from "@ngrok/mantle/input";
- *
- * // Implicit: control nested inside the label.
  * <Label className="grid gap-1">
  *   <span>Email</span>
  *   <Input type="email" name="email" />
- * </Label>
- *
- * // Explicit: htmlFor matches the control's id.
- * <div className="grid gap-1">
- *   <Label htmlFor="api-key">API key</Label>
- *   <Input id="api-key" name="apiKey" />
- * </div>
- *
- * // Inline label for a checkbox.
- * <Label className="flex items-center gap-2">
- *   <Checkbox name="terms" />
- *   <span>I agree to the terms</span>
  * </Label>
  * ```
  */

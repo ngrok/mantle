@@ -92,9 +92,8 @@ type ReasoningTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSl
  *
  * @example
  * ```tsx
- * <Reasoning.Root streaming={isThinking}>
+ * <Reasoning.Root>
  *   <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
- *   <Reasoning.Content>{reasoning}</Reasoning.Content>
  * </Reasoning.Root>
  * ```
  */
@@ -158,7 +157,6 @@ type ReasoningContentProps = ComponentProps<"div"> & WithDataSlot;
  * @example
  * ```tsx
  * <Reasoning.Root streaming={isThinking}>
- *   <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
  *   <Reasoning.Content>{reasoning}</Reasoning.Content>
  * </Reasoning.Root>
  * ```

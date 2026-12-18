@@ -20,17 +20,8 @@ import { Slot } from "../slot/index.js";
  * ```tsx
  * <CenteredLayout.Root>
  *   <SkipToMainLink />
- *   <CenteredLayout.Body>
- *     <a href="https://ngrok.com">
- *       <NgrokWordmarkIcon className="h-auto w-24" />
- *     </a>
- *     <Main>
- *       <SignInCard />
- *     </Main>
- *   </CenteredLayout.Body>
- *   <CenteredLayout.Footer>
- *     <ThemeSwitcher />
- *   </CenteredLayout.Footer>
+ *   <CenteredLayout.Body>…</CenteredLayout.Body>
+ *   <CenteredLayout.Footer>…</CenteredLayout.Footer>
  * </CenteredLayout.Root>
  * ```
  */
@@ -81,11 +72,7 @@ const Root = ({
  *   <CenteredLayout.Notice>
  *     {isUnderMaintenance && <MaintenanceBanner />}
  *   </CenteredLayout.Notice>
- *   <CenteredLayout.Body>
- *     <Main>
- *       <SignInCard />
- *     </Main>
- *   </CenteredLayout.Body>
+ *   <CenteredLayout.Body>…</CenteredLayout.Body>
  * </CenteredLayout.Root>
  * ```
  */
@@ -132,11 +119,7 @@ const Notice = ({
  *     <AccountChip />
  *     <IconButton appearance="ghost" intent="neutral" type="button" label="Close" icon={<XIcon />} />
  *   </CenteredLayout.Header>
- *   <CenteredLayout.Body>
- *     <div className="w-full max-w-5xl">
- *       <PlanPicker />
- *     </div>
- *   </CenteredLayout.Body>
+ *   <CenteredLayout.Body>…</CenteredLayout.Body>
  * </CenteredLayout.Root>
  * ```
  */
@@ -178,7 +161,6 @@ const Header = ({
  * @example
  * ```tsx
  * <CenteredLayout.Root>
- *   <SkipToMainLink />
  *   <CenteredLayout.Body>
  *     <a href="https://ngrok.com">
  *       <NgrokWordmarkIcon className="h-auto w-24" />
@@ -187,9 +169,6 @@ const Header = ({
  *       <SignInCard />
  *     </Main>
  *   </CenteredLayout.Body>
- *   <CenteredLayout.Footer>
- *     <ThemeSwitcher />
- *   </CenteredLayout.Footer>
  * </CenteredLayout.Root>
  * ```
  */
@@ -226,15 +205,7 @@ const Body = ({
  * @example
  * ```tsx
  * <CenteredLayout.Root>
- *   <SkipToMainLink />
- *   <CenteredLayout.Body>
- *     <a href="https://ngrok.com">
- *       <NgrokWordmarkIcon className="h-auto w-24" />
- *     </a>
- *     <Main>
- *       <SignInCard />
- *     </Main>
- *   </CenteredLayout.Body>
+ *   <CenteredLayout.Body>…</CenteredLayout.Body>
  *   <CenteredLayout.Footer>
  *     <ThemeSwitcher />
  *   </CenteredLayout.Footer>

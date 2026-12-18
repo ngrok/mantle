@@ -24,16 +24,6 @@ function hasUserAgentData(
  * `useIsApplePlatform`, which reads it as a `useSyncExternalStore` snapshot.
  * A bare render-time call disagrees with the server on Apple platforms and
  * produces a hydration mismatch.
- *
- * @example
- * ```ts
- * const isApple = isApplePlatform();
- * const platformModifier = isApple ? event.metaKey : event.ctrlKey;
- * const foreignModifier = isApple ? event.ctrlKey : event.metaKey;
- * if (event.key === "b" && platformModifier && !foreignModifier) {
- *   event.preventDefault();
- * }
- * ```
  */
 function isApplePlatform(): boolean {
 	if (!canUseDOM()) {

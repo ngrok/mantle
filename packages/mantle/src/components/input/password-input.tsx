@@ -99,27 +99,11 @@ type PasswordInputType = Extract<InputControlType, "text" | "password">;
  * ```tsx
  * import { PasswordInput } from "@ngrok/mantle/input";
  * import { Label } from "@ngrok/mantle/label";
- * import { useState } from "react";
  *
- * // Basic: uncontrolled visibility.
  * <Label className="grid gap-1">
  *   <span>Password</span>
  *   <PasswordInput name="password" autoComplete="current-password" />
  * </Label>
- *
- * // Validation state.
- * <PasswordInput validation="error" />
- *
- * // Controlled visibility: one toggle reveals multiple fields.
- * function PasswordPair() {
- *   const [show, setShow] = useState(false);
- *   return (
- *     <>
- *       <PasswordInput showValue={show} onValueVisibilityChange={setShow} />
- *       <PasswordInput showValue={show} onValueVisibilityChange={setShow} />
- *     </>
- *   );
- * }
  * ```
  */
 const PasswordInput = ({

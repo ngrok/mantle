@@ -33,12 +33,6 @@ function isDialogOverlayTarget(target: EventTarget | null): boolean {
  * `aria-haspopup`; its popup must sit inside
  * `container` and be open (`data-open`). An always-visible list carries no
  * `data-open` and never claims the Escape.
- *
- * @example
- * ```ts
- * // a combobox inside the panel is open: this Escape closes the combobox only
- * escapeBelongsToNestedPopup(panel, comboboxInput); // true
- * ```
  */
 function escapeBelongsToNestedPopup(
 	container: ParentNode & Node,

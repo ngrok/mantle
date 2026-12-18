@@ -23,24 +23,8 @@ import { Slot } from "../slot/index.js";
  * @example
  * ```tsx
  * <Strata.Root>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Providers</Strata.Title>
- *       <Strata.Description>What providers keys may call.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <ProviderScopePicker />
- *     </Strata.Body>
- *   </Strata.Section>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Routing rules</Strata.Title>
- *       <Strata.Description>Define how requests are authenticated.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <RoutingRuleList />
- *     </Strata.Body>
- *   </Strata.Section>
+ *   <Strata.Section>{providers}</Strata.Section>
+ *   <Strata.Section>{routingRules}</Strata.Section>
  * </Strata.Root>
  * ```
  */
@@ -99,19 +83,9 @@ const Root = ({
  *   <Strata.Section>
  *     <Strata.Header>
  *       <Strata.Title>Providers</Strata.Title>
- *       <Strata.Description>What providers keys may call.</Strata.Description>
  *     </Strata.Header>
  *     <Strata.Body>
  *       <ProviderScopePicker />
- *     </Strata.Body>
- *   </Strata.Section>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Routing rules</Strata.Title>
- *       <Strata.Description>Define how requests are authenticated.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <RoutingRuleList />
  *     </Strata.Body>
  *   </Strata.Section>
  * </Strata.Root>
@@ -164,26 +138,12 @@ const Section = ({
  *
  * @example
  * ```tsx
- * <Strata.Root>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Providers</Strata.Title>
- *       <Strata.Description>What providers keys may call.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <ProviderScopePicker />
- *     </Strata.Body>
- *   </Strata.Section>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Routing rules</Strata.Title>
- *       <Strata.Description>Define how requests are authenticated.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <RoutingRuleList />
- *     </Strata.Body>
- *   </Strata.Section>
- * </Strata.Root>
+ * <Strata.Section>
+ *   <Strata.Header>
+ *     <Strata.Title>Providers</Strata.Title>
+ *     <Strata.Description>What providers keys may call.</Strata.Description>
+ *   </Strata.Header>
+ * </Strata.Section>
  * ```
  */
 const Header = ({
@@ -220,26 +180,9 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <Strata.Root>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Providers</Strata.Title>
- *       <Strata.Description>What providers keys may call.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <ProviderScopePicker />
- *     </Strata.Body>
- *   </Strata.Section>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Routing rules</Strata.Title>
- *       <Strata.Description>Define how requests are authenticated.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <RoutingRuleList />
- *     </Strata.Body>
- *   </Strata.Section>
- * </Strata.Root>
+ * <Strata.Header>
+ *   <Strata.Title>Providers</Strata.Title>
+ * </Strata.Header>
  * ```
  */
 const Title = ({
@@ -275,26 +218,10 @@ const Title = ({
  *
  * @example
  * ```tsx
- * <Strata.Root>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Providers</Strata.Title>
- *       <Strata.Description>What providers keys may call.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <ProviderScopePicker />
- *     </Strata.Body>
- *   </Strata.Section>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Routing rules</Strata.Title>
- *       <Strata.Description>Define how requests are authenticated.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <RoutingRuleList />
- *     </Strata.Body>
- *   </Strata.Section>
- * </Strata.Root>
+ * <Strata.Header>
+ *   <Strata.Title>Providers</Strata.Title>
+ *   <Strata.Description>What providers keys may call.</Strata.Description>
+ * </Strata.Header>
  * ```
  */
 const Description = ({
@@ -332,26 +259,11 @@ const Description = ({
  *
  * @example
  * ```tsx
- * <Strata.Root>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Providers</Strata.Title>
- *       <Strata.Description>What providers keys may call.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <ProviderScopePicker />
- *     </Strata.Body>
- *   </Strata.Section>
- *   <Strata.Section>
- *     <Strata.Header>
- *       <Strata.Title>Routing rules</Strata.Title>
- *       <Strata.Description>Define how requests are authenticated.</Strata.Description>
- *     </Strata.Header>
- *     <Strata.Body>
- *       <RoutingRuleList />
- *     </Strata.Body>
- *   </Strata.Section>
- * </Strata.Root>
+ * <Strata.Section>
+ *   <Strata.Body>
+ *     <ProviderScopePicker />
+ *   </Strata.Body>
+ * </Strata.Section>
  * ```
  */
 const Body = ({

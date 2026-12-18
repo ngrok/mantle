@@ -45,12 +45,6 @@ const PITCH_LIMIT = Math.PI / 2 - 0.05;
 
 /**
  * Precompute the rotation coefficients for a camera.
- *
- * @example
- * ```ts
- * const matrix = projectionMatrix({ yaw: 0.6, pitch: 0.4 });
- * const point = projectPoint(0.5, -0.2, 0.8, matrix);
- * ```
  */
 const projectionMatrix = (camera: Camera): ProjectionMatrix => ({
 	cosYaw: Math.cos(camera.yaw),
@@ -75,12 +69,6 @@ type ProjectedPoint = {
 /**
  * Project one normalized cube point through the camera. Yaw first (around y),
  * then pitch (around x), then weak perspective.
- *
- * @example
- * ```ts
- * const matrix = projectionMatrix({ yaw: 0, pitch: 0 });
- * projectPoint(1, 0, 0, matrix); // x ≈ 1, y = 0, depth = 0 (identity camera)
- * ```
  */
 const projectPoint = (
 	nx: number,
@@ -101,22 +89,12 @@ const projectPoint = (
 
 /**
  * Clamp a dragged pitch so the cube cannot flip.
- *
- * @example
- * ```ts
- * clampPitch(10); // ≈ 1.52 (just under π/2)
- * ```
  */
 const clampPitch = (pitch: number): number => Math.min(PITCH_LIMIT, Math.max(-PITCH_LIMIT, pitch));
 
 /**
  * Normalize a value into the [-1, 1] cube given its domain. A degenerate
  * domain maps to the cube center.
- *
- * @example
- * ```ts
- * normalizeToCube(75, [50, 100]); // 0
- * ```
  */
 const normalizeToCube = (value: number, domain: readonly [number, number]): number => {
 	const span = domain[1] - domain[0];

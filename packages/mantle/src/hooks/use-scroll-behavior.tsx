@@ -25,11 +25,7 @@ export type ScrollBehavior = "auto" | "smooth";
  * out of motion. The conservative SSR default also prevents "first paint"
  * scroll animations.
  *
- * @returns `"auto"` when the user prefers reduced motion, otherwise
- *   `"smooth"`.
- *
  * @example
- * // Scroll to the top of the page on a button click
  * const behavior = useScrollBehavior();
  *
  * return (
@@ -37,15 +33,6 @@ export type ScrollBehavior = "auto" | "smooth";
  *     Back to top
  *   </button>
  * );
- *
- * @example
- * // Bring a referenced section into view
- * const behavior = useScrollBehavior();
- * const sectionRef = useRef<HTMLElement>(null);
- *
- * function focusSection() {
- *   sectionRef.current?.scrollIntoView({ behavior, block: "start" });
- * }
  *
  * @see {@link usePrefersReducedMotion}
  * @see CSS `scroll-behavior` property (values: `"auto"`, `"smooth"`).

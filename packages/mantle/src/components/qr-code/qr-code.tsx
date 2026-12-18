@@ -53,11 +53,6 @@ const encoderListeners = new Set<() => void>();
 /**
  * Loads the encoder chunk one time and tells each subscribed `QrCode.Root`.
  * A failed load clears the cache, so a later mount can try again.
- *
- * @example
- * ```ts
- * await loadEncoder();
- * ```
  */
 function loadEncoder(): Promise<void> {
 	encoderLoad ??= (async () => {
@@ -77,11 +72,6 @@ function loadEncoder(): Promise<void> {
 
 /**
  * Subscribes to the encoder load for `useSyncExternalStore`.
- *
- * @example
- * ```ts
- * const unsubscribe = subscribeToEncoder(() => {});
- * ```
  */
 function subscribeToEncoder(listener: () => void): () => void {
 	encoderListeners.add(listener);
@@ -92,11 +82,6 @@ function subscribeToEncoder(listener: () => void): () => void {
 
 /**
  * Reads the encoder for `useSyncExternalStore`, on the server and the client.
- *
- * @example
- * ```ts
- * getEncoder()?.({ value: "https://ngrok.com", ecc: "L", quietZone: 4, pixelSize: 10 });
- * ```
  */
 function getEncoder(): typeof encoder {
 	return encoder;
@@ -107,11 +92,6 @@ function getEncoder(): typeof encoder {
  *
  * @throws When `pixelSize` is not a finite positive number, or `quietZone` is
  * not a non-negative integer.
- *
- * @example
- * ```ts
- * assertValidRootProps(10, 4);
- * ```
  */
 function assertValidRootProps(pixelSize: number, quietZone: number): void {
 	invariant(
@@ -127,11 +107,6 @@ function assertValidRootProps(pixelSize: number, quietZone: number): void {
 /**
  * Loads the encoder chunk while `needed` is true. A failed load throws to the
  * nearest error boundary.
- *
- * @example
- * ```tsx
- * useLoadEncoder(encoder == null);
- * ```
  */
 function useLoadEncoder(needed: boolean): void {
 	const [, setLoadFailure] = useState();
@@ -154,11 +129,6 @@ function useLoadEncoder(needed: boolean): void {
  * - The server encodes, so the HTML holds the finished SVG.
  * - The hydration render keeps that SVG and needs no encoder.
  * - A value that only the client knows loads the encoder chunk, then encodes.
- *
- * @example
- * ```tsx
- * const context = useQrCodeEncoding({ value, ecc, quietZone, pixelSize });
- * ```
  */
 function useQrCodeEncoding({
 	value,
@@ -193,11 +163,6 @@ function useQrCodeEncoding({
 /**
  * Reads the QR code context provided by `QrCode.Root`. Throws a clear error when
  * a part is rendered outside of a `QrCode.Root`.
- *
- * @example
- * ```tsx
- * const context = useQrCodeContext();
- * ```
  */
 function useQrCodeContext(): QrCodeContextValue {
 	const context = useContext(QrCodeContext);
@@ -212,11 +177,6 @@ function useQrCodeContext(): QrCodeContextValue {
  * Reads the QR code context for `QrCode.Frame` and `QrCode.Pattern`. A part
  * that the client mounts after hydration has no server markup to keep, so it
  * reads `loading` and loads the encoder.
- *
- * @example
- * ```tsx
- * const context = useQrCodePartContext();
- * ```
  */
 function useQrCodePartContext(): QrCodeContextValue {
 	const context = useQrCodeContext();
@@ -231,11 +191,6 @@ function useQrCodePartContext(): QrCodeContextValue {
  * The `viewBox` for `QrCode.Frame`. While the encoder loads, a unit square
  * keeps the frame square; for the server markup, `undefined` keeps the server
  * `viewBox`.
- *
- * @example
- * ```ts
- * frameViewBox({ status: "loading" }); // "0 0 1 1"
- * ```
  */
 function frameViewBox(context: QrCodeContextValue): string | undefined {
 	switch (context.status) {
@@ -251,11 +206,6 @@ function frameViewBox(context: QrCodeContextValue): string | undefined {
 /**
  * The `d` for `QrCode.Pattern`. While the encoder loads, `""` clears a stale
  * server path; for the server markup, `undefined` keeps the server path.
- *
- * @example
- * ```ts
- * patternPath({ status: "loading" }); // ""
- * ```
  */
 function patternPath(context: QrCodeContextValue): string | undefined {
 	switch (context.status) {
@@ -379,13 +329,10 @@ type QrCodeFrameProps = Omit<ComponentProps<"svg">, "role"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <QrCode.Root value="https://ngrok.com" ecc="H">
- *   <QrCode.Frame>
+ * <QrCode.Root value="https://dashboard.ngrok.com">
+ *   <QrCode.Frame aria-label="QR code for the ngrok dashboard" className="size-64">
  *     <QrCode.Pattern />
  *   </QrCode.Frame>
- *   <QrCode.Overlay>
- *     <NgrokLettermarkIcon className="size-7" />
- *   </QrCode.Overlay>
  * </QrCode.Root>
  * ```
  */
@@ -440,14 +387,9 @@ type QrCodePatternProps = ComponentProps<"path"> & WithDataSlot;
  *
  * @example
  * ```tsx
- * <QrCode.Root value="https://ngrok.com" ecc="H">
- *   <QrCode.Frame>
- *     <QrCode.Pattern />
- *   </QrCode.Frame>
- *   <QrCode.Overlay>
- *     <NgrokLettermarkIcon className="size-7" />
- *   </QrCode.Overlay>
- * </QrCode.Root>
+ * <QrCode.Frame>
+ *   <QrCode.Pattern />
+ * </QrCode.Frame>
  * ```
  */
 const Pattern = ({ "data-slot": dataSlot, className, ref, ...props }: QrCodePatternProps) => {
@@ -482,9 +424,7 @@ type QrCodeOverlayProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * @example
  * ```tsx
  * <QrCode.Root value="https://ngrok.com" ecc="H">
- *   <QrCode.Frame>
- *     <QrCode.Pattern />
- *   </QrCode.Frame>
+ *   <QrCode.Frame>…</QrCode.Frame>
  *   <QrCode.Overlay>
  *     <NgrokLettermarkIcon className="size-7" />
  *   </QrCode.Overlay>

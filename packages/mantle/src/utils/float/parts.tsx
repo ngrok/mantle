@@ -5,11 +5,6 @@ import { cx } from "../cx/cx.js";
 /**
  * Moves focus to the first element in `container` that Tab reaches and that
  * takes focus, else to `container` itself. The page does not scroll to it.
- *
- * @example
- * ```ts
- * focusFirst(popoverContent); // focuses the content's first button
- * ```
  */
 function focusFirst(container: HTMLElement): void {
 	for (const candidate of findTabbableDescendants(container)) {
@@ -38,11 +33,6 @@ type FloatArrowProps = Omit<ComponentProps<"svg">, "children" | "width" | "heigh
  * The arrow of a popover-styled float: a filled tip, plus a stroke along its
  * slanted edges that continues the float's border. `trackFloat` moves its
  * wrapper (`data-float-arrow`) to the edge that faces the anchor and turns it.
- *
- * @example
- * ```tsx
- * <FloatArrow data-slot="popover-arrow" />
- * ```
  */
 function FloatArrow({ className, height = 7, width = 14, ...props }: FloatArrowProps) {
 	return (

@@ -3,13 +3,6 @@ const units = ["B", "KB", "MB", "GB", "TB"] as const;
 /**
  * Formats a file size in bytes for a person to read, in powers of 1024: whole
  * bytes under 1 KB, else one decimal place, dropped when it is zero.
- *
- * @example
- * ```ts
- * formatFileSize(512); // "512 B"
- * formatFileSize(1536); // "1.5 KB"
- * formatFileSize(2 * 1024 * 1024); // "2 MB"
- * ```
  */
 function formatFileSize(bytes: number): string {
 	let value = Math.max(0, bytes);

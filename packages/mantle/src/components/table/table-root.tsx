@@ -19,94 +19,13 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * ```tsx
  * <Table.Root>
  *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
  *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
  *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
+ *         <Table.Cell>INV001</Table.Cell>
  *       </Table.Row>
- *     </Table.Foot>
+ *     </Table.Body>
  *   </Table.Element>
  * </Table.Root>
- * ```
- *
- * @example
- * Paginated, with the count line and a page-size select:
- * ```tsx
- * import {
- *   CursorPagination,
- *   PaginationRange,
- *   getOffsetPaginatedSlice,
- *   useOffsetPagination,
- * } from "@ngrok/mantle/pagination";
- * import { Table } from "@ngrok/mantle/table";
- *
- * function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
- *   const pagination = useOffsetPagination({ listSize: invoices.length, pageSize: 20 });
- *   const pageInvoices = getOffsetPaginatedSlice(invoices, pagination);
- *
- *   return (
- *     <div className="flex flex-col gap-4">
- *       <Table.Root>
- *         <Table.Element>
- *           <Table.Head>
- *             <Table.Row>
- *               <Table.Header width="fit">Invoice</Table.Header>
- *               <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *             </Table.Row>
- *           </Table.Head>
- *           <Table.Body>
- *             {pageInvoices.map((invoice) => (
- *               <Table.Row key={invoice.invoice}>
- *                 <Table.Cell>{invoice.invoice}</Table.Cell>
- *                 <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *               </Table.Row>
- *             ))}
- *           </Table.Body>
- *         </Table.Element>
- *       </Table.Root>
- *       <CursorPagination.Root
- *         className="flex flex-wrap justify-between"
- *         pageSize={pagination.pageSize}
- *         onChangePageSize={pagination.setPageSize}
- *       >
- *         <PaginationRange
- *           offset={pagination.offset}
- *           pageSize={pagination.pageSize}
- *           total={invoices.length}
- *           noun={{ singular: "invoice", plural: "invoices" }}
- *         />
- *         <div className="flex items-center gap-2">
- *           <CursorPagination.PageSizeSelect />
- *           <CursorPagination.Buttons
- *             hasPreviousPage={pagination.hasPreviousPage}
- *             hasNextPage={pagination.hasNextPage}
- *             onPreviousPage={pagination.previousPage}
- *             onNextPage={pagination.nextPage}
- *           />
- *         </div>
- *       </CursorPagination.Root>
- *     </div>
- *   );
- * }
  * ```
  *
  * `ref` lands on the inner scroll container, so a consumer can read or set its

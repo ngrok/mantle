@@ -38,14 +38,6 @@ type PreventWrongThemeFlashScriptProps = {
  *
  * @example
  * ```tsx
- * // entry.server.tsx: send font preloads as HTTP headers (preferred for SSR)
- * headers.set("Link", [
- *   `<${assetsCdnOrigin}>; rel=preconnect; crossorigin`,
- *   preloadFontLink("roobert"),
- *   preloadFontLink("jetbrains-mono"),
- * ].join(", "));
- *
- * // root.tsx: only the FOUC script in <head>
  * <head>
  *   <PreventWrongThemeFlashScript nonce={nonce} />
  * </head>

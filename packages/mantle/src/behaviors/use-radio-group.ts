@@ -21,13 +21,6 @@ type UseRadioGroupOptions = {
  * elements. The browser owns the one Tab stop, Space, form submission, and
  * form reset, so the hook holds only the value and returns the props of each
  * radio. It has no store, no key handlers, and no effects.
- *
- * @example
- * ```tsx
- * const group = useRadioGroup({ name: "plan", defaultValue: "free" });
- * <input {...group.getRadioProps({ value: "free" })} />
- * <input {...group.getRadioProps({ value: "pro" })} />
- * ```
  */
 function useRadioGroup({
 	name,

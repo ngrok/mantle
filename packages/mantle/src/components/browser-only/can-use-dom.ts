@@ -10,8 +10,6 @@
  *
  * Note: In a test environment with a DOM shim (e.g. JSDOM), this returns `true`.
  *
- * @returns {boolean} `true` if DOM APIs are available; otherwise `false`.
- *
  * @example
  * if (canUseDOM()) {
  *   localStorage.setItem("foo", "bar");

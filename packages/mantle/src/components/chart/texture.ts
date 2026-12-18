@@ -50,12 +50,6 @@ const TEXTURE_GROUND_SHARE = 25;
  * the card surface. The marks ink in the full series color, so a textured
  * series reads as the light member of its color's pair, beside a solid series
  * of the same color.
- *
- * @example
- * ```ts
- * textureGroundColor("var(--color-chart-neutral)");
- * // "color-mix(in oklab, var(--color-chart-neutral) 25%, var(--background-color-card))"
- * ```
  */
 const textureGroundColor = (seriesColor: string): string =>
 	`color-mix(in oklab, ${seriesColor} ${TEXTURE_GROUND_SHARE}%, var(--background-color-card))`;
@@ -71,13 +65,6 @@ type LineTraceContext = Pick<PaintContext, "moveTo" | "lineTo">;
  * the extended tile diagonal plus the two corner stubs that continue it in
  * the neighboring tiles. `direction` picks the 45° family (`"up"`, rendering
  * like `/`) or its 135° mirror (`"down"`, rendering like `\`).
- *
- * @example
- * ```ts
- * tileContext.beginPath();
- * traceDiagonalLines(tileContext, TEXTURE_TILE_SIZE, "up");
- * tileContext.stroke();
- * ```
  */
 const traceDiagonalLines = (
 	tileContext: LineTraceContext,
@@ -218,11 +205,6 @@ const TILE_PAINTERS: Record<Exclude<BarTexture, "solid">, TilePainter> = {
  * Paint one texture tile, ground and marks, into `tileContext` at CSS-pixel
  * scale: {@link TEXTURE_TILE_SIZE} on each edge. The SVG backend records it
  * into a `<pattern>`.
- *
- * @example
- * ```ts
- * paintTextureTile(recorder, { texture: "hatch", ground: textureGroundColor(color), ink: color, orientation: "vertical" });
- * ```
  */
 const paintTextureTile = (
 	tileContext: PaintContext,
