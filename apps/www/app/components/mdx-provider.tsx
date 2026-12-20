@@ -231,6 +231,9 @@ const components = {
 	DontList,
 } as const satisfies MDXComponents;
 
+/** The components each docs page gets from {@link MdxProvider}. `app/mdx-components.d.ts` gives this type to the MDX content mapper. */
+type MdxComponents = typeof components;
+
 /**
  * MDX provider that maps common Markdown elements to Mantle UI components.
  *
@@ -246,6 +249,11 @@ function MdxProvider({ children }: Props) {
 export {
 	//,
 	MdxProvider,
+};
+
+export type {
+	//,
+	MdxComponents,
 };
 
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
