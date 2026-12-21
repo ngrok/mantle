@@ -1,0 +1,46 @@
+import { Combobox } from "@ngrok/mantle/combobox";
+import { MultiSelect as Tags } from "@ngrok/mantle/multi-select";
+import { Combobox as Other } from "other-library";
+
+// A root that filters its own items, with both props: one insert.
+type OwnersProps = { query: string; setQuery: (value: string) => void; owners: string[] };
+
+export const Owners = ({ query, setQuery, owners }: OwnersProps) => (
+	<Combobox.Root inputValue={query} onInputValueChange={setQuery}>
+		<Combobox.Input aria-label="Owner" />
+		<Combobox.Content>
+			{owners.map((owner) => (
+				<Combobox.Item key={owner} value={owner} />
+			))}
+		</Combobox.Content>
+	</Combobox.Root>
+);
+
+// An aliased MultiSelect with only onInputValueChange.
+export const Fruits = ({ setQuery }: { setQuery: (value: string) => void }) => (
+	<Tags.Root onInputValueChange={setQuery}>
+		<Tags.Content />
+	</Tags.Root>
+);
+
+// Negative: already set.
+export const Kept = ({ query }: { query: string }) => (
+	<Combobox.Root inputValue={query} shouldFilter>
+		<Combobox.Content />
+	</Combobox.Root>
+);
+
+// Negative: no text props, so the built-in filter is right.
+export const Plain = () => (
+	<Combobox.Root defaultInputValue="a">
+		<Combobox.Content />
+	</Combobox.Root>
+);
+
+// Negative: another library's part.
+export const Foreign = ({ query }: { query: string }) => <Other.Root inputValue={query} />;
+
+// Negative: a parameter shadows the import.
+export const Shadowed = ({ Combobox, query }: { Combobox: typeof Other; query: string }) => (
+	<Combobox.Root inputValue={query} />
+);
