@@ -684,6 +684,72 @@ describe("Combobox", () => {
 		});
 	});
 
+	test("a parent's new value shows its whole list on the next open", async () => {
+		const user = userEvent.setup();
+		const Fruits = ({ value }: { value: string }) => (
+			<Combobox.Root value={value}>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item value="Apple" />
+					<Combobox.Item value="Banana" />
+				</Combobox.Content>
+			</Combobox.Root>
+		);
+		const { rerender } = render(<Fruits value="Apple" />);
+		const input = screen.getByRole("combobox", { name: "Fruit" });
+		await user.click(input);
+		await user.keyboard("{Control>}a{/Control}app{Escape}");
+		await user.tab();
+		rerender(<Fruits value="Banana" />);
+		await user.click(input);
+		expect(screen.getAllByRole("option")).toHaveLength(2);
+	});
+
+	test("a list that reopens after Escape marks only its highlighted option as selected", async () => {
+		const user = userEvent.setup();
+		render(
+			<Combobox.Root defaultValue="Banana">
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item value="Apple" />
+					<Combobox.Item value="Banana" />
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		const input = screen.getByRole("combobox", { name: "Fruit" });
+		await user.click(input);
+		await user.keyboard("{Escape}");
+		await user.keyboard("{ArrowDown}");
+		const selected = screen
+			.getAllByRole("option")
+			.filter((option) => option.getAttribute("aria-selected") === "true");
+		expect(selected).toHaveLength(1);
+		expect(input).toHaveAttribute("aria-activedescendant", selected[0]?.id);
+	});
+
+	test("a defaultInputValue filters the list when it opens, and the text a pick writes does not", async () => {
+		const user = userEvent.setup();
+		render(
+			<Combobox.Root defaultInputValue="an">
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item value="Apple" />
+					<Combobox.Item value="Banana" />
+					<Combobox.Item value="Mango" />
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		const input = screen.getByRole("combobox", { name: "Fruit" });
+		await user.click(input);
+		expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+			"Banana",
+			"Mango",
+		]);
+		await user.click(screen.getByRole("option", { name: "Mango" }));
+		await user.click(input);
+		expect(screen.getAllByRole("option")).toHaveLength(3);
+	});
+
 	describe("Combobox.ContentFooter", () => {
 		const Releases = ({ onLoadMore }: { onLoadMore?: () => void }) => (
 			<>
@@ -705,6 +771,35 @@ describe("Combobox", () => {
 				<button type="button">Next field</button>
 			</>
 		);
+
+		// Red if the closed list's footer watches for changes: it would focus the input on page load.
+		test("a change in the footer of a closed list does not take focus from the page", async () => {
+			const { rerender } = render(<Releases />);
+			rerender(<Releases onLoadMore={() => {}} />);
+			const footer = document.querySelector('[data-slot~="combobox-content-footer"]');
+			footer?.append(document.createElement("span"));
+			await act(async () => {});
+			expect(screen.getByRole("combobox", { name: "Release" })).not.toHaveFocus();
+		});
+
+		test("the fields of a closed footer do not join the form", () => {
+			render(
+				<form aria-label="release form">
+					<Combobox.Root>
+						<Combobox.Input aria-label="Release" />
+						<Combobox.Content>
+							<Combobox.Item value="v1.2.0" />
+							<Combobox.ContentFooter>
+								<input name="draft" required />
+							</Combobox.ContentFooter>
+						</Combobox.Content>
+					</Combobox.Root>
+				</form>,
+			);
+			const form = screen.getByRole<HTMLFormElement>("form", { name: "release form" });
+			expect(form.checkValidity()).toBe(true);
+			expect(new FormData(form).get("draft")).toBeNull();
+		});
 
 		test("renders its controls after the listbox, not in it", async () => {
 			const user = userEvent.setup();

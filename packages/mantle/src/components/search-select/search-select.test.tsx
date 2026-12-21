@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { createRef, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Field from "../field/field-parts.js";
 import * as SearchSelect from "./search-select-parts.js";
 
@@ -151,6 +152,183 @@ describe("SearchSelect", () => {
 		await user.click(trigger);
 		expect(input()).toHaveAttribute("aria-expanded", "false");
 	});
+
+	// Red if the filter ref changes with the query: the popup then hides and shows on each key.
+	test("typing keeps the open popup shown, with no new showPopover call", async () => {
+		const user = userEvent.setup();
+		render(<Vaults />);
+		await user.click(input());
+		const show = vi.spyOn(HTMLElement.prototype, "showPopover");
+		await user.keyboard("dep");
+		expect(show).not.toHaveBeenCalled();
+		expect(shownOptions()).toEqual(["prod-deploy-keys", "staging-deploy-keys"]);
+		show.mockRestore();
+	});
+
+	test("a change of shouldFilter or filter with the same query runs the filter again", async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(<Vaults />);
+		await user.type(input(), "ploy");
+		expect(shownOptions()).toHaveLength(2);
+		rerender(<Vaults shouldFilter={false} />);
+		expect(shownOptions()).toHaveLength(3);
+		rerender(<Vaults />);
+		expect(shownOptions()).toHaveLength(2);
+		rerender(<Vaults filter={(text) => (text.startsWith("prod") ? 1 : 0)} />);
+		expect(shownOptions()).toEqual(["prod-deploy-keys", "prod-database"]);
+	});
+
+	test("a parent that closes a controlled list clears the typed text", async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(<Vaults open />);
+		await user.type(input(), "ploy");
+		expect(shownOptions()).toHaveLength(2);
+		rerender(<Vaults open={false} />);
+		rerender(<Vaults open />);
+		expect(input()).toHaveValue("");
+		expect(shownOptions()).toHaveLength(3);
+	});
+
+	test("a list that reopens after an abandoned search highlights the pick, and only it is selected", async () => {
+		const user = userEvent.setup();
+		render(<Vaults defaultValue="v2" />);
+		await user.click(input());
+		await user.keyboard("staging{Escape}");
+		await user.click(input());
+		await user.click(input());
+		const picked = screen.getByRole("option", { name: "prod-database" });
+		expect(input()).toHaveAttribute("aria-activedescendant", picked.id);
+		await user.keyboard("{ArrowDown}");
+		expect(
+			screen
+				.getAllByRole("option")
+				.filter((option) => option.getAttribute("aria-selected") === "true"),
+		).toHaveLength(1);
+	});
+
+	test("required and an error on the trigger reach the combobox", () => {
+		render(
+			<SearchSelect.Root required>
+				<SearchSelect.Trigger validation="error">
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+			</SearchSelect.Root>,
+		);
+		expect(input()).toHaveAttribute("aria-required", "true");
+		expect(input()).toHaveAttribute("aria-invalid", "true");
+	});
+
+	test("an edit to the closed field after a pick searches only the new text", async () => {
+		const user = userEvent.setup();
+		render(<Vaults />);
+		await user.click(input());
+		await user.keyboard("{Enter}");
+		expect(input()).toHaveValue("prod-deploy-keys");
+		await user.keyboard("staging");
+		expect(input()).toHaveValue("staging");
+		expect(shownOptions()).toEqual(["staging-deploy-keys"]);
+	});
+
+	test("an item the caller hides stays hidden, and a new keyword reveals an item", async () => {
+		const user = userEvent.setup();
+		const List = ({ keywords }: { keywords?: string[] }) => (
+			<SearchSelect.Root>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Item value="a" hidden>
+						alpha
+					</SearchSelect.Item>
+					<SearchSelect.Item value="b" keywords={keywords}>
+						beta
+					</SearchSelect.Item>
+					<SearchSelect.Item value="">none</SearchSelect.Item>
+					<SearchSelect.Empty>No vaults match</SearchSelect.Empty>
+				</SearchSelect.Content>
+			</SearchSelect.Root>
+		);
+		const { rerender } = render(<List />);
+		await user.click(input());
+		expect(shownOptions()).toEqual(["beta", "none"]);
+		await user.keyboard("code");
+		expect(shownOptions()).toEqual([]);
+		expect(screen.getByText("No vaults match")).not.toHaveAttribute("hidden");
+		rerender(<List keywords={["codename"]} />);
+		await act(async () => {});
+		expect(shownOptions()).toEqual(["beta"]);
+	});
+
+	test("a disabled root takes no pick from an open list", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(<Vaults disabled defaultOpen defaultValue="v1" onValueChange={onValueChange} />);
+		await user.click(screen.getByRole("option", { name: "prod-database" }));
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
+	test("an item a component renders keeps its shown text after a pick, not its value", async () => {
+		const Name = ({ children }: { children: string }) => <b>{children}</b>;
+		const user = userEvent.setup();
+		render(
+			<SearchSelect.Root>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Item value="a">
+						<Name>Apple</Name>
+					</SearchSelect.Item>
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		await user.click(input());
+		await user.keyboard("{Enter}");
+		expect(input()).toHaveValue("Apple");
+	});
+
+	test("a group keeps its name when its label has an id of its own", () => {
+		render(
+			<SearchSelect.Root defaultOpen>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Group>
+						<SearchSelect.GroupLabel id="fruit">Fruit</SearchSelect.GroupLabel>
+						<SearchSelect.Item value="a">Apple</SearchSelect.Item>
+					</SearchSelect.Group>
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		expect(screen.getByRole("group")).toHaveAccessibleName("Fruit");
+	});
+
+	test("a disabled root disables the input, even with disabled={false} on it", () => {
+		render(
+			<SearchSelect.Root disabled>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" disabled={false} />
+				</SearchSelect.Trigger>
+			</SearchSelect.Root>,
+		);
+		expect(input()).toBeDisabled();
+	});
+
+	// Why: a translation engine swaps the label's text node, and the filter and pick must still read the item.
+	test("a translated item still filters and picks", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(<Vaults onValueChange={onValueChange} />);
+		await user.click(input());
+		for (const option of screen.getAllByRole("option")) {
+			translateTextNodes(option);
+		}
+		await user.keyboard("database");
+		expect(screen.getAllByRole("option").filter((option) => !option.hidden)).toHaveLength(1);
+		await user.keyboard("{Enter}");
+		expect(onValueChange).toHaveBeenLastCalledWith("v2");
+	});
 });
 
 describe("SearchSelect forms", () => {
@@ -172,6 +350,43 @@ describe("SearchSelect forms", () => {
 		await user.click(screen.getByRole("button", { name: "Reset" }));
 		expect(input()).toHaveValue("prod-deploy-keys");
 		expect(new FormData(form()).get("vault")).toBe("v1");
+	});
+
+	test("a reset while the list is open clears the typed text", async () => {
+		const user = userEvent.setup();
+		render(<Form defaultValue="v1" />);
+		await user.click(input());
+		await user.keyboard("data");
+		expect(shownOptions()).toHaveLength(1);
+		// Why async: the reset waits a microtask, so an `onReset` can cancel it.
+		await act(async () => form().reset());
+		expect(input()).toHaveValue("");
+		expect(shownOptions()).toHaveLength(3);
+	});
+
+	test("a canceled reset keeps the pick", async () => {
+		const user = userEvent.setup();
+		render(
+			<form aria-label="vault form" onReset={(event) => event.preventDefault()}>
+				<Vaults name="vault" defaultValue="v1" />
+			</form>,
+		);
+		await user.click(input());
+		await user.keyboard("database{Enter}");
+		await act(async () => form().reset());
+		expect(new FormData(form()).get("vault")).toBe("v2");
+	});
+
+	test("the form input takes only a listed, enabled value, as from autofill", () => {
+		render(<Form />);
+		const proxy = form().elements.namedItem("vault");
+		if (!(proxy instanceof HTMLInputElement)) {
+			throw new Error("no form input");
+		}
+		fireEvent.change(proxy, { target: { value: "unlisted" } });
+		expect(new FormData(form()).get("vault")).toBe("");
+		fireEvent.change(proxy, { target: { value: "v3" } });
+		expect(new FormData(form()).get("vault")).toBe("v3");
 	});
 
 	test("required blocks a submit with no pick", async () => {
@@ -208,6 +423,13 @@ describe("SearchSelect forms", () => {
 });
 
 describe("SearchSelect server render", () => {
+	test("sends a default-open list hidden, since the server cannot filter or place it", () => {
+		const html = renderToString(<Vaults defaultOpen />);
+		const container = document.createElement("div");
+		container.innerHTML = html;
+		expect(container.querySelector('[data-slot="search-select-popup"]')).toHaveAttribute("hidden");
+	});
+
 	test("puts the picked text and each option in the server HTML, and hydrates with no mismatch", () => {
 		const element = <Vaults defaultValue="v3" />;
 		const container = document.createElement("div");
@@ -241,6 +463,7 @@ describe("SearchSelect parts", () => {
 		const slots = [
 			"search-select-trigger",
 			"search-select-input",
+			"search-select-trigger-label",
 			"search-select-clear",
 			"search-select-content",
 			"search-select-group",

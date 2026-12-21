@@ -44,3 +44,11 @@ export const Foreign = ({ query }: { query: string }) => <Other.Root inputValue=
 export const Shadowed = ({ Combobox, query }: { Combobox: typeof Other; query: string }) => (
 	<Combobox.Root inputValue={query} />
 );
+
+// Negative: a function declaration with the import's name shadows it.
+export function shadowedByFunction(query: string) {
+	function Combobox() {
+		return <Combobox.Root inputValue={query} />;
+	}
+	return Combobox;
+}

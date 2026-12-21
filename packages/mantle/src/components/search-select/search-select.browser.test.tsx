@@ -34,6 +34,33 @@ const axeViolations = async () => {
 const input = () => screen.getByRole("combobox", { name: "Vault" });
 
 describe("SearchSelect keyboard, focus, and ARIA contract", () => {
+	test("a list that reopens scrolls its highlighted item into view", async () => {
+		const rows = Array.from({ length: 40 }, (_, index) => `row-${index}`);
+		render(
+			<SearchSelect.Root defaultValue="row-39">
+				<SearchSelect.Trigger style={{ display: "flex", width: 320 }}>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content style={{ maxHeight: 100, overflowY: "auto", position: "relative" }}>
+					{rows.map((row) => (
+						<SearchSelect.Item key={row} value={row} style={{ height: 25 }}>
+							{row}
+						</SearchSelect.Item>
+					))}
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		await userEvent.click(input());
+		await userEvent.keyboard("{Escape}{ArrowUp}");
+		const list = screen.getByRole("listbox");
+		const picked = screen.getByRole("option", { name: "row-39" });
+		expect(input()).toHaveAttribute("aria-activedescendant", picked.id);
+		await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
+		const listBox = list.getBoundingClientRect();
+		const pickedBox = picked.getBoundingClientRect();
+		expect(pickedBox.bottom).toBeLessThanOrEqual(listBox.bottom + 1);
+	});
+
 	test("the open list is in the top layer, and its popup matches the trigger's width", async () => {
 		render(<Vaults />);
 		await userEvent.click(input());

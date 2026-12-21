@@ -3,6 +3,7 @@
 import { useCallback, useRef } from "react";
 import type { RefCallback, RefObject } from "react";
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
+import { useIsHydrated } from "../hooks/use-is-hydrated.js";
 import {
 	useIsCoveredByOverlay,
 	useLayerContainer,
@@ -60,7 +61,9 @@ const usePopup = ({
 	// that overlay closes, as `useFloat` does.
 	const floatElement = useRef<HTMLElement | null>(null);
 	const covered = useIsCoveredByOverlay(layerContainer, floatElement);
-	const shown = open && !covered;
+	// Why hydrated: the server can neither place nor filter an open list, so it sends it hidden.
+	const hydrated = useIsHydrated();
+	const shown = open && !covered && hydrated;
 	// Why `useCallback` with `shown`: a new callback on each render would place the popup
 	// again on each keystroke, and a change of `shown` runs it again to open or close.
 	const popupRef = useCallback<RefCallback<HTMLElement>>(

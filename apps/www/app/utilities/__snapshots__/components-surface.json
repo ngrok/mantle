@@ -2058,12 +2058,12 @@
     ],
     "useWhen": "Pick one value from a long list of options, with a text field that filters the options as the user types.",
     "dos": [
-      "Read the input text with `onInputValueChange` on `Combobox.Root`, and render only the `Combobox.Item` parts that match it. A pick also sets the text to the picked item's label.",
+      "Render every `Combobox.Item`, and let the built-in filter hide the ones that do not match the typed text. Pass `shouldFilter={false}` when you render only the items that match, such as the results of a server search. A pick sets the text to the picked item's label.",
       "Wrap `Combobox.Input` in `Field.Control`, not `Combobox.Root`.",
       "Set the `value` of each `Combobox.Item` to the ID that the form stores, and put the text the user sees in its children. Set `name` on `Combobox.Root`: a form submits the picked `value`, not the typed text."
     ],
     "donts": [
-      "Expect `Combobox` to filter its items, as MUI's `Autocomplete` does. It shows every item that you render.",
+      "Use `Combobox` when the value must be one of the items. Use `SearchSelect`.",
       "Build a combobox from a `Popover` and a `Command`, as the shadcn/ui v3 combobox recipe does. Use `Combobox`, and keep `Command` for a palette that runs actions.",
       "Set `multiple`, as MUI's `Autocomplete` teaches. Use `MultiSelect`."
     ],
@@ -2145,6 +2145,12 @@
         "name": "data-keywords",
         "value": "the `keywords` prop, one per line",
         "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "Combobox.Item",
+        "name": "data-filter-hidden",
+        "value": "present while the filter hides the item",
+        "description": "Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays."
       },
       {
         "part": "Combobox.Item",
@@ -2327,6 +2333,12 @@
         "name": "data-highlighted",
         "value": "present when active",
         "description": "The active item. Presence-only. Style it with `data-highlighted:`."
+      },
+      {
+        "part": "Command.Item",
+        "name": "data-filter-hidden",
+        "value": "present while the filter hides the item",
+        "description": "Presence-only. Set with `hidden` by the filter, so a `hidden` that you set stays."
       }
     ]
   },
@@ -4331,12 +4343,12 @@
     ],
     "useWhen": "Pick several values from a list with a typeahead filter, and show the picks as removable tags.",
     "dos": [
-      "Read the typed text with `onInputValueChange` on `MultiSelect.Root`, and render only the `MultiSelect.Item` parts that match it. Render `MultiSelect.Empty` when none match.",
+      "Render every `MultiSelect.Item`, and let the built-in filter hide the ones that do not match the typed text. Add `MultiSelect.Empty` for the message it shows when none match.",
+      "Pass `shouldFilter={false}` when you render only the items that match, such as the results of a server search.",
       "In a `Field.Item`, wrap `MultiSelect.Root` in `Field.Control`. Outside a field, set `name` on `MultiSelect.Input`. A form then submits one entry for each picked value, not the typed text.",
       "Pass `lockedValues` to `MultiSelect.TagValues` for the values that the user cannot remove."
     ],
     "donts": [
-      "Expect `MultiSelect` to filter its items, as MUI's `Autocomplete` with `multiple` and Ant Design's `Select` with `mode=\"multiple\"` do. It shows every item that you render.",
       "Render the picked values outside `MultiSelect.TagValues`, as MUI's `renderTags` teaches. `TagValues` renders a removable tag for each picked value. For a label other than the value, pass `TagValues` a `children` function and spread its props onto your tag.",
       "Use `MultiSelect` for a few options that fit on the screen. Show them as `Checkbox` parts in a `Field.Set`, or as `CheckboxGroup` cards."
     ],
@@ -4442,6 +4454,12 @@
         "name": "data-keywords",
         "value": "the `keywords` prop, one per line",
         "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "MultiSelect.Item",
+        "name": "data-filter-hidden",
+        "value": "present while the filter hides the item",
+        "description": "Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays."
       },
       {
         "part": "MultiSelect.Item",
@@ -6251,6 +6269,12 @@
       },
       {
         "part": "SearchSelect.Trigger",
+        "name": "data-slot",
+        "value": "`\"search-select-trigger-label\"`",
+        "description": "On the `display: contents` `<span>` wrapping `children`. Not with `asChild`."
+      },
+      {
+        "part": "SearchSelect.Trigger",
         "name": "data-validation",
         "value": "`\"error\"` \\| `\"success\"` \\| `\"warning\"`",
         "description": "The resolved `validation`. Omitted when unset."
@@ -6344,6 +6368,12 @@
         "name": "data-keywords",
         "value": "the `keywords` prop, one per line",
         "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-filter-hidden",
+        "value": "present while the filter hides the item",
+        "description": "Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays."
       },
       {
         "part": "SearchSelect.Item",

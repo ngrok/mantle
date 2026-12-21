@@ -67,25 +67,26 @@ const useSearchSelect = ({
 		defaultValue,
 		onChange: onValueChange,
 	});
-	const [open, setOpenState] = useControllableState({
+	const [open, setOpen] = useControllableState({
 		value: openProp,
 		defaultValue: defaultOpen,
 		onChange: onOpenChange,
 	});
 	const [text, setText] = useState("");
+	// Why on any close, not only in `setOpen`: a parent can close a controlled list, and the text only filters the open list.
+	const [wasOpen, setWasOpen] = useState(open);
+	if (wasOpen !== open) {
+		setWasOpen(open);
+		if (!open) {
+			setText("");
+		}
+	}
 	// Why: an option that a component of your own renders has no text the walk can read, so a pick keeps the text it showed.
 	const [picked, setPicked] = useState<{ value: string; label: string } | null>(null);
 	const label =
 		value === ""
 			? ""
-			: (textFor?.(value) ?? (picked?.value === value ? picked.label : undefined) ?? value);
-	// Why: the text only filters the open list, so a closed field shows the pick.
-	const setOpen = (next: boolean) => {
-		if (!next && open) {
-			setText("");
-		}
-		setOpenState(next);
-	};
+			: ((picked?.value === value ? picked.label : undefined) ?? textFor?.(value) ?? value);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const popupRef = useRef<HTMLElement | null>(null);
 	const footerRef = useRef<HTMLElement | null>(null);
@@ -123,13 +124,25 @@ const useSearchSelect = ({
 			}
 			setOpen(!open);
 		},
-		reset: () => setValue(defaultValue),
+		reset: () => {
+			setValue(defaultValue);
+			setText("");
+		},
 		open,
 		setOpen,
 		inputValue: open ? text : label,
 		setInputValue: setText,
 		query: text,
-		type: setText,
+		// Why: a closed field shows the pick's text, and an edit there starts a new search with only the new text.
+		type: (next: string) => {
+			if (open || label === "") {
+				setText(next);
+			} else if (next.startsWith(label)) {
+				setText(next.slice(label.length));
+			} else {
+				setText(label.startsWith(next) ? "" : next);
+			}
+		},
 		listbox,
 		inputRef,
 		popupRef,

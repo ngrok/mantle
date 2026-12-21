@@ -12,7 +12,12 @@ import type {
 import { createContext, isValidElement, use, useEffect, useId, useMemo } from "react";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useStoreValue } from "../../behaviors/store.js";
-import { childId, opensElsewhere, useOption } from "../../behaviors/use-listbox.js";
+import {
+	childId,
+	optionButtonProps,
+	opensElsewhere,
+	useOption,
+} from "../../behaviors/use-listbox.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import { useSelect, useSelectTrigger } from "../../behaviors/use-select.js";
 import type { SelectBehavior } from "../../behaviors/use-select.js";
@@ -801,7 +806,7 @@ const Content = ({
 			setOpen(false);
 		},
 	});
-	const listRef = useComposedRefs(listbox.listboxProps.ref, observeScrollEdges);
+	const listRef = useComposedRefs(listbox.listboxProps.ref, shown ? observeScrollEdges : null);
 	const composedRef = useComposedRefs(ref, popupRef, listRef);
 
 	return (
@@ -1028,6 +1033,7 @@ const Item = ({
 	const elementProps = {
 		...props,
 		...optionProps,
+		...optionButtonProps({ asChild, children: child }),
 		onClick: composeHandlers(onClick, (event: MouseEvent<HTMLElement>) => {
 			// Why: a tap can pick an item that no pointer move highlighted. A click
 			// that opens the link elsewhere picks nothing, so it reports nothing.

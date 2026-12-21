@@ -256,10 +256,8 @@ const useListbox = ({
 	// Why an insertion effect: the ref callback and the observer can run in the same commit, before
 	// a passive effect (`useCallbackRef`) writes this render's `move`.
 	const moveRef = useRef(move);
-	const selectedRef = useRef(selected);
 	useInsertionEffect(() => {
 		moveRef.current = move;
-		selectedRef.current = selected;
 	});
 	const listboxRef = useCallback<RefCallback<HTMLElement>>(
 		(node) => {
@@ -318,13 +316,10 @@ const useListbox = ({
 				owner?.removeAttribute("aria-activedescendant");
 				// Why: a closed list stays mounted, so the highlight must not outlive the open list.
 				highlighted?.removeAttribute("data-highlighted");
+				// Why remove, not restore: the parts that follow the highlight render no `aria-selected`,
+				// and a hidden list is not in the accessibility tree.
 				if (selectionFollowsHighlight) {
-					for (const option of node.querySelectorAll<HTMLElement>('[role="option"]')) {
-						option.setAttribute(
-							"aria-selected",
-							String(selectedRef.current.includes(option.dataset.value ?? "")),
-						);
-					}
+					highlighted?.removeAttribute("aria-selected");
 				}
 				ref.current = null;
 			};
@@ -370,6 +365,25 @@ const childId = ({
 	id: string | undefined;
 }): string | undefined =>
 	asChild && isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : id;
+
+/**
+ * `type="button"` for the native `<button>` host of an `asChild` option that sets no `type`.
+ * Why: the closed list stays in the form, and a hidden submit button still
+ * takes the form's implicit submission.
+ */
+const optionButtonProps = ({
+	asChild,
+	children,
+}: {
+	asChild: boolean;
+	children: unknown;
+}): { type: "button" } | undefined =>
+	asChild &&
+	isValidElement<{ type?: string }>(children) &&
+	children.type === "button" &&
+	children.props.type == null
+		? { type: "button" }
+		: undefined;
 
 /**
  * Wires one option into its listbox: an `id`, `role="option"`,
@@ -432,6 +446,7 @@ const useOption = (
 
 export {
 	//,
+	optionButtonProps,
 	childId,
 	opensElsewhere,
 	findTarget,

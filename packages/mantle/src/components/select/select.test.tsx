@@ -1738,6 +1738,29 @@ describe("a forwarded `type: undefined` keeps the default button type", () => {
 
 describe("Select no selection", () => {
 	// Red if an item with an empty value cannot be picked, or shows as a value.
+	test("a closed item hosted by a native button does not submit the form", () => {
+		render(
+			<form>
+				<Select.Root defaultValue="b">
+					<Select.Trigger aria-label="Fruit">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="a" asChild>
+							{/* oxlint-disable-next-line react/button-has-type -- the bug needs a button with no type */}
+							<button>Apple</button>
+						</Select.Item>
+						<Select.Item value="b">Banana</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			</form>,
+		);
+		expect(document.querySelector('[role="option"][data-value="a"]')).toHaveAttribute(
+			"type",
+			"button",
+		);
+	});
+
 	test('picking an item with value="" clears the select and shows the placeholder, as a native empty option does', async () => {
 		const onValueChange = vi.fn<(value: string) => void>();
 		const user = userEvent.setup();

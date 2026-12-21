@@ -7,7 +7,7 @@ import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-hand
 import { useCombobox, useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
 import type { UseComboboxProps } from "../../behaviors/use-combobox.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
-import { childId, useOption } from "../../behaviors/use-listbox.js";
+import { childId, optionButtonProps, useOption } from "../../behaviors/use-listbox.js";
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -395,7 +395,7 @@ const Content = ({
 		empty: '[data-slot~="combobox-empty"]',
 	});
 	const boxRef = useComposedRefs(popupRef, combobox.popupRef, filterRef);
-	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
+	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, shown ? observeScrollEdges : null);
 	const List = asChild ? Slot : "div";
 	return (
 		<div
@@ -414,7 +414,8 @@ const Content = ({
 				"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
 			)}
 		>
-			<FooterHostContext value={footerHost}>
+			{/* Why only while shown: a closed footer's fields would submit and validate with the form. */}
+			<FooterHostContext value={shown ? footerHost : null}>
 				<EmptyHostContext value={emptyHost}>
 					<List
 						{...props}
@@ -530,6 +531,7 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
  * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  * | `data-selected` | present when selected | Presence-only. The item's value is the root's value. |
@@ -576,6 +578,7 @@ const Item = ({
 	const elementProps = {
 		...props,
 		...optionProps,
+		...optionButtonProps({ asChild, children: children }),
 		onClick: composeHandlers(onClick, optionProps.onClick),
 		onPointerMove: composeHandlers(onPointerMove, optionProps.onPointerMove),
 		// Why: in the APG combobox pattern, the highlighted option is the selected

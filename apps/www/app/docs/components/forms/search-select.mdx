@@ -212,11 +212,12 @@ All props of a `<div>`, plus:
 | `asChild?`    | `boolean`                                                                                          | `false` | Compose onto an alternative element type or your own React component. |
 | `validation?` | `"error" \| "success" \| "warning" \| false \| (() => "error" \| "success" \| "warning" \| false)` |         | Validation state that changes the border and outline.                 |
 
-| Data Attribute    | Value                                   | Description                                    |
-| ----------------- | --------------------------------------- | ---------------------------------------------- |
-| `data-slot`       | `"search-select-trigger"`               | On the box.                                    |
-| `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset. |
-| `data-disabled`   | present when disabled                   | Presence-only.                                 |
+| Data Attribute    | Value                                   | Description                                                                  |
+| ----------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `data-slot`       | `"search-select-trigger"`               | On the box.                                                                  |
+| `data-slot`       | `"search-select-trigger-label"`         | On the `display: contents` `<span>` wrapping `children`. Not with `asChild`. |
+| `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset.                               |
+| `data-disabled`   | present when disabled                   | Presence-only.                                                               |
 
 ### SearchSelect.Input
 
@@ -279,15 +280,16 @@ All props of a `<div>`, plus:
 | `textValue?` | `string`   | the text the children show | The text the input shows for the item, and the text the filter reads. |
 | `asChild?`   | `boolean`  | `false`                    | Compose onto an alternative element type or your own React component. |
 
-| Data Attribute     | Value                             | Description                                                      |
-| ------------------ | --------------------------------- | ---------------------------------------------------------------- |
-| `data-slot`        | `"search-select-item"`            | On the option element.                                           |
-| `data-slot`        | `"search-select-item-label"`      | On the `display: contents` `<span>` wrapping `children`.         |
-| `data-value`       | the `value` prop                  | The option's value.                                              |
-| `data-keywords`    | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it.          |
-| `data-text-value`  | the `textValue` prop              | Set only with `textValue`.                                       |
-| `data-highlighted` | present when highlighted          | Presence-only. The item under the pointer or the keyboard focus. |
-| `data-selected`    | present when picked               | Presence-only. The item's value is the root's value.             |
+| Data Attribute       | Value                                   | Description                                                                                |
+| -------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `data-slot`          | `"search-select-item"`                  | On the option element.                                                                     |
+| `data-slot`          | `"search-select-item-label"`            | On the `display: contents` `<span>` wrapping `children`.                                   |
+| `data-value`         | the `value` prop                        | The option's value.                                                                        |
+| `data-keywords`      | the `keywords` prop, one per line       | Set only with `keywords`. The built-in filter reads it.                                    |
+| `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
+| `data-text-value`    | the `textValue` prop                    | Set only with `textValue`.                                                                 |
+| `data-highlighted`   | present when highlighted                | Presence-only. The item under the pointer or the keyboard focus.                           |
+| `data-selected`      | present when picked                     | Presence-only. The item's value is the root's value.                                       |
 
 ### SearchSelect.Group
 

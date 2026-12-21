@@ -17,13 +17,29 @@ const fold = (text: string) =>
  * word of the query appears anywhere in its text or its keywords. Case and
  * accents do not count. It scores 1 or 0, so the options keep their order.
  */
+let lastQuery = "";
+let lastWords: string[] = [""];
+
 const matchWords: ListFilter = (text, query, keywords = []) => {
+	// Why a cache: a pass scores each option for the same query, so it folds the query once.
+	if (query !== lastQuery) {
+		lastQuery = query;
+		lastWords = fold(query).split(/\s+/);
+	}
 	const haystack = fold([text, ...keywords].join("\n"));
-	return fold(query)
-		.split(/\s+/)
-		.every((word) => haystack.includes(word))
-		? 1
-		: 0;
+	return lastWords.every((word) => haystack.includes(word)) ? 1 : 0;
+};
+
+/** Whether the pass may write `hidden` on `element`: the caller did not hide it. */
+const ownsHidden = (element: HTMLElement) =>
+	!element.hidden || element.hasAttribute("data-filter-hidden");
+
+/** Writes `hidden`, with a mark that tells the pass's own `hidden` from the caller's. */
+const setHidden = (element: HTMLElement, { hidden }: { hidden: boolean }) => {
+	if (element.hidden !== hidden) {
+		element.hidden = hidden;
+		element.toggleAttribute("data-filter-hidden", hidden);
+	}
 };
 
 /**
@@ -31,7 +47,8 @@ const matchWords: ListFilter = (text, query, keywords = []) => {
  * It sets `hidden` on each option that scores 0 for `query`, and on each
  * element that matches `groups` and holds no option that shows. An empty
  * query shows each option. Only the attributes that change are written,
- * so no option re-renders.
+ * so no option re-renders. An element that the caller hid stays hidden, and
+ * an option it hid does not count.
  *
  * `score` returns the score of an option for `query`, `null` for an option
  * that always shows and does not count, such as a `Command` item with
@@ -58,7 +75,7 @@ const filterList = ({
 	const scores = new Map<HTMLElement, number>();
 	let count = 0;
 	for (const option of list.querySelectorAll<HTMLElement>('[role="option"]')) {
-		const value = score(option);
+		const value = ownsHidden(option) ? score(option) : undefined;
 		if (value === undefined) {
 			continue;
 		}
@@ -69,17 +86,16 @@ const filterList = ({
 				scores.set(option, value);
 			}
 		}
-		if (option.hidden === visible) {
-			option.hidden = !visible;
-		}
+		setHidden(option, { hidden: !visible });
 	}
 	for (const group of list.querySelectorAll<HTMLElement>(groups)) {
-		const visible =
-			!filtering ||
-			group.hasAttribute("data-force-mount") ||
-			group.querySelector('[role="option"]:not([hidden])') != null;
-		if (group.hidden === visible) {
-			group.hidden = !visible;
+		if (ownsHidden(group)) {
+			setHidden(group, {
+				hidden:
+					filtering &&
+					!group.hasAttribute("data-force-mount") &&
+					group.querySelector('[role="option"]:not([hidden])') == null,
+			});
 		}
 	}
 	return { count, scores };

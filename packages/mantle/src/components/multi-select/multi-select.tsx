@@ -6,7 +6,7 @@ import { createPortal, flushSync } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
-import { childId, useOption } from "../../behaviors/use-listbox.js";
+import { childId, optionButtonProps, useOption } from "../../behaviors/use-listbox.js";
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { useMultiSelect } from "../../behaviors/use-multi-select.js";
 import type { MultiSelectBehavior, UseMultiSelectProps } from "../../behaviors/use-multi-select.js";
@@ -823,7 +823,7 @@ const Content = ({
 		empty: '[data-slot~="multi-select-empty"]',
 	});
 	const boxRef = useComposedRefs(popupRef, multiSelect.popupRef, filterRef);
-	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
+	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, shown ? observeScrollEdges : null);
 	const List = asChild ? Slot : "div";
 	return (
 		<>
@@ -849,7 +849,8 @@ const Content = ({
 					"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
 				)}
 			>
-				<FooterHostContext value={footerHost}>
+				{/* Why only while shown: a closed footer's fields would submit and validate with the form. */}
+				<FooterHostContext value={shown ? footerHost : null}>
 					<EmptyHostContext value={emptyHost}>
 						<List
 							{...props}
@@ -969,6 +970,7 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectitem
@@ -1042,6 +1044,7 @@ const Item = ({
 	const elementProps = {
 		...props,
 		...optionProps,
+		...optionButtonProps({ asChild, children: child }),
 		onClick: composeHandlers(onClick, optionProps.onClick),
 		onPointerMove: composeHandlers(onPointerMove, optionProps.onPointerMove),
 		"data-keywords": keywords?.join("\n"),

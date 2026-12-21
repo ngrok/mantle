@@ -97,6 +97,11 @@ const useCombobox = ({
 	const [text, setText] = useState(() =>
 		valueProp === undefined || defaultInputValue !== undefined ? defaultText : textOf(valueProp),
 	);
+	// Why: the text a pick writes names the pick, so a list that reopens shows each option.
+	// Other text, such as `defaultInputValue` or a parent's text, filters.
+	const [typed, setTyped] = useState(false);
+	/** The text a pick or a preset value wrote, which does not filter. */
+	const [pickText, setPickText] = useState(() => textOf(valueProp ?? defaultValue));
 	/** The value whose text the input shows, to see a controlled `value` change. */
 	const [shownFor, setShownFor] = useState(valueProp ?? defaultValue);
 	// Why during render: a controlled `value` that the app changes, such as on its own
@@ -104,10 +109,10 @@ const useCombobox = ({
 	if (inputValueProp === undefined && valueProp !== undefined && valueProp !== shownFor) {
 		setShownFor(valueProp);
 		setText(textOf(valueProp));
+		setPickText(textOf(valueProp));
+		setTyped(false);
 	}
 	const inputValue = inputValueProp ?? text;
-	// Why: the text a pick writes names the pick, so a list that reopens shows each option.
-	const [typed, setTyped] = useState(false);
 	const setInputValue = (next: string) => {
 		if (Object.is(next, inputValue)) {
 			return;
@@ -155,6 +160,7 @@ const useCombobox = ({
 			setValue(next);
 			setShownFor(next);
 			setTyped(false);
+			setPickText(picked);
 			setInputValue(picked);
 			setOpen(false);
 		},
@@ -166,6 +172,7 @@ const useCombobox = ({
 		setValue(defaultValue ?? "");
 		setShownFor(defaultValue);
 		setTyped(false);
+		setPickText(textOf(defaultValue));
 		setInputValue(defaultText);
 	};
 	return {
@@ -176,7 +183,7 @@ const useCombobox = ({
 		setOpen,
 		inputValue,
 		setInputValue,
-		query: typed ? inputValue : "",
+		query: typed || inputValue !== pickText ? inputValue : "",
 		type: (next: string) => {
 			setTyped(true);
 			setInputValue(next);
@@ -395,13 +402,16 @@ const useComboboxPopup = (
 	combobox: ComboboxBehavior,
 	{ anchorRef }: { anchorRef: { current: HTMLElement | null } },
 ) => {
-	const { inputRef, setOpen, footerRef: footerElementRef } = combobox;
+	const { inputRef, open, setOpen, footerRef: footerElementRef } = combobox;
 	// Why a stable callback: a new ref callback on each render would rebuild the observer.
 	const footerRef = useCallback(
 		(host: HTMLElement | null) => {
 			footerElementRef.current = host;
-			if (host == null) {
-				return;
+			// Why only while open: the closed list stays mounted, and its footer must not take focus from the page.
+			if (host == null || !open) {
+				return () => {
+					footerElementRef.current = null;
+				};
 			}
 			const observer = new MutationObserver(() => {
 				const { activeElement, body } = host.ownerDocument;
@@ -415,7 +425,7 @@ const useComboboxPopup = (
 				footerElementRef.current = null;
 			};
 		},
-		[inputRef, footerElementRef],
+		[inputRef, footerElementRef, open],
 	);
 	const inAnchor = (node: unknown) =>
 		node instanceof Node && anchorRef.current?.contains(node) === true;

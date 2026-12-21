@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
 import { useComboboxInput } from "../../behaviors/use-combobox.js";
-import { childId, useOption } from "../../behaviors/use-listbox.js";
+import { childId, optionButtonProps, useOption } from "../../behaviors/use-listbox.js";
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import { useSearchSelect } from "../../behaviors/use-search-select.js";
@@ -24,18 +24,22 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import { FieldControlContext } from "../field/field-context.js";
 import { parseValidation } from "../field/validation.js";
+import type { AriaInvalid } from "../field/validation.js";
 import type { WithValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import { Separator } from "../separator/separator.js";
 import { Slot, SlotLabel, useSlotContent, useSlotHost } from "../slot/slot.js";
 
 type SearchSelectContextValue = SearchSelectBehavior &
-	Pick<SearchSelectProps, "disabled" | "filter" | "form" | "shouldFilter"> & {
+	Pick<SearchSelectProps, "disabled" | "filter" | "form" | "required" | "shouldFilter"> & {
 		/** The box that holds the input, which the list opens under. */
 		triggerRef: { current: HTMLElement | null };
 	};
 
 const SearchSelectContext = createContext<SearchSelectContextValue | null>(null);
+
+/** The invalid state that `SearchSelect.Trigger` resolves, for the input it holds. */
+const TriggerAriaInvalidContext = createContext<AriaInvalid>(undefined);
 
 const useSearchSelectContext = (): SearchSelectContextValue => {
 	const context = use(SearchSelectContext);
@@ -94,7 +98,8 @@ const findItemText = (node: ReactNode, value: string): string | undefined => {
 	}
 	const { children } = node.props;
 	if (node.type === Item && node.props.value === value) {
-		return node.props.textValue ?? (nodeText(children).replace(/\s+/g, " ").trim() || value);
+		// Why no value fallback: the text a pick reads from the DOM must win over the ID.
+		return node.props.textValue ?? (nodeText(children).replace(/\s+/g, " ").trim() || undefined);
 	}
 	return findItemText(children, value);
 };
@@ -174,8 +179,8 @@ const Root = ({
 	});
 	const triggerRef = useRef<HTMLElement | null>(null);
 	const contextValue = useMemo(
-		() => ({ ...searchSelect, disabled, filter, form, shouldFilter, triggerRef }),
-		[searchSelect, disabled, filter, form, shouldFilter, triggerRef],
+		() => ({ ...searchSelect, disabled, filter, form, required, shouldFilter, triggerRef }),
+		[searchSelect, disabled, filter, form, required, shouldFilter, triggerRef],
 	);
 	return (
 		<SearchSelectContext value={contextValue}>
@@ -191,7 +196,16 @@ const Root = ({
 					required={required}
 					disabled={disabled}
 					value={searchSelect.value}
-					onChange={(event) => searchSelect.listbox.select(event.target.value)}
+					onChange={(event) => {
+						// Why: autofill can write any text, and only a listed, enabled item can be the pick.
+						const next = event.target.value;
+						const option = Array.from(
+							searchSelect.popupRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [],
+						).find((each) => each.dataset.value === next);
+						if (option != null && option.getAttribute("aria-disabled") !== "true") {
+							searchSelect.listbox.select(next);
+						}
+					}}
 					// Why: a failed `required` check focuses this input, and the user must land on the visible one.
 					onFocus={() => searchSelect.inputRef.current?.focus()}
 				/>
@@ -211,6 +225,7 @@ type SearchSelectTriggerProps = ComponentProps<"div"> & WithAsChild & WithValida
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"search-select-trigger"` | On the box. |
+ * | `data-slot` | `"search-select-trigger-label"` | On the `display: contents` `<span>` wrapping `children`. Not with `asChild`. |
  * | `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset. |
  * | `data-disabled` | present when disabled | Presence-only. |
  *
@@ -239,50 +254,55 @@ const Trigger = ({
 	const composedRef = useComposedRefs(ref, triggerRef);
 	const fieldControl = use(FieldControlContext);
 	const fieldValidation = useFieldValidation();
-	const { validation } = parseValidation({
+	const { ariaInvalid, validation } = parseValidation({
 		"aria-invalid": _ariaInvalid ?? fieldControl?.["aria-invalid"],
 		validation: _validation ?? fieldValidation,
 	});
 	const Component = asChild ? Slot : "div";
 	return (
-		<Component
-			{...props}
-			ref={composedRef}
-			// Why presentation: the handler only forwards a press to the input, which carries the semantics.
-			role="presentation"
-			data-slot={joinDataSlot(dataSlot, "search-select-trigger")}
-			data-validation={validation || undefined}
-			data-disabled={disabled ? "" : undefined}
-			className={cx(
-				"bg-form border-form text-strong flex h-9 w-full cursor-text items-center gap-1 rounded-md border ps-3 pe-1.5 font-sans text-sm",
-				"hover:border-neutral-400 data-disabled:pointer-events-none data-disabled:opacity-50",
-				"has-focus-within:focus-ring has-aria-expanded:focus-ring has-focus-within:border-accent-600 has-aria-expanded:border-accent-600",
-				"data-[validation=success]:border-success-600 data-[validation=success]:has-focus-within:ring-focus-success",
-				"data-[validation=warning]:border-warning-600 data-[validation=warning]:has-focus-within:ring-focus-warning",
-				"data-[validation=error]:border-danger-600 data-[validation=error]:has-focus-within:ring-focus-danger motion-safe:data-[validation=error]:animate-shake",
-				className,
-			)}
-			onMouseDown={composeHandlers(onMouseDown, (event) => {
-				// Why: a press on the box, the chevron, or its padding acts as a press on a native select.
-				if (
-					event.button !== 0 ||
-					(event.target instanceof Element && event.target.closest("input, button"))
-				) {
-					return;
-				}
-				event.preventDefault();
-				toggle();
-			})}
-		>
-			{asChild ? (
-				children
-			) : (
-				<>
-					{children}
-					<CaretDownIcon aria-hidden className="text-muted size-4 shrink-0" />
-				</>
-			)}
-		</Component>
+		<TriggerAriaInvalidContext value={ariaInvalid}>
+			<Component
+				{...props}
+				ref={composedRef}
+				// Why presentation: the handler only forwards a press to the input, which carries the semantics.
+				role="presentation"
+				data-slot={joinDataSlot(dataSlot, "search-select-trigger")}
+				data-validation={validation || undefined}
+				data-disabled={disabled ? "" : undefined}
+				className={cx(
+					"bg-form border-form text-strong flex h-9 w-full cursor-text items-center gap-1 rounded-md border ps-3 pe-1.5 font-sans text-sm",
+					"hover:border-neutral-400 data-disabled:pointer-events-none data-disabled:opacity-50",
+					"has-focus-within:focus-ring has-aria-expanded:focus-ring has-focus-within:border-accent-600 has-aria-expanded:border-accent-600",
+					"data-[validation=success]:border-success-600 data-[validation=success]:has-focus-within:ring-focus-success",
+					"data-[validation=warning]:border-warning-600 data-[validation=warning]:has-focus-within:ring-focus-warning",
+					"data-[validation=error]:border-danger-600 data-[validation=error]:has-focus-within:ring-focus-danger motion-safe:data-[validation=error]:animate-shake",
+					className,
+				)}
+				onMouseDown={composeHandlers(onMouseDown, (event) => {
+					// Why: a press on the box, the chevron, or its padding acts as a press on a native select.
+					if (
+						event.button !== 0 ||
+						(event.target instanceof Element && event.target.closest("input, button"))
+					) {
+						return;
+					}
+					event.preventDefault();
+					toggle();
+				})}
+			>
+				{asChild ? (
+					children
+				) : (
+					<>
+						{/* Why a label span: a translation engine can move text beside the caret, and React then throws on a swap. */}
+						<SlotLabel data-slot="search-select-trigger-label" className="contents">
+							{children}
+						</SlotLabel>
+						<CaretDownIcon aria-hidden className="text-muted size-4 shrink-0" />
+					</>
+				)}
+			</Component>
+		</TriggerAriaInvalidContext>
 	);
 };
 
@@ -333,6 +353,7 @@ const Input = ({
 	const { clear, label, open, value } = searchSelect;
 	const inputProps = useComboboxInput(searchSelect, { highlight: "selected" });
 	const fieldControl = use(FieldControlContext);
+	const triggerAriaInvalid = use(TriggerAriaInvalidContext);
 	const composedRef = useComposedRefs(ref, inputProps.ref, (input: HTMLInputElement | null) => {
 		// Why a ref callback: a form reset returns the pick to its default, and the listener lives as long as the input.
 		const owner =
@@ -342,8 +363,16 @@ const Input = ({
 		if (!(owner instanceof HTMLFormElement)) {
 			return;
 		}
-		owner.addEventListener("reset", searchSelect.reset);
-		return () => owner.removeEventListener("reset", searchSelect.reset);
+		// Why a microtask: an `onReset` that React runs later in the same dispatch can cancel the reset.
+		const onReset = (event: Event) => {
+			queueMicrotask(() => {
+				if (!event.defaultPrevented) {
+					searchSelect.reset();
+				}
+			});
+		};
+		owner.addEventListener("reset", onReset);
+		return () => owner.removeEventListener("reset", onReset);
 	});
 	return (
 		<input
@@ -351,12 +380,16 @@ const Input = ({
 			{...(fieldControl != null && {
 				"aria-describedby": fieldControl["aria-describedby"],
 				"aria-errormessage": fieldControl["aria-errormessage"],
-				"aria-invalid": fieldControl["aria-invalid"],
 				id: fieldControl.id,
 			})}
 			{...inputProps}
+			// Why from the trigger: it resolves `validation` and the field's state, as MultiSelect does.
+			aria-invalid={props["aria-invalid"] ?? triggerAriaInvalid ?? fieldControl?.["aria-invalid"]}
+			// Why: the form input that holds `required` is hidden, so the combobox must say it.
+			aria-required={props["aria-required"] ?? (searchSelect.required || undefined)}
 			ref={composedRef}
-			disabled={disabled ?? searchSelect.disabled}
+			// Why a disabled root wins: its form input does not submit, so the field must not look usable.
+			disabled={searchSelect.disabled || disabled}
 			placeholder={open && label !== "" ? label : placeholder}
 			data-slot={joinDataSlot(dataSlot, "search-select-input")}
 			className={cx(
@@ -509,7 +542,7 @@ const Content = ({
 	});
 	const boxRef = useComposedRefs(popupRef, searchSelect.popupRef, filterRef);
 	const [emptyHost, setEmptyHost] = useState<HTMLElement | null>(null);
-	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
+	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, shown ? observeScrollEdges : null);
 	const List = asChild ? Slot : "div";
 	return (
 		<div
@@ -581,6 +614,7 @@ type SearchSelectItemProps = Omit<ComponentProps<"div">, "value"> &
  * | `data-slot` | `"search-select-item-label"` | On the `display: contents` `<span>` wrapping `children`. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
  * | `data-text-value` | the `textValue` prop | Set only with `textValue`. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  * | `data-selected` | present when picked | Presence-only. The item's value is the root's value. |
@@ -608,11 +642,12 @@ const Item = ({
 	value,
 	...props
 }: SearchSelectItemProps) => {
-	const { listbox } = useSearchSelectContext();
+	const { disabled: rootDisabled, listbox } = useSearchSelectContext();
 	const host = useSlotHost(children, { enabled: asChild });
 	const { selected, optionProps } = useOption(listbox, {
 		value,
-		disabled,
+		// Why the root too: a disabled root must not take a pick from a list that is already open.
+		disabled: disabled || rootDisabled,
 		textValue,
 		id: childId({ asChild, children: host, id: props.id }),
 	});
@@ -645,6 +680,7 @@ const Item = ({
 		<Component
 			{...props}
 			{...optionProps}
+			{...optionButtonProps({ asChild, children: host })}
 			// Why: in the APG combobox pattern, the highlighted option is the selected one, and the open list writes the attribute.
 			aria-selected={undefined}
 			data-selected={selected ? "" : undefined}
@@ -738,8 +774,9 @@ const GroupLabel = ({
 	const Component = asChild ? Slot : "div";
 	return (
 		<Component
-			id={use(GroupLabelContext)}
 			{...props}
+			// Why after the props: `SearchSelect.Group` names itself with this id.
+			id={use(GroupLabelContext)}
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "search-select-group-label")}
 			className={cx("text-muted px-2 py-1 text-xs font-medium", className)}
