@@ -128,6 +128,16 @@ function overflowRef(node: HTMLElement | null) {
 	return observeOverflow(node);
 }
 
+/** The closed texts whose root was asked to open, until it opens or the scroll resets. */
+const askedTexts = new WeakSet<Element>();
+
+/** Shows the first lines again. One function, so a listener is added once. */
+function resetScroll(event: Event) {
+	if (event.currentTarget instanceof Element) {
+		event.currentTarget.scrollTo({ top: 0, behavior: "instant" });
+	}
+}
+
 /** The pending timer that ends each root's close. */
 const closeTimers = new WeakMap<Element, number>();
 
@@ -342,10 +352,17 @@ const Text = ({
 			}
 			const unobserve = overflowRef(node);
 			const unreveal = revealOnFind(node, {
-				// Why text that fits counts as open: the match shows already, so the
-				// text stays closed and keeps fragment focus.
-				isOpen: () => node.hasAttribute("data-open") || !isCut(node),
-				open: () => setOpen(true),
+				isOpen: () => node.hasAttribute("data-open"),
+				// Why the check: a match in text that fits shows already, so the text
+				// stays closed, and `revealOnFind` makes it `"until-found"` again.
+				open: () => {
+					if (isCut(node)) {
+						askedTexts.add(node);
+						setOpen(true);
+					}
+				},
+				// Why: closed text is visible, so a fragment link may focus it.
+				inertWhenRefused: false,
 			});
 			return () => {
 				unobserve?.();
@@ -363,6 +380,9 @@ const Text = ({
 		if (wasOpen.current !== open) {
 			wasOpen.current = open;
 			const node = nodeRef.current;
+			if (node != null) {
+				askedTexts.delete(node);
+			}
 			markClosing(node?.closest("[data-slot~='clamped-text']") ?? null, { closing: !open });
 			// Why: text that shrank while open closes with no resize, so the fallback checks it.
 			if (!open && node != null && observedTexts.has(node)) {
@@ -396,12 +416,15 @@ const Text = ({
 					return;
 				}
 				if (!open) {
-					if (node.scrollTop === 0) {
+					// Why 1px: the same tolerance as `isCut`, so text that fits never opens.
+					if (node.scrollTop <= 1) {
+						askedTexts.delete(node);
 						return;
 					}
-					// Why: `revealOnFind` makes the text inert while a root refuses a
-					// match, and the fragment scroll must not ask the root again.
-					if (!node.inert) {
+					// Why: a root that refused keeps refusing until the scroll resets, and a
+					// smooth scroll or the scroll after a match must not ask it again.
+					if (!askedTexts.has(node)) {
+						askedTexts.add(node);
 						setOpenAtOnce(node, { open: true, setOpen });
 					}
 					// Why: a controlled root can keep the text closed. Show the first lines
@@ -409,9 +432,9 @@ const Text = ({
 					// focus that moved into a cut line leaves.
 					if (!node.hasAttribute("data-open")) {
 						if (node.contains(node.ownerDocument.activeElement)) {
-							node.addEventListener("focusout", () => node.scrollTo({ top: 0 }), { once: true });
+							node.addEventListener("focusout", resetScroll, { once: true });
 						} else {
-							node.scrollTo({ top: 0 });
+							node.scrollTo({ top: 0, behavior: "instant" });
 						}
 						return;
 					}
@@ -454,11 +477,12 @@ type ClampedTextTriggerProps = Omit<ComponentProps<"button">, "type" | "children
  * With no children, it reads "Show all" while closed and "Show less" while
  * open, and keeps the width of the wider label. To write your own label, pass
  * a function of the state, such as `{({ open }) => (open ? "Less" : "More")}`.
- * To keep one width as the default does, render both labels and swap them with
- * the `aria-expanded` state: put `group/trigger` on the trigger, then
- * `group-aria-expanded/trigger:hidden` on the closed label and
- * `not-group-aria-expanded/trigger:hidden` on the open one. The name keeps an
- * expanded ancestor from flipping the label.
+ * To keep one width as the default does, stack both labels in one
+ * `inline-grid` cell with `[grid-area:1/1]`, and swap them with the
+ * `aria-expanded` state: put `group/trigger` on the trigger, then
+ * `group-aria-expanded/trigger:invisible` on the closed label and
+ * `not-group-aria-expanded/trigger:invisible` on the open one. The name keeps
+ * an expanded ancestor from flipping the label.
  *
  * | Data Attribute | Value                            | Description                                                                                     |
  * | -------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |

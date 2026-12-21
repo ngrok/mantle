@@ -52,7 +52,8 @@ type Reveal = {
 	owners: number;
 	/** Whether a `beforematch` reveal waits in a microtask. */
 	matched: boolean;
-	removal: MutationObserver | undefined;
+	/** Whether refused content is `inert` until it hides again. */
+	inertWhenRefused: boolean;
 	frame: number;
 	/** Whether `inert` was set by this module, and must be cleared by it. */
 	inert: boolean;
@@ -70,9 +71,9 @@ const reveals = new WeakMap<HTMLElement, Reveal>();
  *   the match and paints its highlight.
  * - When `isOpen` is still `false` after that, such as when a controlled root
  *   keeps the content closed, it makes the content `inert`, and hides it again
- *   two frames after the browser removes `hidden`. Why two frames: a root that
- *   opens in a transition commits after `flushSync` returns. Why `inert`: in
- *   those frames, a fragment link must not move focus into closed content.
+ *   two frames later. Why two frames: a root that opens in a transition
+ *   commits after `flushSync` returns. Why `inert`: in those frames, a
+ *   fragment link must not move focus into closed content.
  * - When the browser removed `hidden` before hydration, it opens the content
  *   at the first mount of the node.
  *
@@ -92,7 +93,19 @@ const reveals = new WeakMap<HTMLElement, Reveal>();
  */
 function revealOnFind(
 	node: HTMLElement,
-	{ isOpen, open }: { isOpen: () => boolean; open: () => void },
+	{
+		isOpen,
+		open,
+		inertWhenRefused = true,
+	}: {
+		isOpen: () => boolean;
+		open: () => void;
+		/**
+		 * Whether refused content is `inert` until it hides again. Pass `false`
+		 * when closed content stays visible and readable, as in `ClampedText`.
+		 */
+		inertWhenRefused?: boolean;
+	},
 ): () => void {
 	let reveal = reveals.get(node);
 	const mounted = reveal != null;
@@ -102,7 +115,7 @@ function revealOnFind(
 			open,
 			owners: 0,
 			matched: false,
-			removal: undefined,
+			inertWhenRefused,
 			frame: 0,
 			inert: false,
 			// Why a microtask: a fragment link set in a React effect fires `beforematch`
@@ -113,7 +126,7 @@ function revealOnFind(
 				// the nested reveal's microtask before this node's own event, and that
 				// event can then not come. Why the checks: they ask the owner once for
 				// both events, also when it refuses.
-				if (state.matched || state.removal != null || state.frame !== 0) {
+				if (state.matched || state.frame !== 0) {
 					return;
 				}
 				state.matched = true;
@@ -169,8 +182,6 @@ function revealOnFind(
 }
 
 function stopCheck(node: HTMLElement, state: Reveal) {
-	state.removal?.disconnect();
-	state.removal = undefined;
 	if (state.frame !== 0) {
 		cancelAnimationFrame(state.frame);
 		state.frame = 0;
@@ -198,39 +209,28 @@ function openNode(node: HTMLElement, state: Reveal) {
 	}
 }
 
-/** Hides content that stayed closed again, after the browser shows it. */
+/**
+ * Hides content that stayed closed again, two frames after the refusal. Why
+ * not after the removal of `hidden`: the browser removes it in the task of
+ * the event, and a nested match can ask an owner whose `hidden` stays.
+ */
 function checkRefusal(node: HTMLElement, state: Reveal) {
-	if (!node.inert) {
+	if (state.inertWhenRefused && !node.inert) {
 		state.inert = true;
 		node.inert = true;
 	}
-	// Why `settle`: the content never opened, so it must not run a close transition.
-	const hideIfClosed = () => {
+	state.frame = requestAnimationFrame(() => {
 		state.frame = requestAnimationFrame(() => {
-			state.frame = requestAnimationFrame(() => {
-				state.frame = 0;
-				if (!state.isOpen() && !node.hasAttribute("hidden")) {
-					settle(node, () => {
-						node.setAttribute("hidden", "until-found");
-					});
-				}
-				stopCheck(node, state);
-			});
+			state.frame = 0;
+			// Why `settle`: the content never opened, so it must not run a close transition.
+			if (!state.isOpen() && !node.hasAttribute("hidden")) {
+				settle(node, () => {
+					node.setAttribute("hidden", "until-found");
+				});
+			}
+			stopCheck(node, state);
 		});
-	};
-	// Why after the removal: the browser removes `hidden` after this event.
-	if (!node.hasAttribute("hidden")) {
-		hideIfClosed();
-		return;
-	}
-	state.removal = new MutationObserver(() => {
-		if (!node.hasAttribute("hidden")) {
-			state.removal?.disconnect();
-			state.removal = undefined;
-			hideIfClosed();
-		}
 	});
-	state.removal.observe(node, { attributeFilter: ["hidden"] });
 }
 
 export {

@@ -71,7 +71,7 @@ import { ClampedText } from "@ngrok/mantle/clamped-text";
 
 ## Custom trigger
 
-Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. Children can be a function of the state, such as `{({ open }) => (open ? "Less" : "More")}`, also under `asChild`. To keep one width as the default label does, render both labels and swap them with the state: put `group/trigger` on the trigger, `group-aria-expanded/trigger:hidden` on the closed label, and `not-group-aria-expanded/trigger:hidden` on the open label. The group name keeps an expanded ancestor from flipping the label.
+Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. Children can be a function of the state, such as `{({ open }) => (open ? "Less" : "More")}`, also under `asChild`. To keep one width as the default label does, stack both labels in one `inline-grid` cell with `[grid-area:1/1]`, and swap them with the state: put `group/trigger` on the trigger, `group-aria-expanded/trigger:invisible` on the closed label, and `not-group-aria-expanded/trigger:invisible` on the open label. `invisible` keeps the hidden label in the layout, so the wider one sizes the button. The group name keeps an expanded ancestor from flipping the label.
 
 <Example name="components/data-display/clamped-text/custom-trigger" title="Clamped Text custom trigger example">
 
@@ -91,8 +91,14 @@ const expression =
 		</ClampedText.Text>
 		<ClampedText.Trigger asChild>
 			<Button type="button" appearance="link" intent="neutral" className="group/trigger">
-				<span className="group-aria-expanded/trigger:hidden">Show the whole rule</span>
-				<span className="not-group-aria-expanded/trigger:hidden">Hide the rule</span>
+				<span className="inline-grid">
+					<span className="[grid-area:1/1] group-aria-expanded/trigger:invisible">
+						Show the whole rule
+					</span>
+					<span className="[grid-area:1/1] not-group-aria-expanded/trigger:invisible">
+						Hide the rule
+					</span>
+				</span>
 			</Button>
 		</ClampedText.Trigger>
 	</ClampedText.Root>

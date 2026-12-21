@@ -1316,6 +1316,32 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 		history.replaceState(null, "", window.location.pathname);
 	});
 
+	test("a root that refuses a clicked nested match leaves its panel searchable", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		render(
+			<>
+				<a href="#deep-inner">Go</a>
+				<UntilFound inner value="a" onValueChange={onValueChange} />
+			</>,
+		);
+		const panelB = screen
+			.getByText("Panel Y")
+			.closest('[role="tabpanel"][hidden]')
+			?.parentElement?.closest('[role="tabpanel"]');
+
+		await userEvent.click(screen.getByRole("link", { name: "Go" }));
+		await vi.waitFor(() => {
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+
+		expect(panelB).toHaveAttribute("hidden", "until-found");
+		expect(panelB).not.toHaveAttribute("inert");
+		history.replaceState(null, "", window.location.pathname);
+	});
+
 	test("a reveal of a nested panel selects each tab once", async () => {
 		const onValueChange = vi.fn<(value: string) => void>();
 		render(

@@ -59,8 +59,14 @@ export function CustomTriggerExample() {
 					</ClampedText.Text>
 					<ClampedText.Trigger asChild>
 						<Button type="button" appearance="link" intent="neutral" className="group/trigger">
-							<span className="group-aria-expanded/trigger:hidden">Show the whole rule</span>
-							<span className="not-group-aria-expanded/trigger:hidden">Hide the rule</span>
+							<span className="inline-grid">
+								<span className="[grid-area:1/1] group-aria-expanded/trigger:invisible">
+									Show the whole rule
+								</span>
+								<span className="[grid-area:1/1] not-group-aria-expanded/trigger:invisible">
+									Hide the rule
+								</span>
+							</span>
 						</Button>
 					</ClampedText.Trigger>
 				</ClampedText.Root>

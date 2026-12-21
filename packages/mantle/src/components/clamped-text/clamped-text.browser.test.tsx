@@ -521,3 +521,35 @@ test("in Tailwind's important mode, a slotted trigger still hides while the text
 	expect(screen.queryByRole("button")).toBeNull();
 	important.remove();
 });
+
+test("a root that refuses a smooth focus scroll is asked once", async () => {
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(
+		<div style={containerStyle}>
+			<ClampedText.Root lines={2} open={false} onOpenChange={onOpenChange}>
+				<ClampedText.Text data-testid="text" style={{ scrollBehavior: "smooth" }}>
+					{long} {long} {long} <a href="#end">End</a>
+				</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+			<button type="button">After</button>
+		</div>,
+	);
+	await nextFrames();
+	const text = textElement();
+
+	screen.getByRole("link", { name: "End" }).focus();
+	await vi.waitFor(() => {
+		expect(onOpenChange).toHaveBeenCalledTimes(1);
+	});
+	await nextFrames();
+	await nextFrames();
+	screen.getByRole("button", { name: "After" }).focus();
+	await vi.waitFor(() => {
+		expect(text.scrollTop).toBe(0);
+	});
+	await nextFrames();
+
+	expect(onOpenChange).toHaveBeenCalledTimes(1);
+	expect(onOpenChange).toHaveBeenLastCalledWith(true);
+});
