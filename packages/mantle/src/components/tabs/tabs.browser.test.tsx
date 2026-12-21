@@ -1238,6 +1238,66 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 		history.replaceState(null, "", window.location.pathname);
 	});
 
+	test("a controlled root that keeps its tab and rerenders is asked once, and the link takes no focus", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const Refusing = () => {
+			const [, rerender] = useState(0);
+			return (
+				<Tabs.Root
+					value="a"
+					onValueChange={(value) => {
+						onValueChange(value);
+						rerender((count) => count + 1);
+					}}
+				>
+					<Tabs.List aria-label="Docs">
+						<Tabs.Trigger value="a">A</Tabs.Trigger>
+						<Tabs.Trigger value="b">B</Tabs.Trigger>
+					</Tabs.List>
+					<Tabs.Content value="a" hiddenUntilFound>
+						Panel A
+					</Tabs.Content>
+					<Tabs.Content value="b" hiddenUntilFound>
+						<a href="#refused" id="refused">
+							Link B
+						</a>
+					</Tabs.Content>
+				</Tabs.Root>
+			);
+		};
+		render(<Refusing />);
+		const link = screen.getByText("Link B");
+
+		window.location.hash = "#refused";
+
+		await vi.waitFor(() => {
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		expect(onValueChange.mock.calls).toEqual([["b"]]);
+		expect(link.parentElement).toHaveAttribute("hidden", "until-found");
+		expect(link.parentElement).not.toHaveAttribute("inert");
+		expect(link).not.toHaveFocus();
+		history.replaceState(null, "", window.location.pathname);
+	});
+
+	test("a controlled root that keeps its tab is asked once for a nested match", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		render(<UntilFound inner value="a" onValueChange={onValueChange} />);
+
+		window.location.hash = "#deep-inner";
+
+		await vi.waitFor(() => {
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		expect(onValueChange.mock.calls).toEqual([["b"]]);
+		history.replaceState(null, "", window.location.pathname);
+	});
+
 	test("a reveal of a nested panel selects each tab once", async () => {
 		const onValueChange = vi.fn<(value: string) => void>();
 		render(

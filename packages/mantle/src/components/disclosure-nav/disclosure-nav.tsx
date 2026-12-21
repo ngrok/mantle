@@ -20,6 +20,9 @@ import { Slot } from "../slot/index.js";
 /** The id of the item's panel, which joins its trigger to it. */
 const ItemContext = createContext<string | null>(null);
 
+/** The panels that mounted once, so a ref that attaches again skips the first-mount check. */
+const mountedPanels = new WeakSet<HTMLElement>();
+
 function useContentId(part: string): string {
 	const contentId = useContext(ItemContext);
 	invariant(
@@ -350,12 +353,14 @@ const Content = ({
 			} else if (panel.getAttribute("hidden") === "") {
 				// Why: the browser render writes a boolean `hidden`, which find in page skips.
 				panel.setAttribute("hidden", "until-found");
-			} else if (!panel.hasAttribute("hidden")) {
+			} else if (!mountedPanels.has(panel) && !panel.hasAttribute("hidden")) {
 				// Why: find in page or a fragment link revealed the panel before
-				// hydration. Why a microtask: the nav's behavior connects after its
+				// hydration. Why only at the first mount: a closing panel also has no
+				// `hidden`, and a new composed ref attaches the panel again. Why a microtask: the nav's behavior connects after its
 				// children's refs, and its capture listener opens the panel.
 				queueMicrotask(() => panel.dispatchEvent(new Event("beforematch")));
 			}
+			mountedPanels.add(panel);
 		},
 		[contentId],
 	);

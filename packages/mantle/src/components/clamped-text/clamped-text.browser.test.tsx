@@ -388,3 +388,57 @@ test("closing text taller than the screen keeps the trigger on screen", async ()
 	expect(trigger).toHaveFocus();
 	window.scrollTo(0, 0);
 });
+
+test("a close through the `open` prop keeps focus on the trigger", async () => {
+	const { rerender } = render(
+		<div style={containerStyle}>
+			<ClampedText.Root open>
+				<ClampedText.Text data-testid="text">{long}</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+		</div>,
+	);
+	const trigger = screen.getByRole("button", { name: "Show less" });
+	trigger.focus();
+
+	rerender(
+		<div style={containerStyle}>
+			<ClampedText.Root open={false}>
+				<ClampedText.Text data-testid="text">{long}</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+		</div>,
+	);
+	await nextFrames();
+
+	expect(trigger).toHaveFocus();
+	expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("a root that refuses a focus open shows the first lines and the trigger once focus leaves", async () => {
+	render(
+		<div style={containerStyle}>
+			<ClampedText.Root open={false} onOpenChange={() => {}}>
+				<ClampedText.Text data-testid="text">
+					{long} <a href="#end">End</a>
+				</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+			<button type="button">After</button>
+		</div>,
+	);
+	await nextFrames();
+	const text = textElement();
+
+	screen.getByRole("link", { name: "End" }).focus();
+	await vi.waitFor(() => {
+		expect(text.scrollTop).toBeGreaterThan(0);
+	});
+	await nextFrames();
+	screen.getByRole("button", { name: "After" }).focus();
+	await nextFrames();
+
+	expect(text.scrollTop).toBe(0);
+	expect(text).not.toHaveAttribute("data-open");
+	expect(screen.getByRole("button", { name: "Show all" })).toBeVisible();
+});

@@ -106,7 +106,11 @@ describe("Work", () => {
 
 		// Why a microtask: the reveal opens the work in one, before the browser scrolls to the match.
 		await act(async () => {
-			screen.getByText("list_endpoints").dispatchEvent(new Event("beforematch", { bubbles: true }));
+			// Why the closest `hidden`: the browser fires the event on the closed content itself.
+			screen
+				.getByText("list_endpoints")
+				.closest("[hidden]")
+				?.dispatchEvent(new Event("beforematch", { bubbles: true }));
 			await Promise.resolve();
 		});
 

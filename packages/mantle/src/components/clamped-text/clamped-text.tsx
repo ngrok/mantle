@@ -19,6 +19,7 @@ import type { WithAsChild } from "../../types/as-child.js";
 import { $cssProperties } from "../../types/css-properties.js";
 import { useControllableState } from "../../behaviors/use-controllable-state.js";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
+import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
@@ -172,7 +173,6 @@ function setOpenAtOnce(
 	text: HTMLElement,
 	{ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void },
 ) {
-	markClosing(text.closest("[data-slot~='clamped-text']"), { closing: !open });
 	settle(text, () => {
 		flushSync(() => {
 			setOpen(open);
@@ -347,7 +347,6 @@ const Text = ({
 				// stays closed, and `revealOnFind` hides it again.
 				open: () => {
 					if (isCut(node)) {
-						markClosing(node.closest("[data-slot~='clamped-text']"), { closing: false });
 						setOpen(true);
 					}
 				},
@@ -361,6 +360,17 @@ const Text = ({
 	);
 	const nodeRef = useRef<HTMLElement>(null);
 	useHiddenUntilFound(nodeRef, { hidden: !open });
+	// Why in the commit: a close from the trigger, the `open` prop, or a reveal
+	// keeps the trigger before the paint, while the full text fits its box.
+	const wasOpen = useRef(open);
+	useIsomorphicLayoutEffect(() => {
+		if (wasOpen.current !== open) {
+			wasOpen.current = open;
+			markClosing(nodeRef.current?.closest("[data-slot~='clamped-text']") ?? null, {
+				closing: !open,
+			});
+		}
+	}, [open]);
 	const composedRef = useComposedRefs(nodeRef, textRef, ref);
 	const Component = asChild ? Slot : "div";
 
@@ -382,17 +392,32 @@ const Text = ({
 				onScroll?.(event);
 				const node = event.currentTarget;
 				// Why: the text clips with `overflow: hidden`, so only focus moving into
-				// a cut line, or a script, scrolls it.
-				if (event.defaultPrevented || open || node.scrollTop === 0) {
+				// a cut line, a fragment link, or a script, scrolls it.
+				if (event.defaultPrevented) {
 					return;
 				}
-				setOpenAtOnce(node, { open: true, setOpen });
-				// Why: the open drops the box's scroll offset, so focus that moved into a
-				// cut line, such as a link, would leave the screen.
-				const focused = node.ownerDocument.activeElement;
-				if (focused != null && focused !== node && node.contains(focused)) {
-					focused.scrollIntoView({ block: "nearest" });
+				if (!open) {
+					if (node.scrollTop === 0) {
+						return;
+					}
+					setOpenAtOnce(node, { open: true, setOpen });
+					// Why: a controlled root can keep the text closed. Show the first lines
+					// again when focus leaves, so the trigger and the clamp come back.
+					if (!node.hasAttribute("data-open")) {
+						node.addEventListener("focusout", () => node.scrollTo({ top: 0 }), { once: true });
+						return;
+					}
 				}
+				// Why also while open: a fragment link scrolls the box before the reveal
+				// opens it. The open drops the box's scroll offset, so the focused element
+				// or the target would leave the screen.
+				const doc = node.ownerDocument;
+				const focused = doc.activeElement;
+				const target =
+					focused != null && focused !== node && node.contains(focused)
+						? focused
+						: node.querySelector(":target");
+				target?.scrollIntoView({ block: "nearest" });
 			}}
 		>
 			{children}
@@ -473,7 +498,6 @@ const Trigger = ({
 				text.closest("[data-slot~='clamped-text']")?.scrollIntoView({ block: "nearest" });
 				return;
 			}
-			markClosing(event.currentTarget.closest("[data-slot~='clamped-text']"), { closing: open });
 			setOpen(!open);
 		},
 	};

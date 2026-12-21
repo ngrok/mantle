@@ -2098,8 +2098,10 @@ MARK: UTILITIES
 	 * writes a plain `hidden`, which the preflight hides with an important
 	 * `display: none` until the browser makes it `"until-found"`. Why the base
 	 * layer: an important rule in a later layer loses to one in an earlier layer.
+	 * Why only `hidden=""`: the preflight leaves `"until-found"` alone, so the
+	 * consumer's own `display` applies to closed text.
 	 */
-	[data-slot~="clamped-text-text"][hidden] {
+	[data-slot~="clamped-text-text"][hidden=""] {
 		display: block !important;
 	}
 }

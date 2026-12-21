@@ -21,9 +21,18 @@ function settle(node: HTMLElement, apply: () => void): void {
 	const value = style.getPropertyValue("transition-property");
 	const priority = style.getPropertyPriority("transition-property");
 	style.setProperty("transition-property", "none", "important");
-	apply();
-	node.getBoundingClientRect();
-	style.setProperty("transition-property", value, priority);
+	try {
+		apply();
+		node.getBoundingClientRect();
+	} finally {
+		// Why the check: `apply` can render a new inline value, and React thinks it is in the DOM.
+		if (
+			style.getPropertyValue("transition-property") === "none" &&
+			style.getPropertyPriority("transition-property") === "important"
+		) {
+			style.setProperty("transition-property", value, priority);
+		}
+	}
 }
 
 export {
