@@ -200,8 +200,16 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 
 		// Why the old match keeps its own span: its line must stay on the same text while it transitions out.
 		const match = slice("[data-user-value]");
+		// Why an observer: the exit ends 150ms after the keystroke and joins the spans, and a slow
+		// runner can take longer than that to return from `type`. It reads the text at the end of the match.
+		let exitText: string | null = null;
+		const observer = new MutationObserver(() => {
+			exitText ??= match.textContent;
+		});
+		observer.observe(match, { attributeFilter: ["data-user-value"] });
 		await userEvent.type(input, "x");
-		expect(match.textContent).toBe("https://");
+		observer.disconnect();
+		expect(exitText).toBe("https://");
 		expect(match).not.toHaveAttribute("data-user-value");
 		await expect.poll(() => getComputedStyle(match).backgroundSize).toBe("0px 2px");
 		// Why one span after the exit: one text run keeps the kerning across the old cut, as before typing.
