@@ -106,7 +106,7 @@ import { CirclesThreePlusDuotoneIcon } from "@ngrok/mantle-icons/CirclesThreePlu
 
 ## Layering and z-index
 
-`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
+`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
 
 `Combobox` does not render a backdrop. Modal layers such as `Dialog`, `Sheet`, and `AlertDialog` do render backdrops, so stacking those layers compounds the dim and blur effect on the layers underneath.
 
@@ -352,7 +352,7 @@ import { Combobox } from "@ngrok/mantle/combobox";
 
 The outermost part of a combobox. It holds the query text, the open state, and the selection.
 
-`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
+`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
 
 | Prop                  | Type                           | Default | Description                                                                               |
 | :-------------------- | :----------------------------- | :------ | :---------------------------------------------------------------------------------------- |
@@ -391,7 +391,7 @@ All props of an `<input>` except `value`, `defaultValue`, and `autoComplete`, pl
 
 Renders a popover that contains combobox content, e.g. items, groups, and separators.
 
-`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
+`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
 
 `Combobox.Content` is the `role="listbox"` element, and it scrolls. It sits in a popover that also holds the `Combobox.ContentFooter`, after the listbox. All props of a `<div>`, plus:
 

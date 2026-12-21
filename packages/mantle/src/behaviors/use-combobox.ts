@@ -152,6 +152,7 @@ const useCombobox = ({
 			setOpen(false);
 		},
 		ownerRef: inputRef,
+		open,
 		selectionFollowsHighlight: true,
 	});
 	const reset = () => {

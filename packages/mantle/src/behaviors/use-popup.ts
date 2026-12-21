@@ -3,22 +3,23 @@
 import { useCallback, useRef } from "react";
 import type { RefCallback, RefObject } from "react";
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
-import { useIsHydrated } from "../hooks/use-is-hydrated.js";
 import {
 	useIsCoveredByOverlay,
 	useLayerContainer,
 } from "../utils/layer-container/layer-container.js";
 import { swallowOutsideClick } from "./swallow-outside-click.js";
 import { trackFloat } from "../utils/float/position.js";
-import { hasPopoverApi, resolvePortalTarget } from "../utils/float/use-float.js";
+import { hasPopoverApi } from "../utils/float/use-float.js";
 
 /** The gap between the anchor and the popup, in pixels. */
 const OFFSET = 8;
 
 /**
- * Owns an open popup: a `popover="manual"` element in the top layer that
- * follows its anchor. Render the popup only while it is open, into
- * `portalTarget`, with `popupRef`, and with `popover="manual"` when `hasPopoverApi` is true.
+ * Owns a popup: a `popover="manual"` element in the top layer that follows
+ * its anchor while it is open. Render the popup at all times, in place, with
+ * `popupRef`, with `popover="manual"` when `hasPopoverApi` is true, and with
+ * `hidden` while `shown` is false. The server HTML then holds the popup's
+ * content, and a closed popup holds no listener.
  *
  * `trackFloat` places the popup from script below its anchor, or above it
  * when it does not fit below and the space above is larger. The popup gets `data-side` (`bottom` or `top`)
@@ -27,16 +28,15 @@ const OFFSET = 8;
  * anchor, so an enter scale grows from the anchor. With no popover API, the
  * popup is a fixed box.
  *
- * While an overlay that does not hold it is open, `portalTarget` is `null`. On
- * the server and during hydration it is `null` too, so the server
- * markup and the first client render match; the popup mounts in the commit
- * after hydration.
+ * While an overlay that does not hold it is open, `shown` is false.
  */
 const usePopup = ({
+	open,
 	anchorRef,
 	ownerRef,
 	onOutsidePress,
 }: {
+	open: boolean;
 	anchorRef: RefObject<Element | null>;
 	/**
 	 * The control that keeps DOM focus while the popup is open, such as a
@@ -51,22 +51,22 @@ const usePopup = ({
 	 * It gets the `pointerdown`, so a call to `preventDefault` keeps focus where it is.
 	 */
 	onOutsidePress?: (event: PointerEvent) => void;
-}): { portalTarget: Element | DocumentFragment | null; popupRef: RefCallback<HTMLElement> } => {
+}): { shown: boolean; popupRef: RefCallback<HTMLElement> } => {
 	const layerContainer = useLayerContainer();
 	const outsidePress = useCallbackRef(onOutsidePress);
 	const closesOnOutsidePress = onOutsidePress != null;
-	const hydrated = useIsHydrated();
 	// Why: the top layer paints above every overlay, so a popup that an overlay
 	// covers, such as a controlled picker left open under a dialog, waits until
 	// that overlay closes, as `useFloat` does.
 	const floatElement = useRef<HTMLElement | null>(null);
 	const covered = useIsCoveredByOverlay(layerContainer, floatElement);
-	// Why `useCallback`: a new callback on each render would place the popup
-	// again on each keystroke.
+	const shown = open && !covered;
+	// Why `useCallback` with `shown`: a new callback on each render would place the popup
+	// again on each keystroke, and a change of `shown` runs it again to open or close.
 	const popupRef = useCallback<RefCallback<HTMLElement>>(
 		(floating) => {
 			floatElement.current = floating;
-			if (floating == null) {
+			if (floating == null || !shown) {
 				return;
 			}
 			if (hasPopoverApi) {
@@ -125,18 +125,18 @@ const usePopup = ({
 				stopped = true;
 				stop?.();
 				// Why: focus on a control in the popup, such as a footer button, would
-				// fall to the body when the popup unmounts.
-				if (floating.contains(document.activeElement)) {
+				// fall to the body when the popup hides.
+				if (floating.contains(floating.ownerDocument.activeElement)) {
 					ownerRef?.current?.focus({ preventScroll: true });
+				}
+				if (hasPopoverApi && floating.matches(":popover-open")) {
+					floating.hidePopover();
 				}
 			};
 		},
-		[anchorRef, ownerRef, closesOnOutsidePress, outsidePress],
+		[shown, anchorRef, ownerRef, closesOnOutsidePress, outsidePress],
 	);
-	return {
-		portalTarget: hydrated && !covered ? resolvePortalTarget(layerContainer) : null,
-		popupRef,
-	};
+	return { shown, popupRef };
 };
 
 export {

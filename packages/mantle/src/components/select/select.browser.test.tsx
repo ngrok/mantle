@@ -1,6 +1,6 @@
 "use client";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, server, userEvent } from "vitest/browser";
@@ -93,8 +93,10 @@ describe("Select wrapper span layout", () => {
 
 		// `Select.Value` renders the item's label span in the value node, so the same contract
 		// holds for the copy the trigger shows.
-		const name = await screen.findByTestId("name");
-		expect(horizontalDistance(name, screen.getByTestId("hint"))).toBeCloseTo(GAP, 0);
+		// Why within the trigger: the closed list also renders the item, hidden.
+		const trigger = within(screen.getByRole("combobox"));
+		const name = await trigger.findByTestId("name");
+		expect(horizontalDistance(name, trigger.getByTestId("hint"))).toBeCloseTo(GAP, 0);
 		expect(wrapper("select-item-label").getClientRects()).toHaveLength(0);
 		expect(getComputedStyle(wrapper("select-item-label")).display).toBe("contents");
 	});
@@ -605,7 +607,10 @@ describe("Select keyboard, focus, and ARIA contract", () => {
 			</>,
 		);
 		expect(await screen.findByRole("dialog", { name: "Settings" })).toBeInTheDocument();
-		expect(screen.queryByRole("listbox", { hidden: true })).not.toBeInTheDocument();
+		// Why `hidden`: the covered list stays in the DOM, out of the top layer and the accessibility tree.
+		await waitFor(() => {
+			expect(screen.getByRole("listbox", { hidden: true })).toHaveAttribute("hidden");
+		});
 		rerender(
 			<Select.Root open onOpenChange={() => {}}>
 				<Select.Trigger aria-label="Fruit" />

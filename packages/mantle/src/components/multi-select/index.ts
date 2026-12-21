@@ -17,10 +17,9 @@ import * as MultiSelectParts from "./multi-select-parts.js";
  * items rendered as removable tags/chips. For single selection, use Combobox (with search)
  * or Select (without).
  *
- * `MultiSelect.Content` renders at Tailwind `z-50`. Inside an open `Dialog`,
- * `AlertDialog`, or `Sheet`, it portals into that overlay's positioner and
- * paints above the overlay that owns it. Outside every overlay, it portals to
- * `document.body`, below the overlay tier (`z-60`).
+ * `MultiSelect.Content` is a `popover="manual"` element in the top layer, so it
+ * paints above the page and every overlay. It renders in place, `hidden` while
+ * the list is closed, so the server HTML holds each option.
  *
  * @useWhen Pick several values from a list with a typeahead filter, and show the picks as removable
  * tags.

@@ -118,10 +118,9 @@ const findItemText = (node: ReactNode, value: string): string | undefined => {
  * finite lists with no filtering, prefer Select. For multi-selection, prefer MultiSelect.
  *
  * `Combobox.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * The list opens on each keystroke. While it is open, Enter in `Combobox.Input`
  * never submits a parent form. If you render `Combobox.Content` conditionally, control `open`
@@ -303,10 +302,9 @@ type ComboboxContentProps = ComponentProps<"div"> &
  * Renders a popover that contains combobox content, e.g. Combobox.Items, Combobox.Groups, and Combobox.Separators.
  *
  * `Combobox.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * It opens below the input, or above it when the space below is too small.
  *
@@ -342,11 +340,7 @@ type ComboboxContentProps = ComponentProps<"div"> &
  * </Combobox.Root>
  * ```
  */
-const Content = (props: ComboboxContentProps) =>
-	useComboboxContext().open && <OpenContent {...props} />;
-
-/** The open list. A closed combobox mounts none of it: no popup, store, or listener. */
-const OpenContent = ({
+const Content = ({
 	"data-slot": dataSlot,
 	asChild = false,
 	children,
@@ -356,9 +350,9 @@ const OpenContent = ({
 	...props
 }: ComboboxContentProps) => {
 	const combobox = useComboboxContext();
-	const { inputRef, listbox } = combobox;
+	const { inputRef, listbox, open } = combobox;
 	// Why no outside press: a press outside blurs the input or the footer control, which closes the list, and the click still runs.
-	const { portalTarget, popupRef } = usePopup({ anchorRef: inputRef, ownerRef: inputRef });
+	const { shown, popupRef } = usePopup({ open, anchorRef: inputRef, ownerRef: inputRef });
 	const { footerRef, ...popupProps } = useComboboxPopup(combobox, { anchorRef: inputRef });
 	const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
 	const hostRef = useComposedRefs(setFooterHost, footerRef);
@@ -366,55 +360,52 @@ const OpenContent = ({
 	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
 	const List = asChild ? Slot : "div";
 	return (
-		portalTarget != null &&
-		createPortal(
-			<div
-				{...popupProps}
-				// Why presentation: the handlers only catch keys and focus from the footer's
-				// controls. The listbox inside and the controls carry the semantics.
-				role="presentation"
-				popover={hasPopoverApi ? "manual" : undefined}
-				ref={boxRef}
-				data-slot="combobox-popup"
-				data-mantle-popup=""
-				data-open=""
-				className={cx(
-					"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
-					// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
-					"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
-				)}
-			>
-				<FooterHostContext value={footerHost}>
-					<List
-						{...props}
-						{...listbox.listboxProps}
-						{...disabledItemGuard(props)}
-						onMouseDown={composeHandlers(props.onMouseDown, (event) => {
-							// Why: the footer is in this list's React tree, so its presses reach this handler.
-							if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
-								listbox.listboxProps.onMouseDown(event);
-							}
-						})}
-						ref={listRef}
-						data-float-scroll=""
-						data-slot={joinDataSlot(dataSlot, "combobox-content")}
-						// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
-						data-open=""
-						className={cx(
-							"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 p-1 between:mbe-px outline-hidden",
-							// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
-							sameWidth && "w-[calc(var(--anchor-width)-2px)]",
-							className,
-						)}
-					>
-						{children}
-					</List>
-				</FooterHostContext>
-				{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
-				<div ref={hostRef} className="contents" />
-			</div>,
-			portalTarget,
-		)
+		<div
+			{...popupProps}
+			// Why presentation: the handlers only catch keys and focus from the footer's
+			// controls. The listbox inside and the controls carry the semantics.
+			role="presentation"
+			popover={hasPopoverApi ? "manual" : undefined}
+			hidden={!shown}
+			ref={boxRef}
+			data-slot="combobox-popup"
+			data-mantle-popup=""
+			data-open={shown ? "" : undefined}
+			className={cx(
+				"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
+				// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
+				"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
+			)}
+		>
+			<FooterHostContext value={footerHost}>
+				<List
+					{...props}
+					{...listbox.listboxProps}
+					{...disabledItemGuard(props)}
+					onMouseDown={composeHandlers(props.onMouseDown, (event) => {
+						// Why: the footer is in this list's React tree, so its presses reach this handler.
+						if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+							listbox.listboxProps.onMouseDown(event);
+						}
+					})}
+					ref={listRef}
+					data-float-scroll=""
+					data-slot={joinDataSlot(dataSlot, "combobox-content")}
+					// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
+					data-open={shown ? "" : undefined}
+					className={cx(
+						"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 p-1 between:mbe-px outline-hidden",
+						// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
+						sameWidth && "w-[calc(var(--anchor-width)-2px)]",
+						className,
+					)}
+				>
+					{children}
+				</List>
+			</FooterHostContext>
+			{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
+			<div ref={hostRef} className="contents" />
+		</div>
 	);
 };
 

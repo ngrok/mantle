@@ -88,10 +88,9 @@ type MultiSelectProps = UseMultiSelectProps & {
  * typeahead filter text.
  *
  * `MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectroot
  *
@@ -483,7 +482,7 @@ const TagValues = ({
 				// Don't scroll the page. Move the highlight in the list instead.
 				event.preventDefault();
 				focusInput();
-				// Why flushSync: a closed list renders no options until React commits.
+				// Why flushSync: the list shows the highlight only once the open list attaches.
 				flushSync(() => {
 					setOpen(true);
 				});
@@ -732,10 +731,9 @@ type MultiSelectContentProps = ComponentProps<"div"> &
  * and separators. Opens below the trigger.
  *
  * `MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * As with a native select, the page stays live while the list is open: it
  * scrolls, and assistive technology can reach it. A press outside the trigger
@@ -768,11 +766,7 @@ type MultiSelectContentProps = ComponentProps<"div"> &
  * </MultiSelect.Root>
  * ```
  */
-const Content = (props: MultiSelectContentProps) =>
-	useMultiSelectContext().open && <OpenContent {...props} />;
-
-/** The open list. A closed multi-select mounts none of it: no popup, store, or listener. */
-const OpenContent = ({
+const Content = ({
 	"data-slot": dataSlot,
 	asChild = false,
 	children,
@@ -782,8 +776,9 @@ const OpenContent = ({
 	...props
 }: MultiSelectContentProps) => {
 	const multiSelect = useMultiSelectContext();
-	const { inputRef, listbox, setOpen, triggerRef } = multiSelect;
-	const { portalTarget, popupRef } = usePopup({
+	const { inputRef, listbox, open, setOpen, triggerRef } = multiSelect;
+	const { shown, popupRef } = usePopup({
+		open,
 		anchorRef: triggerRef,
 		ownerRef: inputRef,
 		onOutsidePress: () => setOpen(false),
@@ -795,62 +790,61 @@ const OpenContent = ({
 	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
 	const List = asChild ? Slot : "div";
 	return (
-		portalTarget != null &&
-		createPortal(
-			<>
-				{/* Why: a touch screen reader has no Escape key, and a pick keeps this list open. */}
+		<>
+			{/* Why: a touch screen reader has no Escape key, and a pick keeps this list open. */}
+			{shown && (
 				<button type="button" tabIndex={-1} className="sr-only" onClick={() => setOpen(false)}>
 					Dismiss popup
 				</button>
-				<div
-					{...popupProps}
-					// Why presentation: the handlers only catch keys and focus from the footer's
-					// controls. The listbox inside and the controls carry the semantics.
-					role="presentation"
-					popover={hasPopoverApi ? "manual" : undefined}
-					ref={boxRef}
-					data-slot="multi-select-popup"
-					data-mantle-popup=""
-					data-open=""
-					className={cx(
-						"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
-						// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
-						"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
-					)}
-				>
-					<FooterHostContext value={footerHost}>
-						<List
-							{...props}
-							{...listbox.listboxProps}
-							{...disabledItemGuard(props)}
-							onMouseDown={composeHandlers(props.onMouseDown, (event) => {
-								// Why: the footer is in this list's React tree, so its presses reach this handler.
-								if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
-									listbox.listboxProps.onMouseDown(event);
-								}
-							})}
-							aria-multiselectable
-							ref={listRef}
-							data-float-scroll=""
-							data-slot={joinDataSlot(dataSlot, "multi-select-content")}
-							// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
-							data-open=""
-							className={cx(
-								"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 py-1 flex flex-col between:mbe-px outline-hidden",
-								// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
-								sameWidth && "w-[calc(var(--anchor-width)-2px)]",
-								className,
-							)}
-						>
-							{children}
-						</List>
-					</FooterHostContext>
-					{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
-					<div ref={hostRef} className="contents" />
-				</div>
-			</>,
-			portalTarget,
-		)
+			)}
+			<div
+				{...popupProps}
+				// Why presentation: the handlers only catch keys and focus from the footer's
+				// controls. The listbox inside and the controls carry the semantics.
+				role="presentation"
+				popover={hasPopoverApi ? "manual" : undefined}
+				hidden={!shown}
+				ref={boxRef}
+				data-slot="multi-select-popup"
+				data-mantle-popup=""
+				data-open={shown ? "" : undefined}
+				className={cx(
+					"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
+					// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
+					"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
+				)}
+			>
+				<FooterHostContext value={footerHost}>
+					<List
+						{...props}
+						{...listbox.listboxProps}
+						{...disabledItemGuard(props)}
+						onMouseDown={composeHandlers(props.onMouseDown, (event) => {
+							// Why: the footer is in this list's React tree, so its presses reach this handler.
+							if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+								listbox.listboxProps.onMouseDown(event);
+							}
+						})}
+						aria-multiselectable
+						ref={listRef}
+						data-float-scroll=""
+						data-slot={joinDataSlot(dataSlot, "multi-select-content")}
+						// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
+						data-open={shown ? "" : undefined}
+						className={cx(
+							"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 py-1 flex flex-col between:mbe-px outline-hidden",
+							// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
+							sameWidth && "w-[calc(var(--anchor-width)-2px)]",
+							className,
+						)}
+					>
+						{children}
+					</List>
+				</FooterHostContext>
+				{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
+				<div ref={hostRef} className="contents" />
+			</div>
+		</>
 	);
 };
 

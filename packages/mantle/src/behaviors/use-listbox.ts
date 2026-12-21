@@ -183,11 +183,18 @@ const useListbox = ({
 	selected,
 	onSelect,
 	ownerRef,
+	open = true,
 	selectionFollowsHighlight = false,
 }: {
 	selected: readonly string[];
 	onSelect: (value: string) => void;
 	ownerRef: RefObject<HTMLElement | null>;
+	/**
+	 * Whether the list is open. A closed list can stay mounted, such as for the
+	 * server HTML, and then holds no observer and no subscription.
+	 * @default true
+	 */
+	open?: boolean;
 	/** Whether the highlighted option is the one with `aria-selected`, as in the APG combobox pattern. */
 	selectionFollowsHighlight?: boolean;
 }): Listbox => {
@@ -249,13 +256,15 @@ const useListbox = ({
 	// Why an insertion effect: the ref callback and the observer can run in the same commit, before
 	// a passive effect (`useCallbackRef`) writes this render's `move`.
 	const moveRef = useRef(move);
+	const selectedRef = useRef(selected);
 	useInsertionEffect(() => {
 		moveRef.current = move;
+		selectedRef.current = selected;
 	});
 	const listboxRef = useCallback<RefCallback<HTMLElement>>(
 		(node) => {
 			ref.current = node;
-			if (node == null) {
+			if (node == null || !open) {
 				return;
 			}
 			const store = getStore();
@@ -307,10 +316,20 @@ const useListbox = ({
 				observer.disconnect();
 				unsubscribe();
 				owner?.removeAttribute("aria-activedescendant");
+				// Why: a closed list stays mounted, so the highlight must not outlive the open list.
+				highlighted?.removeAttribute("data-highlighted");
+				if (selectionFollowsHighlight) {
+					for (const option of node.querySelectorAll<HTMLElement>('[role="option"]')) {
+						option.setAttribute(
+							"aria-selected",
+							String(selectedRef.current.includes(option.dataset.value ?? "")),
+						);
+					}
+				}
 				ref.current = null;
 			};
 		},
-		[ref, getStore, pendingMoveRef, ownerRef, selectionFollowsHighlight],
+		[ref, getStore, pendingMoveRef, ownerRef, selectionFollowsHighlight, open],
 	);
 
 	return {

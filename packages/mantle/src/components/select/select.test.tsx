@@ -1259,7 +1259,7 @@ describe("Select", () => {
 			expect(screen.getByRole("combobox", { name: "Fruit" })).toHaveTextContent("Apple");
 		});
 
-		test("a closed list renders no options, and an item inside a wrapper component still labels the trigger after a keyboard pick", async () => {
+		test("a closed list keeps its options hidden, and an item inside a wrapper component still labels the trigger after a keyboard pick", async () => {
 			const user = userEvent.setup();
 			// The trigger cannot find this label in Select.Root's children, so the item must report it.
 			const Fruit = ({ value, children }: { value: string; children: ReactNode }) => (
@@ -1278,11 +1278,13 @@ describe("Select", () => {
 			);
 
 			const trigger = screen.getByRole("combobox");
-			expect(screen.queryAllByRole("option", { hidden: true })).toHaveLength(0);
+			// Why hidden: the closed list stays in the DOM, so the server HTML holds each option.
+			expect(screen.queryAllByRole("option")).toHaveLength(0);
+			expect(screen.getAllByRole("option", { hidden: true })).toHaveLength(2);
 			await user.tab();
 			await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
 
-			expect(screen.queryAllByRole("option", { hidden: true })).toHaveLength(0);
+			expect(screen.queryAllByRole("option")).toHaveLength(0);
 			expect(trigger).toHaveTextContent("Banana");
 		});
 
@@ -1598,9 +1600,15 @@ describe("Select", () => {
 		container.innerHTML = renderToString(element);
 		document.body.append(container);
 		const serverTrigger = container.querySelector('[role="combobox"]');
-		// Why: the items mount after hydration, so the value reads the selected
-		// item's label from the item elements, and the first paint shows it.
+		// Why: the value reads the selected item's label from the item elements,
+		// so the first paint shows it before any item reports it.
 		expect(serverTrigger?.textContent).toBe("Banana");
+		// Why: the closed list is in the server HTML, hidden, as a native select's options are.
+		const serverList = container.querySelector('[role="listbox"]');
+		expect(serverList).toHaveAttribute("hidden");
+		expect(serverList?.querySelector('[role="option"][data-value="banana"]')).toHaveTextContent(
+			"Banana",
+		);
 		expect(serverTrigger?.querySelector('[data-slot="select-item-label"]')).toHaveAttribute(
 			"translate",
 			"no",

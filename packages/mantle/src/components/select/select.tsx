@@ -10,7 +10,6 @@ import type {
 	SelectHTMLAttributes,
 } from "react";
 import { createContext, isValidElement, use, useEffect, useId, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useStoreValue } from "../../behaviors/store.js";
 import { childId, opensElsewhere, useOption } from "../../behaviors/use-listbox.js";
@@ -255,10 +254,9 @@ type SelectProps = PropsWithChildren & {
  * if a non-error `Select.Root` state needs to win in that case.
  *
  * `Select.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * @see https://mantle.ngrok.com/components/forms/select#selectroot
  *
@@ -757,15 +755,14 @@ type SelectContentProps = Omit<ComponentProps<"div">, "dir"> &
  * trigger, or above it when the space below is too small.
  *
  * `Select.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * | Data Attribute | Value                                          | Description                                                            |
  * | -------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
  * | `data-slot`    | `"select-content"`                             | On the content element.                                                |
- * | `data-open`    | present                                        | Presence-only. Drives the open animation. A closed list renders nothing. |
+ * | `data-open`    | present                                        | Presence-only. Drives the open animation. Absent while the list is closed. |
  * | `data-side`    | `"top"` \| `"bottom"`                           | The side of the trigger the list opened on.                            |
  * | `data-overflow-top` | present while scrolled down | Presence-only. On the listbox. The first item sits past the top edge, so `scroll-cue-y` shows a fade there. |
  * | `data-overflow-bottom` | present while more is below | Presence-only. On the listbox. The last item sits past the bottom edge, so `scroll-cue-y` shows a fade there. |
@@ -785,11 +782,7 @@ type SelectContentProps = Omit<ComponentProps<"div">, "dir"> &
  * </Select.Root>
  * ```
  */
-const Content = (props: SelectContentProps) =>
-	useSelectContext().open && <OpenContent {...props} />;
-
-/** The open list. A closed select mounts none of it: no popup, store, or listener. */
-const OpenContent = ({
+const Content = ({
 	className,
 	children,
 	"data-slot": dataSlot,
@@ -797,8 +790,9 @@ const OpenContent = ({
 	width = "trigger",
 	...props
 }: SelectContentProps) => {
-	const { dir, listbox, setOpen, triggerRef } = useSelectContext();
-	const { portalTarget, popupRef } = usePopup({
+	const { dir, listbox, open, setOpen, triggerRef } = useSelectContext();
+	const { shown, popupRef } = usePopup({
+		open,
 		anchorRef: triggerRef,
 		ownerRef: triggerRef,
 		onOutsidePress: (event) => {
@@ -812,34 +806,31 @@ const OpenContent = ({
 	const composedRef = useComposedRefs(ref, popupRef, listRef);
 
 	return (
-		portalTarget != null &&
-		createPortal(
-			<div
-				{...props}
-				{...listbox.listboxProps}
-				{...disabledItemGuard(props)}
-				popover={hasPopoverApi ? "manual" : undefined}
-				role="listbox"
-				tabIndex={-1}
-				onMouseDown={composeHandlers(props.onMouseDown, listbox.listboxProps.onMouseDown)}
-				ref={composedRef}
-				dir={dir}
-				data-slot={joinDataSlot(dataSlot, "select-content")}
-				data-open=""
-				className={cx(
-					// Why `transition-none`: `duration-*` times the keyframes, and it also sets
-					// `transition-duration`. With the default `transition-property: all`, WebKit then
-					// transitions the typed tw-animate variables that the keyframes read.
-					"border-popover duration-200 transition-none ease-out-strong data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 motion-reduce:animate-none! pointer-events-auto fixed inset-auto z-50 m-0 text-inherit min-w-32 overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 rounded-md border shadow-md",
-					"bg-popover font-sans p-1 between:mbe-px max-h-(--available-height) outline-hidden",
-					width === "trigger" && "w-(--anchor-width)",
-					className,
-				)}
-			>
-				{children}
-			</div>,
-			portalTarget,
-		)
+		<div
+			{...props}
+			{...listbox.listboxProps}
+			{...disabledItemGuard(props)}
+			popover={hasPopoverApi ? "manual" : undefined}
+			hidden={!shown}
+			role="listbox"
+			tabIndex={-1}
+			onMouseDown={composeHandlers(props.onMouseDown, listbox.listboxProps.onMouseDown)}
+			ref={composedRef}
+			dir={dir}
+			data-slot={joinDataSlot(dataSlot, "select-content")}
+			data-open={shown ? "" : undefined}
+			className={cx(
+				// Why `transition-none`: `duration-*` times the keyframes, and it also sets
+				// `transition-duration`. With the default `transition-property: all`, WebKit then
+				// transitions the typed tw-animate variables that the keyframes read.
+				"border-popover duration-200 transition-none ease-out-strong data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 motion-reduce:animate-none! pointer-events-auto fixed inset-auto z-50 m-0 text-inherit min-w-32 overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 rounded-md border shadow-md",
+				"bg-popover font-sans p-1 between:mbe-px max-h-(--available-height) outline-hidden",
+				width === "trigger" && "w-(--anchor-width)",
+				className,
+			)}
+		>
+			{children}
+		</div>
 	);
 };
 

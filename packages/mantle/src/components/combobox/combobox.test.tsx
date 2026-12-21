@@ -1206,6 +1206,12 @@ describe("Combobox", () => {
 		const serverInput = container.querySelector("input");
 		expect(serverInput).toHaveValue("acme");
 		expect(serverInput).toHaveAttribute("aria-expanded", "false");
+		// Why: the closed list is in the server HTML, hidden.
+		expect(container.querySelector('[data-slot="combobox-popup"]')).toHaveAttribute("hidden");
+		expect(container.querySelector('[role="option"]')).toHaveAttribute(
+			"data-value",
+			"acme.ngrok.app",
+		);
 		const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 		const onRecoverableError = vi.fn<(error: unknown) => void>();
 		let root: ReturnType<typeof hydrateRoot> | undefined;

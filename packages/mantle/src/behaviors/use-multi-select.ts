@@ -109,6 +109,7 @@ const useMultiSelect = ({
 
 	const listbox = useListbox({
 		ownerRef: inputRef,
+		open,
 		selected,
 		onSelect: (value) => {
 			if (selected.includes(value)) {

@@ -13,12 +13,9 @@ import * as SelectParts from "./select-parts.js";
  * and search/filtering is unnecessary. For larger lists or async/searchable data, use
  * Combobox. For picking multiple options, use MultiSelect.
  *
- * `Select.Content` renders at Tailwind `z-50`, Mantle's float tier. When
- * composed inside an open `Dialog`, `AlertDialog`, or `Sheet`, it portals into
- * that overlay's positioner and paints above the overlay that owns it. Outside
- * every overlay, it portals to `document.body`, below the overlay tier
- * (`z-60`). When sibling floats share a container, the most recently mounted
- * float paints on top.
+ * `Select.Content` is a `popover="manual"` element in the top layer, so it
+ * paints above the page and every overlay. It renders in place, `hidden` while
+ * the list is closed, so the server HTML holds each option.
  *
  * @useWhen Pick one value from a short, fixed list of options that needs no filter, such as a
  * region or an expiry duration.

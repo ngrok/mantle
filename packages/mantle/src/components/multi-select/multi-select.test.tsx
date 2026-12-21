@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ChangeEvent, ReactNode } from "react";
 import { createRef, Fragment, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { findTranslatedFont, translateTextNodes } from "../../test-utils/translate-text-nodes.js";
 import * as Field from "../field/field-parts.js";
@@ -1315,27 +1317,25 @@ describe("MultiSelect.Item asChild", () => {
 		expect(item.querySelector("strong")).toHaveTextContent("Apple");
 	});
 
-	test("throws with the reason when the child is bare text", async () => {
-		const user = userEvent.setup();
+	test("throws with the reason when the child is bare text", () => {
 		// Why silence: React logs the error a render throws before it rethrows it.
 		vi.spyOn(console, "error").mockImplementation(() => {});
-		render(
-			<MultiSelect.Root>
-				<MultiSelect.Trigger>
-					<MultiSelect.TagValues />
-					<MultiSelect.Input placeholder="Pick fruit" />
-				</MultiSelect.Trigger>
-				<MultiSelect.Content>
-					<MultiSelect.Item value="apple" asChild>
-						Apple
-					</MultiSelect.Item>
-				</MultiSelect.Content>
-			</MultiSelect.Root>,
-		);
-
-		await expect(user.click(screen.getByRole("combobox"))).rejects.toThrow(
-			"When using `asChild`, MultiSelect.Item must be passed a single child as a JSX tag.",
-		);
+		// Why at render: a closed list still renders its items.
+		expect(() =>
+			render(
+				<MultiSelect.Root>
+					<MultiSelect.Trigger>
+						<MultiSelect.TagValues />
+						<MultiSelect.Input placeholder="Pick fruit" />
+					</MultiSelect.Trigger>
+					<MultiSelect.Content>
+						<MultiSelect.Item value="apple" asChild>
+							Apple
+						</MultiSelect.Item>
+					</MultiSelect.Content>
+				</MultiSelect.Root>,
+			),
+		).toThrow("When using `asChild`, MultiSelect.Item must be passed a single child as a JSX tag.");
 	});
 });
 
@@ -1369,5 +1369,41 @@ describe("MultiSelect.Item function child", () => {
 		expect(banana).toHaveAttribute("data-row-highlighted", "true");
 		expect(banana.querySelector("[data-slot=multi-select-item-label]")).toHaveTextContent("banana");
 		expect(screen.getByRole("option", { name: "apple" }).querySelector("svg")).not.toBeNull();
+	});
+});
+
+describe("MultiSelect server render", () => {
+	test("puts the closed list's options in the server HTML, hidden, and hydrates with no mismatch", () => {
+		const element = (
+			<MultiSelect.Root defaultValue={["apple"]}>
+				<MultiSelect.Trigger>
+					<MultiSelect.TagValues />
+					<MultiSelect.Input aria-label="Fruits" />
+				</MultiSelect.Trigger>
+				<MultiSelect.Content>
+					<MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+					<MultiSelect.Item value="banana">Banana</MultiSelect.Item>
+				</MultiSelect.Content>
+			</MultiSelect.Root>
+		);
+		const container = document.createElement("div");
+		container.innerHTML = renderToString(element);
+		document.body.append(container);
+		expect(container.querySelector('[data-slot="multi-select-popup"]')).toHaveAttribute("hidden");
+		expect(
+			Array.from(container.querySelectorAll('[role="option"]'), (option) =>
+				option.getAttribute("aria-selected"),
+			),
+		).toEqual(["true", "false"]);
+		const onRecoverableError = vi.fn<(error: unknown) => void>();
+		let root: ReturnType<typeof hydrateRoot> | undefined;
+		act(() => {
+			root = hydrateRoot(container, element, { onRecoverableError });
+		});
+		expect(onRecoverableError).toHaveBeenCalledTimes(0);
+		act(() => {
+			root?.unmount();
+		});
+		container.remove();
 	});
 });

@@ -101,7 +101,7 @@ A server-rendered or prerendered page shows the selected item's text in its firs
 
 ## Layering and z-index
 
-`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 `Select` does not render a backdrop. Modal layers such as `Dialog`, `Sheet`, and `AlertDialog` do render backdrops, so stacking those layers compounds the dim and blur effect on the layers underneath.
 
@@ -398,7 +398,7 @@ The trigger shows the [focus ring](/base/focus-ring#when-the-ring-shows) for key
 
 Displays a list of options for the user to pick from, triggered by a button.
 
-`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 Set `validation` on `Select.Root` when the whole select has an explicit state; this root-level state is forwarded to the trigger and takes precedence over ambient field-level validation from `Field.Item`.
 
@@ -457,7 +457,7 @@ All props of a `<span>`, plus `asChild` and `placeholder`.
 
 The component that pops out when the `Select` is open as a portal adjacent to the `Select.Trigger` button. It scrolls the select items, and opens below the trigger, or above it when the space below is too small.
 
-`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 All props of a `<div>`, plus:
 
@@ -470,7 +470,7 @@ All props of a `<div>`, plus:
 | Data Attribute         | Value                       | Description                                                                                                   |
 | ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `data-slot`            | `"select-content"`          | On the content element.                                                                                       |
-| `data-open`            | present                     | Presence-only. Drives the open animation. A closed list renders nothing.                                      |
+| `data-open`            | present                     | Presence-only. Drives the open animation. Absent while the list is closed.                                    |
 | `data-side`            | `"top"` \| `"bottom"`       | The side of the trigger the list opened on.                                                                   |
 | `data-overflow-top`    | present while scrolled down | Presence-only. On the listbox. The first item sits past the top edge, so `scroll-cue-y` shows a fade there.   |
 | `data-overflow-bottom` | present while more is below | Presence-only. On the listbox. The last item sits past the bottom edge, so `scroll-cue-y` shows a fade there. |
