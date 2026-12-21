@@ -1,7 +1,7 @@
 "use client";
 
 import type { HTMLAttributes, ReactElement, ReactNode, Ref, RefCallback } from "react";
-import type { Listbox } from "../../behaviors/use-listbox.js";
+import type { OptionListbox } from "../../behaviors/use-listbox.js";
 import { useStoreValue } from "../../behaviors/store.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { useSlotContent } from "./slot.js";
@@ -26,7 +26,7 @@ type OptionRender = (
 
 type OptionSlotProps = HTMLAttributes<HTMLElement> & {
 	id: string;
-	listbox: Listbox;
+	listbox: OptionListbox;
 	ref?: Ref<HTMLElement>;
 	render: OptionRender;
 	/** Moves the returned element's children into the option's own content, such as its label span and check. */

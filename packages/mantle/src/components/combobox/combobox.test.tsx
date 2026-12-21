@@ -1440,3 +1440,31 @@ describe("Combobox built-in filter", () => {
 		expect(screen.getByText("No vaults match")).toHaveAttribute("hidden");
 	});
 });
+
+describe("Combobox renders", () => {
+	// Red if items read the root's state: each keystroke would render every item again.
+	test("typing renders no item again", async () => {
+		const renders = new Map<string, number>();
+		const Row = ({ name, ...props }: ComponentProps<"div"> & { name: string }) => {
+			renders.set(name, (renders.get(name) ?? 0) + 1);
+			return <div {...props}>{name}</div>;
+		};
+		const user = userEvent.setup();
+		render(
+			<Combobox.Root>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					{["Apple", "Banana", "Cherry"].map((name) => (
+						<Combobox.Item key={name} value={name} asChild>
+							<Row name={name} />
+						</Combobox.Item>
+					))}
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		await user.click(screen.getByRole("combobox", { name: "Fruit" }));
+		renders.clear();
+		await user.keyboard("an");
+		expect(Object.fromEntries(renders)).toEqual({});
+	});
+});

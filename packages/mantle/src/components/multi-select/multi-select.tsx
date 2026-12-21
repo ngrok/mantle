@@ -6,7 +6,13 @@ import { createPortal, flushSync } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
-import { childId, optionButtonProps, useOption } from "../../behaviors/use-listbox.js";
+import {
+	childId,
+	optionButtonProps,
+	useOption,
+	useOptionListbox,
+} from "../../behaviors/use-listbox.js";
+import type { OptionListbox } from "../../behaviors/use-listbox.js";
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { useMultiSelect } from "../../behaviors/use-multi-select.js";
 import type { MultiSelectBehavior, UseMultiSelectProps } from "../../behaviors/use-multi-select.js";
@@ -42,6 +48,20 @@ type MultiSelectContextValue = MultiSelectBehavior &
 	Pick<MultiSelectProps, "filter" | "shouldFilter">;
 
 const MultiSelectContext = createContext<MultiSelectContextValue | null>(null);
+
+/**
+ * The part of the listbox that each item reads. Why its own context: the root's
+ * context changes on each keystroke, and an item must not render again for it.
+ */
+const ItemListboxContext = createContext<OptionListbox | null>(null);
+
+const useItemListbox = (): OptionListbox => {
+	const listbox = use(ItemListboxContext);
+	if (listbox == null) {
+		throw new Error("MultiSelect parts must be rendered inside MultiSelect.Root.");
+	}
+	return listbox;
+};
 
 const useMultiSelectContext = (): MultiSelectContextValue => {
 	const context = use(MultiSelectContext);
@@ -135,7 +155,12 @@ const Root = ({ children, filter, shouldFilter, ...props }: MultiSelectProps) =>
 		() => ({ ...multiSelect, filter, shouldFilter }),
 		[multiSelect, filter, shouldFilter],
 	);
-	return <MultiSelectContext value={contextValue}>{children}</MultiSelectContext>;
+	const itemListbox = useOptionListbox(multiSelect.listbox);
+	return (
+		<MultiSelectContext value={contextValue}>
+			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
+		</MultiSelectContext>
+	);
 };
 
 type MultiSelectTriggerProps = ComponentProps<"div"> & WithValidation & WithDataSlot;
@@ -1003,7 +1028,7 @@ const Item = ({
 	ref,
 	...props
 }: MultiSelectItemProps) => {
-	const { listbox } = useMultiSelectContext();
+	const listbox = useItemListbox();
 	// Why resolve first: React Flight can send a server child lazy or keyed, and only
 	// the element it holds can be checked or cloned.
 	const child = useSlotChild(

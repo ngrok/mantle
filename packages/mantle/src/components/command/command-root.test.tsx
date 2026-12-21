@@ -236,6 +236,37 @@ describe("Command.Root filtering", () => {
 		expect(screen.getByRole("group", { name: "Results" })).toBeInTheDocument();
 	});
 
+	// Red if the group check reads the whole group: the stray option in the heading keeps it shown.
+	test("a group with no matching item hides, and is no match, with an option in its heading", async () => {
+		const user = userEvent.setup();
+		const Groups = () => (
+			<output aria-label="groups">{useCommandState((state) => state.filtered.groups.size)}</output>
+		);
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item>Calendar</Command.Item>
+					<Command.Group
+						heading={
+							<>
+								Settings <span role="option" aria-hidden aria-selected={false} />
+							</>
+						}
+					>
+						<Command.Item>Profile</Command.Item>
+					</Command.Group>
+				</Command.List>
+				<Groups />
+			</Command.Root>,
+		);
+
+		await user.type(input(), "cal");
+
+		expect(screen.queryByRole("group", { name: "Settings" })).not.toBeInTheDocument();
+		expect(screen.getByRole("status", { hidden: true, name: "groups" })).toHaveTextContent("0");
+	});
+
 	test("an item that mounts during a query is filtered against it", async () => {
 		const user = userEvent.setup();
 		const Items = ({ names }: { names: string[] }) => (

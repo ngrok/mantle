@@ -304,6 +304,37 @@ describe("SearchSelect", () => {
 		expect(screen.getByRole("group")).toHaveAccessibleName("Fruit");
 	});
 
+	// Red if items read the root's state: each keystroke would render every item again.
+	// A pick changes the selection that each item reads, so each item renders once.
+	test("typing renders no item again, and a pick renders each item once", async () => {
+		const renders = new Map<string, number>();
+		const Row = ({ name, ...props }: ComponentProps<"div"> & { name: string }) => {
+			renders.set(name, (renders.get(name) ?? 0) + 1);
+			return <div {...props}>{name}</div>;
+		};
+		const user = userEvent.setup();
+		render(
+			<SearchSelect.Root>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					{["alpha", "beta", "gamma"].map((name) => (
+						<SearchSelect.Item key={name} value={name} asChild>
+							<Row name={name} />
+						</SearchSelect.Item>
+					))}
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		await user.click(input());
+		renders.clear();
+		await user.keyboard("al");
+		expect(Object.fromEntries(renders)).toEqual({});
+		await user.keyboard("{Enter}");
+		expect(Object.fromEntries(renders)).toEqual({ alpha: 1, beta: 1, gamma: 1 });
+	});
+
 	test("a disabled root disables the input, even with disabled={false} on it", () => {
 		render(
 			<SearchSelect.Root disabled>

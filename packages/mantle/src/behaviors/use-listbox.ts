@@ -1,6 +1,14 @@
 "use client";
 
-import { isValidElement, useCallback, useId, useInsertionEffect, useRef, useState } from "react";
+import {
+	isValidElement,
+	useCallback,
+	useId,
+	useInsertionEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import type {
 	HTMLAttributes,
 	MouseEvent,
@@ -9,6 +17,7 @@ import type {
 	RefCallback,
 	RefObject,
 } from "react";
+import { useCallbackRef } from "../hooks/use-callback-ref.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
 import { typeahead } from "./typeahead.js";
@@ -367,6 +376,37 @@ const childId = ({
 	asChild && isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : id;
 
 /**
+ * The part of a listbox that its options read: the store, the pick, and
+ * whether the whole list is disabled.
+ */
+type OptionListbox = Pick<Listbox, "getStore" | "select" | "selected"> & {
+	/** Whether each option is inert, such as in a disabled picker. */
+	disabled?: boolean;
+};
+
+/** The mark that starts each value in a selection key, so `[]` and `[""]` differ. */
+const KEY_MARK = "\u0000";
+
+/**
+ * Returns the part of `listbox` that its options read, as an object that
+ * changes only when the pick or `disabled` changes. Provide it in a context of
+ * its own: then typing, which renders the root, renders no option.
+ */
+const useOptionListbox = (
+	listbox: Listbox,
+	{ disabled = false }: { disabled?: boolean } = {},
+): OptionListbox => {
+	const { getStore } = listbox;
+	const select = useCallbackRef(listbox.select);
+	// Why a key: `selected` is a new array on each render, and only its values count.
+	const key = listbox.selected.map((value) => KEY_MARK + value).join("");
+	return useMemo(
+		() => ({ getStore, select, selected: key.split(KEY_MARK).slice(1), disabled }),
+		[getStore, select, key, disabled],
+	);
+};
+
+/**
  * `type="button"` for the native `<button>` host of an `asChild` option that sets no `type`.
  * Why: the closed list stays in the form, and a hidden submit button still
  * takes the form's implicit submission.
@@ -401,7 +441,7 @@ const opensElsewhere = (event: MouseEvent<HTMLElement>) =>
 	(event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
 
 const useOption = (
-	listbox: Listbox,
+	listbox: OptionListbox,
 	{
 		value,
 		disabled = false,
@@ -418,6 +458,7 @@ const useOption = (
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
 	const selected = listbox.selected.includes(value);
+	const inert = disabled || listbox.disabled === true;
 	return {
 		selected,
 		optionProps: {
@@ -426,17 +467,17 @@ const useOption = (
 			// Why: focus stays on the owner, so an `asChild` link or button is no Tab stop.
 			tabIndex: -1,
 			"aria-selected": selected,
-			"aria-disabled": disabled || undefined,
+			"aria-disabled": inert || undefined,
 			"data-value": value,
 			"data-text-value": textValue,
 			onPointerMove: (event: { currentTarget: HTMLElement }) => {
 				// Why not `activate`: a hover must not scroll a half-visible option.
-				if (!disabled) {
+				if (!inert) {
 					listbox.getStore().set({ activeId: event.currentTarget.id });
 				}
 			},
 			onClick: (event: MouseEvent<HTMLElement>) => {
-				if (!disabled && !opensElsewhere(event)) {
+				if (!inert && !opensElsewhere(event)) {
 					listbox.select(value);
 				}
 			},
@@ -454,10 +495,12 @@ export {
 	scrollIntoList,
 	useListbox,
 	useOption,
+	useOptionListbox,
 };
 export type {
 	//,
 	Listbox,
+	OptionListbox,
 	ListboxState,
 	MoveTarget,
 };

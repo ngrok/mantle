@@ -51,6 +51,22 @@ utils:
       # A class expression's own name binds inside its body.
       - kind: type_identifier
         inside: { kind: class, field: name }
+  # The scope of a `var`: the whole function, past each block inside it.
+  function-scope:
+    any:
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: function_expression
+      - kind: generator_function
+      - kind: arrow_function
+      - kind: method_definition
+  # A name that a `var` binds, with or without destructuring.
+  var-binding:
+    matches: binding-name
+    inside:
+      stopBy: { kind: variable_declarator }
+      kind: variable_declarator
+      inside: { kind: variable_declaration }
   # A function declaration opens a scope, so the search above stops at it and
   # never reads its name. This matches the declaration itself instead.
   function-declaration:
@@ -159,4 +175,14 @@ rule:
                       has:
                         field: name
                         pattern: $PART
+          # Why: a `var` in a block inside the function binds in the whole function.
+          - not:
+              inside:
+                stopBy: end
+                matches: function-scope
+                has:
+                  stopBy:
+                    matches: function-scope
+                  matches: var-binding
+                  pattern: $PART
 fix: "$ATTR shouldFilter={false}"

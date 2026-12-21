@@ -56,8 +56,10 @@ const setHidden = (element: HTMLElement, { hidden }: { hidden: boolean }) => {
  * While `query` is empty, the pass reads no score; it only checks for
  * `null` and `undefined`, so `score` can skip the work.
  *
- * Returns the number of options that show and count, and the score of
- * each option that matched a query.
+ * Returns the number of options that show and count, the score of each
+ * option that matched a query, and each group that holds an option that
+ * shows. Only an option that the pass read counts for its group, so a
+ * stray `role="option"` in a heading does not keep the group shown.
  */
 const filterList = ({
 	list,
@@ -70,9 +72,10 @@ const filterList = ({
 	score: (option: HTMLElement) => number | null | undefined;
 	/** The selector of a group, which shows only while it holds an option that shows. */
 	groups: string;
-}): { count: number; scores: Map<HTMLElement, number> } => {
+}): { count: number; scores: Map<HTMLElement, number>; shown: Set<HTMLElement> } => {
 	const filtering = query !== "";
 	const scores = new Map<HTMLElement, number>();
+	const shown = new Set<HTMLElement>();
 	let count = 0;
 	for (const option of list.querySelectorAll<HTMLElement>('[role="option"]')) {
 		const value = ownsHidden(option) ? score(option) : undefined;
@@ -87,18 +90,19 @@ const filterList = ({
 			}
 		}
 		setHidden(option, { hidden: !visible });
+		const group = visible ? option.parentElement?.closest<HTMLElement>(groups) : null;
+		if (group != null) {
+			shown.add(group);
+		}
 	}
 	for (const group of list.querySelectorAll<HTMLElement>(groups)) {
 		if (ownsHidden(group)) {
 			setHidden(group, {
-				hidden:
-					filtering &&
-					!group.hasAttribute("data-force-mount") &&
-					group.querySelector('[role="option"]:not([hidden])') == null,
+				hidden: filtering && !group.hasAttribute("data-force-mount") && !shown.has(group),
 			});
 		}
 	}
-	return { count, scores };
+	return { count, scores, shown };
 };
 
 export {

@@ -52,3 +52,13 @@ export function shadowedByFunction(query: string) {
 	}
 	return Combobox;
 }
+
+// Negative: a `var` in a nested block binds in the whole function, so it shadows the import.
+/* oxlint-disable no-var, block-scoped-var -- Why: the fixture covers a function-scoped `var` that the codemod must skip. */
+export function shadowedByVar({ query, other }: { query: string; other: boolean }) {
+	if (other) {
+		var Combobox = Other;
+	}
+	return <Combobox.Root inputValue={query} />;
+}
+/* oxlint-enable no-var, block-scoped-var */

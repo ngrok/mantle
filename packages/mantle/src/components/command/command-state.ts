@@ -299,7 +299,7 @@ const createCommand = (initialValue: string) => {
 		state.filtered.items = new Map();
 		state.filtered.groups = new Set();
 
-		const { count, scores } = filterList({
+		const { count, scores, shown } = filterList({
 			list,
 			query,
 			groups: GROUP_SELECTOR,
@@ -320,9 +320,11 @@ const createCommand = (initialValue: string) => {
 		if (query === "") {
 			restore();
 		} else {
-			for (const group of list.querySelectorAll(GROUP_ITEMS_SELECTOR)) {
-				if (group.querySelector('[role="option"]:not([hidden])') != null) {
-					state.filtered.groups.add(group.id);
+			// Why `shown`: the pass hides a group by the same test, so the two cannot disagree.
+			for (const group of shown) {
+				const items = group.querySelector(GROUP_ITEMS_SELECTOR);
+				if (items != null) {
+					state.filtered.groups.add(items.id);
 				}
 			}
 			sort(scores);

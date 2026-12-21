@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import type { ChangeEvent, ReactNode } from "react";
+import type { ChangeEvent, ComponentProps, ReactNode } from "react";
 import { createRef, Fragment, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -1437,5 +1437,35 @@ describe("MultiSelect built-in filter", () => {
 		await user.keyboard("{Enter}");
 		expect(screen.getAllByRole("option")).toHaveLength(3);
 		expect(screen.getByText("No fruits match")).toHaveAttribute("hidden");
+	});
+});
+
+describe("MultiSelect renders", () => {
+	// Red if items read the root's state: each keystroke would render every item again.
+	test("typing renders no item again", async () => {
+		const renders = new Map<string, number>();
+		const Row = ({ name, ...props }: ComponentProps<"div"> & { name: string }) => {
+			renders.set(name, (renders.get(name) ?? 0) + 1);
+			return <div {...props}>{name}</div>;
+		};
+		const user = userEvent.setup();
+		render(
+			<MultiSelect.Root>
+				<MultiSelect.Trigger>
+					<MultiSelect.Input aria-label="Fruit" />
+				</MultiSelect.Trigger>
+				<MultiSelect.Content>
+					{["Apple", "Banana", "Cherry"].map((name) => (
+						<MultiSelect.Item key={name} value={name} asChild>
+							<Row name={name} />
+						</MultiSelect.Item>
+					))}
+				</MultiSelect.Content>
+			</MultiSelect.Root>,
+		);
+		await user.click(screen.getByRole("combobox", { name: "Fruit" }));
+		renders.clear();
+		await user.keyboard("an");
+		expect(Object.fromEntries(renders)).toEqual({});
 	});
 });

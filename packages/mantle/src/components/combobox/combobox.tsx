@@ -7,7 +7,13 @@ import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-hand
 import { useCombobox, useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
 import type { UseComboboxProps } from "../../behaviors/use-combobox.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
-import { childId, optionButtonProps, useOption } from "../../behaviors/use-listbox.js";
+import {
+	childId,
+	optionButtonProps,
+	useOption,
+	useOptionListbox,
+} from "../../behaviors/use-listbox.js";
+import type { OptionListbox } from "../../behaviors/use-listbox.js";
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -30,6 +36,20 @@ const ComboboxContext = createContext<ComboboxContextValue | null>(null);
 
 type ComboboxContextValue = ReturnType<typeof useCombobox> &
 	Pick<ComboboxProps, "name" | "form" | "disabled" | "filter" | "shouldFilter">;
+
+/**
+ * The part of the listbox that each item reads. Why its own context: the root's
+ * context changes on each keystroke, and an item must not render again for it.
+ */
+const ItemListboxContext = createContext<OptionListbox | null>(null);
+
+const useItemListbox = (): OptionListbox => {
+	const listbox = use(ItemListboxContext);
+	if (listbox == null) {
+		throw new Error("Combobox parts must be rendered inside Combobox.Root.");
+	}
+	return listbox;
+};
 
 const useComboboxContext = (): ComboboxContextValue => {
 	const context = use(ComboboxContext);
@@ -173,9 +193,10 @@ const Root = ({
 		() => ({ ...combobox, name, form, disabled, filter, shouldFilter }),
 		[combobox, name, form, disabled, filter, shouldFilter],
 	);
+	const itemListbox = useOptionListbox(combobox.listbox, { disabled });
 	return (
 		<ComboboxContext value={contextValue}>
-			{children}
+			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
 			{/* Why not type="hidden": a hidden input skips `required`. */}
 			{(name != null || required) && (
 				<input
@@ -563,7 +584,7 @@ const Item = ({
 	value,
 	...props
 }: ComboboxItemProps) => {
-	const { listbox } = useComboboxContext();
+	const listbox = useItemListbox();
 	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,
 	// so a function child or a void element such as `<input>` keeps working under it.
 	const hasIcon = icon !== undefined;

@@ -8,7 +8,13 @@ import { createPortal } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
 import { useComboboxInput } from "../../behaviors/use-combobox.js";
-import { childId, optionButtonProps, useOption } from "../../behaviors/use-listbox.js";
+import {
+	childId,
+	optionButtonProps,
+	useOption,
+	useOptionListbox,
+} from "../../behaviors/use-listbox.js";
+import type { OptionListbox } from "../../behaviors/use-listbox.js";
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import { useSearchSelect } from "../../behaviors/use-search-select.js";
@@ -40,6 +46,20 @@ const SearchSelectContext = createContext<SearchSelectContextValue | null>(null)
 
 /** The invalid state that `SearchSelect.Trigger` resolves, for the input it holds. */
 const TriggerAriaInvalidContext = createContext<AriaInvalid>(undefined);
+
+/**
+ * The part of the listbox that each item reads. Why its own context: the root's
+ * context changes on each keystroke, and an item must not render again for it.
+ */
+const ItemListboxContext = createContext<OptionListbox | null>(null);
+
+const useItemListbox = (): OptionListbox => {
+	const listbox = use(ItemListboxContext);
+	if (listbox == null) {
+		throw new Error("SearchSelect parts must be rendered inside SearchSelect.Root.");
+	}
+	return listbox;
+};
 
 const useSearchSelectContext = (): SearchSelectContextValue => {
 	const context = use(SearchSelectContext);
@@ -182,9 +202,10 @@ const Root = ({
 		() => ({ ...searchSelect, disabled, filter, form, required, shouldFilter, triggerRef }),
 		[searchSelect, disabled, filter, form, required, shouldFilter, triggerRef],
 	);
+	const itemListbox = useOptionListbox(searchSelect.listbox, { disabled });
 	return (
 		<SearchSelectContext value={contextValue}>
-			{children}
+			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
 			{/* Why not type="hidden": a hidden input skips `required`. */}
 			{(name != null || required) && (
 				<input
@@ -642,12 +663,11 @@ const Item = ({
 	value,
 	...props
 }: SearchSelectItemProps) => {
-	const { disabled: rootDisabled, listbox } = useSearchSelectContext();
+	const listbox = useItemListbox();
 	const host = useSlotHost(children, { enabled: asChild });
 	const { selected, optionProps } = useOption(listbox, {
 		value,
-		// Why the root too: a disabled root must not take a pick from a list that is already open.
-		disabled: disabled || rootDisabled,
+		disabled,
 		textValue,
 		id: childId({ asChild, children: host, id: props.id }),
 	});
