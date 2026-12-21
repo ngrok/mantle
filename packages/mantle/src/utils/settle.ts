@@ -20,6 +20,9 @@ function settle(node: HTMLElement, apply: () => void): void {
 	const { style } = node;
 	const value = style.getPropertyValue("transition-property");
 	const priority = style.getPropertyPriority("transition-property");
+	// Why: a shorthand with `var()` reads its longhands as empty, so restore it whole.
+	const shorthand = value === "" ? style.getPropertyValue("transition") : "";
+	const shorthandPriority = style.getPropertyPriority("transition");
 	style.setProperty("transition-property", "none", "important");
 	try {
 		apply();
@@ -30,7 +33,11 @@ function settle(node: HTMLElement, apply: () => void): void {
 			style.getPropertyValue("transition-property") === "none" &&
 			style.getPropertyPriority("transition-property") === "important"
 		) {
-			style.setProperty("transition-property", value, priority);
+			if (shorthand === "") {
+				style.setProperty("transition-property", value, priority);
+			} else {
+				style.setProperty("transition", shorthand, shorthandPriority);
+			}
 		}
 	}
 }

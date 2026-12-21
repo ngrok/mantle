@@ -1298,6 +1298,24 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 		history.replaceState(null, "", window.location.pathname);
 	});
 
+	test("a clicked fragment link to a nested panel selects both tabs", async () => {
+		render(
+			<>
+				<a href="#deep-inner">Go</a>
+				<UntilFound inner />
+			</>,
+		);
+
+		await userEvent.click(screen.getByRole("link", { name: "Go" }));
+
+		await vi.waitFor(() => {
+			expect(tab("Y")).toHaveAttribute("aria-selected", "true");
+		});
+		expect(tab("B")).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByText("Panel Y")).toBeVisible();
+		history.replaceState(null, "", window.location.pathname);
+	});
+
 	test("a reveal of a nested panel selects each tab once", async () => {
 		const onValueChange = vi.fn<(value: string) => void>();
 		render(

@@ -442,3 +442,82 @@ test("a root that refuses a focus open shows the first lines and the trigger onc
 	expect(text).not.toHaveAttribute("data-open");
 	expect(screen.getByRole("button", { name: "Show all" })).toBeVisible();
 });
+
+test("a root that refuses a fragment match is asked once and shows its first lines", async () => {
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(
+		<div style={containerStyle}>
+			<a href="#clamped-tail">Go</a>
+			<ClampedText.Root lines={1} open={false} onOpenChange={onOpenChange}>
+				<ClampedText.Text data-testid="text">
+					first
+					<br />
+					second
+					<br />
+					<span id="clamped-tail">third</span>
+				</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+		</div>,
+	);
+	await nextFrames();
+
+	await userEvent.click(screen.getByRole("link", { name: "Go" }));
+	await vi.waitFor(() => {
+		expect(onOpenChange).toHaveBeenCalledTimes(1);
+	});
+	await nextFrames();
+	await nextFrames();
+
+	expect(onOpenChange).toHaveBeenLastCalledWith(true);
+	expect(textElement().scrollTop).toBe(0);
+	expect(screen.getByRole("button", { name: "Show all" })).toBeVisible();
+	history.replaceState(null, "", window.location.pathname);
+});
+
+test("a fragment link focuses a link in text that fits", async () => {
+	render(
+		<div style={containerStyle}>
+			<a href="#clamped-short">Go</a>
+			<ClampedText.Root>
+				<ClampedText.Text>
+					<a href="#clamped-short" id="clamped-short">
+						Short
+					</a>
+				</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+		</div>,
+	);
+	await nextFrames();
+
+	await userEvent.click(screen.getByRole("link", { name: "Go" }));
+	await nextFrames();
+	await nextFrames();
+
+	expect(screen.getByRole("link", { name: "Short" })).toHaveFocus();
+	history.replaceState(null, "", window.location.pathname);
+});
+
+test("in Tailwind's important mode, a slotted trigger still hides while the text fits", async () => {
+	const important = document.createElement("style");
+	// Why the layer: important mode marks each utility important in the `utilities` layer.
+	important.textContent = "@layer utilities { .inline-flex { display: inline-flex !important; } }";
+	document.head.append(important);
+	render(
+		<div style={containerStyle}>
+			<ClampedText.Root>
+				<ClampedText.Text>short</ClampedText.Text>
+				<ClampedText.Trigger asChild>
+					<button type="button" className="inline-flex">
+						Read
+					</button>
+				</ClampedText.Trigger>
+			</ClampedText.Root>
+		</div>,
+	);
+	await nextFrames();
+
+	expect(screen.queryByRole("button")).toBeNull();
+	important.remove();
+});

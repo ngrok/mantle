@@ -2196,10 +2196,16 @@ MARK: UTILITIES
 	}
 }
 
-/* Why `!important`: a slotted trigger, such as a mantle `Button`, sets its own `display`. */
+/*
+ * Why `!important`: a slotted trigger, such as a mantle `Button`, sets its own
+ * `display`. Why the attribute: in Tailwind's important mode, that utility is
+ * important too, and comes later, so this rule needs more specificity.
+ */
 @utility clamped-text-trigger {
 	@container not (style(--_clamped-text-overflow: 1) or style(--_clamped-text-keep: 1)) {
-		display: none !important;
+		&[data-slot~="clamped-text-trigger"] {
+			display: none !important;
+		}
 	}
 
 	/*

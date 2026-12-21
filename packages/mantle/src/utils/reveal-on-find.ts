@@ -56,7 +56,7 @@ type Reveal = {
 	frame: number;
 	/** Whether `inert` was set by this module, and must be cleared by it. */
 	inert: boolean;
-	onBeforeMatch: (event: Event) => void;
+	onBeforeMatch: () => void;
 };
 
 const reveals = new WeakMap<HTMLElement, Reveal>();
@@ -108,10 +108,12 @@ function revealOnFind(
 			// Why a microtask: a fragment link set in a React effect fires `beforematch`
 			// while React commits, where `flushSync` cannot render. A microtask still
 			// runs before the browser scrolls to the match and paints.
-			onBeforeMatch: (event) => {
-				// Why: a match in nested closed content also fires on that content, and
-				// bubbles here. This node gets its own event.
-				if (event.target !== node || state.matched) {
+			onBeforeMatch: () => {
+				// Why also a nested match: after a fragment link click, the browser runs
+				// the nested reveal's microtask before this node's own event, and that
+				// event can then not come. Why the checks: they ask the owner once for
+				// both events, also when it refuses.
+				if (state.matched || state.removal != null || state.frame !== 0) {
 					return;
 				}
 				state.matched = true;
@@ -136,7 +138,7 @@ function revealOnFind(
 		queueMicrotask(() => {
 			// Why `matched`: a fragment link fires `beforematch` and removes `hidden` in
 			// one task, so this check can run before that reveal.
-			if (!state.matched && node.isConnected && !node.hasAttribute("hidden")) {
+			if (!state.matched && node.isConnected && !node.hasAttribute("hidden") && !state.isOpen()) {
 				openNode(node, state);
 				// Why: the browser scrolled to a fragment target while the closed
 				// content clipped it, so the target can be far from the viewport now.

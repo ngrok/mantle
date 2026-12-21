@@ -342,14 +342,10 @@ const Text = ({
 			}
 			const unobserve = overflowRef(node);
 			const unreveal = revealOnFind(node, {
-				isOpen: () => node.hasAttribute("data-open"),
-				// Why the check: a match in text that fits shows already, so the text
-				// stays closed, and `revealOnFind` hides it again.
-				open: () => {
-					if (isCut(node)) {
-						setOpen(true);
-					}
-				},
+				// Why text that fits counts as open: the match shows already, so the
+				// text stays closed and keeps fragment focus.
+				isOpen: () => node.hasAttribute("data-open") || !isCut(node),
+				open: () => setOpen(true),
 			});
 			return () => {
 				unobserve?.();
@@ -366,9 +362,12 @@ const Text = ({
 	useIsomorphicLayoutEffect(() => {
 		if (wasOpen.current !== open) {
 			wasOpen.current = open;
-			markClosing(nodeRef.current?.closest("[data-slot~='clamped-text']") ?? null, {
-				closing: !open,
-			});
+			const node = nodeRef.current;
+			markClosing(node?.closest("[data-slot~='clamped-text']") ?? null, { closing: !open });
+			// Why: text that shrank while open closes with no resize, so the fallback checks it.
+			if (!open && node != null && observedTexts.has(node)) {
+				checkOverflow([node]);
+			}
 		}
 	}, [open]);
 	const composedRef = useComposedRefs(nodeRef, textRef, ref);
@@ -400,11 +399,20 @@ const Text = ({
 					if (node.scrollTop === 0) {
 						return;
 					}
-					setOpenAtOnce(node, { open: true, setOpen });
+					// Why: `revealOnFind` makes the text inert while a root refuses a
+					// match, and the fragment scroll must not ask the root again.
+					if (!node.inert) {
+						setOpenAtOnce(node, { open: true, setOpen });
+					}
 					// Why: a controlled root can keep the text closed. Show the first lines
-					// again when focus leaves, so the trigger and the clamp come back.
+					// again, so the trigger and the clamp come back: at once, or when
+					// focus that moved into a cut line leaves.
 					if (!node.hasAttribute("data-open")) {
-						node.addEventListener("focusout", () => node.scrollTo({ top: 0 }), { once: true });
+						if (node.contains(node.ownerDocument.activeElement)) {
+							node.addEventListener("focusout", () => node.scrollTo({ top: 0 }), { once: true });
+						} else {
+							node.scrollTo({ top: 0 });
+						}
 						return;
 					}
 				}
