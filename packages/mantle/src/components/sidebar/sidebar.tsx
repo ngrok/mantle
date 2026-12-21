@@ -56,7 +56,11 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import { isApplePlatform } from "../../utils/platform.js";
 import { shownText } from "../../utils/shown-text.js";
-import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
+import {
+	hiddenUntilFoundProps,
+	revealOnFind,
+	useHiddenUntilFound,
+} from "../../utils/reveal-on-find.js";
 import type { IconButtonProps } from "../button/icon-button.js";
 import { IconButton } from "../button/icon-button.js";
 import { Separator } from "../separator/separator.js";
@@ -3006,19 +3010,6 @@ function holdsFocus(list: Element): boolean {
 	);
 }
 
-/**
- * Applies a style change with the transition off, so the box is at its end
- * values when the browser next reads it, then restores the transition. It
- * matches the helper in `Accordion`.
- */
-function settle(node: HTMLElement, apply: () => void): void {
-	const { transitionProperty } = node.style;
-	node.style.transitionProperty = "none";
-	apply();
-	node.getBoundingClientRect();
-	node.style.transitionProperty = transitionProperty;
-}
-
 type SidebarDisclosureListProps = ComponentProps<"ul"> & WithDataSlot;
 
 /**
@@ -3027,8 +3018,8 @@ type SidebarDisclosureListProps = ComponentProps<"ul"> & WithDataSlot;
  * icon is optional.
  *
  * In the expanded sidebar and the mobile sheet it folds in place under its
- * trigger. A closed list has `hidden="until-found"` where the browser supports
- * it, so find in page opens the group. In the collapsed sidebar the same list
+ * trigger. A closed list has `hidden="until-found"`, also in the server HTML,
+ * so find in page opens the group, also before hydration. In the collapsed sidebar the same list
  * is a `popover` flyout beside the trigger, in the top layer, with the group's
  * name as a muted header. The links are the same elements in both, so they stay
  * inside the `<nav>` landmark and in tab order after the trigger. Escape, a
@@ -3211,6 +3202,7 @@ const DisclosureList = ({
 	useReconcileOnTriggerChange(disclosure.onTriggerChangeRef, reconcile);
 	const composedRef = useComposedRefs(listRef, floatingRef, ref);
 	const shown = rail ? flyoutOpen : open;
+	useHiddenUntilFound(listRef, { hidden: !rail && !shown });
 
 	// Why a listener on the list: a press on any row in the flyout navigates,
 	// and the flyout is done. The rows are the consumer's.
@@ -3266,50 +3258,17 @@ const DisclosureList = ({
 		return () => observer.disconnect();
 	}, [reveal]);
 
-	// Why a check two frames later: a controlled group can refuse the open.
-	// Then the list hides again, so its links never sit in the tab order
-	// while they are invisible.
-	const checkFrame = useRef(0);
-	/** Whether find in page showed the list with inline styles. */
-	const shownByFind = useRef(false);
+	// Why only outside the rail: a flyout is a popover, not `hidden="until-found"`.
 	useEffect(() => {
 		const node = listRef.current;
-		if (node == null || rail || !supportsBeforeMatch()) {
+		if (node == null || rail) {
 			return;
 		}
-		const onBeforeMatch = () => {
-			// Why now: the browser paints its find highlight right after this
-			// event, before React commits the open, and a closed list has no height.
-			shownByFind.current = true;
-			settle(node, () => {
-				node.removeAttribute("hidden");
-				node.style.height = "auto";
-				node.style.opacity = "1";
-			});
-			cancelAnimationFrame(checkFrame.current);
-			reveal();
-			checkFrame.current = requestAnimationFrame(() => {
-				checkFrame.current = requestAnimationFrame(() => {
-					if (!node.hasAttribute("data-open")) {
-						shownByFind.current = false;
-						settle(node, () => {
-							node.setAttribute("hidden", "until-found");
-							node.style.height = "";
-							node.style.opacity = "";
-						});
-					}
-				});
-			});
-		};
-		node.addEventListener("beforematch", onBeforeMatch);
-		return () => {
-			cancelAnimationFrame(checkFrame.current);
-			node.removeEventListener("beforematch", onBeforeMatch);
-		};
+		return revealOnFind(node, { isOpen: () => node.hasAttribute("data-open"), open: reveal });
 	}, [rail, reveal]);
 
-	// Why imperative: React types `hidden` as a boolean, with no `"until-found"`.
-	// Why a layout effect: a closed list is hidden before the browser paints.
+	// Why a layout effect: a list that starts to fold is out of the tab order
+	// before the browser paints.
 	const fold = useRef(0);
 	const wasRail = useRef(rail);
 	/** The list's own insets, which the flyout's placement writes over. */
@@ -3345,24 +3304,15 @@ const DisclosureList = ({
 			Object.assign(node.style, ownInsets.current);
 			delete node.dataset.side;
 		}
-		// Why: find in page set these to show the list at once. The classes own
-		// the motion after that.
-		if (shownByFind.current) {
-			shownByFind.current = false;
-			node.style.height = "";
-			node.style.opacity = "";
-		}
 		const token = ++fold.current;
-		if (rail || !supportsBeforeMatch()) {
-			node.removeAttribute("hidden");
+		// Why: the JSX owns `inert` on the flyout.
+		if (rail) {
 			return;
 		}
 		if (open) {
 			node.removeAttribute("inert");
-			node.removeAttribute("hidden");
 			return;
 		}
-		node.setAttribute("hidden", "until-found");
 		// Why `inert` until the fold ends: the list stays rendered while it folds,
 		// and Tab must not reach a row that is about to hide. Why remove it then:
 		// `inert` also hides the rows from find in page.
@@ -3395,10 +3345,13 @@ const DisclosureList = ({
 			// Why after hydration: the server has no popover API, and the attribute
 			// must match on the hydration render.
 			popover={rail && hydrated && hasPopoverApi ? "manual" : undefined}
-			// Why: the server and a browser without `hidden="until-found"` keep a
-			// closed list out of the tab order this way. The layout effect above
-			// removes it where `hidden` takes over.
-			inert={!shown}
+			// Why `inert` on a closed flyout: before hydration, and without the
+			// popover API, nothing else keeps it out of the tab order.
+			inert={rail ? !shown : undefined}
+			// Why `hidden="until-found"` also in the server HTML: find in page and a
+			// fragment link reach a closed group's rows before hydration. It takes
+			// the list out of the accessibility tree and the tab order.
+			{...hiddenUntilFoundProps({ hidden: !rail && !shown })}
 			data-slot={joinDataSlot(dataSlot, "sidebar-disclosure-list")}
 			data-open={shown ? "" : undefined}
 			data-flyout={rail ? "" : undefined}

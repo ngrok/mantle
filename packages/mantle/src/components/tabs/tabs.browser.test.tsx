@@ -3,9 +3,9 @@ import axe from "axe-core";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { hydrateRoot } from "react-dom/client";
-import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { nodeServerHtml } from "../../test-utils/node-server-html.js";
 import * as Tabs from "./tabs-parts.js";
 
 /**
@@ -1278,7 +1278,7 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 
 	test("a panel revealed before hydration selects its tab once hydrated", async () => {
 		const container = document.createElement("div");
-		container.innerHTML = renderToString(<UntilFound />);
+		container.innerHTML = nodeServerHtml(<UntilFound />);
 		document.body.append(container);
 		// The browser revealed the panel, as a fragment link does before hydration.
 		container.querySelector("#deep-b")?.parentElement?.removeAttribute("hidden");
@@ -1291,11 +1291,10 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 		});
 		expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel B");
 		expect(container.querySelector('[role="tabpanel"]')).toHaveAttribute("hidden", "until-found");
-		// Why the filter: React warns about the uppercase `HIDDEN` name on purpose.
-		const unexpected = errors.mock.calls
-			.map((args) => args.map(String).join(" "))
-			.filter((message) => !message.includes("Invalid DOM property"));
-		expect(unexpected).toEqual([]);
+		// Why one: the browser removed the server's `hidden`, which React reports once in development.
+		expect(errors.mock.calls.map(([message]) => String(message))).toEqual([
+			expect.stringContaining("A tree hydrated but some attributes"),
+		]);
 		act(() => {
 			root.unmount();
 		});
@@ -1305,7 +1304,7 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 
 	test("a panel that the browser reveals before any script runs is readable", async () => {
 		const container = document.createElement("div");
-		container.innerHTML = renderToString(<UntilFound />);
+		container.innerHTML = nodeServerHtml(<UntilFound />);
 		document.body.append(container);
 		const panelB = screen.getByText("Panel B").parentElement;
 

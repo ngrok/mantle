@@ -5,23 +5,29 @@ import {
 	createContext,
 	isValidElement,
 	type MouseEvent,
+	type ReactNode,
 	type UIEvent,
 	useCallback,
 	useContext,
 	useId,
 	useMemo,
 	useRef,
-	useState,
 } from "react";
 import { flushSync } from "react-dom";
 import invariant from "tiny-invariant";
 import type { WithAsChild } from "../../types/as-child.js";
 import { $cssProperties } from "../../types/css-properties.js";
+import { useControllableState } from "../../behaviors/use-controllable-state.js";
+import { useCallbackRef } from "../../hooks/use-callback-ref.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
-import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
-import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
+import {
+	hiddenUntilFoundProps,
+	revealOnFind,
+	useHiddenUntilFound,
+} from "../../utils/reveal-on-find.js";
+import { settle } from "../../utils/settle.js";
 import { canUseDOM } from "../browser-only/can-use-dom.js";
 import { Slot } from "../slot/index.js";
 
@@ -151,26 +157,27 @@ function markClosing(root: Element | null, { closing }: { closing: boolean }) {
 	);
 }
 
+/** Whether the text has lines past the clamp. The same 1px tolerance as `mantle.css`. */
+function isCut(text: HTMLElement): boolean {
+	return text.scrollHeight > text.clientHeight + 1;
+}
+
 /**
  * Opens or closes the text with no height transition.
  *
- * Why no transition: a find match or a focused link in a cut line must lay out
- * at once, and a box that eases from the clamp keeps it clipped. Why
- * `important`: Tailwind's important mode marks the utility's transition important.
+ * Why no transition: a focused link in a cut line must lay out at once, and a
+ * box that eases from the clamp keeps it clipped.
  */
 function setOpenAtOnce(
 	text: HTMLElement,
 	{ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void },
 ) {
 	markClosing(text.closest("[data-slot~='clamped-text']"), { closing: !open });
-	const transition = text.style.getPropertyValue("transition-property");
-	const priority = text.style.getPropertyPriority("transition-property");
-	text.style.setProperty("transition-property", "none", "important");
-	flushSync(() => {
-		setOpen(open);
+	settle(text, () => {
+		flushSync(() => {
+			setOpen(open);
+		});
 	});
-	text.getBoundingClientRect();
-	text.style.setProperty("transition-property", transition, priority);
 }
 
 /**
@@ -186,12 +193,28 @@ type ClampedTextRootProps = ComponentProps<"div"> &
 		 * @default 3
 		 */
 		lines?: number;
+		/**
+		 * Whether the text starts open. Uncontrolled.
+		 *
+		 * @default false
+		 */
+		defaultOpen?: boolean;
+		/**
+		 * Whether the text is open. Pair with `onOpenChange`.
+		 */
+		open?: boolean;
+		/**
+		 * Called when the reader opens or closes the text: with the trigger, with
+		 * find in page, or with focus that moves into a cut line.
+		 */
+		onOpenChange?: (open: boolean) => void;
 	};
 
 /**
  * The outermost part of `ClampedText`. It owns the open state and sets the line
  * count. Text that fits in `lines` lines shows whole, and the trigger does not
- * render.
+ * render. Pass `open` and `onOpenChange` to control the state, or
+ * `defaultOpen` to start open.
  *
  * The root runs the CSS animation that finds the overflow, so an animation
  * class on it, such as `animate-in`, hides the trigger. Animate a wrapper.
@@ -224,6 +247,9 @@ const Root = ({
 	"data-slot": dataSlot,
 	className,
 	lines = 3,
+	defaultOpen = false,
+	open: openProp,
+	onOpenChange,
 	style,
 	...props
 }: ClampedTextRootProps) => {
@@ -231,9 +257,16 @@ const Root = ({
 		Number.isInteger(lines) && lines > 0,
 		`\`ClampedText.Root\` takes a positive integer for \`lines\`, not ${lines}.`,
 	);
-	const [open, setOpen] = useState(false);
+	const [open, setOpenState] = useControllableState({
+		value: openProp,
+		defaultValue: defaultOpen,
+		onChange: onOpenChange,
+	});
+	// Why stable: the text's ref callback subscribes with it, and a new identity
+	// on each render would subscribe again.
+	const setOpen = useCallbackRef(setOpenState);
 	const textId = useId();
-	const context = useMemo(() => ({ open, setOpen, textId }), [open, textId]);
+	const context = useMemo(() => ({ open, setOpen, textId }), [open, setOpen, textId]);
 	const Component = asChild ? Slot : "div";
 
 	return (
@@ -258,7 +291,7 @@ type ClampedTextTextProps = Omit<ComponentProps<"div">, "id"> & WithAsChild & Wi
  * The text that clamps. Its whole content stays in the DOM, so copy and a screen
  * reader read every line. When find in page matches the text, or keyboard
  * focus moves into a cut line, the text opens at once, with no motion. While
- * closed it carries `hidden="until-found"` where the browser supports it, and
+ * closed it carries `hidden="until-found"`, also in the server HTML, and
  * `mantle.css` keeps it rendered. The height eases open and closed, and the
  * last line fades while text is cut. A long token, such as a URL, wraps at any character.
  *
@@ -300,56 +333,36 @@ const Text = ({
 		!(asChild && isValidElement<{ id?: unknown }>(children) && children.props.id != null),
 		"`ClampedText.Text` sets the `id` that `ClampedText.Trigger` names. Remove the `id` from its child.",
 	);
-	const nodeRef = useRef<HTMLElement | null>(null);
 	// Why a ref callback: it subscribes in the commit that attaches the node, so a
 	// mount runs no effect for it.
 	const textRef = useCallback(
 		(node: HTMLElement | null) => {
-			nodeRef.current = node;
 			if (node == null) {
 				return;
 			}
 			const unobserve = overflowRef(node);
-			// Why `beforematch`: find in page selects a match in an `overflow: hidden`
-			// box without a scroll, so only this event reports it.
-			const handleBeforeMatch = () => {
-				if (node.scrollHeight > node.clientHeight + 1) {
-					setOpenAtOnce(node, { open: true, setOpen });
-					return;
-				}
-				// Why: the browser removed the attribute, and text that fits stays closed.
-				requestAnimationFrame(() => {
-					if (!node.hasAttribute("data-open")) {
-						node.setAttribute("hidden", "until-found");
+			const unreveal = revealOnFind(node, {
+				isOpen: () => node.hasAttribute("data-open"),
+				// Why the check: a match in text that fits shows already, so the text
+				// stays closed, and `revealOnFind` hides it again.
+				open: () => {
+					if (isCut(node)) {
+						markClosing(node.closest("[data-slot~='clamped-text']"), { closing: false });
+						setOpen(true);
 					}
-				});
-			};
-			node.addEventListener("beforematch", handleBeforeMatch);
+				},
+			});
 			return () => {
-				nodeRef.current = null;
 				unobserve?.();
-				node.removeEventListener("beforematch", handleBeforeMatch);
+				unreveal();
 			};
 		},
 		[setOpen],
 	);
-	const composedRef = useComposedRefs(textRef, ref);
+	const nodeRef = useRef<HTMLElement>(null);
+	useHiddenUntilFound(nodeRef, { hidden: !open });
+	const composedRef = useComposedRefs(nodeRef, textRef, ref);
 	const Component = asChild ? Slot : "div";
-
-	// Why imperative: React types `hidden` as a boolean. Why only on the client:
-	// the server HTML must not depend on support, and `mantle.css` keeps the
-	// text rendered, so the attribute changes no pixel.
-	useIsomorphicLayoutEffect(() => {
-		const node = nodeRef.current;
-		if (node == null || !supportsBeforeMatch()) {
-			return;
-		}
-		if (open) {
-			node.removeAttribute("hidden");
-		} else {
-			node.setAttribute("hidden", "until-found");
-		}
-	}, [open]);
 
 	return (
 		<Component
@@ -359,6 +372,9 @@ const Text = ({
 			ref={composedRef}
 			data-slot={joinDataSlot(dataSlot, "clamped-text-text")}
 			data-open={open ? "" : undefined}
+			// Why: find in page fires `beforematch` only on `hidden="until-found"`
+			// content. `mantle.css` keeps the text rendered, so it changes no pixel.
+			{...hiddenUntilFoundProps({ hidden: !open })}
 			// Why `whitespace-normal`: a table cell sets `nowrap`, and text that never
 			// wraps never clamps. A consumer class, such as `whitespace-pre-wrap`, wins.
 			className={cx("clamped-text-text whitespace-normal", className)}
@@ -387,7 +403,15 @@ const Text = ({
 /**
  * Props for `ClampedText.Trigger`.
  */
-type ClampedTextTriggerProps = Omit<ComponentProps<"button">, "type"> & WithAsChild & WithDataSlot;
+type ClampedTextTriggerProps = Omit<ComponentProps<"button">, "type" | "children"> &
+	WithAsChild &
+	WithDataSlot & {
+		/**
+		 * The label, or a function of the state that returns it. Under `asChild`,
+		 * the element to render, or a function that returns it.
+		 */
+		children?: ReactNode | ((state: { open: boolean }) => ReactNode);
+	};
 
 /**
  * The button that opens and closes the text. It renders only while the text is
@@ -395,8 +419,10 @@ type ClampedTextTriggerProps = Omit<ComponentProps<"button">, "type"> & WithAsCh
  * It sets `aria-expanded` and `aria-controls`, under `asChild` too.
  *
  * With no children, it reads "Show all" while closed and "Show less" while
- * open. To write your own label, pass children, and swap them with the
- * `aria-expanded` state: put `group/trigger` on the trigger, then
+ * open, and keeps the width of the wider label. To write your own label, pass
+ * a function of the state, such as `{({ open }) => (open ? "Less" : "More")}`.
+ * To keep one width as the default does, render both labels and swap them with
+ * the `aria-expanded` state: put `group/trigger` on the trigger, then
  * `group-aria-expanded/trigger:hidden` on the closed label and
  * `not-group-aria-expanded/trigger:hidden` on the open one. The name keeps an
  * expanded ancestor from flipping the label.
@@ -427,6 +453,7 @@ const Trigger = ({
 	...props
 }: ClampedTextTriggerProps) => {
 	const { open, setOpen, textId } = useClampedTextContext("ClampedText.Trigger");
+	const content = typeof children === "function" ? children({ open }) : children;
 	const shared = {
 		// Why also under `asChild`: a slotted `<button>` with no type would submit its form.
 		type: "button" as const,
@@ -454,7 +481,7 @@ const Trigger = ({
 	if (asChild) {
 		return (
 			<Slot {...props} {...shared} className={cx("clamped-text-trigger", className)}>
-				{children}
+				{content}
 			</Slot>
 		);
 	}
@@ -469,7 +496,7 @@ const Trigger = ({
 				className,
 			)}
 		>
-			{children ?? (
+			{content ?? (
 				// Why both labels in one grid cell: the wider one sizes the button, so its
 				// width stays when the label swaps. `aria-hidden` keeps the other label out
 				// of the name also where no CSS applies. Why fixed text: a translated page survives a swap

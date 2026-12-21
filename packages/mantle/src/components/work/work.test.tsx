@@ -101,22 +101,16 @@ describe("Work", () => {
 		);
 	});
 
-	test("a find-in-page match in a step opens the work", () => {
-		// Why: happy-dom has no `beforematch`, and an own `onbeforematch` turns on the accordion's support for it.
-		Object.defineProperty(document.body, "onbeforematch", { value: null, configurable: true });
-		try {
-			render(<Answer streaming />);
+	test("a find-in-page match in a step opens the work", async () => {
+		render(<Answer streaming />);
 
-			act(() => {
-				screen
-					.getByText("list_endpoints")
-					.dispatchEvent(new Event("beforematch", { bubbles: true }));
-			});
+		// Why a microtask: the reveal opens the work in one, before the browser scrolls to the match.
+		await act(async () => {
+			screen.getByText("list_endpoints").dispatchEvent(new Event("beforematch", { bubbles: true }));
+			await Promise.resolve();
+		});
 
-			expectWork(true);
-		} finally {
-			Reflect.deleteProperty(document.body, "onbeforematch");
-		}
+		expectWork(true);
 	});
 
 	test("the label follows the state after a translator replaces its text node", async () => {

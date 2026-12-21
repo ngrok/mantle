@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { nodeServerHtml } from "../../test-utils/node-server-html.js";
 import * as ClampedText from "./clamped-text-parts.js";
 
 let styleElement: HTMLStyleElement;
@@ -78,8 +79,8 @@ test("the server HTML decides the trigger before any script runs", async () => {
 	const container = document.createElement("div");
 	Object.assign(container.style, { width: "200px", font: "16px/20px sans-serif" });
 	container.innerHTML = [
-		renderToString(<Clamped text="short" />),
-		renderToString(<Clamped text={long} />),
+		nodeServerHtml(<Clamped text="short" />),
+		nodeServerHtml(<Clamped text={long} />),
 	].join("");
 	document.body.appendChild(container);
 	await nextFrames();
@@ -88,6 +89,21 @@ test("the server HTML decides the trigger before any script runs", async () => {
 		const [fits, cut] = [...container.querySelectorAll("[data-slot~='clamped-text-trigger']")];
 		expect(fits && getComputedStyle(fits).display).toBe("none");
 		expect(cut && getComputedStyle(cut).display).not.toBe("none");
+	} finally {
+		container.remove();
+	}
+});
+
+test("closed text that a server with a DOM wrote as plain `hidden` still shows its clamp", async () => {
+	const container = document.createElement("div");
+	Object.assign(container.style, { width: "200px", font: "16px/20px sans-serif" });
+	container.innerHTML = renderToString(<Clamped text={long} />);
+	document.body.appendChild(container);
+
+	try {
+		const text = container.querySelector("[data-slot~='clamped-text-text']");
+		expect(text?.getAttribute("hidden")).toBe("");
+		expect(text?.getBoundingClientRect().height).toBe(60);
 	} finally {
 		container.remove();
 	}
@@ -287,8 +303,10 @@ test("find in page opens the closed text at full height at once", async () => {
 	expect(text.getBoundingClientRect().height).toBe(60);
 	expect(text).toHaveTextContent("word39");
 
-	// Why a dispatch: a test cannot drive the browser's find bar.
+	// Why a dispatch: a test cannot drive the browser's find bar. Why a microtask
+	// and no frame: the browser scrolls to the match in the next frame.
 	text.dispatchEvent(new Event("beforematch"));
+	await Promise.resolve();
 
 	expect(text.getBoundingClientRect().height).toBe(fullHeight);
 	expect(text.hasAttribute("hidden")).toBe(false);

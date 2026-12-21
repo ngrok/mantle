@@ -14,7 +14,7 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
+import { hiddenUntilFoundProps } from "../../utils/reveal-on-find.js";
 import { Slot } from "../slot/index.js";
 
 /** The id of the item's panel, which joins its trigger to it. */
@@ -34,19 +34,6 @@ function useContentId(part: string): string {
  * function, so React attaches it once for each mount of the nav.
  */
 const connect = (nav: HTMLElement | null) => (nav == null ? undefined : connectDisclosureNav(nav));
-
-/**
- * Makes a closed panel `hidden="until-found"` when it mounts, where the
- * browser supports it, so a find in the page reaches it. Why at mount and not
- * when the nav connects: a panel that a route adds later is searchable too.
- * React renders `hidden` as a boolean, and does not write it again while the
- * prop stays the same.
- */
-const upgradeHidden = (panel: HTMLElement) => {
-	if (panel.hasAttribute("hidden") && supportsBeforeMatch()) {
-		panel.setAttribute("hidden", "until-found");
-	}
-};
 
 /** The name of the landmark: a label, or the id of an element that labels it. */
 type LandmarkName =
@@ -288,7 +275,7 @@ const Trigger = ({
  * | Data Attribute   | Value                            | Description                                                                          |
  * | ---------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
  * | `data-slot`      | `"disclosure-nav-content"`       | Always present.                                                                      |
- * | `hidden`         | `"until-found"` \| `""`          | Present while closed. `"until-found"` where the browser supports it, so a find in the page opens the panel that holds the match. |
+ * | `hidden`         | `"until-found"`                  | Present while closed, also in the server HTML, so a find in the page opens the panel that holds the match. |
  * | `data-open`      | present while open               | Presence-only. Style with `data-open:`.                                              |
  * | `data-closing`   | present during the exit fade     | Presence-only. The panel fades out for 150ms and is `inert`.                         |
  * | `data-direction` | `"forward"` \| `"backward"`      | Set on each closed panel while another panel is open: the side it slides in from if it opens next. |
@@ -360,8 +347,14 @@ const Content = ({
 				panel.setAttribute("data-open", "");
 				// Why: the new element has no shift, and the behavior fits a panel only when it opens.
 				fitDisclosureNavPanel(panel);
-			} else {
-				upgradeHidden(panel);
+			} else if (panel.getAttribute("hidden") === "") {
+				// Why: the browser render writes a boolean `hidden`, which find in page skips.
+				panel.setAttribute("hidden", "until-found");
+			} else if (!panel.hasAttribute("hidden")) {
+				// Why: find in page or a fragment link revealed the panel before
+				// hydration. Why a microtask: the nav's behavior connects after its
+				// children's refs, and its capture listener opens the panel.
+				queueMicrotask(() => panel.dispatchEvent(new Event("beforematch")));
 			}
 		},
 		[contentId],
@@ -383,7 +376,9 @@ const Content = ({
 	return (
 		<Comp
 			// Why `hidden` and not CSS alone: a closed panel stays out of reach also with no stylesheet, and in jsdom.
-			hidden
+			// Why `"until-found"` also in the server HTML: find in page reaches a closed panel before hydration.
+			// A browser without it hides the panel as `hidden`.
+			{...hiddenUntilFoundProps({ hidden: true })}
 			data-slot={joinDataSlot(dataSlot, "disclosure-nav-content")}
 			className={cx(
 				// Why no anchor positioning: the item is the panel's containing block, and an anchor costs a layout pass.

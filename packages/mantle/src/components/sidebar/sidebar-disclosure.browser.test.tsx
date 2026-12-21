@@ -347,9 +347,7 @@ describe("Sidebar.Disclosure in the expanded sidebar", () => {
 		const mcp = screen.getByRole("button", { name: "MCP Gateway", expanded: true });
 		expect(screen.getByRole("list", { name: "MCP Gateway" })).toBeInTheDocument();
 		expect(screen.queryByRole("list", { name: "AI Gateway" })).toBeNull();
-		// Why null without support: there `inert` keeps the closed list out of reach.
-		const findable = "onbeforematch" in document.body;
-		expect(listOf(ai).getAttribute("hidden")).toBe(findable ? "until-found" : null);
+		expect(listOf(ai).getAttribute("hidden")).toBe("until-found");
 
 		await userEvent.click(ai);
 		expect(ai.getAttribute("aria-expanded")).toBe("true");
@@ -400,7 +398,8 @@ describe("Sidebar.Disclosure in the expanded sidebar", () => {
 		expect(marked(mcp)).toBe(false);
 	});
 
-	test("find in page shows a closed list at once, and hides it again when the group refuses", async () => {
+	test("find in page asks to open a closed list, and keeps it hidden when the group refuses", async () => {
+		const onOpenChange = vi.fn<(open: boolean) => void>();
 		function Refusing() {
 			return (
 				<TooltipProvider>
@@ -408,7 +407,7 @@ describe("Sidebar.Disclosure in the expanded sidebar", () => {
 						<div style={{ display: "flex", height: 400 }}>
 							<Sidebar.Nav aria-label="Main">
 								<Sidebar.List>
-									<Sidebar.Disclosure open={false} onOpenChange={() => {}}>
+									<Sidebar.Disclosure open={false} onOpenChange={onOpenChange}>
 										<Sidebar.DisclosureTrigger>MCP Gateway</Sidebar.DisclosureTrigger>
 										<Sidebar.DisclosureList>
 											<Sidebar.Item>
@@ -426,9 +425,14 @@ describe("Sidebar.Disclosure in the expanded sidebar", () => {
 		render(<Refusing />);
 		const list = listOf(screen.getByRole("button", { name: "MCP Gateway" }));
 		list.dispatchEvent(new Event("beforematch"));
-		expect(list.hasAttribute("hidden")).toBe(false);
-		expect(list.getBoundingClientRect().height).toBeGreaterThan(0);
+		await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(true));
+		// Why by hand: the browser removes `hidden` after `beforematch`, and a test event does not.
+		list.removeAttribute("hidden");
+
+		// Why: a refused group never shows its rows, so no row flashes or takes focus.
+		expect(list.getBoundingClientRect().height).toBe(0);
 		await waitFor(() => expect(list.getAttribute("hidden")).toBe("until-found"));
+		expect(list.getBoundingClientRect().height).toBe(0);
 	});
 });
 

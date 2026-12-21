@@ -2092,6 +2092,16 @@ MARK: UTILITIES
 		--_clamped-text-overflow: initial;
 		--_clamped-text-keep: initial;
 	}
+
+	/*
+	 * Why: closed text is visible. A server with a DOM, such as a test in jsdom,
+	 * writes a plain `hidden`, which the preflight hides with an important
+	 * `display: none` until the browser makes it `"until-found"`. Why the base
+	 * layer: an important rule in a later layer loses to one in an earlier layer.
+	 */
+	[data-slot~="clamped-text-text"][hidden] {
+		display: block !important;
+	}
 }
 
 @utility clamped-text {

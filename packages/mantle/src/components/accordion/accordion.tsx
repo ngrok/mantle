@@ -7,7 +7,6 @@ import {
 	createContext,
 	useCallback,
 	useContext,
-	useEffect,
 	useId,
 	useInsertionEffect,
 	useMemo,
@@ -16,13 +15,16 @@ import {
 } from "react";
 import invariant from "tiny-invariant";
 import { createStore, type Store, useStoreValue } from "../../behaviors/store.js";
-import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { supportsBeforeMatch } from "../../utils/supports-before-match.js";
+import {
+	hiddenUntilFoundProps,
+	revealOnFind,
+	useHiddenUntilFound,
+} from "../../utils/reveal-on-find.js";
 import { Icon, type IconProps } from "../icon/icon.js";
 import { Slot } from "../slot/index.js";
 import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
@@ -45,25 +47,6 @@ function emitValueChange(props: AccordionRootProps, next: readonly string[]): vo
 	} else {
 		props.onValueChange?.([...next]);
 	}
-}
-
-/**
- * Applies a style change with the transition off, forces a style and layout flush so the box
- * settles at its end values, then restores the consumer's inline value. Overrides only the
- * `transition-property` longhand: the `transition` shorthand reads as empty when only some
- * longhands are set, so restoring it would delete them.
- *
- * @example
- * ```ts
- * settle(node, () => { node.style.height = "auto"; });
- * ```
- */
-function settle(node: HTMLElement, apply: () => void) {
-	const { transitionProperty } = node.style;
-	node.style.transitionProperty = "none";
-	apply();
-	node.getBoundingClientRect();
-	node.style.transitionProperty = transitionProperty;
 }
 
 type AccordionContextValue = {
@@ -531,10 +514,9 @@ const TriggerIcon = ({
  * padding (text inherits the ambient size); `Content` itself stays unpadded so
  * its `h-0` collapse can reach zero height. Always rendered into the DOM. When
  * collapsed, it leaves the accessibility tree and the tab order, like a closed
- * `<details>`: in browsers that support `hidden="until-found"` it carries that
- * attribute, so its text stays discoverable by find-in-page and a `beforematch`
- * listener opens the section when the browser reveals a match; in other
- * browsers, and in the server HTML, it carries `inert`. Its `id` is the target
+ * `<details>`: it carries `hidden="until-found"`, also in the server HTML, so
+ * find in page and a fragment link open the section at a match, also before
+ * hydration. A browser without `hidden="until-found"` hides it as `hidden`. Its `id` is the target
  * of the {@link Trigger}'s `aria-controls`; `Item` generates it, so `id` is not
  * a prop here. It is flow content, so it may contain anything, including
  * interactive elements.
@@ -570,116 +552,21 @@ const Content = ({
 	...props
 }: Omit<ComponentProps<"div">, "id"> & WithDataSlot) => {
 	const { open, setOpen, contentId } = useAccordionItemContext("Accordion.Content");
-	// Track the node ourselves (for the find-in-page reveal check below) while
-	// still forwarding it to any ref the consumer passes.
-	const nodeRef = useRef<ComponentRef<"div">>(null);
-	// Counts find-in-page reveals. Each one commits with the open it asks for.
-	const [reveals, setReveals] = useState(0);
-	// The pending frame of the check below. A new reveal cancels it in its event, so a check of
-	// a refused reveal cannot hide a later reveal before that one commits.
-	const checkFrameRef = useRef(0);
-
-	// When the browser is about to reveal a find-in-page match inside this
-	// (collapsed) region, open the item so our state agrees and it stays open.
 	// Why a ref callback: it subscribes in the commit that attaches the node, so a
 	// mount runs no effect for it.
-	const beforeMatchRef = useCallback(
-		(node: ComponentRef<"div"> | null) => {
-			if (node == null || !supportsBeforeMatch()) {
-				return;
-			}
-			const handleBeforeMatch = () => {
-				// The browser reveals and highlights the match synchronously right after
-				// this event, but our React-driven height (`data-open:h-auto`) only
-				// applies a tick later. Without expanding now, the box is still
-				// `h-0 overflow-hidden` when the browser paints its find highlight, so the
-				// match opens but its highlight is clipped to zero height and lost. Removing
-				// `hidden` restores `content-visibility`, so setting `height: auto` lays the
-				// text out at full height before the highlight paints. The closed state is
-				// also transparent, so show the content at full opacity for the same paint.
-				// The height transition would start the box at zero and slide it open, so
-				// the highlight would still be clipped when it paints. The close branch of
-				// the effect below clears the inline height and opacity so the slide and
-				// the fade resume.
-				settle(node, () => {
-					node.removeAttribute("hidden");
-					node.style.height = "auto";
-					node.style.opacity = "1";
-				});
-				cancelAnimationFrame(checkFrameRef.current);
-				// Why one batch: the reveal count commits with an open the root accepts at once, so
-				// the check below sees that open.
-				setOpen(true);
-				setReveals((count) => count + 1);
-			};
-
-			node.addEventListener("beforematch", handleBeforeMatch);
-
-			return () => {
-				node.removeEventListener("beforematch", handleBeforeMatch);
-			};
-		},
+	const revealRef = useCallback(
+		(node: ComponentRef<"div"> | null) =>
+			node == null
+				? undefined
+				: revealOnFind(node, {
+						isOpen: () => node.hasAttribute("data-open"),
+						open: () => setOpen(true),
+					}),
 		[setOpen],
 	);
-	const composedRef = useComposedRefs(nodeRef, beforeMatchRef, ref);
-
-	// Why an effect: a root can refuse the open, and only a commit shows the answer. Why after
-	// the commit: WebKit and Firefox can run two frames before React commits an open that the
-	// root accepts at once, and a check started in the event hid that content again. A root
-	// that accepts in a transition commits later, so wait two frames more. Content that is
-	// still closed then was refused, so hide it again. Why `settle`: the close slide keeps the
-	// refused content visible and interactive for its whole duration.
-	useEffect(() => {
-		const node = nodeRef.current;
-		if (reveals === 0 || !node || node.hasAttribute("data-open")) {
-			return;
-		}
-		checkFrameRef.current = requestAnimationFrame(() => {
-			checkFrameRef.current = requestAnimationFrame(() => {
-				if (!node.hasAttribute("data-open")) {
-					settle(node, () => {
-						node.setAttribute("hidden", "until-found");
-						node.style.height = "";
-						node.style.opacity = "";
-					});
-				}
-			});
-		});
-		return () => {
-			cancelAnimationFrame(checkFrameRef.current);
-		};
-	}, [reveals]);
-
-	// Toggle `hidden="until-found"` with the open state, imperatively: React types
-	// `hidden` as boolean-only (no `"until-found"`) and has no `onBeforeMatch`, so
-	// going through the JSX attribute is impossible without a type assertion.
-	// Layout effect so the collapsed item is hidden before first paint (no flash).
-	useIsomorphicLayoutEffect(() => {
-		const node = nodeRef.current;
-		if (!node) {
-			return;
-		}
-
-		if (!supportsBeforeMatch()) {
-			// Why: the JSX `inert` below already takes the collapsed region out of
-			// the accessibility tree and the tab order in this browser.
-			return;
-		}
-
-		// Why: `inert` also hides content from find-in-page, and `hidden="until-found"`
-		// already removes it from the accessibility tree, so the two never coexist.
-		node.removeAttribute("inert");
-
-		if (open) {
-			node.removeAttribute("hidden");
-		} else {
-			node.setAttribute("hidden", "until-found");
-			// Drop the inline height and opacity a find-in-page reveal set so the
-			// class-driven `h-0 ↔ h-auto` slide and fade take over again.
-			node.style.height = "";
-			node.style.opacity = "";
-		}
-	}, [open]);
+	const nodeRef = useRef<ComponentRef<"div">>(null);
+	useHiddenUntilFound(nodeRef, { hidden: !open });
+	const composedRef = useComposedRefs(nodeRef, revealRef, ref);
 
 	return (
 		<div
@@ -688,11 +575,10 @@ const Content = ({
 			// Why after the spread: `Trigger` is a sibling and reads the same id from
 			// `Item`, so a wider props object must not carry an `id` past the type.
 			id={contentId}
-			// Why: the server and browsers without `beforematch` need the collapsed
-			// region out of the accessibility tree and the tab order, and `inert`
-			// does that without stopping the height animation. The layout effect
-			// above removes it where `hidden="until-found"` takes over.
-			inert={!open}
+			// Why `hidden="until-found"` also in the server HTML: find in page and a
+			// fragment link reach the text before hydration. It takes the closed
+			// region out of the accessibility tree and the tab order.
+			{...hiddenUntilFoundProps({ hidden: !open })}
 			data-slot={joinDataSlot(dataSlot, "accordion-content")}
 			data-open={open ? "" : undefined}
 			className={cx(

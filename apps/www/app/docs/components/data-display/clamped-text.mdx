@@ -71,7 +71,7 @@ import { ClampedText } from "@ngrok/mantle/clamped-text";
 
 ## Custom trigger
 
-Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. To swap the label with the state, put `group/trigger` on the trigger, `group-aria-expanded/trigger:hidden` on the closed label, and `not-group-aria-expanded/trigger:hidden` on the open label. The group name keeps an expanded ancestor from flipping the label.
+Pass children to `ClampedText.Trigger` to write your own label, and `asChild` to render it as a mantle `Button`. The trigger keeps `aria-expanded` and `aria-controls` on the child. Children can be a function of the state, such as `{({ open }) => (open ? "Less" : "More")}`, also under `asChild`. To keep one width as the default label does, render both labels and swap them with the state: put `group/trigger` on the trigger, `group-aria-expanded/trigger:hidden` on the closed label, and `not-group-aria-expanded/trigger:hidden` on the open label. The group name keeps an expanded ancestor from flipping the label.
 
 <Example name="components/data-display/clamped-text/custom-trigger" title="Clamped Text custom trigger example">
 
@@ -181,7 +181,13 @@ CSS decides whether the text is cut. The text is a scroll container that clips i
 
 The height eases open and closed in 200ms on the `ease-out-strong` curve, where the browser supports `calc-size()`. Other browsers and reduced motion open and close at once. The last line fades while text is cut below it. Text cut by 1px or less, such as a glyph that overhangs a `leading-none` line, counts as fitting.
 
-The whole text stays in the DOM. While closed, the text carries `hidden="until-found"` in browsers that support it, such as Chrome, and `mantle.css` keeps it rendered. Find in page then opens the text at a match in a cut line. Keyboard focus that moves into a cut line, such as onto a link, opens the text in every browser. Closing text whose start is above the screen closes at once and scrolls the trigger back into view.
+The whole text stays in the DOM. While closed, the text carries `hidden="until-found"`, also in the server HTML, and `mantle.css` keeps it rendered. Find in page then opens the text at a match in a cut line. A match before hydration opens it too. Keyboard focus that moves into a cut line, such as onto a link, opens the text in every browser. Closing text whose start is above the screen closes at once and scrolls the trigger back into view.
+
+> [!NOTE]
+> Two warnings show in development only. A production build logs neither, and a browser-side test logs neither.
+>
+> - React 19.3 renders `hidden` only as a boolean, so on a server with no DOM, `ClampedText.Text` writes `HIDDEN="until-found"`, which the browser reads as `hidden="until-found"`. The server logs ``Invalid DOM property `HIDDEN`. Did you mean `hidden`?`` once for each process.
+> - When find in page or a fragment link opens closed content before hydration, the browser removes `hidden`, and React reports one attribute mismatch in the console. The content stays open.
 
 ## API Reference
 
@@ -189,10 +195,13 @@ The whole text stays in the DOM. While closed, the text carries `hidden="until-f
 
 Owns the open state and sets the line count. Renders a `<div>`. Accepts all `<div>` props, plus:
 
-| Prop       | Type      | Default | Description                                                                                    |
-| :--------- | :-------- | :------ | :--------------------------------------------------------------------------------------------- |
-| `lines?`   | `number`  | `3`     | How many lines show while the text is closed. A positive integer. Sets `--clamped-text-lines`. |
-| `asChild?` | `boolean` | `false` | Render the single child element in place of the `<div>`, and merge the props onto it.          |
+| Prop            | Type                      | Default | Description                                                                                    |
+| :-------------- | :------------------------ | :------ | :--------------------------------------------------------------------------------------------- |
+| `lines?`        | `number`                  | `3`     | How many lines show while the text is closed. A positive integer. Sets `--clamped-text-lines`. |
+| `defaultOpen?`  | `boolean`                 | `false` | Whether the text starts open. Uncontrolled.                                                    |
+| `open?`         | `boolean`                 | none    | Whether the text is open. Pair with `onOpenChange`.                                            |
+| `onOpenChange?` | `(open: boolean) => void` | none    | Called when the reader opens or closes the text: with the trigger, find in page, or focus.     |
+| `asChild?`      | `boolean`                 | `false` | Render the single child element in place of the `<div>`, and merge the props onto it.          |
 
 | CSS Variable           | Default | Description                                                 |
 | ---------------------- | ------- | ----------------------------------------------------------- |
@@ -226,9 +235,10 @@ The text that clamps. Renders a `<div>`. Accepts all `<div>` props except `id`, 
 
 The button that opens and closes the text. It renders only while the text is cut or open. With no children, it reads "Show all" while closed and "Show less" while open, and keeps the width of the wider label. A consumer `onClick` runs first, and a call to `preventDefault()` stops the toggle. Accepts all `<button>` props except `type`, which is always `"button"`, plus:
 
-| Prop       | Type      | Default | Description                                                                              |
-| :--------- | :-------- | :------ | :--------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render the single child element in place of the `<button>`, and merge the props onto it. |
+| Prop        | Type                                     | Default | Description                                                                                    |
+| :---------- | :--------------------------------------- | :------ | :--------------------------------------------------------------------------------------------- |
+| `children?` | `ReactNode \| (({ open }) => ReactNode)` | none    | The label, or a function of the state that returns it. Under `asChild`, the element to render. |
+| `asChild?`  | `boolean`                                | `false` | Render the single child element in place of the `<button>`, and merge the props onto it.       |
 
 | Data Attribute | Value                          | Description                                                                                        |
 | -------------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
