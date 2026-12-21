@@ -133,9 +133,17 @@ const askedTexts = new WeakSet<Element>();
 
 /** Shows the first lines again. One function, so a listener is added once. */
 function resetScroll(event: Event) {
-	if (event.currentTarget instanceof Element) {
-		event.currentTarget.scrollTo({ top: 0, behavior: "instant" });
+	const text = event.currentTarget;
+	if (!(text instanceof Element)) {
+		return;
 	}
+	// Why: focus that moves to another element in the text has not left it.
+	const next = event instanceof FocusEvent ? event.relatedTarget : null;
+	if (next instanceof Node && text.contains(next)) {
+		text.addEventListener("focusout", resetScroll, { once: true });
+		return;
+	}
+	text.scrollTo({ top: 0, behavior: "instant" });
 }
 
 /** The pending timer that ends each root's close. */

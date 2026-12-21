@@ -553,3 +553,36 @@ test("a root that refuses a smooth focus scroll is asked once", async () => {
 	expect(onOpenChange).toHaveBeenCalledTimes(1);
 	expect(onOpenChange).toHaveBeenLastCalledWith(true);
 });
+
+test("a root that refuses a focus open keeps the scroll while focus moves between links in the text", async () => {
+	const onOpenChange = vi.fn<(open: boolean) => void>();
+	render(
+		<div style={containerStyle}>
+			<ClampedText.Root lines={2} open={false} onOpenChange={onOpenChange}>
+				<ClampedText.Text data-testid="text">
+					{long} <a href="#two">Two</a> word <a href="#one">One</a>
+				</ClampedText.Text>
+				<ClampedText.Trigger />
+			</ClampedText.Root>
+			<button type="button">After</button>
+		</div>,
+	);
+	await nextFrames();
+	const text = textElement();
+
+	screen.getByRole("link", { name: "One" }).focus();
+	await vi.waitFor(() => {
+		expect(text.scrollTop).toBeGreaterThan(0);
+	});
+	await nextFrames();
+	const offset = text.scrollTop;
+	// Why "Two" sits just before "One": it shows at this offset, so focus has no reason to scroll.
+	screen.getByRole("link", { name: "Two" }).focus();
+	await nextFrames();
+	expect(text.scrollTop).toBe(offset);
+	expect(onOpenChange).toHaveBeenCalledTimes(1);
+
+	screen.getByRole("button", { name: "After" }).focus();
+	await nextFrames();
+	expect(text.scrollTop).toBe(0);
+});
