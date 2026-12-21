@@ -298,3 +298,23 @@ export function HighlightedRowDetailsExample() {
 		</PreviewCanvas>
 	);
 }
+
+/** The "No selection" example on the Select docs page. */
+export function NoSelectionExample() {
+	return (
+		<PreviewCanvas className="min-h-160">
+			<Select.Root defaultValue="us">
+				<Select.Trigger aria-label="Region" className="max-w-64">
+					<Select.Value placeholder="Any region" />
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="">Any region</Select.Item>
+					<Select.Separator />
+					<Select.Item value="us">United States</Select.Item>
+					<Select.Item value="eu">Europe</Select.Item>
+					<Select.Item value="ap">Asia Pacific</Select.Item>
+				</Select.Content>
+			</Select.Root>
+		</PreviewCanvas>
+	);
+}

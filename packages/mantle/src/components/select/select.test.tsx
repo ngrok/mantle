@@ -1606,6 +1606,8 @@ describe("Select", () => {
 		// Why: the closed list is in the server HTML, hidden, as a native select's options are.
 		const serverList = container.querySelector('[role="listbox"]');
 		expect(serverList).toHaveAttribute("hidden");
+		// Why: hydration keeps the server attributes, so `usePopup` sets `popover` at open.
+		expect(serverList).not.toHaveAttribute("popover");
 		expect(serverList?.querySelector('[role="option"][data-value="banana"]')).toHaveTextContent(
 			"Banana",
 		);
@@ -1731,5 +1733,34 @@ describe("a forwarded `type: undefined` keeps the default button type", () => {
 			</form>,
 		);
 		expect(screen.getByRole("combobox", { name: "Region" })).toHaveAttribute("type", expected);
+	});
+});
+
+describe("Select no selection", () => {
+	// Red if an item with an empty value cannot be picked, or shows as a value.
+	test('picking an item with value="" clears the select and shows the placeholder, as a native empty option does', async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(
+			<form aria-label="fruit form">
+				<Select.Root name="fruit" defaultValue="apple" onValueChange={onValueChange}>
+					<Select.Trigger aria-label="Fruit">
+						<Select.Value placeholder="Pick a fruit" />
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="">None</Select.Item>
+						<Select.Item value="apple">Apple</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			</form>,
+		);
+		const trigger = screen.getByRole("combobox", { name: "Fruit" });
+		await user.click(trigger);
+		await user.click(screen.getByRole("option", { name: "None" }));
+		expect(onValueChange).toHaveBeenCalledTimes(1);
+		expect(onValueChange).toHaveBeenLastCalledWith("");
+		expect(trigger).toHaveTextContent("Pick a fruit");
+		const form = screen.getByRole<HTMLFormElement>("form", { name: "fruit form" });
+		expect(new FormData(form).get("fruit")).toBe("");
 	});
 });
