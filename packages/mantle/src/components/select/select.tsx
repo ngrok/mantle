@@ -22,7 +22,6 @@ import { cx } from "../../utils/cx/cx.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
-import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { FieldControlContext } from "../field/field-context.js";
 import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
@@ -810,7 +809,6 @@ const Content = ({
 			{...props}
 			{...listbox.listboxProps}
 			{...disabledItemGuard(props)}
-			popover={hasPopoverApi ? "manual" : undefined}
 			hidden={!shown}
 			role="listbox"
 			tabIndex={-1}

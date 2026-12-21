@@ -17,8 +17,8 @@ const OFFSET = 8;
 /**
  * Owns a popup: a `popover="manual"` element in the top layer that follows
  * its anchor while it is open. Render the popup at all times, in place, with
- * `popupRef`, with `popover="manual"` when `hasPopoverApi` is true, and with
- * `hidden` while `shown` is false. The server HTML then holds the popup's
+ * `popupRef`, and with `hidden` while `shown` is false. The hook sets
+ * `popover="manual"` when the popup opens. The server HTML then holds the popup's
  * content, and a closed popup holds no listener.
  *
  * `trackFloat` places the popup from script below its anchor, or above it
@@ -70,6 +70,9 @@ const usePopup = ({
 				return;
 			}
 			if (hasPopoverApi) {
+				// Why here, not in the markup: the server has no popover API, and hydration keeps the
+				// server attributes, so a `popover` prop would be missing in the DOM.
+				floating.popover = "manual";
 				floating.showPopover();
 			}
 			let stop: (() => void) | undefined;
