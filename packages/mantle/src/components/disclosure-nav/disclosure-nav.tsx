@@ -74,24 +74,8 @@ type RootProps = Omit<ComponentProps<"nav">, "aria-label" | "aria-labelledby"> &
  * @example
  * ```tsx
  * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
+ *   <DisclosureNav.List>…</DisclosureNav.List>
+ *   <DisclosureNav.Viewport />
  * </DisclosureNav.Root>
  * ```
  */
@@ -122,24 +106,12 @@ const Root = ({ asChild, className, "data-slot": dataSlot, ref, ...props }: Root
  * @example
  * ```tsx
  * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>
+ *       <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ *       <DisclosureNav.Content>…</DisclosureNav.Content>
+ *     </DisclosureNav.Item>
+ *   </DisclosureNav.List>
  * </DisclosureNav.Root>
  * ```
  */
@@ -199,24 +171,12 @@ type TriggerProps = Omit<ComponentProps<"button">, "children" | "aria-label"> &
  * @example
  * ```tsx
  * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>
+ *       <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ *       <DisclosureNav.Content>…</DisclosureNav.Content>
+ *     </DisclosureNav.Item>
+ *   </DisclosureNav.List>
  * </DisclosureNav.Root>
  * ```
  */
@@ -288,24 +248,18 @@ const Trigger = ({
  * @example
  * ```tsx
  * <DisclosureNav.Root aria-label="Main">
- * 	<DisclosureNav.List>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
- * 			<DisclosureNav.Content>
- * 				<DisclosureNav.List>
- * 					<DisclosureNav.Item>
- * 						<DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
- * 					</DisclosureNav.Item>
- * 				</DisclosureNav.List>
- * 			</DisclosureNav.Content>
- * 		</DisclosureNav.Item>
- * 		<DisclosureNav.Item>
- * 			<DisclosureNav.Link href="/pricing" current>
- * 				Pricing
- * 			</DisclosureNav.Link>
- * 		</DisclosureNav.Item>
- * 	</DisclosureNav.List>
- * 	<DisclosureNav.Viewport />
+ *   <DisclosureNav.List>
+ *     <DisclosureNav.Item>
+ *       <DisclosureNav.Trigger>Products</DisclosureNav.Trigger>
+ *       <DisclosureNav.Content>
+ *         <DisclosureNav.List>
+ *           <DisclosureNav.Item>
+ *             <DisclosureNav.Link href="/gateway">API Gateway</DisclosureNav.Link>
+ *           </DisclosureNav.Item>
+ *         </DisclosureNav.List>
+ *       </DisclosureNav.Content>
+ *     </DisclosureNav.Item>
+ *   </DisclosureNav.List>
  * </DisclosureNav.Root>
  * ```
  */

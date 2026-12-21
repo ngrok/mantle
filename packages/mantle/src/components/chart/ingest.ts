@@ -165,13 +165,6 @@ const ingestContinuous = ({ rows, xKey, xScale, names }: IngestInput): XIngest =
  * scale, with rows that have no position dropped), one value column per
  * series, and the depth column of a 3D scatter plot. Throws the key
  * invariants: an x key, a `dataKey`, or a `zKey` that no row carries.
- *
- * @example
- * ```ts
- * const names = { root: "LineChart.Root", part: "LineChart.Line", keys: { x: "xKey", series: "dataKey" } };
- * const result = ingestRows({ rows, xKey: "time", xScale: "time", specs, zKey: null, names });
- * result.columns[0]; // the first series' values, NaN at gaps
- * ```
  */
 const ingestRows = (input: IngestInput): IngestResult => {
 	const { rows, specs, zKey } = input;

@@ -22,19 +22,6 @@
  * text nodes React holds.
  *
  * @param root - The subtree to translate in place.
- *
- * @example
- * ```ts
- * render(
- *   <Button appearance="filled" intent="neutral">
- *     Save changes
- *   </Button>,
- * );
- * translateTextNodes(screen.getByRole("button"));
- * // => <button …><span data-slot="button-label">
- * //      <font style="vertical-align: inherit;">[Save changes-es]</font>
- * //    </span></button>
- * ```
  */
 function translateTextNodes(root: Node): void {
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -71,9 +58,6 @@ function translateTextNodes(root: Node): void {
 
 /**
  * The first `<font>` wrapper under `root`, or `null` when no text there was translated.
- *
- * @example
- * expect(findTranslatedFont(button)).toBeNull();
  */
 function findTranslatedFont(root: ParentNode): Element | null {
 	// oxlint-disable-next-line typescript/no-deprecated -- Why: a translation engine wraps text in `<font>`, so the tests must find that tag.

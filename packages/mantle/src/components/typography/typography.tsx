@@ -54,14 +54,6 @@ const Heading = ({
  * @example
  * ```tsx
  * <Typography.H1>Endpoints</Typography.H1>
- * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
- * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
  * ```
  */
 const H1 = (props: TypographyHeadingProps) => (
@@ -76,15 +68,7 @@ const H1 = (props: TypographyHeadingProps) => (
  *
  * @example
  * ```tsx
- * <Typography.H1>Endpoints</Typography.H1>
- * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
  * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
  * ```
  */
 const H2 = (props: TypographyHeadingProps) => (
@@ -99,15 +83,7 @@ const H2 = (props: TypographyHeadingProps) => (
  *
  * @example
  * ```tsx
- * <Typography.H1>Endpoints</Typography.H1>
- * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
- * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
+ * <Typography.H3>Rules</Typography.H3>
  * ```
  */
 const H3 = (props: TypographyHeadingProps) => (
@@ -122,15 +98,7 @@ const H3 = (props: TypographyHeadingProps) => (
  *
  * @example
  * ```tsx
- * <Typography.H1>Endpoints</Typography.H1>
- * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
- * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
+ * <Typography.H4>Actions</Typography.H4>
  * ```
  */
 const H4 = (props: TypographyHeadingProps) => (
@@ -145,15 +113,7 @@ const H4 = (props: TypographyHeadingProps) => (
  *
  * @example
  * ```tsx
- * <Typography.H1>Endpoints</Typography.H1>
- * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
- * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
+ * <Typography.H5>Expressions</Typography.H5>
  * ```
  */
 const H5 = (props: TypographyHeadingProps) => (
@@ -168,15 +128,7 @@ const H5 = (props: TypographyHeadingProps) => (
  *
  * @example
  * ```tsx
- * <Typography.H1>Endpoints</Typography.H1>
- * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
- * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
+ * <Typography.H6>Variables</Typography.H6>
  * ```
  */
 const H6 = (props: TypographyHeadingProps) => (
@@ -199,15 +151,7 @@ type TypographyParagraphProps = ComponentProps<"p"> & WithAsChild & WithDataSlot
  *
  * @example
  * ```tsx
- * <Typography.H1>Endpoints</Typography.H1>
  * <Typography.P className="text-paragraph-lg">Each endpoint gets a public URL.</Typography.P>
- * <Typography.H2>Traffic policy</Typography.H2>
- * <Typography.P>Attach a traffic policy to filter, route, or rewrite requests.</Typography.P>
- *
- * // MDX: map each element to its part.
- * <MDXProvider components={{ h1: Typography.H1, h2: Typography.H2, p: Typography.P }}>
- *   <Content />
- * </MDXProvider>
  * ```
  */
 const P = ({

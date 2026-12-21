@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkCode } from "~/utilities/mcp/check.server";
 import { packageFilesFixture } from "~/utilities/mcp/test-fixtures";
 import { versionDataFromFiles } from "~/utilities/mcp/version-data.server";
+import type { VersionData } from "~/utilities/mcp/version-data.server";
 
 const data = versionDataFromFiles("0.93.0", packageFilesFixture());
 
@@ -185,6 +186,51 @@ describe("checkCode", () => {
 			{ kind: "icon-only-button", severity: "warning", line: 8 },
 			{ kind: "important-override", severity: "warning", line: 9 },
 		]);
+	});
+
+	it("reports a hand-rolled disclosure, a raw element, and an unlabeled control", () => {
+		const code = [
+			'import { Input } from "@ngrok/mantle/input";',
+			"export default function App() {",
+			"\treturn (",
+			"\t\t<div>",
+			'\t\t\t<button type="button" aria-expanded={open}>Rules</button>',
+			"\t\t\t<hr />",
+			'\t\t\t<Input placeholder="Path" />',
+			'\t\t\t<Input aria-label="Host" />',
+			"\t\t</div>",
+			"\t);",
+			"}",
+		].join("\n");
+		const found = checkCode({ code, data })
+			.filter((diagnostic) =>
+				["hand-rolled-disclosure", "raw-element", "unlabeled-control"].includes(diagnostic.code),
+			)
+			.map(({ code: kind, line }) => ({ kind, line }));
+		expect(found).toEqual([
+			{ kind: "hand-rolled-disclosure", line: 5 },
+			{ kind: "raw-element", line: 6 },
+			{ kind: "unlabeled-control", line: 7 },
+		]);
+	});
+
+	it("suggests Details and Summary only in a version that exports them", () => {
+		const code = "export default () => <details><summary>More</summary></details>;";
+		const rawOf = (version: VersionData) =>
+			checkCode({ code, data: version }).filter((diagnostic) => diagnostic.code === "raw-element");
+		expect(rawOf(data)).toEqual([]);
+
+		const files = new Map(packageFilesFixture());
+		const packageJson = JSON.parse(files.get("package.json") ?? "{}") as {
+			exports: Record<string, string>;
+		};
+		packageJson.exports["./accordion"] = "./dist/accordion.js";
+		files.set("package.json", JSON.stringify(packageJson));
+		files.set(
+			"dist/accordion.d.ts",
+			"export declare const Accordion: unknown;\nexport declare const Details: unknown;\nexport declare const Summary: unknown;\n",
+		);
+		expect(rawOf(versionDataFromFiles("0.101.0", files))).toHaveLength(2);
 	});
 
 	it("reports a parse error and stops", () => {

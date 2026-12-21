@@ -18,8 +18,6 @@ type SortingMode = (typeof sortingModes)[number];
  * - time: Sort by time (newest-to-oldest, oldest-to-newest)
  *
  * @example isSortingMode("alphanumeric") // true
- * @example isSortingMode("time") // true
- * @example isSortingMode("foo") // false
  */
 const isSortingMode = (value: unknown): value is SortingMode =>
 	typeof value === "string" && sortingModes.some((item) => item === value);
@@ -30,7 +28,6 @@ const isSortingMode = (value: unknown): value is SortingMode =>
  * - time: Sort by time (newest-to-oldest, oldest-to-newest)
  *
  * @example $sortingMode("alphanumeric") // "alphanumeric"
- * @example $sortingMode("time") // "time"
  */
 const $sortingMode = <T extends SortingMode = SortingMode>(value: T) => value;
 
@@ -54,8 +51,6 @@ type SortingDirection = (typeof sortingDirections)[number];
  * - desc: Descending order (alphanumeric: Z-A, 9-0; time: newest-to-oldest)
  *
  * @example isSortingDirection("asc") // true
- * @example isSortingDirection("desc") // true
- * @example isSortingDirection("foo") // false
  */
 const isSortingDirection = (value: unknown): value is SortingDirection =>
 	typeof value === "string" && sortingDirections.some((item) => item === value);
@@ -66,7 +61,6 @@ const isSortingDirection = (value: unknown): value is SortingDirection =>
  * - desc: Descending order (alphanumeric: Z-A, 9-0; time: newest-to-oldest)
  *
  * @example $sortingDirection("asc") // "asc"
- * @example $sortingDirection("desc") // "desc"
  */
 const $sortingDirection = <T extends SortingDirection = SortingDirection>(value: T) => value;
 
@@ -90,8 +84,6 @@ type AlphanumericSortingDirection = (typeof alphanumericSortingDirections)[numbe
  * - desc: Descending order (Z-A, 9-0)
  *
  * @example isAlphanumericSortingDirection("asc") // true
- * @example isAlphanumericSortingDirection("desc") // true
- * @example isAlphanumericSortingDirection("foo") // false
  */
 const isAlphanumericSortingDirection = (value: unknown): value is AlphanumericSortingDirection =>
 	typeof value === "string" && alphanumericSortingDirections.some((item) => item === value);
@@ -102,7 +94,6 @@ const isAlphanumericSortingDirection = (value: unknown): value is AlphanumericSo
  * - desc: Descending order (Z-A, 9-0)
  *
  * @example $alphanumericSortingDirection("asc") // "asc"
- * @example $alphanumericSortingDirection("desc") // "desc"
  */
 const $alphanumericSortingDirection = <
 	T extends AlphanumericSortingDirection = AlphanumericSortingDirection,
@@ -130,10 +121,6 @@ type TimeSortingDirection = (typeof timeSortingDirections)[number];
  * - oldest-to-newest: Ascending order (oldest first, newest last)
  *
  * @example isTimeSortingDirection("newest-to-oldest") // true
- * @example isTimeSortingDirection("oldest-to-newest") // true
- * @example isTimeSortingDirection("foo") // false
- * @example isTimeSortingDirection("asc") // false
- * @example isTimeSortingDirection("desc") // false
  */
 const isTimeSortingDirection = (value: unknown): value is TimeSortingDirection =>
 	typeof value === "string" && timeSortingDirections.some((item) => item === value);
@@ -155,9 +142,6 @@ const timeSortingByDirection = {
  * - oldest-to-newest: Ascending order (asc; oldest first, newest last)
  *
  * @example $timeSortingDirection("asc") // "oldest-to-newest"
- * @example $timeSortingDirection("desc") // "newest-to-oldest"
- * @example $timeSortingDirection("oldest-to-newest") // "oldest-to-newest"
- * @example $timeSortingDirection("newest-to-oldest") // "newest-to-oldest"
  */
 function $timeSortingDirection<T extends TimeSortingDirection | SortingDirection>(value: T) {
 	if (isSortingDirection(value)) {

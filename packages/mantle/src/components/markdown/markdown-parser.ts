@@ -287,13 +287,6 @@ function contentTokens(tokens: readonly Token[]): Token[] {
  * block of the unfinished text cannot change. Each parse lexes only the text
  * after the last finished block, so a long answer costs the same for each
  * update as a short one, and a finished block keeps its token object.
- *
- * @example
- * const parser = createMarkdownParser();
- * parser.parse("# Title\n\nSome **bo", { streaming: true });
- * // { blocks: [heading, paragraph "Some **bo**"], completeCount: 1, … }
- * parser.parse("# Title\n\nSome **bold** text.", { streaming: false });
- * // { blocks: [heading (the same object), paragraph], completeCount: 2, … }
  */
 function createMarkdownParser({
 	extensions = [],

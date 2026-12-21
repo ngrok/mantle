@@ -20,22 +20,6 @@ import type { Theme } from "./themes.js";
  *   cookie first: Firefox and WebKit can deliver the message before the receiving
  *   tab sees the sender's cookie write.
  * - Send only after the cookie write took, so no tab adopts a theme that was not stored.
- *
- * @example
- * // Sender (inside your setter)
- * notifyOtherTabs(nextTheme, {
- *   broadcastChannel: broadcastChannelRef.current,
- *   pingKey: `${storageKey}__ping`,
- *   timestamp: Date.now(),
- * });
- *
- * @example
- * // Receiver (setup once per tab)
- * const bc = new BroadcastChannel(storageKey);
- * bc.onmessage = (e) => syncTheme(e.data);
- * window.addEventListener('storage', (e) => {
- *   if (e.key === `${storageKey}__ping`) syncTheme(JSON.parse(e.newValue ?? "{}"));
- * });
  */
 function notifyOtherTabs(
 	theme: Theme,

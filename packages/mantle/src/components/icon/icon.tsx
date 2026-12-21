@@ -46,11 +46,7 @@ type IconProps = Omit<SvgAttributes, "children"> & {
  * ```tsx
  * import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
  *
- * // Decorative: renders aria-hidden="true".
- * <Icon svg={<ShrimpIcon />} />
- *
- * // Meaningful: the name keeps it exposed.
- * <Icon svg={<ShrimpIcon />} role="img" aria-label="Shrimp" />
+ * <Icon svg={<ShrimpIcon />} className="size-4" />
  * ```
  */
 const Icon = ({ "data-slot": dataSlot, className, style, svg, ref, ...props }: IconProps) => (

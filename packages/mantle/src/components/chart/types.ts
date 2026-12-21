@@ -62,12 +62,11 @@ type SeriesMark = "bar" | "line" | "area" | "scatter";
  * See the [chart color tokens](https://mantle.ngrok.com/components/charts/bar-chart#chart-color-tokens).
  *
  * @example
- * ```tsx
- * import { BarChart, type SeriesColor } from "@ngrok/mantle/bar-chart";
+ * ```ts
+ * import type { SeriesColor } from "@ngrok/mantle/bar-chart";
  *
- * function RequestsBar({ color = "blue" }: { color?: SeriesColor }) {
- *   return <BarChart.Bar dataKey="requests" color={color} />;
- * }
+ * const errorColor: SeriesColor = "danger";
+ * const brandColor: SeriesColor = "var(--brand-chart)";
  * ```
  */
 type SeriesColor = Color | (string & {});

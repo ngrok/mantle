@@ -48,15 +48,6 @@ import { Slot } from "../slot/index.js";
  *   navigation that works across a virtualized window.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * <Root semantics="grid" aria-label="Access keys" onActivate={toggleByIndex}>
- *   <Item selected>
- *     <div role="gridcell">Onboarding key</div>
- *   </Item>
- * </Root>
- * ```
  */
 type ListSemantics = "list" | "grid";
 
@@ -180,15 +171,6 @@ const listItemClassName =
  * `children` are the composed {@link Item}s.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * <Root semantics="list" aria-label="Accounts" className="max-h-80">
- *   <Item>
- *     <button type="button">Acme Inc</button>
- *   </Item>
- * </Root>
- * ```
  */
 type ListRootProps = ComponentProps<"div"> & {
 	/** ARIA semantics for the collection and its rows. Defaults to `"list"`. */
@@ -342,8 +324,8 @@ function listFocusNavigationProps({
 			if (source == null) {
 				return;
 			}
-			let targetIndex = -1;
-			let step = 1;
+			let targetIndex: number;
+			let step: number;
 			switch (event.key) {
 				case "ArrowDown":
 					step = 1;
@@ -742,15 +724,6 @@ function ListShell({
  * and (when windowed) placement.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * <Root semantics="list" aria-label="Accounts" className="max-h-80">
- *   <Item selected>
- *     <button type="button">Acme Inc</button>
- *   </Item>
- * </Root>
- * ```
  */
 type ListItemProps = Omit<ComponentProps<"div">, "role"> &
 	WithAsChild & {
@@ -771,15 +744,6 @@ type ListItemProps = Omit<ComponentProps<"div">, "role"> &
  * virtualized or not, and even when a consumer's item component wraps it.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * // grid row (selectable): children are role="gridcell"s
- * <Item selected={isChecked}>
- *   <div role="gridcell"><Checkbox checked={isChecked} tabIndex={-1} /></div>
- *   <div role="gridcell">{label}</div>
- * </Item>
- * ```
  */
 const Item = ({
 	"data-slot": dataSlot,
@@ -874,17 +838,6 @@ function PlainItem({ children, index }: { children: ReactNode; index: number }) 
  * `VirtualRoot` in `./virtual.js` only when a collection needs windowing.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * <Root semantics="list" aria-label="Accounts" className="max-h-80">
- *   {accounts.map((account) => (
- *     <Item key={account.id} selected={account.id === currentId}>
- *       <button className="w-full px-2 py-1.5 text-left">{account.name}</button>
- *     </Item>
- *   ))}
- * </Root>
- * ```
  */
 const Root = ({
 	"aria-label": ariaLabel,

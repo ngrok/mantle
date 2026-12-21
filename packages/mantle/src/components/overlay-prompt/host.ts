@@ -50,12 +50,6 @@ function placeHost(host: HTMLElement, home: Element): void {
 /**
  * Keeps `host` in the top open native modal dialog while one is open, else in
  * `home`. Returns the function that removes it.
- *
- * @example
- * ```ts
- * const detach = attachPromptHost(document.createElement("div"), anchor);
- * detach(); // the host leaves the document
- * ```
  */
 function attachPromptHost(host: HTMLElement, home: Element): () => void {
 	hosts.set(host, home);
@@ -69,12 +63,6 @@ function attachPromptHost(host: HTMLElement, home: Element): () => void {
 /**
  * Moves every host into `dialog`, the top open native modal dialog, or back
  * home when `dialog` is `null`.
- *
- * @example
- * ```ts
- * setTopModal(sheetDialog); // prompts now paint above the sheet
- * setTopModal(null); // the sheet closed; prompts go back home
- * ```
  */
 function setTopModal(dialog: HTMLDialogElement | null): void {
 	// Why no early return for the same dialog: a host that held a closing

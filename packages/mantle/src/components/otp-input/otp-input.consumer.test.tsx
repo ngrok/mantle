@@ -21,3 +21,23 @@ test("a consumer types a code into the input by role", async () => {
 
 	expect(onComplete).toHaveBeenLastCalledWith("1234");
 });
+
+test("a consumer pastes a code with a dash, and the input drops it", async () => {
+	const user = userEvent.setup();
+	render(
+		<OtpInput.Root maxLength={4} aria-label="Code">
+			<OtpInput.Group>
+				<OtpInput.Slot index={0} />
+				<OtpInput.Slot index={1} />
+				<OtpInput.Slot index={2} />
+				<OtpInput.Slot index={3} />
+			</OtpInput.Group>
+		</OtpInput.Root>,
+	);
+	const input = screen.getByRole("textbox", { name: "Code" });
+
+	await user.click(input);
+	await user.paste("12-34");
+
+	expect(input).toHaveValue("1234");
+});

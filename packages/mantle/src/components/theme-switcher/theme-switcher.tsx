@@ -237,22 +237,6 @@ type ThemeDropdownMenuItemProps = WithStyleProps &
  *   </DropdownMenu.Content>
  * </DropdownMenu.Root>
  * ```
- *
- * @example
- * ```tsx
- * <DropdownMenu.Root>
- *   <DropdownMenu.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">Account</Button>
- *   </DropdownMenu.Trigger>
- *   <DropdownMenu.Content>
- *     <DropdownMenu.Item>Profile</DropdownMenu.Item>
- *     <ThemeDropdownMenuItem>
- *       <ThemeSwitcherIcon />
- *       Theme
- *     </ThemeDropdownMenuItem>
- *   </DropdownMenu.Content>
- * </DropdownMenu.Root>
- * ```
  */
 function ThemeDropdownMenuItem({ children, className, label, style }: ThemeDropdownMenuItemProps) {
 	const toggle = useThemeToggle();
@@ -441,11 +425,6 @@ type ThemeSwitcherProps = Omit<
  *     <ThemeSwitcher />
  *   </header>
  * </ThemeProvider>
- * ```
- *
- * @example
- * ```tsx
- * <ThemeSwitcher appearance="outlined" label="Cambiar tema" />
  * ```
  */
 function ThemeSwitcher({

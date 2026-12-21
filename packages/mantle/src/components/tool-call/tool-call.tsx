@@ -124,17 +124,11 @@ type ToolCallTriggerProps = Omit<ComponentProps<"button">, "type"> & WithDataSlo
  *
  * @example
  * ```tsx
- * <ToolCall.Root status="done">
+ * <ToolCall.Root status="running">
  *   <ToolCall.Trigger>
  *     <ToolCall.Name>list_endpoints</ToolCall.Name>
  *   </ToolCall.Trigger>
- *   <ToolCall.Content>
- *     <CodeBlock.Root>
- *       <CodeBlock.Body>
- *         <CodeBlock.Code value={jsonCodeBlockValue({ limit: 5 })} />
- *       </CodeBlock.Body>
- *     </CodeBlock.Root>
- *   </ToolCall.Content>
+ *   <ToolCall.Content>…</ToolCall.Content>
  * </ToolCall.Root>
  * ```
  */
@@ -200,13 +194,7 @@ type ToolCallNameProps = Omit<ComponentProps<"code">, "translate"> & WithAsChild
  *   <ToolCall.Trigger>
  *     <ToolCall.Name>list_endpoints</ToolCall.Name>
  *   </ToolCall.Trigger>
- *   <ToolCall.Content>
- *     <CodeBlock.Root>
- *       <CodeBlock.Body>
- *         <CodeBlock.Code value={jsonCodeBlockValue({ limit: 5 })} />
- *       </CodeBlock.Body>
- *     </CodeBlock.Root>
- *   </ToolCall.Content>
+ *   <ToolCall.Content>…</ToolCall.Content>
  * </ToolCall.Root>
  * ```
  */

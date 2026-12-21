@@ -45,13 +45,7 @@ type ChatOutlineRootProps = ComponentProps<typeof Popover.Root>;
  * ```tsx
  * <ChatOutline.Root>
  *   <ChatOutline.Trigger />
- *   <ChatOutline.Content>
- *     {userMessages.map((message) => (
- *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
- *         {message.text}
- *       </ChatOutline.Item>
- *     ))}
- *   </ChatOutline.Content>
+ *   <ChatOutline.Content>{items}</ChatOutline.Content>
  * </ChatOutline.Root>
  * ```
  */
@@ -93,14 +87,7 @@ type ChatOutlineTriggerProps = Omit<
  * @example
  * ```tsx
  * <ChatOutline.Root>
- *   <ChatOutline.Trigger />
- *   <ChatOutline.Content>
- *     {userMessages.map((message) => (
- *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
- *         {message.text}
- *       </ChatOutline.Item>
- *     ))}
- *   </ChatOutline.Content>
+ *   <ChatOutline.Trigger label="Your messages" />
  * </ChatOutline.Root>
  * ```
  */
@@ -146,7 +133,6 @@ type ChatOutlineContentProps = Omit<ComponentProps<typeof Popover.Content>, "pre
  * @example
  * ```tsx
  * <ChatOutline.Root>
- *   <ChatOutline.Trigger />
  *   <ChatOutline.Content>
  *     {userMessages.map((message) => (
  *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
@@ -364,13 +350,8 @@ type ChatOutlineItemProps = Omit<ComponentProps<typeof Popover.Close>, "type"> &
  * @example
  * ```tsx
  * <ChatOutline.Root>
- *   <ChatOutline.Trigger />
  *   <ChatOutline.Content>
- *     {userMessages.map((message) => (
- *       <ChatOutline.Item key={message.id} target={`message-${message.id}`}>
- *         {message.text}
- *       </ChatOutline.Item>
- *     ))}
+ *     <ChatOutline.Item target="message-1">How do I rotate an API key?</ChatOutline.Item>
  *   </ChatOutline.Content>
  * </ChatOutline.Root>
  * ```

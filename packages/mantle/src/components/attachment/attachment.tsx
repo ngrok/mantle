@@ -32,15 +32,7 @@ type AttachmentListProps = ComponentProps<"ul"> & WithAsChild & WithDataSlot;
  * ```tsx
  * <Attachment.List aria-label="Attachments">
  *   {files.map((file) => (
- *     <Attachment.Root key={file.id}>
- *       <Attachment.Preview src={file.previewUrl} />
- *       <Attachment.Name>{file.name}</Attachment.Name>
- *       <Attachment.Size bytes={file.size} />
- *       <Attachment.Remove
- *         label={`Remove ${file.name}`}
- *         onClick={() => removeFile(file.id)}
- *       />
- *     </Attachment.Root>
+ *     <Attachment.Root key={file.id}>…</Attachment.Root>
  *   ))}
  * </Attachment.List>
  * ```
@@ -91,17 +83,11 @@ type AttachmentRootProps = ComponentProps<"li"> &
  * @example
  * ```tsx
  * <Attachment.List aria-label="Attachments">
- *   {files.map((file) => (
- *     <Attachment.Root key={file.id}>
- *       <Attachment.Preview src={file.previewUrl} />
- *       <Attachment.Name>{file.name}</Attachment.Name>
- *       <Attachment.Size bytes={file.size} />
- *       <Attachment.Remove
- *         label={`Remove ${file.name}`}
- *         onClick={() => removeFile(file.id)}
- *       />
- *     </Attachment.Root>
- *   ))}
+ *   <Attachment.Root busy={isReading}>
+ *     <Attachment.Preview src={file.previewUrl} />
+ *     <Attachment.Name>{file.name}</Attachment.Name>
+ *     <Attachment.Size bytes={file.size} />
+ *   </Attachment.Root>
  * </Attachment.List>
  * ```
  */
@@ -151,19 +137,10 @@ type AttachmentPreviewProps = Omit<ComponentProps<"img">, "alt" | "children" | "
  *
  * @example
  * ```tsx
- * <Attachment.List aria-label="Attachments">
- *   {files.map((file) => (
- *     <Attachment.Root key={file.id}>
- *       <Attachment.Preview src={file.previewUrl} />
- *       <Attachment.Name>{file.name}</Attachment.Name>
- *       <Attachment.Size bytes={file.size} />
- *       <Attachment.Remove
- *         label={`Remove ${file.name}`}
- *         onClick={() => removeFile(file.id)}
- *       />
- *     </Attachment.Root>
- *   ))}
- * </Attachment.List>
+ * <Attachment.Root>
+ *   <Attachment.Preview src={file.previewUrl} />
+ *   <Attachment.Name>{file.name}</Attachment.Name>
+ * </Attachment.Root>
  * ```
  */
 // Why no asChild: the part picks between an image and an icon.
@@ -213,19 +190,9 @@ type AttachmentNameProps = Omit<ComponentProps<"span">, "translate"> & WithAsChi
  *
  * @example
  * ```tsx
- * <Attachment.List aria-label="Attachments">
- *   {files.map((file) => (
- *     <Attachment.Root key={file.id}>
- *       <Attachment.Preview src={file.previewUrl} />
- *       <Attachment.Name>{file.name}</Attachment.Name>
- *       <Attachment.Size bytes={file.size} />
- *       <Attachment.Remove
- *         label={`Remove ${file.name}`}
- *         onClick={() => removeFile(file.id)}
- *       />
- *     </Attachment.Root>
- *   ))}
- * </Attachment.List>
+ * <Attachment.Root>
+ *   <Attachment.Name title={file.name}>{file.name}</Attachment.Name>
+ * </Attachment.Root>
  * ```
  */
 function Name({
@@ -274,19 +241,10 @@ type AttachmentSizeProps = Omit<ComponentProps<"span">, "children"> &
  *
  * @example
  * ```tsx
- * <Attachment.List aria-label="Attachments">
- *   {files.map((file) => (
- *     <Attachment.Root key={file.id}>
- *       <Attachment.Preview src={file.previewUrl} />
- *       <Attachment.Name>{file.name}</Attachment.Name>
- *       <Attachment.Size bytes={file.size} />
- *       <Attachment.Remove
- *         label={`Remove ${file.name}`}
- *         onClick={() => removeFile(file.id)}
- *       />
- *     </Attachment.Root>
- *   ))}
- * </Attachment.List>
+ * <Attachment.Root>
+ *   <Attachment.Name>{file.name}</Attachment.Name>
+ *   <Attachment.Size bytes={file.size} />
+ * </Attachment.Root>
  * ```
  */
 // Why no asChild: the part renders its own text from `bytes`.
@@ -327,19 +285,10 @@ type AttachmentRemoveProps = Omit<
  *
  * @example
  * ```tsx
- * <Attachment.List aria-label="Attachments">
- *   {files.map((file) => (
- *     <Attachment.Root key={file.id}>
- *       <Attachment.Preview src={file.previewUrl} />
- *       <Attachment.Name>{file.name}</Attachment.Name>
- *       <Attachment.Size bytes={file.size} />
- *       <Attachment.Remove
- *         label={`Remove ${file.name}`}
- *         onClick={() => removeFile(file.id)}
- *       />
- *     </Attachment.Root>
- *   ))}
- * </Attachment.List>
+ * <Attachment.Root>
+ *   <Attachment.Name>{file.name}</Attachment.Name>
+ *   <Attachment.Remove label={`Remove ${file.name}`} onClick={() => removeFile(file.id)} />
+ * </Attachment.Root>
  * ```
  */
 // Why no asChild: the part owns its icon.

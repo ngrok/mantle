@@ -23,12 +23,6 @@ type Options = {
  * never run there). To debounce a function instead of a value, use
  * {@link useDebouncedCallback}.
  *
- * @param value - The value to debounce. The returned copy lags behind it.
- * @param options - Debounce options.
- * @param options.waitMs - Milliseconds of inactivity to wait before the
- *   debounced copy updates.
- * @returns The debounced copy of `value`.
- *
  * @example
  * ```tsx
  * const [searchQuery, setSearchQuery] = useState("");

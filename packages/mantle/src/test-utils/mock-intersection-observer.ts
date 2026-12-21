@@ -29,14 +29,6 @@ const entryFor = ({
  * says, synchronously inside `observe()`, and `enter`/`leave` deliver a later
  * change to every observer that holds the elements. Several elements in one
  * call arrive in one delivery, the way one scroll reports a row of charts.
- *
- * @example
- * ```ts
- * const stub = createIntersectionObserverStub({ intersecting: false });
- * vi.stubGlobal("IntersectionObserver", stub.Observer);
- * render(<LineChart.Root … />);
- * stub.enter(plot); // the chart paints
- * ```
  */
 const createIntersectionObserverStub = ({
 	intersecting,

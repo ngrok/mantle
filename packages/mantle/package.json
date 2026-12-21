@@ -1,6 +1,6 @@
 {
 	"name": "@ngrok/mantle",
-	"version": "0.103.0",
+	"version": "0.104.0",
 	"description": "mantle is ngrok's UI library and design system.",
 	"homepage": "https://mantle.ngrok.com",
 	"license": "MIT",
@@ -338,6 +338,11 @@
 			"types": "./dist/otp-input.d.ts",
 			"import": "./dist/otp-input.js"
 		},
+		"./overlay-link": {
+			"@ngrok/src-live-types": "./src/components/overlay-link/index.ts",
+			"types": "./dist/overlay-link.d.ts",
+			"import": "./dist/overlay-link.js"
+		},
 		"./overlay-prompt": {
 			"@ngrok/src-live-types": "./src/components/overlay-prompt/index.ts",
 			"types": "./dist/overlay-prompt.d.ts",
@@ -631,6 +636,6 @@
 		"tailwindcss": "^4.3.3"
 	},
 	"engines": {
-		"node": "^26.0.0"
+		"node": "^26.15.1"
 	}
 }

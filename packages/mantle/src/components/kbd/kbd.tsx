@@ -47,24 +47,14 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * Ant Design. Compose the keys in a plain wrapper.
  * @dont Set `aria-label` on a `Kbd`. A `<kbd>` has the `generic` role, which prohibits a name, so a
  * screen reader does not read it reliably. Put a visually hidden label inside the `Kbd`.
+ * @dont Render a raw `<kbd>`. It has no theme styles and no `translate="no"`. The
+ * `ngrok/mantle-prefer-part` rule reports it.
  *
  * @see https://mantle.ngrok.com/components/data-display/kbd
  * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/translate
  *
  * @example
  * ```tsx
- * import { Kbd } from "@ngrok/mantle/kbd";
- *
- * // Letter key.
- * <Kbd>K</Kbd>
- *
- * // Symbol: a visually hidden label names the key, and the glyph is hidden.
- * <Kbd>
- *   <span className="sr-only">Enter</span>
- *   <span aria-hidden>↵</span>
- * </Kbd>
- *
- * // Chord: render each key separately.
  * <span className="inline-flex items-center gap-1">
  *   <Kbd>
  *     <span className="sr-only">Command</span>

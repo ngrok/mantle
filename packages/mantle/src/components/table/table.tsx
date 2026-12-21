@@ -43,31 +43,11 @@ import { joinDataSlot } from "../../utils/data-slot.js";
  * ```tsx
  * <Table.Root>
  *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
  *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
  *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
+ *         <Table.Cell>INV001</Table.Cell>
  *       </Table.Row>
- *     </Table.Foot>
+ *     </Table.Body>
  *   </Table.Element>
  * </Table.Root>
  * ```
@@ -114,35 +94,13 @@ const Element = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ * <Table.Element>
+ *   <Table.Head>
+ *     <Table.Row>
+ *       <Table.Header>Invoice</Table.Header>
+ *     </Table.Row>
+ *   </Table.Head>
+ * </Table.Element>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tablehead
@@ -193,35 +151,15 @@ const Head = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
+ * <Table.Element>
+ *   <Table.Body>
+ *     {invoices.map((invoice) => (
+ *       <Table.Row key={invoice.invoice}>
+ *         <Table.Cell>{invoice.invoice}</Table.Cell>
  *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ *     ))}
+ *   </Table.Body>
+ * </Table.Element>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tablebody
@@ -280,35 +218,14 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ * <Table.Element>
+ *   <Table.Foot>
+ *     <Table.Row>
+ *       <Table.Cell colSpan={3}>Total</Table.Cell>
+ *       <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
+ *     </Table.Row>
+ *   </Table.Foot>
+ * </Table.Element>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tablefoot
@@ -353,35 +270,12 @@ const Foot = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ * <Table.Body>
+ *   <Table.Row>
+ *     <Table.Cell>INV001</Table.Cell>
+ *     <Table.Cell>Paid</Table.Cell>
+ *   </Table.Row>
+ * </Table.Body>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tablerow
@@ -431,35 +325,11 @@ const Row = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ * <Table.Row>
+ *   <Table.Header width="fit">Invoice</Table.Header>
+ *   <Table.Header>Method</Table.Header>
+ *   <Table.Header width="fit" className="text-right">Amount</Table.Header>
+ * </Table.Row>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tableheader
@@ -527,35 +397,11 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ * <Table.Row>
+ *   <Table.Cell width="fit" className="font-medium">INV001</Table.Cell>
+ *   <Table.Cell>Credit Card</Table.Cell>
+ *   <Table.Cell width="fit" className="text-right">$250.00</Table.Cell>
+ * </Table.Row>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tablecell
@@ -612,35 +458,9 @@ const Cell = ({
  *
  * @example
  * ```tsx
- * <Table.Root>
- *   <Table.Element>
- *     <Table.Caption>A list of your recent invoices.</Table.Caption>
- *     <Table.Head>
- *       <Table.Row>
- *         <Table.Header width="fit">Invoice</Table.Header>
- *         <Table.Header width="fit">Status</Table.Header>
- *         <Table.Header>Method</Table.Header>
- *         <Table.Header width="fit" className="text-right">Amount</Table.Header>
- *       </Table.Row>
- *     </Table.Head>
- *     <Table.Body>
- *       {invoices.map((invoice) => (
- *         <Table.Row key={invoice.invoice}>
- *           <Table.Cell width="fit" className="font-medium">{invoice.invoice}</Table.Cell>
- *           <Table.Cell width="fit">{invoice.paymentStatus}</Table.Cell>
- *           <Table.Cell>{invoice.paymentMethod}</Table.Cell>
- *           <Table.Cell width="fit" className="text-right">{invoice.totalAmount}</Table.Cell>
- *         </Table.Row>
- *       ))}
- *     </Table.Body>
- *     <Table.Foot>
- *       <Table.Row>
- *         <Table.Cell colSpan={3}>Total</Table.Cell>
- *         <Table.Cell width="fit" className="text-right">$2,500.00</Table.Cell>
- *       </Table.Row>
- *     </Table.Foot>
- *   </Table.Element>
- * </Table.Root>
+ * <Table.Element>
+ *   <Table.Caption>A list of your recent invoices.</Table.Caption>
+ * </Table.Element>
  * ```
  *
  * @see https://mantle.ngrok.com/components/data-display/table#tablecaption
@@ -731,12 +551,6 @@ const cellWidthClassName = "[&>*]:w-auto! [&>*]:max-w-none!";
  * The span props of a cell that covers more than one column. In the grid
  * layout, `colSpan` does nothing, so the cell also spans the grid tracks. With
  * explicit roles, a screen reader reads the span from `aria-colspan`.
- *
- * @example
- * ```ts
- * spanProps(3, undefined); // => { colSpan: 3, "aria-colspan": 3, style: { gridColumn: "span 3" } }
- * spanProps(undefined, { color: "red" }); // => { style: { color: "red" } }
- * ```
  */
 function spanProps(colSpan: number | undefined, style: CSSProperties | undefined) {
 	if (colSpan == null || colSpan <= 1) {

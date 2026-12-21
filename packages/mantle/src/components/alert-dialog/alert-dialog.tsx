@@ -71,28 +71,14 @@ type AlertDialogProps = Omit<RootProps, "scope"> & {
  * ```tsx
  * <AlertDialog.Root intent="danger">
  *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
+ *     <Button type="button" appearance="outlined" intent="neutral">Delete</Button>
  *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
+ *     <AlertDialog.Title>Delete project?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Action type="button">Delete</AlertDialog.Action>
+ *     </AlertDialog.Footer>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
@@ -116,29 +102,8 @@ function Root({ intent, ...props }: AlertDialogProps) {
  * ```tsx
  * <AlertDialog.Root intent="danger">
  *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
+ *     <Button type="button" appearance="outlined" intent="neutral">Delete</Button>
  *   </AlertDialog.Trigger>
- *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
- *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
  */
@@ -215,28 +180,10 @@ type AlertDialogContentProps = Omit<
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
  *     <AlertDialog.Icon />
  *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
+ *       <AlertDialog.Title>Delete project?</AlertDialog.Title>
  *     </AlertDialog.Body>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
@@ -289,27 +236,15 @@ const Content = ({
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
  *     <AlertDialog.Icon />
  *     <AlertDialog.Body>
  *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
+ *         <AlertDialog.Title>Delete project?</AlertDialog.Title>
  *       </AlertDialog.Header>
  *       <AlertDialog.Footer>
  *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
+ *         <AlertDialog.Action type="button">Delete</AlertDialog.Action>
  *       </AlertDialog.Footer>
  *     </AlertDialog.Body>
  *   </AlertDialog.Content>
@@ -343,28 +278,12 @@ const Body = ({
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
  *     <AlertDialog.Body>
  *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
+ *         <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *         <AlertDialog.Description>Traffic to it stops at once.</AlertDialog.Description>
  *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
  *     </AlertDialog.Body>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
@@ -397,27 +316,12 @@ const Header = ({
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
  *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
+ *       <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
  *       <AlertDialog.Footer>
  *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
+ *         <AlertDialog.Action type="button">Delete</AlertDialog.Action>
  *       </AlertDialog.Footer>
  *     </AlertDialog.Body>
  *   </AlertDialog.Content>
@@ -454,29 +358,10 @@ const Footer = ({
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
+ *     <AlertDialog.Header>
+ *       <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     </AlertDialog.Header>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
@@ -509,29 +394,11 @@ const Title = ({
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
+ *     <AlertDialog.Header>
+ *       <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *       <AlertDialog.Description>Traffic to it stops at once.</AlertDialog.Description>
+ *     </AlertDialog.Header>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
@@ -593,29 +460,12 @@ const actionIntentByDialogIntent = {
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
+ *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Action type="button" onClick={deleteEndpoint}>Delete</AlertDialog.Action>
+ *     </AlertDialog.Footer>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
@@ -674,29 +524,12 @@ type AlertDialogCancelProps = Omit<ButtonProps, "appearance" | "intent"> & {
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
+ *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Action type="button">Delete</AlertDialog.Action>
+ *     </AlertDialog.Footer>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```
@@ -755,28 +588,10 @@ const defaultIconColors = {
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
  *     <AlertDialog.Icon />
  *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Action type="button">
- *           Continue
- *         </AlertDialog.Action>
- *       </AlertDialog.Footer>
+ *       <AlertDialog.Title>Delete project?</AlertDialog.Title>
  *     </AlertDialog.Body>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
@@ -811,31 +626,16 @@ const Icon = ({ "data-slot": dataSlot, className, ref, svg, ...props }: AlertDia
  * @example
  * ```tsx
  * <AlertDialog.Root intent="danger">
- *   <AlertDialog.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Show Danger Alert Dialog
- *     </Button>
- *   </AlertDialog.Trigger>
  *   <AlertDialog.Content>
- *     <AlertDialog.Icon />
- *     <AlertDialog.Body>
- *       <AlertDialog.Header>
- *         <AlertDialog.Title>
- *           Are you absolutely sure?
- *         </AlertDialog.Title>
- *         <AlertDialog.Description>
- *           Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
- *         </AlertDialog.Description>
- *       </AlertDialog.Header>
- *       <AlertDialog.Footer>
- *         <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
- *         <AlertDialog.Close asChild>
- *           <AlertDialog.Action type="button" onClick={() => doThing()}>
- *             Do thing and close
- *           </AlertDialog.Action>
- *         </AlertDialog.Close>
- *       </AlertDialog.Footer>
- *     </AlertDialog.Body>
+ *     <AlertDialog.Title>Delete this endpoint?</AlertDialog.Title>
+ *     <AlertDialog.Footer>
+ *       <AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+ *       <AlertDialog.Close asChild>
+ *         <AlertDialog.Action type="button" onClick={() => doThing()}>
+ *           Do thing and close
+ *         </AlertDialog.Action>
+ *       </AlertDialog.Close>
+ *     </AlertDialog.Footer>
  *   </AlertDialog.Content>
  * </AlertDialog.Root>
  * ```

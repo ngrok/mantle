@@ -14,7 +14,7 @@ export function CustomSelectedValueDemo() {
 
 	return (
 		<Select.Root value={value} onValueChange={setValue}>
-			<Select.Trigger className="w-45">
+			<Select.Trigger aria-label="Fruit" className="w-45">
 				<Select.Value placeholder="Select a fruit">
 					{value === "apple" ? <>🍎 Apple</> : <>🍑 Peach</>}
 				</Select.Value>

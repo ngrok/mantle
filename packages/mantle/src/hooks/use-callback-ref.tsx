@@ -18,8 +18,6 @@ import { useInsertionEffect, useMemo, useRef } from "react";
  *
  * @param callback - The callback to wrap. May be `undefined`, in which case
  *   invoking the returned function is a no-op until a later render passes one.
- * @returns A stable function with the same signature as `callback` that
- *   forwards its arguments to the most recent `callback` value.
  *
  * @example
  * // Pass a stable handler to a memoized child without re-rendering it

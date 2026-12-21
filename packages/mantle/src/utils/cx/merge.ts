@@ -725,9 +725,6 @@ const classIdOf = (
  * Removes each Tailwind class that a later class in the same class group overrides, so the
  * rightmost class wins. Keeps classes that are not Tailwind utilities, in order. Returns the
  * input string itself when no class is removed and the spacing is already single spaces.
- *
- * @example
- * mergeClassList("text-strong text-heading-xl text-muted"); // → "text-heading-xl text-muted"
  */
 export const mergeClassList = (classList: string): string => {
 	if (variantSlots.size > VARIANT_SLOT_LIMIT) {

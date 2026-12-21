@@ -128,11 +128,6 @@ type ScatterPlotPointProps = {
 	 *
 	 * A static CSS color (raw hex) cannot follow the two themes, so prefer a
 	 * `var(--your-token)` declared per theme.
-	 *
-	 * @example
-	 * ```tsx
-	 * <ScatterPlot.Point dataKey="latency" label="Latency" color="blue" />
-	 * ```
 	 */
 	color: SeriesColor;
 	/**
@@ -257,19 +252,14 @@ type ScatterPlotCopyButtonProps = CopyButtonPrimitiveProps;
  * @example
  * ```tsx
  * const data = [
- *   { latency: 12, throughputA: 840, throughputB: 720 },
- *   { latency: 28, throughputA: 610, throughputB: 590 },
- *   { latency: 45, throughputA: 340, throughputB: 410 },
+ *   { latency: 12, throughputA: 840 },
+ *   { latency: 28, throughputA: 610 },
  * ];
  *
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
- *   <ScatterPlot.Grid />
  *   <ScatterPlot.XAxis />
  *   <ScatterPlot.YAxis />
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
- *   <ScatterPlot.Point dataKey="throughputB" label="Region B" color="emerald" />
- *   <ScatterPlot.Tooltip />
- *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
  */
@@ -309,13 +299,8 @@ const Root = <TDatum extends ChartDatum = ChartDatum, TMode extends ChartMode = 
  * @example
  * ```tsx
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
- *   <ScatterPlot.Grid />
- *   <ScatterPlot.XAxis />
- *   <ScatterPlot.YAxis />
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
- *   <ScatterPlot.Point dataKey="throughputB" label="Region B" color="emerald" />
- *   <ScatterPlot.Tooltip />
- *   <ScatterPlot.Legend />
+ *   <ScatterPlot.Point dataKey="throughputB" label="Region B" color="emerald" shape="square" />
  * </ScatterPlot.Root>
  * ```
  */
@@ -337,15 +322,9 @@ const Point = (props: ScatterPlotPointProps) =>
  *
  * @example
  * ```tsx
- * <ScatterPlot.Root data={data} xKey="tokens" aria-label="Time to first token by prompt length">
- *   <ScatterPlot.Grid />
- *   <ScatterPlot.XAxis />
- *   <ScatterPlot.YAxis />
- *   <ScatterPlot.Point dataKey="uncached" label="Uncached" color="sky" size="sm" />
- *   <ScatterPlot.Point dataKey="cached" label="Cached" color="pink" shape="diamond" size="sm" />
- *   <ScatterPlot.TrendLine dataKey="uncached" fit="linear" />
- *   <ScatterPlot.TrendLine dataKey="cached" fit="linear" />
- *   <ScatterPlot.Legend />
+ * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
+ *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="sky" size="sm" />
+ *   <ScatterPlot.TrendLine dataKey="throughputA" fit="linear" />
  * </ScatterPlot.Root>
  * ```
  */
@@ -375,10 +354,7 @@ const TrendLine = (props: ScatterPlotTrendLineProps): null => {
  * ```tsx
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
  *   <ScatterPlot.Grid lines="both" />
- *   <ScatterPlot.XAxis />
- *   <ScatterPlot.YAxis />
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
- *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
  */
@@ -393,11 +369,8 @@ const Grid = (props: ScatterPlotGridProps) => useGridPrimitive("ScatterPlot.Grid
  * @example
  * ```tsx
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
- *   <ScatterPlot.Grid />
  *   <ScatterPlot.XAxis tickFormat={(value) => `${value}ms`} />
- *   <ScatterPlot.YAxis />
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
- *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
  */
@@ -412,11 +385,8 @@ const XAxis = (props: ScatterPlotXAxisProps) => useXAxisPrimitive("ScatterPlot.X
  * @example
  * ```tsx
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
- *   <ScatterPlot.Grid />
- *   <ScatterPlot.XAxis />
  *   <ScatterPlot.YAxis tickFormat={(value) => `${value / 1000}k`} />
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
- *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
  */
@@ -446,14 +416,11 @@ type ScatterPlotAxisTitleProps = AxisTitlePrimitiveProps;
  *
  * @example
  * ```tsx
- * <ScatterPlot.Root data={data} xKey="tokens" aria-label="Time to first token by prompt length">
+ * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
  *   <ScatterPlot.XAxis>
- *     <ScatterPlot.AxisTitle>tokens</ScatterPlot.AxisTitle>
+ *     <ScatterPlot.AxisTitle>latency (ms)</ScatterPlot.AxisTitle>
  *   </ScatterPlot.XAxis>
- *   <ScatterPlot.YAxis>
- *     <ScatterPlot.AxisTitle>value</ScatterPlot.AxisTitle>
- *   </ScatterPlot.YAxis>
- *   <ScatterPlot.Point dataKey="ttft" label="Cached" color="blue" />
+ *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
  * </ScatterPlot.Root>
  * ```
  */
@@ -470,12 +437,8 @@ const AxisTitle = (props: ScatterPlotAxisTitleProps) => (
  * @example
  * ```tsx
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
- *   <ScatterPlot.Grid />
- *   <ScatterPlot.XAxis />
- *   <ScatterPlot.YAxis />
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
  *   <ScatterPlot.ReferenceLine y={500} label="Target" />
- *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
  */
@@ -509,7 +472,6 @@ const ReferenceLine = (props: ScatterPlotReferenceLineProps) =>
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
  *   <ScatterPlot.Tooltip valueFormat={(value) => `${value} rps`} />
- *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
  */
@@ -546,7 +508,6 @@ const Tooltip = (props: ScatterPlotTooltipProps) =>
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
  *   <ScatterPlot.Point dataKey="throughputB" label="Region B" color="emerald" />
- *   <ScatterPlot.Tooltip />
  *   <ScatterPlot.Legend />
  * </ScatterPlot.Root>
  * ```
@@ -569,8 +530,6 @@ const Legend = (props: ScatterPlotLegendProps) => (
  * ```tsx
  * <ScatterPlot.Root data={data} xKey="latency" aria-label="Latency vs throughput">
  *   <ScatterPlot.Point dataKey="throughputA" label="Region A" color="blue" />
- *   <ScatterPlot.Point dataKey="throughputB" label="Region B" color="emerald" />
- *   <ScatterPlot.Legend />
  *   <ScatterPlot.CopyButton />
  * </ScatterPlot.Root>
  * ```

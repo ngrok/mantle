@@ -24,14 +24,6 @@ const CONTENT_CONTROL_SELECTOR =
  * click-forwarding ancestor should defer to it. Interactive ancestors outside
  * `within` do not count, and a non-element target never does. Pure over the
  * DOM.
- *
- * @example
- * ```ts
- * // click on the row's checkbox → true (activation must not fire twice)
- * isInteractiveTarget(checkboxElement, rowElement); // → true
- * // click on the row's description text → false (the row activates)
- * isInteractiveTarget(descriptionElement, rowElement); // → false
- * ```
  */
 function isInteractiveTarget(target: EventTarget | null, within: Element): boolean {
 	if (!(target instanceof Element)) {

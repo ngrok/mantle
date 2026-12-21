@@ -11,11 +11,11 @@
  * - \" => `&quot;`;
  * - \' => `&#39;`;
  *
- * @param {string} value The raw string to be escaped.
- *
  * @example
- * escapeHtml('<div>Hello & "world"</div>');
- * // Returns: '&lt;div&gt;Hello &amp; &quot;world&quot;&lt;/div&gt;'
+ * ```ts
+ * escapeHtml(`<a href="x">Tom & Jerry's</a>`);
+ * // => "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;"
+ * ```
  */
 function escapeHtml(value: string): string {
 	return escapeWith(value, "&#39;");

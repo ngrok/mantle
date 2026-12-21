@@ -112,22 +112,8 @@ type AnchorProps = Omit<ComponentProps<"a">, "rel"> &
  * @example
  * ```tsx
  * import { Anchor } from "@ngrok/mantle/anchor";
- * import { BookIcon } from "@ngrok/mantle-icons/Book";
- * import { Link } from "react-router";
  *
- * // Basic external link.
  * <Anchor href="https://ngrok.com/">ngrok.com</Anchor>
- *
- * // External link in a new tab with a leading icon. `rel` defaults to
- * // "noopener noreferrer" when `target="_blank"`.
- * <Anchor href="https://ngrok.com/docs" target="_blank" icon={<BookIcon />}>
- *   ngrok docs
- * </Anchor>
- *
- * // Compose Anchor styling onto a react-router Link for internal navigation.
- * <Anchor asChild>
- *   <Link to="/dashboard">Open dashboard</Link>
- * </Anchor>
  * ```
  */
 const Anchor = ({

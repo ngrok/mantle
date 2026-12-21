@@ -70,31 +70,11 @@ import * as Tooltip from "../tooltip/tooltip-parts.js";
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Root className="fixed inset-0">
+ *   <SkipToMainLink />
+ *   <AppLayout.Notice>…</AppLayout.Notice>
+ *   <AppLayout.Workspace>…</AppLayout.Workspace>
+ * </AppLayout.Root>
  * ```
  */
 const Root = ({
@@ -143,37 +123,10 @@ const Root = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>
- *       {isUnderMaintenance && (
- *         <div className="bg-red-500 text-on-filled flex items-center gap-2 px-4 py-1 text-xs">
- *           The dashboard is read-only until {maintenanceEndsAt}.
- *         </div>
- *       )}
- *     </AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Root className="fixed inset-0">
+ *   <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
+ *   <AppLayout.Workspace>…</AppLayout.Workspace>
+ * </AppLayout.Root>
  * ```
  */
 const Notice = ({
@@ -222,26 +175,9 @@ const Notice = ({
  * ```tsx
  * <Sidebar.Root>
  *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
  *     <AppLayout.Workspace>
  *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
+ *       <AppLayout.Content>…</AppLayout.Content>
  *     </AppLayout.Workspace>
  *   </AppLayout.Root>
  * </Sidebar.Root>
@@ -315,31 +251,14 @@ const Workspace = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Workspace>
+ *   <AppLayout.Content>
+ *     <AppLayout.Header>…</AppLayout.Header>
+ *     <AppLayout.Body>
+ *       <Outlet />
+ *     </AppLayout.Body>
+ *   </AppLayout.Content>
+ * </AppLayout.Workspace>
  * ```
  */
 const Content = ({
@@ -446,31 +365,14 @@ const Content = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Content>
+ *   <AppLayout.Header>
+ *     <AppLayout.HeaderStart>…</AppLayout.HeaderStart>
+ *     <AppLayout.HeaderContent>…</AppLayout.HeaderContent>
+ *     <AppLayout.HeaderActions>…</AppLayout.HeaderActions>
+ *   </AppLayout.Header>
+ *   <AppLayout.Body>…</AppLayout.Body>
+ * </AppLayout.Content>
  * ```
  */
 const Header = ({
@@ -510,29 +412,16 @@ const Header = ({
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
+ *   <AppLayout.Workspace>
+ *     <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
+ *     <AppLayout.Content>
+ *       <AppLayout.Header>
+ *         <AppLayout.HeaderStart>
+ *           <Sidebar.Trigger />
+ *         </AppLayout.HeaderStart>
+ *       </AppLayout.Header>
+ *     </AppLayout.Content>
+ *   </AppLayout.Workspace>
  * </Sidebar.Root>
  * ```
  */
@@ -569,31 +458,11 @@ const HeaderStart = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Header>
+ *   <AppLayout.HeaderContent>
+ *     <Breadcrumbs />
+ *   </AppLayout.HeaderContent>
+ * </AppLayout.Header>
  * ```
  */
 const HeaderContent = ({
@@ -633,31 +502,11 @@ const HeaderContent = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Header>
+ *   <AppLayout.HeaderActions>
+ *     <PageActions />
+ *   </AppLayout.HeaderActions>
+ * </AppLayout.Header>
  * ```
  */
 const HeaderActions = ({
@@ -727,31 +576,12 @@ const HeaderActions = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.Workspace>
- *       <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *       <AppLayout.Content>
- *         <AppLayout.Header>
- *           <AppLayout.HeaderStart>
- *             <Sidebar.Trigger />
- *           </AppLayout.HeaderStart>
- *           <AppLayout.HeaderContent>
- *             <Breadcrumbs />
- *           </AppLayout.HeaderContent>
- *           <AppLayout.HeaderActions>
- *             <PageActions />
- *           </AppLayout.HeaderActions>
- *         </AppLayout.Header>
- *         <AppLayout.Body>
- *           <Outlet />
- *         </AppLayout.Body>
- *       </AppLayout.Content>
- *     </AppLayout.Workspace>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Content>
+ *   <AppLayout.Header>…</AppLayout.Header>
+ *   <AppLayout.Body>
+ *     <Outlet />
+ *   </AppLayout.Body>
+ * </AppLayout.Content>
  * ```
  */
 const Body = ({
@@ -789,7 +619,9 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanel aria-label="Assistant" mobileBreakpoint="md">…</AppLayout.SidePanel>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant" mobileBreakpoint="md">…</AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 type AppLayoutSidePanelMobileBreakpoint = "sm" | "md" | "lg";
@@ -1239,45 +1071,14 @@ type AppLayoutSidePanelRootProps = {
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantChat />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.Root className="fixed inset-0">
+ *   <AppLayout.SidePanelRoot defaultOpen={sidePanelOpen}>
+ *     <AppLayout.Workspace>
+ *       <AppLayout.Content>…</AppLayout.Content>
+ *       <AppLayout.SidePanel aria-label="Assistant">…</AppLayout.SidePanel>
+ *     </AppLayout.Workspace>
+ *   </AppLayout.SidePanelRoot>
+ * </AppLayout.Root>
  * ```
  */
 const SidePanelRoot = ({
@@ -1865,45 +1666,15 @@ const SidePanelBox = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantChat />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.Workspace>
+ *     <AppLayout.Content>…</AppLayout.Content>
+ *     <AppLayout.SidePanel aria-label="Assistant">
+ *       <AppLayout.SidePanelHeader>…</AppLayout.SidePanelHeader>
+ *       <AppLayout.SidePanelBody>…</AppLayout.SidePanelBody>
+ *     </AppLayout.SidePanel>
+ *   </AppLayout.Workspace>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanel = (props: AppLayoutSidePanelProps) => {
@@ -1954,7 +1725,13 @@ const SidePanel = (props: AppLayoutSidePanelProps) => {
  *
  * @example
  * ```tsx
- * <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelHeader>
+ *       <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ *     </AppLayout.SidePanelHeader>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 type AppLayoutSidePanelTriggerProps = Omit<
@@ -2029,45 +1806,18 @@ const defaultSidePanelTriggerIcon = <SidebarSimpleIcon mirrored />;
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantChat />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.Workspace>
+ *     <AppLayout.Content>
+ *       <AppLayout.Header>
+ *         <AppLayout.HeaderActions>
+ *           <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
+ *         </AppLayout.HeaderActions>
+ *       </AppLayout.Header>
+ *     </AppLayout.Content>
+ *     <AppLayout.SidePanel aria-label="Assistant">…</AppLayout.SidePanel>
+ *   </AppLayout.Workspace>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelTrigger = ({
@@ -2170,45 +1920,14 @@ const SidePanelTrigger = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantChat />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelHeader>
+ *       <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
+ *       <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
+ *     </AppLayout.SidePanelHeader>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelHeader = ({
@@ -2268,45 +1987,14 @@ const SidePanelHeader = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantChat />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelHeader>…</AppLayout.SidePanelHeader>
+ *     <AppLayout.SidePanelBody>
+ *       <AssistantChat />
+ *     </AppLayout.SidePanelBody>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelBody = ({
@@ -2344,45 +2032,14 @@ const SidePanelBody = ({
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Root className="fixed inset-0">
- *     <SkipToMainLink />
- *     <AppLayout.Notice>{isUnderMaintenance && <MaintenanceBanner />}</AppLayout.Notice>
- *     <AppLayout.SidePanelRoot>
- *       <AppLayout.Workspace>
- *         <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *         <AppLayout.Content>
- *           <AppLayout.Header>
- *             <AppLayout.HeaderStart>
- *               <Sidebar.Trigger />
- *             </AppLayout.HeaderStart>
- *             <AppLayout.HeaderContent>
- *               <Breadcrumbs />
- *             </AppLayout.HeaderContent>
- *             <AppLayout.HeaderActions>
- *               <AppLayout.SidePanelTrigger icon={<SparkleIcon />} label="Toggle the assistant" />
- *             </AppLayout.HeaderActions>
- *           </AppLayout.Header>
- *           <AppLayout.Body>
- *             <Outlet />
- *           </AppLayout.Body>
- *         </AppLayout.Content>
- *         <AppLayout.SidePanel aria-label="Assistant">
- *           <AppLayout.SidePanelHeader>
- *             <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *             <AppLayout.SidePanelTrigger icon={<XIcon />} label="Close the assistant" />
- *           </AppLayout.SidePanelHeader>
- *           <AppLayout.SidePanelBody>
- *             <AssistantChat />
- *           </AppLayout.SidePanelBody>
- *           <AppLayout.SidePanelFooter>
- *             <AssistantComposer />
- *           </AppLayout.SidePanelFooter>
- *         </AppLayout.SidePanel>
- *       </AppLayout.Workspace>
- *     </AppLayout.SidePanelRoot>
- *   </AppLayout.Root>
- * </Sidebar.Root>
+ * <AppLayout.SidePanelRoot>
+ *   <AppLayout.SidePanel aria-label="Assistant">
+ *     <AppLayout.SidePanelBody>…</AppLayout.SidePanelBody>
+ *     <AppLayout.SidePanelFooter>
+ *       <AssistantComposer />
+ *     </AppLayout.SidePanelFooter>
+ *   </AppLayout.SidePanel>
+ * </AppLayout.SidePanelRoot>
  * ```
  */
 const SidePanelFooter = ({

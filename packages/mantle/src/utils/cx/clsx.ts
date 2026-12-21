@@ -27,9 +27,6 @@ const isClassValueArray = (value: ClassValue): value is ClassValue[] => Array.is
 /**
  * Joins one class value into a space-separated string, with falsy values ignored. Follows
  * `clsx` by Luke Edwards (MIT).
- *
- * @example
- * resolveClassValue(["a", false, { b: true }]); // → "a b"
  */
 export const resolveClassValue = (value: ClassValue): string => {
 	if (!value) {

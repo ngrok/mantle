@@ -14,11 +14,6 @@ const reducedMotionQueries = new WeakMap<Window["matchMedia"], MediaQueryList>()
 /**
  * Whether the viewer prefers reduced motion. `matches` is live, so a
  * preference toggled mid-session reads correctly on the next call.
- *
- * @example
- * ```ts
- * const duration = prefersReducedMotion(window) ? 0 : CHART_TWEEN_DURATION_MS;
- * ```
  */
 const prefersReducedMotion = (view: Window): boolean => {
 	if (typeof view.matchMedia !== "function") {
@@ -66,11 +61,6 @@ const armRatioWatch = (view: Window, watch: RatioWatch): void => {
  * Call `onChange` whenever the window's device pixel ratio changes: browser
  * zoom, or a move to another monitor. Every chart in a window shares one
  * query. Returns the function that stops listening.
- *
- * @example
- * ```ts
- * const stop = watchDevicePixelRatio(window, () => engine.handleRatioChange());
- * ```
  */
 const watchDevicePixelRatio = (view: Window, onChange: () => void): (() => void) => {
 	if (typeof view.matchMedia !== "function") {
@@ -112,11 +102,6 @@ const printWatches = new WeakMap<Window, PrintWatch>();
  * Run `listeners` around the window's print events. Every chart in a window
  * shares one `beforeprint` and one `afterprint` listener. Returns the function
  * that unsubscribes.
- *
- * @example
- * ```ts
- * const stop = onPrint(window, { before: () => engine.paintForPrint(), after: () => engine.releaseIfHidden() });
- * ```
  */
 const onPrint = (view: Window, listeners: PrintListeners): (() => void) => {
 	let watch = printWatches.get(view);
@@ -163,11 +148,6 @@ const fontWatches = new WeakMap<FontFaceSet, FontWatch>();
  * swaps in later makes those measurements stale. Every chart in a document
  * shares one `loadingdone` listener. Returns the function that stops
  * listening.
- *
- * @example
- * ```ts
- * const stop = onFontsLoaded(document, () => engine.remeasureLabels());
- * ```
  */
 const onFontsLoaded = (document: Document, onLoad: () => void): (() => void) => {
 	const fonts = document.fonts;
@@ -217,11 +197,6 @@ const resizeWatches = new WeakMap<Document, ResizeWatch>();
  * `ResizeObserver` (a test DOM) nothing reports.
  *
  * @param options The box whose size change sends a report. Default: the content box.
- *
- * @example
- * ```ts
- * const stop = observeResize(plot, (entry) => engine.resize(entry.contentRect));
- * ```
  */
 const observeResize = (
 	element: Element,

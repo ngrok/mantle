@@ -28,18 +28,7 @@ const headerBandClassName =
  *
  * @example
  * ```tsx
- * <Panel.Root aria-label="Assistant" className="h-120">
- *   <Panel.Header>
- *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
- *   </Panel.Header>
- *   <Panel.Body>
- *     <AssistantChat />
- *   </Panel.Body>
- *   <Panel.Footer>
- *     <AssistantComposer />
- *   </Panel.Footer>
- * </Panel.Root>
+ * <Panel.Root aria-label="Assistant" className="h-120">…</Panel.Root>
  * ```
  */
 type PanelRootProps = ComponentProps<"aside"> & WithAsChild & WithDataSlot;
@@ -52,18 +41,9 @@ type PanelRootProps = ComponentProps<"aside"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Panel.Root aria-label="Assistant" className="h-120">
- *   <Panel.Header>
- *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
- *   </Panel.Header>
- *   <Panel.Body>
- *     <AssistantChat />
- *   </Panel.Body>
- *   <Panel.Footer>
- *     <AssistantComposer />
- *   </Panel.Footer>
- * </Panel.Root>
+ * <Panel.Body>
+ *   <AssistantChat />
+ * </Panel.Body>
  * ```
  */
 type PanelPartProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
@@ -87,16 +67,9 @@ type PanelPartProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * @example
  * ```tsx
  * <Panel.Root aria-label="Assistant" className="h-120">
- *   <Panel.Header>
- *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
- *   </Panel.Header>
- *   <Panel.Body>
- *     <AssistantChat />
- *   </Panel.Body>
- *   <Panel.Footer>
- *     <AssistantComposer />
- *   </Panel.Footer>
+ *   <Panel.Header>…</Panel.Header>
+ *   <Panel.Body>…</Panel.Body>
+ *   <Panel.Footer>…</Panel.Footer>
  * </Panel.Root>
  * ```
  */
@@ -152,17 +125,11 @@ const Root = ({
  *
  * @example
  * ```tsx
- * <Panel.Root aria-label="Assistant" className="h-120">
+ * <Panel.Root aria-label="Assistant">
  *   <Panel.Header>
  *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
  *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
  *   </Panel.Header>
- *   <Panel.Body>
- *     <AssistantChat />
- *   </Panel.Body>
- *   <Panel.Footer>
- *     <AssistantComposer />
- *   </Panel.Footer>
  * </Panel.Root>
  * ```
  */
@@ -200,17 +167,10 @@ const Header = ({
  *
  * @example
  * ```tsx
- * <Panel.Root aria-label="Assistant" className="h-120">
- *   <Panel.Header>
- *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
- *   </Panel.Header>
+ * <Panel.Root aria-label="Assistant">
  *   <Panel.Body>
  *     <AssistantChat />
  *   </Panel.Body>
- *   <Panel.Footer>
- *     <AssistantComposer />
- *   </Panel.Footer>
  * </Panel.Root>
  * ```
  */
@@ -248,14 +208,7 @@ const Body = ({
  *
  * @example
  * ```tsx
- * <Panel.Root aria-label="Assistant" className="h-120">
- *   <Panel.Header>
- *     <p className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Assistant</p>
- *     <IconButton type="button" appearance="ghost" intent="neutral" icon={<XIcon />} label="Close" />
- *   </Panel.Header>
- *   <Panel.Body>
- *     <AssistantChat />
- *   </Panel.Body>
+ * <Panel.Root aria-label="Assistant">
  *   <Panel.Footer>
  *     <AssistantComposer />
  *   </Panel.Footer>

@@ -29,12 +29,6 @@ type StackBoundaries = {
 /**
  * Accumulate stacked boundaries in registration order (first series sits at
  * the baseline; later series stack outward).
- *
- * @example
- * ```ts
- * const { lower, upper } = computeStackBoundaries([httpValues, tcpValues]);
- * // tcp's band at i spans lower[1][i] → upper[1][i]
- * ```
  */
 const computeStackBoundaries = (seriesValues: readonly Float64Array[]): StackBoundaries => {
 	const seriesCount = seriesValues.length;
@@ -101,11 +95,6 @@ export type {
  * band sits above zero, and its lower boundary when it sits below. Why the
  * midpoint: it moves with a tween, so the end does not jump when a value
  * changes sign.
- *
- * @example
- * ```ts
- * farEnd(new Float64Array([-1]), new Float64Array([-10]), 0); // -10
- * ```
  */
 const farEnd = (upper: Float64Array, lower: Float64Array, index: number): number => {
 	const top = upper[index] ?? Number.NaN;

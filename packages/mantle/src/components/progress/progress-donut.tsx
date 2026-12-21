@@ -13,9 +13,6 @@ import type { ValueType } from "./types.js";
 type RemValue = `${number}rem`;
 type StrokeWidth = number | RemValue;
 
-/**
- * The default maximum value of the progress bar.
- */
 const defaultMax = 100;
 
 type ProgressContextValue = {
@@ -103,10 +100,6 @@ function resolveValue(value: ValueType | undefined, max: number): ValueType {
  * ```tsx
  * <ProgressDonut.Root aria-label="Data transfer out" value={60}>
  *   <ProgressDonut.Indicator />
- * </ProgressDonut.Root>
- *
- * <ProgressDonut.Root aria-label="Data transfer out" value={60}>
- *   <ProgressDonut.Indicator className="text-danger-600" />
  * </ProgressDonut.Root>
  * ```
  */
@@ -196,10 +189,6 @@ type ProgressDonutIndicatorProps = Omit<ComponentProps<"g">, "children"> & WithD
  * @example
  * ```tsx
  * <ProgressDonut.Root aria-label="Data transfer out" value={60}>
- *   <ProgressDonut.Indicator />
- * </ProgressDonut.Root>
- *
- * <ProgressDonut.Root aria-label="Data transfer out" value={60}>
  *   <ProgressDonut.Indicator className="text-danger-600" />
  * </ProgressDonut.Root>
  * ```
@@ -256,18 +245,6 @@ export {
 /**
  * Derive the stroke width in pixels as a number value or pixels/rem from a string value.
  * The result is clamped between 1 and 12.
- *
- * @example
- * ```tsx
- * const strokeWidth1 = deriveStrokeWidthPx(8);
- * // Returns: 8
- *
- * const strokeWidth2 = deriveStrokeWidthPx("0.5rem");
- * // Returns: 8 (0.5 * 16)
- *
- * const strokeWidth3 = deriveStrokeWidthPx(20);
- * // Returns: 12 (clamped to maximum)
- * ```
  */
 export function deriveStrokeWidthPx(strokeWidth: number | string | undefined | null): number {
 	let value = 4;

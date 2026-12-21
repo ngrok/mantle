@@ -90,11 +90,7 @@ function mergeIntoSvg(
  * ```tsx
  * import { ShrimpIcon } from "@ngrok/mantle-icons/Shrimp";
  *
- * // Decorative: renders aria-hidden="true".
  * <SvgOnly svg={<ShrimpIcon />} />
- *
- * // Meaningful: the name keeps it exposed.
- * <SvgOnly svg={<ShrimpIcon />} role="img" aria-label="Shrimp" />
  * ```
  */
 const SvgOnly = (props: SvgOnlyProps) => mergeIntoSvg(useSlotChild(props.svg), props);

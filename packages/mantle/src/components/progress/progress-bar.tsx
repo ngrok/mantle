@@ -9,9 +9,6 @@ import { Slot } from "../slot/index.js";
 import { isNumber, isValidMaxNumber, isValidValueNumber } from "./math.js";
 import type { ValueType } from "./types.js";
 
-/**
- * The default maximum value of the progress bar.
- */
 const defaultMax = 100;
 
 type ProgressContextValue = {
@@ -75,16 +72,7 @@ function resolveValue(value: ValueType | undefined, max: number): ValueType {
  *
  * @example
  * ```tsx
- * <ProgressBar.Root aria-label="Upload progress" value={60}>
- *   <ProgressBar.Indicator />
- * </ProgressBar.Root>
- *
  * <ProgressBar.Root aria-label="Upload progress" value={75} max={100}>
- *   <ProgressBar.Indicator />
- * </ProgressBar.Root>
- *
- * // Indeterminate progress
- * <ProgressBar.Root aria-label="Upload progress" value="indeterminate">
  *   <ProgressBar.Indicator />
  * </ProgressBar.Root>
  * ```
@@ -143,11 +131,6 @@ type IndicatorProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <ProgressBar.Root aria-label="Upload progress" value={60}>
- *   <ProgressBar.Indicator />
- * </ProgressBar.Root>
- *
- * // Custom styled indicator
  * <ProgressBar.Root aria-label="Upload progress" value={60}>
  *   <ProgressBar.Indicator className="bg-success-600" />
  * </ProgressBar.Root>

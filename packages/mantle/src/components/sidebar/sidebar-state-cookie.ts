@@ -55,7 +55,6 @@ const SIDEBAR_STATE_COOKIE_VALUES = {
  * });
  * ```
  *
- * @param cookieHeader - The raw `Cookie` header string from the request, or null/undefined.
  * @returns `true` when expanded, `false` when collapsed, `undefined` when unset, undecodable, or unparseable.
  */
 function extractSidebarStateCookie(cookieHeader: string | null | undefined): boolean | undefined {
@@ -143,15 +142,6 @@ type SerializeSidebarStateCookieOptions = {
  * >
  * ```
  *
- * @example
- * ```ts
- * // server: set it from an action instead
- * return new Response(null, {
- *   headers: { "Set-Cookie": serializeSidebarStateCookie(false, { secure: true }) },
- * });
- * ```
- *
- * @param open - Whether the sidebar is expanded.
  * @param options - Defaults to one year, `Path=/`, `SameSite=Lax`, and no `Secure`.
  * @returns A cookie string such as `mantle-sidebar-state=collapsed; Max-Age=31536000; Path=/; SameSite=Lax`.
  */

@@ -227,12 +227,6 @@ type UseFloatOptions = OutsideHandlers & {
  * `EXIT_DURATION` after it closes, so its exit transition can play. While an
  * overlay covers its anchor, it does not show, because the top layer would
  * paint it over that overlay.
- *
- * @example
- * ```tsx
- * const { present, portalTarget, floatingRef } = useFloat({ open, onDismiss: () => setOpen(false), ... });
- * return present && portalTarget != null && createPortal(<div popover={hasPopoverApi ? "manual" : undefined} ref={floatingRef} />, portalTarget);
- * ```
  */
 function useFloat({
 	align,
@@ -683,13 +677,6 @@ function useFloat({
  * custom trigger can replace its own element with no render of the float, so
  * the open float must place itself again, with the `reconcile` that
  * `useFloat` returns.
- *
- * @example
- * ```tsx
- * const { triggerRef, setTrigger, onTriggerChangeRef } = useTriggerRef();
- * // In the content, after useFloat:
- * useReconcileOnTriggerChange(onTriggerChangeRef, reconcile);
- * ```
  */
 function useTriggerRef() {
 	const triggerRef = useRef<HTMLElement | null>(null);
@@ -731,14 +718,6 @@ function useReconcileOnTriggerChange(
  *
  * Why `useLayerContainer` here: its document listeners must be on the document
  * before the listeners of a float that opens later.
- *
- * @example
- * ```tsx
- * const Content = (props: HoverCardContentProps) => {
- *   const state = useHoverCardState("Content");
- *   return useOpenedOnce(state.open) ? <MountedContent {...props} /> : null;
- * };
- * ```
  */
 function useOpenedOnce(open: boolean): boolean {
 	useLayerContainer();

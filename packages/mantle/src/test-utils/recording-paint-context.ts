@@ -7,13 +7,6 @@ type PaintCall = [method: string, ...args: unknown[]];
  * A paint context that records each call it gets, for a test of a chart draw
  * routine. happy-dom has no 2D context, so the call list is the output that
  * such a test can read.
- *
- * @example
- * ```ts
- * const { context, calls } = recordingPaintContext();
- * drawScatterPoints(context, options);
- * expect(calls).toContainEqual(["arc", 10, 20, 4, 0, Math.PI * 2]);
- * ```
  */
 const recordingPaintContext = (): { context: PaintContext; calls: PaintCall[] } => {
 	const calls: PaintCall[] = [];

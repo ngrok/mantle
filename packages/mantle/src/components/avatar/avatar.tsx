@@ -77,11 +77,6 @@ function djb2Hash(value: string): number {
 /**
  * The swatch class a seed maps to. The same seed always yields the same
  * swatch.
- *
- * @example
- * ```ts
- * swatchClassName("acc_123"); // e.g. "bg-violet-500"
- * ```
  */
 function swatchClassName(seed: string): string {
 	const index = djb2Hash(seed) % swatchClassNames.length;
@@ -95,15 +90,6 @@ function swatchClassName(seed: string): string {
  * code point of each of the first two words is kept (so an emoji-leading name is
  * not split mid-surrogate), casing is locale-invariant so SSR and client agree,
  * and a name with no usable characters renders `"?"`.
- *
- * @example
- * ```ts
- * initialsFromName("Acme Corp"); // "AC"
- * initialsFromName("jane"); // "J"
- * initialsFromName("山田 太郎"); // "山太"
- * initialsFromName("straße hof"); // "SH", not "SSH"
- * initialsFromName("…"); // "?"
- * ```
  */
 function initialsFromName(name: string): string {
 	const initials = name

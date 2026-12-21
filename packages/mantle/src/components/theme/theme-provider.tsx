@@ -199,14 +199,6 @@ type ThemeProviderProps = PropsWithChildren<{
  *   <App />
  * </ThemeProvider>
  * ```
- *
- * @example
- * ```tsx
- * // a page locked to light: mirror the same value everywhere it is forced
- * <ThemeProvider forceTheme="light">
- *   <App />
- * </ThemeProvider>
- * ```
  */
 function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) {
 	// Why apply during init: the resolved class must be on `<html>` before first paint.
@@ -256,6 +248,7 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 			if (
 				isStoredChange &&
 				typeof sent === "string" &&
+				// oxlint-disable-next-line eslint/prefer-object-has-own -- Why: see the note above.
 				Object.prototype.hasOwnProperty.call(themeByCookieValue, sent)
 			) {
 				newTheme = themeByCookieValue[sent] ?? DEFAULT_THEME;

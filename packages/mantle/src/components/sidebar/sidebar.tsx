@@ -443,14 +443,6 @@ type SidebarYield = "idle" | "yielded" | "kept";
  * an expanded sidebar only at the moment it starts to need the width, so a
  * toggle by the reader after that moment stands until the panel gives the
  * width back.
- *
- * @example
- * ```ts
- * resolveSidebarYield({ current: "idle", open: true, sidePanelNeedsWidth: true }); // "yielded"
- * resolveSidebarYield({ current: "kept", open: true, sidePanelNeedsWidth: true }); // "kept"
- * resolveSidebarYield({ current: "yielded", open: false, sidePanelNeedsWidth: true }); // "kept"
- * resolveSidebarYield({ current: "yielded", open: true, sidePanelNeedsWidth: false }); // "idle"
- * ```
  */
 function resolveSidebarYield({
 	current,
@@ -550,47 +542,7 @@ function claimKeyboardShortcut(): { isOwner: () => boolean; release: () => void 
  * ```tsx
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
+ *     <Sidebar.Body>…</Sidebar.Body>
  *   </Sidebar.Nav>
  *   <Sidebar.Trigger />
  * </Sidebar.Root>
@@ -960,49 +912,10 @@ type SidebarNavProps = ComponentProps<"div"> & WithDataSlot;
  * ```tsx
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
+ *     <Sidebar.Header>…</Sidebar.Header>
+ *     <Sidebar.Body>…</Sidebar.Body>
+ *     <Sidebar.Footer>…</Sidebar.Footer>
  *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */
@@ -1247,66 +1160,8 @@ const TooltipLabel = ({
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
- *   </Sidebar.Nav>
+ *   <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
  *   <Sidebar.Trigger />
- * </Sidebar.Root>
- * ```
- *
- * @example
- * Placement within an `AppLayout` shell:
- * ```tsx
- * <Sidebar.Root>
- *   <AppLayout.Workspace>
- *     <Sidebar.Nav aria-label="Main">…</Sidebar.Nav>
- *     <AppLayout.Content>
- *       <AppLayout.Header>
- *         <Sidebar.Trigger />
- *       </AppLayout.Header>
- *       <AppLayout.Body>…</AppLayout.Body>
- *     </AppLayout.Content>
- *   </AppLayout.Workspace>
  * </Sidebar.Root>
  * ```
  */
@@ -1406,48 +1261,12 @@ type SidebarHeaderProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
  *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
+ *       <Sidebar.SwitcherTrigger>
+ *         <GlobeIcon />
+ *         <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
+ *       </Sidebar.SwitcherTrigger>
  *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
  *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */
@@ -1503,49 +1322,10 @@ type SidebarBodyProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * ```tsx
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
  *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
+ *       <Sidebar.Group>…</Sidebar.Group>
  *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
  *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */
@@ -1602,49 +1382,11 @@ type SidebarFooterProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * ```tsx
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
  *     <Sidebar.Footer>
  *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
+ *       <DropdownMenu.Root>…</DropdownMenu.Root>
  *     </Sidebar.Footer>
  *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */
@@ -1757,49 +1499,13 @@ type SidebarGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  * ```tsx
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
  *     <Sidebar.Body>
  *       <Sidebar.Group>
  *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
+ *         <Sidebar.List>…</Sidebar.List>
  *       </Sidebar.Group>
  *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
  *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */
@@ -1844,50 +1550,10 @@ type SidebarGroupLabelProps = ComponentProps<"div"> & WithAsChild & WithDataSlot
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.Group>
+ *     <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
+ *     <Sidebar.List>…</Sidebar.List>
+ *   </Sidebar.Group>
  * </Sidebar.Root>
  * ```
  */
@@ -1958,50 +1624,11 @@ type SidebarListProps = ComponentProps<"ul"> & WithAsChild & WithDataSlot;
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.Group>
+ *     <Sidebar.List>
+ *       <Sidebar.Item>…</Sidebar.Item>
+ *     </Sidebar.List>
+ *   </Sidebar.Group>
  * </Sidebar.Root>
  * ```
  */
@@ -2040,50 +1667,16 @@ type SidebarItemProps = ComponentProps<"li"> & WithAsChild & WithDataSlot;
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.List>
+ *     <Sidebar.Item>
+ *       <Sidebar.ItemButton asChild current>
+ *         <a href="/endpoints">
+ *           <GraphIcon />
+ *           Endpoints
+ *         </a>
+ *       </Sidebar.ItemButton>
+ *     </Sidebar.Item>
+ *   </Sidebar.List>
  * </Sidebar.Root>
  * ```
  */
@@ -2315,9 +1908,13 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  * parent would otherwise re-derive:
  *
  * ```tsx
- * <Sidebar.ItemButton asChild icon={<GraphIcon />}>
- *   <NavLink to="/endpoints">Endpoints</NavLink>
- * </Sidebar.ItemButton>
+ * <Sidebar.Root>
+ *   <Sidebar.Item>
+ *     <Sidebar.ItemButton asChild icon={<GraphIcon />}>
+ *       <NavLink to="/endpoints">Endpoints</NavLink>
+ *     </Sidebar.ItemButton>
+ *   </Sidebar.Item>
+ * </Sidebar.Root>
  * ```
  *
  * The row sizes its **leading** icon to 20px. Trailing visuals (a caret, a
@@ -2344,50 +1941,14 @@ type SidebarItemButtonProps = ComponentProps<"button"> &
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.Item>
+ *     <Sidebar.ItemButton asChild current>
+ *       <a href="/endpoints">
+ *         <GraphIcon />
+ *         Endpoints
+ *       </a>
+ *     </Sidebar.ItemButton>
+ *   </Sidebar.Item>
  * </Sidebar.Root>
  * ```
  */
@@ -2505,36 +2066,15 @@ type SidebarDisclosureProps = ComponentProps<"li"> &
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild>
- *               <a href="/setup">
- *                 <RocketIcon />
- *                 Setup guide
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *           <Sidebar.Disclosure defaultOpen={pathname.startsWith("/mcp")}>
- *             <Sidebar.DisclosureTrigger>
- *               <PlugsIcon />
- *               MCP Gateway
- *             </Sidebar.DisclosureTrigger>
- *             <Sidebar.DisclosureList>
- *               <Sidebar.Item>
- *                 <Sidebar.ItemButton asChild current={pathname === "/mcp/servers"}>
- *                   <a href="/mcp/servers">Servers</a>
- *                 </Sidebar.ItemButton>
- *               </Sidebar.Item>
- *             </Sidebar.DisclosureList>
- *           </Sidebar.Disclosure>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.List>
+ *     <Sidebar.Disclosure defaultOpen={pathname.startsWith("/mcp")}>
+ *       <Sidebar.DisclosureTrigger>
+ *         <PlugsIcon />
+ *         MCP Gateway
+ *       </Sidebar.DisclosureTrigger>
+ *       <Sidebar.DisclosureList>…</Sidebar.DisclosureList>
+ *     </Sidebar.Disclosure>
+ *   </Sidebar.List>
  * </Sidebar.Root>
  * ```
  */
@@ -2776,36 +2316,13 @@ type SidebarDisclosureTriggerProps = ComponentProps<"button"> &
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild>
- *               <a href="/setup">
- *                 <RocketIcon />
- *                 Setup guide
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *           <Sidebar.Disclosure defaultOpen={pathname.startsWith("/mcp")}>
- *             <Sidebar.DisclosureTrigger>
- *               <PlugsIcon />
- *               MCP Gateway
- *             </Sidebar.DisclosureTrigger>
- *             <Sidebar.DisclosureList>
- *               <Sidebar.Item>
- *                 <Sidebar.ItemButton asChild current={pathname === "/mcp/servers"}>
- *                   <a href="/mcp/servers">Servers</a>
- *                 </Sidebar.ItemButton>
- *               </Sidebar.Item>
- *             </Sidebar.DisclosureList>
- *           </Sidebar.Disclosure>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.Disclosure>
+ *     <Sidebar.DisclosureTrigger>
+ *       <PlugsIcon />
+ *       MCP Gateway
+ *     </Sidebar.DisclosureTrigger>
+ *     <Sidebar.DisclosureList>…</Sidebar.DisclosureList>
+ *   </Sidebar.Disclosure>
  * </Sidebar.Root>
  * ```
  */
@@ -2975,9 +2492,7 @@ function innerPopupOf(element: Element): HTMLElement | null {
 			element.querySelectorAll<HTMLElement>(
 				hasPopoverApi ? "dialog[open], [popover]" : "dialog[open]",
 			),
-		)
-			.filter(isOpenPopup)
-			.at(-1) ?? null
+		).findLast(isOpenPopup) ?? null
 	);
 }
 
@@ -3045,36 +2560,16 @@ type SidebarDisclosureListProps = ComponentProps<"ul"> & WithDataSlot;
  * @example
  * ```tsx
  * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild>
- *               <a href="/setup">
- *                 <RocketIcon />
- *                 Setup guide
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *           <Sidebar.Disclosure defaultOpen={pathname.startsWith("/mcp")}>
- *             <Sidebar.DisclosureTrigger>
- *               <PlugsIcon />
- *               MCP Gateway
- *             </Sidebar.DisclosureTrigger>
- *             <Sidebar.DisclosureList>
- *               <Sidebar.Item>
- *                 <Sidebar.ItemButton asChild current={pathname === "/mcp/servers"}>
- *                   <a href="/mcp/servers">Servers</a>
- *                 </Sidebar.ItemButton>
- *               </Sidebar.Item>
- *             </Sidebar.DisclosureList>
- *           </Sidebar.Disclosure>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
+ *   <Sidebar.Disclosure>
+ *     <Sidebar.DisclosureTrigger>…</Sidebar.DisclosureTrigger>
+ *     <Sidebar.DisclosureList>
+ *       <Sidebar.Item>
+ *         <Sidebar.ItemButton asChild current={pathname === "/mcp/servers"}>
+ *           <a href="/mcp/servers">Servers</a>
+ *         </Sidebar.ItemButton>
+ *       </Sidebar.Item>
+ *     </Sidebar.DisclosureList>
+ *   </Sidebar.Disclosure>
  * </Sidebar.Root>
  * ```
  */
@@ -3490,51 +2985,22 @@ type SidebarSearchTriggerProps = ComponentProps<"button"> &
  * <Sidebar.Root>
  *   <Command.DialogRoot>
  *     <Sidebar.Nav aria-label="Main">
- *       <Sidebar.Header>
- *         <Sidebar.SwitcherTrigger>
- *           <GlobeIcon />
- *           <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *         </Sidebar.SwitcherTrigger>
- *       </Sidebar.Header>
  *       <Sidebar.Body>
  *         <Sidebar.Tooltip label="Search">
  *           <Command.SearchTrigger>
- *             <Sidebar.SearchTrigger
- *               shortcut={
- *                 <>
- *                   <MetaKey />
- *                   <Kbd>K</Kbd>
- *                 </>
- *               }
- *             >
+ *             <Sidebar.SearchTrigger shortcut={<><MetaKey /><Kbd>K</Kbd></>}>
  *               <MagnifyingGlassIcon />
  *               <span className="min-w-0 flex-1 truncate">Search</span>
  *             </Sidebar.SearchTrigger>
  *           </Command.SearchTrigger>
  *         </Sidebar.Tooltip>
- *         <Sidebar.Group>
- *           <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *           <Sidebar.List>
- *             <Sidebar.Item>
- *               <Sidebar.ItemButton asChild current>
- *                 <a href="/endpoints">
- *                   <GraphIcon />
- *                   Endpoints
- *                 </a>
- *               </Sidebar.ItemButton>
- *             </Sidebar.Item>
- *           </Sidebar.List>
- *         </Sidebar.Group>
  *       </Sidebar.Body>
  *     </Sidebar.Nav>
  *     <Command.DialogContent>
- *       <Command.Input placeholder="Search endpoints, agents, and settings..." />
- *       <Command.List>
- *         <Command.Empty>No results found.</Command.Empty>
- *       </Command.List>
+ *       <Command.Input placeholder="Search pages…" />
+ *       <Command.List>…</Command.List>
  *     </Command.DialogContent>
  *   </Command.DialogRoot>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */
@@ -3659,52 +3125,16 @@ type SidebarSwitcherTriggerProps = ComponentProps<"button"> & WithAsChild & With
  *
  * @example
  * ```tsx
- * <Sidebar.Root>
- *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
- *     <Sidebar.Footer>
- *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Footer>
- *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
- * </Sidebar.Root>
+ * <DropdownMenu.Root>
+ *   <DropdownMenu.Trigger asChild>
+ *     <Sidebar.SwitcherTrigger>
+ *       <GlobeIcon />
+ *       <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
+ *       <CaretDownIcon className="text-muted size-4 shrink-0" />
+ *     </Sidebar.SwitcherTrigger>
+ *   </DropdownMenu.Trigger>
+ *   <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
+ * </DropdownMenu.Root>
  * ```
  */
 const SwitcherTrigger = ({
@@ -3850,58 +3280,18 @@ type SidebarTooltipProps = Omit<ComponentProps<typeof Tooltip.Content>, "childre
  *
  * @example
  * ```tsx
- * <TooltipProvider>
- *   <Sidebar.Root>
- *     <Sidebar.Nav aria-label="Main">
- *       <Sidebar.Header>
- *         <DropdownMenu.Root>
- *           <DropdownMenu.Trigger asChild>
- *             <Sidebar.SwitcherTrigger>
- *               <GlobeIcon />
- *               <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *               <CaretDownIcon className="text-muted size-4 shrink-0" />
- *             </Sidebar.SwitcherTrigger>
- *           </DropdownMenu.Trigger>
- *           <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *         </DropdownMenu.Root>
- *       </Sidebar.Header>
- *       <Sidebar.Body>
- *         <Sidebar.Group>
- *           <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *           <Sidebar.List>
- *             <Sidebar.Item>
- *               <Sidebar.Tooltip label="Endpoints">
- *                 <Sidebar.ItemButton asChild current>
- *                   <a href="/endpoints">
- *                     <GraphIcon />
- *                     Endpoints
- *                   </a>
- *                 </Sidebar.ItemButton>
- *               </Sidebar.Tooltip>
- *             </Sidebar.Item>
- *           </Sidebar.List>
- *         </Sidebar.Group>
- *       </Sidebar.Body>
- *       <Sidebar.Footer>
- *         <Sidebar.Separator />
- *         <DropdownMenu.Root>
- *           <Sidebar.Tooltip label="Acme Corp">
- *             <DropdownMenu.Trigger asChild>
- *               <Sidebar.SwitcherTrigger>
- *                 <Avatar.Root appearance="square" colorSeed="acc_123">
- *                   <Avatar.Fallback name="Acme Corp" />
- *                 </Avatar.Root>
- *                 <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *               </Sidebar.SwitcherTrigger>
- *             </DropdownMenu.Trigger>
- *           </Sidebar.Tooltip>
- *           <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *         </DropdownMenu.Root>
- *       </Sidebar.Footer>
- *     </Sidebar.Nav>
- *     <Sidebar.Trigger />
- *   </Sidebar.Root>
- * </TooltipProvider>
+ * <Sidebar.Root>
+ *   <Sidebar.Item>
+ *     <Sidebar.Tooltip label="Endpoints">
+ *       <Sidebar.ItemButton asChild current>
+ *         <a href="/endpoints">
+ *           <GraphIcon />
+ *           Endpoints
+ *         </a>
+ *       </Sidebar.ItemButton>
+ *     </Sidebar.Tooltip>
+ *   </Sidebar.Item>
+ * </Sidebar.Root>
  * ```
  */
 const SidebarTooltip = ({
@@ -4004,49 +3394,11 @@ type SidebarSeparatorProps = Omit<ComponentProps<typeof Separator>, "asChild" | 
  * ```tsx
  * <Sidebar.Root>
  *   <Sidebar.Nav aria-label="Main">
- *     <Sidebar.Header>
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <GlobeIcon />
- *             <span className="text-strong min-w-0 flex-1 truncate text-base">Universal Gateway</span>
- *             <CaretDownIcon className="text-muted size-4 shrink-0" />
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
- *     </Sidebar.Header>
- *     <Sidebar.Body>
- *       <Sidebar.Group>
- *         <Sidebar.GroupLabel>Traffic</Sidebar.GroupLabel>
- *         <Sidebar.List>
- *           <Sidebar.Item>
- *             <Sidebar.ItemButton asChild current>
- *               <a href="/endpoints">
- *                 <GraphIcon />
- *                 Endpoints
- *               </a>
- *             </Sidebar.ItemButton>
- *           </Sidebar.Item>
- *         </Sidebar.List>
- *       </Sidebar.Group>
- *     </Sidebar.Body>
  *     <Sidebar.Footer>
  *       <Sidebar.Separator />
- *       <DropdownMenu.Root>
- *         <DropdownMenu.Trigger asChild>
- *           <Sidebar.SwitcherTrigger>
- *             <Avatar.Root appearance="square" colorSeed="acc_123">
- *               <Avatar.Fallback name="Acme Corp" />
- *             </Avatar.Root>
- *             <span className="text-strong min-w-0 flex-1 truncate text-sm font-medium">Acme Corp</span>
- *           </Sidebar.SwitcherTrigger>
- *         </DropdownMenu.Trigger>
- *         <DropdownMenu.Content width="trigger" className="min-w-(--sidebar-row-width)">…</DropdownMenu.Content>
- *       </DropdownMenu.Root>
+ *       <DropdownMenu.Root>…</DropdownMenu.Root>
  *     </Sidebar.Footer>
  *   </Sidebar.Nav>
- *   <Sidebar.Trigger />
  * </Sidebar.Root>
  * ```
  */

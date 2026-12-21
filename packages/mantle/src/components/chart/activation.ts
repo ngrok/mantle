@@ -68,11 +68,6 @@ const yieldToBrowser = (): Promise<void> => {
  * Whether `rect` intersects the viewport of the window that holds `element`.
  * With no rect or no window there is nothing to compare, and the answer is
  * `true`.
- *
- * @example
- * ```ts
- * isOnScreen(plot, entry.boundingClientRect); // false for a plot below the fold
- * ```
  */
 const isOnScreen = (element: Element, rect: DOMRectReadOnly | null): boolean => {
 	const view = element.ownerDocument.defaultView;
@@ -131,11 +126,6 @@ const continueAfterYield = async (): Promise<void> => {
  * Queue a chart's activation. Nothing runs until {@link flushActivations};
  * the observer calls it once per delivery, so one delivery's charts sort
  * together. A second call for the same element replaces the first.
- *
- * @example
- * ```ts
- * queueActivation(plot, { rect: entry.boundingClientRect, run: activate });
- * ```
  */
 const queueActivation = (
 	element: Element,
@@ -153,11 +143,6 @@ const queueActivation = (
 /**
  * Move a queued chart ahead of the off-screen ones: the viewport reached it
  * before its slice ran.
- *
- * @example
- * ```ts
- * promoteActivation(plot);
- * ```
  */
 const promoteActivation = (element: Element): void => {
 	const queued = queue.get(element);
@@ -171,11 +156,6 @@ const promoteActivation = (element: Element): void => {
 
 /**
  * Drop a queued chart, because its Root unmounted before its slice ran.
- *
- * @example
- * ```ts
- * cancelActivation(plot);
- * ```
  */
 const cancelActivation = (element: Element): void => {
 	queue.delete(element);
@@ -186,14 +166,6 @@ const cancelActivation = (element: Element): void => {
  * after a yield each. If no chart joined the queue or moved ahead in it since
  * the last slice, a call does nothing. One delivery reaches the observer of
  * every band, and each observer calls this, so the delivery runs one slice.
- *
- * @example
- * ```ts
- * for (const entry of entries) {
- *   handlerFor(entry.target)?.(entry);
- * }
- * flushActivations();
- * ```
  */
 const flushActivations = (): void => {
 	if (queue.size === 0 || !queueChanged) {

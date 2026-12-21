@@ -11,12 +11,6 @@ const scrollLockers = new WeakMap<Document, Set<Element>>();
  * `DisclosureNav` share the lock, so one that closes does not free the page
  * while the other is open. Why one count for each document: a dialog in a
  * frame locks the frame, not the page around it.
- *
- * @example
- * ```ts
- * lockPageScroll({ owner: dialog, lock: true });
- * lockPageScroll({ owner: dialog, lock: false });
- * ```
  */
 function lockPageScroll({ owner, lock }: { owner: Element; lock: boolean }): void {
 	const document = owner.ownerDocument;

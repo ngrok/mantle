@@ -68,18 +68,7 @@ type WorkRootProps = Omit<ComponentProps<"div">, "defaultValue"> &
  * ```tsx
  * <Work.Root streaming={answer.streaming}>
  *   <Work.Trigger>{answer.streaming ? "Running list_endpoints…" : "Thought for 4 seconds, ran 1 tool"}</Work.Trigger>
- *   <Work.Content>
- *     <Reasoning.Root>
- *       <Reasoning.Trigger>Thought for 4 seconds</Reasoning.Trigger>
- *       <Reasoning.Content>{answer.reasoning}</Reasoning.Content>
- *     </Reasoning.Root>
- *     <ToolCall.Root status="done">
- *       <ToolCall.Trigger>
- *         <ToolCall.Name>list_endpoints</ToolCall.Name>
- *       </ToolCall.Trigger>
- *       <ToolCall.Content>{result}</ToolCall.Content>
- *     </ToolCall.Root>
- *   </Work.Content>
+ *   <Work.Content>{steps}</Work.Content>
  * </Work.Root>
  * ```
  */

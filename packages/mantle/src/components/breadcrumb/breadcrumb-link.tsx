@@ -21,28 +21,11 @@ import { Slot } from "../slot/index.js";
  *
  * @example
  * ```tsx
- * <Breadcrumb.Root>
- * 	<Breadcrumb.List>
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/">Home</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Link href="/endpoints">Endpoints</Breadcrumb.Link>
- * 		</Breadcrumb.Item>
- * 		<Breadcrumb.Separator />
- * 		<Breadcrumb.Item>
- * 			<Breadcrumb.Page>ep_2h8…</Breadcrumb.Page>
- * 		</Breadcrumb.Item>
- * 	</Breadcrumb.List>
- * </Breadcrumb.Root>
- * ```
- *
- * @example
- * ```tsx
- * <Breadcrumb.Link asChild>
- * 	<Link to={href("/endpoints")}>Endpoints</Link>
- * </Breadcrumb.Link>
+ * <Breadcrumb.Item>
+ * 	<Breadcrumb.Link asChild>
+ * 		<Link to={href("/endpoints")}>Endpoints</Link>
+ * 	</Breadcrumb.Link>
+ * </Breadcrumb.Item>
  * ```
  */
 const Link = ({

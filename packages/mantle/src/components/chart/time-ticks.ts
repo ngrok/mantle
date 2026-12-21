@@ -246,11 +246,6 @@ const range = (interval: TimeInterval, start: number, stop: number): number[] =>
 /**
  * Calendar-aware ticks (epoch milliseconds) for a time domain, in local time.
  * The result matches d3-scale's `scaleTime().ticks(count)`.
- *
- * @example
- * ```ts
- * const tickTimes = timeTicks([start.getTime(), end.getTime()], 6);
- * ```
  */
 const timeTicks = (domain: readonly [number, number], count: number): number[] => {
 	// Why `Date`: d3 solves on `Date` values, and a `Date` drops the fraction of a millisecond.
@@ -304,12 +299,6 @@ const isPastStart = (floor: TimeInterval["floor"], date: Date): boolean => {
  * The label of one time-axis tick, at the coarsest unit the tick lands on: a
  * year at a year boundary, a month name at a month boundary, and so on down
  * to milliseconds. The result matches d3-scale's `scaleTime().tickFormat()`.
- *
- * @example
- * ```ts
- * formatTimeTick(new Date(2026, 0, 1).getTime()); // "2026"
- * formatTimeTick(new Date(2026, 2, 1).getTime()); // "March"
- * ```
  */
 const formatTimeTick = (epochMs: number): string => {
 	const date = new Date(epochMs);

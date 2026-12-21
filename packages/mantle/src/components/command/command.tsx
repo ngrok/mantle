@@ -140,29 +140,13 @@ type CommandRootProps = Omit<ComponentProps<"div">, "defaultValue" | "onChange">
  *
  * @example
  * ```tsx
- * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
- * </Command.DialogRoot>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Empty>No results found.</Command.Empty>
+ *     <Command.Item>Calendar</Command.Item>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 const CommandRoot = ({
@@ -390,19 +374,7 @@ type CommandDialogRootProps = Omit<
  *   <Command.DialogContent>
  *     <Command.Input placeholder="Type a command or search..." />
  *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
+ *       <Command.Item>Calendar</Command.Item>
  *     </Command.List>
  *   </Command.DialogContent>
  * </Command.DialogRoot>
@@ -551,25 +523,10 @@ type CommandDialogContentProps = {
  * @example
  * ```tsx
  * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
  *   <Command.DialogContent>
  *     <Command.Input placeholder="Type a command or search..." />
  *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
+ *       <Command.Item>Calendar</Command.Item>
  *     </Command.List>
  *   </Command.DialogContent>
  * </Command.DialogRoot>
@@ -664,25 +621,10 @@ const CommandDialogContent = ({
  * @example
  * ```tsx
  * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
  *   <Command.DialogContent>
  *     <Command.Input placeholder="Type a command or search..." />
  *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
+ *       <Command.Item>Calendar</Command.Item>
  *     </Command.List>
  *   </Command.DialogContent>
  * </Command.DialogRoot>
@@ -797,25 +739,11 @@ const CommandInput = ({
  * @example
  * ```tsx
  * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
  *   <Command.DialogContent>
  *     <Command.Input placeholder="Type a command or search..." />
  *     <Command.List>
  *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
+ *       <Command.Item>Calendar</Command.Item>
  *     </Command.List>
  *   </Command.DialogContent>
  * </Command.DialogRoot>
@@ -878,29 +806,13 @@ const CommandList = ({
  *
  * @example
  * ```tsx
- * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
- * </Command.DialogRoot>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Empty>No results found.</Command.Empty>
+ *     <Command.Item>Calendar</Command.Item>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 const CommandEmpty = ({
@@ -942,29 +854,15 @@ const CommandEmpty = ({
  *
  * @example
  * ```tsx
- * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
- * </Command.DialogRoot>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Group heading="Suggestions">
+ *       <Command.Item>Calendar</Command.Item>
+ *       <Command.Item>Search Emoji</Command.Item>
+ *     </Command.Group>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 const CommandGroup = ({
@@ -1032,29 +930,14 @@ const CommandGroup = ({
  *
  * @example
  * ```tsx
- * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
- * </Command.DialogRoot>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Item>Calendar</Command.Item>
+ *     <Command.Separator />
+ *     <Command.Item>Profile</Command.Item>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 const CommandSeparator = ({
@@ -1117,29 +1000,15 @@ const CommandSeparator = ({
  *
  * @example
  * ```tsx
- * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
- * </Command.DialogRoot>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Item onSelect={() => navigate("/settings/profile")}>
+ *       <span>Profile</span>
+ *       <Command.Shortcut>⌘,</Command.Shortcut>
+ *     </Command.Item>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 const CommandItem = ({
@@ -1295,29 +1164,15 @@ const CommandItem = ({
  *
  * @example
  * ```tsx
- * <Command.DialogRoot>
- *   <Command.SearchTrigger>
- *     <button type="button">Search…</button>
- *   </Command.SearchTrigger>
- *   <Command.DialogContent>
- *     <Command.Input placeholder="Type a command or search..." />
- *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
- *     </Command.List>
- *   </Command.DialogContent>
- * </Command.DialogRoot>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Item>
+ *       <span>Profile</span>
+ *       <Command.Shortcut>⌘,</Command.Shortcut>
+ *     </Command.Item>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 const CommandShortcut = ({
@@ -1356,19 +1211,7 @@ const CommandShortcut = ({
  *   <Command.DialogContent>
  *     <Command.Input placeholder="Type a command or search..." />
  *     <Command.List>
- *       <Command.Empty>No results found.</Command.Empty>
- *       <Command.Group heading="Suggestions">
- *         <Command.Item>
- *           <span>Calendar</span>
- *         </Command.Item>
- *       </Command.Group>
- *       <Command.Separator />
- *       <Command.Group heading="Settings">
- *         <Command.Item>
- *           <span>Profile</span>
- *           <Command.Shortcut>⌘,</Command.Shortcut>
- *         </Command.Item>
- *       </Command.Group>
+ *       <Command.Item>Calendar</Command.Item>
  *     </Command.List>
  *   </Command.DialogContent>
  * </Command.DialogRoot>

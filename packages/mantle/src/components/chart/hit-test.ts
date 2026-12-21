@@ -11,11 +11,6 @@
 /**
  * The index in ascending `xs` (first `length` entries) whose value is nearest
  * to `x` (the crosshair snap). Returns `null` for empty data.
- *
- * @example
- * ```ts
- * const index = nearestIndex(xs, xs.length, cursorXValue);
- * ```
  */
 const nearestIndex = (xs: Float64Array, length: number, x: number): number | null => {
 	if (length <= 0) {
@@ -48,11 +43,6 @@ const nearestIndex = (xs: Float64Array, length: number, x: number): number | nul
  * The first index in `0..length` that `isBefore` rejects, by binary search.
  * `isBefore` must accept a run of indexes from 0 and reject every index after
  * that run. Returns `length` when it accepts every index.
- *
- * @example
- * ```ts
- * const first = lowerBound(xs.length, (index) => (xs[index] ?? 0) < minX);
- * ```
  */
 const lowerBound = (length: number, isBefore: (index: number) => boolean): number => {
 	let low = 0;

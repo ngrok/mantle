@@ -81,13 +81,12 @@ function useChoiceContext(part: string): ChoiceContextValue {
  *
  * @example
  * ```tsx
- * <Choice.Root name="notify">
+ * <Choice.Root name="notify" disabled={!canNotify}>
  *   <Choice.Indicator>
  *     <Checkbox />
  *   </Choice.Indicator>
  *   <Choice.Content>
  *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
  *   </Choice.Content>
  * </Choice.Root>
  * ```
@@ -237,7 +236,6 @@ type ChoiceIndicatorProps = ComponentProps<"span"> & WithDataSlot;
  *   </Choice.Indicator>
  *   <Choice.Content>
  *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
  *   </Choice.Content>
  * </Choice.Root>
  * ```
@@ -357,7 +355,6 @@ type ChoiceLabelProps = Omit<ComponentProps<typeof Label>, "htmlFor" | "disabled
  *   </Choice.Indicator>
  *   <Choice.Content>
  *     <Choice.Label>Email</Choice.Label>
- *     <Choice.Description>Get notified by email.</Choice.Description>
  *   </Choice.Content>
  * </Choice.Root>
  * ```
@@ -403,15 +400,18 @@ const ChoiceLabel = ({ "data-slot": dataSlot, className, ref, ...props }: Choice
  *
  * @example
  * ```tsx
- * <Choice.Root id="onboarding-key">
- *   <Choice.Indicator>
- *     <Checkbox />
- *   </Choice.Indicator>
- *   <Choice.Content>
- *     <Choice.Title>Onboarding Key</Choice.Title>
- *     <Choice.Description>ng-3FaThZL***8xiA</Choice.Description>
- *   </Choice.Content>
- * </Choice.Root>
+ * <RadioGroup.Root aria-label="Key type" defaultValue="onboarding">
+ *   <RadioGroup.Item value="onboarding">
+ *     <Choice.Root>
+ *       <Choice.Indicator>
+ *         <RadioGroup.Indicator />
+ *       </Choice.Indicator>
+ *       <Choice.Content>
+ *         <Choice.Title>Onboarding Key</Choice.Title>
+ *       </Choice.Content>
+ *     </Choice.Root>
+ *   </RadioGroup.Item>
+ * </RadioGroup.Root>
  * ```
  */
 const Title = ({

@@ -14,18 +14,16 @@ type Props = SvgAttributes &
 		| {
 				mode: Extract<SortingMode, "alphanumeric">;
 				/**
-				 * Sort by alphanumeric order in "ascending" (asc) or "descending" (desc) order.
-				 * @example "asc" for A-Z, 0-9
-				 * @example "desc" for Z-A, 0-9
+				 * Sort by alphanumeric order in "ascending" (asc) or "descending" (desc) order:
+				 * `"asc"` for A-Z, 0-9, and `"desc"` for Z-A, 0-9.
 				 */
 				direction: AlphanumericSortingDirection;
 		  }
 		| {
 				mode: Extract<SortingMode, "time">;
 				/**
-				 * Sort by time in "newest-to-oldest" (descending, desc) or "oldest-to-newest" (ascending, asc) order.
-				 * @example "newest-to-oldest" for newest first (aka descending, desc)
-				 * @example "oldest-to-newest" for oldest first (aka ascending, asc)
+				 * Sort by time in "newest-to-oldest" (descending, desc) or "oldest-to-newest" (ascending, asc) order:
+				 * `"newest-to-oldest"` shows the newest first, and `"oldest-to-newest"` the oldest first.
 				 */
 				direction: TimeSortingDirection | SortingDirection;
 		  }

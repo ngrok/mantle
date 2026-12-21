@@ -128,12 +128,10 @@ type DescriptionListLabelProps = ComponentProps<"dt"> & WithAsChild & WithDataSl
  *
  * @example
  * ```tsx
- * <DescriptionList.Root>
- *   <DescriptionList.Item>
- *     <DescriptionList.Label>Name</DescriptionList.Label>
- *     <DescriptionList.Value>my-api-key</DescriptionList.Value>
- *   </DescriptionList.Item>
- * </DescriptionList.Root>
+ * <DescriptionList.Item>
+ *   <DescriptionList.Label>Name</DescriptionList.Label>
+ *   <DescriptionList.Value>my-api-key</DescriptionList.Value>
+ * </DescriptionList.Item>
  * ```
  */
 const Label = ({
@@ -176,12 +174,10 @@ type DescriptionListValueProps = ComponentProps<"dd"> & WithAsChild & WithDataSl
  *
  * @example
  * ```tsx
- * <DescriptionList.Root>
- *   <DescriptionList.Item>
- *     <DescriptionList.Label>Name</DescriptionList.Label>
- *     <DescriptionList.Value>my-api-key</DescriptionList.Value>
- *   </DescriptionList.Item>
- * </DescriptionList.Root>
+ * <DescriptionList.Item>
+ *   <DescriptionList.Label>Name</DescriptionList.Label>
+ *   <DescriptionList.Value>my-api-key</DescriptionList.Value>
+ * </DescriptionList.Item>
  * ```
  */
 const Value = ({

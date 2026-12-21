@@ -609,9 +609,6 @@ type PopoverTriggerProps = ComponentProps<"button"> &
  *       Open Popover
  *     </Button>
  *   </Popover.Trigger>
- *   <Popover.Content>
- *     <p>This is the popover content.</p>
- *   </Popover.Content>
  * </Popover.Root>
  * ```
  */
@@ -705,17 +702,9 @@ const Trigger = ({
  * @example
  * ```tsx
  * <Popover.Root>
- *   <Popover.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Open Popover
- *     </Button>
- *   </Popover.Trigger>
  *   <Popover.Anchor asChild>
  *     <div>Anchor element</div>
  *   </Popover.Anchor>
- *   <Popover.Content>
- *     <p>This is the popover content.</p>
- *   </Popover.Content>
  * </Popover.Root>
  * ```
  */
@@ -746,19 +735,12 @@ const Anchor = ({
  *
  * @example
  * ```tsx
- * <Popover.Root>
- *   <Popover.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Open Popover
- *     </Button>
- *   </Popover.Trigger>
- *   <Popover.Content>
- *     <p>This is the popover content.</p>
- *     <Popover.Close asChild>
- *       <Button type="button" appearance="outlined" intent="neutral">Close</Button>
- *     </Popover.Close>
- *   </Popover.Content>
- * </Popover.Root>
+ * <Popover.Content>
+ *   <p>This is the popover content.</p>
+ *   <Popover.Close asChild>
+ *     <Button type="button" appearance="outlined" intent="neutral">Close</Button>
+ *   </Popover.Close>
+ * </Popover.Content>
  * ```
  */
 const Close = ({
@@ -1073,12 +1055,7 @@ const FloatContent = ({
  * @example
  * ```tsx
  * <Popover.Root>
- *   <Popover.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Open Popover
- *     </Button>
- *   </Popover.Trigger>
- *   <Popover.Content>
+ *   <Popover.Content side="bottom">
  *     <p>This is the popover content.</p>
  *   </Popover.Content>
  * </Popover.Root>
@@ -1127,17 +1104,10 @@ type PopoverArrowProps = Omit<ComponentProps<"svg">, "children" | "width" | "hei
  *
  * @example
  * ```tsx
- * <Popover.Root>
- *   <Popover.Trigger asChild>
- *     <Button type="button" appearance="outlined" intent="neutral">
- *       Open Popover
- *     </Button>
- *   </Popover.Trigger>
- *   <Popover.Content side="right">
- *     <Popover.Arrow />
- *     <p>This is the popover content.</p>
- *   </Popover.Content>
- * </Popover.Root>
+ * <Popover.Content side="right">
+ *   <Popover.Arrow />
+ *   <p>This is the popover content.</p>
+ * </Popover.Content>
  * ```
  */
 const Arrow = ({ "data-slot": dataSlot, ...props }: PopoverArrowProps) => (

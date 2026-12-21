@@ -94,14 +94,9 @@ type AlertProps = ComponentProps<"div"> & {
  *   <Alert.Icon />
  *   <Alert.Content>
  *     <Alert.Title>Alert Title</Alert.Title>
- *     <Alert.Description>
- *       Alert description text.
- *     </Alert.Description>
- *     <Alert.ExpandButton count={2} expanded={false} />
- *     <Alert.DismissIconButton />
  *   </Alert.Content>
  * </Alert.Root>
- *```
+ * ```
  */
 const Root = ({
 	"data-slot": dataSlot,
@@ -240,11 +235,6 @@ const defaultIcon = (
  *   <Alert.Icon />
  *   <Alert.Content>
  *     <Alert.Title>Alert Title</Alert.Title>
- *     <Alert.Description>
- *       Alert description text.
- *     </Alert.Description>
- *     <Alert.ExpandButton count={2} expanded={false} />
- *     <Alert.DismissIconButton />
  *   </Alert.Content>
  * </Alert.Root>
  * ```
@@ -270,17 +260,12 @@ const Icon = ({ "data-slot": dataSlot, className, ref, svg, ...props }: AlertIco
  * @example
  * ```tsx
  * <Alert.Root intent="info">
- *   <Alert.Icon />
  *   <Alert.Content>
  *     <Alert.Title>Alert Title</Alert.Title>
- *     <Alert.Description>
- *       Alert description text.
- *     </Alert.Description>
- *     <Alert.ExpandButton count={2} expanded={false} />
- *     <Alert.DismissIconButton />
+ *     <Alert.Description>Alert description text.</Alert.Description>
  *   </Alert.Content>
  * </Alert.Root>
- *```
+ * ```
  */
 const Content = ({
 	"data-slot": dataSlot,
@@ -305,18 +290,10 @@ type AlertTitleProps = ComponentProps<"h5"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Alert.Root intent="info">
- *   <Alert.Icon />
- *   <Alert.Content>
- *     <Alert.Title>Alert Title</Alert.Title>
- *     <Alert.Description>
- *       Alert description text.
- *     </Alert.Description>
- *     <Alert.ExpandButton count={2} expanded={false} />
- *     <Alert.DismissIconButton />
- *   </Alert.Content>
- * </Alert.Root>
- *```
+ * <Alert.Content>
+ *   <Alert.Title>Alert Title</Alert.Title>
+ * </Alert.Content>
+ * ```
  */
 const Title = ({
 	"data-slot": dataSlot,
@@ -348,17 +325,10 @@ type AlertDescriptionProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *
  * @example
  * ```tsx
- * <Alert.Root intent="info">
- *   <Alert.Icon />
- *   <Alert.Content>
- *     <Alert.Title>Alert Title</Alert.Title>
- *     <Alert.Description>
- *       Alert description text.
- *     </Alert.Description>
- *     <Alert.ExpandButton count={2} expanded={false} />
- *     <Alert.DismissIconButton />
- *   </Alert.Content>
- * </Alert.Root>
+ * <Alert.Content>
+ *   <Alert.Title>Alert Title</Alert.Title>
+ *   <Alert.Description>Alert description text.</Alert.Description>
+ * </Alert.Content>
  * ```
  */
 const Description = ({
@@ -420,14 +390,10 @@ type AlertExpandButtonProps = Omit<
  *
  * @example
  * ```tsx
- * <Alert.Root intent="warning">
- *   <Alert.Icon />
- *   <Alert.Content>
- *     <Alert.Title>Usage limit approaching</Alert.Title>
- *     <Alert.ExpandButton count={2} expanded={isExpanded} onClick={toggle} />
- *     <Alert.DismissIconButton />
- *   </Alert.Content>
- * </Alert.Root>
+ * <Alert.Content>
+ *   <Alert.Title>Usage limit approaching</Alert.Title>
+ *   <Alert.ExpandButton count={2} expanded={isExpanded} onClick={toggle} />
+ * </Alert.Content>
  * ```
  */
 const ExpandButton = ({

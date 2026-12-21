@@ -265,22 +265,11 @@ type SelectProps = PropsWithChildren & {
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
- *     <Select.Group>
- *       <Select.Label>Fruits</Select.Label>
- *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="apple">Apple</Select.Item>
  *   </Select.Content>
  * </Select.Root>
  * ```
@@ -413,21 +402,13 @@ const Root = ({
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
  *     <Select.Group>
  *       <Select.Label>Fruits</Select.Label>
  *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
  *     </Select.Group>
  *   </Select.Content>
  * </Select.Root>
@@ -503,22 +484,11 @@ type SelectValueProps = Omit<ComponentProps<"span">, "placeholder"> &
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
- *     <Select.Group>
- *       <Select.Label>Fruits</Select.Label>
- *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="apple">Apple</Select.Item>
  *   </Select.Content>
  * </Select.Root>
  * ```
@@ -665,22 +635,11 @@ type SelectTriggerProps = ComponentProps<"button"> &
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
- *     <Select.Group>
- *       <Select.Label>Fruits</Select.Label>
- *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="apple">Apple</Select.Item>
  *   </Select.Content>
  * </Select.Root>
  * ```
@@ -816,22 +775,12 @@ type SelectContentProps = Omit<ComponentProps<"div">, "dir"> &
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
- *     <Select.Group>
- *       <Select.Label>Fruits</Select.Label>
- *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *     <Select.Item value="banana">Banana</Select.Item>
  *   </Select.Content>
  * </Select.Root>
  * ```
@@ -906,21 +855,13 @@ const OpenContent = ({
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
  *     <Select.Group>
  *       <Select.Label>Fruits</Select.Label>
  *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
  *     </Select.Group>
  *   </Select.Content>
  * </Select.Root>
@@ -1022,22 +963,12 @@ type SelectItemProps = Omit<ComponentProps<"div">, "children"> &
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
+ *   <Select.Trigger aria-label="Fruit">
  *     <Select.Value placeholder="Select a fruit" />
  *   </Select.Trigger>
  *   <Select.Content>
- *     <Select.Group>
- *       <Select.Label>Fruits</Select.Label>
- *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
- *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *     <Select.Item value="banana">Banana</Select.Item>
  *   </Select.Content>
  * </Select.Root>
  * ```
@@ -1165,22 +1096,13 @@ const Item = ({
  * @example
  * ```tsx
  * <Select.Root>
- *   <Select.Trigger>
- *     <Select.Value placeholder="Select a fruit" />
+ *   <Select.Trigger aria-label="Food">
+ *     <Select.Value placeholder="Select a food" />
  *   </Select.Trigger>
  *   <Select.Content>
- *     <Select.Group>
- *       <Select.Label>Fruits</Select.Label>
- *       <Select.Item value="apple">Apple</Select.Item>
- *       <Select.Item value="banana">Banana</Select.Item>
- *       <Select.Item value="cherry">Cherry</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="apple">Apple</Select.Item>
  *     <Select.Separator />
- *     <Select.Group>
- *       <Select.Label>Veggies</Select.Label>
- *       <Select.Item value="carrot">Carrot</Select.Item>
- *       <Select.Item value="cucumber">Cucumber</Select.Item>
- *     </Select.Group>
+ *     <Select.Item value="carrot">Carrot</Select.Item>
  *   </Select.Content>
  * </Select.Root>
  * ```

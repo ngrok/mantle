@@ -11,11 +11,6 @@ const themeCookieDomains = ["ngrok.com", "ngrok.ai"] as const;
  *
  * Why a domain: the theme must follow the user across the subdomains of one
  * ngrok site, such as `ngrok.ai` and `app.ngrok.ai`.
- *
- * @example
- * themeCookieDomain("app.ngrok.ai"); // ".ngrok.ai"
- * themeCookieDomain("dashboard.ngrok.com"); // ".ngrok.com"
- * themeCookieDomain("localhost"); // undefined
  */
 function themeCookieDomain(hostname: string) {
 	const site = themeCookieDomains.find(

@@ -237,3 +237,55 @@ export function WithAFooterExample() {
 		</PreviewCanvas>
 	);
 }
+
+const integrations = ["GitHub", "Stripe"];
+
+/** The "Free-text entry" example on the Combobox docs page. */
+export function FreeTextEntryExample() {
+	const [integration, setIntegration] = useState("");
+	const matches = integrations.filter((name) =>
+		name.toLowerCase().includes(integration.toLowerCase()),
+	);
+	return (
+		<PreviewCanvas className="min-h-160">
+			<form
+				className="flex items-end gap-2"
+				onSubmit={(event) => {
+					event.preventDefault();
+					window.alert(`Submitted: ${integration}`);
+				}}
+			>
+				<Field.Item name="integration">
+					<Field.Label>Integration</Field.Label>
+					<Combobox.Root inputValue={integration} onInputValueChange={setIntegration}>
+						<Field.Control>
+							<Combobox.Input
+								autoSelect={false}
+								placeholder="Type or pick a name..."
+								onKeyDown={(event) => {
+									const hasActiveOption =
+										event.currentTarget.getAttribute("aria-activedescendant") != null;
+									// Why 229: Safari ends composition before keydown, so only keyCode 229 marks the confirming Enter.
+									// oxlint-disable-next-line typescript/no-deprecated -- Why: no other field marks a Safari IME confirm.
+									const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+									if (event.key === "Enter" && !composing && !hasActiveOption) {
+										event.preventDefault();
+										event.currentTarget.form?.requestSubmit();
+									}
+								}}
+							/>
+						</Field.Control>
+						<Combobox.Content>
+							{matches.map((name) => (
+								<Combobox.Item key={name} value={name} />
+							))}
+						</Combobox.Content>
+					</Combobox.Root>
+				</Field.Item>
+				<Button type="submit" appearance="filled" intent="neutral">
+					Add
+				</Button>
+			</form>
+		</PreviewCanvas>
+	);
+}

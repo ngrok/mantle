@@ -7,6 +7,7 @@ import {
 	PaginatedPaymentsDemo,
 	PaymentsDemo,
 	QuickStartDemo,
+	RowOpensDemo,
 	SelectablePaymentsDemo,
 	SubRowsDemo,
 } from "~/features/data-table-demo";
@@ -44,6 +45,15 @@ export function NoDataExample() {
 	return (
 		<PreviewCanvas className="min-h-160">
 			<EmptyPaymentsDemo />
+		</PreviewCanvas>
+	);
+}
+
+/** The "Navigating on row click" example on the Data Table docs page. */
+export function NavigatingOnRowClickExample() {
+	return (
+		<PreviewCanvas>
+			<RowOpensDemo />
 		</PreviewCanvas>
 	);
 }

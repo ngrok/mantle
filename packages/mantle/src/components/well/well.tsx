@@ -39,13 +39,6 @@ type WellProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;
  *   <p>Eu ad sint laborum nostrud ullamco esse.</p>
  * </Well>
  * ```
- *
- * @example
- * ```tsx
- * <Well asChild>
- *   <section aria-label="Summary">…</section>
- * </Well>
- * ```
  */
 const Well = ({ "data-slot": dataSlot, asChild = false, className, ref, ...props }: WellProps) => {
 	const Comp = asChild ? Slot : "div";

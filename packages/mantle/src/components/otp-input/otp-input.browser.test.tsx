@@ -1,41 +1,44 @@
 "use client";
 
 import { render, screen } from "@testing-library/react";
-import type { ClipboardEvent } from "react";
+import type { ClipboardEvent, ComponentProps } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent as browserUser } from "vitest/browser";
 import * as Field from "../field/field-parts.js";
 import * as OtpInput from "./otp-input-parts.js";
-import { REGEXP_ONLY_DIGITS } from "./patterns.js";
+import { REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS } from "./patterns.js";
 
 /**
- * Render a default 6-slot OTP input. Returns the native input that takes
- * keystrokes and paste, and the six slots.
+ * Render an OTP input with `maxLength` slots (default 6) in two equal groups.
+ * Returns the native input that takes keystrokes and paste, and the slots.
  */
 type RenderOtpProps = {
 	defaultValue?: string;
-	maxLength?: number;
+	maxLength?: ComponentProps<typeof OtpInput.Root>["maxLength"];
+	minLength?: number;
 	disabled?: boolean;
+	readOnly?: boolean;
 	pattern?: string;
 	onChange?: (value: string) => void;
 	onComplete?: (value: string) => void;
 	pasteTransformer?: (pasted: string) => string;
 };
 
-function renderOtp(props: RenderOtpProps = {}) {
+function renderOtp({ maxLength = 6, ...props }: RenderOtpProps = {}) {
+	const indexes = ([0, 1, 2, 3, 4, 5, 6, 7] as const).slice(0, maxLength);
 	const result = render(
-		<OtpInput.Root maxLength={6} aria-label="otp" {...props}>
+		<OtpInput.Root maxLength={maxLength} aria-label="otp" inputMode="text" {...props}>
 			<OtpInput.Group>
-				<OtpInput.Slot index={0} />
-				<OtpInput.Slot index={1} />
-				<OtpInput.Slot index={2} />
+				{indexes.slice(0, maxLength / 2).map((index) => (
+					<OtpInput.Slot key={index} index={index} />
+				))}
 			</OtpInput.Group>
 			<OtpInput.Separator />
 			<OtpInput.Group>
-				<OtpInput.Slot index={3} />
-				<OtpInput.Slot index={4} />
-				<OtpInput.Slot index={5} />
+				{indexes.slice(maxLength / 2).map((index) => (
+					<OtpInput.Slot key={index} index={index} />
+				))}
 			</OtpInput.Group>
 		</OtpInput.Root>,
 	);
@@ -266,6 +269,292 @@ describe("OtpInput (browser)", () => {
 		});
 	});
 
+	// Why `commands.insertText`: a phone keyboard suggestion inserts the whole code as one
+	// `insertText` input, and the browser cuts it to `maxLength` before `onChange` runs.
+	describe("insertion of more than one character", () => {
+		/** Renders an eight-slot code in two groups of four, as `BCDF-GHJK` shows it. */
+		const renderCode = (props: RenderOtpProps = {}) => renderOtp({ maxLength: 8, ...props });
+
+		/** Writes `value` as a script does, with no `beforeinput`, and fires `input`. */
+		const writeValue = (input: HTMLInputElement, value: string) => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		};
+
+		const highlighted = (slots: Element[]) =>
+			slots.flatMap((slot, index) => (slot.hasAttribute("data-highlighted") ? [index] : []));
+
+		test.each([
+			["a hyphen", "BCDF-GHJK", undefined],
+			["a space", "BCDF GHJK", undefined],
+			["an en dash and spaces", " BCDF \u2013 GHJK ", undefined],
+			["a no-break space", "BCDF\u00a0GHJK", undefined],
+			["a dot that the pattern rejects", "BCDF.GHJK", REGEXP_ONLY_CHARS],
+		])("a suggestion with %s fills every slot with the code", async (_case, text, pattern) => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input, slots } = renderCode({ pattern, onComplete: handleComplete });
+
+			await browserUser.click(input);
+			await commands.insertText(text);
+
+			expect(input).toHaveValue("BCDFGHJK");
+			expect(slots.map((slot) => slot.textContent).join("")).toBe("BCDFGHJK");
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("BCDFGHJK");
+			await expect.poll(() => highlighted(slots)).toEqual([7]);
+		});
+
+		test("a part of the code fills the slots from the active slot, and the next slot takes the caret", async () => {
+			const { input, slots } = renderCode({ defaultValue: "ZZZZZZZZ" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(2, 3);
+			await expect.poll(() => highlighted(slots)).toEqual([2]);
+			await commands.insertText("BC-D");
+
+			expect(input).toHaveValue("ZZBCDZZZ");
+			await expect.poll(() => highlighted(slots)).toEqual([5]);
+		});
+
+		test("a short code in an empty input puts the caret after it", async () => {
+			const { input, slots } = renderCode();
+
+			await browserUser.click(input);
+			await commands.insertText("BC D");
+
+			expect(input).toHaveValue("BCD");
+			await expect.poll(() => highlighted(slots)).toEqual([3]);
+		});
+
+		test("a typed separator changes nothing, and the next character goes into the same slot", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input, slots } = renderCode({ onChange: handleChange });
+
+			await browserUser.click(input);
+			await browserUser.keyboard("B- C");
+
+			expect(input).toHaveValue("BC");
+			expect(handleChange.mock.calls).toEqual([["B"], ["BC"]]);
+			await expect.poll(() => highlighted(slots)).toEqual([2]);
+		});
+
+		test("a script that writes the code, as a password manager does, fills every slot with it", async () => {
+			const { input } = renderCode();
+
+			writeValue(input, "BCDF-GHJK");
+
+			await expect.poll(() => input.value).toBe("BCDFGHJK");
+		});
+
+		test("a script edit over a selected slot replaces the slots after it and keeps the rest", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input } = renderCode({ defaultValue: "ABCDEFGH", onChange: handleChange });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 2);
+			writeValue(input, "AX-YCDEFGH");
+
+			expect(input).toHaveValue("AXYDEFGH");
+			expect(handleChange).toHaveBeenLastCalledWith("AXYDEFGH");
+		});
+
+		test("a code replaces a range of slots, and the next keystroke goes into the slot after it", async () => {
+			const { input } = renderCode({ defaultValue: "ABCDEFGH" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 4);
+			await commands.insertText("XY");
+			await browserUser.keyboard("Q");
+
+			expect(input).toHaveValue("AXYQFGH");
+		});
+
+		test("a code that replaces the whole value keeps a last digit that matches the old one", async () => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input } = renderOtp({ defaultValue: "12", onComplete: handleComplete });
+
+			await browserUser.click(input);
+			input.setSelectionRange(0, 2);
+			await commands.insertText("345672");
+
+			expect(input).toHaveValue("345672");
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("345672");
+		});
+
+		test("a script fill without focus replaces the whole value", async () => {
+			const { input } = renderOtp({ defaultValue: "12" });
+
+			writeValue(input, "345-672");
+
+			await expect.poll(() => input.value).toBe("345672");
+		});
+
+		test("Backspace clears the last character of an input with a pattern", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input } = renderOtp({ pattern: REGEXP_ONLY_DIGITS, onChange: handleChange });
+
+			await browserUser.click(input);
+			await browserUser.keyboard("1{Backspace}");
+
+			expect(input).toHaveValue("");
+			expect(handleChange).toHaveBeenLastCalledWith("");
+		});
+
+		test("an insertion that the browser makes with no cancelable `beforeinput` replaces slots", async () => {
+			const { input, slots } = renderOtp({ maxLength: 5, defaultValue: "1234" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 2);
+			await expect.poll(() => highlighted(slots)).toEqual([1]);
+			// Why `execCommand`: Chromium fires no `beforeinput` for it, as an old Android keyboard does not.
+			// oxlint-disable-next-line typescript/no-deprecated -- Why: the test needs an edit with no `beforeinput`.
+			document.execCommand("insertText", false, "56");
+
+			await expect.poll(() => input.value).toBe("1564");
+		});
+
+		test("Backspace twice in the middle deletes backward", async () => {
+			const { input, slots } = renderOtp({ defaultValue: "123456" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(2, 3);
+			await expect.poll(() => highlighted(slots)).toEqual([2]);
+			await browserUser.keyboard("{Backspace}");
+			await expect.poll(() => highlighted(slots)).toEqual([1]);
+			await browserUser.keyboard("{Backspace}");
+
+			expect(input).toHaveValue("1456");
+		});
+
+		test("a Unicode property in the pattern keeps the letters it allows", async () => {
+			const { input } = renderOtp({ maxLength: 4, pattern: "[\\p{L}\\d]+" });
+
+			await browserUser.click(input);
+			await commands.insertText("AB12");
+
+			expect(input).toHaveValue("AB12");
+		});
+
+		test("a pattern for the whole code accepts the code, and a pattern for its start accepts each keystroke", async () => {
+			const whole = renderCode({ pattern: "^[A-Z]{4}[0-9]{4}$" });
+			await browserUser.click(whole.input);
+			await commands.insertText("ABCD-1234");
+			expect(whole.input).toHaveValue("ABCD1234");
+			whole.unmount();
+
+			const start = renderCode({ pattern: "^A[0-9]*$" });
+			await browserUser.click(start.input);
+			await browserUser.keyboard("A123");
+			expect(start.input).toHaveValue("A123");
+		});
+
+		test("a read-only input takes no suggestion", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const { input } = renderCode({ readOnly: true, onChange: handleChange });
+
+			await browserUser.click(input);
+			await commands.insertText("BCDF-GHJK");
+
+			expect(input).toHaveValue("");
+			expect(handleChange).not.toHaveBeenCalled();
+		});
+
+		test("a short code stays too short for `minLength`", async () => {
+			const { input } = renderCode({ minLength: 8 });
+
+			await browserUser.click(input);
+			await commands.insertText("BCD");
+
+			expect(input).toHaveValue("BCD");
+			expect(input.validity.tooShort).toBe(true);
+		});
+
+		/** Shows `draft` in `input`, as an IME does while the user composes. */
+		const composeDraft = (input: HTMLInputElement, draft: string) => {
+			input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, draft);
+			input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+		};
+
+		/** Composes `draft`, as an IME shows it, then commits `data`. */
+		const compose = ({
+			input,
+			draft,
+			data,
+		}: {
+			input: HTMLInputElement;
+			draft: string;
+			data: string;
+		}) => {
+			composeDraft(input, draft);
+			input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data }));
+		};
+
+		test("an IME commit fills every slot with the code and completes it once", async () => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input } = renderCode({ onComplete: handleComplete });
+
+			await browserUser.click(input);
+			compose({ input, draft: "BCDF-GHJ", data: "BCDF-GHJK" });
+
+			await expect.poll(() => input.value).toBe("BCDFGHJK");
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("BCDFGHJK");
+		});
+
+		test("a composition that the browser drops with no commit lets the next code complete", async () => {
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input } = renderOtp({ maxLength: 4, onComplete: handleComplete });
+
+			await browserUser.click(input);
+			input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+			writeValue(input, "1234");
+
+			await expect.poll(() => handleComplete.mock.calls).toEqual([["1234"]]);
+		});
+
+		test("an IME draft longer than the code stays whole until the commit", async () => {
+			const handleChange = vi.fn<(value: string) => void>();
+			const handleComplete = vi.fn<(value: string) => void>();
+			const { input, slots } = renderOtp({
+				maxLength: 4,
+				onChange: handleChange,
+				onComplete: handleComplete,
+			});
+
+			await browserUser.click(input);
+			composeDraft(input, "12-34");
+			await expect.poll(() => slots.map((slot) => slot.textContent).join("")).toBe("12-3");
+			expect(input).toHaveValue("12-34");
+			expect(handleChange).not.toHaveBeenCalled();
+
+			input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "12-34" }));
+
+			await expect.poll(() => input.value).toBe("1234");
+			expect(handleChange.mock.calls).toEqual([["1234"]]);
+			expect(handleComplete).toHaveBeenCalledExactlyOnceWith("1234");
+		});
+
+		test("an IME commit with no code keeps the selected slots", async () => {
+			const { input } = renderOtp({ defaultValue: "12345" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 3, "backward");
+			compose({ input, draft: "1-45", data: "-" });
+
+			await expect.poll(() => input.value).toBe("12345");
+			expect([input.selectionStart, input.selectionEnd]).toEqual([1, 3]);
+		});
+
+		test("an IME commit of only a separator restores the code", async () => {
+			const { input } = renderCode({ defaultValue: "1234" });
+
+			await browserUser.click(input);
+			input.setSelectionRange(1, 2);
+			compose({ input, draft: "1-34", data: "-" });
+
+			await expect.poll(() => input.value).toBe("1234");
+		});
+	});
+
 	test("the slot at the caret position has data-highlighted", async () => {
 		const user = userEvent.setup();
 		const { input, slots } = renderOtp();
@@ -409,7 +698,7 @@ describe("OtpInput (browser)", () => {
 			// Why the reset: mantle.css ships Tailwind's preflight, which the browser project does not load.
 			styleElement.textContent = [
 				"*, ::before, ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }",
-				await commands.tailwindCss("./otp-input.tsx"),
+				await commands.tailwindCss(["./otp-input.tsx", "./otp-input.browser.test.tsx"]),
 			].join("\n");
 			document.head.append(styleElement);
 		});
@@ -527,6 +816,97 @@ describe("OtpInput (browser)", () => {
 			// A two-slot selection in the middle is a range, not a caret.
 			input.setSelectionRange(2, 4);
 			await expect.poll(otpState).toBe("range");
+		});
+	});
+
+	describe("width", () => {
+		// Why the compiled CSS: the test asserts layout, which only the slot's real classes give.
+		const style = document.createElement("style");
+		beforeAll(async () => {
+			style.textContent = [
+				"*, ::before, ::after { box-sizing: border-box; border: 0 solid; }",
+				await commands.tailwindCss(["./otp-input.tsx", "./otp-input.browser.test.tsx"]),
+			].join("\n");
+			document.head.append(style);
+		});
+		afterAll(() => {
+			style.remove();
+		});
+
+		/**
+		 * Renders an eight-slot code in two groups of four, centered in a column
+		 * `width` px wide. A centered column sizes the code to its content, which
+		 * is the hardest parent to fit.
+		 */
+		const renderCodeIn = (
+			width: number,
+			{ display = "flex", slot }: { display?: "flex" | "grid"; slot?: string } = {},
+		) => {
+			const { container } = render(
+				<div
+					style={
+						display === "grid"
+							? { display, width }
+							: { display, flexDirection: "column", alignItems: "center", width }
+					}
+				>
+					<OtpInput.Root maxLength={8} aria-label="otp">
+						<OtpInput.Group>
+							<OtpInput.Slot className={slot} index={0} />
+							<OtpInput.Slot className={slot} index={1} />
+							<OtpInput.Slot className={slot} index={2} />
+							<OtpInput.Slot className={slot} index={3} />
+						</OtpInput.Group>
+						<OtpInput.Separator />
+						<OtpInput.Group>
+							<OtpInput.Slot className={slot} index={4} />
+							<OtpInput.Slot className={slot} index={5} />
+							<OtpInput.Slot className={slot} index={6} />
+							<OtpInput.Slot className={slot} index={7} />
+						</OtpInput.Group>
+					</OtpInput.Root>
+				</div>,
+			);
+			const column = container.firstElementChild;
+			if (column == null) {
+				throw new Error("The column did not render.");
+			}
+			const slots = [...container.querySelectorAll('[data-slot="otp-input-slot"]')].map((slot) =>
+				slot.getBoundingClientRect(),
+			);
+			return { parent: column.getBoundingClientRect(), slots };
+		};
+
+		test("each slot is 40px square when the code fits", () => {
+			const { slots } = renderCodeIn(448);
+
+			for (const slot of slots) {
+				expect([slot.width, slot.height]).toEqual([40, 40]);
+			}
+		});
+
+		// 238px is the body of a `Card` on a 320px screen with 16px of page padding.
+		// Why a grid: its track takes the content's minimum width unless the box can shrink.
+		test.each(["flex", "grid"] as const)(
+			"the slots shrink so the code fits a card on a 320px screen, in a %s parent",
+			(display) => {
+				const { parent, slots } = renderCodeIn(238, { display });
+
+				expect(slots.at(-1)?.right).toBeLessThanOrEqual(parent.right);
+				for (const slot of slots) {
+					expect(slot.width).toBeGreaterThanOrEqual(24);
+					expect(slot.width).toBeLessThan(40);
+					expect(slot.height).toBe(32);
+				}
+			},
+		);
+
+		test("a size class on the slots still sets their size", () => {
+			const { slots } = renderCodeIn(640, { slot: "size-12" });
+
+			for (const slot of slots) {
+				expect([slot.width, slot.height]).toEqual([48, 48]);
+			}
 		});
 	});
 

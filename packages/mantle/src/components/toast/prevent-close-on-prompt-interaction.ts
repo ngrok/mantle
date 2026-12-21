@@ -9,14 +9,6 @@
  * This lives in its own module (rather than `toast.tsx`) so that modaled views
  * can import it without pulling the Toast implementation (and its `sonner`
  * dependency) into their module graph.
- *
- * @example
- * ```ts
- * // a modal surface's press-outside handler: a press on a prompt keeps it open
- * const outside = createPointerDownOutsideEvent(originalEvent);
- * preventCloseOnPromptInteraction(outside);
- * if (!outside.defaultPrevented) close();
- * ```
  */
 export function preventCloseOnPromptInteraction(
 	event: CustomEvent | PointerEvent | MouseEvent | TouchEvent | FocusEvent,

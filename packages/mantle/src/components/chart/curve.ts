@@ -228,13 +228,6 @@ const forEachRun = (
  * of `ctx`, as d3-shape's `line` generator does. Each run of defined points is
  * one subpath, so a `false` from `definedAt` leaves a gap. A list of only the
  * defined indexes joins the line across the gaps.
- *
- * @example
- * ```ts
- * ctx.beginPath();
- * traceLine(ctx, { curve: "monotone", indexes: [0, 1, 2], xAt, yAt, definedAt });
- * ctx.stroke();
- * ```
  */
 const traceLine = (
 	ctx: PathContext,
@@ -265,14 +258,6 @@ const traceLine = (
  * closed point, the dot that `traceLine` draws between two gaps. Returns how
  * many it traced. Why: a dash pattern paints no zero-length subpath, so a
  * dashed line strokes its lone points again with no dash.
- *
- * @example
- * ```ts
- * ctx.beginPath();
- * if (traceLonePoints(ctx, { indexes: [0, 1, 2], xAt, yAt, definedAt }) > 0) {
- *   ctx.stroke();
- * }
- * ```
  */
 const traceLonePoints = (
 	ctx: PathContext,
@@ -303,13 +288,6 @@ const traceLonePoints = (
  *
  * `xAt` must return the same value each time for one index, because the way
  * back reads it again.
- *
- * @example
- * ```ts
- * ctx.beginPath();
- * traceArea(ctx, { curve: "linear", indexes: [0, 1, 2], xAt, y0At, y1At, definedAt });
- * ctx.fill();
- * ```
  */
 const traceArea = (
 	ctx: PathContext,

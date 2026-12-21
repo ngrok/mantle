@@ -91,16 +91,8 @@ type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "dir"> &
  * @example
  * ```tsx
  * <HeadlessTabs.Root defaultValue="api" className="flex flex-col gap-6">
- *   <HeadlessTabs.List aria-label="Use cases" className="grid grid-cols-2">
- *     <HeadlessTabs.Trigger value="api" className="p-6 aria-selected:bg-card-hover">
- *       API gateway
- *     </HeadlessTabs.Trigger>
- *     <HeadlessTabs.Trigger value="webhooks" className="p-6 aria-selected:bg-card-hover">
- *       Webhooks
- *     </HeadlessTabs.Trigger>
- *   </HeadlessTabs.List>
+ *   <HeadlessTabs.List aria-label="Use cases">{triggers}</HeadlessTabs.List>
  *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
- *   <HeadlessTabs.Content value="webhooks">Verify every webhook.</HeadlessTabs.Content>
  * </HeadlessTabs.Root>
  * ```
  */
@@ -206,14 +198,10 @@ type ListProps = ComponentProps<"div"> &
  *
  * @example
  * ```tsx
- * <HeadlessTabs.Root defaultValue="api" className="flex flex-col gap-6">
+ * <HeadlessTabs.Root defaultValue="api">
  *   <HeadlessTabs.List aria-label="Use cases" className="grid grid-cols-2">
- *     <HeadlessTabs.Trigger value="api" className="p-6 aria-selected:bg-card-hover">
- *       API gateway
- *     </HeadlessTabs.Trigger>
- *     <HeadlessTabs.Trigger value="webhooks" className="p-6 aria-selected:bg-card-hover">
- *       Webhooks
- *     </HeadlessTabs.Trigger>
+ *     <HeadlessTabs.Trigger value="api">API gateway</HeadlessTabs.Trigger>
+ *     <HeadlessTabs.Trigger value="webhooks">Webhooks</HeadlessTabs.Trigger>
  *   </HeadlessTabs.List>
  *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
  *   <HeadlessTabs.Content value="webhooks">Verify every webhook.</HeadlessTabs.Content>
@@ -283,17 +271,13 @@ type TriggerProps = ComponentProps<"button"> &
  *
  * @example
  * ```tsx
- * <HeadlessTabs.Root defaultValue="api" className="flex flex-col gap-6">
- *   <HeadlessTabs.List aria-label="Use cases" className="grid grid-cols-2">
+ * <HeadlessTabs.Root defaultValue="api">
+ *   <HeadlessTabs.List aria-label="Use cases">
  *     <HeadlessTabs.Trigger value="api" className="p-6 aria-selected:bg-card-hover">
  *       API gateway
  *     </HeadlessTabs.Trigger>
- *     <HeadlessTabs.Trigger value="webhooks" className="p-6 aria-selected:bg-card-hover">
- *       Webhooks
- *     </HeadlessTabs.Trigger>
  *   </HeadlessTabs.List>
  *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
- *   <HeadlessTabs.Content value="webhooks">Verify every webhook.</HeadlessTabs.Content>
  * </HeadlessTabs.Root>
  * ```
  */
@@ -435,17 +419,11 @@ type ContentProps = ComponentProps<"div"> &
  *
  * @example
  * ```tsx
- * <HeadlessTabs.Root defaultValue="api" className="flex flex-col gap-6">
- *   <HeadlessTabs.List aria-label="Use cases" className="grid grid-cols-2">
- *     <HeadlessTabs.Trigger value="api" className="p-6 aria-selected:bg-card-hover">
- *       API gateway
- *     </HeadlessTabs.Trigger>
- *     <HeadlessTabs.Trigger value="webhooks" className="p-6 aria-selected:bg-card-hover">
- *       Webhooks
- *     </HeadlessTabs.Trigger>
+ * <HeadlessTabs.Root defaultValue="api">
+ *   <HeadlessTabs.List aria-label="Use cases">
+ *     <HeadlessTabs.Trigger value="api">API gateway</HeadlessTabs.Trigger>
  *   </HeadlessTabs.List>
  *   <HeadlessTabs.Content value="api">One front door for every API.</HeadlessTabs.Content>
- *   <HeadlessTabs.Content value="webhooks">Verify every webhook.</HeadlessTabs.Content>
  * </HeadlessTabs.Root>
  * ```
  */

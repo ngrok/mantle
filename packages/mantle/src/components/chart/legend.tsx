@@ -235,12 +235,6 @@ const LegendSwatch = ({
  * The legend keys: each series, with a bar series that has levels listed as
  * one key for each level. Levels that share a label and a color share one
  * key, so a level used on two series, or on both sides of zero, shows once.
- *
- * @example
- * ```ts
- * legendKeys([{ dataKey: "count", levels: [{ label: "Good", … }, { label: "At limit", … }], … }]);
- * // [{ dataKey: "level:Good:…", label: "Good", … }, { dataKey: "level:At limit:…", label: "At limit", … }]
- * ```
  */
 const legendKeys = (series: readonly SeriesMeta[]): SeriesMeta[] => {
 	const keys = new Map<string, SeriesMeta>();

@@ -16,14 +16,7 @@ import { canUseDOM } from "../components/browser-only/can-use-dom.js";
  * code that may also execute during SSR. It is most often used internally
  * by other Mantle hooks and components.
  *
- * @param effect - The imperative function that may return a cleanup
- *   function, with the same signature as React's `useLayoutEffect` / `useEffect`.
- * @param deps - Optional dependency list, same semantics as
- *   `useLayoutEffect`.
- * @returns Nothing.
- *
  * @example
- * // Measure an element synchronously after layout
  * const ref = useRef<HTMLDivElement>(null);
  * const [width, setWidth] = useState(0);
  *

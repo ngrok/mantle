@@ -47,11 +47,6 @@ const run = (view: Window, loop: FrameLoop): void => {
  * Run `callback` in the window's next shared animation frame. A second
  * request for the same callback before that frame is a no-op. Returns the
  * function that cancels the request.
- *
- * @example
- * ```ts
- * const cancel = requestSharedFrame(window, commit);
- * ```
  */
 const requestSharedFrame = (view: Window, callback: () => void): (() => void) => {
 	let loop = loops.get(view);

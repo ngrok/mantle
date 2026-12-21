@@ -3,11 +3,6 @@
  * `hidePopover()`, each with a `beforetoggle` event, and `togglePopover()`.
  * The shim keeps no top layer and never matches `:popover-open`. The browser
  * project runs the real API.
- *
- * @example
- * ```ts
- * if ("happyDOM" in window) installPopoverApi();
- * ```
  */
 function installPopoverApi(): void {
 	const shown = new WeakSet<HTMLElement>();

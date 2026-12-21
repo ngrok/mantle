@@ -61,11 +61,6 @@ function layoutStack(list: HTMLElement, heights: WeakMap<Element, number>) {
 /**
  * Each toast's place among the open toasts, `0` in front, or `-1` for a toast
  * that closes, so a closing toast frees its place at once.
- *
- * @example
- * ```ts
- * openIndexes([{ closing: false }, { closing: true }, { closing: false }]); // [0, -1, 1]
- * ```
  */
 function openIndexes(toasts: readonly Pick<ToastRecord, "closing">[]): number[] {
 	let open = 0;

@@ -97,15 +97,7 @@ type PreloadFontProps = {
  *
  * @example
  * ```ts
- * // In an HTTP handler / server entry:
  * headers.append("Link", preloadFontLink("roobert"));
- * headers.append("Link", preloadFontLink("jetbrains-mono"));
- *
- * // Or as a single combined header:
- * headers.set("Link", [
- *   `<${assetsCdnOrigin}>; rel=preconnect; crossorigin`,
- *   preloadFontLink("roobert"),
- * ].join(", "));
  * ```
  */
 function preloadFontLink(name: CoreFontName): string {

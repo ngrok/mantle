@@ -24,16 +24,6 @@ type MatchMediaControls = {
  *
  * @param initialMatches - Initial `matches` value per media query string.
  * @returns Controls to change query state and inspect listener counts.
- *
- * @example
- * const media = mockMatchMedia({ "(min-width: 48rem)": true });
- * const { result } = renderHook(() => useMatchesMediaQuery("(min-width: 48rem)"));
- * expect(result.current).toBe(true);
- *
- * act(() => {
- *   media.setMatches("(min-width: 48rem)", false);
- * });
- * expect(result.current).toBe(false);
  */
 function mockMatchMedia(initialMatches: Record<string, boolean> = {}): MatchMediaControls {
 	const matchState = new Map<string, boolean>(Object.entries(initialMatches));

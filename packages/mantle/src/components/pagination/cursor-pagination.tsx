@@ -88,35 +88,6 @@ type CursorPaginationProps = ComponentProps<"div"> &
  *   <CursorPagination.PageSizeSelect />
  * </CursorPagination.Root>
  * ```
- *
- * @example
- * Controlled page size, kept in the URL:
- * ```tsx
- * const pageSizes = [10, 20, 50, 100];
- * const [searchParams, setSearchParams] = useSearchParams();
- * const requestedPageSize = Number(searchParams.get("pageSize"));
- * // A hand-edited URL can carry a size the select does not list, and
- * // `PageSizeSelect` throws for one. Fall back to the default.
- * const pageSize = pageSizes.includes(requestedPageSize) ? requestedPageSize : 10;
- *
- * <CursorPagination.Root
- *   pageSize={pageSize}
- *   onChangePageSize={(size) =>
- *     setSearchParams((params) => {
- *       params.set("pageSize", String(size));
- *       return params;
- *     })
- *   }
- * >
- *   <CursorPagination.Buttons
- *     hasNextPage={hasNext}
- *     hasPreviousPage={hasPrevious}
- *     onNextPage={handleNext}
- *     onPreviousPage={handlePrevious}
- *   />
- *   <CursorPagination.PageSizeSelect pageSizes={pageSizes} />
- * </CursorPagination.Root>
- * ```
  */
 const Root = ({
 	"data-slot": dataSlot,
@@ -192,12 +163,14 @@ type CursorButtonsProps = Omit<ComponentProps<typeof ButtonGroup>, "appearance">
  *
  * @example
  * ```tsx
- * <CursorPagination.Buttons
- *   hasNextPage={hasNext}
- *   hasPreviousPage={hasPrevious}
- *   onNextPage={() => loadNextPage()}
- *   onPreviousPage={() => loadPreviousPage()}
- * />
+ * <CursorPagination.Root defaultPageSize={10}>
+ *   <CursorPagination.Buttons
+ *     hasNextPage={hasNext}
+ *     hasPreviousPage={hasPrevious}
+ *     onNextPage={() => loadNextPage()}
+ *     onPreviousPage={() => loadPreviousPage()}
+ *   />
+ * </CursorPagination.Root>
  * ```
  */
 const Buttons = ({
@@ -274,10 +247,9 @@ type CursorPageSizeSelectProps = Omit<ComponentProps<typeof Select.Trigger>, "ch
  *
  * @example
  * ```tsx
- * <CursorPagination.PageSizeSelect
- *   pageSizes={[10, 20, 50, 100]}
- *   onChangePageSize={(size) => console.log('Page size changed to:', size)}
- * />
+ * <CursorPagination.Root defaultPageSize={20}>
+ *   <CursorPagination.PageSizeSelect pageSizes={[10, 20, 50, 100]} />
+ * </CursorPagination.Root>
  * ```
  */
 const PageSizeSelect = ({
@@ -347,10 +319,9 @@ type CursorPageSizeValueProps = Omit<ComponentProps<"span">, "children"> & WithD
  *
  * @example
  * ```tsx
- * <div className="flex items-center gap-2">
- *   <span>Items per page:</span>
+ * <CursorPagination.Root defaultPageSize={100}>
  *   <CursorPagination.PageSizeValue />
- * </div>
+ * </CursorPagination.Root>
  * ```
  */
 function PageSizeValue({ "data-slot": dataSlot, className, ...props }: CursorPageSizeValueProps) {

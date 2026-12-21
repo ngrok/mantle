@@ -285,56 +285,6 @@ type ButtonProps = ComponentProps<"button"> &
  *   Click me
  * </Button>
  * ```
- *
- * @example
- * Submit a form. Opt in with `type="submit"` (the default `"button"` does not submit):
- * ```tsx
- * <Button type="submit" appearance="filled" intent="neutral">
- *   Save
- * </Button>
- * ```
- *
- * @example
- * Pass the icon through `icon`, never as a child:
- * ```tsx
- * // ❌ <Button appearance="filled" intent="neutral"><PlusIcon />Create endpoint</Button>
- * <Button appearance="filled" intent="neutral" icon={<PlusIcon />}>
- *   Create endpoint
- * </Button>
- * ```
- *
- * @example
- * Gate the button on readiness and on a pending action. An explicit `disabled`
- * wins over `isLoading`, so `disabled` must cover both:
- * ```tsx
- * <Button
- *   type="submit"
- *   appearance="filled"
- *   intent="neutral"
- *   isLoading={isPending}
- *   disabled={!isReady || isPending}
- * >
- *   Save
- * </Button>
- * ```
- *
- * @example
- * A button-styled link wraps a plain `<a>`, not `Anchor`:
- * ```tsx
- * <Button asChild appearance="outlined" intent="neutral" icon={<ArrowSquareOutIcon />} iconPlacement="end">
- *   <a href="https://ngrok.com/docs" target="_blank" rel="noreferrer">
- *     Read the docs
- *   </a>
- * </Button>
- * ```
- *
- * @example
- * Icon-only buttons are not `Button`s. Use `IconButton` instead (an icon-only
- * `Button` has no accessible name and keeps its text-box padding):
- * ```tsx
- * // ❌ <Button appearance="outlined" intent="neutral" icon={<CopyIcon />} onClick={copyPage} />
- * <IconButton appearance="outlined" intent="neutral" icon={<CopyIcon />} label="Copy page" onClick={copyPage} />
- * ```
  */
 const Button = ({
 	"aria-disabled": _ariaDisabled,

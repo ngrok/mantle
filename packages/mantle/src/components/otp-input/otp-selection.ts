@@ -23,17 +23,6 @@ type OtpState = "idle" | "caret" | "range" | "all";
  * after the last character of a short value, and an empty value stay as they
  * are. `previous` is the last selection this function returned; it decides
  * which side of the caret an arrow key moved to.
- *
- * @example
- * ```ts
- * // ArrowLeft from the end of a full six-character value.
- * slotSelection({
- * 	selection: { start: 5, end: 5, direction: "none" },
- * 	length: 6,
- * 	maxLength: 6,
- * 	previous: { start: 5, end: 6, direction: "backward" },
- * }); // { start: 4, end: 5, direction: "backward" }
- * ```
  */
 const slotSelection = ({
 	selection,
@@ -73,11 +62,6 @@ const slotSelection = ({
 /**
  * Whether the slot at `index` is active: the caret is on it, or the selection
  * covers it.
- *
- * @example
- * ```ts
- * isSlotActive({ selection: { start: 2, end: 4, direction: "none" }, index: 3 }); // true
- * ```
  */
 const isSlotActive = ({
 	selection,
@@ -97,11 +81,6 @@ const isSlotActive = ({
 
 /**
  * Maps the count of active slots to the `data-otp-state` value.
- *
- * @example
- * ```ts
- * otpState({ selection: { start: 0, end: 6, direction: "none" }, maxLength: 6 }); // "all"
- * ```
  */
 const otpState = ({
 	selection,

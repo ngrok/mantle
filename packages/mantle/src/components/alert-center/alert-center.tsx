@@ -33,7 +33,10 @@ import * as Alert from "../alert/alert-parts.js";
  *
  * @example
  * ```tsx
- * <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
+ * <AlertCenter.Root>
+ *   <AlertCenter.Bar />
+ *   <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
+ * </AlertCenter.Root>
  * ```
  */
 type AlertCenterIntent = "danger" | "important" | "info" | "success" | "warning";
@@ -112,11 +115,6 @@ function adoptHost(
  * Collapse an element's `textContent` to a single-spaced, trimmed string.
  * JSX text nodes carry authoring whitespace that reads as pauses to a screen
  * reader.
- *
- * @example
- * ```ts
- * normalizeText("  Payment\n\t\tfailed "); // "Payment failed"
- * ```
  */
 function normalizeText(text: string): string {
 	return text.replace(/\s+/g, " ").trim();
@@ -131,12 +129,6 @@ function normalizeText(text: string): string {
  * the banner rendered no title. Deriving from the committed DOM (instead of
  * requiring a duplicated plain-text prop) keeps accessible strings in
  * lockstep with the visible copy, and is safe because only effects call it.
- *
- * @example
- * ```ts
- * // <h5 data-slot="alert-title">Payment failed <a href="/billing">Update card</a></h5>
- * alertTitleText(banner); // "Payment failed"
- * ```
  */
 function alertTitleText(banner: Element): string {
 	const title = banner.querySelector('[data-slot~="alert-title"]');
@@ -168,14 +160,6 @@ function alertTitleText(banner: Element): string {
  * result is a pure function of the registered data. Alerts that arrive in the
  * same commit register in tree order; alerts whose conditions flip true later
  * append after the same-intent peers that share their `order`.
- *
- * @example
- * ```ts
- * rankAlerts([
- *   { intent: "info", order: 0, sequence: 0 },
- *   { intent: "danger", order: 0, sequence: 1 },
- * ]); // [{ intent: "danger", … }, { intent: "info", … }]
- * ```
  */
 function rankAlerts<
 	T extends { intent: AlertCenterIntent; order: number | undefined; sequence: number },
@@ -213,12 +197,6 @@ function compareOrder(a: number | undefined, b: number | undefined): number {
  * count-only when the top alert rendered no `Alert.Title`. Fed to a
  * persistent visually-hidden live region so arrivals and re-ranks are
  * announced (a live region must already exist before its text changes).
- *
- * @example
- * ```ts
- * alertsSummary("Payment failed", 3); // "Payment failed, and 2 more alerts"
- * alertsSummary("", 2); // "2 alerts"
- * ```
  */
 function alertsSummary(topLabel: string, count: number): string {
 	if (count === 0) {
@@ -671,16 +649,7 @@ type AlertCenterRootProps = {
  * <AlertCenter.Root>
  *   <AlertCenter.Bar />
  *   <AlertCenter.Content />
- *   {paymentFailed && (
- *     <AlertCenter.Item id="payment-failed" intent="danger">
- *       <Alert.Icon />
- *       <Alert.Content>
- *         <Alert.Title>
- *           Payment failed: <a href="/billing">update your card</a>
- *         </Alert.Title>
- *       </Alert.Content>
- *     </AlertCenter.Item>
- *   )}
+ *   <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
  * </AlertCenter.Root>
  * ```
  */
@@ -827,15 +796,12 @@ type AlertCenterItemProps = {
  * ```tsx
  * <AlertCenter.Root>
  *   <AlertCenter.Bar />
- *   <AlertCenter.Content />
  *   <AlertCenter.Item id="transfer-limit" intent="warning">
  *     <Alert.Icon />
  *     <Alert.Content>
  *       <Alert.Title>
  *         You've used 92% of your monthly transfer. <a href="/billing">Upgrade</a>
  *       </Alert.Title>
- *       <Alert.Description>Free accounts include 5 GB of transfer per month.</Alert.Description>
- *       <AlertCenter.DismissIconButton onClick={() => dismiss("transfer-limit")} />
  *     </Alert.Content>
  *   </AlertCenter.Item>
  * </AlertCenter.Root>
@@ -971,7 +937,6 @@ type AlertCenterDismissIconButtonProps = ComponentProps<typeof Alert.DismissIcon
  * ```tsx
  * <AlertCenter.Root>
  *   <AlertCenter.Bar />
- *   <AlertCenter.Content />
  *   <AlertCenter.Item id="transfer-limit" intent="warning">
  *     <Alert.Icon />
  *     <Alert.Content>
@@ -1089,11 +1054,6 @@ type BarPresence = "open" | "closing" | "closed";
  * resolves to `"open"`: re-showing mid-exit is a smooth retarget back to open,
  * never a restart; `hide` begins the exit only from a mounted state; `exited`
  * completes it once the transition (or the safety timeout) fires.
- *
- * @example
- * barPresenceReducer("closing", "show"); // "open"  (interrupted exit reopens)
- * barPresenceReducer("open", "hide");    // "closing"
- * barPresenceReducer("closing", "exited"); // "closed" (now safe to unmount)
  */
 function barPresenceReducer(state: BarPresence, event: "show" | "hide" | "exited"): BarPresence {
 	switch (event) {
@@ -1113,11 +1073,6 @@ function barPresenceReducer(state: BarPresence, event: "show" | "hide" | "exited
  * whether to stamp the `data-open` the CSS animation reads, and a `transitionend` handler that
  * finishes the exit. A safety timeout backstops the exit when no `transitionend`
  * arrives, so the bar can never get stuck mounted.
- *
- * @example
- * const { isMounted, dataState, onExitTransitionEnd } = useBarPresence({ present: topAlert != null });
- * if (!isMounted) return null;
- * return <div data-open={dataState === "open" ? "" : undefined} onTransitionEnd={onExitTransitionEnd} />;
  */
 function useBarPresence({ present }: { present: boolean }): {
 	isMounted: boolean;
@@ -1165,13 +1120,6 @@ function useBarPresence({ present }: { present: boolean }): {
  * propagation) rather than React handlers: the authored alert content is
  * portaled, so its React events propagate through the author's tree, never
  * through the chrome wrapper the redirect logic lives on.
- *
- * @example
- * ```tsx
- * const wrapperRef = useRef<HTMLDivElement | null>(null);
- * const { lastFocusedWithinRef } = useFocusWithin({ containerRef: wrapperRef, isAttached: isMounted });
- * return isMounted ? <div ref={wrapperRef}>…</div> : null;
- * ```
  */
 function useFocusWithin({
 	containerRef,
@@ -1398,34 +1346,13 @@ const singleLineBarControls =
  *
  * @example
  * ```tsx
- * <AlertCenter.Root>
- *   <AlertCenter.Bar />
- *   <AlertCenter.Content />
- *   <AlertCenter.Item id="payment-failed" intent="danger">
- *     <Alert.Icon />
- *     <Alert.Content>
- *       <Alert.Title>
- *         Payment failed: we couldn't charge your card.{" "}
- *         <a href="/billing">Update payment method</a>
- *       </Alert.Title>
- *       <Alert.Description>
- *         Update your payment method to avoid a service interruption.
- *       </Alert.Description>
- *     </Alert.Content>
- *   </AlertCenter.Item>
- *   {!dismissed.has("transfer-limit") && (
- *     <AlertCenter.Item id="transfer-limit" intent="warning">
- *       <Alert.Icon />
- *       <Alert.Content>
- *         <Alert.Title>
- *           You've used 92% of your monthly transfer.{" "}
- *           <a href="/billing/choose-a-plan">Upgrade</a>
- *         </Alert.Title>
- *         <AlertCenter.DismissIconButton onClick={() => dismiss("transfer-limit")} />
- *       </Alert.Content>
- *     </AlertCenter.Item>
- *   )}
- * </AlertCenter.Root>
+ * <AppLayout.Notice>
+ *   <AlertCenter.Root>
+ *     <AlertCenter.Bar />
+ *     <AlertCenter.Content />
+ *     <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
+ *   </AlertCenter.Root>
+ * </AppLayout.Notice>
  * ```
  */
 const Bar = ({ className, "data-slot": dataSlot, ref, ...props }: AlertCenterBarProps) => {
@@ -1668,24 +1595,8 @@ type AlertCenterContentProps = Omit<ComponentProps<"div">, "children" | "id"> &
  * ```tsx
  * <AlertCenter.Root>
  *   <AlertCenter.Bar />
- *   <AlertCenter.Content aria-label="Autres alertes" />
- *   <AlertCenter.Item id="payment-failed" intent="danger">
- *     <Alert.Icon />
- *     <Alert.Content>
- *       <Alert.Title>
- *         Payment failed: <a href="/billing">update your card</a>
- *       </Alert.Title>
- *     </Alert.Content>
- *   </AlertCenter.Item>
- *   {!dismissed.has("transfer-limit") && (
- *     <AlertCenter.Item id="transfer-limit" intent="warning">
- *       <Alert.Icon />
- *       <Alert.Content>
- *         <Alert.Title>Approaching your data transfer limit</Alert.Title>
- *         <AlertCenter.DismissIconButton onClick={() => dismiss("transfer-limit")} />
- *       </Alert.Content>
- *     </AlertCenter.Item>
- *   )}
+ *   <AlertCenter.Content aria-label="Other alerts" />
+ *   <AlertCenter.Item id="payment-failed" intent="danger">…</AlertCenter.Item>
  * </AlertCenter.Root>
  * ```
  */

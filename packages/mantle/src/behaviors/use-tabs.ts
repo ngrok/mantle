@@ -51,12 +51,6 @@ type TabsBehavior = {
  * `getTabPanelProps` on the parts.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
- *
- * @example
- * ```tsx
- * const tabs = useTabs({ defaultValue: "account" });
- * return <TabsContext value={tabs}>{children}</TabsContext>;
- * ```
  */
 const useTabs = ({
 	value: valueProp,
@@ -176,11 +170,6 @@ const enterList = (event: FocusEvent<HTMLElement>) => {
  * Wires the tab list: `role="tablist"`, its orientation, and the entry point
  * for a Tab forward. The arrow keys live on each tab, so a tab's own key handler can veto
  * them with `preventDefault()`.
- *
- * @example
- * ```tsx
- * <div {...getTabListProps(tabs)} />
- * ```
  */
 const getTabListProps = (tabs: TabsBehavior) => ({
 	role: "tablist",
@@ -294,11 +283,6 @@ const pressTab = (tabs: TabsBehavior, tab: HTMLElement, value: string) => {
  * Tab order. A Tab forward into the list enters on the selected tab. A press focuses the tab without the focus ring. A link tab waits
  * for its click, so a press released off the link switches no tab and starts
  * no drag.
- *
- * @example
- * ```tsx
- * <button {...getTabProps(tabs, { value: "account" })} />
- * ```
  */
 const getTabProps = (
 	tabs: TabsBehavior,
@@ -405,12 +389,6 @@ const getTabProps = (
  * On find in page or a fragment link, also before hydration, `revealRef`
  * selects the panel's tab. When a controlled root keeps another tab, the
  * panel hides again.
- *
- * @example
- * ```tsx
- * const { shown, panelProps } = getTabPanelProps(tabs, { value: "account" });
- * return <div {...panelProps}>{shown ? children : null}</div>;
- * ```
  */
 const getTabPanelProps = (
 	tabs: TabsBehavior,

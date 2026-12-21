@@ -3,11 +3,6 @@
  * consumer called `event.preventDefault()`. An Escape that an outer listener
  * prevented before the consumer ran does not count, because a modal layer
  * prevents the Escape that a nested popup owns.
- *
- * @example
- * ```tsx
- * <button onKeyDown={composeHandlers(props.onKeyDown, triggerProps.onKeyDown)} />
- * ```
  */
 const composeHandlers =
 	<E extends { defaultPrevented: boolean; key?: string }>(
@@ -33,11 +28,6 @@ type GuardedHandler<E> = ((event: E) => void) | undefined;
  *
  * Why on the container, not the item: `Slot` composes a child handler ahead of
  * the item's, so a child's own `onClickCapture` would run before an item guard.
- *
- * @example
- * ```tsx
- * <div role="listbox" {...props} {...disabledItemGuard(props)} />
- * ```
  */
 const disabledItemGuard = <
 	E extends {

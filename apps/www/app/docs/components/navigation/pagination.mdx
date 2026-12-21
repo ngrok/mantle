@@ -73,7 +73,7 @@ import { CursorPagination } from "@ngrok/mantle/pagination";
 
 ## Controlled page size
 
-`Root` owns the page size when you pass `defaultPageSize`. When the page size must survive navigation, browser history moves, or a refetch, own it yourself: pass `pageSize` with `onChangePageSize`. `PageSizeSelect` shows the value you pass, so a change from outside the component reaches the select. The demo holds the page size in React state and changes it from a button; a URL search param that a back button rewrites works the same way.
+`Root` owns the page size when you pass `defaultPageSize`. When the page size must survive navigation, browser history moves, or a refetch, own it yourself: pass `pageSize` with `onChangePageSize`. `PageSizeSelect` shows the value you pass, so a change from outside the component reaches the select. It throws when that value is not one of its `pageSizes`, so check a size read from a URL and fall back to a listed one. The demo holds the page size in React state and changes it from a button; a URL search param that a back button rewrites works the same way.
 
 <Example name="components/navigation/pagination/controlled-page-size" title="Pagination controlled page size example">
 

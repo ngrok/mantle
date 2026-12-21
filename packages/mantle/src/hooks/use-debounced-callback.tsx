@@ -28,14 +28,6 @@ type Options = {
  * only changes when `options.waitMs` changes, so it is safe to include in
  * dependency arrays.
  *
- * @param callbackFn - The function to debounce. The latest reference passed
- *   on each render is always used when the timer fires.
- * @param options - Debounce options.
- * @param options.waitMs - Milliseconds of inactivity to wait before calling
- *   `callbackFn`.
- * @returns A function with the same parameter list as `callbackFn` that
- *   schedules (or reschedules) the underlying call.
- *
  * @example
  * // Debounce a search input by 300ms
  * const [query, setQuery] = useState("");

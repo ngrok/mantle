@@ -13,10 +13,6 @@ export type AccordionType = "single" | "multiple";
 /**
  * Returns whether the item identified by `value` is open, given the current set
  * of open item values.
- *
- * @example
- * isItemOpen(["a", "c"], "a"); // => true
- * isItemOpen(["a", "c"], "b"); // => false
  */
 export function isItemOpen(openValues: readonly string[], value: string): boolean {
 	return openValues.includes(value);
@@ -28,12 +24,6 @@ export function isItemOpen(openValues: readonly string[], value: string): boolea
  *
  * Returns the same `openValues` reference when nothing changes, so callers can
  * cheaply skip redundant state updates.
- *
- * @example
- * nextOpenValues({ openValues: ["a"], value: "b", open: true, type: "single" });   // => ["b"]
- * nextOpenValues({ openValues: ["a"], value: "b", open: true, type: "multiple" }); // => ["a", "b"]
- * nextOpenValues({ openValues: ["a"], value: "a", open: false, type: "single" });  // => []
- * nextOpenValues({ openValues: ["a"], value: "b", open: false, type: "single" });  // => ["a"] (same ref, no change)
  */
 export function nextOpenValues({
 	openValues,
@@ -72,12 +62,6 @@ export function nextOpenValues({
  * mode, where `""` means "no item open", or a `string[]` in `"multiple"` mode)
  * into the internal open-values array. Narrows on the runtime shape so no type
  * assertion is needed.
- *
- * @example
- * toOpenValues(undefined);     // => []
- * toOpenValues("");            // => []
- * toOpenValues("a");           // => ["a"]
- * toOpenValues(["a", "b"]);    // => ["a", "b"]
  */
 export function toOpenValues(value: string | readonly string[] | undefined): readonly string[] {
 	if (value == null) {

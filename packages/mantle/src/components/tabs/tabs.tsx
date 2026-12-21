@@ -127,15 +127,8 @@ const observeOverflow = (element: HTMLElement | null) => {
  * <Tabs.Root defaultValue="account">
  *   <Tabs.List>
  *     <Tabs.Trigger value="account">Account</Tabs.Trigger>
- *     <Tabs.Trigger value="password">Password</Tabs.Trigger>
  *   </Tabs.List>
- *   <Tabs.Separator />
- *   <Tabs.Content value="account">
- *     <p>Make changes to your account here.</p>
- *   </Tabs.Content>
- *   <Tabs.Content value="password">
- *     <p>Change your password here.</p>
- *   </Tabs.Content>
+ *   <Tabs.Content value="account">Make changes to your account here.</Tabs.Content>
  * </Tabs.Root>
  * ```
  */
@@ -216,10 +209,8 @@ const horizontalListAppearanceClasses = {
  *     <Tabs.Trigger value="account">Account</Tabs.Trigger>
  *     <Tabs.Trigger value="password">Password</Tabs.Trigger>
  *   </Tabs.List>
- *   <Tabs.Separator />
- *   <Tabs.Content value="account">
- *     <p>Make changes to your account here.</p>
- *   </Tabs.Content>
+ *   <Tabs.Content value="account">Make changes to your account here.</Tabs.Content>
+ *   <Tabs.Content value="password">Change your password here.</Tabs.Content>
  * </Tabs.Root>
  * ```
  */
@@ -285,14 +276,9 @@ type TabsSeparatorProps = Omit<
  * @example
  * ```tsx
  * <Tabs.Root defaultValue="account">
- *   <Tabs.List>
- *     <Tabs.Trigger value="account">Account</Tabs.Trigger>
- *     <Tabs.Trigger value="password">Password</Tabs.Trigger>
- *   </Tabs.List>
+ *   <Tabs.List>{triggers}</Tabs.List>
  *   <Tabs.Separator />
- *   <Tabs.Content value="account">
- *     <p>Make changes to your account here.</p>
- *   </Tabs.Content>
+ *   <Tabs.Content value="account">Make changes to your account here.</Tabs.Content>
  * </Tabs.Root>
  * ```
  */
@@ -446,12 +432,8 @@ type TabsTriggerProps = HeadlessTabs.TriggerProps & {
  * <Tabs.Root defaultValue="account">
  *   <Tabs.List>
  *     <Tabs.Trigger value="account">Account</Tabs.Trigger>
- *     <Tabs.Trigger value="password">Password</Tabs.Trigger>
  *   </Tabs.List>
- *   <Tabs.Separator />
- *   <Tabs.Content value="account">
- *     <p>Make changes to your account here.</p>
- *   </Tabs.Content>
+ *   <Tabs.Content value="account">Make changes to your account here.</Tabs.Content>
  * </Tabs.Root>
  * ```
  */
@@ -539,9 +521,8 @@ const Trigger = ({
  *     <Tabs.Trigger value="account">
  *       Account <Tabs.Badge>5</Tabs.Badge>
  *     </Tabs.Trigger>
- *     <Tabs.Trigger value="password">Password</Tabs.Trigger>
  *   </Tabs.List>
- *   <Tabs.Separator />
+ *   <Tabs.Content value="account">Make changes to your account here.</Tabs.Content>
  * </Tabs.Root>
  * ```
  */
@@ -585,15 +566,8 @@ const Badge = ({
  * <Tabs.Root defaultValue="account">
  *   <Tabs.List>
  *     <Tabs.Trigger value="account">Account</Tabs.Trigger>
- *     <Tabs.Trigger value="password">Password</Tabs.Trigger>
  *   </Tabs.List>
- *   <Tabs.Separator />
- *   <Tabs.Content value="account">
- *     <p>Make changes to your account here.</p>
- *   </Tabs.Content>
- *   <Tabs.Content value="password">
- *     <p>Change your password here.</p>
- *   </Tabs.Content>
+ *   <Tabs.Content value="account">Make changes to your account here.</Tabs.Content>
  * </Tabs.Root>
  * ```
  */

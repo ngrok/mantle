@@ -23,9 +23,17 @@ type Mod = "⌘" | "⌃";
  *
  * @example
  * ```tsx
- * <Command.Shortcut>
- *   <MetaKey /> S
- * </Command.Shortcut>
+ * <Command.Root>
+ *   <Command.Input placeholder="Search..." />
+ *   <Command.List>
+ *     <Command.Item>
+ *       <span>Save</span>
+ *       <Command.Shortcut>
+ *         <MetaKey /> S
+ *       </Command.Shortcut>
+ *     </Command.Item>
+ *   </Command.List>
+ * </Command.Root>
  * ```
  */
 function MetaKey({ "data-slot": dataSlot, className, ...props }: Props) {

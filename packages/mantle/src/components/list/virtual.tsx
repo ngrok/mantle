@@ -19,15 +19,6 @@ import type { ListRootProps, ListItemContextValue, ListItemPlacement } from "./p
  * virtualizer knobs.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * <VirtualRoot aria-label="Accounts" className="max-h-80" estimateItemHeight={36} overscan={12}>
- *   <Item>
- *     <button type="button">Acme Inc</button>
- *   </Item>
- * </VirtualRoot>
- * ```
  */
 type VirtualRootProps = ListRootProps & {
 	/** Estimated item height in px, used to seed the virtualizer before items are measured. With `overscan`, it also sizes the server-rendered first slice. */
@@ -185,18 +176,6 @@ function useVirtualWindow({
  * measures the viewport.
  *
  * @see https://mantle.ngrok.com/components/data-display/list
- *
- * @example
- * ```tsx
- * <VirtualRoot semantics="grid" aria-label="Access keys" className="max-h-80" onActivate={toggleByIndex}>
- *   {keys.map((key) => (
- *     <Item key={key.id} selected={selected.has(key.id)}>
- *       <div role="gridcell"><Checkbox checked={selected.has(key.id)} tabIndex={-1} /></div>
- *       <div role="gridcell">{key.name}</div>
- *     </Item>
- *   ))}
- * </VirtualRoot>
- * ```
  */
 const VirtualRoot = ({
 	"aria-label": ariaLabel,

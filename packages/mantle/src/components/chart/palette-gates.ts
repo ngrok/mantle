@@ -109,11 +109,6 @@ const toGamma = (channel: number): number => {
 
 /**
  * The linear-sRGB triplet of a 6-digit hex color.
- *
- * @example
- * ```ts
- * linearFromHex("#ffffff"); // [1, 1, 1]
- * ```
  */
 const linearFromHex = (hex: string): Rgb => {
 	const digits = hex.trim().replace(/^#/, "");
@@ -128,11 +123,6 @@ const linearFromHex = (hex: string): Rgb => {
 /**
  * The `[lightness, chroma, hue]` an `oklch()` literal describes. Hue is in
  * degrees, and Tailwind's `none` for an achromatic step becomes `0`.
- *
- * @example
- * ```ts
- * parseOklch("oklch(52.7% 0.154 150.069)"); // [0.527, 0.154, 150.069]
- * ```
  */
 const parseOklch = (literal: string): readonly [number, number, number] => {
 	const match = literal.trim().match(/^oklch\(\s*([0-9.]+)(%?)\s+([0-9.]+)\s+([0-9.]+|none)\s*\)$/);
@@ -170,11 +160,6 @@ const linearFromOklch = ([lightness, chroma, hue]: readonly [number, number, num
 /**
  * The 8-bit hex an `oklch()` literal rasterizes to. Every gate reads this
  * rather than the float, because the browser paints the quantized value.
- *
- * @example
- * ```ts
- * hexFromOklch("oklch(52.7% 0.154 150.069)"); // "#008236"
- * ```
  */
 const hexFromOklch = (literal: string): string => {
 	const channels = linearFromOklch(parseOklch(literal)).map((channel) =>
@@ -198,11 +183,6 @@ const oklabFromLinear = ([red, green, blue]: Rgb): Rgb => {
 
 /**
  * The OKLCH lightness and chroma of a hex color.
- *
- * @example
- * ```ts
- * oklchOf("#737373"); // { lightness: 0.5555…, chroma: 0 } (a neutral gray)
- * ```
  */
 const oklchOf = (hex: string): { lightness: number; chroma: number } => {
 	const [lightness, a, b] = oklabFromLinear(linearFromHex(hex));
@@ -211,11 +191,6 @@ const oklchOf = (hex: string): { lightness: number; chroma: number } => {
 
 /**
  * The WCAG 2.1 relative luminance of a hex color, from 0 (black) to 1 (white).
- *
- * @example
- * ```ts
- * luminance("#ffffff"); // 1
- * ```
  */
 const luminance = (hex: string): number => {
 	const [red, green, blue] = linearFromHex(hex);
@@ -224,11 +199,6 @@ const luminance = (hex: string): number => {
 
 /**
  * The WCAG 2.1 contrast ratio between two hex colors, lighter over darker.
- *
- * @example
- * ```ts
- * contrastRatio("#767676", "#ffffff"); // 4.5422… (the documented 4.5:1 boundary)
- * ```
  */
 const contrastRatio = (first: string, second: string): number => {
 	const [high, low] = [luminance(first), luminance(second)].toSorted((a, b) => b - a);
@@ -241,11 +211,6 @@ const contrastRatio = (first: string, second: string): number => {
 /**
  * A hex color as one kind of dichromat sees it: Machado severity 1.0, applied
  * in linear sRGB and clamped back into gamut.
- *
- * @example
- * ```ts
- * simulateCvd("#ff0000", "protan"); // [0.166…, 0.125…, 0] in linear sRGB
- * ```
  */
 const simulateCvd = (hex: string, kind: CvdKind): Rgb => {
 	const [red, green, blue] = linearFromHex(hex);
@@ -260,12 +225,6 @@ const simulateCvd = (hex: string, kind: CvdKind): Rgb => {
 /**
  * Euclidean OKLab distance ×100 between two hex colors. Omit `kind` for
  * unsimulated vision.
- *
- * @example
- * ```ts
- * deltaE("#ff0000", "#00ff00");           // 51.98… (obvious to a full-color reader)
- * deltaE("#ff0000", "#00ff00", "deutan"); // 22.22… (the same pair, collapsing)
- * ```
  */
 const deltaE = (first: string, second: string, kind?: CvdKind): number => {
 	const lab = (hex: string) =>
@@ -303,11 +262,6 @@ type OffBandSlot = { slot: number; hex: string; lightness: number };
 /**
  * The slots whose OKLCH lightness falls outside the mode's band. Empty is a
  * pass.
- *
- * @example
- * ```ts
- * offBandSlots(["#3e6ff4"], "light"); // []: L 0.584 sits inside 0.43–0.77
- * ```
  */
 const offBandSlots = (hexes: readonly string[], mode: PaletteMode): OffBandSlot[] => {
 	const [floor, ceiling] = LIGHTNESS_BAND[mode];
@@ -319,11 +273,6 @@ const offBandSlots = (hexes: readonly string[], mode: PaletteMode): OffBandSlot[
 /**
  * The slots whose OKLCH chroma sits under the floor, so they read as gray.
  * Empty is a pass.
- *
- * @example
- * ```ts
- * lowChromaSlots(["#737373"]); // one entry: a neutral gray does no identity work
- * ```
  */
 const lowChromaSlots = (hexes: readonly string[]): Array<{ slot: number; chroma: number }> =>
 	hexes
@@ -371,22 +320,12 @@ const closestPair = (
 /**
  * The closest pair under simulated protanopia or deuteranopia: the pair a
  * dichromat is most likely to read as one color.
- *
- * @example
- * ```ts
- * worstCvdPair(["#009689", "#e7000b"], "adjacent").deltaE; // 14.11…
- * ```
  */
 const worstCvdPair = (hexes: readonly string[], scope: PairScope): WorstPair =>
 	closestPair(hexes, scope, ["protan", "deutan"]);
 
 /**
  * The closest pair under full-color vision.
- *
- * @example
- * ```ts
- * worstNormalPair(["#e7000b", "#f6339a"], "adjacent").deltaE; // 15.84…
- * ```
  */
 const worstNormalPair = (hexes: readonly string[], scope: PairScope): WorstPair =>
 	closestPair(hexes, scope, ["normal"]);
@@ -396,12 +335,6 @@ const worstNormalPair = (hexes: readonly string[], scope: PairScope): WorstPair 
  * `minimum` defaults to the absolute `CONTRAST_MIN`; pass a theme's own floor
  * from `CONTRAST_FLOOR_BY_THEME` to hold that theme to what it measures today.
  * Empty is a pass.
- *
- * @example
- * ```ts
- * lowContrastSlots(["#3e6ff4"], "#ffffff");                  // [] (4.39:1 clears 3:1)
- * lowContrastSlots(["#3e6ff4"], "#ffffff", { minimum: 4.5 }); // one entry (4.39:1 misses 4.5:1)
- * ```
  */
 const lowContrastSlots = (
 	hexes: readonly string[],
@@ -425,12 +358,6 @@ type StyleSheetLayer = { name: string; declarations: Map<string, string> };
  * and left in place that text both invents a declaration nothing declares and
  * swallows the real declaration on the next line, because the value match runs
  * to the first semicolon.
- *
- * @example
- * ```ts
- * collectDeclarations(":root { --color-chart-blue: var(--color-blue-500); }");
- * // Map { "--color-chart-blue" => "var(--color-blue-500)" }
- * ```
  */
 const collectDeclarations = (css: string): Map<string, string> => {
 	const declarations = new Map<string, string>();
@@ -447,11 +374,6 @@ const collectDeclarations = (css: string): Map<string, string> => {
 
 /**
  * Name one stylesheet for a lookup chain.
- *
- * @example
- * ```ts
- * layer("mantle.css", mantleCss);
- * ```
  */
 const layer = (name: string, css: string): StyleSheetLayer => ({
 	name,
@@ -471,12 +393,6 @@ type ResolvedProperty = { name: string; literal: string; source: string };
  * a missing name, a `var()` carrying a fallback, a resolution cycle, or a value
  * that is neither a plain alias nor a literal all throw. A silent fallback here
  * would turn the gates back into decoration.
- *
- * @example
- * ```ts
- * resolveProperty([layer("mantle.css", css)], "--color-chart-blue");
- * // { name: "--color-blue-500", literal: "oklch(58.4% 0.2069 265.3)", source: "mantle.css" }
- * ```
  */
 const resolveProperty = (chain: readonly StyleSheetLayer[], property: string): ResolvedProperty => {
 	const seen = new Set<string>();
