@@ -6,7 +6,9 @@ import { createPortal } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useCombobox, useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
 import type { UseComboboxProps } from "../../behaviors/use-combobox.js";
+import type { ListFilter } from "../../behaviors/list-filter.js";
 import { childId, useOption } from "../../behaviors/use-listbox.js";
+import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -28,7 +30,7 @@ import type { OptionRender } from "../slot/option-slot.js";
 const ComboboxContext = createContext<ComboboxContextValue | null>(null);
 
 type ComboboxContextValue = ReturnType<typeof useCombobox> &
-	Pick<ComboboxProps, "name" | "form" | "disabled">;
+	Pick<ComboboxProps, "name" | "form" | "disabled" | "filter" | "shouldFilter">;
 
 const useComboboxContext = (): ComboboxContextValue => {
 	const context = use(ComboboxContext);
@@ -60,6 +62,18 @@ type ComboboxProps = Omit<UseComboboxProps, "textFor"> & {
 	required?: boolean;
 	/** Whether the combobox is disabled. Its input takes no input, and the pick does not submit. */
 	disabled?: boolean;
+	/**
+	 * Scores an item for the input text: 0 hides it, and a larger number matches better.
+	 * The default matches each word of the text anywhere in the item's text or `keywords`,
+	 * with no regard to case or accents.
+	 */
+	filter?: ListFilter;
+	/**
+	 * Whether the list hides the items that do not match the input text. Pass `false`
+	 * to render only the items you want, such as the results of a server search.
+	 * @default true
+	 */
+	shouldFilter?: boolean;
 };
 
 const isNodeList = (node: ReactNode): node is readonly ReactNode[] => Array.isArray(node);
@@ -139,11 +153,20 @@ const findItemText = (node: ReactNode, value: string): string | undefined => {
  * </Combobox.Root>
  * ```
  */
-const Root = ({ children, name, form, required, disabled, ...props }: ComboboxProps) => {
+const Root = ({
+	children,
+	name,
+	form,
+	required,
+	disabled,
+	filter,
+	shouldFilter,
+	...props
+}: ComboboxProps) => {
 	const combobox = useCombobox({ ...props, textFor: (value) => findItemText(children, value) });
 	const contextValue = useMemo(
-		() => ({ ...combobox, name, form, disabled }),
-		[combobox, name, form, disabled],
+		() => ({ ...combobox, name, form, disabled, filter, shouldFilter }),
+		[combobox, name, form, disabled, filter, shouldFilter],
 	);
 	return (
 		<ComboboxContext value={contextValue}>
@@ -350,13 +373,22 @@ const Content = ({
 	...props
 }: ComboboxContentProps) => {
 	const combobox = useComboboxContext();
-	const { inputRef, listbox, open } = combobox;
+	const { inputRef, listbox, open, query, filter, shouldFilter } = combobox;
 	// Why no outside press: a press outside blurs the input or the footer control, which closes the list, and the click still runs.
 	const { shown, popupRef } = usePopup({ open, anchorRef: inputRef, ownerRef: inputRef });
 	const { footerRef, ...popupProps } = useComboboxPopup(combobox, { anchorRef: inputRef });
 	const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
 	const hostRef = useComposedRefs(setFooterHost, footerRef);
-	const boxRef = useComposedRefs(popupRef, combobox.popupRef);
+	const filterRef = useListFilter({
+		listbox,
+		query,
+		open,
+		filter,
+		shouldFilter,
+		groups: '[data-slot~="combobox-group"]',
+		empty: '[data-slot~="combobox-empty"]',
+	});
+	const boxRef = useComposedRefs(popupRef, combobox.popupRef, filterRef);
 	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
 	const List = asChild ? Slot : "div";
 	return (
@@ -449,8 +481,14 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 */
 		icon?: ReactNode;
 		/**
+		 * More words that match the item for the built-in filter, such as an ID or an
+		 * alias. They do not show.
+		 */
+		keywords?: string[];
+		/**
 		 * The value that picking the item sets on `Combobox.Root`, such as an ID. An
-		 * item with no value is static text that the keyboard skips.
+		 * item with no value is static text that the keyboard skips, and the built-in
+		 * filter never hides it.
 		 */
 		value?: string;
 	};
@@ -507,6 +545,7 @@ const Item = ({
 	className,
 	disabled,
 	icon,
+	keywords,
 	onClick,
 	onPointerMove,
 	ref,
@@ -535,6 +574,7 @@ const Item = ({
 		"aria-selected": undefined,
 		// Why `data-selected`: `aria-selected` follows the highlight, so the picked option needs its own attribute.
 		"data-selected": selected ? "" : undefined,
+		"data-keywords": keywords?.join("\n"),
 		ref,
 		"data-slot": joinDataSlot(dataSlot, "combobox-item"),
 		className: cx(
@@ -891,11 +931,45 @@ const ComboboxSeparatorComponent = ({
 	/>
 );
 
+type ComboboxEmptyProps = ComponentProps<"div"> & WithDataSlot;
+
+/**
+ * Renders a message that shows only while no item in the open list shows, such
+ * as when no item matches the input text. It shows and hides by itself.
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"combobox-empty"` | On the message element. |
+ *
+ * @see https://mantle.ngrok.com/components/forms/combobox#comboboxempty
+ *
+ * @example
+ * ```tsx
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="Apple" />
+ *     <Combobox.Empty>No fruits match</Combobox.Empty>
+ *   </Combobox.Content>
+ * </Combobox.Root>
+ * ```
+ */
+const Empty = ({ "data-slot": dataSlot, className, ref, ...props }: ComboboxEmptyProps) => (
+	<div
+		{...props}
+		ref={ref}
+		role="presentation"
+		data-slot={joinDataSlot(dataSlot, "combobox-empty")}
+		className={cx("text-muted px-2 py-6 text-center text-sm", className)}
+	/>
+);
+
 export {
 	//,
 	Root,
 	Content,
 	ContentFooter,
+	Empty,
 	Group,
 	GroupLabel,
 	Input,

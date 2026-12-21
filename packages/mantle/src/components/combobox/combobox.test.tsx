@@ -127,8 +127,7 @@ describe("Combobox", () => {
 			expect(new FormData(form).get("owner")).toBe("usr_7f");
 
 			// Why: a second pick of the same item changes no value, and the text must still come back.
-			await user.type(input, "x");
-			await user.keyboard("{ArrowDown}{Enter}");
+			await user.keyboard("{Backspace}{ArrowDown}{Enter}");
 			expect(input).toHaveValue("Grace Hopper (admin)");
 		});
 
@@ -1261,5 +1260,86 @@ describe("Combobox.Item function child", () => {
 		await user.click(banana);
 
 		expect(input).toHaveValue("Banana");
+	});
+});
+
+describe("Combobox built-in filter", () => {
+	const Vaults = (props: Partial<ComponentProps<typeof Combobox.Root>>) => (
+		<Combobox.Root {...props}>
+			<Combobox.Input aria-label="Vault" />
+			<Combobox.Content>
+				<Combobox.Group>
+					<Combobox.GroupLabel>Production</Combobox.GroupLabel>
+					<Combobox.Item value="v1">prod-deploy-keys</Combobox.Item>
+					<Combobox.Item value="v2" keywords={["vault_42"]}>
+						prod-database
+					</Combobox.Item>
+				</Combobox.Group>
+				<Combobox.Group>
+					<Combobox.GroupLabel>Staging</Combobox.GroupLabel>
+					<Combobox.Item value="v3">staging-deploy-keys</Combobox.Item>
+				</Combobox.Group>
+				<Combobox.Empty>No vaults match</Combobox.Empty>
+			</Combobox.Content>
+		</Combobox.Root>
+	);
+	const shownOptions = () => screen.queryAllByRole("option").map((option) => option.textContent);
+
+	// Red if the match reads only the start of the label, as the native typeahead does.
+	test("typing hides each item with no match inside its text, keeps the order, and highlights the first match", async () => {
+		const user = userEvent.setup();
+		render(<Vaults />);
+		const input = screen.getByRole("combobox", { name: "Vault" });
+		await user.type(input, "ploy");
+		expect(shownOptions()).toEqual(["prod-deploy-keys", "staging-deploy-keys"]);
+		expect(input).toHaveAttribute(
+			"aria-activedescendant",
+			screen.getByRole("option", { name: "prod-deploy-keys" }).id,
+		);
+		expect(screen.getByText("No vaults match")).toHaveAttribute("hidden");
+	});
+
+	test("hides a group with no match, and matches a keyword that does not show", async () => {
+		const user = userEvent.setup();
+		render(<Vaults />);
+		await user.type(screen.getByRole("combobox", { name: "Vault" }), "vault_42");
+		expect(shownOptions()).toEqual(["prod-database"]);
+		expect(screen.queryByRole("group", { name: "Staging" })).not.toBeInTheDocument();
+	});
+
+	test("shows Empty while no item matches, and Enter picks nothing", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(<Vaults onValueChange={onValueChange} />);
+		await user.type(screen.getByRole("combobox", { name: "Vault" }), "deplyo{Enter}");
+		expect(shownOptions()).toEqual([]);
+		expect(screen.getByText("No vaults match")).not.toHaveAttribute("hidden");
+		expect(onValueChange).toHaveBeenCalledTimes(0);
+	});
+
+	// Red if the text a pick writes filters the list that reopens.
+	test("a list that reopens after a pick shows each item", async () => {
+		const user = userEvent.setup();
+		render(<Vaults />);
+		const input = screen.getByRole("combobox", { name: "Vault" });
+		await user.type(input, "staging{Enter}");
+		expect(input).toHaveValue("staging-deploy-keys");
+		await user.keyboard("{ArrowDown}");
+		expect(shownOptions()).toHaveLength(3);
+	});
+
+	test("a custom filter decides the matches", async () => {
+		const user = userEvent.setup();
+		render(<Vaults filter={(text, query) => (text.endsWith(query) ? 1 : 0)} />);
+		await user.type(screen.getByRole("combobox", { name: "Vault" }), "keys");
+		expect(shownOptions()).toEqual(["prod-deploy-keys", "staging-deploy-keys"]);
+	});
+
+	test("shouldFilter={false} leaves each item as the consumer renders it", async () => {
+		const user = userEvent.setup();
+		render(<Vaults shouldFilter={false} />);
+		await user.type(screen.getByRole("combobox", { name: "Vault" }), "zzz");
+		expect(shownOptions()).toHaveLength(3);
+		expect(screen.getByText("No vaults match")).toHaveAttribute("hidden");
 	});
 });

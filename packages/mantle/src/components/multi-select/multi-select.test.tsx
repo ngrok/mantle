@@ -1407,3 +1407,31 @@ describe("MultiSelect server render", () => {
 		container.remove();
 	});
 });
+
+describe("MultiSelect built-in filter", () => {
+	test("typing hides each item with no match, and a pick clears the text and shows each item again", async () => {
+		const user = userEvent.setup();
+		render(
+			<MultiSelect.Root>
+				<MultiSelect.Trigger>
+					<MultiSelect.TagValues />
+					<MultiSelect.Input aria-label="Fruits" />
+				</MultiSelect.Trigger>
+				<MultiSelect.Content>
+					<MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+					<MultiSelect.Item value="pineapple">Pineapple</MultiSelect.Item>
+					<MultiSelect.Item value="banana">Banana</MultiSelect.Item>
+					<MultiSelect.Empty>No fruits match</MultiSelect.Empty>
+				</MultiSelect.Content>
+			</MultiSelect.Root>,
+		);
+		await user.type(screen.getByRole("combobox", { name: "Fruits" }), "apple");
+		expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+			"Apple",
+			"Pineapple",
+		]);
+		await user.keyboard("{Enter}");
+		expect(screen.getAllByRole("option")).toHaveLength(3);
+		expect(screen.getByText("No fruits match")).toHaveAttribute("hidden");
+	});
+});

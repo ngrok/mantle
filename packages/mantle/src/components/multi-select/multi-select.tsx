@@ -1,11 +1,13 @@
 "use client";
 
 import type { ComponentProps, KeyboardEvent, PropsWithChildren, ReactNode } from "react";
-import { cloneElement, createContext, isValidElement, use, useId, useState } from "react";
+import { cloneElement, createContext, isValidElement, use, useId, useMemo, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
+import type { ListFilter } from "../../behaviors/list-filter.js";
 import { childId, useOption } from "../../behaviors/use-listbox.js";
+import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { useMultiSelect } from "../../behaviors/use-multi-select.js";
 import type { MultiSelectBehavior, UseMultiSelectProps } from "../../behaviors/use-multi-select.js";
 import { usePopup } from "../../behaviors/use-popup.js";
@@ -37,9 +39,12 @@ const EMPTY_ARRAY: readonly string[] = [];
 const haveSameItems = (first: readonly string[], second: readonly string[]): boolean =>
 	first.length === second.length && first.every((item, index) => item === second[index]);
 
-const MultiSelectContext = createContext<MultiSelectBehavior | null>(null);
+type MultiSelectContextValue = MultiSelectBehavior &
+	Pick<MultiSelectProps, "filter" | "shouldFilter">;
 
-const useMultiSelectContext = (): MultiSelectBehavior => {
+const MultiSelectContext = createContext<MultiSelectContextValue | null>(null);
+
+const useMultiSelectContext = (): MultiSelectContextValue => {
 	const context = use(MultiSelectContext);
 	if (context == null) {
 		throw new Error("MultiSelect parts must be rendered inside MultiSelect.Root.");
@@ -69,6 +74,18 @@ const shakeTag = (tags: Map<string, HTMLElement>, value: string) => {
 
 type MultiSelectProps = UseMultiSelectProps & {
 	children?: ReactNode;
+	/**
+	 * Scores an item for the input text: 0 hides it, and a larger number matches better.
+	 * The default matches each word of the text anywhere in the item's text or `keywords`,
+	 * with no regard to case or accents.
+	 */
+	filter?: ListFilter;
+	/**
+	 * Whether the list hides the items that do not match the input text. Pass `false`
+	 * to render only the items you want, such as the results of a server search.
+	 * @default true
+	 */
+	shouldFilter?: boolean;
 };
 
 /**
@@ -107,9 +124,13 @@ type MultiSelectProps = UseMultiSelectProps & {
  * </MultiSelect.Root>
  * ```
  */
-const Root = ({ children, ...props }: MultiSelectProps) => {
+const Root = ({ children, filter, shouldFilter, ...props }: MultiSelectProps) => {
 	const multiSelect = useMultiSelect(props);
-	return <MultiSelectContext value={multiSelect}>{children}</MultiSelectContext>;
+	const contextValue = useMemo(
+		() => ({ ...multiSelect, filter, shouldFilter }),
+		[multiSelect, filter, shouldFilter],
+	);
+	return <MultiSelectContext value={contextValue}>{children}</MultiSelectContext>;
 };
 
 type MultiSelectTriggerProps = ComponentProps<"div"> & WithValidation & WithDataSlot;
@@ -776,7 +797,7 @@ const Content = ({
 	...props
 }: MultiSelectContentProps) => {
 	const multiSelect = useMultiSelectContext();
-	const { inputRef, listbox, open, setOpen, triggerRef } = multiSelect;
+	const { inputRef, listbox, open, setOpen, triggerRef, query, filter, shouldFilter } = multiSelect;
 	const { shown, popupRef } = usePopup({
 		open,
 		anchorRef: triggerRef,
@@ -786,7 +807,16 @@ const Content = ({
 	const { footerRef, ...popupProps } = useComboboxPopup(multiSelect, { anchorRef: triggerRef });
 	const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
 	const hostRef = useComposedRefs(setFooterHost, footerRef);
-	const boxRef = useComposedRefs(popupRef, multiSelect.popupRef);
+	const filterRef = useListFilter({
+		listbox,
+		query,
+		open,
+		filter,
+		shouldFilter,
+		groups: '[data-slot~="multi-select-group"]',
+		empty: '[data-slot~="multi-select-empty"]',
+	});
+	const boxRef = useComposedRefs(popupRef, multiSelect.popupRef, filterRef);
 	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
 	const List = asChild ? Slot : "div";
 	return (
@@ -892,6 +922,11 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 */
 		icon?: ReactNode;
 		/**
+		 * More words that match the item for the built-in filter, such as an ID or an
+		 * alias. They do not show.
+		 */
+		keywords?: string[];
+		/**
 		 * The value that the item adds to or removes from the selection.
 		 */
 		value: string;
@@ -950,6 +985,7 @@ const Item = ({
 	className,
 	disabled,
 	icon,
+	keywords,
 	onClick,
 	onPointerMove,
 	value,
@@ -999,6 +1035,7 @@ const Item = ({
 		...optionProps,
 		onClick: composeHandlers(onClick, optionProps.onClick),
 		onPointerMove: composeHandlers(onPointerMove, optionProps.onPointerMove),
+		"data-keywords": keywords?.join("\n"),
 		"data-slot": joinDataSlot(dataSlot, "multi-select-item"),
 		className: cx(
 			"relative mx-1 cursor-pointer rounded-md pr-8 py-1.5 text-strong text-sm font-normal flex min-w-0 items-center gap-2",
@@ -1213,7 +1250,12 @@ const MultiSelectSeparatorComponent = ({
 type MultiSelectEmptyProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
- * Renders a message when no items match the current filter.
+ * Renders a message that shows only while no item in the open list shows, such
+ * as when no item matches the input text. It shows and hides by itself.
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"multi-select-empty"` | On the message element. |
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectempty
  *
@@ -1225,7 +1267,8 @@ type MultiSelectEmptyProps = ComponentProps<"div"> & WithDataSlot;
  *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
  *   </MultiSelect.Trigger>
  *   <MultiSelect.Content>
- *     {matches.length === 0 && <MultiSelect.Empty>No results found</MultiSelect.Empty>}
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     <MultiSelect.Empty>No fruits match</MultiSelect.Empty>
  *   </MultiSelect.Content>
  * </MultiSelect.Root>
  * ```

@@ -136,6 +136,8 @@ const useMultiSelect = ({
 		setOpen,
 		inputValue,
 		setInputValue,
+		query: inputValue,
+		type: setInputValue,
 		listbox,
 		inputRef,
 		popupRef,

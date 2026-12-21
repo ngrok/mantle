@@ -47,6 +47,10 @@ type ComboboxBehavior = {
 	setOpen: (open: boolean) => void;
 	inputValue: string;
 	setInputValue: (value: string) => void;
+	/** The text that filters the list: what the user typed since the last pick, else `""`. */
+	query: string;
+	/** Sets the input text from a keystroke, so it filters the list. */
+	type: (value: string) => void;
 	listbox: Listbox;
 	inputRef: { current: HTMLInputElement | null };
 	/** The open popup box, which holds the listbox and an optional footer outside it. */
@@ -102,6 +106,8 @@ const useCombobox = ({
 		setText(textOf(valueProp));
 	}
 	const inputValue = inputValueProp ?? text;
+	// Why: the text a pick writes names the pick, so a list that reopens shows each option.
+	const [typed, setTyped] = useState(false);
 	const setInputValue = (next: string) => {
 		if (Object.is(next, inputValue)) {
 			return;
@@ -148,6 +154,7 @@ const useCombobox = ({
 				next;
 			setValue(next);
 			setShownFor(next);
+			setTyped(false);
 			setInputValue(picked);
 			setOpen(false);
 		},
@@ -158,6 +165,7 @@ const useCombobox = ({
 	const reset = () => {
 		setValue(defaultValue ?? "");
 		setShownFor(defaultValue);
+		setTyped(false);
 		setInputValue(defaultText);
 	};
 	return {
@@ -168,6 +176,11 @@ const useCombobox = ({
 		setOpen,
 		inputValue,
 		setInputValue,
+		query: typed ? inputValue : "",
+		type: (next: string) => {
+			setTyped(true);
+			setInputValue(next);
+		},
 		listbox,
 		inputRef,
 		popupRef,
@@ -190,7 +203,7 @@ const useComboboxInput = (
 	combobox: ComboboxBehavior,
 	{ autoSelect = "always" }: { autoSelect?: boolean | "always" } = {},
 ) => {
-	const { open, setOpen, listbox, inputValue, setInputValue } = combobox;
+	const { open, setOpen, listbox, inputValue, type } = combobox;
 	/** Whether focus entered the input since its last key press, so a Tab's keyup there is an entry. */
 	const entered = useRef(false);
 
@@ -218,7 +231,7 @@ const useComboboxInput = (
 		onChange: (event: ChangeEvent<HTMLInputElement>) => {
 			const next = event.target.value;
 			if (autoSelect === false) {
-				setInputValue(next);
+				type(next);
 				openTo(null);
 				return;
 			}
@@ -226,7 +239,7 @@ const useComboboxInput = (
 			// the highlight must land on the first option of the new list. A layout
 			// effect would run on each render instead of on each keystroke.
 			flushSync(() => {
-				setInputValue(next);
+				type(next);
 				setOpen(true);
 			});
 			listbox.move("first");
