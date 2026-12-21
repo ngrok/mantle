@@ -17,7 +17,6 @@ import { cx } from "../../utils/cx/cx.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { shakeElement } from "../../utils/shake.js";
 import { TagChip } from "../chip/chip.js";
 import { ItemIcon } from "../icon/item-icon.js";
@@ -60,6 +59,12 @@ const TriggerAriaInvalidContext = createContext<AriaInvalid>(undefined);
 
 /** The element after the listbox in the open popup, where `MultiSelect.ContentFooter` renders. */
 const FooterHostContext = createContext<HTMLElement | null>(null);
+
+/**
+ * The element after the listbox in the popup, where `Empty` renders.
+ * Why outside the listbox: a listbox holds only options and groups.
+ */
+const EmptyHostContext = createContext<HTMLElement | null>(null);
 
 /** The `id` of the closest `MultiSelect.Group`'s label. */
 const GroupLabelContext = createContext<string | undefined>(undefined);
@@ -806,6 +811,7 @@ const Content = ({
 	});
 	const { footerRef, ...popupProps } = useComboboxPopup(multiSelect, { anchorRef: triggerRef });
 	const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
+	const [emptyHost, setEmptyHost] = useState<HTMLElement | null>(null);
 	const hostRef = useComposedRefs(setFooterHost, footerRef);
 	const filterRef = useListFilter({
 		listbox,
@@ -832,7 +838,6 @@ const Content = ({
 				// Why presentation: the handlers only catch keys and focus from the footer's
 				// controls. The listbox inside and the controls carry the semantics.
 				role="presentation"
-				popover={hasPopoverApi ? "manual" : undefined}
 				hidden={!shown}
 				ref={boxRef}
 				data-slot="multi-select-popup"
@@ -845,32 +850,35 @@ const Content = ({
 				)}
 			>
 				<FooterHostContext value={footerHost}>
-					<List
-						{...props}
-						{...listbox.listboxProps}
-						{...disabledItemGuard(props)}
-						onMouseDown={composeHandlers(props.onMouseDown, (event) => {
-							// Why: the footer is in this list's React tree, so its presses reach this handler.
-							if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
-								listbox.listboxProps.onMouseDown(event);
-							}
-						})}
-						aria-multiselectable
-						ref={listRef}
-						data-float-scroll=""
-						data-slot={joinDataSlot(dataSlot, "multi-select-content")}
-						// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
-						data-open={shown ? "" : undefined}
-						className={cx(
-							"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 py-1 flex flex-col between:mbe-px outline-hidden",
-							// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
-							sameWidth && "w-[calc(var(--anchor-width)-2px)]",
-							className,
-						)}
-					>
-						{children}
-					</List>
+					<EmptyHostContext value={emptyHost}>
+						<List
+							{...props}
+							{...listbox.listboxProps}
+							{...disabledItemGuard(props)}
+							onMouseDown={composeHandlers(props.onMouseDown, (event) => {
+								// Why: the footer is in this list's React tree, so its presses reach this handler.
+								if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+									listbox.listboxProps.onMouseDown(event);
+								}
+							})}
+							aria-multiselectable
+							ref={listRef}
+							data-float-scroll=""
+							data-slot={joinDataSlot(dataSlot, "multi-select-content")}
+							// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
+							data-open={shown ? "" : undefined}
+							className={cx(
+								"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 py-1 flex flex-col between:mbe-px outline-hidden",
+								// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
+								sameWidth && "w-[calc(var(--anchor-width)-2px)]",
+								className,
+							)}
+						>
+							{children}
+						</List>
+					</EmptyHostContext>
 				</FooterHostContext>
+				<div ref={setEmptyHost} className="contents" />
 				{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
 				<div ref={hostRef} className="contents" />
 			</div>
@@ -960,6 +968,7 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"multi-select-item-label"` | On the `<div>` wrapping `children`. |
  * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
+ * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectitem
@@ -1251,7 +1260,9 @@ type MultiSelectEmptyProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
  * Renders a message that shows only while no item in the open list shows, such
- * as when no item matches the input text. It shows and hides by itself.
+ * as when no item matches the input text. It shows and hides by itself. It
+ * renders after the listbox, not in it, wherever you write it in
+ * `MultiSelect.Content`, because a listbox holds only options and groups.
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
@@ -1280,16 +1291,20 @@ const Empty = ({
 	ref,
 	...props
 }: MultiSelectEmptyProps) => {
+	const host = use(EmptyHostContext);
 	return (
-		<div
-			data-slot={joinDataSlot(dataSlot, "multi-select-empty")}
-			className={cx("mx-1 text-muted px-2 py-6 text-center text-sm", className)}
-			ref={ref}
-			role="presentation"
-			{...props}
-		>
-			{children}
-		</div>
+		host != null &&
+		createPortal(
+			<div
+				data-slot={joinDataSlot(dataSlot, "multi-select-empty")}
+				className={cx("mx-1 text-muted px-2 py-6 text-center text-sm", className)}
+				ref={ref}
+				{...props}
+			>
+				{children}
+			</div>,
+			host,
+		)
 	);
 };
 

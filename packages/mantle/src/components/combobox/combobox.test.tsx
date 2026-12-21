@@ -1207,6 +1207,8 @@ describe("Combobox", () => {
 		expect(serverInput).toHaveAttribute("aria-expanded", "false");
 		// Why: the closed list is in the server HTML, hidden.
 		expect(container.querySelector('[data-slot="combobox-popup"]')).toHaveAttribute("hidden");
+		// Why: hydration keeps the server attributes, so `usePopup` sets `popover` at open.
+		expect(container.querySelector('[data-slot="combobox-popup"]')).not.toHaveAttribute("popover");
 		expect(container.querySelector('[role="option"]')).toHaveAttribute(
 			"data-value",
 			"acme.ngrok.app",

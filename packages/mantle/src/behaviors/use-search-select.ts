@@ -1,0 +1,148 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { ComboboxBehavior } from "./use-combobox.js";
+import { useControllableState } from "./use-controllable-state.js";
+import { useListbox } from "./use-listbox.js";
+import { shownText } from "../utils/shown-text.js";
+
+type UseSearchSelectProps = {
+	/** The controlled value of the picked option, or `""` for no pick. Pair with `onValueChange`. */
+	value?: string;
+	/** The value of the picked option on first render. */
+	defaultValue?: string;
+	/** Called when the user picks an option, or with `""` when the user clears the pick. */
+	onValueChange?: (value: string) => void;
+	/** The controlled open state. Pair with `onOpenChange`. */
+	open?: boolean;
+	/** Whether the list is open on first render. */
+	defaultOpen?: boolean;
+	/** Called when the open state changes. */
+	onOpenChange?: (open: boolean) => void;
+	/**
+	 * Returns the text that the option with `value` shows, or `undefined` when
+	 * no option has it, so a preset value shows its text on the first paint.
+	 */
+	textFor?: (value: string) => string | undefined;
+};
+
+/**
+ * The state of one search select, which its parts read from context. It is a
+ * combobox whose text only filters, so `useComboboxInput` wires its input.
+ */
+type SearchSelectBehavior = ComboboxBehavior & {
+	/** The value of the picked option, or `""` for no pick. */
+	value: string;
+	/** The text the picked option shows, or `""` for no pick. */
+	label: string;
+	/** Removes the pick, and moves focus to the input. */
+	clear: () => void;
+	/** Moves focus to the input, and opens or closes the list, as a press on a native select does. */
+	toggle: () => void;
+	/** Returns the value to its default, such as on a form reset. */
+	reset: () => void;
+};
+
+/**
+ * Owns a select-only combobox with a search: a text input that filters a
+ * listbox popup and picks one of its options. The text is never the value.
+ * While the list is closed, the input shows the picked option's text. While it
+ * is open, the input holds only what the user typed. A close without a pick
+ * shows the picked text again. Call it in the root part; call
+ * `useComboboxInput` in the input and `useOption` in each option.
+ *
+ * @see https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/
+ */
+const useSearchSelect = ({
+	value: valueProp,
+	defaultValue = "",
+	onValueChange,
+	open: openProp,
+	defaultOpen = false,
+	onOpenChange,
+	textFor,
+}: UseSearchSelectProps): SearchSelectBehavior => {
+	const [value, setValue] = useControllableState({
+		value: valueProp,
+		defaultValue,
+		onChange: onValueChange,
+	});
+	const [open, setOpenState] = useControllableState({
+		value: openProp,
+		defaultValue: defaultOpen,
+		onChange: onOpenChange,
+	});
+	const [text, setText] = useState("");
+	// Why: an option that a component of your own renders has no text the walk can read, so a pick keeps the text it showed.
+	const [picked, setPicked] = useState<{ value: string; label: string } | null>(null);
+	const label =
+		value === ""
+			? ""
+			: (textFor?.(value) ?? (picked?.value === value ? picked.label : undefined) ?? value);
+	// Why: the text only filters the open list, so a closed field shows the pick.
+	const setOpen = (next: boolean) => {
+		if (!next && open) {
+			setText("");
+		}
+		setOpenState(next);
+	};
+	const inputRef = useRef<HTMLInputElement | null>(null);
+	const popupRef = useRef<HTMLElement | null>(null);
+	const footerRef = useRef<HTMLElement | null>(null);
+	const listbox = useListbox({
+		selected: value === "" ? [] : [value],
+		open,
+		ownerRef: inputRef,
+		selectionFollowsHighlight: true,
+		onSelect: (next) => {
+			const option = Array.from(popupRef.current?.querySelectorAll('[role="option"]') ?? []).find(
+				(each) => each.getAttribute("data-value") === next,
+			);
+			const optionText =
+				option instanceof HTMLElement
+					? (option.dataset.textValue ??
+						shownText(option, { hidden: true, ariaHidden: true }).replace(/\s+/g, " "))
+					: "";
+			setPicked({ value: next, label: optionText || next });
+			setValue(next);
+			setOpen(false);
+		},
+	});
+	return {
+		value,
+		label,
+		clear: () => {
+			setValue("");
+			setText("");
+			inputRef.current?.focus();
+		},
+		toggle: () => {
+			inputRef.current?.focus();
+			if (!open) {
+				listbox.moveOnOpen("selected");
+			}
+			setOpen(!open);
+		},
+		reset: () => setValue(defaultValue),
+		open,
+		setOpen,
+		inputValue: open ? text : label,
+		setInputValue: setText,
+		query: text,
+		type: setText,
+		listbox,
+		inputRef,
+		popupRef,
+		footerRef,
+	};
+};
+
+export {
+	//,
+	useSearchSelect,
+};
+export type {
+	//,
+	SearchSelectBehavior,
+	UseSearchSelectProps,
+};

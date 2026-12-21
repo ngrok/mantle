@@ -408,6 +408,11 @@
 			"types": "./dist/scatter-plot.d.ts",
 			"import": "./dist/scatter-plot.js"
 		},
+		"./search-select": {
+			"@ngrok/src-live-types": "./src/components/search-select/index.ts",
+			"types": "./dist/search-select.d.ts",
+			"import": "./dist/search-select.js"
+		},
 		"./segmented-control": {
 			"@ngrok/src-live-types": "./src/components/segmented-control/index.ts",
 			"types": "./dist/segmented-control.d.ts",

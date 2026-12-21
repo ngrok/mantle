@@ -127,7 +127,9 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		"segmented control pick one three none": "Segmented Control",
 		"command dialog wider taller scrolling list": "Command",
 		"tabs destructive confirmation dialog": "Alert Dialog",
-		"search pick one account member name": "Combobox",
+		// Why two answers: `SearchSelect` picks a listed member, and `Combobox` also takes typed text.
+		"search pick one account member name": ["Search Select", "Combobox"],
+		"select with a search for a long list": "Search Select",
 		"world map click drag returns coordinates": "World Map",
 		"collapsible section reader clicks expand inside": "Accordion",
 		"sparkline bar chart small metric trend": ["Bar Chart", "Sparklines in a List"],

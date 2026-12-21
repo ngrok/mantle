@@ -16,7 +16,6 @@ import { cx } from "../../utils/cx/cx.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { parseValidation } from "../field/validation.js";
 import { useFieldValidation } from "../field/validation-context.js";
 import type { WithValidation } from "../field/validation.js";
@@ -48,6 +47,12 @@ const GroupLabelContext = createContext<string | undefined>(undefined);
 
 /** The element after the listbox in the open popup, where `Combobox.ContentFooter` renders. */
 const FooterHostContext = createContext<HTMLElement | null>(null);
+
+/**
+ * The element after the listbox in the popup, where `Empty` renders.
+ * Why outside the listbox: a listbox holds only options and groups.
+ */
+const EmptyHostContext = createContext<HTMLElement | null>(null);
 
 type ComboboxProps = Omit<UseComboboxProps, "textFor"> & {
 	children?: ReactNode;
@@ -378,6 +383,7 @@ const Content = ({
 	const { shown, popupRef } = usePopup({ open, anchorRef: inputRef, ownerRef: inputRef });
 	const { footerRef, ...popupProps } = useComboboxPopup(combobox, { anchorRef: inputRef });
 	const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
+	const [emptyHost, setEmptyHost] = useState<HTMLElement | null>(null);
 	const hostRef = useComposedRefs(setFooterHost, footerRef);
 	const filterRef = useListFilter({
 		listbox,
@@ -397,7 +403,6 @@ const Content = ({
 			// Why presentation: the handlers only catch keys and focus from the footer's
 			// controls. The listbox inside and the controls carry the semantics.
 			role="presentation"
-			popover={hasPopoverApi ? "manual" : undefined}
 			hidden={!shown}
 			ref={boxRef}
 			data-slot="combobox-popup"
@@ -410,31 +415,34 @@ const Content = ({
 			)}
 		>
 			<FooterHostContext value={footerHost}>
-				<List
-					{...props}
-					{...listbox.listboxProps}
-					{...disabledItemGuard(props)}
-					onMouseDown={composeHandlers(props.onMouseDown, (event) => {
-						// Why: the footer is in this list's React tree, so its presses reach this handler.
-						if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
-							listbox.listboxProps.onMouseDown(event);
-						}
-					})}
-					ref={listRef}
-					data-float-scroll=""
-					data-slot={joinDataSlot(dataSlot, "combobox-content")}
-					// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
-					data-open={shown ? "" : undefined}
-					className={cx(
-						"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 p-1 between:mbe-px outline-hidden",
-						// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
-						sameWidth && "w-[calc(var(--anchor-width)-2px)]",
-						className,
-					)}
-				>
-					{children}
-				</List>
+				<EmptyHostContext value={emptyHost}>
+					<List
+						{...props}
+						{...listbox.listboxProps}
+						{...disabledItemGuard(props)}
+						onMouseDown={composeHandlers(props.onMouseDown, (event) => {
+							// Why: the footer is in this list's React tree, so its presses reach this handler.
+							if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+								listbox.listboxProps.onMouseDown(event);
+							}
+						})}
+						ref={listRef}
+						data-float-scroll=""
+						data-slot={joinDataSlot(dataSlot, "combobox-content")}
+						// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
+						data-open={shown ? "" : undefined}
+						className={cx(
+							"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 p-1 between:mbe-px outline-hidden",
+							// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
+							sameWidth && "w-[calc(var(--anchor-width)-2px)]",
+							className,
+						)}
+					>
+						{children}
+					</List>
+				</EmptyHostContext>
 			</FooterHostContext>
+			<div ref={setEmptyHost} className="contents" />
 			{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
 			<div ref={hostRef} className="contents" />
 		</div>
@@ -521,6 +529,7 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
  * | `data-slot` | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
+ * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
  * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  * | `data-selected` | present when selected | Presence-only. The item's value is the root's value. |
@@ -935,7 +944,9 @@ type ComboboxEmptyProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
  * Renders a message that shows only while no item in the open list shows, such
- * as when no item matches the input text. It shows and hides by itself.
+ * as when no item matches the input text. It shows and hides by itself. It
+ * renders after the listbox, not in it, wherever you write it in
+ * `Combobox.Content`, because a listbox holds only options and groups.
  *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
@@ -954,15 +965,21 @@ type ComboboxEmptyProps = ComponentProps<"div"> & WithDataSlot;
  * </Combobox.Root>
  * ```
  */
-const Empty = ({ "data-slot": dataSlot, className, ref, ...props }: ComboboxEmptyProps) => (
-	<div
-		{...props}
-		ref={ref}
-		role="presentation"
-		data-slot={joinDataSlot(dataSlot, "combobox-empty")}
-		className={cx("text-muted px-2 py-6 text-center text-sm", className)}
-	/>
-);
+const Empty = ({ "data-slot": dataSlot, className, ref, ...props }: ComboboxEmptyProps) => {
+	const host = use(EmptyHostContext);
+	return (
+		host != null &&
+		createPortal(
+			<div
+				{...props}
+				ref={ref}
+				data-slot={joinDataSlot(dataSlot, "combobox-empty")}
+				className={cx("text-muted px-2 py-6 text-center text-sm", className)}
+			/>,
+			host,
+		)
+	);
+};
 
 export {
 	//,

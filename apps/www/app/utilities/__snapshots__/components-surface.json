@@ -2142,6 +2142,12 @@
       },
       {
         "part": "Combobox.Item",
+        "name": "data-keywords",
+        "value": "the `keywords` prop, one per line",
+        "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "Combobox.Item",
         "name": "data-text-value",
         "value": "the `value` prop",
         "description": "Set only when `children` is a function. A pick writes this text into the input."
@@ -2169,6 +2175,12 @@
         "name": "data-autocomplete-value",
         "value": "present on the rest",
         "description": "Presence-only. On each `<span>` around text that does not match the query."
+      },
+      {
+        "part": "Combobox.Empty",
+        "name": "data-slot",
+        "value": "`\"combobox-empty\"`",
+        "description": "On the message element."
       },
       {
         "part": "Combobox.ContentFooter",
@@ -4427,9 +4439,21 @@
       },
       {
         "part": "MultiSelect.Item",
+        "name": "data-keywords",
+        "value": "the `keywords` prop, one per line",
+        "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "MultiSelect.Item",
         "name": "data-highlighted",
         "value": "present when highlighted",
         "description": "Presence-only. The item under the pointer or the keyboard focus."
+      },
+      {
+        "part": "MultiSelect.Empty",
+        "name": "data-slot",
+        "value": "`\"multi-select-empty\"`",
+        "description": "On the message element."
       },
       {
         "part": "MultiSelect.ContentFooter",
@@ -6176,6 +6200,196 @@
     ]
   },
   {
+    "name": "Search Select",
+    "slug": "components/forms/search-select",
+    "kind": "component",
+    "category": "Forms",
+    "status": "stable",
+    "importPath": "@ngrok/mantle/search-select",
+    "summary": "A select the user can type in: any part of an option's name narrows a long list to the matches, and the user picks a match.",
+    "jsdoc": "Picks one value from a long list that the user types to search.",
+    "examples": [
+      "Composition:\n```\nSearchSelect.Root\n├── SearchSelect.Trigger\n│   ├── SearchSelect.Input\n│   └── SearchSelect.Clear\n└── SearchSelect.Content\n    ├── SearchSelect.Group\n    │   ├── SearchSelect.GroupLabel\n    │   └── SearchSelect.Item\n    ├── SearchSelect.Separator\n    └── SearchSelect.Empty\n```",
+      "```tsx\n<SearchSelect.Root name=\"vault\" onValueChange={setVault}>\n  <SearchSelect.Trigger>\n    <SearchSelect.Input aria-label=\"Vault\" placeholder=\"Select a vault\" />\n    <SearchSelect.Clear />\n  </SearchSelect.Trigger>\n  <SearchSelect.Content>\n    <SearchSelect.Group>\n      <SearchSelect.GroupLabel>Production</SearchSelect.GroupLabel>\n      <SearchSelect.Item value=\"v1\">prod-deploy-keys</SearchSelect.Item>\n      <SearchSelect.Item value=\"v2\">prod-database</SearchSelect.Item>\n    </SearchSelect.Group>\n    <SearchSelect.Separator />\n    <SearchSelect.Item value=\"v3\">staging-deploy-keys</SearchSelect.Item>\n    <SearchSelect.Empty>No vaults match</SearchSelect.Empty>\n  </SearchSelect.Content>\n</SearchSelect.Root>\n```"
+    ],
+    "aliases": [
+      "searchable dropdown",
+      "filterable dropdown",
+      "autocomplete dropdown"
+    ],
+    "siblings": [
+      {
+        "name": "Select",
+        "boundary": "the list is short, and a search does not help."
+      },
+      {
+        "name": "Combobox",
+        "boundary": "the user can also enter text that is not in the list."
+      },
+      {
+        "name": "MultiSelect",
+        "boundary": "the user picks several values."
+      }
+    ],
+    "useWhen": "Pick one value from a long list where a search helps, such as a vault, a project, or a domain, and the user must not enter a value that is not in the list.",
+    "dos": [
+      "Wrap `SearchSelect.Root` in `Field.Control` inside a `Field.Item`. The input gets the `id` and the ARIA props, and the root gets the `name`.",
+      "Put `SearchSelect.Clear` in the trigger when the field can have no value.",
+      "Pass `keywords` to an item for text that matches but does not show, such as an ID."
+    ],
+    "donts": [
+      "Filter the items yourself from the typed text, as a hand-built picker does. The built-in filter hides them in the DOM. Pass `shouldFilter={false}` only for a server search.",
+      "Use `Combobox` for a list-only pick. Its text is free text, and a blur keeps what the user typed.",
+      "Name the field with only `placeholder`. Use `Field.Label` or `aria-label` on `SearchSelect.Input`."
+    ],
+    "dataAttributes": [
+      {
+        "part": "SearchSelect.Trigger",
+        "name": "data-slot",
+        "value": "`\"search-select-trigger\"`",
+        "description": "On the box."
+      },
+      {
+        "part": "SearchSelect.Trigger",
+        "name": "data-validation",
+        "value": "`\"error\"` \\| `\"success\"` \\| `\"warning\"`",
+        "description": "The resolved `validation`. Omitted when unset."
+      },
+      {
+        "part": "SearchSelect.Trigger",
+        "name": "data-disabled",
+        "value": "present when disabled",
+        "description": "Presence-only."
+      },
+      {
+        "part": "SearchSelect.Input",
+        "name": "data-slot",
+        "value": "`\"search-select-input\"`",
+        "description": "On the input."
+      },
+      {
+        "part": "SearchSelect.Clear",
+        "name": "data-slot",
+        "value": "`\"search-select-clear\"`",
+        "description": "On the button."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-slot",
+        "value": "`\"search-select-content\"`",
+        "description": "On the listbox."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-slot",
+        "value": "`\"search-select-popup\"`",
+        "description": "On the popup box that holds the listbox."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-mantle-popup",
+        "value": "`\"\"`",
+        "description": "On the popup box. An enclosing `Dialog` leaves **Escape** to the popup."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-float-scroll",
+        "value": "`\"\"`",
+        "description": "On the listbox. The element that scrolls when the popup is shorter than its content."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-open",
+        "value": "present while open",
+        "description": "Presence-only. On the popup box and the listbox."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-side",
+        "value": "`\"top\"` \\| `\"bottom\"`",
+        "description": "On the popup box. The side the list opened on."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-overflow-top",
+        "value": "present while scrolled down",
+        "description": "Presence-only. On the listbox."
+      },
+      {
+        "part": "SearchSelect.Content",
+        "name": "data-overflow-bottom",
+        "value": "present while more is below",
+        "description": "Presence-only. On the listbox."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-slot",
+        "value": "`\"search-select-item\"`",
+        "description": "On the option element."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-slot",
+        "value": "`\"search-select-item-label\"`",
+        "description": "On the `display: contents` `<span>` wrapping `children`."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-value",
+        "value": "the `value` prop",
+        "description": "The option's value."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-keywords",
+        "value": "the `keywords` prop, one per line",
+        "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-text-value",
+        "value": "the `textValue` prop",
+        "description": "Set only with `textValue`."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-highlighted",
+        "value": "present when highlighted",
+        "description": "Presence-only. The item under the pointer or the keyboard focus."
+      },
+      {
+        "part": "SearchSelect.Item",
+        "name": "data-selected",
+        "value": "present when picked",
+        "description": "Presence-only. The item's value is the root's value."
+      },
+      {
+        "part": "SearchSelect.Group",
+        "name": "data-slot",
+        "value": "`\"search-select-group\"`",
+        "description": "On the group element."
+      },
+      {
+        "part": "SearchSelect.GroupLabel",
+        "name": "data-slot",
+        "value": "`\"search-select-group-label\"`",
+        "description": "On the label element."
+      },
+      {
+        "part": "SearchSelect.Separator",
+        "name": "data-slot",
+        "value": "`\"search-select-separator\"`",
+        "description": "On the separator."
+      },
+      {
+        "part": "SearchSelect.Empty",
+        "name": "data-slot",
+        "value": "`\"search-select-empty\"`",
+        "description": "On the message element."
+      }
+    ]
+  },
+  {
     "name": "Segmented Control",
     "slug": "components/forms/segmented-control",
     "kind": "component",
@@ -6370,7 +6584,7 @@
         "part": "Select.Content",
         "name": "data-open",
         "value": "present",
-        "description": "Presence-only. Drives the open animation. A closed list renders nothing."
+        "description": "Presence-only. Drives the open animation. Absent while the list is closed."
       },
       {
         "part": "Select.Content",

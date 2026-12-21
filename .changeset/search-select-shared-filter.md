@@ -6,4 +6,6 @@
 
 `Select`, `Combobox`, and `MultiSelect` now put their options in the server HTML, as a native `<select>` does. The closed list renders in place with `hidden`, so search engines and the first paint see each option, and a closed picker still holds no listener. The open list stays in the top layer.
 
+Add `SearchSelect`, a single select with a search input. The user types to filter the list, but only a listed item can become the value, so free text never submits. `SearchSelect.Clear` removes the pick, and `value=""` means no pick. A `Select.Item` with `value=""` now works as a "no selection" item that clears the pick.
+
 **Breaking:** a `Combobox.Root` or `MultiSelect.Root` that filters its own items needs `shouldFilter={false}`. Run the codemod and follow the migration guide: https://mantle.ngrok.com/migrations/picker-built-in-filter-migration

@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { findTabbableDescendants } from "../components/alert/tabbable-neighbors.js";
 import { useControllableState } from "./use-controllable-state.js";
 import { useListbox } from "./use-listbox.js";
-import type { Listbox } from "./use-listbox.js";
+import type { Listbox, MoveTarget } from "./use-listbox.js";
 import { shownText } from "../utils/shown-text.js";
 
 type UseComboboxProps = {
@@ -198,10 +198,15 @@ const useCombobox = ({
  * Enter picks it. `"always"` also highlights it when the list opens.
  *
  * A click or a Tab into the input opens the list. Focus from script does not.
+ * `highlight` names the option that a list opened this way highlights:
+ * `"selected"` falls back to the first option when none is selected.
  */
 const useComboboxInput = (
 	combobox: ComboboxBehavior,
-	{ autoSelect = "always" }: { autoSelect?: boolean | "always" } = {},
+	{
+		autoSelect = "always",
+		highlight = "first",
+	}: { autoSelect?: boolean | "always"; highlight?: "first" | "selected" } = {},
 ) => {
 	const { open, setOpen, listbox, inputValue, type } = combobox;
 	/** Whether focus entered the input since its last key press, so a Tab's keyup there is an entry. */
@@ -209,7 +214,7 @@ const useComboboxInput = (
 
 	// Why no flushSync: the list moves to `target` when it mounts, in the
 	// commit that opens it.
-	const openTo = (target: "first" | "last" | null) => {
+	const openTo = (target: MoveTarget | null) => {
 		if (target == null) {
 			listbox.activate(null);
 		} else {
@@ -246,7 +251,7 @@ const useComboboxInput = (
 		},
 		onClick: () => {
 			if (!open) {
-				openTo(autoSelect === "always" ? "first" : null);
+				openTo(autoSelect === "always" ? highlight : null);
 			}
 		},
 		onFocus: () => {
@@ -265,7 +270,7 @@ const useComboboxInput = (
 			const entry = event.key === "Tab" && !event.ctrlKey && !event.metaKey && entered.current;
 			entered.current = false;
 			if (entry && !open) {
-				openTo(autoSelect === "always" ? "first" : null);
+				openTo(autoSelect === "always" ? highlight : null);
 			}
 		},
 		onBlur: (event: FocusEvent<HTMLInputElement>) => {
@@ -302,7 +307,7 @@ const useComboboxInput = (
 				case "ArrowDown": {
 					event.preventDefault();
 					if (!open) {
-						openTo(event.altKey ? null : "first");
+						openTo(event.altKey ? null : highlight);
 						return;
 					}
 					listbox.move("next");

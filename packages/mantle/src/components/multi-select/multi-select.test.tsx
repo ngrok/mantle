@@ -1390,6 +1390,10 @@ describe("MultiSelect server render", () => {
 		container.innerHTML = renderToString(element);
 		document.body.append(container);
 		expect(container.querySelector('[data-slot="multi-select-popup"]')).toHaveAttribute("hidden");
+		// Why: hydration keeps the server attributes, so `usePopup` sets `popover` at open.
+		expect(container.querySelector('[data-slot="multi-select-popup"]')).not.toHaveAttribute(
+			"popover",
+		);
 		expect(
 			Array.from(container.querySelectorAll('[role="option"]'), (option) =>
 				option.getAttribute("aria-selected"),
