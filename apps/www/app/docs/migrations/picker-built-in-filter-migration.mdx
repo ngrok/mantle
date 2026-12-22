@@ -114,6 +114,7 @@ const matches = owners.filter((owner) => owner.name.toLowerCase().includes(query
 
 - An item with no `value`, such as an empty-state row, always shows. Replace it with `Combobox.Empty`.
 - After a pick, the input shows the picked item's text, and a list that reopens shows each item. The filter starts again on the next keystroke.
+- The codemod does not see a local `using` declaration that reuses the name of the `Combobox` or `MultiSelect` import, because its parser does not read `using`. If such a binding shadows the import in a function, check that root by hand: TypeScript flags `shouldFilter` on a component that has no such prop.
 
 ## How to verify
 

@@ -975,6 +975,10 @@ type ComboboxEmptyProps = ComponentProps<"div"> & WithDataSlot;
  * renders after the listbox, not in it, wherever you write it in
  * `Combobox.Content`, because a listbox holds only options and groups.
  *
+ * It holds text and icons. Put an action, such as a "Create" button, in
+ * `Combobox.ContentFooter`: a form control in `Empty` submits and validates
+ * with the form while a match hides it.
+ *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"combobox-empty"` | On the message element. |

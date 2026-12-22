@@ -137,9 +137,13 @@ function Example() {
 
 ## Layering and z-index
 
-`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. Every browser since Safari 17, Firefox 125, and Chrome 114 has the popover API. In an older browser, a parent with a `transform` and `overflow: hidden` can clip the list.
 
 `MultiSelect` does not render a backdrop by default. Modal layers such as `Dialog`, `Sheet`, and `AlertDialog` do render backdrops, so stacking those layers compounds the dim and blur effect on the layers underneath.
+
+### Not inside a paragraph
+
+Do not put `MultiSelect.Root` in a `<p>`. Its closed list is a `<div>` in the page, so the HTML parser ends the paragraph before it, and hydration rebuilds the picker. A native `<select>` can sit in a `<p>` only because the browser draws its list outside the page. For a sentence such as "Show [10] per page", put the text and the picker in a `<div>` or a `flex items-center gap-2` row.
 
 ## Examples
 
@@ -993,7 +997,7 @@ All props from [Separator](/components/structure/separator).
 
 ### MultiSelect.Empty
 
-A message that shows only while no item in the open list shows, such as when no item matches the typed text. It shows and hides by itself. It renders after the listbox, not in it, because a listbox holds only options and groups.
+A message that shows only while no item in the open list shows, such as when no item matches the typed text. It shows and hides by itself. It renders after the listbox, not in it, because a listbox holds only options and groups. It holds text and icons. Put an action, such as a "Create" button, in `MultiSelect.ContentFooter`: a form control in `Empty` submits and validates with the form while a match hides it.
 
 All props of a `<div>`.
 

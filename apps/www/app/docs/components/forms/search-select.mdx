@@ -174,6 +174,14 @@ SearchSelect.Root
 
 `SearchSelect.Trigger`, `SearchSelect.Clear`, `SearchSelect.Content`, `SearchSelect.Item`, `SearchSelect.Group`, `SearchSelect.GroupLabel`, and `SearchSelect.Empty` take `asChild`. Use it on `SearchSelect.Item` to render each item as a link, and on `SearchSelect.Clear` to pass your own button.
 
+## Layering and z-index
+
+`SearchSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. Every browser since Safari 17, Firefox 125, and Chrome 114 has the popover API. In an older browser, a parent with a `transform` and `overflow: hidden` can clip the list.
+
+### Not inside a paragraph
+
+Do not put `SearchSelect.Root` in a `<p>`. Its closed list is a `<div>` in the page, so the HTML parser ends the paragraph before it, and hydration rebuilds the picker. A native `<select>` can sit in a `<p>` only because the browser draws its list outside the page. For a sentence such as "Show [10] per page", put the text and the picker in a `<div>` or a `flex items-center gap-2` row.
+
 ## Accessibility
 
 `SearchSelect.Input` is a `role="combobox"` with `aria-autocomplete="list"`, as in the WAI-ARIA editable combobox pattern with list autocomplete. DOM focus stays on the input, and `aria-activedescendant` names the highlighted item. `SearchSelect.Content` is the `role="listbox"`. `SearchSelect.Clear` is no Tab stop, because **Backspace** in the empty input removes the pick from the keyboard.
@@ -317,7 +325,7 @@ A line between items or groups.
 
 ### SearchSelect.Empty
 
-A message that shows only while no item in the open list shows. It renders after the listbox, not in it, because a listbox holds only options and groups.
+A message that shows only while no item in the open list shows. It renders after the listbox, not in it, because a listbox holds only options and groups. It holds text and icons. Put no form control in it: one submits and validates with the form while a match hides it.
 
 | Data Attribute | Value                   | Description             |
 | -------------- | ----------------------- | ----------------------- |

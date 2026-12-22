@@ -885,6 +885,9 @@ type SearchSelectEmptyProps = ComponentProps<"div"> & WithAsChild & WithDataSlot
  * A message that shows only while no item in the open list shows, such as
  * when no item matches the typed text. It shows and hides by itself.
  *
+ * It holds text and icons. Put no form control in it: one submits and
+ * validates with the form while a match hides it.
+ *
  * | Data Attribute | Value | Description |
  * | --- | --- | --- |
  * | `data-slot` | `"search-select-empty"` | On the message element. |
