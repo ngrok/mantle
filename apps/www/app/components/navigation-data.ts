@@ -140,6 +140,7 @@ export const componentsByCategory = {
 		"Tooltip",
 	],
 	Primitives: [
+		"Audience",
 		"Browser Only",
 		"Live Region",
 		"Main",
@@ -189,6 +190,7 @@ export const prodReadyComponentRouteLookup = {
 	Anchor: "/components/navigation/anchor",
 	"Area Chart": "/components/charts/area-chart",
 	Attachment: "/components/ai/attachment",
+	Audience: "/components/primitives/audience",
 	Avatar: "/components/data-display/avatar",
 	Badge: "/components/data-display/badge",
 	"Bar Chart": "/components/charts/bar-chart",

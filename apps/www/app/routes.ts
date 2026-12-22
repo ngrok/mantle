@@ -140,6 +140,7 @@ const docsPages = [
 	"components/preview/time-zone",
 	"components/preview/world-map",
 	// primitives
+	"components/primitives/audience",
 	"components/primitives/browser-only",
 	"components/primitives/live-region",
 	"components/primitives/main",

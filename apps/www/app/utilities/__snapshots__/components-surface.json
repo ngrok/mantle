@@ -887,6 +887,47 @@
     ]
   },
   {
+    "name": "Audience",
+    "slug": "components/primitives/audience",
+    "kind": "component",
+    "category": "Primitives",
+    "status": "stable",
+    "importPath": "@ngrok/mantle/audience",
+    "summary": "Write one passage of an MDX page for people who read the HTML page, or for agents that read its markdown version.",
+    "jsdoc": "Writes one passage of an MDX page for one audience: people who read the HTML page, or agents that read its markdown version.",
+    "examples": [
+      "```mdx\n<Audience for=\"humans\">\n  Click **Create account** in the top-right corner of the dashboard.\n</Audience>\n\n<Audience for=\"agents\">\n  Send a `POST` request to `/v1/accounts` with the account's email address.\n</Audience>\n```"
+    ],
+    "aliases": [
+      "visibility",
+      "agents only",
+      "humans only",
+      "markdown only",
+      "llms"
+    ],
+    "siblings": [
+      {
+        "name": "VisuallyHidden",
+        "boundary": "text for screen readers on the HTML page, not for the markdown version."
+      },
+      {
+        "name": "BrowserOnly",
+        "boundary": "content that needs browser APIs, which is a render-time choice, not an audience."
+      }
+    ],
+    "useWhen": "Give people and agents a different form of the same step on an MDX docs page, such as a dashboard click path on the HTML page and the API call in its markdown version.",
+    "dos": [
+      "Pair a `for=\"humans\"` block with a `for=\"agents\"` block that gives the same facts, such as the click path and the API call for one step.",
+      "Add `mantleAudienceRemarkPlugin` to the HTML build with `target: \"html\"` and to the markdown build with `target: \"markdown\"`, so each output holds only its own blocks.",
+      "Give agents the markdown version through a `.md` URL or an `Accept: text/markdown` response, with `Vary: Accept` on the page URL."
+    ],
+    "donts": [
+      "Serve the agent version at the page URL by user agent, as Mintlify does for AI crawlers such as `OAI-SearchBot`. A crawler then indexes text people never see, which search engines can treat as cloaking.",
+      "Put a fact, a price, a limit, or a claim only in the agent block. The two blocks differ in form, not in facts.",
+      "Hide agent text with CSS or `hidden`, as many SEO guides warn against. Hidden text still ships in the HTML. Use the remark plugin, which deletes it."
+    ]
+  },
+  {
     "name": "Avatar",
     "slug": "components/data-display/avatar",
     "kind": "component",
