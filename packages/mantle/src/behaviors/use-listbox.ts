@@ -18,6 +18,7 @@ import type {
 	RefObject,
 } from "react";
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
+import { optionButtonProps } from "./option-button-props.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
 import { typeahead } from "./typeahead.js";
@@ -69,8 +70,8 @@ type Listbox = {
 
 /**
  * The enabled options of a listbox in DOM order. The DOM is the collection. An
- * option with the `hidden` attribute, such as one that a `Command` query
- * filters out, is not in it.
+ * option with the `hidden` attribute, such as one that a query filters out,
+ * or an option in a hidden group, is not in it.
  */
 const getOptions = (listbox: HTMLElement | null): HTMLElement[] =>
 	listbox == null
@@ -79,7 +80,10 @@ const getOptions = (listbox: HTMLElement | null): HTMLElement[] =>
 				listbox.querySelectorAll<HTMLElement>(
 					'[role="option"]:not([aria-disabled="true"]):not([hidden])',
 				),
-			);
+			).filter((option) => {
+				const hiddenParent = option.parentElement?.closest("[hidden]");
+				return hiddenParent == null || !listbox.contains(hiddenParent);
+			});
 
 /**
  * Scrolls `list` so that `option` shows in full, clear of the list's
@@ -288,7 +292,12 @@ const useListbox = ({
 				showActive();
 			};
 			const observer = new MutationObserver(reconcile);
-			observer.observe(node, { childList: true, subtree: true });
+			// Why `hidden`: a filter can show options in place, and a move that found none waits for them.
+			observer.observe(node, {
+				childList: true,
+				subtree: true,
+				attributeFilter: ["hidden"],
+			});
 			// Why the open list writes these attributes: no part subscribes, so a
 			// move renders nothing. Each write reads the owner ref, because the list
 			// can attach first, and the cleanup removes the attribute from the owner
@@ -322,6 +331,8 @@ const useListbox = ({
 			return () => {
 				observer.disconnect();
 				unsubscribe();
+				// Why: a closed list stays mounted, so a function child must not render as highlighted.
+				store.set({ activeId: null });
 				owner?.removeAttribute("aria-activedescendant");
 				// Why: a closed list stays mounted, so the highlight must not outlive the open list.
 				highlighted?.removeAttribute("data-highlighted");
@@ -384,9 +395,6 @@ type OptionListbox = Pick<Listbox, "getStore" | "select" | "selected"> & {
 	disabled?: boolean;
 };
 
-/** The mark that starts each value in a selection key, so `[]` and `[""]` differ. */
-const KEY_MARK = "\u0000";
-
 /**
  * Returns the part of `listbox` that its options read, as an object that
  * changes only when the pick or `disabled` changes. Provide it in a context of
@@ -398,32 +406,19 @@ const useOptionListbox = (
 ): OptionListbox => {
 	const { getStore } = listbox;
 	const select = useCallbackRef(listbox.select);
-	// Why a key: `selected` is a new array on each render, and only its values count.
-	const key = listbox.selected.map((value) => KEY_MARK + value).join("");
+	// Why state: `selected` is a new array on each render, and only its values count.
+	const [selected, setSelected] = useState(listbox.selected);
+	if (
+		selected.length !== listbox.selected.length ||
+		selected.some((value, index) => value !== listbox.selected[index])
+	) {
+		setSelected(listbox.selected);
+	}
 	return useMemo(
-		() => ({ getStore, select, selected: key.split(KEY_MARK).slice(1), disabled }),
-		[getStore, select, key, disabled],
+		() => ({ getStore, select, selected, disabled }),
+		[getStore, select, selected, disabled],
 	);
 };
-
-/**
- * `type="button"` for the native `<button>` host of an `asChild` option that sets no `type`.
- * Why: the closed list stays in the form, and a hidden submit button still
- * takes the form's implicit submission.
- */
-const optionButtonProps = ({
-	asChild,
-	children,
-}: {
-	asChild: boolean;
-	children: unknown;
-}): { type: "button" } | undefined =>
-	asChild &&
-	isValidElement<{ type?: string }>(children) &&
-	children.type === "button" &&
-	children.props.type == null
-		? { type: "button" }
-		: undefined;
 
 /**
  * Wires one option into its listbox: an `id`, `role="option"`,

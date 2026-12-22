@@ -362,6 +362,78 @@ describe("SearchSelect", () => {
 	});
 });
 
+describe("SearchSelect edits", () => {
+	const Fruits = ({
+		appleKeywords,
+		appleText = "Apple",
+		...props
+	}: Partial<ComponentProps<typeof SearchSelect.Root>> & {
+		appleKeywords?: string[];
+		appleText?: string;
+	}) => (
+		<SearchSelect.Root {...props}>
+			<SearchSelect.Trigger>
+				<SearchSelect.Input aria-label="Vault" />
+			</SearchSelect.Trigger>
+			<SearchSelect.Content>
+				<SearchSelect.Item value="abc" textValue={appleText} keywords={appleKeywords}>
+					{appleText}
+				</SearchSelect.Item>
+				<SearchSelect.Item value="berry">Berry</SearchSelect.Item>
+			</SearchSelect.Content>
+		</SearchSelect.Root>
+	);
+
+	// Red if a closed edit reads only the text around the pick: "A" over "Apple" reads as a deletion.
+	test("text typed over the whole pick starts a search for that text", async () => {
+		const user = userEvent.setup();
+		render(<Fruits />);
+		await user.click(input());
+		await user.keyboard("{Enter}");
+		expect(input()).toHaveValue("Apple");
+		await user.keyboard("{Escape}");
+		const field = input();
+		expect(field).toBeInstanceOf(HTMLInputElement);
+		if (field instanceof HTMLInputElement) {
+			field.setSelectionRange(0, field.value.length);
+		}
+		await user.keyboard("A");
+		expect(shownOptions()).toEqual(["Apple"]);
+	});
+
+	// Red if a closed edit reads only the text around the pick: "B" before "Apple" searches "BApple".
+	test("text typed before the pick starts a search for that text", async () => {
+		const user = userEvent.setup();
+		render(<Fruits />);
+		await user.click(input());
+		await user.keyboard("{Enter}{Escape}{Home}B");
+		expect(shownOptions()).toEqual(["Berry"]);
+	});
+
+	// Red if the text kept at the pick wins over the item's new text.
+	test("a renamed pick shows its new text", async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(<Fruits />);
+		await user.click(input());
+		await user.keyboard("{Enter}");
+		rerender(<Fruits appleText="Londres" />);
+		expect(input()).toHaveValue("Londres");
+	});
+
+	// Red if a move that found no option waits for options that mount, not for options that show again.
+	test("a match that shows in place takes the highlight, so Enter picks it", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		const { rerender } = render(<Fruits onValueChange={onValueChange} />);
+		await user.type(input(), "mac");
+		expect(shownOptions()).toEqual([]);
+		rerender(<Fruits onValueChange={onValueChange} appleKeywords={["mac"]} />);
+		await vi.waitFor(() => expect(input()).toHaveAttribute("aria-activedescendant"));
+		await user.keyboard("{Enter}");
+		expect(onValueChange).toHaveBeenLastCalledWith("abc");
+	});
+});
+
 describe("SearchSelect forms", () => {
 	const Form = (props: Partial<ComponentProps<typeof SearchSelect.Root>>) => (
 		<form aria-label="vault form">
@@ -489,8 +561,29 @@ describe("SearchSelect server render", () => {
 });
 
 describe("SearchSelect parts", () => {
+	// Red if the host's own id wins: the group would name itself with an id that is not in the page.
+	test("GroupLabel asChild names its group", () => {
+		render(
+			<SearchSelect.Root defaultOpen>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Fruit" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Group>
+						<SearchSelect.GroupLabel asChild>
+							<h3 id="fruits">Fruits</h3>
+						</SearchSelect.GroupLabel>
+						<SearchSelect.Item value="apple">Apple</SearchSelect.Item>
+					</SearchSelect.Group>
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		expect(screen.getByRole("group")).toHaveAccessibleName("Fruits");
+	});
+
 	test("each part sets its data-slot", () => {
-		const { container } = render(<Vaults defaultValue="v1" />);
+		// Why open: a closed list renders no Empty.
+		const { container } = render(<Vaults defaultValue="v1" defaultOpen />);
 		const slots = [
 			"search-select-trigger",
 			"search-select-input",

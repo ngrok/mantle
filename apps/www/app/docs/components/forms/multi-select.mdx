@@ -955,6 +955,7 @@ All props of a `<div>`, plus `value`, `disabled`, and:
 | `data-slot`          | `"multi-select-item-icon item-icon"`    | Only with a truthy `icon`. The box one line tall around the icon, before the label.        |
 | `data-value`         | the `value` prop                        | The option's value.                                                                        |
 | `data-keywords`      | the `keywords` prop, one per line       | Set only with `keywords`. The built-in filter reads it.                                    |
+| `data-text-value`    | the `value` prop                        | Set only when `children` is a function. The built-in filter matches it and the shown text. |
 | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
 | `data-highlighted`   | present when highlighted                | Presence-only. The item under the pointer or the keyboard focus.                           |
 

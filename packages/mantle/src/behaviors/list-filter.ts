@@ -43,12 +43,22 @@ const setHidden = (element: HTMLElement, { hidden }: { hidden: boolean }) => {
 };
 
 /**
+ * Whether `option` sits in an element inside `list` that the caller hid, such
+ * as a hidden group. The pass leaves such an option alone, and it neither
+ * counts nor takes the highlight.
+ */
+const inHiddenParent = (option: HTMLElement, list: HTMLElement) => {
+	const parent = option.parentElement?.closest<HTMLElement>("[hidden]:not([data-filter-hidden])");
+	return parent != null && list.contains(parent);
+};
+
+/**
  * Runs one filter pass over the options in `list`, as the DOM holds them.
  * It sets `hidden` on each option that scores 0 for `query`, and on each
  * element that matches `groups` and holds no option that shows. An empty
  * query shows each option. Only the attributes that change are written,
  * so no option re-renders. An element that the caller hid stays hidden, and
- * an option it hid does not count.
+ * an option it hid, or an option in an element it hid, does not count.
  *
  * `score` returns the score of an option for `query`, `null` for an option
  * that always shows and does not count, such as a `Command` item with
@@ -78,7 +88,7 @@ const filterList = ({
 	const shown = new Set<HTMLElement>();
 	let count = 0;
 	for (const option of list.querySelectorAll<HTMLElement>('[role="option"]')) {
-		const value = ownsHidden(option) ? score(option) : undefined;
+		const value = ownsHidden(option) && !inHiddenParent(option, list) ? score(option) : undefined;
 		if (value === undefined) {
 			continue;
 		}
@@ -90,9 +100,11 @@ const filterList = ({
 			}
 		}
 		setHidden(option, { hidden: !visible });
-		const group = visible ? option.parentElement?.closest<HTMLElement>(groups) : null;
-		if (group != null) {
+		// Why each enclosing group: a match in a nested group keeps the outer group shown too.
+		let group = visible ? option.parentElement?.closest<HTMLElement>(groups) : null;
+		while (group != null && list.contains(group)) {
 			shown.add(group);
+			group = group.parentElement?.closest<HTMLElement>(groups);
 		}
 	}
 	for (const group of list.querySelectorAll<HTMLElement>(groups)) {
@@ -108,6 +120,7 @@ const filterList = ({
 export {
 	//,
 	filterList,
+	inHiddenParent,
 	matchWords,
 };
 export type {

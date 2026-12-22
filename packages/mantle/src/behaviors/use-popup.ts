@@ -60,7 +60,7 @@ const usePopup = ({
 	// covers, such as a controlled picker left open under a dialog, waits until
 	// that overlay closes, as `useFloat` does.
 	const floatElement = useRef<HTMLElement | null>(null);
-	const covered = useIsCoveredByOverlay(layerContainer, floatElement);
+	const covered = useIsCoveredByOverlay(layerContainer, floatElement, { enabled: open });
 	// Why hydrated: the server can neither place nor filter an open list, so it sends it hidden.
 	const hydrated = useIsHydrated();
 	const shown = open && !covered && hydrated;

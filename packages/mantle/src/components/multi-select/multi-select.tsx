@@ -876,7 +876,8 @@ const Content = ({
 			>
 				{/* Why only while shown: a closed footer's fields would submit and validate with the form. */}
 				<FooterHostContext value={shown ? footerHost : null}>
-					<EmptyHostContext value={emptyHost}>
+					{/* Why only while shown: a closed Empty's fields would submit and validate with the form. */}
+					<EmptyHostContext value={shown ? emptyHost : null}>
 						<List
 							{...props}
 							{...listbox.listboxProps}
@@ -995,6 +996,7 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
  * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-text-value` | the `value` prop | Set only when `children` is a function. The built-in filter matches it and the shown text. |
  * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  *
@@ -1038,6 +1040,8 @@ const Item = ({
 	const { selected, optionProps } = useOption(listbox, {
 		value,
 		disabled,
+		// Why: a function child can change its text with the highlight, so the filter also reads `value`.
+		textValue: typeof children === "function" ? value : undefined,
 		id: childId({
 			asChild,
 			children: typeof children === "function" ? children : child,

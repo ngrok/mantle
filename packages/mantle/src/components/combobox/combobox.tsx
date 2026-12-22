@@ -437,7 +437,8 @@ const Content = ({
 		>
 			{/* Why only while shown: a closed footer's fields would submit and validate with the form. */}
 			<FooterHostContext value={shown ? footerHost : null}>
-				<EmptyHostContext value={emptyHost}>
+				{/* Why only while shown: a closed Empty's fields would submit and validate with the form. */}
+				<EmptyHostContext value={shown ? emptyHost : null}>
 					<List
 						{...props}
 						{...listbox.listboxProps}
@@ -550,10 +551,10 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"combobox-item"` | On the item element. |
  * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
  * | `data-slot` | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
- * | `data-value` | the `value` prop | The option's value. |
+ * | `data-value` | the `value` prop | The option's value. Omitted on a row with no `value`, which the filter always shows. |
  * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
  * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
- * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input. |
+ * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input, and the built-in filter matches it and the shown text. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  * | `data-selected` | present when selected | Presence-only. The item's value is the root's value. |
  *
@@ -608,6 +609,8 @@ const Item = ({
 		// Why `data-selected`: `aria-selected` follows the highlight, so the picked option needs its own attribute.
 		"data-selected": selected ? "" : undefined,
 		"data-keywords": keywords?.join("\n"),
+		// Why: a row with no `value` is static text, which the filter always shows, unlike `value=""`.
+		"data-value": value,
 		ref,
 		"data-slot": joinDataSlot(dataSlot, "combobox-item"),
 		className: cx(

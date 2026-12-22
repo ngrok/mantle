@@ -1,6 +1,8 @@
 "use client";
 
+import { cloneElement } from "react";
 import type { HTMLAttributes, ReactElement, ReactNode, Ref, RefCallback } from "react";
+import { optionButtonProps } from "../../behaviors/option-button-props.js";
 import type { OptionListbox } from "../../behaviors/use-listbox.js";
 import { useStoreValue } from "../../behaviors/store.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
@@ -22,7 +24,7 @@ type OptionState = {
 type OptionRender = (
 	props: OptionRenderProps,
 	state: OptionState,
-) => ReactElement<{ children?: ReactNode }>;
+) => ReactElement<{ children?: ReactNode; type?: string }>;
 
 type OptionSlotProps = HTMLAttributes<HTMLElement> & {
 	id: string;
@@ -54,7 +56,9 @@ const OptionSlot = ({
 	// Why a callback ref: a function child may spread the props on any element, and only a
 	// callback ref fits every element's `ref` type.
 	const callbackRef = useComposedRefs(ref, undefined);
-	const element = render({ ...props, ref: callbackRef }, { highlighted });
+	const rendered = render({ ...props, ref: callbackRef }, { highlighted });
+	const buttonProps = optionButtonProps({ asChild: true, children: rendered });
+	const element = buttonProps == null ? rendered : cloneElement(rendered, buttonProps);
 	const slotted = useSlotContent(element, renderContent ?? ((inner) => inner), {
 		enabled: renderContent != null,
 		followAsChild,

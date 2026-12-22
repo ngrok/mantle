@@ -267,6 +267,47 @@ describe("Command.Root filtering", () => {
 		expect(screen.getByRole("status", { hidden: true, name: "groups" })).toHaveTextContent("0");
 	});
 
+	// Red if an item in a hidden group counts: Enter would run an action that does not show.
+	test("an item in a group the caller hides does not match, and Enter runs nothing", async () => {
+		const onSelect = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item onSelect={onSelect}>Calendar</Command.Item>
+					<Command.Group heading="Settings" hidden>
+						<Command.Item onSelect={onSelect}>Profile</Command.Item>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>,
+		);
+		await user.type(input(), "prof{Enter}");
+		expect(onSelect).toHaveBeenCalledTimes(0);
+	});
+
+	// Red if only the nearest group counts a match: the outer group would hide.
+	test("a match in a nested group keeps each enclosing group shown", async () => {
+		const user = userEvent.setup();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item>Calendar</Command.Item>
+					<Command.Group heading="Settings">
+						<Command.Group heading="Account">
+							<Command.Item>Profile</Command.Item>
+						</Command.Group>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>,
+		);
+		await user.type(input(), "prof");
+		expect(screen.getByRole("group", { name: "Settings" })).toBeInTheDocument();
+		expect(screen.getByRole("group", { name: "Account" })).toBeInTheDocument();
+		expect(active()).toHaveTextContent("Profile");
+	});
+
 	test("an item that mounts during a query is filtered against it", async () => {
 		const user = userEvent.setup();
 		const Items = ({ names }: { names: string[] }) => (

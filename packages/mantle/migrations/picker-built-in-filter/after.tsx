@@ -61,4 +61,19 @@ export function shadowedByVar({ query, other }: { query: string; other: boolean 
 	}
 	return <Combobox.Root inputValue={query} />;
 }
+
+// Negative: a `for…of` loop's `var` binds in the whole function.
+export function shadowedByLoop({ query, list }: { query: string; list: (typeof Other)[] }) {
+	for (var Combobox of list) {
+		if (Combobox === Other) {
+			break;
+		}
+	}
+	return <Combobox.Root inputValue={query} />;
+}
+
+// Negative: a named generator expression's own name shadows the import.
+export const shadowedByGenerator = function* Combobox(query: string) {
+	yield <Combobox.Root inputValue={query} />;
+};
 /* oxlint-enable no-var, block-scoped-var */

@@ -1370,6 +1370,37 @@ describe("MultiSelect.Item function child", () => {
 		expect(banana.querySelector("[data-slot=multi-select-item-label]")).toHaveTextContent("banana");
 		expect(screen.getByRole("option", { name: "apple" }).querySelector("svg")).not.toBeNull();
 	});
+
+	// Red if the filter reads only the shown text: a row whose text changes with the highlight
+	// would hide, pass the highlight on, show again, and take it back, with no end.
+	test("a row that shows other text while highlighted keeps the highlight", async () => {
+		let moves = 0;
+		const user = userEvent.setup();
+		render(
+			<MultiSelect.Root>
+				<MultiSelect.Trigger aria-label="Fruits">
+					<MultiSelect.Input aria-label="Search fruits" />
+				</MultiSelect.Trigger>
+				<MultiSelect.Content>
+					{["Apple", "Apricot"].map((fruit) => (
+						<MultiSelect.Item key={fruit} value={fruit}>
+							{(props, { highlighted }) => {
+								if (highlighted) {
+									moves++;
+								}
+								return <div {...props}>{highlighted ? "Press Enter" : fruit}</div>;
+							}}
+						</MultiSelect.Item>
+					))}
+				</MultiSelect.Content>
+			</MultiSelect.Root>,
+		);
+		const input = screen.getByRole("combobox", { name: "Search fruits" });
+		await user.type(input, "ap");
+		await vi.waitFor(() => expect(input).toHaveAttribute("aria-activedescendant"));
+		expect(moves).toBeLessThan(4);
+		expect(screen.getAllByRole("option")).toHaveLength(2);
+	});
 });
 
 describe("MultiSelect server render", () => {

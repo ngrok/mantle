@@ -49,8 +49,12 @@ type ComboboxBehavior = {
 	setInputValue: (value: string) => void;
 	/** The text that filters the list: what the user typed since the last pick, else `""`. */
 	query: string;
-	/** Sets the input text from a keystroke, so it filters the list. */
-	type: (value: string) => void;
+	/**
+	 * Sets the input text from a keystroke, so it filters the list. `inserted` is
+	 * the text the edit added, `null` for a deletion, or `undefined` when the
+	 * browser does not say.
+	 */
+	type: (value: string, edit?: { inserted?: string | null }) => void;
 	listbox: Listbox;
 	inputRef: { current: HTMLInputElement | null };
 	/** The open popup box, which holds the listbox and an optional footer outside it. */
@@ -208,6 +212,15 @@ const useCombobox = ({
  * `highlight` names the option that a list opened this way highlights:
  * `"selected"` falls back to the first option when none is selected.
  */
+/** What an `input` event added: the text of an insert, `null` for a deletion, else `undefined`. */
+const editOf = (event: Event): { inserted?: string | null } => {
+	const { data = null, inputType = "" } = event as Partial<InputEvent>;
+	if (inputType.startsWith("delete")) {
+		return { inserted: null };
+	}
+	return { inserted: inputType.startsWith("insert") && data != null ? data : undefined };
+};
+
 const useComboboxInput = (
 	combobox: ComboboxBehavior,
 	{
@@ -242,8 +255,9 @@ const useComboboxInput = (
 		value: inputValue,
 		onChange: (event: ChangeEvent<HTMLInputElement>) => {
 			const next = event.target.value;
+			const edit = editOf(event.nativeEvent);
 			if (autoSelect === false) {
-				type(next);
+				type(next, edit);
 				openTo(null);
 				return;
 			}
@@ -251,7 +265,7 @@ const useComboboxInput = (
 			// the highlight must land on the first option of the new list. A layout
 			// effect would run on each render instead of on each keystroke.
 			flushSync(() => {
-				type(next);
+				type(next, edit);
 				setOpen(true);
 			});
 			listbox.move("first");

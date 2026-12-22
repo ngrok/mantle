@@ -2138,7 +2138,7 @@
         "part": "Combobox.Item",
         "name": "data-value",
         "value": "the `value` prop",
-        "description": "The option's value."
+        "description": "The option's value. Omitted on a row with no `value`, which the filter always shows."
       },
       {
         "part": "Combobox.Item",
@@ -2156,7 +2156,7 @@
         "part": "Combobox.Item",
         "name": "data-text-value",
         "value": "the `value` prop",
-        "description": "Set only when `children` is a function. A pick writes this text into the input."
+        "description": "Set only when `children` is a function. A pick writes this text into the input, and the built-in filter matches it and the shown text."
       },
       {
         "part": "Combobox.Item",
@@ -4454,6 +4454,12 @@
         "name": "data-keywords",
         "value": "the `keywords` prop, one per line",
         "description": "Set only with `keywords`. The built-in filter reads it."
+      },
+      {
+        "part": "MultiSelect.Item",
+        "name": "data-text-value",
+        "value": "the `value` prop",
+        "description": "Set only when `children` is a function. The built-in filter matches it and the shown text."
       },
       {
         "part": "MultiSelect.Item",

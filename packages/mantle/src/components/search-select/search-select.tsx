@@ -3,7 +3,16 @@
 import { CaretDownIcon } from "@ngrok/mantle-icons/CaretDown";
 import { XIcon } from "@ngrok/mantle-icons/X";
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, isValidElement, use, useId, useMemo, useRef, useState } from "react";
+import {
+	cloneElement,
+	createContext,
+	isValidElement,
+	use,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
@@ -580,7 +589,8 @@ const Content = ({
 				"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
 			)}
 		>
-			<EmptyHostContext value={emptyHost}>
+			{/* Why only while shown: a closed Empty's fields would submit and validate with the form. */}
+			<EmptyHostContext value={shown ? emptyHost : null}>
 				<List
 					{...props}
 					{...listbox.listboxProps}
@@ -786,21 +796,28 @@ type SearchSelectGroupLabelProps = ComponentProps<"div"> & WithAsChild & WithDat
  */
 const GroupLabel = ({
 	asChild = false,
+	children,
 	className,
 	"data-slot": dataSlot,
 	ref,
 	...props
 }: SearchSelectGroupLabelProps) => {
 	const Component = asChild ? Slot : "div";
+	const id = use(GroupLabelContext);
 	return (
 		<Component
 			{...props}
 			// Why after the props: `SearchSelect.Group` names itself with this id.
-			id={use(GroupLabelContext)}
+			id={id}
 			ref={ref}
 			data-slot={joinDataSlot(dataSlot, "search-select-group-label")}
 			className={cx("text-muted px-2 py-1 text-xs font-medium", className)}
-		/>
+		>
+			{/* Why: an `asChild` host's own id wins in `Slot`, so the host takes the group's id. */}
+			{asChild && isValidElement<{ id?: string }>(children)
+				? cloneElement(children, { id })
+				: children}
+		</Component>
 	);
 };
 

@@ -3,7 +3,7 @@
 import { useCallback, useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { RefCallback } from "react";
 import { shownText } from "../utils/shown-text.js";
-import { filterList, matchWords } from "./list-filter.js";
+import { filterList, inHiddenParent, matchWords } from "./list-filter.js";
 import type { ListFilter } from "./list-filter.js";
 import type { Listbox } from "./use-listbox.js";
 
@@ -44,6 +44,25 @@ type UseListFilterProps = {
  * renders it, and options that mount later run another. Pass a stable
  * `filter`: a new function on each render runs a pass on each render.
  */
+/** Whether `option` can take the highlight: it shows and is enabled. */
+const usable = (option: HTMLElement, list: HTMLElement) =>
+	!option.hidden &&
+	option.getAttribute("aria-disabled") !== "true" &&
+	!inHiddenParent(option, list);
+
+/**
+ * Gives the caller each `hidden` that it wrote over the pass's own, such as on
+ * an option that the query already hid, so the next pass leaves it alone.
+ * Call it with records that hold none of the pass's writes.
+ */
+const release = (records: MutationRecord[]) => {
+	for (const { attributeName, target } of records) {
+		if (attributeName === "hidden" && target instanceof HTMLElement) {
+			target.removeAttribute("data-filter-hidden");
+		}
+	}
+};
+
 const useListFilter = ({
 	listbox,
 	query,
@@ -73,13 +92,19 @@ const useListFilter = ({
 					if (option.dataset.value == null) {
 						return null;
 					}
-					return text === ""
-						? 1
-						: filter(
-								option.dataset.textValue ?? shownText(option, { hidden: true, ariaHidden: true }),
-								text,
-								option.dataset.keywords?.split("\n"),
-							);
+					if (text === "") {
+						return 1;
+					}
+					const keywords = option.dataset.keywords?.split("\n") ?? [];
+					const { textValue } = option.dataset;
+					// Why the shown text too: `textValue` can be an ID, such as a function child's
+					// value, and the shown text can change with the highlight.
+					return textValue == null
+						? filter(shownText(option, { hidden: true, ariaHidden: true }), text, keywords)
+						: filter(textValue, text, [
+								shownText(option, { hidden: true, ariaHidden: true }),
+								...keywords,
+							]);
 				},
 			});
 			for (const element of host.querySelectorAll<HTMLElement>(empty)) {
@@ -89,25 +114,43 @@ const useListFilter = ({
 			}
 			const { activeId } = listboxNow.getStore().get();
 			const active = activeId == null ? null : host.ownerDocument.getElementById(activeId);
-			if (active?.hidden === true || active?.getAttribute("aria-disabled") === "true") {
-				listboxNow.move("first");
+			if (active != null && !usable(active, list)) {
+				// Why the nearest option, not the first: a list opened on its last option keeps the last match.
+				const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+				const index = options.indexOf(active);
+				const isUsable = (option: HTMLElement) => usable(option, list);
+				listboxNow.activate(
+					options.slice(index + 1).find(isUsable) ??
+						options.slice(0, Math.max(index, 0)).findLast(isUsable) ??
+						null,
+				);
 			}
 		},
 		[query, filter, shouldFilter, groups, empty],
 	);
 	const latestPass = useRef(pass);
+	// Why an insertion effect: it runs before the ref callback attaches, so a new host runs this render's pass.
+	useInsertionEffect(() => {
+		latestPass.current = pass;
+	});
+	const lastRun = useRef<typeof pass | null>(null);
 	const hostRef = useRef<HTMLElement | null>(null);
 	const observerRef = useRef<MutationObserver | null>(null);
+	const run = useCallback((host: HTMLElement) => {
+		const observer = observerRef.current;
+		release(observer?.takeRecords() ?? []);
+		lastRun.current = latestPass.current;
+		latestPass.current(host);
+		// Why: the pass's own writes need no second pass.
+		observer?.takeRecords();
+	}, []);
 	// Why a layout effect, not a new ref callback: the ref sits on the popup box, and a new
 	// callback on each keystroke would hide and show the popover again.
 	useLayoutEffect(() => {
-		latestPass.current = pass;
-		if (open && hostRef.current != null) {
-			pass(hostRef.current);
-			// Why: the pass's own writes need no second pass.
-			observerRef.current?.takeRecords();
+		if (open && hostRef.current != null && lastRun.current !== pass) {
+			run(hostRef.current);
 		}
-	}, [pass, open]);
+	}, [pass, open, run]);
 	return useCallback<RefCallback<HTMLElement>>(
 		(host) => {
 			if (host == null || !open) {
@@ -116,9 +159,9 @@ const useListFilter = ({
 			hostRef.current = host;
 			// Why an observer: options can mount after the pass, such as async results, or
 			// change in place, as a row whose text, keywords, or state a new result changes.
-			const observer = new MutationObserver(() => {
-				latestPass.current(host);
-				observer.takeRecords();
+			const observer = new MutationObserver((records) => {
+				release(records);
+				run(host);
 			});
 			observer.observe(host, {
 				childList: true,
@@ -130,9 +173,13 @@ const useListFilter = ({
 					"data-value",
 					"data-text-value",
 					"data-keywords",
+					"aria-hidden",
 				],
 			});
 			observerRef.current = observer;
+			// Why a pass on each attach: the popup's ref changes as it shows, such as after
+			// hydration or an overlay, and the old ref's cleanup showed each option.
+			run(host);
 			return () => {
 				hostRef.current = null;
 				observerRef.current = null;
@@ -141,7 +188,7 @@ const useListFilter = ({
 				filterList({ list: host, query: "", groups, score: () => null });
 			};
 		},
-		[open, groups],
+		[open, groups, run],
 	);
 };
 

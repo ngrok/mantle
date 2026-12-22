@@ -82,11 +82,16 @@ const useSearchSelect = ({
 		}
 	}
 	// Why: an option that a component of your own renders has no text the walk can read, so a pick keeps the text it showed.
-	const [picked, setPicked] = useState<{ value: string; label: string } | null>(null);
+	// `read` is the text the walk read at the pick: once it changes, the option was renamed, and the new text wins.
+	const [picked, setPicked] = useState<{ value: string; label: string; read?: string } | null>(
+		null,
+	);
+	const read = value === "" ? undefined : textFor?.(value);
+	const pickedLabel = picked?.value === value ? picked.label : undefined;
 	const label =
 		value === ""
 			? ""
-			: ((picked?.value === value ? picked.label : undefined) ?? textFor?.(value) ?? value);
+			: ((picked?.read === read ? pickedLabel : undefined) ?? read ?? pickedLabel ?? value);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const popupRef = useRef<HTMLElement | null>(null);
 	const footerRef = useRef<HTMLElement | null>(null);
@@ -104,7 +109,7 @@ const useSearchSelect = ({
 					? (option.dataset.textValue ??
 						shownText(option, { hidden: true, ariaHidden: true }).replace(/\s+/g, " "))
 					: "";
-			setPicked({ value: next, label: optionText || next });
+			setPicked({ value: next, label: optionText || next, read: textFor?.(next) });
 			setValue(next);
 			setOpen(false);
 		},
@@ -134,9 +139,11 @@ const useSearchSelect = ({
 		setInputValue: setText,
 		query: text,
 		// Why: a closed field shows the pick's text, and an edit there starts a new search with only the new text.
-		type: (next: string) => {
+		type: (next, { inserted } = {}) => {
 			if (open || label === "") {
 				setText(next);
+			} else if (inserted !== undefined) {
+				setText(inserted ?? "");
 			} else if (next.startsWith(label)) {
 				setText(next.slice(label.length));
 			} else {
