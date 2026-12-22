@@ -67,6 +67,7 @@ const docsPages = [
 	"components/data-display/accordion",
 	"components/data-display/avatar",
 	"components/data-display/badge",
+	"components/data-display/clamped-text",
 	"components/data-display/code",
 	"components/data-display/code-block",
 	// Sub-page linked from the Code Block doc; intentionally excluded from

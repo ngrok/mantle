@@ -3,9 +3,9 @@ import axe from "axe-core";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { hydrateRoot } from "react-dom/client";
-import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { nodeServerHtml } from "../../test-utils/node-server-html.js";
 import * as Tabs from "./tabs-parts.js";
 
 /**
@@ -1238,6 +1238,110 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 		history.replaceState(null, "", window.location.pathname);
 	});
 
+	test("a controlled root that keeps its tab and rerenders is asked once, and the link takes no focus", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const Refusing = () => {
+			const [, rerender] = useState(0);
+			return (
+				<Tabs.Root
+					value="a"
+					onValueChange={(value) => {
+						onValueChange(value);
+						rerender((count) => count + 1);
+					}}
+				>
+					<Tabs.List aria-label="Docs">
+						<Tabs.Trigger value="a">A</Tabs.Trigger>
+						<Tabs.Trigger value="b">B</Tabs.Trigger>
+					</Tabs.List>
+					<Tabs.Content value="a" hiddenUntilFound>
+						Panel A
+					</Tabs.Content>
+					<Tabs.Content value="b" hiddenUntilFound>
+						<a href="#refused" id="refused">
+							Link B
+						</a>
+					</Tabs.Content>
+				</Tabs.Root>
+			);
+		};
+		render(<Refusing />);
+		const link = screen.getByText("Link B");
+
+		window.location.hash = "#refused";
+
+		await vi.waitFor(() => {
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		expect(onValueChange.mock.calls).toEqual([["b"]]);
+		expect(link.parentElement).toHaveAttribute("hidden", "until-found");
+		expect(link.parentElement).not.toHaveAttribute("inert");
+		expect(link).not.toHaveFocus();
+		history.replaceState(null, "", window.location.pathname);
+	});
+
+	test("a controlled root that keeps its tab is asked once for a nested match", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		render(<UntilFound inner value="a" onValueChange={onValueChange} />);
+
+		window.location.hash = "#deep-inner";
+
+		await vi.waitFor(() => {
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		expect(onValueChange.mock.calls).toEqual([["b"]]);
+		history.replaceState(null, "", window.location.pathname);
+	});
+
+	test("a clicked fragment link to a nested panel selects both tabs", async () => {
+		render(
+			<>
+				<a href="#deep-inner">Go</a>
+				<UntilFound inner />
+			</>,
+		);
+
+		await userEvent.click(screen.getByRole("link", { name: "Go" }));
+
+		await vi.waitFor(() => {
+			expect(tab("Y")).toHaveAttribute("aria-selected", "true");
+		});
+		expect(tab("B")).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByText("Panel Y")).toBeVisible();
+		history.replaceState(null, "", window.location.pathname);
+	});
+
+	test("a root that refuses a clicked nested match leaves its panel searchable", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		render(
+			<>
+				<a href="#deep-inner">Go</a>
+				<UntilFound inner value="a" onValueChange={onValueChange} />
+			</>,
+		);
+		const panelB = screen
+			.getByText("Panel Y")
+			.closest('[role="tabpanel"][hidden]')
+			?.parentElement?.closest('[role="tabpanel"]');
+
+		await userEvent.click(screen.getByRole("link", { name: "Go" }));
+		await vi.waitFor(() => {
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+
+		expect(panelB).toHaveAttribute("hidden", "until-found");
+		expect(panelB).not.toHaveAttribute("inert");
+		history.replaceState(null, "", window.location.pathname);
+	});
+
 	test("a reveal of a nested panel selects each tab once", async () => {
 		const onValueChange = vi.fn<(value: string) => void>();
 		render(
@@ -1278,7 +1382,7 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 
 	test("a panel revealed before hydration selects its tab once hydrated", async () => {
 		const container = document.createElement("div");
-		container.innerHTML = renderToString(<UntilFound />);
+		container.innerHTML = nodeServerHtml(<UntilFound />);
 		document.body.append(container);
 		// The browser revealed the panel, as a fragment link does before hydration.
 		container.querySelector("#deep-b")?.parentElement?.removeAttribute("hidden");
@@ -1291,11 +1395,10 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 		});
 		expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel B");
 		expect(container.querySelector('[role="tabpanel"]')).toHaveAttribute("hidden", "until-found");
-		// Why the filter: React warns about the uppercase `HIDDEN` name on purpose.
-		const unexpected = errors.mock.calls
-			.map((args) => args.map(String).join(" "))
-			.filter((message) => !message.includes("Invalid DOM property"));
-		expect(unexpected).toEqual([]);
+		// Why one: the browser removed the server's `hidden`, which React reports once in development.
+		expect(errors.mock.calls.map(([message]) => String(message))).toEqual([
+			expect.stringContaining("A tree hydrated but some attributes"),
+		]);
 		act(() => {
 			root.unmount();
 		});
@@ -1305,7 +1408,7 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 
 	test("a panel that the browser reveals before any script runs is readable", async () => {
 		const container = document.createElement("div");
-		container.innerHTML = renderToString(<UntilFound />);
+		container.innerHTML = nodeServerHtml(<UntilFound />);
 		document.body.append(container);
 		const panelB = screen.getByText("Panel B").parentElement;
 

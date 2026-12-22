@@ -296,10 +296,16 @@ Disclosure Nav follows the [WAI-ARIA disclosure navigation pattern](https://www.
 - Only one panel is open at a time.
 - Focus that leaves the nav, a press outside it, or a press on a link closes the open panel. A press with a modifier key, which opens the link in a new tab, keeps it open.
 - A mouse that rests on a trigger for 100ms opens its panel, and a mouse that moves to the next trigger switches the panel at once. A panel that a hover opened closes 300ms after the mouse leaves the nav. A press on its trigger keeps it open. `Escape` closes it when focus is anywhere on the page, so a panel that covers content never traps a mouse user ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).
-- A find in the page opens the closed panel that holds the match, in a browser that supports `hidden="until-found"`.
+- A find in the page opens the closed panel that holds the match, in a browser that supports `hidden="until-found"`. The server HTML carries the attribute, so this works before hydration too.
 - The menu button of the mobile overlay is a disclosure button too, with `aria-expanded` and `aria-controls` on the list. A press on a link, a press outside the nav, focus that leaves the nav, or a window that widens past `lg` closes the overlay.
 - The keys follow the keyboard table of the APG example. `Space` follows a focused link, as `Enter` does.
 - An open picker in a panel, such as a combobox, takes its own `Escape` first.
+
+> [!NOTE]
+> Two warnings show in development only. A production build logs neither, and a browser-side test logs neither.
+>
+> - React 19.3 renders `hidden` only as a boolean, so on a server with no DOM, `DisclosureNav.Content` writes `HIDDEN="until-found"`, which the browser reads as `hidden="until-found"`. The server logs ``Invalid DOM property `HIDDEN`. Did you mean `hidden`?`` once for each process.
+> - When find in page or a fragment link opens closed content before hydration, the browser removes `hidden`, and React reports one attribute mismatch in the console. The content stays open.
 
 ## Performance
 
@@ -418,13 +424,13 @@ The panel of an item. Renders a `<div>` right after its trigger. All props from 
 | `align`   | `"start"` \| `"center"` \| `"end"` | `"start"` | Which edge of its item the panel lines up with. A panel that would run past the window moves back inside it. A panel in the mobile overlay opens inline instead. |
 | `asChild` | `boolean`                          | `false`   | Render the child element instead of a `<div>`.                                                                                                                   |
 
-| Data Attribute   | Value                        | Description                                                                                                                      |
-| ---------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `data-slot`      | `"disclosure-nav-content"`   | Always present.                                                                                                                  |
-| `hidden`         | `"until-found"` \| `""`      | Present while closed. `"until-found"` where the browser supports it, so a find in the page opens the panel that holds the match. |
-| `data-open`      | present while open           | Presence-only. Style with `data-open:`.                                                                                          |
-| `data-closing`   | present during the exit fade | Presence-only. The panel fades out for 150ms and is `inert`.                                                                     |
-| `data-direction` | `"forward"` \| `"backward"`  | Set on each closed panel while another panel is open: the side it slides in from if it opens next.                               |
+| Data Attribute   | Value                        | Description                                                                                                |
+| ---------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `data-slot`      | `"disclosure-nav-content"`   | Always present.                                                                                            |
+| `hidden`         | `"until-found"`              | Present while closed, also in the server HTML, so a find in the page opens the panel that holds the match. |
+| `data-open`      | present while open           | Presence-only. Style with `data-open:`.                                                                    |
+| `data-closing`   | present during the exit fade | Presence-only. The panel fades out for 150ms and is `inert`.                                               |
+| `data-direction` | `"forward"` \| `"backward"`  | Set on each closed panel while another panel is open: the side it slides in from if it opens next.         |
 
 ### DisclosureNav.Viewport
 

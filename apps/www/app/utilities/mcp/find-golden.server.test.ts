@@ -175,6 +175,8 @@ const goldenFinds: Record<string, Record<string, string | readonly string[]>> = 
 		breadcrumbs: "Breadcrumb",
 		"unsaved changes bar": "Sandbar",
 		"truncate long url keep end visible": "Truncated Text",
+		// Why: the Traffic Inspector audit's hand-built toggle on a long rule expression.
+		"show first 3 lines of long text with show all toggle": "Clamped Text",
 		"password field show hide": "Password Input",
 	},
 	"AI answers": {

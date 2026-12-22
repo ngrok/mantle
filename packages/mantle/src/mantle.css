@@ -2062,6 +2062,164 @@ MARK: UTILITIES
 	}
 }
 
+/*
+ * `ClampedText`. The text part shows the first `--clamped-text-lines` lines and
+ * is the scroll container of a scroll timeline. The timeline is active only while
+ * the text has more lines than it shows, so CSS knows the overflow in the server
+ * HTML, before any script runs. The root reads the timeline through
+ * `timeline-scope` and sets `--_clamped-text-overflow`, which the trigger reads
+ * with a style query.
+ *
+ * Why custom properties for the root's state: each root resets them, so a
+ * trigger reads only its own root, also inside the text of an outer root.
+ */
+@keyframes clamped-text-overflow {
+	from {
+		--_clamped-text-overflow: 1;
+	}
+	to {
+		--_clamped-text-overflow: 0;
+	}
+}
+
+/*
+ * Why the resets in the base layer and not in the utility: Tailwind's important
+ * mode marks a utility's declarations important, and an important reset wins
+ * over the keyframe that sets the overflow.
+ */
+@layer base {
+	[data-slot~="clamped-text"] {
+		--_clamped-text-overflow: initial;
+		--_clamped-text-keep: initial;
+	}
+
+	/*
+	 * Why: closed text is visible. A server with a DOM, such as a test in jsdom,
+	 * writes a plain `hidden`, which the preflight hides with an important
+	 * `display: none` until the browser makes it `"until-found"`. Why the base
+	 * layer: an important rule in a later layer loses to one in an earlier layer.
+	 * Why only `hidden=""`: the preflight leaves `"until-found"` alone, so the
+	 * consumer's own `display` applies to closed text.
+	 */
+	[data-slot~="clamped-text-text"][hidden=""] {
+		display: block !important;
+	}
+}
+
+@utility clamped-text {
+	/*
+	 * Why: in a grid or flex row, the trigger's width can widen the root enough
+	 * for the text to fit, which hides the trigger and clips the text again.
+	 */
+	min-width: 0;
+	timeline-scope: --clamped-text;
+
+	/*
+	 * Why the range: a glyph that overhangs its line box by a pixel, as in
+	 * `leading-none`, makes the timeline active, but the clamp cuts nothing that
+	 * a reader can see. The range starts 2px before the end of the scroll, so
+	 * the closed box (at offset 0) sits before it, and the fill keeps `from`,
+	 * only when the text scrolls 2px or more. At 1px, offset 0 is half way,
+	 * where the discrete value flips to `to`. The fallback script uses the same
+	 * 1px tolerance.
+	 */
+	@supports (animation-timeline: scroll()) {
+		animation: clamped-text-overflow 1ms linear both;
+		animation-timeline: --clamped-text;
+		animation-range: calc(100% - 2px) 100%;
+	}
+
+	/* Why: without scroll timelines, a shared `ResizeObserver` sets `data-overflowing`. */
+	&[data-overflowing] {
+		--_clamped-text-overflow: 1;
+	}
+
+	/* Why: open text does not overflow, and a close starts at full height. The trigger stays. */
+	&[data-open],
+	&[data-closing] {
+		--_clamped-text-keep: 1;
+	}
+}
+
+@utility clamped-text-text {
+	display: block;
+	/* Why: the clamp counts lines of text, so padding stays outside it. */
+	box-sizing: content-box;
+	overflow: hidden;
+	/* Why: a long token, such as a URL, wraps in a narrow column or a table cell. */
+	overflow-wrap: anywhere;
+	scroll-timeline: --clamped-text block;
+	/* Why `calc-size()`: unlike `max-height`, it interpolates to `auto`, so the box eases open and closed. */
+	height: calc-size(auto, min(size, var(--clamped-text-lines, 3) * 1lh));
+	interpolate-size: allow-keywords;
+	@apply transition-[height] duration-200 ease-out-strong motion-reduce:transition-none;
+
+	/* The last line fades out while text is cut below it, as `scroll-fade-b` does. */
+	--_fade-bottom: var(--_scroll-fade-bottom);
+	isolation: isolate;
+	mask-image: var(--_fade-on)
+		linear-gradient(to bottom, black calc(100% - 1lh), var(--_fade-bottom));
+
+	@supports (animation-timeline: scroll()) {
+		animation-name: scroll-fade-y-end, scroll-fade-mask;
+		animation-fill-mode: both;
+		animation-timing-function: linear;
+		animation-range:
+			calc(100% - 2px) 100%,
+			normal;
+		animation-timeline: scroll(self block), scroll(self block);
+		animation-duration: 1ms;
+	}
+
+	/* Why: a 1px overhang cuts nothing a reader sees, so no line fades. The root's flag inherits. */
+	@container not style(--_clamped-text-overflow: 1) {
+		mask-image: none;
+	}
+
+	/* Why: without `calc-size()`, the clamp is a `max-height`, and the box opens and closes at once. */
+	@supports not (height: calc-size(auto, size)) {
+		max-height: calc(var(--clamped-text-lines, 3) * 1lh);
+	}
+
+	/*
+	 * Why: closed text carries `hidden="until-found"`, so find in page fires
+	 * `beforematch`. The browser skips the content of such an element, so the
+	 * clamp keeps it rendered.
+	 */
+	&[hidden] {
+		content-visibility: visible;
+	}
+
+	&[data-open] {
+		height: auto;
+		max-height: none;
+	}
+}
+
+/*
+ * Why `!important`: a slotted trigger, such as a mantle `Button`, sets its own
+ * `display`. Why the attribute: in Tailwind's important mode, that utility is
+ * important too, and comes later, so this rule needs more specificity.
+ */
+@utility clamped-text-trigger {
+	@container not (style(--_clamped-text-overflow: 1) or style(--_clamped-text-keep: 1)) {
+		&[data-slot~="clamped-text-trigger"] {
+			display: none !important;
+		}
+	}
+
+	/*
+	 * Why: a browser without scroll timelines may also lack style queries. There
+	 * the observer's attribute hides the trigger, but a nested root can match an
+	 * outer root's state.
+	 */
+	@supports not (animation-timeline: scroll()) {
+		[data-slot~="clamped-text"]:not([data-open], [data-closing], [data-overflowing]) & {
+			display: none !important;
+		}
+	}
+}
+
 @utility scroll-cue-y {
 	/*
 	 * Fades the top and bottom edges of a vertical scroll container while it has

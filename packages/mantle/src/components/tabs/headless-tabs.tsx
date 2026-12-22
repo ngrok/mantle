@@ -2,7 +2,7 @@
 
 import { useSlotChild, useSlotHost } from "../slot/slot.js";
 import type { ComponentProps, FocusEvent, ReactNode } from "react";
-import { Children, createContext, isValidElement, useContext } from "react";
+import { Children, createContext, isValidElement, useContext, useRef } from "react";
 import invariant from "tiny-invariant";
 import { composeHandlers } from "../../behaviors/compose-handlers.js";
 import {
@@ -18,6 +18,7 @@ import type { ScrollBehavior } from "../../hooks/use-scroll-behavior.js";
 import type { WithAsChild } from "../../types/as-child.js";
 import { parseBooleanish } from "../../types/booleanish.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
+import { useHiddenUntilFound } from "../../utils/reveal-on-find.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
@@ -448,7 +449,9 @@ const Content = ({
 		hiddenUntilFound,
 		hydrated: useIsHydrated(),
 	});
-	const composedRef = useComposedRefs(ref, revealRef);
+	const nodeRef = useRef<HTMLElement>(null);
+	useHiddenUntilFound(nodeRef, { hidden: hiddenUntilFound && tabs.value !== value });
+	const composedRef = useComposedRefs(ref, nodeRef, revealRef);
 	// Why: an `asChild` panel has no element of its own to leave empty.
 	if (asChild && !shown) {
 		return null;
