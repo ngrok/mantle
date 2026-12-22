@@ -1,5 +1,29 @@
 # @ngrok/mantle
 
+## 0.105.0
+
+### Minor Changes
+
+- [#2178](https://github.com/ngrok/mantle/pull/2178) [`da5e053`](https://github.com/ngrok/mantle/commit/da5e0539c597458650c02d77786c58d149cdc3d2) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `OverlayLink` (`@ngrok/mantle/overlay-link`), which makes a whole card or row open one real link and keeps the controls inside it working. Add `DataTable.RowAnchor` and `DataTable.RowButton`: pass one as the child of `DataTable.Row`, and it covers the row, so the row opens from the keyboard, shows its URL, and opens a new tab on a middle-click. A click on the padding of `DataTable.ActionCell` now clicks its one enabled control.
+
+  **Breaking:** `DataTable.Row` no longer takes `onClick`, and no longer sets `data-clickable` or `cursor-pointer`. Run the codemod and follow the migration guide: https://mantle.ngrok.com/migrations/data-table-row-anchor-migration
+
+- [#2193](https://github.com/ngrok/mantle/pull/2193) [`8adb8cf`](https://github.com/ngrok/mantle/commit/8adb8cf972c694160da7e09b9d0c104346811996) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Combobox` and `MultiSelect` now filter their items as the user types. An item shows while each word of the typed text appears anywhere in its text or its new `keywords`, with no regard to case or accents. Items keep their order, and a group with no match hides. A list that reopens after a pick shows each item. Pass `filter` on the root for a custom match, or `shouldFilter={false}` to render only the items you want, such as the results of a server search. Add `Combobox.Empty`, and `MultiSelect.Empty` now shows by itself while no item shows. `Command`, `Combobox`, and `MultiSelect` share one filter.
+
+  `Select`, `Combobox`, and `MultiSelect` now put their options in the server HTML, as a native `<select>` does. The closed list renders in place with `hidden`, so search engines and the first paint see each option, and a closed picker still holds no DOM listener or observer. The open list stays in the top layer.
+
+  Add `SearchSelect`, a single select with a search input. The user types to filter the list, but only a listed item can become the value, so free text never submits. `SearchSelect.Clear` removes the pick, and `value=""` means no pick. A `Select.Item` with `value=""` now works as a "no selection" item that clears the pick.
+
+  **Breaking:** a `Combobox.Root` or `MultiSelect.Root` that filters its own items needs `shouldFilter={false}`. Run the codemod and follow the migration guide: https://mantle.ngrok.com/migrations/picker-built-in-filter-migration
+
+### Patch Changes
+
+- [#2184](https://github.com/ngrok/mantle/pull/2184) [`c5d24f9`](https://github.com/ngrok/mantle/commit/c5d24f9006663e3867d8dbff4854e16527d7db46) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Trim the JSDoc in the published type declarations. A compound component shows its full composition tree once, on the namespace. Each part shows a short snippet of itself in its parent. Each public export keeps one short example, and the docs pages hold the variants. The `@do`, `@dont`, `@useWhen`, and `@siblings` guidance does not change, so the MCP `get` and `find` tools return the same guidance.
+
+- [#2186](https://github.com/ngrok/mantle/pull/2186) [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Set `engines.node` to `^26.15.1`. Node 26.15.1 fixes CVE-2026-143945, a memory corruption bug in `JSON.parse()` that affects Node 26.0.0 to 26.15.0.
+- Updated dependencies [[`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d)]:
+  - @ngrok/mantle-icons@0.1.1
+
 ## 0.104.0
 
 ### Minor Changes
