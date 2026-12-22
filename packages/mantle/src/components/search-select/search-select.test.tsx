@@ -534,6 +534,33 @@ describe("SearchSelect round 3", () => {
 	});
 });
 
+describe("SearchSelect wrapped items", () => {
+	// Red if the closed input keeps the text read at the pick: a rename of a wrapped item would not show.
+	test("a picked item in a component of your own shows its new text after a rename", async () => {
+		const VaultItem = ({ id, name }: { id: string; name: string }) => (
+			<SearchSelect.Item value={id}>{name}</SearchSelect.Item>
+		);
+		const Vaults = ({ name }: { name: string }) => (
+			<SearchSelect.Root>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<VaultItem id="v1" name={name} />
+					<VaultItem id="v2" name="staging" />
+				</SearchSelect.Content>
+			</SearchSelect.Root>
+		);
+		const user = userEvent.setup();
+		const { rerender } = render(<Vaults name="prod" />);
+		await user.click(input());
+		await user.keyboard("{Enter}");
+		expect(input()).toHaveValue("prod");
+		rerender(<Vaults name="production" />);
+		expect(input()).toHaveValue("production");
+	});
+});
+
 describe("SearchSelect forms", () => {
 	const Form = (props: Partial<ComponentProps<typeof SearchSelect.Root>>) => (
 		<form aria-label="vault form">

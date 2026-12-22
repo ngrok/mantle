@@ -1781,6 +1781,42 @@ describe("Combobox round 3", () => {
 	});
 });
 
+describe("Combobox reset", () => {
+	// Red if the reset writes the first render's label: the old text would filter out every item.
+	test("a reset after the default item is renamed shows its new text and an unfiltered list", async () => {
+		const Fruits = ({ appleText }: { appleText: string }) => (
+			<form aria-label="fruit form">
+				<Combobox.Root name="fruit" defaultValue="a">
+					<Combobox.Input aria-label="Fruit" />
+					<Combobox.Content>
+						<Combobox.Item value="a">{appleText}</Combobox.Item>
+						<Combobox.Item value="b">Berry</Combobox.Item>
+					</Combobox.Content>
+				</Combobox.Root>
+			</form>
+		);
+		const user = userEvent.setup();
+		const { rerender } = render(<Fruits appleText="Apple" />);
+		const input = screen.getByRole("combobox", { name: "Fruit" });
+		expect(input).toHaveValue("Apple");
+		await user.click(input);
+		await user.click(screen.getByRole("option", { name: "Berry" }));
+		rerender(<Fruits appleText="Apricot" />);
+		const form = screen.getByRole("form", { name: "fruit form" });
+		act(() => {
+			if (form instanceof HTMLFormElement) {
+				form.reset();
+			}
+		});
+		expect(input).toHaveValue("Apricot");
+		await user.click(input);
+		expect(screen.queryAllByRole("option").map((option) => option.textContent)).toEqual([
+			"Apricot",
+			"Berry",
+		]);
+	});
+});
+
 describe("Combobox renders", () => {
 	// Red if items read the root's state: each keystroke would render every item again.
 	test("typing renders no item again", async () => {

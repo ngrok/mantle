@@ -39,6 +39,12 @@ type SearchSelectBehavior = ComboboxBehavior & {
 	clear: () => void;
 	/** Moves focus to the input, and opens or closes the list, as a press on a native select does. */
 	toggle: () => void;
+	/**
+	 * Sets the text that the picked option with `value` shows now, as its own
+	 * element reads it. Only an option the walk of `textFor` cannot read, such
+	 * as one in a component of your own, needs it.
+	 */
+	relabel: (value: string, label: string) => void;
 	/** Returns the value to its default, such as on a form reset. */
 	reset: () => void;
 };
@@ -129,6 +135,16 @@ const useSearchSelect = ({
 		reset: () => {
 			setValue(defaultValue);
 			setText("");
+		},
+		relabel: (option, next) => {
+			if (next === "" || textFor?.(option) != null) {
+				return;
+			}
+			setPicked((previous) =>
+				previous?.value === option && previous.label === next
+					? previous
+					: { value: option, label: next },
+			);
 		},
 		open,
 		setOpen,

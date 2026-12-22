@@ -9,6 +9,7 @@ import {
 	isValidElement,
 	use,
 	useId,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -33,11 +34,13 @@ import type {
 	UseSearchSelectProps,
 } from "../../behaviors/use-search-select.js";
 import type { WithAsChild } from "../../types/as-child.js";
+import { useCallbackRef } from "../../hooks/use-callback-ref.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
+import { shownText } from "../../utils/shown-text.js";
 import { FieldControlContext } from "../field/field-context.js";
 import { parseValidation } from "../field/validation.js";
 import type { AriaInvalid } from "../field/validation.js";
@@ -62,6 +65,12 @@ const TriggerAriaInvalidContext = createContext<AriaInvalid>(undefined);
  * context changes on each keystroke, and an item must not render again for it.
  */
 const ItemListboxContext = createContext<OptionListbox | null>(null);
+
+/**
+ * Sets the root's text for the picked item from the text it shows, for an item in a component of
+ * your own, which the walk cannot read. Stable, so a keystroke renders no item.
+ */
+const RelabelContext = createContext<(value: string, label: string) => void>(() => {});
 
 const useItemListbox = (): OptionListbox => {
 	const listbox = use(ItemListboxContext);
@@ -213,9 +222,12 @@ const Root = ({
 		[searchSelect, disabled, filter, form, required, shouldFilter, triggerRef],
 	);
 	const itemListbox = useOptionListbox(searchSelect.listbox, { disabled });
+	const relabel = useCallbackRef(searchSelect.relabel);
 	return (
 		<SearchSelectContext value={contextValue}>
-			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
+			<ItemListboxContext value={itemListbox}>
+				<RelabelContext value={relabel}>{children}</RelabelContext>
+			</ItemListboxContext>
 			{/* Why not type="hidden": a hidden input skips `required`. */}
 			{(name != null || required) && (
 				<input
@@ -676,12 +688,28 @@ const Item = ({
 	...props
 }: SearchSelectItemProps) => {
 	const listbox = useItemListbox();
+	const relabel = use(RelabelContext);
 	const host = useSlotHost(children, { enabled: asChild });
 	const { selected, optionProps } = useOption(listbox, {
 		value,
 		disabled,
 		textValue,
 		id: childId({ asChild, children: host, id: props.id }),
+	});
+	const elementRef = useRef<HTMLElement | null>(null);
+	const composedRef = useComposedRefs(ref, elementRef);
+	// Why a layout effect: the text a component of your own renders is in the DOM only after the
+	// commit, and a rename of the picked item must show in the closed input in the same paint.
+	// Only the picked item runs it, and an item renders only when its pick or its own props change.
+	useLayoutEffect(() => {
+		const element = elementRef.current;
+		if (selected && element != null) {
+			relabel(
+				value,
+				element.dataset.textValue ??
+					shownText(element, { hidden: true, ariaHidden: true }).replace(/\s+/g, " ").trim(),
+			);
+		}
 	});
 	const renderContent = (inner: ReactNode) => (
 		<>
@@ -717,7 +745,7 @@ const Item = ({
 			aria-selected={undefined}
 			data-selected={selected ? "" : undefined}
 			data-keywords={keywords?.join("\n")}
-			ref={ref}
+			ref={composedRef}
 			data-slot={joinDataSlot(dataSlot, "search-select-item")}
 			onClick={composeHandlers(onClick, optionProps.onClick)}
 			onPointerMove={composeHandlers(onPointerMove, optionProps.onPointerMove)}

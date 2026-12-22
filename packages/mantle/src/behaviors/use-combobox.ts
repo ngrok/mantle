@@ -173,11 +173,19 @@ const useCombobox = ({
 		selectionFollowsHighlight: true,
 	});
 	const reset = () => {
+		// Why today's text: the default's item can be renamed since the first render, and the
+		// text the input shows must be the text that does not filter. The first render's text
+		// stays the fallback for an item that is gone. A `defaultInputValue` is a search, so it filters.
+		const label =
+			defaultValue == null || defaultValue === ""
+				? ""
+				: (textFor?.(defaultValue) ??
+					(defaultInputValue === undefined ? defaultText : textOf(defaultValue)));
 		setValue(defaultValue ?? "");
 		setShownFor(defaultValue);
 		setTyped(false);
-		setPickText(textOf(defaultValue));
-		setInputValue(defaultText);
+		setPickText(label);
+		setInputValue(defaultInputValue ?? label);
 	};
 	return {
 		value,
