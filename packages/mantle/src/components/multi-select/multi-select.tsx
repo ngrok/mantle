@@ -1,11 +1,19 @@
 "use client";
 
 import type { ComponentProps, KeyboardEvent, PropsWithChildren, ReactNode } from "react";
-import { cloneElement, createContext, isValidElement, use, useId, useState } from "react";
+import { cloneElement, createContext, isValidElement, use, useId, useMemo, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
-import { childId, useOption } from "../../behaviors/use-listbox.js";
+import type { ListFilter } from "../../behaviors/list-filter.js";
+import {
+	childId,
+	optionButtonProps,
+	useOption,
+	useOptionListbox,
+} from "../../behaviors/use-listbox.js";
+import type { OptionListbox } from "../../behaviors/use-listbox.js";
+import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { useMultiSelect } from "../../behaviors/use-multi-select.js";
 import type { MultiSelectBehavior, UseMultiSelectProps } from "../../behaviors/use-multi-select.js";
 import { usePopup } from "../../behaviors/use-popup.js";
@@ -15,7 +23,6 @@ import { cx } from "../../utils/cx/cx.js";
 import { observeScrollEdges } from "../../utils/scroll-edges.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { hasPopoverApi } from "../../utils/float/use-float.js";
 import { shakeElement } from "../../utils/shake.js";
 import { TagChip } from "../chip/chip.js";
 import { ItemIcon } from "../icon/item-icon.js";
@@ -37,9 +44,26 @@ const EMPTY_ARRAY: readonly string[] = [];
 const haveSameItems = (first: readonly string[], second: readonly string[]): boolean =>
 	first.length === second.length && first.every((item, index) => item === second[index]);
 
-const MultiSelectContext = createContext<MultiSelectBehavior | null>(null);
+type MultiSelectContextValue = MultiSelectBehavior &
+	Pick<MultiSelectProps, "filter" | "shouldFilter">;
 
-const useMultiSelectContext = (): MultiSelectBehavior => {
+const MultiSelectContext = createContext<MultiSelectContextValue | null>(null);
+
+/**
+ * The part of the listbox that each item reads. Why its own context: the root's
+ * context changes on each keystroke, and an item must not render again for it.
+ */
+const ItemListboxContext = createContext<OptionListbox | null>(null);
+
+const useItemListbox = (): OptionListbox => {
+	const listbox = use(ItemListboxContext);
+	if (listbox == null) {
+		throw new Error("MultiSelect parts must be rendered inside MultiSelect.Root.");
+	}
+	return listbox;
+};
+
+const useMultiSelectContext = (): MultiSelectContextValue => {
 	const context = use(MultiSelectContext);
 	if (context == null) {
 		throw new Error("MultiSelect parts must be rendered inside MultiSelect.Root.");
@@ -56,6 +80,12 @@ const TriggerAriaInvalidContext = createContext<AriaInvalid>(undefined);
 /** The element after the listbox in the open popup, where `MultiSelect.ContentFooter` renders. */
 const FooterHostContext = createContext<HTMLElement | null>(null);
 
+/**
+ * The element after the listbox in the popup, where `Empty` renders.
+ * Why outside the listbox: a listbox holds only options and groups.
+ */
+const EmptyHostContext = createContext<HTMLElement | null>(null);
+
 /** The `id` of the closest `MultiSelect.Group`'s label. */
 const GroupLabelContext = createContext<string | undefined>(undefined);
 
@@ -69,6 +99,18 @@ const shakeTag = (tags: Map<string, HTMLElement>, value: string) => {
 
 type MultiSelectProps = UseMultiSelectProps & {
 	children?: ReactNode;
+	/**
+	 * Scores an item for the input text: 0 hides it, and a larger number matches better.
+	 * The default matches each word of the text anywhere in the item's text or `keywords`,
+	 * with no regard to case or accents.
+	 */
+	filter?: ListFilter;
+	/**
+	 * Whether the list hides the items that do not match the input text. Pass `false`
+	 * to render only the items you want, such as the results of a server search.
+	 * @default true
+	 */
+	shouldFilter?: boolean;
 };
 
 /**
@@ -88,10 +130,9 @@ type MultiSelectProps = UseMultiSelectProps & {
  * typeahead filter text.
  *
  * `MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectroot
  *
@@ -108,9 +149,18 @@ type MultiSelectProps = UseMultiSelectProps & {
  * </MultiSelect.Root>
  * ```
  */
-const Root = ({ children, ...props }: MultiSelectProps) => {
+const Root = ({ children, filter, shouldFilter, ...props }: MultiSelectProps) => {
 	const multiSelect = useMultiSelect(props);
-	return <MultiSelectContext value={multiSelect}>{children}</MultiSelectContext>;
+	const contextValue = useMemo(
+		() => ({ ...multiSelect, filter, shouldFilter }),
+		[multiSelect, filter, shouldFilter],
+	);
+	const itemListbox = useOptionListbox(multiSelect.listbox);
+	return (
+		<MultiSelectContext value={contextValue}>
+			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
+		</MultiSelectContext>
+	);
 };
 
 type MultiSelectTriggerProps = ComponentProps<"div"> & WithValidation & WithDataSlot;
@@ -483,7 +533,7 @@ const TagValues = ({
 				// Don't scroll the page. Move the highlight in the list instead.
 				event.preventDefault();
 				focusInput();
-				// Why flushSync: a closed list renders no options until React commits.
+				// Why flushSync: the list shows the highlight only once the open list attaches.
 				flushSync(() => {
 					setOpen(true);
 				});
@@ -732,10 +782,9 @@ type MultiSelectContentProps = ComponentProps<"div"> &
  * and separators. Opens below the trigger.
  *
  * `MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints
- * above the page and every overlay. It portals into the overlay or float that
- * holds it, such as an open `Dialog` or `Popover.Content`, else into
- * `document.body`. In a browser with no popover API, it is a fixed box at
- * Tailwind `z-50`.
+ * above the page and every overlay. It renders in place, `hidden` while the
+ * list is closed, so the server HTML holds each option. In a browser with no
+ * popover API, it is a fixed box at Tailwind `z-50`.
  *
  * As with a native select, the page stays live while the list is open: it
  * scrolls, and assistive technology can reach it. A press outside the trigger
@@ -768,11 +817,7 @@ type MultiSelectContentProps = ComponentProps<"div"> &
  * </MultiSelect.Root>
  * ```
  */
-const Content = (props: MultiSelectContentProps) =>
-	useMultiSelectContext().open && <OpenContent {...props} />;
-
-/** The open list. A closed multi-select mounts none of it: no popup, store, or listener. */
-const OpenContent = ({
+const Content = ({
 	"data-slot": dataSlot,
 	asChild = false,
 	children,
@@ -782,43 +827,57 @@ const OpenContent = ({
 	...props
 }: MultiSelectContentProps) => {
 	const multiSelect = useMultiSelectContext();
-	const { inputRef, listbox, setOpen, triggerRef } = multiSelect;
-	const { portalTarget, popupRef } = usePopup({
+	const { inputRef, listbox, open, setOpen, triggerRef, query, filter, shouldFilter } = multiSelect;
+	const { shown, popupRef } = usePopup({
+		open,
 		anchorRef: triggerRef,
 		ownerRef: inputRef,
 		onOutsidePress: () => setOpen(false),
 	});
 	const { footerRef, ...popupProps } = useComboboxPopup(multiSelect, { anchorRef: triggerRef });
 	const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
+	const [emptyHost, setEmptyHost] = useState<HTMLElement | null>(null);
 	const hostRef = useComposedRefs(setFooterHost, footerRef);
-	const boxRef = useComposedRefs(popupRef, multiSelect.popupRef);
-	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, observeScrollEdges);
+	const filterRef = useListFilter({
+		listbox,
+		query,
+		open,
+		filter,
+		shouldFilter,
+		groups: '[data-slot~="multi-select-group"]',
+		empty: '[data-slot~="multi-select-empty"]',
+	});
+	const boxRef = useComposedRefs(popupRef, multiSelect.popupRef, filterRef);
+	const listRef = useComposedRefs(ref, listbox.listboxProps.ref, shown ? observeScrollEdges : null);
 	const List = asChild ? Slot : "div";
 	return (
-		portalTarget != null &&
-		createPortal(
-			<>
-				{/* Why: a touch screen reader has no Escape key, and a pick keeps this list open. */}
+		<>
+			{/* Why: a touch screen reader has no Escape key, and a pick keeps this list open. */}
+			{shown && (
 				<button type="button" tabIndex={-1} className="sr-only" onClick={() => setOpen(false)}>
 					Dismiss popup
 				</button>
-				<div
-					{...popupProps}
-					// Why presentation: the handlers only catch keys and focus from the footer's
-					// controls. The listbox inside and the controls carry the semantics.
-					role="presentation"
-					popover={hasPopoverApi ? "manual" : undefined}
-					ref={boxRef}
-					data-slot="multi-select-popup"
-					data-mantle-popup=""
-					data-open=""
-					className={cx(
-						"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
-						// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
-						"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
-					)}
-				>
-					<FooterHostContext value={footerHost}>
+			)}
+			<div
+				{...popupProps}
+				// Why presentation: the handlers only catch keys and focus from the footer's
+				// controls. The listbox inside and the controls carry the semantics.
+				role="presentation"
+				hidden={!shown}
+				ref={boxRef}
+				data-slot="multi-select-popup"
+				data-mantle-popup=""
+				data-open={shown ? "" : undefined}
+				className={cx(
+					"border-popover bg-popover pointer-events-auto fixed inset-auto z-50 m-0 text-inherit max-h-(--available-height) flex flex-col overflow-hidden box-border rounded-md border shadow-md font-sans",
+					// It fades and scales in from the `transform-origin` that `usePopup` sets at the input.
+					"starting:opacity-0 motion-safe:starting:scale-95 transition-[opacity,scale] duration-200 ease-out-strong",
+				)}
+			>
+				{/* Why only while shown: a closed footer's fields would submit and validate with the form. */}
+				<FooterHostContext value={shown ? footerHost : null}>
+					{/* Why only while shown: a closed Empty's fields would submit and validate with the form. */}
+					<EmptyHostContext value={shown ? emptyHost : null}>
 						<List
 							{...props}
 							{...listbox.listboxProps}
@@ -834,7 +893,7 @@ const OpenContent = ({
 							data-float-scroll=""
 							data-slot={joinDataSlot(dataSlot, "multi-select-content")}
 							// Why: an enclosing Dialog reads `data-open` on the `aria-controls` target to leave Escape to this list.
-							data-open=""
+							data-open={shown ? "" : undefined}
 							className={cx(
 								"relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden overscroll-y-none min-w-32 scroll-cue-y before:-top-1 after:-bottom-1 scroll-py-6 py-1 flex flex-col between:mbe-px outline-hidden",
 								// Why less 2px: the popup's border sits outside the listbox, and the popup matches the anchor.
@@ -844,13 +903,13 @@ const OpenContent = ({
 						>
 							{children}
 						</List>
-					</FooterHostContext>
-					{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
-					<div ref={hostRef} className="contents" />
-				</div>
-			</>,
-			portalTarget,
-		)
+					</EmptyHostContext>
+				</FooterHostContext>
+				<div ref={setEmptyHost} className="contents" />
+				{/* Why a host: the footer's controls must sit outside the listbox, wherever the footer is written. */}
+				<div ref={hostRef} className="contents" />
+			</div>
+		</>
 	);
 };
 
@@ -898,6 +957,11 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 */
 		icon?: ReactNode;
 		/**
+		 * More words that match the item for the built-in filter, such as an ID or an
+		 * alias. They do not show.
+		 */
+		keywords?: string[];
+		/**
 		 * The value that the item adds to or removes from the selection.
 		 */
 		value: string;
@@ -931,6 +995,9 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
  * | `data-slot` | `"multi-select-item-label"` | On the `<div>` wrapping `children`. |
  * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-value` | the `value` prop | The option's value. |
+ * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-text-value` | the `value` prop | Set only when `children` is a function. The built-in filter matches it and the shown text. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectitem
@@ -956,13 +1023,14 @@ const Item = ({
 	className,
 	disabled,
 	icon,
+	keywords,
 	onClick,
 	onPointerMove,
 	value,
 	ref,
 	...props
 }: MultiSelectItemProps) => {
-	const { listbox } = useMultiSelectContext();
+	const listbox = useItemListbox();
 	// Why resolve first: React Flight can send a server child lazy or keyed, and only
 	// the element it holds can be checked or cloned.
 	const child = useSlotChild(
@@ -972,6 +1040,8 @@ const Item = ({
 	const { selected, optionProps } = useOption(listbox, {
 		value,
 		disabled,
+		// Why: a function child can change its text with the highlight, so the filter also reads `value`.
+		textValue: typeof children === "function" ? value : undefined,
 		id: childId({
 			asChild,
 			children: typeof children === "function" ? children : child,
@@ -1003,8 +1073,10 @@ const Item = ({
 	const elementProps = {
 		...props,
 		...optionProps,
+		...optionButtonProps({ asChild, children: child }),
 		onClick: composeHandlers(onClick, optionProps.onClick),
 		onPointerMove: composeHandlers(onPointerMove, optionProps.onPointerMove),
+		"data-keywords": keywords?.join("\n"),
 		"data-slot": joinDataSlot(dataSlot, "multi-select-item"),
 		className: cx(
 			"relative mx-1 cursor-pointer rounded-md pr-8 py-1.5 text-strong text-sm font-normal flex min-w-0 items-center gap-2",
@@ -1219,7 +1291,18 @@ const MultiSelectSeparatorComponent = ({
 type MultiSelectEmptyProps = ComponentProps<"div"> & WithDataSlot;
 
 /**
- * Renders a message when no items match the current filter.
+ * Renders a message that shows only while no item in the open list shows, such
+ * as when no item matches the input text. It shows and hides by itself. It
+ * renders after the listbox, not in it, wherever you write it in
+ * `MultiSelect.Content`, because a listbox holds only options and groups.
+ *
+ * It holds text and icons. Put an action, such as a "Create" button, in
+ * `MultiSelect.ContentFooter`: a form control in `Empty` submits and validates
+ * with the form while a match hides it.
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"multi-select-empty"` | On the message element. |
  *
  * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectempty
  *
@@ -1231,7 +1314,8 @@ type MultiSelectEmptyProps = ComponentProps<"div"> & WithDataSlot;
  *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
  *   </MultiSelect.Trigger>
  *   <MultiSelect.Content>
- *     {matches.length === 0 && <MultiSelect.Empty>No results found</MultiSelect.Empty>}
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     <MultiSelect.Empty>No fruits match</MultiSelect.Empty>
  *   </MultiSelect.Content>
  * </MultiSelect.Root>
  * ```
@@ -1243,16 +1327,20 @@ const Empty = ({
 	ref,
 	...props
 }: MultiSelectEmptyProps) => {
+	const host = use(EmptyHostContext);
 	return (
-		<div
-			data-slot={joinDataSlot(dataSlot, "multi-select-empty")}
-			className={cx("mx-1 text-muted px-2 py-6 text-center text-sm", className)}
-			ref={ref}
-			role="presentation"
-			{...props}
-		>
-			{children}
-		</div>
+		host != null &&
+		createPortal(
+			<div
+				data-slot={joinDataSlot(dataSlot, "multi-select-empty")}
+				className={cx("mx-1 text-muted px-2 py-6 text-center text-sm", className)}
+				ref={ref}
+				{...props}
+			>
+				{children}
+			</div>,
+			host,
+		)
 	);
 };
 

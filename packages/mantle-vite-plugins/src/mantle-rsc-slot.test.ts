@@ -280,7 +280,10 @@ test.each(wraps)("Select.Value shows the label of a %s item host", async (wrap) 
 	expect(html).toMatch(
 		/<span data-slot="select-item-label" class="contents">Alpha(<!-- -->)?<\/span>/,
 	);
-	expect(html.match(/<button\b/g)).toHaveLength(1);
+	// Why the trigger only: the closed list is in the server HTML too, with the host button.
+	const trigger = html.match(/<button\b[^>]*data-slot="select-trigger"[^>]*>(.*?)<\/button>/s);
+	expect(trigger?.[1]).toContain("Alpha");
+	expect(trigger?.[1]).not.toMatch(/<button\b/);
 });
 
 // Why a name check: a disabled `asChild` tab renders a button in place of the link, with the

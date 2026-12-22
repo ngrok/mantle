@@ -15,27 +15,25 @@ A text input with autocomplete: the user types to filter a list of suggested val
 ```tsx
 import { Combobox } from "@ngrok/mantle/combobox";
 import { Field } from "@ngrok/mantle/field";
-import { useState } from "react";
 
 const domains = ["acme.ngrok.app", "acme.ngrok.dev", "acme.ngrok.io"];
 
 function Example() {
-	const [query, setQuery] = useState("");
-	const matches = domains.filter((domain) => domain.includes(query.toLowerCase()));
 	return (
 		<Field.Item name="subdomain">
 			<Field.Label>Subdomain</Field.Label>
-			<Combobox.Root onInputValueChange={setQuery}>
+			<Combobox.Root>
 				<Field.Control>
 					<Combobox.Input placeholder="Choose an ngrok subdomain..." />
 				</Field.Control>
 				<Combobox.Content>
 					<Combobox.Group>
 						<Combobox.GroupLabel>Available domains</Combobox.GroupLabel>
-						{matches.map((domain) => (
+						{domains.map((domain) => (
 							<Combobox.Item key={domain} value={domain} />
 						))}
 					</Combobox.Group>
+					<Combobox.Empty>No domains match</Combobox.Empty>
 				</Combobox.Content>
 			</Combobox.Root>
 			<Field.Description>Start typing to filter available domains.</Field.Description>
@@ -51,6 +49,7 @@ function Example() {
 - Pick one value from a long list, with a text field that filters the options as the user types.
 - Search async or server-side data for one value.
 - Prefer [`Select`](/components/forms/select) when the list is short and needs no filter.
+- Prefer [`SearchSelect`](/components/forms/search-select) when the value must be one of the options, and the typed text only filters.
 - Prefer [`MultiSelect`](/components/forms/multi-select) when the user picks several values, shown as tags.
 - Prefer [`Command`](/components/navigation/command) when the list runs actions or goes to pages, in a palette.
 - Prefer [`Query`](/components/forms/query) when the field filters a list with free text and `key:value` qualifiers.
@@ -106,9 +105,13 @@ import { CirclesThreePlusDuotoneIcon } from "@ngrok/mantle-icons/CirclesThreePlu
 
 ## Layering and z-index
 
-`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
+`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small. Every browser since Safari 17, Firefox 125, and Chrome 114 has the popover API. In an older browser, a parent with a `transform` and `overflow: hidden` can clip the list.
 
 `Combobox` does not render a backdrop. Modal layers such as `Dialog`, `Sheet`, and `AlertDialog` do render backdrops, so stacking those layers compounds the dim and blur effect on the layers underneath.
+
+### Not inside a paragraph
+
+Do not put `Combobox.Root` in a `<p>`. Its closed list is a `<div>` in the page, so the HTML parser ends the paragraph before it, and hydration rebuilds the picker. A native `<select>` can sit in a `<p>` only because the browser draws its list outside the page. For a sentence such as "Show [10] per page", put the text and the picker in a `<div>` or a `flex items-center gap-2` row.
 
 ## Examples
 
@@ -255,7 +258,7 @@ function Example() {
 
 ## Free-text entry
 
-To accept text that is not an option, set `autoSelect={false}` on `Combobox.Input`, so no option has the highlight until the user moves to one. Enter in an open list never submits the form, so submit it in `onKeyDown` when no option is active and no input method is composing text.
+To accept text that is not an option, set `autoSelect={false}` on `Combobox.Input`, so no option has the highlight until the user moves to one. Enter in an open list never submits the form, so submit it in `onKeyDown` when no option is active and no input method is composing text. The example filters its own list, so it passes `shouldFilter={false}`.
 
 <Example name="components/forms/combobox/free-text-entry" title="Combobox free-text entry example">
 
@@ -282,7 +285,11 @@ function Example() {
 		>
 			<Field.Item name="integration">
 				<Field.Label>Integration</Field.Label>
-				<Combobox.Root inputValue={integration} onInputValueChange={setIntegration}>
+				<Combobox.Root
+					inputValue={integration}
+					shouldFilter={false}
+					onInputValueChange={setIntegration}
+				>
 					<Field.Control>
 						<Combobox.Input
 							autoSelect={false}
@@ -352,23 +359,25 @@ import { Combobox } from "@ngrok/mantle/combobox";
 
 The outermost part of a combobox. It holds the query text, the open state, and the selection.
 
-`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
+`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
 
-| Prop                  | Type                           | Default | Description                                                                               |
-| :-------------------- | :----------------------------- | :------ | :---------------------------------------------------------------------------------------- |
-| `value?`              | `string`                       |         | The controlled value of the picked item. Pair with `onValueChange`.                       |
-| `defaultValue?`       | `string`                       |         | The value of the picked item on first render.                                             |
-| `onValueChange?`      | `(value: string) => void`      |         | Called when the user picks an item.                                                       |
-| `inputValue?`         | `string`                       |         | The controlled text of the input. Pair with `onInputValueChange`.                         |
-| `defaultInputValue?`  | `string`                       | `""`    | The text of the input on first render.                                                    |
-| `onInputValueChange?` | `(inputValue: string) => void` |         | Called when the text of the input changes.                                                |
-| `open?`               | `boolean`                      |         | The controlled open state. Pair with `onOpenChange`.                                      |
-| `defaultOpen?`        | `boolean`                      | `false` | Whether the list is open on first render.                                                 |
-| `onOpenChange?`       | `(open: boolean) => void`      |         | Called when the open state changes.                                                       |
-| `name?`               | `string`                       |         | The name the picked value submits under. The text in `Combobox.Input` does not submit.    |
-| `form?`               | `string`                       |         | The `id` of the form the picked value submits with, when it is not an ancestor.           |
-| `required?`           | `boolean`                      |         | Whether a pick is required before the form submits.                                       |
-| `disabled?`           | `boolean`                      |         | Whether the combobox is disabled. The input takes no input, and the pick does not submit. |
+| Prop                  | Type                                                           | Default | Description                                                                                                                                                                                             |
+| :-------------------- | :------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `value?`              | `string`                                                       |         | The controlled value of the picked item. Pair with `onValueChange`.                                                                                                                                     |
+| `defaultValue?`       | `string`                                                       |         | The value of the picked item on first render.                                                                                                                                                           |
+| `onValueChange?`      | `(value: string) => void`                                      |         | Called when the user picks an item.                                                                                                                                                                     |
+| `inputValue?`         | `string`                                                       |         | The controlled text of the input. Pair with `onInputValueChange`.                                                                                                                                       |
+| `defaultInputValue?`  | `string`                                                       | `""`    | The text of the input on first render.                                                                                                                                                                  |
+| `onInputValueChange?` | `(inputValue: string) => void`                                 |         | Called when the text of the input changes.                                                                                                                                                              |
+| `open?`               | `boolean`                                                      |         | The controlled open state. Pair with `onOpenChange`.                                                                                                                                                    |
+| `defaultOpen?`        | `boolean`                                                      | `false` | Whether the list is open on first render.                                                                                                                                                               |
+| `onOpenChange?`       | `(open: boolean) => void`                                      |         | Called when the open state changes.                                                                                                                                                                     |
+| `name?`               | `string`                                                       |         | The name the picked value submits under. The text in `Combobox.Input` does not submit.                                                                                                                  |
+| `form?`               | `string`                                                       |         | The `id` of the form the picked value submits with, when it is not an ancestor.                                                                                                                         |
+| `required?`           | `boolean`                                                      |         | Whether a pick is required before the form submits.                                                                                                                                                     |
+| `disabled?`           | `boolean`                                                      |         | Whether the combobox is disabled. The input takes no input, and the pick does not submit.                                                                                                               |
+| `filter?`             | `(text: string, query: string, keywords?: string[]) => number` |         | Scores an item for the typed text: 0 hides it. The default matches each word of the text anywhere in the item's text or `keywords`, with no regard to case or accents.                                  |
+| `shouldFilter?`       | `boolean`                                                      | `true`  | Whether the list hides the items that do not match the typed text. Pass `false` to render only the items you want, such as the results of a server search, or to accept free text that matches no item. |
 
 A form reset returns the pick to `defaultValue` and the text to `defaultInputValue`. With a `name` on `Combobox.Root`, a `name` on `Combobox.Input` is ignored, so only the pick submits. The picked item carries `data-selected`. `aria-selected` follows the highlight, as the APG combobox pattern asks.
 
@@ -391,7 +400,7 @@ All props of an `<input>` except `value`, `defaultValue`, and `autoComplete`, pl
 
 Renders a popover that contains combobox content, e.g. items, groups, and separators.
 
-`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
+`Combobox.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. It opens below the input, or above it when the space below is too small.
 
 `Combobox.Content` is the `role="listbox"` element, and it scrolls. It sits in a popover that also holds the `Combobox.ContentFooter`, after the listbox. All props of a `<div>`, plus:
 
@@ -420,19 +429,22 @@ All props of a `<div>`, plus:
 | :---------- | :-------------------------------------------------------- | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `asChild?`  | `boolean`                                                 | `false` | Compose onto an alternative element type or your own React component.                                                                                                                                                                                                                                                                                                                |
 | `children?` | `ReactNode` \| `(props, { highlighted }) => ReactElement` | `value` | The item's content. A function renders the item as the element it returns, with the item's props and whether it is highlighted. Spread `props` on that element.                                                                                                                                                                                                                      |
+| `keywords?` | `string[]`                                                |         | More words that match the item for the built-in filter, such as an ID or an alias. They do not show.                                                                                                                                                                                                                                                                                 |
 | `disabled?` | `boolean`                                                 |         | Whether the item is inert.                                                                                                                                                                                                                                                                                                                                                           |
 | `icon?`     | `ReactNode`                                               |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. A pick writes no text from it. Set, even to `false`, it wraps the label in the label span; pass `false`, not `undefined`, to hide a toggled icon. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
 | `value?`    | `string`                                                  |         | The value that picking the item sets on `Combobox.Root`, such as an ID. An item with no value is static text that the keyboard skips.                                                                                                                                                                                                                                                |
 
-| Data Attribute     | Value                            | Description                                                                                                                                                       |
-| ------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-slot`        | `"combobox-item"`                | On the item element.                                                                                                                                              |
-| `data-slot`        | `"combobox-item-label"`          | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. With `asChild` or a function child, inside your element. |
-| `data-slot`        | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label.                                                                               |
-| `data-value`       | the `value` prop                 | The option's value.                                                                                                                                               |
-| `data-text-value`  | the `value` prop                 | Set only when `children` is a function. A pick writes this text into the input.                                                                                   |
-| `data-highlighted` | present when highlighted         | Presence-only. The item under the pointer or the keyboard focus.                                                                                                  |
-| `data-selected`    | present when selected            | Presence-only. The item's value is the root's value.                                                                                                              |
+| Data Attribute       | Value                                   | Description                                                                                                                                                       |
+| -------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-slot`          | `"combobox-item"`                       | On the item element.                                                                                                                                              |
+| `data-slot`          | `"combobox-item-label"`                 | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. With `asChild` or a function child, inside your element. |
+| `data-slot`          | `"combobox-item-icon item-icon"`        | Only with a truthy `icon`. The box one line tall around the icon, before the label.                                                                               |
+| `data-value`         | the `value` prop                        | The option's value. Omitted on a row with no `value`, which the filter always shows.                                                                              |
+| `data-keywords`      | the `keywords` prop, one per line       | Set only with `keywords`. The built-in filter reads it.                                                                                                           |
+| `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays.                                                                        |
+| `data-text-value`    | the `value` prop                        | Set only when `children` is a function. A pick writes this text into the input, and the built-in filter matches it and the shown text.                            |
+| `data-highlighted`   | present when highlighted                | Presence-only. The item under the pointer or the keyboard focus.                                                                                                  |
+| `data-selected`      | present when selected                   | Presence-only. The item's value is the root's value.                                                                                                              |
 
 #### The text a pick writes
 
@@ -493,6 +505,16 @@ All props of a `<div>`, plus:
 Renders a separator between `Combobox.Item`s or `Combobox.Group`s.
 
 All props from [Separator](/components/structure/separator).
+
+### Combobox.Empty
+
+A message that shows only while no item in the open list shows, such as when no item matches the typed text. It shows and hides by itself. It renders after the listbox, not in it, because a listbox holds only options and groups. It holds text and icons. Put an action, such as a "Create" button, in `Combobox.ContentFooter`: a form control in `Empty` submits and validates with the form while a match hides it.
+
+All props of a `<div>`.
+
+| Data Attribute | Value              | Description             |
+| -------------- | ------------------ | ----------------------- |
+| `data-slot`    | `"combobox-empty"` | On the message element. |
 
 ### Combobox.ContentFooter
 

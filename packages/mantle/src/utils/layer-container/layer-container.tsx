@@ -151,16 +151,23 @@ function registerOverlay(overlay: OpenOverlay): () => void {
  * A native float paints in the top layer, above every overlay, so a covered
  * float must not show: it would paint over a dialog that hides its anchor. An
  * overlay that opened from inside the float (`float`) does not cover it.
+ * While `enabled` is `false`, such as for a closed float, it stays `false` and
+ * holds no listener, so an overlay that opens or closes runs nothing for it.
  */
+/** The subscription of a float that is closed: it listens to nothing. */
+const subscribeToNothing = () => () => {};
+
 function useIsCoveredByOverlay(
 	floatContainer: Element | DocumentFragment | null,
 	float: RefObject<HTMLElement | null>,
+	{ enabled = true }: { enabled?: boolean } = {},
 ): boolean {
 	return useSyncExternalStore(
-		subscribeToOverlays,
+		enabled ? subscribeToOverlays : subscribeToNothing,
 		() => {
 			const topOverlay = openOverlays.at(-1);
 			return (
+				enabled &&
 				topOverlay != null &&
 				coversFloat(topOverlay, floatContainer) &&
 				float.current?.contains(topOverlay.container) !== true

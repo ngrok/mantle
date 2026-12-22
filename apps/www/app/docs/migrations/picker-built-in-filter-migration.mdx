@@ -1,0 +1,121 @@
+---
+title: Picker Built-in Filter Migration
+description: Combobox and MultiSelect now hide the items that do not match the input text. A root that filters its own items passes shouldFilter={false}.
+---
+
+# Mantle Picker Built-in Filter Migration Guide
+
+`Combobox` and `MultiSelect` now filter their items. An item shows while each word of the text the user typed appears anywhere in its text or its `keywords`, with no regard to case or accents. Items keep their order, a group with no match hides, and `Combobox.Empty` or `MultiSelect.Empty` shows by itself while no item shows. Before, both rendered each item they got, and the app filtered the items from `inputValue`.
+
+**TL;DR:** Where a `Combobox.Root` or `MultiSelect.Root` filters its own items, such as from `inputValue` or with a server search, add `shouldFilter={false}`. Its behavior then does not change. Where a root filters with a plain text match, you can delete that code and let the built-in filter run.
+
+## Codemod
+
+From a mantle checkout:
+
+```sh
+pnpm -w run migrate picker-built-in-filter <path>
+```
+
+In a project that installs `@ngrok/mantle`:
+
+```sh
+npx --yes --package=@ast-grep/cli@0.51.4 ast-grep scan --rule node_modules/@ngrok/mantle/dist/migrations/picker-built-in-filter.yml --update-all <path>
+```
+
+The rule applies step 2. To preview its rewrites, run the mantle command with `--dry-run`, or run the consumer command without `--update-all`. It matches a `Combobox.Root` from `@ngrok/mantle/combobox` or a `MultiSelect.Root` from `@ngrok/mantle/multi-select`, under its own name or an alias, that passes `inputValue` or `onInputValueChange` and has no `shouldFilter`. A second run changes nothing. Run your formatter after. These stay manual:
+
+- A root that passes its text props through a spread, because the rule cannot see them.
+- A root that filters with no text props, such as from a value in its own state.
+- A name that a parameter or a local shadows.
+- Step 3, which is a choice for each root.
+
+## You are an agent migrating a codebase. Do this:
+
+1. Search for `Combobox.Root` and `MultiSelect.Root`, and for each alias of `Combobox` imported from `@ngrok/mantle/combobox` and of `MultiSelect` imported from `@ngrok/mantle/multi-select`.
+2. For each root that filters its own items, add `shouldFilter={false}`. A root filters its own items when it renders only some of its items from the input text: a `.filter(...)` on the items, a search request, or a list that changes with `inputValue`.
+3. Optional: where a root filters with a plain match on the item's text, such as `item.label.toLowerCase().includes(query.toLowerCase())`, delete the filter code and `shouldFilter={false}`, and render each item. Pass the fields the old filter also matched, such as an ID, as `keywords={[item.id]}` on the item. To keep a custom match, pass it as `filter`, a function from the item's text, the query, and its keywords to a score, where 0 hides the item.
+4. Where an empty state renders only after a check such as `matches.length === 0`, it still works. With the built-in filter on, render `Combobox.Empty` or `MultiSelect.Empty` with no condition.
+5. In tests: a test that typed text and expected each item to stay now finds only the matches.
+   - Old: `await user.type(input, "zzz"); expect(screen.getAllByRole("option")).toHaveLength(3);`
+   - New: pass `shouldFilter={false}` to the root in the test, or expect the matches only.
+6. Run the formatter, the linter, the type checker, and the tests.
+
+> **Why built in?** Each app wrote the same text filter, and each one filtered a little differently. One filter in mantle hides items in the DOM with no render for each keystroke, and Command, Combobox, MultiSelect, and SearchSelect share it. `filter` and `shouldFilter` keep a custom match and a server search one prop away.
+
+## Before → after
+
+### A root that filters its own items
+
+```tsx
+// BEFORE
+<Combobox.Root inputValue={query} onInputValueChange={setQuery}>
+	<Combobox.Input aria-label="Owner" />
+	<Combobox.Content>
+		{matches.map((owner) => (
+			<Combobox.Item key={owner.id} value={owner.id}>
+				{owner.name}
+			</Combobox.Item>
+		))}
+	</Combobox.Content>
+</Combobox.Root>
+```
+
+```tsx
+// AFTER
+<Combobox.Root inputValue={query} shouldFilter={false} onInputValueChange={setQuery}>
+	<Combobox.Input aria-label="Owner" />
+	<Combobox.Content>
+		{matches.map((owner) => (
+			<Combobox.Item key={owner.id} value={owner.id}>
+				{owner.name}
+			</Combobox.Item>
+		))}
+	</Combobox.Content>
+</Combobox.Root>
+```
+
+### A plain text filter, moved to the built-in filter
+
+```tsx
+// BEFORE
+const [query, setQuery] = useState("");
+const matches = owners.filter((owner) => owner.name.toLowerCase().includes(query.toLowerCase()));
+
+<Combobox.Root inputValue={query} onInputValueChange={setQuery}>
+	<Combobox.Input aria-label="Owner" />
+	<Combobox.Content>
+		{matches.map((owner) => (
+			<Combobox.Item key={owner.id} value={owner.id}>
+				{owner.name}
+			</Combobox.Item>
+		))}
+		{matches.length === 0 && <Combobox.Item disabled>No owners match</Combobox.Item>}
+	</Combobox.Content>
+</Combobox.Root>;
+```
+
+```tsx
+// AFTER
+<Combobox.Root>
+	<Combobox.Input aria-label="Owner" />
+	<Combobox.Content>
+		{owners.map((owner) => (
+			<Combobox.Item key={owner.id} value={owner.id} keywords={[owner.id]}>
+				{owner.name}
+			</Combobox.Item>
+		))}
+		<Combobox.Empty>No owners match</Combobox.Empty>
+	</Combobox.Content>
+</Combobox.Root>
+```
+
+## Edge cases & gotchas
+
+- An item with no `value`, such as an empty-state row, always shows. Replace it with `Combobox.Empty`.
+- After a pick, the input shows the picked item's text, and a list that reopens shows each item. The filter starts again on the next keystroke.
+- The codemod does not see a local `using` declaration that reuses the name of the `Combobox` or `MultiSelect` import, because its parser does not read `using`. If such a binding shadows the import in a function, check that root by hand: TypeScript flags `shouldFilter` on a component that has no such prop.
+
+## How to verify
+
+Run `pnpm -w run migrate picker-built-in-filter --dry-run <path>`, and read each root it does not match against step 2. Then run your type checker and tests, and fix the tests as step 5 says.

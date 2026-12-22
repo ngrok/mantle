@@ -1,0 +1,332 @@
+---
+title: Search Select
+description: "A select the user can type in: any part of an option's name narrows a long list to the matches, and the user picks a match."
+aliases: [searchable dropdown, filterable dropdown, autocomplete dropdown]
+---
+
+import { Example } from "~/components/example";
+
+# Search Select
+
+A select the user can type in: any part of an option's name narrows a long list to the matches, and the user picks a match. The typed text only filters: it never becomes the value, as in a native `<select>`.
+
+<Example name="components/forms/search-select/overview" title="Search Select example">
+
+```tsx
+import { Field } from "@ngrok/mantle/field";
+import { SearchSelect } from "@ngrok/mantle/search-select";
+
+function Example() {
+	return (
+		<Field.Item name="vault">
+			<Field.Label>Vault</Field.Label>
+			<Field.Control>
+				<SearchSelect.Root>
+					<SearchSelect.Trigger>
+						<SearchSelect.Input placeholder="Select a vault" />
+						<SearchSelect.Clear />
+					</SearchSelect.Trigger>
+					<SearchSelect.Content>
+						<SearchSelect.Group>
+							<SearchSelect.GroupLabel>Production</SearchSelect.GroupLabel>
+							<SearchSelect.Item value="vault_1">prod-deploy-keys</SearchSelect.Item>
+							<SearchSelect.Item value="vault_2">prod-database</SearchSelect.Item>
+						</SearchSelect.Group>
+						<SearchSelect.Separator />
+						<SearchSelect.Group>
+							<SearchSelect.GroupLabel>Staging</SearchSelect.GroupLabel>
+							<SearchSelect.Item value="vault_3">staging-deploy-keys</SearchSelect.Item>
+							<SearchSelect.Item value="vault_4">staging-database</SearchSelect.Item>
+						</SearchSelect.Group>
+						<SearchSelect.Empty>No vaults match</SearchSelect.Empty>
+					</SearchSelect.Content>
+				</SearchSelect.Root>
+			</Field.Control>
+			<Field.Description>Type any part of a vault name to filter the list.</Field.Description>
+		</Field.Item>
+	);
+}
+```
+
+</Example>
+
+## When to use
+
+- Pick a value from a long list where a search helps, such as a vault, a project, or a domain.
+- Pick a value that must be in the list: the user cannot enter one of their own.
+- Prefer [`Select`](/components/forms/select) when the list is short and a search does not help.
+- Prefer [`Combobox`](/components/forms/combobox) when the user can also enter text that is not in the list.
+- Prefer [`MultiSelect`](/components/forms/multi-select) when the user picks several values.
+
+## Do and don't
+
+<DosAndDonts />
+
+## How it behaves
+
+- While the list is closed, the input shows the picked item's text.
+- A click, a Tab into the input, or **ArrowDown** opens the list. The picked item has the highlight and a check.
+- While the list is open after a pick, the input is empty, and its placeholder shows the picked text.
+- Typing hides each item whose text does not hold each typed word, anywhere in the text. Case and accents do not count, and the items keep their order. The first match gets the highlight, so **Enter** picks it.
+- **Escape**, or focus that leaves with no pick, shows the picked text again. The value does not change.
+- **Backspace** in the empty input, or a press on `SearchSelect.Clear`, removes the pick. The value is then `""`.
+- The server HTML holds each item, hidden while the list is closed, as a native `<select>` holds its options.
+
+## Keywords
+
+Pass `keywords` to an item for text that matches but does not show, such as an ID or a group name. Type `vault_4` or `staging` to try it.
+
+<Example name="components/forms/search-select/keywords" title="Search Select keywords example">
+
+```tsx
+import { SearchSelect } from "@ngrok/mantle/search-select";
+
+const vaults = [
+	{ id: "vault_1", name: "prod-deploy-keys", env: "Production" },
+	{ id: "vault_2", name: "prod-database", env: "Production" },
+	{ id: "vault_3", name: "staging-deploy-keys", env: "Staging" },
+	{ id: "vault_4", name: "staging-database", env: "Staging" },
+	{ id: "vault_5", name: "ci-runner-secrets", env: "Staging" },
+];
+
+function Example() {
+	return (
+		<SearchSelect.Root>
+			<SearchSelect.Trigger>
+				<SearchSelect.Input aria-label="Vault" placeholder="Search by name or ID" />
+			</SearchSelect.Trigger>
+			<SearchSelect.Content>
+				{vaults.map((vault) => (
+					<SearchSelect.Item key={vault.id} value={vault.id} keywords={[vault.id, vault.env]}>
+						{vault.name}
+					</SearchSelect.Item>
+				))}
+				<SearchSelect.Empty>No vaults match</SearchSelect.Empty>
+			</SearchSelect.Content>
+		</SearchSelect.Root>
+	);
+}
+```
+
+</Example>
+
+To match in another way, pass `filter` to `SearchSelect.Root`: a function from an item's text, the typed text, and the item's keywords to a score, where 0 hides the item. To search on a server, pass `shouldFilter={false}`, and render only the items the server returns.
+
+## Controlled
+
+Pass `value` and `onValueChange` to own the pick. `onValueChange` gets `""` when the user clears the pick.
+
+<Example name="components/forms/search-select/controlled" title="Search Select controlled example">
+
+```tsx
+import { SearchSelect } from "@ngrok/mantle/search-select";
+import { useState } from "react";
+
+const vaults = [
+	{ id: "vault_1", name: "prod-deploy-keys", env: "Production" },
+	{ id: "vault_2", name: "prod-database", env: "Production" },
+	{ id: "vault_3", name: "staging-deploy-keys", env: "Staging" },
+	{ id: "vault_4", name: "staging-database", env: "Staging" },
+	{ id: "vault_5", name: "ci-runner-secrets", env: "Staging" },
+];
+
+function Example() {
+	const [vault, setVault] = useState("vault_3");
+	return (
+		<>
+			<SearchSelect.Root value={vault} onValueChange={setVault}>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" placeholder="Select a vault" />
+					<SearchSelect.Clear />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					{vaults.map((item) => (
+						<SearchSelect.Item key={item.id} value={item.id}>
+							{item.name}
+						</SearchSelect.Item>
+					))}
+				</SearchSelect.Content>
+			</SearchSelect.Root>
+			<p>Value: {vault === "" ? "none" : vault}</p>
+		</>
+	);
+}
+```
+
+</Example>
+
+## Composition
+
+```text showLineNumbers=false
+SearchSelect.Root
+├── SearchSelect.Trigger
+│   ├── SearchSelect.Input
+│   └── SearchSelect.Clear
+└── SearchSelect.Content
+    ├── SearchSelect.Group
+    │   ├── SearchSelect.GroupLabel
+    │   └── SearchSelect.Item
+    ├── SearchSelect.Separator
+    └── SearchSelect.Empty
+```
+
+## Polymorphism
+
+`SearchSelect.Trigger`, `SearchSelect.Clear`, `SearchSelect.Content`, `SearchSelect.Item`, `SearchSelect.Group`, `SearchSelect.GroupLabel`, and `SearchSelect.Empty` take `asChild`. Use it on `SearchSelect.Item` to render each item as a link, and on `SearchSelect.Clear` to pass your own button.
+
+## Layering and z-index
+
+`SearchSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. Every browser since Safari 17, Firefox 125, and Chrome 114 has the popover API. In an older browser, a parent with a `transform` and `overflow: hidden` can clip the list.
+
+### Not inside a paragraph
+
+Do not put `SearchSelect.Root` in a `<p>`. Its closed list is a `<div>` in the page, so the HTML parser ends the paragraph before it, and hydration rebuilds the picker. A native `<select>` can sit in a `<p>` only because the browser draws its list outside the page. For a sentence such as "Show [10] per page", put the text and the picker in a `<div>` or a `flex items-center gap-2` row.
+
+## Accessibility
+
+`SearchSelect.Input` is a `role="combobox"` with `aria-autocomplete="list"`, as in the WAI-ARIA editable combobox pattern with list autocomplete. DOM focus stays on the input, and `aria-activedescendant` names the highlighted item. `SearchSelect.Content` is the `role="listbox"`. `SearchSelect.Clear` is no Tab stop, because **Backspace** in the empty input removes the pick from the keyboard.
+
+## API Reference
+
+### SearchSelect.Root
+
+The outermost part. It holds the pick, the typed text, and the open state.
+
+| Prop             | Type                                                           | Default | Description                                                                                        |
+| :--------------- | :------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------- |
+| `value?`         | `string`                                                       |         | The controlled value of the picked item, or `""` for no pick. Pair with `onValueChange`.           |
+| `defaultValue?`  | `string`                                                       | `""`    | The value of the picked item on first render.                                                      |
+| `onValueChange?` | `(value: string) => void`                                      |         | Called when the user picks an item, or with `""` when the user clears the pick.                    |
+| `open?`          | `boolean`                                                      |         | The controlled open state. Pair with `onOpenChange`.                                               |
+| `defaultOpen?`   | `boolean`                                                      | `false` | Whether the list is open on first render.                                                          |
+| `onOpenChange?`  | `(open: boolean) => void`                                      |         | Called when the open state changes.                                                                |
+| `name?`          | `string`                                                       |         | The name the picked value submits under. The typed text does not submit.                           |
+| `form?`          | `string`                                                       |         | The `id` of the form the picked value submits with, when it is not an ancestor.                    |
+| `required?`      | `boolean`                                                      |         | Whether a pick is required before the form submits.                                                |
+| `disabled?`      | `boolean`                                                      |         | Whether the search select is disabled.                                                             |
+| `filter?`        | `(text: string, query: string, keywords?: string[]) => number` |         | Scores an item for the typed text: 0 hides it. The default matches each word anywhere in the text. |
+| `shouldFilter?`  | `boolean`                                                      | `true`  | Whether the list hides the items that do not match. Pass `false` for a server search.              |
+
+A form reset returns the pick to `defaultValue`.
+
+### SearchSelect.Trigger
+
+The field box around the input and the clear button. It draws the border, the focus ring, and the chevron, and the list opens under it. A press on the box outside its controls focuses the input and opens or closes the list.
+
+All props of a `<div>`, plus:
+
+| Prop          | Type                                                                                               | Default | Description                                                           |
+| :------------ | :------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------------------------- |
+| `asChild?`    | `boolean`                                                                                          | `false` | Compose onto an alternative element type or your own React component. |
+| `validation?` | `"error" \| "success" \| "warning" \| false \| (() => "error" \| "success" \| "warning" \| false)` |         | Validation state that changes the border and outline.                 |
+
+| Data Attribute    | Value                                   | Description                                                                  |
+| ----------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `data-slot`       | `"search-select-trigger"`               | On the box.                                                                  |
+| `data-slot`       | `"search-select-trigger-label"`         | On the `display: contents` `<span>` wrapping `children`. Not with `asChild`. |
+| `data-validation` | `"error"` \| `"success"` \| `"warning"` | The resolved `validation`. Omitted when unset.                               |
+| `data-disabled`   | present when disabled                   | Presence-only.                                                               |
+
+### SearchSelect.Input
+
+The text input. While the list is open after a pick, `placeholder` shows the picked text.
+
+All props of an `<input>` except `value`, `defaultValue`, `autoComplete`, and `name`.
+
+| Data Attribute | Value                   | Description   |
+| -------------- | ----------------------- | ------------- |
+| `data-slot`    | `"search-select-input"` | On the input. |
+
+### SearchSelect.Clear
+
+A button that removes the pick. It renders only while there is a pick, and focus stays on the input. Leave it out of a field that must keep a pick.
+
+All props of a `<button>`, plus:
+
+| Prop          | Type        | Default             | Description                                                           |
+| :------------ | :---------- | :------------------ | :-------------------------------------------------------------------- |
+| `asChild?`    | `boolean`   | `false`             | Compose onto an alternative element type or your own React component. |
+| `aria-label?` | `string`    | `"Clear selection"` | The accessible name of the button.                                    |
+| `children?`   | `ReactNode` | an × icon           | The content of the button.                                            |
+
+| Data Attribute | Value                   | Description    |
+| -------------- | ----------------------- | -------------- |
+| `data-slot`    | `"search-select-clear"` | On the button. |
+
+### SearchSelect.Content
+
+The popup that holds the items, at the width of `SearchSelect.Trigger`. It is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each item.
+
+All props of a `<div>`, plus:
+
+| Prop       | Type      | Default | Description                                                           |
+| :--------- | :-------- | :------ | :-------------------------------------------------------------------- |
+| `asChild?` | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
+
+| Data Attribute         | Value                       | Description                                                                          |
+| ---------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `data-slot`            | `"search-select-content"`   | On the listbox.                                                                      |
+| `data-slot`            | `"search-select-popup"`     | On the popup box that holds the listbox.                                             |
+| `data-mantle-popup`    | `""`                        | On the popup box. An enclosing `Dialog` leaves **Escape** to the popup.              |
+| `data-float-scroll`    | `""`                        | On the listbox. The element that scrolls when the popup is shorter than its content. |
+| `data-open`            | present while open          | Presence-only. On the popup box and the listbox.                                     |
+| `data-side`            | `"top"` \| `"bottom"`       | On the popup box. The side the list opened on.                                       |
+| `data-overflow-top`    | present while scrolled down | Presence-only. On the listbox.                                                       |
+| `data-overflow-bottom` | present while more is below | Presence-only. On the listbox.                                                       |
+
+### SearchSelect.Item
+
+One item. The picked item shows a check at its end.
+
+All props of a `<div>`, plus:
+
+| Prop         | Type       | Default                    | Description                                                           |
+| :----------- | :--------- | :------------------------- | :-------------------------------------------------------------------- |
+| `value`      | `string`   |                            | The value that picking the item sets on `SearchSelect.Root`.          |
+| `disabled?`  | `boolean`  |                            | Whether the item is inert.                                            |
+| `keywords?`  | `string[]` |                            | More words that match the item, such as an ID. They do not show.      |
+| `textValue?` | `string`   | the text the children show | The text the input shows for the item, and the text the filter reads. |
+| `asChild?`   | `boolean`  | `false`                    | Compose onto an alternative element type or your own React component. |
+
+| Data Attribute       | Value                                   | Description                                                                                |
+| -------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `data-slot`          | `"search-select-item"`                  | On the option element.                                                                     |
+| `data-slot`          | `"search-select-item-label"`            | On the `display: contents` `<span>` wrapping `children`.                                   |
+| `data-value`         | the `value` prop                        | The option's value.                                                                        |
+| `data-keywords`      | the `keywords` prop, one per line       | Set only with `keywords`. The built-in filter reads it.                                    |
+| `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
+| `data-text-value`    | the `textValue` prop                    | Set only with `textValue`.                                                                 |
+| `data-highlighted`   | present when highlighted                | Presence-only. The item under the pointer or the keyboard focus.                           |
+| `data-selected`      | present when picked                     | Presence-only. The item's value is the root's value.                                       |
+
+### SearchSelect.Group
+
+A group of related items. Pair it with `SearchSelect.GroupLabel`. The filter hides a group with no match.
+
+| Data Attribute | Value                   | Description           |
+| -------------- | ----------------------- | --------------------- |
+| `data-slot`    | `"search-select-group"` | On the group element. |
+
+### SearchSelect.GroupLabel
+
+The label of a group. The keyboard skips it.
+
+| Data Attribute | Value                         | Description           |
+| -------------- | ----------------------------- | --------------------- |
+| `data-slot`    | `"search-select-group-label"` | On the label element. |
+
+### SearchSelect.Separator
+
+A line between items or groups.
+
+| Data Attribute | Value                       | Description       |
+| -------------- | --------------------------- | ----------------- |
+| `data-slot`    | `"search-select-separator"` | On the separator. |
+
+### SearchSelect.Empty
+
+A message that shows only while no item in the open list shows. It renders after the listbox, not in it, because a listbox holds only options and groups. It holds text and icons. Put no form control in it: one submits and validates with the form while a match hides it.
+
+| Data Attribute | Value                   | Description             |
+| -------------- | ----------------------- | ----------------------- |
+| `data-slot`    | `"search-select-empty"` | On the message element. |

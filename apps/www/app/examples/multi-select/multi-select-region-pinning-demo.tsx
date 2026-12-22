@@ -56,6 +56,7 @@ export function RegionPinningDemo() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					value={selected}
 					onOpenChange={() => {
 						setSearchValue("");

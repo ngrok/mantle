@@ -17,10 +17,9 @@ import * as MultiSelectParts from "./multi-select-parts.js";
  * items rendered as removable tags/chips. For single selection, use Combobox (with search)
  * or Select (without).
  *
- * `MultiSelect.Content` renders at Tailwind `z-50`. Inside an open `Dialog`,
- * `AlertDialog`, or `Sheet`, it portals into that overlay's positioner and
- * paints above the overlay that owns it. Outside every overlay, it portals to
- * `document.body`, below the overlay tier (`z-60`).
+ * `MultiSelect.Content` is a `popover="manual"` element in the top layer, so it
+ * paints above the page and every overlay. It renders in place, `hidden` while
+ * the list is closed, so the server HTML holds each option.
  *
  * @useWhen Pick several values from a list with a typeahead filter, and show the picks as removable
  * tags.
@@ -30,13 +29,13 @@ import * as MultiSelectParts from "./multi-select-parts.js";
  * - `Select`: the user picks one value from a short list.
  * - `SelectableList`: the options show inline as checkbox rows, with no popover.
  *
- * @do Read the typed text with `onInputValueChange` on `MultiSelect.Root`, and render only the
- * `MultiSelect.Item` parts that match it. Render `MultiSelect.Empty` when none match.
+ * @do Render every `MultiSelect.Item`, and let the built-in filter hide the ones that do not
+ * match the typed text. Add `MultiSelect.Empty` for the message it shows when none match.
+ * @do Pass `shouldFilter={false}` when you render only the items that match, such as the
+ * results of a server search.
  * @do In a `Field.Item`, wrap `MultiSelect.Root` in `Field.Control`. Outside a field, set `name`
  * on `MultiSelect.Input`. A form then submits one entry for each picked value, not the typed text.
  * @do Pass `lockedValues` to `MultiSelect.TagValues` for the values that the user cannot remove.
- * @dont Expect `MultiSelect` to filter its items, as MUI's `Autocomplete` with `multiple` and Ant
- * Design's `Select` with `mode="multiple"` do. It shows every item that you render.
  * @dont Render the picked values outside `MultiSelect.TagValues`, as MUI's `renderTags` teaches.
  * `TagValues` renders a removable tag for each picked value. For a label other than the value,
  * pass `TagValues` a `children` function and spread its props onto your tag.

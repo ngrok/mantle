@@ -69,6 +69,7 @@ const useSelect = ({
 			setOpen(false);
 		},
 		ownerRef: triggerRef,
+		open,
 	});
 	return { open, setOpen, value, disabled, listbox, triggerRef };
 };

@@ -41,7 +41,7 @@ function Example() {
 		<Field.Item name="fruits">
 			<Field.Label>Fruits</Field.Label>
 			<Field.Control>
-				<MultiSelect.Root onInputValueChange={setQuery}>
+				<MultiSelect.Root onInputValueChange={setQuery} shouldFilter={false}>
 					<MultiSelect.Trigger>
 						<MultiSelect.TagValues />
 						<MultiSelect.Input placeholder="Select fruits..." />
@@ -67,7 +67,7 @@ function Example() {
 ## When to use
 
 - Pick several values from a list with a typeahead filter, and show the picks as removable tags.
-- Prefer [`Combobox`](/components/forms/combobox) when the user picks one value with a filter.
+- Prefer [`SearchSelect`](/components/forms/search-select) when the user picks one value with a filter.
 - Prefer [`Select`](/components/forms/select) when the user picks one value from a short list.
 - Prefer [`SelectableList`](/components/data-display/selectable-list) when the options show inline as checkbox rows, with no popover.
 
@@ -111,6 +111,7 @@ function Example() {
 	return (
 		<MultiSelect.Root
 			onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+			shouldFilter={false}
 			onOpenChange={() => {
 				setSearchValue("");
 			}}
@@ -136,9 +137,13 @@ function Example() {
 
 ## Layering and z-index
 
-`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. Every browser since Safari 17, Firefox 125, and Chrome 114 has the popover API. In an older browser, a parent with a `transform` and `overflow: hidden` can clip the list.
 
 `MultiSelect` does not render a backdrop by default. Modal layers such as `Dialog`, `Sheet`, and `AlertDialog` do render backdrops, so stacking those layers compounds the dim and blur effect on the layers underneath.
+
+### Not inside a paragraph
+
+Do not put `MultiSelect.Root` in a `<p>`. Its closed list is a `<div>` in the page, so the HTML parser ends the paragraph before it, and hydration rebuilds the picker. A native `<select>` can sit in a `<p>` only because the browser draws its list outside the page. For a sentence such as "Show [10] per page", put the text and the picker in a `<div>` or a `flex items-center gap-2` row.
 
 ## Examples
 
@@ -162,6 +167,7 @@ function Example() {
 	return (
 		<MultiSelect.Root
 			onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+			shouldFilter={false}
 			value={selected}
 			onOpenChange={() => {
 				setSearchValue("");
@@ -269,6 +275,7 @@ const filteredVeggies = useMemo(
 							<Field.Control>
 								<MultiSelect.Root
 									onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+									shouldFilter={false}
 									value={field.state.value}
 									onValueChange={field.handleChange}
 									onOpenChange={() => {
@@ -366,6 +373,7 @@ function Example() {
 	return (
 		<MultiSelect.Root
 			onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+			shouldFilter={false}
 			value={selected}
 			onOpenChange={() => {
 				setSearchValue("");
@@ -415,6 +423,7 @@ function Example() {
 	return (
 		<MultiSelect.Root
 			onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+			shouldFilter={false}
 			value={selected}
 			onOpenChange={() => {
 				setSearchValue("");
@@ -476,6 +485,7 @@ function Example() {
 	return (
 		<MultiSelect.Root
 			onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+			shouldFilter={false}
 			onOpenChange={() => {
 				setSearchValue("");
 			}}
@@ -675,6 +685,7 @@ function Example() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					value={selected}
 					onOpenChange={() => {
 						setSearchValue("");
@@ -819,18 +830,20 @@ Inside a field, `Field.Control` puts the generated `id`, `aria-describedby`, `ar
 
 Root component for a multi-select combobox. Owns the selected values and the typeahead query.
 
-`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 `MultiSelect.Root` also takes `open`, `defaultOpen`, and `onOpenChange`, as `Combobox.Root` does, plus:
 
-| Prop                  | Type                           | Default | Description                                                                                                   |
-| :-------------------- | :----------------------------- | :------ | :------------------------------------------------------------------------------------------------------------ |
-| `value?`              | `string[]`                     |         | The controlled selected values. Pair with `onValueChange`.                                                    |
-| `defaultValue?`       | `string[]`                     | `[]`    | The selected values on first render.                                                                          |
-| `onValueChange?`      | `(value: string[]) => void`    |         | Called when the user picks or removes a value.                                                                |
-| `inputValue?`         | `string`                       |         | The controlled filter text. Pair with `onInputValueChange`. A pick or a close clears it.                      |
-| `defaultInputValue?`  | `string`                       | `""`    | The filter text on first render.                                                                              |
-| `onInputValueChange?` | `(inputValue: string) => void` |         | Called with the whole filter text on each change. Use it to filter the items, for example with `matchSorter`. |
+| Prop                  | Type                                                           | Default | Description                                                                                                                                                            |
+| :-------------------- | :------------------------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value?`              | `string[]`                                                     |         | The controlled selected values. Pair with `onValueChange`.                                                                                                             |
+| `defaultValue?`       | `string[]`                                                     | `[]`    | The selected values on first render.                                                                                                                                   |
+| `onValueChange?`      | `(value: string[]) => void`                                    |         | Called when the user picks or removes a value.                                                                                                                         |
+| `inputValue?`         | `string`                                                       |         | The controlled filter text. Pair with `onInputValueChange`. A pick or a close clears it.                                                                               |
+| `defaultInputValue?`  | `string`                                                       | `""`    | The filter text on first render.                                                                                                                                       |
+| `onInputValueChange?` | `(inputValue: string) => void`                                 |         | Called with the whole filter text on each change.                                                                                                                      |
+| `filter?`             | `(text: string, query: string, keywords?: string[]) => number` |         | Scores an item for the typed text: 0 hides it. The default matches each word of the text anywhere in the item's text or `keywords`, with no regard to case or accents. |
+| `shouldFilter?`       | `boolean`                                                      | `true`  | Whether the list hides the items that do not match the typed text. Pass `false` to render only the items you want, such as the results of a server search.             |
 
 ### MultiSelect.Trigger
 
@@ -905,7 +918,7 @@ Also accepts all standard `span` element props (except `children`). The `onKeyDo
 
 Renders a popover that contains multi-select content.
 
-`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`MultiSelect.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 `MultiSelect.Content` is the `role="listbox"` element, and it scrolls. It sits in a popover that also holds the `MultiSelect.ContentFooter`, after the listbox. All props of a `<div>`, plus:
 
@@ -934,17 +947,21 @@ All props of a `<div>`, plus `value`, `disabled`, and:
 
 | Prop        | Type                                                      | Default | Description                                                                                                                                                                                                                |
 | :---------- | :-------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keywords?` | `string[]`                                                |         | More words that match the item for the built-in filter, such as an ID or an alias. They do not show.                                                                                                                       |
 | `asChild?`  | `boolean`                                                 | `false` | Compose onto an alternative element type or your own React component.                                                                                                                                                      |
 | `children?` | `ReactNode` \| `(props, { highlighted }) => ReactElement` |         | The item's label. A function renders the item as the element it returns, with the item's props and whether it is highlighted. Spread `props` on that element and write the label inside it.                                |
 | `icon?`     | `ReactNode`                                               |         | An icon before the label. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
 
-| Data Attribute     | Value                                | Description                                                                         |
-| :----------------- | :----------------------------------- | :---------------------------------------------------------------------------------- |
-| `data-slot`        | `"multi-select-item"`                | On the option element.                                                              |
-| `data-slot`        | `"multi-select-item-label"`          | On the `<div>` wrapping `children`.                                                 |
-| `data-slot`        | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
-| `data-value`       | the `value` prop                     | The option's value.                                                                 |
-| `data-highlighted` | present when highlighted             | Presence-only. The item under the pointer or the keyboard focus.                    |
+| Data Attribute       | Value                                   | Description                                                                                |
+| :------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `data-slot`          | `"multi-select-item"`                   | On the option element.                                                                     |
+| `data-slot`          | `"multi-select-item-label"`             | On the `<div>` wrapping `children`.                                                        |
+| `data-slot`          | `"multi-select-item-icon item-icon"`    | Only with a truthy `icon`. The box one line tall around the icon, before the label.        |
+| `data-value`         | the `value` prop                        | The option's value.                                                                        |
+| `data-keywords`      | the `keywords` prop, one per line       | Set only with `keywords`. The built-in filter reads it.                                    |
+| `data-text-value`    | the `value` prop                        | Set only when `children` is a function. The built-in filter matches it and the shown text. |
+| `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
+| `data-highlighted`   | present when highlighted                | Presence-only. The item under the pointer or the keyboard focus.                           |
 
 ### MultiSelect.Group
 
@@ -980,9 +997,13 @@ All props from [Separator](/components/structure/separator).
 
 ### MultiSelect.Empty
 
-Renders a message when no items match the current filter.
+A message that shows only while no item in the open list shows, such as when no item matches the typed text. It shows and hides by itself. It renders after the listbox, not in it, because a listbox holds only options and groups. It holds text and icons. Put an action, such as a "Create" button, in `MultiSelect.ContentFooter`: a form control in `Empty` submits and validates with the form while a match hides it.
 
-Standard `div` element props.
+All props of a `<div>`.
+
+| Data Attribute | Value                  | Description             |
+| -------------- | ---------------------- | ----------------------- |
+| `data-slot`    | `"multi-select-empty"` | On the message element. |
 
 ### MultiSelect.ContentFooter
 

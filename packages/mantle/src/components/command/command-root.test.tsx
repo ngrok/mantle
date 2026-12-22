@@ -236,6 +236,141 @@ describe("Command.Root filtering", () => {
 		expect(screen.getByRole("group", { name: "Results" })).toBeInTheDocument();
 	});
 
+	// Red if the group check reads the whole group: the stray option in the heading keeps it shown.
+	test("a group with no matching item hides, and is no match, with an option in its heading", async () => {
+		const user = userEvent.setup();
+		const Groups = () => (
+			<output aria-label="groups">{useCommandState((state) => state.filtered.groups.size)}</output>
+		);
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item>Calendar</Command.Item>
+					<Command.Group
+						heading={
+							<>
+								Settings <span role="option" aria-hidden aria-selected={false} />
+							</>
+						}
+					>
+						<Command.Item>Profile</Command.Item>
+					</Command.Group>
+				</Command.List>
+				<Groups />
+			</Command.Root>,
+		);
+
+		await user.type(input(), "cal");
+
+		expect(screen.queryByRole("group", { name: "Settings" })).not.toBeInTheDocument();
+		expect(screen.getByRole("status", { hidden: true, name: "groups" })).toHaveTextContent("0");
+	});
+
+	// Red if an item in a hidden group counts: Enter would run an action that does not show.
+	test("an item in a group the caller hides does not match, and Enter runs nothing", async () => {
+		const onSelect = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item onSelect={onSelect}>Calendar</Command.Item>
+					<Command.Group heading="Settings" hidden>
+						<Command.Item onSelect={onSelect}>Profile</Command.Item>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>,
+		);
+		await user.type(input(), "prof{Enter}");
+		expect(onSelect).toHaveBeenCalledTimes(0);
+	});
+
+	// Red if only the nearest group counts a match: the outer group would hide.
+	test("a match in a nested group keeps each enclosing group shown", async () => {
+		const user = userEvent.setup();
+		render(
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item>Calendar</Command.Item>
+					<Command.Group heading="Settings">
+						<Command.Group heading="Account">
+							<Command.Item>Profile</Command.Item>
+						</Command.Group>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>,
+		);
+		await user.type(input(), "prof");
+		expect(screen.getByRole("group", { name: "Settings" })).toBeInTheDocument();
+		expect(screen.getByRole("group", { name: "Account" })).toBeInTheDocument();
+		expect(active()).toHaveTextContent("Profile");
+	});
+
+	// Red if a detached list ref clears the store: a re-render with a new ref would drop the highlight.
+	test("a re-render with a new List ref keeps the highlight", async () => {
+		const onSelect = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		const Items = () => (
+			<Command.Root>
+				<Command.Input />
+				<Command.List ref={() => {}}>
+					<Command.Item onSelect={onSelect}>Apple</Command.Item>
+					<Command.Item onSelect={onSelect}>Banana</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(<Items />);
+		await user.click(input());
+		await user.keyboard("{ArrowDown}");
+		expect(active()).toHaveTextContent("Banana");
+		rerender(<Items />);
+		await user.keyboard("{Enter}");
+		expect(onSelect).toHaveBeenLastCalledWith("Banana");
+	});
+
+	// Red if the active item stays active once its group hides: Enter would run it.
+	test("an active item whose group the caller hides runs nothing on Enter", async () => {
+		const onSelect = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		const Items = ({ hide }: { hide: boolean }) => (
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Group heading="Settings" hidden={hide}>
+						<Command.Item onSelect={onSelect}>Profile</Command.Item>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(<Items hide={false} />);
+		await user.click(input());
+		expect(active()).toHaveTextContent("Profile");
+		rerender(<Items hide />);
+		await user.keyboard("{Enter}");
+		expect(onSelect).toHaveBeenCalledTimes(0);
+	});
+
+	// Red if the search owns a `hidden` the caller wrote: clearing it would show the item again.
+	test("an item the caller hides during a search stays hidden once the search clears", async () => {
+		const user = userEvent.setup();
+		const Items = ({ hideApple }: { hideApple: boolean }) => (
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item hidden={hideApple}>Apple</Command.Item>
+					<Command.Item>Berry</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(<Items hideApple={false} />);
+		await user.type(input(), "b");
+		rerender(<Items hideApple />);
+		await user.clear(input());
+		await vi.waitFor(() => expect(optionNames()).toEqual(["Berry"]));
+	});
+
 	test("an item that mounts during a query is filtered against it", async () => {
 		const user = userEvent.setup();
 		const Items = ({ names }: { names: string[] }) => (

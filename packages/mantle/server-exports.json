@@ -172,6 +172,7 @@
   "sandbar.js": ["Sandbar"],
   "sandboxed-on-click.js": ["sandboxedOnClickProps"],
   "scatter-plot.js": ["ScatterPlot"],
+  "search-select.js": ["SearchSelect"],
   "segmented-control.js": ["SegmentedControl"],
   "select.js": ["Select"],
   "selectable-list.js": [

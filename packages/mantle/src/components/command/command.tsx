@@ -994,6 +994,7 @@ const CommandSeparator = ({
  * | `data-slot`        | `"command-item-label"`   | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, after the icon. |
  * | `data-slot` | `"command-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
  * | `data-highlighted` | present when highlighted | Presence-only. The item the keyboard or pointer is on. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the filter, so a `hidden` that you set stays. |
  * | `aria-disabled`    | `"true"` when disabled   | Set by `disabled`. Style it with `aria-disabled:`. |
  *
  * @see https://mantle.ngrok.com/components/navigation/command#commanditem
@@ -1102,6 +1103,7 @@ const CommandItem = ({
 				value: value ?? (icon === undefined ? undefined : shownText(node)),
 				keywords: keywords?.map((keyword) => keyword.trim()) ?? [],
 				forceMount: forceMount ?? groupForceMount,
+				hidden: Boolean(props.hidden),
 				disabled,
 				onSelect,
 			});

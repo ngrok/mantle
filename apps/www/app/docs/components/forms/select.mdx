@@ -55,7 +55,8 @@ import { Select } from "@ngrok/mantle/select";
 ## When to use
 
 - Pick one value from a short, fixed list of options (about 2 to 15) that needs no filter, such as a region or an expiry duration.
-- Prefer [`Combobox`](/components/forms/combobox) when the list is long or loads from a server, and the user types to filter it.
+- Prefer [`SearchSelect`](/components/forms/search-select) when the list is long or loads from a server, and the user types to find an option.
+- Prefer [`Combobox`](/components/forms/combobox) when the user can also enter text that is not in the list.
 - Prefer [`MultiSelect`](/components/forms/multi-select) when the user picks several values.
 - Prefer [`RadioGroup`](/components/forms/radio-group) when the options are few and must all show at once.
 - Prefer [`DropdownMenu`](/components/overlays/dropdown-menu) when the list runs actions and sets no value.
@@ -97,15 +98,48 @@ Select.Root
 
 ## Server rendering
 
-A server-rendered or prerendered page shows the selected item's text in its first paint. Before the items mount, `Select.Value` reads that text from the `Select.Item` elements under `Select.Root`. It cannot see an item that a component of your own renders: for one, pass the text as `children` of `Select.Value`.
+A server-rendered or prerendered page shows the selected item's text in its first paint, and its HTML holds each item, hidden while the list is closed. `Select.Value` reads the text from the `Select.Item` elements under `Select.Root`. It cannot see an item that a component of your own renders: for one, pass the text as `children` of `Select.Value`.
 
 ## Layering and z-index
 
-`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`. Every browser since Safari 17, Firefox 125, and Chrome 114 has the popover API. In an older browser, a parent with a `transform` and `overflow: hidden` can clip the list.
 
 `Select` does not render a backdrop. Modal layers such as `Dialog`, `Sheet`, and `AlertDialog` do render backdrops, so stacking those layers compounds the dim and blur effect on the layers underneath.
 
+### Not inside a paragraph
+
+Do not put `Select.Root` in a `<p>`. Its closed list is a `<div>` in the page, so the HTML parser ends the paragraph before it, and hydration rebuilds the picker. A native `<select>` can sit in a `<p>` only because the browser draws its list outside the page. For a sentence such as "Show [10] per page", put the text and the picker in a `<div>` or a `flex items-center gap-2` row.
+
 ## Examples
+
+### No selection
+
+A native `<select>` uses an empty `<option>` for no selection. Do the same with `<Select.Item value="">`: picking it sets the value to `""`, and `Select.Value` shows its `placeholder` again.
+
+<Example name="components/forms/select/no-selection" title="Select no selection example">
+
+```tsx
+import { Select } from "@ngrok/mantle/select";
+
+function Example() {
+	return (
+		<Select.Root defaultValue="us">
+			<Select.Trigger aria-label="Region" className="max-w-64">
+				<Select.Value placeholder="Any region" />
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="">Any region</Select.Item>
+				<Select.Separator />
+				<Select.Item value="us">United States</Select.Item>
+				<Select.Item value="eu">Europe</Select.Item>
+				<Select.Item value="ap">Asia Pacific</Select.Item>
+			</Select.Content>
+		</Select.Root>
+	);
+}
+```
+
+</Example>
 
 ### With TanStack Form
 
@@ -398,7 +432,7 @@ The trigger shows the [focus ring](/base/focus-ring#when-the-ring-shows) for key
 
 Displays a list of options for the user to pick from, triggered by a button.
 
-`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 Set `validation` on `Select.Root` when the whole select has an explicit state; this root-level state is forwarded to the trigger and takes precedence over ambient field-level validation from `Field.Item`.
 
@@ -457,7 +491,7 @@ All props of a `<span>`, plus `asChild` and `placeholder`.
 
 The component that pops out when the `Select` is open as a portal adjacent to the `Select.Trigger` button. It scrolls the select items, and opens below the trigger, or above it when the space below is too small.
 
-`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It portals into the overlay or float that holds it, such as an open `Dialog` or `Popover.Content`, else into `document.body`. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
+`Select.Content` is a `popover="manual"` element in the top layer, so it paints above the page and every overlay. It renders in place, `hidden` while the list is closed, so the server HTML holds each option. In a browser with no popover API, it is a fixed box at Tailwind `z-50`.
 
 All props of a `<div>`, plus:
 
@@ -470,7 +504,7 @@ All props of a `<div>`, plus:
 | Data Attribute         | Value                       | Description                                                                                                   |
 | ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `data-slot`            | `"select-content"`          | On the content element.                                                                                       |
-| `data-open`            | present                     | Presence-only. Drives the open animation. A closed list renders nothing.                                      |
+| `data-open`            | present                     | Presence-only. Drives the open animation. Absent while the list is closed.                                    |
 | `data-side`            | `"top"` \| `"bottom"`       | The side of the trigger the list opened on.                                                                   |
 | `data-overflow-top`    | present while scrolled down | Presence-only. On the listbox. The first item sits past the top edge, so `scroll-cue-y` shows a fade there.   |
 | `data-overflow-bottom` | present while more is below | Presence-only. On the listbox. The last item sits past the bottom edge, so `scroll-cue-y` shows a fade there. |
