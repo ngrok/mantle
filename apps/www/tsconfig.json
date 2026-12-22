@@ -16,7 +16,14 @@
     "customConditions": ["@ngrok/src-live-types"],
     "rootDirs": [".", "./.react-router/types"]
   },
-  "mdx": {
-    "checkMdx": true
-  }
+  "contentMappers": [
+    {
+      "package": "@mdx-js/content-mapper",
+      "options": {
+        "checkMdx": true,
+        "providerImportSource": "~/mdx-components",
+        "remarkPlugins": ["remark-frontmatter", "remark-gfm"]
+      }
+    }
+  ]
 }

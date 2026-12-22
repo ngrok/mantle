@@ -95,7 +95,8 @@ export function planChecks({
 		steps.push({
 			name: "lint",
 			command: "pnpm",
-			args: ["exec", "oxlint", "--type-aware", "--deny-warnings", ...lintable],
+			// Why the root script: it sets the type-aware linter that runs the docs site's MDX content mapper.
+			args: ["run", "lint", ...lintable],
 		});
 	}
 	// Why the mantle manifest and the check: a dependency or a retired name changes which library names the docs may use.
