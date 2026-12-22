@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useInsertionEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefCallback } from "react";
 import { shownText } from "../utils/shown-text.js";
 import { filterList, inHiddenParent, matchWords } from "./list-filter.js";
@@ -44,6 +44,12 @@ type UseListFilterProps = {
  * renders it, and options that mount later run another. Pass a stable
  * `filter`: a new function on each render runs a pass on each render.
  */
+/** The text an option shows: an `<input type="button">` host shows its value. */
+const optionText = (option: HTMLElement) =>
+	option instanceof HTMLInputElement
+		? option.value
+		: shownText(option, { hidden: true, ariaHidden: true });
+
 /** Whether `option` can take the highlight: it shows and is enabled. */
 const usable = (option: HTMLElement, list: HTMLElement) =>
 	!option.hidden &&
@@ -51,13 +57,14 @@ const usable = (option: HTMLElement, list: HTMLElement) =>
 	!inHiddenParent(option, list);
 
 /**
- * Gives the caller each `hidden` that it wrote over the pass's own, such as on
- * an option that the query already hid, so the next pass leaves it alone.
- * Call it with records that hold none of the pass's writes.
+ * Gives the caller each `hidden` that it wrote over the pass's own in `list`, such
+ * as on an option that the query already hid, so the next pass leaves it alone.
+ * Call it with records that hold none of the pass's writes. A picker in the
+ * footer owns the marks in its own list.
  */
-const release = (records: MutationRecord[]) => {
+const release = (records: MutationRecord[], list: HTMLElement) => {
 	for (const { attributeName, target } of records) {
-		if (attributeName === "hidden" && target instanceof HTMLElement) {
+		if (attributeName === "hidden" && target instanceof HTMLElement && list.contains(target)) {
 			target.removeAttribute("data-filter-hidden");
 		}
 	}
@@ -77,6 +84,9 @@ const useListFilter = ({
 	useInsertionEffect(() => {
 		latestListbox.current = listbox;
 	});
+	// Why: a row can change its text with the highlight, so the highlighted row keeps the score it had
+	// for the query. Else the pass would hide it, move the highlight, show it again, and go on with no end.
+	const [lastScores] = useState(() => new WeakMap<HTMLElement, { query: string; score: number }>());
 	// Why `shouldFilter={false}` runs a pass with no query: it shows each option an earlier pass hid.
 	const pass = useCallback(
 		(host: HTMLElement) => {
@@ -95,16 +105,28 @@ const useListFilter = ({
 					if (text === "") {
 						return 1;
 					}
-					const keywords = option.dataset.keywords?.split("\n") ?? [];
 					const { textValue } = option.dataset;
-					// Why the shown text too: `textValue` can be an ID, such as a function child's
-					// value, and the shown text can change with the highlight.
-					return textValue == null
-						? filter(shownText(option, { hidden: true, ariaHidden: true }), text, keywords)
-						: filter(textValue, text, [
-								shownText(option, { hidden: true, ariaHidden: true }),
-								...keywords,
-							]);
+					const last = lastScores.get(option);
+					// Why only with `textValue`: a function child, which sets it, is the row that renders with the highlight.
+					if (
+						textValue != null &&
+						last?.query === text &&
+						option.hasAttribute("data-highlighted")
+					) {
+						return last.score;
+					}
+					const keywords = option.dataset.keywords?.split("\n") ?? [];
+					// Why the shown text too when `textValue` is the value: that is a function child's ID, not a label.
+					const score =
+						textValue == null
+							? filter(optionText(option), text, keywords)
+							: filter(
+									textValue,
+									text,
+									textValue === option.dataset.value ? [optionText(option), ...keywords] : keywords,
+								);
+					lastScores.set(option, { query: text, score });
+					return score;
 				},
 			});
 			for (const element of host.querySelectorAll<HTMLElement>(empty)) {
@@ -119,14 +141,18 @@ const useListFilter = ({
 				const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
 				const index = options.indexOf(active);
 				const isUsable = (option: HTMLElement) => usable(option, list);
-				listboxNow.activate(
+				const nearest =
 					options.slice(index + 1).find(isUsable) ??
-						options.slice(0, Math.max(index, 0)).findLast(isUsable) ??
-						null,
-				);
+					options.slice(0, Math.max(index, 0)).findLast(isUsable);
+				// Why `move` with no match: it waits for the next option that shows, such as an async result.
+				if (nearest == null) {
+					listboxNow.move("first");
+				} else {
+					listboxNow.activate(nearest);
+				}
 			}
 		},
-		[query, filter, shouldFilter, groups, empty],
+		[query, filter, shouldFilter, groups, empty, lastScores],
 	);
 	const latestPass = useRef(pass);
 	// Why an insertion effect: it runs before the ref callback attaches, so a new host runs this render's pass.
@@ -138,7 +164,7 @@ const useListFilter = ({
 	const observerRef = useRef<MutationObserver | null>(null);
 	const run = useCallback((host: HTMLElement) => {
 		const observer = observerRef.current;
-		release(observer?.takeRecords() ?? []);
+		release(observer?.takeRecords() ?? [], latestListbox.current.ref.current ?? host);
 		lastRun.current = latestPass.current;
 		latestPass.current(host);
 		// Why: the pass's own writes need no second pass.
@@ -159,8 +185,10 @@ const useListFilter = ({
 			hostRef.current = host;
 			// Why an observer: options can mount after the pass, such as async results, or
 			// change in place, as a row whose text, keywords, or state a new result changes.
+			// Why at attach: the list attaches before the popup, and its ref is gone by the cleanup.
+			const list = latestListbox.current.ref.current ?? host;
 			const observer = new MutationObserver((records) => {
-				release(records);
+				release(records, list);
 				run(host);
 			});
 			observer.observe(host, {
@@ -183,9 +211,11 @@ const useListFilter = ({
 			return () => {
 				hostRef.current = null;
 				observerRef.current = null;
+				// Why first: a caller that hid an option in the closing commit keeps its `hidden`.
+				release(observer.takeRecords(), list);
 				observer.disconnect();
 				// Why: the next open picks its highlight before its first pass, so it must not see options the old query hid.
-				filterList({ list: host, query: "", groups, score: () => null });
+				filterList({ list, query: "", groups, score: () => null });
 			};
 		},
 		[open, groups, run],

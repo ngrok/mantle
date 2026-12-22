@@ -1,7 +1,7 @@
 "use client";
 
 import type { Listbox } from "../../behaviors/use-listbox.js";
-import { filterList } from "../../behaviors/list-filter.js";
+import { filterList, inHiddenParent } from "../../behaviors/list-filter.js";
 import type { ListFilter } from "../../behaviors/list-filter.js";
 import { getOptions, scrollIntoList } from "../../behaviors/use-listbox.js";
 import { commandScore } from "./command-score.js";
@@ -38,6 +38,8 @@ type CommandItemEntry = {
 	value: string;
 	keywords: string[];
 	forceMount: boolean;
+	/** Whether the item's own `hidden` prop hides it: the filter leaves it alone. */
+	hidden: boolean;
 	disabled: boolean;
 	onSelect: ((value: string) => void) | undefined;
 };
@@ -305,8 +307,8 @@ const createCommand = (initialValue: string) => {
 			groups: GROUP_SELECTOR,
 			score: (option) => {
 				const entry = entries.get(option);
-				if (entry == null || entry.forceMount) {
-					return entry == null ? undefined : null;
+				if (entry == null || entry.hidden || entry.forceMount) {
+					return entry == null || entry.hidden ? undefined : null;
 				}
 				if (query === "") {
 					return 1;
@@ -336,7 +338,7 @@ const createCommand = (initialValue: string) => {
 		const active = getActive();
 		if (selectFirst) {
 			moveTo("first");
-		} else if (active == null || active.hidden) {
+		} else if (active == null || active.hidden || inHiddenParent(active, list)) {
 			const match = state.value === "" ? undefined : findByValue(state.value);
 			if (match != null) {
 				focusOption(match);
@@ -387,7 +389,10 @@ const createCommand = (initialValue: string) => {
 				index >= 0 && index < groups.length;
 				index += change
 			) {
-				const [option] = getOptions(groups[index] ?? null);
+				const root = list;
+				const option = getOptions(groups[index] ?? null).find(
+					(each) => !inHiddenParent(each, root),
+				);
 				if (option != null) {
 					focusOption(option);
 					return;

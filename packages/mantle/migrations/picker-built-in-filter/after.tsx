@@ -76,4 +76,15 @@ export function shadowedByLoop({ query, list }: { query: string; list: (typeof O
 export const shadowedByGenerator = function* Combobox(query: string) {
 	yield <Combobox.Root inputValue={query} />;
 };
+
+// Positive: a block name in a `var` loop's body does not shadow the import outside the loop.
+export function loopBody({ query, list }: { query: string; list: string[] }) {
+	for (var item of list) {
+		const Combobox = item;
+		if (Combobox === "") {
+			break;
+		}
+	}
+	return <Combobox.Root inputValue={query} shouldFilter={false} />;
+}
 /* oxlint-enable no-var, block-scoped-var */

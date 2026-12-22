@@ -19,6 +19,7 @@ import type { ListFilter } from "../../behaviors/list-filter.js";
 import { useComboboxInput } from "../../behaviors/use-combobox.js";
 import {
 	childId,
+	getOptions,
 	optionButtonProps,
 	useOption,
 	useOptionListbox,
@@ -229,10 +230,10 @@ const Root = ({
 					onChange={(event) => {
 						// Why: autofill can write any text, and only a listed, enabled item can be the pick.
 						const next = event.target.value;
-						const option = Array.from(
-							searchSelect.popupRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [],
-						).find((each) => each.dataset.value === next);
-						if (option != null && option.getAttribute("aria-disabled") !== "true") {
+						const option = getOptions(searchSelect.listbox.ref.current).find(
+							(each) => each.dataset.value === next,
+						);
+						if (option != null) {
 							searchSelect.listbox.select(next);
 						}
 					}}
@@ -393,9 +394,10 @@ const Input = ({
 		if (!(owner instanceof HTMLFormElement)) {
 			return;
 		}
-		// Why a microtask: an `onReset` that React runs later in the same dispatch can cancel the reset.
+		// Why a task, not a microtask: a trusted click runs microtasks between listeners, before
+		// the `onReset` that React runs at the root, which can cancel the reset.
 		const onReset = (event: Event) => {
-			queueMicrotask(() => {
+			setTimeout(() => {
 				if (!event.defaultPrevented) {
 					searchSelect.reset();
 				}

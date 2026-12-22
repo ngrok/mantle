@@ -1103,6 +1103,7 @@ const CommandItem = ({
 				value: value ?? (icon === undefined ? undefined : shownText(node)),
 				keywords: keywords?.map((keyword) => keyword.trim()) ?? [],
 				forceMount: forceMount ?? groupForceMount,
+				hidden: Boolean(props.hidden),
 				disabled,
 				onSelect,
 			});

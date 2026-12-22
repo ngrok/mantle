@@ -121,3 +121,33 @@ describe("SearchSelect keyboard, focus, and ARIA contract", () => {
 		expect(await axeViolations()).toEqual([]);
 	});
 });
+
+describe("SearchSelect form reset", () => {
+	// Red if the reset runs in a microtask: a trusted click runs it before React's `onReset` can cancel it.
+	test("an onReset that cancels a clicked reset button keeps the pick", async () => {
+		render(
+			<form aria-label="vault form" onReset={(event) => event.preventDefault()}>
+				<SearchSelect.Root name="vault" defaultValue="v1">
+					<SearchSelect.Trigger>
+						<SearchSelect.Input aria-label="Vault" />
+					</SearchSelect.Trigger>
+					<SearchSelect.Content>
+						<SearchSelect.Item value="v1">prod-deploy-keys</SearchSelect.Item>
+						<SearchSelect.Item value="v2">prod-database</SearchSelect.Item>
+					</SearchSelect.Content>
+				</SearchSelect.Root>
+				<button type="reset">Reset</button>
+			</form>,
+		);
+		await userEvent.click(screen.getByRole("combobox", { name: "Vault" }));
+		await userEvent.keyboard("database{Enter}");
+		await expect
+			.element(screen.getByRole("combobox", { name: "Vault" }))
+			.toHaveValue("prod-database");
+		await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+		await new Promise<void>((resolve) => {
+			requestAnimationFrame(() => resolve());
+		});
+		expect(screen.getByRole("combobox", { name: "Vault" })).toHaveValue("prod-database");
+	});
+});

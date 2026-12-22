@@ -1653,6 +1653,134 @@ describe("Combobox built-in filter", () => {
 	});
 });
 
+describe("Combobox round 3", () => {
+	const shownOptions = () => screen.queryAllByRole("option").map((option) => option.textContent);
+	const input = () => screen.getByRole("combobox", { name: "Fruit" });
+
+	// Red if a closed list's option picks on a click, such as a form's implicit submission.
+	test("a click on an option of a closed list picks nothing", () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		render(
+			<Combobox.Root onValueChange={onValueChange}>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item asChild value="Apple">
+						{/* oxlint-disable-next-line react/button-has-type -- Why: the case under test sets type to undefined. */}
+						<button type={undefined}>Apple</button>
+					</Combobox.Item>
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		const option = document.querySelector<HTMLElement>('[data-value="Apple"]');
+		expect(option?.closest("[hidden]")).not.toBeNull();
+		act(() => option?.click());
+		expect(onValueChange).toHaveBeenCalledTimes(0);
+	});
+
+	// Red if an old move waits past a keystroke that asks for no highlight.
+	test("with autoSelect off, a move that found nothing does not return as the text changes", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		render(
+			<Combobox.Root onValueChange={onValueChange}>
+				<Combobox.Input aria-label="Fruit" autoSelect={false} />
+				<Combobox.Content>
+					<Combobox.Item value="Apple" />
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		await user.type(input(), "ax{ArrowDown}{Backspace}");
+		expect(shownOptions()).toEqual(["Apple"]);
+		expect(input()).not.toHaveAttribute("aria-activedescendant");
+	});
+
+	// Red if a move that found no option ignores an option that turns enabled in place.
+	test("a match that turns enabled in place takes the highlight", async () => {
+		const Items = ({ disabled }: { disabled: boolean }) => (
+			<Combobox.Root>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item value="Apple" disabled={disabled} />
+				</Combobox.Content>
+			</Combobox.Root>
+		);
+		const user = userEvent.setup();
+		const { rerender } = render(<Items disabled />);
+		await user.type(input(), "ap");
+		expect(input()).not.toHaveAttribute("aria-activedescendant");
+		rerender(<Items disabled={false} />);
+		await vi.waitFor(() => expect(input()).toHaveAttribute("aria-activedescendant"));
+	});
+
+	// Red if the cleanup drops the caller's `hidden` queued in the closing commit.
+	test("an item the caller hides as the list closes stays hidden", async () => {
+		const Items = ({ open, hideApple }: { open: boolean; hideApple: boolean }) => (
+			<Combobox.Root open={open} onOpenChange={() => {}}>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item value="Apple" hidden={hideApple} />
+					<Combobox.Item value="Berry" />
+				</Combobox.Content>
+			</Combobox.Root>
+		);
+		const user = userEvent.setup();
+		const { rerender } = render(<Items open hideApple={false} />);
+		await user.type(input(), "b");
+		rerender(<Items open={false} hideApple />);
+		rerender(<Items open hideApple />);
+		await user.clear(input());
+		await vi.waitFor(() => expect(shownOptions()).toEqual(["Berry"]));
+	});
+
+	// Red if the outer list's observer takes the marks of the footer's picker.
+	test("a picker in the footer keeps its own filter", async () => {
+		const user = userEvent.setup();
+		render(
+			<Combobox.Root defaultOpen>
+				<Combobox.Input aria-label="Outer" />
+				<Combobox.Content>
+					<Combobox.Item value="Paris" />
+					<Combobox.ContentFooter>
+						<Combobox.Root>
+							<Combobox.Input aria-label="Fruit" />
+							<Combobox.Content>
+								<Combobox.Item value="Apple" />
+								<Combobox.Item value="Berry" />
+							</Combobox.Content>
+						</Combobox.Root>
+					</Combobox.ContentFooter>
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		await user.type(input(), "b");
+		const inner = () =>
+			[...document.querySelectorAll('[data-value="Apple"], [data-value="Berry"]')]
+				.filter((option) => !(option as HTMLElement).hidden)
+				.map((option) => option.textContent);
+		await vi.waitFor(() => expect(inner()).toEqual(["Berry"]));
+		await user.clear(input());
+		await user.type(input(), "a");
+		await vi.waitFor(() => expect(inner()).toEqual(["Apple"]));
+	});
+
+	// Red if the filter reads the text of an `<input type="button">` host, which has none.
+	test("an input button option matches the label it shows", async () => {
+		const user = userEvent.setup();
+		render(
+			<Combobox.Root>
+				<Combobox.Input aria-label="Fruit" />
+				<Combobox.Content>
+					<Combobox.Item asChild value="settings">
+						<input type="button" value="Settings" />
+					</Combobox.Item>
+				</Combobox.Content>
+			</Combobox.Root>,
+		);
+		await user.type(input(), "sett");
+		expect(document.querySelector('[data-value="settings"]')).not.toHaveAttribute("hidden");
+	});
+});
+
 describe("Combobox renders", () => {
 	// Red if items read the root's state: each keystroke would render every item again.
 	test("typing renders no item again", async () => {

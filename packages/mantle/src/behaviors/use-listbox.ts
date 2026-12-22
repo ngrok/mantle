@@ -172,6 +172,8 @@ const createListboxState = () => {
 		searchRef: { current: { text: "", time: 0 } },
 		// A move that found no options, such as before async results arrive.
 		pendingMoveRef: { current: null as MoveTarget | null },
+		// Whether an open list is attached now.
+		liveRef: { current: false },
 		getStore: (): Store<ListboxState> => {
 			store ??= createStore<ListboxState>({ activeId: null, itemLabel: null });
 			return store;
@@ -212,9 +214,11 @@ const useListbox = ({
 	selectionFollowsHighlight?: boolean;
 }): Listbox => {
 	const id = useId();
-	const [{ ref, searchRef, pendingMoveRef, getStore }] = useState(createListboxState);
+	const [{ ref, searchRef, pendingMoveRef, liveRef, getStore }] = useState(createListboxState);
 
+	// Why it drops a pending move: a highlight the owner sets, such as none for free text, wins over an old move.
 	const activate = (option: HTMLElement | null) => {
+		pendingMoveRef.current = null;
 		getStore().set({ activeId: option?.id ?? null });
 		if (option != null && ref.current != null) {
 			scrollIntoList(ref.current, option);
@@ -228,7 +232,6 @@ const useListbox = ({
 
 	const move = (target: MoveTarget) => {
 		const options = getOptions(ref.current);
-		pendingMoveRef.current = options.length === 0 ? target : null;
 		const activeId = getStore().get().activeId;
 		const next = findTarget({
 			options,
@@ -237,6 +240,7 @@ const useListbox = ({
 			target,
 		});
 		activate(next ?? null);
+		pendingMoveRef.current = options.length === 0 ? target : null;
 	};
 
 	// Why it returns a boolean: the owner prevents the key's default only when
@@ -292,11 +296,12 @@ const useListbox = ({
 				showActive();
 			};
 			const observer = new MutationObserver(reconcile);
-			// Why `hidden`: a filter can show options in place, and a move that found none waits for them.
+			// Why the attributes: a filter can show an option in place, a result can enable one, and React can
+			// reuse an option's element under a new id. A move that found no option waits for them.
 			observer.observe(node, {
 				childList: true,
 				subtree: true,
-				attributeFilter: ["hidden"],
+				attributeFilter: ["hidden", "aria-disabled", "id"],
 			});
 			// Why the open list writes these attributes: no part subscribes, so a
 			// move renders nothing. Each write reads the owner ref, because the list
@@ -328,11 +333,18 @@ const useListbox = ({
 			// Why now too: the commit that attaches the list can also replace the
 			// options before the observer starts.
 			reconcile();
+			liveRef.current = true;
 			return () => {
 				observer.disconnect();
 				unsubscribe();
-				// Why: a closed list stays mounted, so a function child must not render as highlighted.
-				store.set({ activeId: null });
+				liveRef.current = false;
+				// Why after the commit: a new ref callback attaches the same list again, and only a close
+				// ends the highlight, so a function child of a closed list stops reporting it.
+				queueMicrotask(() => {
+					if (!liveRef.current && node.isConnected) {
+						store.set({ activeId: null });
+					}
+				});
 				owner?.removeAttribute("aria-activedescendant");
 				// Why: a closed list stays mounted, so the highlight must not outlive the open list.
 				highlighted?.removeAttribute("data-highlighted");
@@ -344,7 +356,7 @@ const useListbox = ({
 				ref.current = null;
 			};
 		},
-		[ref, getStore, pendingMoveRef, ownerRef, selectionFollowsHighlight, open],
+		[ref, getStore, pendingMoveRef, liveRef, ownerRef, selectionFollowsHighlight, open],
 	);
 
 	return {
@@ -472,7 +484,8 @@ const useOption = (
 				}
 			},
 			onClick: (event: MouseEvent<HTMLElement>) => {
-				if (!inert && !opensElsewhere(event)) {
+				// Why a hidden list: a closed list's button can take a form's implicit submission, which must not pick.
+				if (!inert && !opensElsewhere(event) && event.currentTarget.closest("[hidden]") == null) {
 					listbox.select(value);
 				}
 			},

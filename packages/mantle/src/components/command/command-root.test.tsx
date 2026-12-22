@@ -308,6 +308,69 @@ describe("Command.Root filtering", () => {
 		expect(active()).toHaveTextContent("Profile");
 	});
 
+	// Red if a detached list ref clears the store: a re-render with a new ref would drop the highlight.
+	test("a re-render with a new List ref keeps the highlight", async () => {
+		const onSelect = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		const Items = () => (
+			<Command.Root>
+				<Command.Input />
+				<Command.List ref={() => {}}>
+					<Command.Item onSelect={onSelect}>Apple</Command.Item>
+					<Command.Item onSelect={onSelect}>Banana</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(<Items />);
+		await user.click(input());
+		await user.keyboard("{ArrowDown}");
+		expect(active()).toHaveTextContent("Banana");
+		rerender(<Items />);
+		await user.keyboard("{Enter}");
+		expect(onSelect).toHaveBeenLastCalledWith("Banana");
+	});
+
+	// Red if the active item stays active once its group hides: Enter would run it.
+	test("an active item whose group the caller hides runs nothing on Enter", async () => {
+		const onSelect = vi.fn<(value: string) => void>();
+		const user = userEvent.setup();
+		const Items = ({ hide }: { hide: boolean }) => (
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Group heading="Settings" hidden={hide}>
+						<Command.Item onSelect={onSelect}>Profile</Command.Item>
+					</Command.Group>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(<Items hide={false} />);
+		await user.click(input());
+		expect(active()).toHaveTextContent("Profile");
+		rerender(<Items hide />);
+		await user.keyboard("{Enter}");
+		expect(onSelect).toHaveBeenCalledTimes(0);
+	});
+
+	// Red if the search owns a `hidden` the caller wrote: clearing it would show the item again.
+	test("an item the caller hides during a search stays hidden once the search clears", async () => {
+		const user = userEvent.setup();
+		const Items = ({ hideApple }: { hideApple: boolean }) => (
+			<Command.Root>
+				<Command.Input />
+				<Command.List>
+					<Command.Item hidden={hideApple}>Apple</Command.Item>
+					<Command.Item>Berry</Command.Item>
+				</Command.List>
+			</Command.Root>
+		);
+		const { rerender } = render(<Items hideApple={false} />);
+		await user.type(input(), "b");
+		rerender(<Items hideApple />);
+		await user.clear(input());
+		await vi.waitFor(() => expect(optionNames()).toEqual(["Berry"]));
+	});
+
 	test("an item that mounts during a query is filtered against it", async () => {
 		const user = userEvent.setup();
 		const Items = ({ names }: { names: string[] }) => (

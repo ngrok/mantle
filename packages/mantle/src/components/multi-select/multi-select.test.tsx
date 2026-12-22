@@ -1371,8 +1371,9 @@ describe("MultiSelect.Item function child", () => {
 		expect(screen.getByRole("option", { name: "apple" }).querySelector("svg")).not.toBeNull();
 	});
 
-	// Red if the filter reads only the shown text: a row whose text changes with the highlight
-	// would hide, pass the highlight on, show again, and take it back, with no end.
+	// Red if the highlighted row is scored on its live text: a row whose text changes with the
+	// highlight would hide, pass the highlight on, show again, and take it back, with no end.
+	// The values are IDs, so only the shown text matches.
 	test("a row that shows other text while highlighted keeps the highlight", async () => {
 		let moves = 0;
 		const user = userEvent.setup();
@@ -1382,8 +1383,8 @@ describe("MultiSelect.Item function child", () => {
 					<MultiSelect.Input aria-label="Search fruits" />
 				</MultiSelect.Trigger>
 				<MultiSelect.Content>
-					{["Apple", "Apricot"].map((fruit) => (
-						<MultiSelect.Item key={fruit} value={fruit}>
+					{["Apple", "Apricot"].map((fruit, index) => (
+						<MultiSelect.Item key={fruit} value={`fruit_${index}`}>
 							{(props, { highlighted }) => {
 								if (highlighted) {
 									moves++;

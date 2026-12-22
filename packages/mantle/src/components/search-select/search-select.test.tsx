@@ -410,6 +410,32 @@ describe("SearchSelect edits", () => {
 		expect(shownOptions()).toEqual(["Berry"]);
 	});
 
+	// Red if a paste over the pick reads as text added after it: it would search " K".
+	test("text pasted over the whole pick starts a search for that text", async () => {
+		const user = userEvent.setup();
+		render(
+			<SearchSelect.Root>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Item value="us">United</SearchSelect.Item>
+					<SearchSelect.Item value="uk">United Kingdom</SearchSelect.Item>
+					<SearchSelect.Item value="ke">Kenya</SearchSelect.Item>
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		await user.click(input());
+		await user.keyboard("{Enter}{Escape}");
+		expect(input()).toHaveValue("United");
+		const field = input();
+		if (field instanceof HTMLInputElement) {
+			field.setSelectionRange(0, field.value.length);
+		}
+		await user.paste("United K");
+		expect(shownOptions()).toEqual(["United Kingdom"]);
+	});
+
 	// Red if the text kept at the pick wins over the item's new text.
 	test("a renamed pick shows its new text", async () => {
 		const user = userEvent.setup();
@@ -431,6 +457,80 @@ describe("SearchSelect edits", () => {
 		await vi.waitFor(() => expect(input()).toHaveAttribute("aria-activedescendant"));
 		await user.keyboard("{Enter}");
 		expect(onValueChange).toHaveBeenLastCalledWith("abc");
+	});
+});
+
+describe("SearchSelect round 3", () => {
+	// Red if the highlight stays on the reused element: Enter would pick another row than the one it shows.
+	test("after a reorder in place, Enter picks the row that shows the highlight", async () => {
+		const onValueChange = vi.fn<(value: string) => void>();
+		const Items = ({ names }: { names: string[] }) => (
+			<SearchSelect.Root onValueChange={onValueChange}>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					{names.map((name, index) => (
+						// oxlint-disable-next-line react/no-array-index-key -- Why: the case under test reuses each element.
+						<SearchSelect.Item key={index} id={name} value={name}>
+							{name}
+						</SearchSelect.Item>
+					))}
+				</SearchSelect.Content>
+			</SearchSelect.Root>
+		);
+		const user = userEvent.setup();
+		const { rerender } = render(<Items names={["Apple", "Apricot"]} />);
+		await user.type(input(), "ap");
+		rerender(<Items names={["Apricot", "Apple"]} />);
+		await vi.waitFor(() =>
+			expect(document.querySelector("[data-highlighted]")).toHaveAttribute(
+				"id",
+				input().getAttribute("aria-activedescendant"),
+			),
+		);
+		const shown = document.querySelector("[data-highlighted]")?.getAttribute("data-value");
+		await user.keyboard("{Enter}");
+		expect(onValueChange).toHaveBeenLastCalledWith(shown);
+	});
+
+	// Red if `textValue` is one more keyword beside the text: a description would match.
+	test("an item with textValue matches it, not the rest of its text", async () => {
+		const user = userEvent.setup();
+		render(
+			<SearchSelect.Root>
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Item value="v1" textValue="Production">
+						Production (legacy)
+					</SearchSelect.Item>
+				</SearchSelect.Content>
+			</SearchSelect.Root>,
+		);
+		await user.type(input(), "legacy");
+		expect(shownOptions()).toEqual([]);
+	});
+
+	// Red if text typed while a parent keeps the list closed waits for the next open.
+	test("text typed while a parent keeps the list closed does not filter the next open", async () => {
+		const Items = ({ open }: { open: boolean }) => (
+			<SearchSelect.Root open={open} onOpenChange={() => {}} defaultValue="abc">
+				<SearchSelect.Trigger>
+					<SearchSelect.Input aria-label="Vault" />
+				</SearchSelect.Trigger>
+				<SearchSelect.Content>
+					<SearchSelect.Item value="abc">Apple</SearchSelect.Item>
+					<SearchSelect.Item value="berry">Berry</SearchSelect.Item>
+				</SearchSelect.Content>
+			</SearchSelect.Root>
+		);
+		const user = userEvent.setup();
+		const { rerender } = render(<Items open={false} />);
+		await user.type(input(), "b");
+		rerender(<Items open />);
+		expect(shownOptions()).toEqual(["Apple", "Berry"]);
 	});
 });
 
@@ -461,8 +561,15 @@ describe("SearchSelect forms", () => {
 		await user.click(input());
 		await user.keyboard("data");
 		expect(shownOptions()).toHaveLength(1);
-		// Why async: the reset waits a microtask, so an `onReset` can cancel it.
-		await act(async () => form().reset());
+		// Why the timers: the reset waits a task, so an `onReset` can cancel it.
+		vi.useFakeTimers({ toFake: ["setTimeout"] });
+		act(() => {
+			form().reset();
+		});
+		act(() => {
+			vi.runAllTimers();
+		});
+		vi.useRealTimers();
 		expect(input()).toHaveValue("");
 		expect(shownOptions()).toHaveLength(3);
 	});
@@ -476,7 +583,14 @@ describe("SearchSelect forms", () => {
 		);
 		await user.click(input());
 		await user.keyboard("database{Enter}");
-		await act(async () => form().reset());
+		vi.useFakeTimers({ toFake: ["setTimeout"] });
+		act(() => {
+			form().reset();
+		});
+		act(() => {
+			vi.runAllTimers();
+		});
+		vi.useRealTimers();
 		expect(new FormData(form()).get("vault")).toBe("v2");
 	});
 

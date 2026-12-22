@@ -14,7 +14,7 @@ Cody asked for each picker whose options are known up front to put them in the s
 ## Decision
 
 1. Each picker's `Content` renders at all times, in place, with `hidden` while the list is closed. `usePopup` takes `open` and returns `shown`. It shows the popover and starts the placement and the outside-press listener only while `shown` is true.
-2. `useListbox` takes `open`. A closed list holds no observer and no store subscription, so a closed picker still costs no listener.
+2. `useListbox` takes `open`. A closed list holds no observer and no overlay subscription, so a closed picker still costs no DOM listener. An item with a function child keeps its own store subscription, which stays quiet while the list is closed.
 3. The popup does not portal. `popover="manual"` puts the open list in the top layer, so the place in the DOM does not change what paints on top. In a browser with no popover API, the list is a fixed box at `z-50`, as before.
 4. An open list that an overlay covers stays mounted and `hidden` until the overlay closes.
 

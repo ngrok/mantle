@@ -73,13 +73,10 @@ const useSearchSelect = ({
 		onChange: onOpenChange,
 	});
 	const [text, setText] = useState("");
-	// Why on any close, not only in `setOpen`: a parent can close a controlled list, and the text only filters the open list.
-	const [wasOpen, setWasOpen] = useState(open);
-	if (wasOpen !== open) {
-		setWasOpen(open);
-		if (!open) {
-			setText("");
-		}
+	// Why on each closed render, not only in `setOpen`: a parent can close a controlled list, or keep it
+	// closed after a keystroke, and the text only filters the open list.
+	if (!open && text !== "") {
+		setText("");
 	}
 	// Why: an option that a component of your own renders has no text the walk can read, so a pick keeps the text it showed.
 	// `read` is the text the walk read at the pick: once it changes, the option was renamed, and the new text wins.
