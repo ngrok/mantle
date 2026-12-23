@@ -35,7 +35,7 @@ jobs:
     # Why the ref check: a manual run can pick any branch, and only main may publish.
     if: github.repository == 'ngrok/mantle' && github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: generate-token
         with:
           client-id: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
