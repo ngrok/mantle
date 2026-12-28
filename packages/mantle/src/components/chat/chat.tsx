@@ -426,6 +426,10 @@ function followEnd(
 		onScrolledUpChange(distanceFromEnd() > END_THRESHOLD);
 	};
 	const follow = () => {
+		// Why: growth can move the end away from a released view with no scroll event.
+		if (distanceFromEnd() > END_THRESHOLD) {
+			isLeaving = false;
+		}
 		// A held anchor can be clamped to the end until a later width change restores its real place.
 		if (hasScrollAnchor(viewport)) {
 			isFollowing = distanceFromEnd() <= END_THRESHOLD;
@@ -456,6 +460,7 @@ function followEnd(
 	};
 	const mutations = new MutationObserver((records) => {
 		if (records.some(addsUserMessage)) {
+			isLeaving = false;
 			isFollowing = true;
 			smoothTarget = null;
 			viewport.scrollTo({ top: viewport.scrollHeight, behavior: "instant" });

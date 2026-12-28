@@ -156,6 +156,30 @@ describe("ChatOutline", () => {
 		expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
 	});
 
+	test("a message sent during a jump follows again after a small scroll up and back", async () => {
+		const user = userEvent.setup();
+		const sent: Turn[] = [...turnsWith(5), { id: "q3", from: "user", text: "Thanks." }];
+		const { rerender } = render(<Transcript turns={turnsWith(5)} />);
+		const gap = () => viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop;
+
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
+		await user.click(item("Which endpoints have no policy?"));
+		// Why at once: the send lands before the first frame of the jump.
+		rerender(<Transcript turns={sent} />);
+		await waitFor(() => expect(gap()).toBeLessThanOrEqual(1));
+		const top = viewport().scrollTop;
+		viewport().dispatchEvent(
+			new WheelEvent("wheel", { deltaY: -2, bubbles: true, cancelable: true }),
+		);
+		viewport().scrollTo({ top: top - 2, behavior: "instant" });
+		await nextFrame();
+		viewport().scrollTo({ top, behavior: "instant" });
+		await nextFrame();
+		rerender(<Transcript turns={[...sent, { id: "a3", from: "assistant", text: answer(1) }]} />);
+
+		await waitFor(() => expect(gap()).toBeLessThanOrEqual(1));
+	});
+
 	test("a jump in a short chat keeps following the end as an answer streams", async () => {
 		const user = userEvent.setup();
 		const short = (lines: number): Turn[] => [
