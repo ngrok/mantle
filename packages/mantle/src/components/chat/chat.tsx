@@ -418,6 +418,9 @@ function followEnd(
 	let lastTop = viewport.scrollTop;
 	let lastMax = viewport.scrollHeight - viewport.clientHeight;
 	let smoothTarget: number | null = null;
+	// Why: `release` comes before a scroll away from the end. The scroll event of the follow before it
+	// can arrive after it, with the view still at the end, and that event is no scroll back to the end.
+	let isLeaving = false;
 
 	const report = () => {
 		onScrolledUpChange(distanceFromEnd() > END_THRESHOLD);
@@ -466,9 +469,13 @@ function followEnd(
 	});
 	const onScroll = () => {
 		const max = viewport.scrollHeight - viewport.clientHeight;
+		if (distanceFromEnd() > END_THRESHOLD) {
+			isLeaving = false;
+		}
 		// Why `>= lastTop`: the first step of a smooth scroll up can still be near the end.
 		// Why `max < lastMax`: a taller viewport clamps the view to the end, but a reader's tiny scroll up does not.
 		if (
+			!isLeaving &&
 			distanceFromEnd() <= END_THRESHOLD &&
 			(viewport.scrollTop >= lastTop || (distanceFromEnd() <= 1 && max < lastMax))
 		) {
@@ -563,10 +570,12 @@ function followEnd(
 			viewport.removeEventListener("pointerdown", holdSmoothScroll);
 		},
 		release: () => {
+			isLeaving = distanceFromEnd() <= END_THRESHOLD;
 			isFollowing = false;
 			smoothTarget = null;
 		},
 		scrollToEnd: (behavior) => {
+			isLeaving = false;
 			isFollowing = true;
 			lastTop = viewport.scrollTop;
 			smoothTarget =

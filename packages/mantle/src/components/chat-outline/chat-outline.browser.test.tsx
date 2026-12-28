@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { commands } from "vitest/browser";
@@ -122,6 +122,18 @@ describe("ChatOutline", () => {
 		expect(item("Which endpoints have no policy?")).toHaveAttribute("aria-current", "location");
 		expect(item("Which endpoints have no policy?")).toHaveAttribute("data-in-view");
 		expect(item("Add a rate limit.")).not.toHaveAttribute("data-in-view");
+	});
+
+	test("a jump before the scroll event of the last follow stays at the message", async () => {
+		render(<Transcript turns={turnsWith(30)} />);
+		// Why `fireEvent`: it waits for no frame. The mount scrolled the viewport to its end, and the
+		// scroll event of that scroll is still on its way when the press releases the view.
+		fireEvent.click(screen.getByRole("button", { name: "Chat outline" }));
+		fireEvent.click(item("Which endpoints have no policy?"));
+
+		await waitFor(() => {
+			expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
+		});
 	});
 
 	test("a jump up while an answer streams stays at the message", async () => {
