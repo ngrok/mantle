@@ -66,6 +66,9 @@ test("fails on a part that mantle does not export, and on a note for a prop the 
 	await expect(fillPropsTables('<PropsTable of="Dialog.Root" size="lg" />')).rejects.toThrow(
 		"Cannot read this marker",
 	);
+	await expect(fillPropsTables('<div>\n  <PropsTable of="Dialog.Root" />\n</div>')).rejects.toThrow(
+		"Cannot read this marker",
+	);
 	await expect(
 		fillPropsTables(
 			'<PropsTable of="Dialog.Root">\n\n- `onDismiss`: Runs on dismiss.\n\n</PropsTable>',

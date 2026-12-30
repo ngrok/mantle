@@ -12,8 +12,8 @@ import { shownText } from "../utils/shown-text.js";
 type UseComboboxProps = {
 	/**
 	 * The controlled text of the input. Pair with `onInputValueChange`.
-	 * `Combobox.Content` hides the items that do not match it, unless
-	 * `shouldFilter` is `false`.
+	 * `Combobox.Content` hides the items that do not match typed text, unless
+	 * `shouldFilter` is `false`. The label that a pick writes does not filter.
 	 */
 	inputValue?: string;
 	/**

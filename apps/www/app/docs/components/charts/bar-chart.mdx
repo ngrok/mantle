@@ -1712,7 +1712,7 @@ Value tick labels (renderless; the chart paints it): along the left for vertical
 - `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
 - `children`: The axis's [`BarChart.AxisTitle`](#barchartaxistitle).
 - `tickFormat`: Defaults to thousands-separated numbers.
-- `domain`: Defaults to `["auto", "auto"]`. The domain includes the zero baseline: a negative minimum makes room for bars below zero, and a domain that leaves out zero throws.
+- `domain`: Defaults to `["auto", "auto"]`. On a linear axis, the domain includes the zero baseline: a negative minimum makes room for bars below zero, and a domain that leaves out zero throws. With `scale={logScale}`, a positive end is kept, and an end at or below zero follows the data.
 
 </PropsTable>
 

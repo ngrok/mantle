@@ -621,11 +621,11 @@ function findMarkers(source: string): Marker[] {
 		markers.push({ of, notes, start: match.index, end: match.index + match[0].length });
 	}
 	// Why: MDX renders a marker that the pattern misses as an unknown element, so the table would vanish without an error.
-	for (const tag of source.matchAll(/^<PropsTable\b.*$/gm)) {
+	for (const tag of source.matchAll(/^[ \t]*<PropsTable\b.*$/gm)) {
 		const inFence = fences.some(([start, end]) => tag.index > start && tag.index < end);
 		if (!inFence && !markers.some((marker) => marker.start === tag.index)) {
 			throw new Error(
-				`Cannot read this marker: ${tag[0]}. Write <PropsTable of="Part" /> or a <PropsTable of="Part"> block of notes.`,
+				`Cannot read this marker: ${tag[0].trim()}. Write <PropsTable of="Part" /> or a <PropsTable of="Part"> block of notes, at the start of a line.`,
 			);
 		}
 	}
