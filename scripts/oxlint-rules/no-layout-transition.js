@@ -46,7 +46,8 @@ function utilityOf(token) {
 			start = index + 1;
 		}
 	}
-	return token.slice(start).replace(/^!/, "");
+	// Why both ends: Tailwind v4 marks important with a trailing `!`, and v3 with a leading one.
+	return token.slice(start).replace(/^!|!$/g, "");
 }
 
 /** The layout properties that a class transitions, or `all`. */
@@ -57,7 +58,11 @@ function layoutProperties(token) {
 	}
 	const list = /^transition-\[([^\]]+)\]$/.exec(utility)?.[1];
 	if (list != null) {
-		return list.split(",").filter((property) => LAYOUT_PROPERTY.test(property.trim()));
+		// Why `_`: Tailwind reads an underscore in an arbitrary value as a space.
+		return list
+			.split(",")
+			.map((property) => property.replaceAll("_", " ").trim())
+			.filter((property) => property === "all" || LAYOUT_PROPERTY.test(property));
 	}
 	const shorthand = /^\[transition:(.+)\]$/.exec(utility)?.[1];
 	if (shorthand != null) {

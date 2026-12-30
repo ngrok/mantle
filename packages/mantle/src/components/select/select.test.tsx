@@ -193,6 +193,32 @@ describe("Select", () => {
 		expect(screen.getByRole("combobox")).toHaveTextContent("Banana");
 	});
 
+	test("a pick that the owner accepts in a transition, and that removes its item, shows its label", async () => {
+		const Fruit = ({ value, children }: { value: string; children: ReactNode }) => (
+			<Select.Item value={value}>{children}</Select.Item>
+		);
+		const Picker = () => {
+			const [value, setValue] = useState("");
+			return (
+				<Select.Root value={value} onValueChange={(next) => startTransition(() => setValue(next))}>
+					<Select.Trigger aria-label="Fruit">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						<Fruit value="apple">Apple</Fruit>
+						{value !== "banana" && <Fruit value="banana">Banana</Fruit>}
+					</Select.Content>
+				</Select.Root>
+			);
+		};
+		const user = userEvent.setup();
+		render(<Picker />);
+		await user.click(screen.getByRole("combobox"));
+		await user.click(screen.getByRole("option", { name: "Banana" }));
+		await act(async () => {});
+		expect(screen.getByRole("combobox")).toHaveTextContent("Banana");
+	});
+
 	test("a render that React throws away does not change the selected option", async () => {
 		const pending = new Promise<never>(() => {});
 		const Suspender = ({ value }: { value: string }) => {

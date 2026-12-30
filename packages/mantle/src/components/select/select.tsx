@@ -349,15 +349,18 @@ const Root = ({
 	);
 	const itemListbox = useOptionListbox(select.listbox);
 	// Why keep only the selected label: an old label can hold a component that
-	// no longer renders, and the map must not grow with each value.
+	// no longer renders, and the map must not grow with each value. Why only when
+	// the value changes: a close commits first, and an owner can accept the pick
+	// in a later transition, after the picked item unmounts.
+	const { getStore } = select.listbox;
 	useEffect(() => {
-		const store = select.listbox.getStore();
+		const store = getStore();
 		const { itemLabels } = store.get();
 		const label = select.value == null ? undefined : itemLabels.get(select.value);
 		if (itemLabels.size > (label == null ? 0 : 1)) {
 			store.set({ itemLabels: label == null ? new Map() : new Map([[label.value, label]]) });
 		}
-	}, [select.listbox, select.value]);
+	}, [getStore, select.value]);
 	return (
 		<SelectContext value={contextValue}>
 			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>

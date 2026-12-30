@@ -73,7 +73,10 @@ function sliderBehavior({
 		return rtl === inverted ? "left" : "right";
 	};
 
-	/** Applies `next` to the thumb at `index`, focuses the thumb it lands on, and returns that index. */
+	/**
+	 * Applies `next` to the thumb at `index`, focuses the thumb it lands on, and
+	 * returns that index and the new values, or `null` values for no change.
+	 */
 	const update = ({
 		root,
 		next,
@@ -86,7 +89,7 @@ function sliderBehavior({
 		index: number;
 		commit: boolean;
 		keyboard: boolean;
-	}): number => {
+	}): { index: number; values: number[] | null } => {
 		const parts = partsOf(root);
 		const current = parts.values;
 		const result = nextValues({
@@ -100,7 +103,7 @@ function sliderBehavior({
 			preserveThumbOrder,
 		});
 		if (result == null) {
-			return index;
+			return { index, values: null };
 		}
 		// Why after the check: only a press on the track glides, and a move that changes no value
 		// must not stop the thumb's glide while the range's runs on.
@@ -114,7 +117,25 @@ function sliderBehavior({
 		if (commit) {
 			onValueCommit?.(result.values);
 		}
-		return result.index;
+		return { index: result.index, values: result.values };
+	};
+
+	/** Puts the values from before a canceled gesture back as they were, with no step or sort. */
+	const restore = (root: HTMLElement, slide: Slide) => {
+		if (slide.values == null) {
+			return;
+		}
+		const parts = partsOf(root);
+		if (!controlled) {
+			paint(parts, slide.before, { min, formatValue });
+		}
+		announce({
+			inputs: parts.inputs,
+			before: slide.values,
+			after: slide.before,
+			grid: { min, step },
+		});
+		onValueChange?.(slide.before);
 	};
 
 	const rootProps = {
@@ -173,11 +194,11 @@ function sliderBehavior({
 					before: values,
 					edge,
 					offset: 0,
-					pending: pressed,
+					pending: { value: pressed, x: event.clientX, y: event.clientY },
 				});
 				return;
 			}
-			const index = update({
+			const { index, values: pressedValues } = update({
 				root,
 				next: pressed,
 				index: closestIndex(values, pressed),
@@ -193,6 +214,7 @@ function sliderBehavior({
 				before: values,
 				edge,
 				offset: 0,
+				values: pressedValues ?? undefined,
 			});
 		},
 		onPointerMove: (event: PointerEvent<HTMLSpanElement>) => {
@@ -207,11 +229,28 @@ function sliderBehavior({
 			) {
 				return;
 			}
-			slide.pending = undefined;
-			root.setAttribute(DRAGGING, "");
+			if (slide.pending != null) {
+				const dx = event.clientX - slide.pending.x;
+				const dy = event.clientY - slide.pending.y;
+				const along = Math.abs(orientation === "vertical" ? dy : dx);
+				const across = Math.abs(orientation === "vertical" ? dx : dy);
+				if (Math.max(along, across) < TOUCH_SLOP) {
+					return;
+				}
+				// Why give up a move across the slider: it is a scroll, which changes no value and moves no focus.
+				if (across > along) {
+					slides.delete(root);
+					target.releasePointerCapture(event.pointerId);
+					return;
+				}
+				slide.pending = undefined;
+				root.setAttribute(DRAGGING, "");
+			}
 			const next =
 				valueAtPoint({ event, rect: slide.rect, edge: slide.edge, min, max }) - slide.offset;
-			slide.index = update({ root, next, index: slide.index, commit: false, keyboard: false });
+			const result = update({ root, next, index: slide.index, commit: false, keyboard: false });
+			slide.index = result.index;
+			slide.values = result.values ?? slide.values;
 		},
 		// Why: the browser cancels a touch that it takes for a scroll, and a scroll keeps the value.
 		onPointerCancel: (event: PointerEvent<HTMLSpanElement>) => {
@@ -222,10 +261,7 @@ function sliderBehavior({
 			}
 			slides.delete(root);
 			root.removeAttribute(DRAGGING);
-			const before = slide.before[slide.index];
-			if (before != null && partsOf(root).values[slide.index] !== before) {
-				update({ root, next: before, index: slide.index, commit: false, keyboard: false });
-			}
+			restore(root, slide);
 		},
 		// Why the lost capture: it ends a drag after a pointer up and after a cancel.
 		onLostPointerCapture: (event: PointerEvent<HTMLSpanElement>) => {
@@ -237,9 +273,19 @@ function sliderBehavior({
 			slides.delete(root);
 			root.removeAttribute(DRAGGING);
 			// Why: a touch press that neither moved nor scrolled is a tap, which moves the value to it.
+			// Why commit here: a controlled slider shows the new value only after this handler.
 			if (slide.pending != null) {
-				update({ root, next: slide.pending, index: slide.index, commit: false, keyboard: false });
-				glide(root);
+				const tap = update({
+					root,
+					next: slide.pending.value,
+					index: slide.index,
+					commit: true,
+					keyboard: false,
+				});
+				if (tap.values != null) {
+					glide(root);
+				}
+				return;
 			}
 			const { values } = partsOf(root);
 			if (String(values) !== String(slide.before)) {
@@ -360,6 +406,9 @@ function stopNativeTouch(event: TouchEvent) {
 	}
 }
 
+/** How far a touch on the track moves, in CSS pixels, before it counts as a drag or a scroll. */
+const TOUCH_SLOP = 8;
+
 /** The root attribute that shows the value labels while a pointer drags a thumb. */
 const DRAGGING = "data-dragging";
 
@@ -443,8 +492,10 @@ type Slide = {
 	before: number[];
 	edge: Edge;
 	offset: number;
-	/** The value of a touch press on the track, which waits until the browser does not take the touch for a scroll. */
-	pending?: number;
+	/** A touch press on the track and where it started. It waits until the touch is a tap or a move along the slider. */
+	pending?: { value: number; x: number; y: number };
+	/** The values that the gesture last set, so a cancel can put `before` back. */
+	values?: number[];
 };
 
 /** The drag in progress on each slider root. A root holds no drag between a pointer up and the next pointer down. */

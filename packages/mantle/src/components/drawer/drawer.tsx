@@ -176,17 +176,27 @@ function pressBelongsToContent(target: EventTarget | null, panel: HTMLElement): 
 		return true;
 	}
 	// Why: content that is scrolled scrolls back first, as on iOS. A control
-	// that takes its own drag, such as a slider, sets `touch-action: none`.
+	// that takes its own vertical drag, such as a slider, sets a `touch-action`
+	// with no vertical pan, such as `none` or `pan-x`.
 	for (let element: Element | null = target; element != null && element !== panel;) {
 		if (
 			element.scrollTop > 0 ||
-			(!element.matches(dragSurface) && getComputedStyle(element).touchAction === "none")
+			(!element.matches(dragSurface) && takesVerticalDrag(getComputedStyle(element).touchAction))
 		) {
 			return true;
 		}
 		element = element.parentElement;
 	}
 	return false;
+}
+
+/** Whether a `touch-action` leaves a vertical drag to the element, not to the page or the drawer. */
+function takesVerticalDrag(touchAction: string): boolean {
+	return (
+		touchAction !== "auto" &&
+		touchAction !== "manipulation" &&
+		!/pan-(?:y|up|down)/.test(touchAction)
+	);
 }
 
 /**

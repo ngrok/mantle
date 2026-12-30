@@ -257,6 +257,45 @@ describe("Drawer", () => {
 		expect(onOpenChange.mock.calls).toEqual([[false]]);
 	});
 
+	test.each([
+		["pan-x pinch-zoom", []],
+		["none", []],
+		["pan-y pinch-zoom", [[false]]],
+	] as const)(
+		"a drag down on content with `touch-action: %s` closes the drawer: %j",
+		async (touchAction, calls) => {
+			const onOpenChange = vi.fn<(open: boolean) => void>();
+			render(
+				<Drawer.Root open onOpenChange={onOpenChange}>
+					<Drawer.Content aria-label="Edit">
+						<Drawer.Body style={{ minHeight: 200 }}>
+							<div data-testid="control" style={{ touchAction, height: 80 }} />
+						</Drawer.Body>
+					</Drawer.Content>
+				</Drawer.Root>,
+			);
+			const panel = panelOf(await screen.findByRole("dialog", { name: "Edit" }));
+			await waitFor(() => expect(panel.getAnimations()).toHaveLength(0));
+			const control = screen.getByTestId("control");
+			const { left, top } = control.getBoundingClientRect();
+			const base = { pointerId: 1, isPrimary: true, button: 0, bubbles: true, clientX: left + 4 };
+			control.dispatchEvent(new PointerEvent("pointerdown", { ...base, clientY: top + 4 }));
+			for (let step = 1; step <= 10; step++) {
+				document.dispatchEvent(
+					new PointerEvent("pointermove", {
+						...base,
+						clientY: top + 4 + panel.offsetHeight * 0.06 * step,
+					}),
+				);
+			}
+			document.dispatchEvent(
+				new PointerEvent("pointerup", { ...base, clientY: top + 4 + panel.offsetHeight * 0.6 }),
+			);
+
+			expect(onOpenChange.mock.calls).toEqual(calls);
+		},
+	);
+
 	test("puts the scrim back on a reopen during the exit with no panel transition", async () => {
 		function Controlled() {
 			const [open, setOpen] = useState(true);

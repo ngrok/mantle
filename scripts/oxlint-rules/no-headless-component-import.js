@@ -23,6 +23,17 @@ const TEST_FILE = /\.test\.[jt]sx?$/;
 const MESSAGE =
 	"A headless module must not import from `components/`. Move the shared code into `utils/`, and import it from there.";
 
+/** The path of a string or a template literal with no expression, or `undefined`. */
+function sourceText(source) {
+	if (source?.type === "Literal") {
+		return source.value;
+	}
+	if (source?.type === "TemplateLiteral" && source.expressions.length === 0) {
+		return source.quasis[0]?.value.cooked;
+	}
+	return undefined;
+}
+
 const noHeadlessComponentImport = {
 	meta: {
 		type: "problem",
@@ -37,17 +48,22 @@ const noHeadlessComponentImport = {
 		const componentsDir = `${match[1]}/components/`;
 
 		function check(node) {
-			const source = node.source;
-			if (source?.type !== "Literal" || typeof source.value !== "string") {
+			// Why `argument`: an inline `import("…")` type holds its path there.
+			const source = node.source ?? node.argument?.literal ?? node.argument;
+			const value = sourceText(source);
+			if (typeof value !== "string") {
 				return;
 			}
-			if (!source.value.startsWith(".")) {
+			// Why a self-import: `@ngrok/mantle/<entry>` resolves to a component entry, and the
+			// package's own source imports by relative path.
+			if (value === "@ngrok/mantle" || value.startsWith("@ngrok/mantle/")) {
+				context.report({ message: MESSAGE, node: source });
 				return;
 			}
-			const target = path
-				.resolve(path.dirname(filename), source.value)
-				.replaceAll("\\", "/")
-				.concat("/");
+			if (!value.startsWith(".")) {
+				return;
+			}
+			const target = path.resolve(path.dirname(filename), value).replaceAll("\\", "/").concat("/");
 			if (target.startsWith(componentsDir)) {
 				context.report({ message: MESSAGE, node: source });
 			}
@@ -58,6 +74,7 @@ const noHeadlessComponentImport = {
 			ImportExpression: check,
 			ExportAllDeclaration: check,
 			ExportNamedDeclaration: check,
+			TSImportType: check,
 		};
 	},
 };

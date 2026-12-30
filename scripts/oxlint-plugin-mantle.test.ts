@@ -178,6 +178,15 @@ describe("no-headless-component-import", () => {
 			"packages/mantle/src/utils/a.ts",
 			'export const load = () => import("../components/toast");\n',
 		],
+		[
+			"packages/mantle/src/hooks/a.ts",
+			"export const load = () => import(`../components/slider/index.js`);\n",
+		],
+		[
+			"packages/mantle/src/hooks/a.ts",
+			'export type S = import("../components/slider/index.js").SliderProps;\n',
+		],
+		["packages/mantle/src/hooks/a.ts", 'import { Slider } from "@ngrok/mantle/slider";\n'],
 	])("reports %s with %s", (fileName, source) => {
 		expect(lint({ rule, fileName, source })).toEqual([rule]);
 	});
@@ -622,6 +631,9 @@ describe("no-layout-transition", () => {
 		"const a = `group-data-open:transition-[opacity,inset-inline-start] ${b}`;",
 		'const a = "[transition:padding_200ms_ease-out]";',
 		'const a = "transition-[border-left-width]";',
+		'const a = "transition-all!";',
+		'const a = "transition-[opacity,_width]";',
+		'const a = "transition-[all]";',
 	])("flags %s", (source) => {
 		expect(lint({ rule: "no-layout-transition", fileName: "a.tsx", source })).toEqual([
 			"no-layout-transition",
