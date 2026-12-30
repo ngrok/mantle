@@ -70,23 +70,22 @@ const domains = ["acme.ngrok.app", "acme.ngrok.dev", "acme.ngrok.io"];
 
 /** The first example on the Combobox docs page. */
 export function OverviewExample() {
-	const [query, setQuery] = useState("");
-	const matches = domains.filter((domain) => domain.includes(query.toLowerCase()));
 	return (
 		<PreviewCanvas className="min-h-160">
 			<Field.Item name="subdomain" className="max-w-96">
 				<Field.Label>Subdomain</Field.Label>
-				<Combobox.Root onInputValueChange={setQuery}>
+				<Combobox.Root>
 					<Field.Control>
 						<Combobox.Input placeholder="Choose an ngrok subdomain..." />
 					</Field.Control>
 					<Combobox.Content>
 						<Combobox.Group>
 							<Combobox.GroupLabel>Available domains</Combobox.GroupLabel>
-							{matches.map((domain) => (
+							{domains.map((domain) => (
 								<Combobox.Item key={domain} value={domain} />
 							))}
 						</Combobox.Group>
+						<Combobox.Empty>No domains match</Combobox.Empty>
 					</Combobox.Content>
 				</Combobox.Root>
 				<Field.Description>Start typing to filter available domains.</Field.Description>
@@ -257,7 +256,11 @@ export function FreeTextEntryExample() {
 			>
 				<Field.Item name="integration">
 					<Field.Label>Integration</Field.Label>
-					<Combobox.Root inputValue={integration} onInputValueChange={setIntegration}>
+					<Combobox.Root
+						inputValue={integration}
+						shouldFilter={false}
+						onInputValueChange={setIntegration}
+					>
 						<Field.Control>
 							<Combobox.Input
 								autoSelect={false}

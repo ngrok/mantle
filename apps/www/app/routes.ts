@@ -112,6 +112,7 @@ const docsPages = [
 	"components/forms/query",
 	"components/forms/radio-group",
 	"components/forms/search-input",
+	"components/forms/search-select",
 	"components/forms/segmented-control",
 	"components/forms/select",
 	"components/forms/slider",

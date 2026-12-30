@@ -1,6 +1,8 @@
 "use client";
 
 import type { Listbox } from "../../behaviors/use-listbox.js";
+import { filterList, inHiddenParent } from "../../behaviors/list-filter.js";
+import type { ListFilter } from "../../behaviors/list-filter.js";
 import { getOptions, scrollIntoList } from "../../behaviors/use-listbox.js";
 import { commandScore } from "./command-score.js";
 
@@ -8,7 +10,7 @@ import { commandScore } from "./command-score.js";
  * Scores an item for a query, from 0 (hide the item) to 1 (the best match).
  * The default is {@link commandScore}.
  */
-type CommandFilter = (value: string, search: string, keywords?: string[]) => number;
+type CommandFilter = ListFilter;
 
 /**
  * The palette state that `useCommandState` reads. Its shape matches cmdk's, so
@@ -36,6 +38,8 @@ type CommandItemEntry = {
 	value: string;
 	keywords: string[];
 	forceMount: boolean;
+	/** Whether the item's own `hidden` prop hides it: the filter leaves it alone. */
+	hidden: boolean;
 	disabled: boolean;
 	onSelect: ((value: string) => void) | undefined;
 };
@@ -293,50 +297,39 @@ const createCommand = (initialValue: string) => {
 			return;
 		}
 		const { filter = commandScore, shouldFilter } = optionsRef.current;
-		const filtering = state.search !== "" && shouldFilter !== false;
-		const scored = new Map<HTMLElement, number>();
-		let count = 0;
+		const query = shouldFilter === false ? "" : state.search;
 		state.filtered.items = new Map();
 		state.filtered.groups = new Set();
 
-		for (const option of list.querySelectorAll<HTMLElement>('[role="option"]')) {
-			const entry = entries.get(option);
-			if (entry == null) {
-				continue;
-			}
-			let visible = true;
-			if (filtering && !entry.forceMount) {
-				const score = entry.value === "" ? 0 : filter(entry.value, state.search, entry.keywords);
+		const { count, scores, shown } = filterList({
+			list,
+			query,
+			groups: GROUP_SELECTOR,
+			score: (option) => {
+				const entry = entries.get(option);
+				if (entry == null || entry.hidden || entry.forceMount) {
+					return entry == null || entry.hidden ? undefined : null;
+				}
+				if (query === "") {
+					return 1;
+				}
+				const score = entry.value === "" ? 0 : filter(entry.value, query, entry.keywords);
 				state.filtered.items.set(option.id, score);
-				visible = score > 0;
-				if (visible) {
-					scored.set(option, score);
+				return score;
+			},
+		});
+
+		if (query === "") {
+			restore();
+		} else {
+			// Why `shown`: the pass hides a group by the same test, so the two cannot disagree.
+			for (const group of shown) {
+				const items = group.querySelector(GROUP_ITEMS_SELECTOR);
+				if (items != null) {
+					state.filtered.groups.add(items.id);
 				}
 			}
-			if (visible && !entry.forceMount) {
-				count++;
-			}
-			if (option.hidden === visible) {
-				option.hidden = !visible;
-			}
-		}
-
-		for (const group of list.querySelectorAll<HTMLElement>(GROUP_SELECTOR)) {
-			const items = group.querySelector(GROUP_ITEMS_SELECTOR);
-			const matched = items?.querySelector('[role="option"]:not([hidden])') != null;
-			const visible = !filtering || matched || group.hasAttribute("data-force-mount");
-			if (filtering && matched && items != null) {
-				state.filtered.groups.add(items.id);
-			}
-			if (group.hidden === visible) {
-				group.hidden = !visible;
-			}
-		}
-
-		if (filtering) {
-			sort(scored);
-		} else {
-			restore();
+			sort(scores);
 		}
 		state.filtered.count = count;
 		counted = true;
@@ -345,7 +338,7 @@ const createCommand = (initialValue: string) => {
 		const active = getActive();
 		if (selectFirst) {
 			moveTo("first");
-		} else if (active == null || active.hidden) {
+		} else if (active == null || active.hidden || inHiddenParent(active, list)) {
 			const match = state.value === "" ? undefined : findByValue(state.value);
 			if (match != null) {
 				focusOption(match);
@@ -396,7 +389,10 @@ const createCommand = (initialValue: string) => {
 				index >= 0 && index < groups.length;
 				index += change
 			) {
-				const [option] = getOptions(groups[index] ?? null);
+				const root = list;
+				const option = getOptions(groups[index] ?? null).find(
+					(each) => !inHiddenParent(each, root),
+				);
 				if (option != null) {
 					focusOption(option);
 					return;

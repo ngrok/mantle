@@ -1,6 +1,14 @@
 "use client";
 
-import { isValidElement, useCallback, useId, useInsertionEffect, useRef, useState } from "react";
+import {
+	isValidElement,
+	useCallback,
+	useId,
+	useInsertionEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import type {
 	HTMLAttributes,
 	MouseEvent,
@@ -9,6 +17,8 @@ import type {
 	RefCallback,
 	RefObject,
 } from "react";
+import { useCallbackRef } from "../hooks/use-callback-ref.js";
+import { optionButtonProps } from "./option-button-props.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
 import { typeahead } from "./typeahead.js";
@@ -60,8 +70,8 @@ type Listbox = {
 
 /**
  * The enabled options of a listbox in DOM order. The DOM is the collection. An
- * option with the `hidden` attribute, such as one that a `Command` query
- * filters out, is not in it.
+ * option with the `hidden` attribute, such as one that a query filters out,
+ * or an option in a hidden group, is not in it.
  */
 const getOptions = (listbox: HTMLElement | null): HTMLElement[] =>
 	listbox == null
@@ -70,7 +80,10 @@ const getOptions = (listbox: HTMLElement | null): HTMLElement[] =>
 				listbox.querySelectorAll<HTMLElement>(
 					'[role="option"]:not([aria-disabled="true"]):not([hidden])',
 				),
-			);
+			).filter((option) => {
+				const hiddenParent = option.parentElement?.closest("[hidden]");
+				return hiddenParent == null || !listbox.contains(hiddenParent);
+			});
 
 /**
  * Scrolls `list` so that `option` shows in full, clear of the list's
@@ -159,6 +172,8 @@ const createListboxState = () => {
 		searchRef: { current: { text: "", time: 0 } },
 		// A move that found no options, such as before async results arrive.
 		pendingMoveRef: { current: null as MoveTarget | null },
+		// Whether an open list is attached now.
+		liveRef: { current: false },
 		getStore: (): Store<ListboxState> => {
 			store ??= createStore<ListboxState>({ activeId: null, itemLabel: null });
 			return store;
@@ -183,18 +198,27 @@ const useListbox = ({
 	selected,
 	onSelect,
 	ownerRef,
+	open = true,
 	selectionFollowsHighlight = false,
 }: {
 	selected: readonly string[];
 	onSelect: (value: string) => void;
 	ownerRef: RefObject<HTMLElement | null>;
+	/**
+	 * Whether the list is open. A closed list can stay mounted, such as for the
+	 * server HTML, and then holds no observer and no subscription.
+	 * @default true
+	 */
+	open?: boolean;
 	/** Whether the highlighted option is the one with `aria-selected`, as in the APG combobox pattern. */
 	selectionFollowsHighlight?: boolean;
 }): Listbox => {
 	const id = useId();
-	const [{ ref, searchRef, pendingMoveRef, getStore }] = useState(createListboxState);
+	const [{ ref, searchRef, pendingMoveRef, liveRef, getStore }] = useState(createListboxState);
 
+	// Why it drops a pending move: a highlight the owner sets, such as none for free text, wins over an old move.
 	const activate = (option: HTMLElement | null) => {
+		pendingMoveRef.current = null;
 		getStore().set({ activeId: option?.id ?? null });
 		if (option != null && ref.current != null) {
 			scrollIntoList(ref.current, option);
@@ -208,7 +232,6 @@ const useListbox = ({
 
 	const move = (target: MoveTarget) => {
 		const options = getOptions(ref.current);
-		pendingMoveRef.current = options.length === 0 ? target : null;
 		const activeId = getStore().get().activeId;
 		const next = findTarget({
 			options,
@@ -217,6 +240,7 @@ const useListbox = ({
 			target,
 		});
 		activate(next ?? null);
+		pendingMoveRef.current = options.length === 0 ? target : null;
 	};
 
 	// Why it returns a boolean: the owner prevents the key's default only when
@@ -255,7 +279,7 @@ const useListbox = ({
 	const listboxRef = useCallback<RefCallback<HTMLElement>>(
 		(node) => {
 			ref.current = node;
-			if (node == null) {
+			if (node == null || !open) {
 				return;
 			}
 			const store = getStore();
@@ -272,7 +296,13 @@ const useListbox = ({
 				showActive();
 			};
 			const observer = new MutationObserver(reconcile);
-			observer.observe(node, { childList: true, subtree: true });
+			// Why the attributes: a filter can show an option in place, a result can enable one, and React can
+			// reuse an option's element under a new id. A move that found no option waits for them.
+			observer.observe(node, {
+				childList: true,
+				subtree: true,
+				attributeFilter: ["hidden", "aria-disabled", "id"],
+			});
 			// Why the open list writes these attributes: no part subscribes, so a
 			// move renders nothing. Each write reads the owner ref, because the list
 			// can attach first, and the cleanup removes the attribute from the owner
@@ -303,14 +333,30 @@ const useListbox = ({
 			// Why now too: the commit that attaches the list can also replace the
 			// options before the observer starts.
 			reconcile();
+			liveRef.current = true;
 			return () => {
 				observer.disconnect();
 				unsubscribe();
+				liveRef.current = false;
+				// Why after the commit: a new ref callback attaches the same list again, and only a close
+				// ends the highlight, so a function child of a closed list stops reporting it.
+				queueMicrotask(() => {
+					if (!liveRef.current && node.isConnected) {
+						store.set({ activeId: null });
+					}
+				});
 				owner?.removeAttribute("aria-activedescendant");
+				// Why: a closed list stays mounted, so the highlight must not outlive the open list.
+				highlighted?.removeAttribute("data-highlighted");
+				// Why remove, not restore: the parts that follow the highlight render no `aria-selected`,
+				// and a hidden list is not in the accessibility tree.
+				if (selectionFollowsHighlight) {
+					highlighted?.removeAttribute("aria-selected");
+				}
 				ref.current = null;
 			};
 		},
-		[ref, getStore, pendingMoveRef, ownerRef, selectionFollowsHighlight],
+		[ref, getStore, pendingMoveRef, liveRef, ownerRef, selectionFollowsHighlight, open],
 	);
 
 	return {
@@ -353,6 +399,40 @@ const childId = ({
 	asChild && isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : id;
 
 /**
+ * The part of a listbox that its options read: the store, the pick, and
+ * whether the whole list is disabled.
+ */
+type OptionListbox = Pick<Listbox, "getStore" | "select" | "selected"> & {
+	/** Whether each option is inert, such as in a disabled picker. */
+	disabled?: boolean;
+};
+
+/**
+ * Returns the part of `listbox` that its options read, as an object that
+ * changes only when the pick or `disabled` changes. Provide it in a context of
+ * its own: then typing, which renders the root, renders no option.
+ */
+const useOptionListbox = (
+	listbox: Listbox,
+	{ disabled = false }: { disabled?: boolean } = {},
+): OptionListbox => {
+	const { getStore } = listbox;
+	const select = useCallbackRef(listbox.select);
+	// Why state: `selected` is a new array on each render, and only its values count.
+	const [selected, setSelected] = useState(listbox.selected);
+	if (
+		selected.length !== listbox.selected.length ||
+		selected.some((value, index) => value !== listbox.selected[index])
+	) {
+		setSelected(listbox.selected);
+	}
+	return useMemo(
+		() => ({ getStore, select, selected, disabled }),
+		[getStore, select, selected, disabled],
+	);
+};
+
+/**
  * Wires one option into its listbox: an `id`, `role="option"`,
  * `aria-selected`, highlight on hover, and selection on click. The option
  * holds no subscription: the open list writes its `data-highlighted`, so it
@@ -368,7 +448,7 @@ const opensElsewhere = (event: MouseEvent<HTMLElement>) =>
 	(event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
 
 const useOption = (
-	listbox: Listbox,
+	listbox: OptionListbox,
 	{
 		value,
 		disabled = false,
@@ -385,6 +465,7 @@ const useOption = (
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
 	const selected = listbox.selected.includes(value);
+	const inert = disabled || listbox.disabled === true;
 	return {
 		selected,
 		optionProps: {
@@ -393,17 +474,18 @@ const useOption = (
 			// Why: focus stays on the owner, so an `asChild` link or button is no Tab stop.
 			tabIndex: -1,
 			"aria-selected": selected,
-			"aria-disabled": disabled || undefined,
+			"aria-disabled": inert || undefined,
 			"data-value": value,
 			"data-text-value": textValue,
 			onPointerMove: (event: { currentTarget: HTMLElement }) => {
 				// Why not `activate`: a hover must not scroll a half-visible option.
-				if (!disabled) {
+				if (!inert) {
 					listbox.getStore().set({ activeId: event.currentTarget.id });
 				}
 			},
 			onClick: (event: MouseEvent<HTMLElement>) => {
-				if (!disabled && !opensElsewhere(event)) {
+				// Why a hidden list: a closed list's button can take a form's implicit submission, which must not pick.
+				if (!inert && !opensElsewhere(event) && event.currentTarget.closest("[hidden]") == null) {
 					listbox.select(value);
 				}
 			},
@@ -413,6 +495,7 @@ const useOption = (
 
 export {
 	//,
+	optionButtonProps,
 	childId,
 	opensElsewhere,
 	findTarget,
@@ -420,10 +503,12 @@ export {
 	scrollIntoList,
 	useListbox,
 	useOption,
+	useOptionListbox,
 };
 export type {
 	//,
 	Listbox,
+	OptionListbox,
 	ListboxState,
 	MoveTarget,
 };

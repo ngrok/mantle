@@ -146,7 +146,8 @@ describe("Combobox keyboard, focus, and ARIA contract", () => {
 		// and a type-scale weight compiles to nothing.
 		await injectComboboxCss({ theme: true });
 		render(
-			<Combobox.Root>
+			// Why no filter: "https://x" matches no item, and the option must stay shown for its exit.
+			<Combobox.Root shouldFilter={false}>
 				<Combobox.Input aria-label="Domain" />
 				<Combobox.Content>
 					<Combobox.Item value="https://acme.ngrok.app">

@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { findTabbableDescendants } from "../components/alert/tabbable-neighbors.js";
 import { useControllableState } from "./use-controllable-state.js";
 import { useListbox } from "./use-listbox.js";
-import type { Listbox } from "./use-listbox.js";
+import type { Listbox, MoveTarget } from "./use-listbox.js";
 import { shownText } from "../utils/shown-text.js";
 
 type UseComboboxProps = {
@@ -47,6 +47,14 @@ type ComboboxBehavior = {
 	setOpen: (open: boolean) => void;
 	inputValue: string;
 	setInputValue: (value: string) => void;
+	/** The text that filters the list: what the user typed since the last pick, else `""`. */
+	query: string;
+	/**
+	 * Sets the input text from a keystroke, so it filters the list. `inserted` is
+	 * the text the edit added, `null` for a deletion, or `undefined` when the
+	 * browser does not say.
+	 */
+	type: (value: string, edit?: { inserted?: string | null }) => void;
 	listbox: Listbox;
 	inputRef: { current: HTMLInputElement | null };
 	/** The open popup box, which holds the listbox and an optional footer outside it. */
@@ -93,6 +101,11 @@ const useCombobox = ({
 	const [text, setText] = useState(() =>
 		valueProp === undefined || defaultInputValue !== undefined ? defaultText : textOf(valueProp),
 	);
+	// Why: the text a pick writes names the pick, so a list that reopens shows each option.
+	// Other text, such as `defaultInputValue` or a parent's text, filters.
+	const [typed, setTyped] = useState(false);
+	/** The text a pick or a preset value wrote, which does not filter. */
+	const [pickText, setPickText] = useState(() => textOf(valueProp ?? defaultValue));
 	/** The value whose text the input shows, to see a controlled `value` change. */
 	const [shownFor, setShownFor] = useState(valueProp ?? defaultValue);
 	// Why during render: a controlled `value` that the app changes, such as on its own
@@ -100,6 +113,8 @@ const useCombobox = ({
 	if (inputValueProp === undefined && valueProp !== undefined && valueProp !== shownFor) {
 		setShownFor(valueProp);
 		setText(textOf(valueProp));
+		setPickText(textOf(valueProp));
+		setTyped(false);
 	}
 	const inputValue = inputValueProp ?? text;
 	const setInputValue = (next: string) => {
@@ -148,16 +163,29 @@ const useCombobox = ({
 				next;
 			setValue(next);
 			setShownFor(next);
+			setTyped(false);
+			setPickText(picked);
 			setInputValue(picked);
 			setOpen(false);
 		},
 		ownerRef: inputRef,
+		open,
 		selectionFollowsHighlight: true,
 	});
 	const reset = () => {
+		// Why today's text: the default's item can be renamed since the first render, and the
+		// text the input shows must be the text that does not filter. The first render's text
+		// stays the fallback for an item that is gone. A `defaultInputValue` is a search, so it filters.
+		const label =
+			defaultValue == null || defaultValue === ""
+				? ""
+				: (textFor?.(defaultValue) ??
+					(defaultInputValue === undefined ? defaultText : textOf(defaultValue)));
 		setValue(defaultValue ?? "");
 		setShownFor(defaultValue);
-		setInputValue(defaultText);
+		setTyped(false);
+		setPickText(label);
+		setInputValue(defaultInputValue ?? label);
 	};
 	return {
 		value,
@@ -167,6 +195,11 @@ const useCombobox = ({
 		setOpen,
 		inputValue,
 		setInputValue,
+		query: typed || inputValue !== pickText ? inputValue : "",
+		type: (next: string) => {
+			setTyped(true);
+			setInputValue(next);
+		},
 		listbox,
 		inputRef,
 		popupRef,
@@ -184,18 +217,32 @@ const useCombobox = ({
  * Enter picks it. `"always"` also highlights it when the list opens.
  *
  * A click or a Tab into the input opens the list. Focus from script does not.
+ * `highlight` names the option that a list opened this way highlights:
+ * `"selected"` falls back to the first option when none is selected.
  */
+/** What an `input` event added: the text of an insert, `null` for a deletion, else `undefined`. */
+const editOf = (event: Event): { inserted?: string | null } => {
+	const { data = null, inputType = "" } = event as Partial<InputEvent>;
+	if (inputType.startsWith("delete")) {
+		return { inserted: null };
+	}
+	return { inserted: inputType.startsWith("insert") && data != null ? data : undefined };
+};
+
 const useComboboxInput = (
 	combobox: ComboboxBehavior,
-	{ autoSelect = "always" }: { autoSelect?: boolean | "always" } = {},
+	{
+		autoSelect = "always",
+		highlight = "first",
+	}: { autoSelect?: boolean | "always"; highlight?: "first" | "selected" } = {},
 ) => {
-	const { open, setOpen, listbox, inputValue, setInputValue } = combobox;
+	const { open, setOpen, listbox, inputValue, type } = combobox;
 	/** Whether focus entered the input since its last key press, so a Tab's keyup there is an entry. */
 	const entered = useRef(false);
 
 	// Why no flushSync: the list moves to `target` when it mounts, in the
 	// commit that opens it.
-	const openTo = (target: "first" | "last" | null) => {
+	const openTo = (target: MoveTarget | null) => {
 		if (target == null) {
 			listbox.activate(null);
 		} else {
@@ -216,8 +263,9 @@ const useComboboxInput = (
 		value: inputValue,
 		onChange: (event: ChangeEvent<HTMLInputElement>) => {
 			const next = event.target.value;
+			const edit = editOf(event.nativeEvent);
 			if (autoSelect === false) {
-				setInputValue(next);
+				type(next, edit);
 				openTo(null);
 				return;
 			}
@@ -225,14 +273,14 @@ const useComboboxInput = (
 			// the highlight must land on the first option of the new list. A layout
 			// effect would run on each render instead of on each keystroke.
 			flushSync(() => {
-				setInputValue(next);
+				type(next, edit);
 				setOpen(true);
 			});
 			listbox.move("first");
 		},
 		onClick: () => {
 			if (!open) {
-				openTo(autoSelect === "always" ? "first" : null);
+				openTo(autoSelect === "always" ? highlight : null);
 			}
 		},
 		onFocus: () => {
@@ -251,7 +299,7 @@ const useComboboxInput = (
 			const entry = event.key === "Tab" && !event.ctrlKey && !event.metaKey && entered.current;
 			entered.current = false;
 			if (entry && !open) {
-				openTo(autoSelect === "always" ? "first" : null);
+				openTo(autoSelect === "always" ? highlight : null);
 			}
 		},
 		onBlur: (event: FocusEvent<HTMLInputElement>) => {
@@ -288,7 +336,7 @@ const useComboboxInput = (
 				case "ArrowDown": {
 					event.preventDefault();
 					if (!open) {
-						openTo(event.altKey ? null : "first");
+						openTo(event.altKey ? null : highlight);
 						return;
 					}
 					listbox.move("next");
@@ -376,13 +424,16 @@ const useComboboxPopup = (
 	combobox: ComboboxBehavior,
 	{ anchorRef }: { anchorRef: { current: HTMLElement | null } },
 ) => {
-	const { inputRef, setOpen, footerRef: footerElementRef } = combobox;
+	const { inputRef, open, setOpen, footerRef: footerElementRef } = combobox;
 	// Why a stable callback: a new ref callback on each render would rebuild the observer.
 	const footerRef = useCallback(
 		(host: HTMLElement | null) => {
 			footerElementRef.current = host;
-			if (host == null) {
-				return;
+			// Why only while open: the closed list stays mounted, and its footer must not take focus from the page.
+			if (host == null || !open) {
+				return () => {
+					footerElementRef.current = null;
+				};
 			}
 			const observer = new MutationObserver(() => {
 				const { activeElement, body } = host.ownerDocument;
@@ -396,7 +447,7 @@ const useComboboxPopup = (
 				footerElementRef.current = null;
 			};
 		},
-		[inputRef, footerElementRef],
+		[inputRef, footerElementRef, open],
 	);
 	const inAnchor = (node: unknown) =>
 		node instanceof Node && anchorRef.current?.contains(node) === true;

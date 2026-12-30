@@ -36,6 +36,7 @@ export function BasicDemo() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					onOpenChange={() => {
 						setSearchValue("");
 					}}
@@ -73,6 +74,7 @@ export function GroupedDemo() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					onOpenChange={() => {
 						setSearchValue("");
 					}}
@@ -125,6 +127,7 @@ export function ControlledDemo() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					value={selected}
 					onOpenChange={() => {
 						setSearchValue("");
@@ -165,6 +168,7 @@ export function CreatableDemo() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					value={selected}
 					onOpenChange={() => {
 						setSearchValue("");
@@ -220,6 +224,7 @@ export function LockedValuesDemo() {
 			<Field.Control>
 				<MultiSelect.Root
 					onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+					shouldFilter={false}
 					value={selected}
 					onOpenChange={() => {
 						setSearchValue("");
@@ -256,6 +261,7 @@ export function ValidationDemo() {
 				<Field.Control>
 					<MultiSelect.Root
 						onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+						shouldFilter={false}
 						onOpenChange={() => {
 							setSearchValue("");
 						}}
@@ -279,6 +285,7 @@ export function ValidationDemo() {
 				<Field.Control>
 					<MultiSelect.Root
 						onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+						shouldFilter={false}
 						onOpenChange={() => {
 							setSearchValue("");
 						}}
@@ -302,6 +309,7 @@ export function ValidationDemo() {
 				<Field.Control>
 					<MultiSelect.Root
 						onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+						shouldFilter={false}
 						onOpenChange={() => {
 							setSearchValue("");
 						}}
@@ -333,7 +341,7 @@ export function OverviewExample() {
 			<Field.Item name="fruits" className="max-w-96">
 				<Field.Label>Fruits</Field.Label>
 				<Field.Control>
-					<MultiSelect.Root onInputValueChange={setQuery}>
+					<MultiSelect.Root onInputValueChange={setQuery} shouldFilter={false}>
 						<MultiSelect.Trigger>
 							<MultiSelect.TagValues />
 							<MultiSelect.Input placeholder="Select fruits..." />

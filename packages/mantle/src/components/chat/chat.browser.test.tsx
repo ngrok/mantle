@@ -485,6 +485,25 @@ describe("Chat", () => {
 		expect(root()).toHaveAttribute("data-scrolled-up");
 	});
 
+	test("a scroll straight to the end after Up to a message in view follows the stream again", async () => {
+		const half = longAnswer.slice(0, longAnswer.length / 2);
+		const { rerender } = render(
+			<Transcript turns={[question, { id: "a1", from: "assistant", text: "Line 1" }]} />,
+		);
+		await nextFrame();
+		message(-1).focus();
+		await browserUser.keyboard("{ArrowUp}");
+		rerender(<Transcript turns={[question, { id: "a1", from: "assistant", text: half }]} />);
+		await waitFor(() => expect(root()).toHaveAttribute("data-scrolled-up", ""));
+		// Why one instant scroll: its one scroll event is already at the end.
+		viewport().scrollTo({ top: viewport().scrollHeight, behavior: "instant" });
+		await waitFor(() => expect(root()).not.toHaveAttribute("data-scrolled-up"));
+
+		rerender(<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />);
+
+		await waitFor(() => expect(distanceFromEnd(viewport())).toBeLessThanOrEqual(1));
+	});
+
 	test("after the reader leaves for the page, a removed message does not pull focus back", async () => {
 		const answer: Turn = { id: "a1", from: "assistant", text: "Two have none." };
 		const { rerender } = render(

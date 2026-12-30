@@ -71,6 +71,7 @@ export function InSheetDemo() {
 									<Field.Control>
 										<MultiSelect.Root
 											onInputValueChange={(value) => startTransition(() => setSearchValue(value))}
+											shouldFilter={false}
 											value={field.state.value}
 											onValueChange={field.handleChange}
 											onOpenChange={() => {

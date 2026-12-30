@@ -109,6 +109,7 @@ const useMultiSelect = ({
 
 	const listbox = useListbox({
 		ownerRef: inputRef,
+		open,
 		selected,
 		onSelect: (value) => {
 			if (selected.includes(value)) {
@@ -135,6 +136,8 @@ const useMultiSelect = ({
 		setOpen,
 		inputValue,
 		setInputValue,
+		query: inputValue,
+		type: setInputValue,
 		listbox,
 		inputRef,
 		popupRef,

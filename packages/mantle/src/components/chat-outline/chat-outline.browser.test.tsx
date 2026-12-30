@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { commands } from "vitest/browser";
@@ -124,6 +124,18 @@ describe("ChatOutline", () => {
 		expect(item("Add a rate limit.")).not.toHaveAttribute("data-in-view");
 	});
 
+	test("a jump before the scroll event of the last follow stays at the message", async () => {
+		render(<Transcript turns={turnsWith(30)} />);
+		// Why `fireEvent`: it waits for no frame. The mount scrolled the viewport to its end, and the
+		// scroll event of that scroll is still on its way when the press releases the view.
+		fireEvent.click(screen.getByRole("button", { name: "Chat outline" }));
+		fireEvent.click(item("Which endpoints have no policy?"));
+
+		await waitFor(() => {
+			expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
+		});
+	});
+
 	test("a jump up while an answer streams stays at the message", async () => {
 		const user = userEvent.setup();
 		const { rerender } = render(<Transcript turns={turnsWith(5)} />);
@@ -142,6 +154,30 @@ describe("ChatOutline", () => {
 		await nextFrame();
 		await nextFrame();
 		expect(Math.abs(offsetInView("q1") - 16)).toBeLessThanOrEqual(2);
+	});
+
+	test("a message sent during a jump follows again after a small scroll up and back", async () => {
+		const user = userEvent.setup();
+		const sent: Turn[] = [...turnsWith(5), { id: "q3", from: "user", text: "Thanks." }];
+		const { rerender } = render(<Transcript turns={turnsWith(5)} />);
+		const gap = () => viewport().scrollHeight - viewport().clientHeight - viewport().scrollTop;
+
+		await user.click(screen.getByRole("button", { name: "Chat outline" }));
+		await user.click(item("Which endpoints have no policy?"));
+		// Why at once: the send lands before the first frame of the jump.
+		rerender(<Transcript turns={sent} />);
+		await waitFor(() => expect(gap()).toBeLessThanOrEqual(1));
+		const top = viewport().scrollTop;
+		viewport().dispatchEvent(
+			new WheelEvent("wheel", { deltaY: -2, bubbles: true, cancelable: true }),
+		);
+		viewport().scrollTo({ top: top - 2, behavior: "instant" });
+		await nextFrame();
+		viewport().scrollTo({ top, behavior: "instant" });
+		await nextFrame();
+		rerender(<Transcript turns={[...sent, { id: "a3", from: "assistant", text: answer(1) }]} />);
+
+		await waitFor(() => expect(gap()).toBeLessThanOrEqual(1));
 	});
 
 	test("a jump in a short chat keeps following the end as an answer streams", async () => {
