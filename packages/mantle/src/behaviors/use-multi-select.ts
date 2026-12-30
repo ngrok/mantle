@@ -23,7 +23,10 @@ type UseMultiSelectProps = Omit<
 	 * @default ""
 	 */
 	defaultInputValue?: string;
-	/** Not read: each tag shows the text of its own option. */
+	/**
+	 * Not read: each tag shows its value. For another label, pass a render
+	 * function to `MultiSelect.TagValues`.
+	 */
 	textFor?: (value: string) => string | undefined;
 	/** The controlled picked values. Pair with `onValueChange`. */
 	value?: readonly string[];

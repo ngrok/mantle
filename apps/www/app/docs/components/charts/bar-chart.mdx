@@ -1671,6 +1671,7 @@ A bar, or a whole stack, rounds its data end at 2px and keeps a square end on th
 - `color`: See [Chart color tokens](#chart-color-tokens) and [Color and accessibility](#color-and-accessibility).
 - `texture`: See [Textures](#textures).
 - `children`: See [Levels](#levels).
+- `yAxis`: It also needs a series on the left axis beside it. In a stacked chart, a right-axis bar throws: the stack belongs to the left axis. A horizontal chart has no right axis.
 
 </PropsTable>
 
@@ -1711,7 +1712,7 @@ Value tick labels (renderless; the chart paints it): along the left for vertical
 - `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
 - `children`: The axis's [`BarChart.AxisTitle`](#barchartaxistitle).
 - `tickFormat`: Defaults to thousands-separated numbers.
-- `domain`: Defaults to `["auto", "auto"]`.
+- `domain`: Defaults to `["auto", "auto"]`. The domain includes the zero baseline: a negative minimum makes room for bars below zero, and a domain that leaves out zero throws.
 
 </PropsTable>
 

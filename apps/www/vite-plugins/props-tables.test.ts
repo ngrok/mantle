@@ -62,6 +62,10 @@ test("adds a row for a DOM prop that a note names, with the note as its descript
 
 test("fails on a part that mantle does not export, and on a note for a prop the part does not take", async () => {
 	await expect(fillPropsTables('<PropsTable of="Dialog.Nope" />')).rejects.toThrow("names no part");
+	await expect(fillPropsTables('<PropsTable of="Dialog.Nope"/>')).rejects.toThrow("names no part");
+	await expect(fillPropsTables('<PropsTable of="Dialog.Root" size="lg" />')).rejects.toThrow(
+		"Cannot read this marker",
+	);
 	await expect(
 		fillPropsTables(
 			'<PropsTable of="Dialog.Root">\n\n- `onDismiss`: Runs on dismiss.\n\n</PropsTable>',
@@ -108,11 +112,12 @@ test("leaves a marker inside a code fence alone, also after an inner fence in a 
 	await expect(fillPropsTables(nested)).resolves.toBe(nested);
 });
 
-test("reads the JSDoc of a prop, not a comment above it or a union member that forbids it", async () => {
+test("reads a prop from its mantle declaration, not a comment above it, a DOM type, or a member that forbids it", async () => {
 	// Why these parts: a lint comment ends the line above `onComplete`, `BarChart.Bar` forbids `children` in its one-color member, and two `Chip` members declare `onPressedChange`.
 	const otp = await fillPropsTables('<PropsTable of="OtpInput.Root" />');
 	const bar = await fillPropsTables('<PropsTable of="BarChart.Bar" />');
 	const chip = await fillPropsTables('<PropsTable of="Chip" />');
+	const badge = await fillPropsTables('<PropsTable of="Badge" />');
 
 	expect(rowOf(otp, "onComplete?")).toMatch(/\| The full value, when .+ \|$/);
 	expect(rowOf(otp, "onComplete?")).not.toContain("oxlint");
@@ -120,4 +125,8 @@ test("reads the JSDoc of a prop, not a comment above it or a union member that f
 	expect(rowOf(chip, "onPressedChange?")).toBe(
 		"| `onPressedChange?` | `(pressed: boolean) => void` |  | Receives the next selected state. |",
 	);
+	// Why: only a selectable chip declares `aria-pressed`, as `never`, so the DOM attribute is not a Chip prop.
+	expect(rowOf(chip, "aria-pressed")).toBeUndefined();
+	// Why: `Color` has over 20 members and narrows the span's `color: string`.
+	expect(rowOf(badge, "color?")).toMatch(/^\| `color\?` \| `Color` \|/);
 });

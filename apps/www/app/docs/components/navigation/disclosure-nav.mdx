@@ -330,7 +330,12 @@ If you need one of them, have your agent file a gap report with the `report_gap`
 
 The navigation landmark. Renders a `<nav>` that owns the open panel. All props from [nav](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav).
 
-<PropsTable of="DisclosureNav.Root" />
+<PropsTable of="DisclosureNav.Root">
+
+- `aria-label`: Set it or `aria-labelledby`.
+- `aria-labelledby`: Set it or `aria-label`.
+
+</PropsTable>
 
 | Data Attribute  | Value                         | Description                                                                                        |
 | --------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -388,7 +393,11 @@ A link at the top level or in a panel. Renders an `<a>`. All props from [a](http
 
 The disclosure button of an item. Renders a `<button>` with `aria-expanded`, `aria-controls`, and a caret. All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button).
 
-<PropsTable of="DisclosureNav.Trigger" />
+<PropsTable of="DisclosureNav.Trigger">
+
+- `aria-label`: Required without `children`.
+
+</PropsTable>
 
 | Data Attribute  | Value                            | Description                                                                                               |
 | --------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |

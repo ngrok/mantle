@@ -111,9 +111,10 @@ type BarChartBarProps = {
 	| {
 			/**
 			 * The color the series paints: a mantle color name, the same `Color` that
-			 * `Badge` takes, or any CSS color. Required: name every series' color on
-			 * purpose. Give an "Other" series `"neutral"`, and a series that means good
-			 * or bad a functional color such as `"danger"`.
+			 * `Badge` takes, or any CSS color. Required unless `BarChart.Level` children
+			 * color the bar in place of `color` and `texture`: name every series' color
+			 * on purpose. Give an "Other" series `"neutral"`, and a series that means
+			 * good or bad a functional color such as `"danger"`.
 			 *
 			 * A static CSS color (raw hex) cannot follow the two themes, so prefer a
 			 * `var(--your-token)` declared per theme.

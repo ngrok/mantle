@@ -250,7 +250,10 @@ function typeOf(project: Project, symbol: TsSymbol): string | string[] {
 	}
 	if (nonNullable.isUnionType() && nonNullable.getTypes().length > 20) {
 		// Why the source text: a long union, such as `CountryCode`, reads better as its alias name.
-		for (const handle of symbol.declarations) {
+		// Why mantle's: a DOM declaration, such as `color: string` on a span, is wider than the intersected prop.
+		for (const handle of symbol.declarations.filter((item) =>
+			item.path.startsWith(mantleSourcePrefix),
+		)) {
 			const declaration = handle.resolve(project);
 			if (declaration != null && isPropertySignatureDeclaration(declaration) && declaration.type) {
 				return textOf(project, handle, declaration.type);
@@ -381,8 +384,11 @@ function partProps(
 			const props = rowOf(project, symbol, defaults);
 			return partial.has(symbol.name) ? { ...props, required: false } : props;
 		};
-		const isMantle = symbol.declarations.some((handle) =>
-			handle.path.startsWith(mantleSourcePrefix),
+		// Why not `never`: a member that forbids a DOM prop, such as `aria-pressed` on a selectable Chip, does not make it a mantle prop.
+		const isMantle = symbol.declarations.some(
+			(handle) =>
+				handle.path.startsWith(mantleSourcePrefix) &&
+				!isNever(project, { handle, node: handle.resolve(project) }),
 		);
 		const candidate = isMantle && !isHidden(project, symbol) ? row() : undefined;
 		// Why: a `children` or `ref` with no JSDoc tells the reader nothing that the type does not.
@@ -564,7 +570,7 @@ function resetPropsData(): void {
 type Marker = { of: string; notes: Map<string, string>; start: number; end: number };
 
 const markerPattern =
-	/^<PropsTable of="([\w.]+)"(?: \/>|>\r?\n([\s\S]*?)^<\/PropsTable>)[ \t\r]*$/gm;
+	/^<PropsTable of="([\w.]+)"(?: ?\/>|>\r?\n([\s\S]*?)^<\/PropsTable>)[ \t\r]*$/gm;
 
 /** The ranges of the code fences in a source, so a page can show the marker in a code sample. */
 function fenceRanges(source: string): Array<[number, number]> {
@@ -613,6 +619,15 @@ function findMarkers(source: string): Marker[] {
 			notes.set(note[1], note[2]);
 		}
 		markers.push({ of, notes, start: match.index, end: match.index + match[0].length });
+	}
+	// Why: MDX renders a marker that the pattern misses as an unknown element, so the table would vanish without an error.
+	for (const tag of source.matchAll(/^<PropsTable\b.*$/gm)) {
+		const inFence = fences.some(([start, end]) => tag.index > start && tag.index < end);
+		if (!inFence && !markers.some((marker) => marker.start === tag.index)) {
+			throw new Error(
+				`Cannot read this marker: ${tag[0]}. Write <PropsTable of="Part" /> or a <PropsTable of="Part"> block of notes.`,
+			);
+		}
 	}
 	return markers;
 }

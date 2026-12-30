@@ -99,6 +99,9 @@ export async function fillGeneratedCode(
 	return lines.join("\n");
 }
 
+/** Whether a file that Vite reports, with `/` on every OS, is mantle TypeScript source. */
+const isMantleSource = (file: string) =>
+	file.startsWith(normalizePath(mantleSourceDir)) && /\.tsx?$/.test(file);
 /**
  * Vite plugin that fills `@mantle-generated` markers, the `<DosAndDonts />`
  * line, and the `<PropsTable />` markers in the docs MDX before
@@ -148,13 +151,17 @@ export function mdxGeneratedCode(docsDir: string): Plugin {
 			// Why: a type-only file, such as `types/as-child.ts`, is in no module graph, and its props still fill the tables.
 			server.watcher.add(mantleSourceDir);
 		},
+		// Why here and not only in `hotUpdate`: Vitest turns HMR off, and a watch run must still read the edit.
+		watchChange(file) {
+			if (isMantleSource(normalizePath(file))) {
+				resetPropsData();
+				sourceHash = undefined;
+			}
+		},
 		hotUpdate({ file, modules }) {
-			// Why normalize: Vite reports `file` with `/` on every OS.
-			if (!(file.startsWith(normalizePath(mantleSourceDir)) && /\.tsx?$/.test(file))) {
+			if (!isMantleSource(file)) {
 				return;
 			}
-			resetPropsData();
-			sourceHash = undefined;
 			const pages = [...tablePages].flatMap((id) => {
 				const page = this.environment.moduleGraph.getModuleById(id);
 				return page == null ? [] : [page];

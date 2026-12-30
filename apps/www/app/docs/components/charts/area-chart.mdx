@@ -707,6 +707,7 @@ One area series. Renders nothing itself: it registers the series with the chart,
 - `color`: See [Chart color tokens](#chart-color-tokens).
 - `markers`: See [Sparklines](/components/charts/line-chart#sparklines).
 - `shape`: See [Shapes](#shapes).
+- `yAxis`: It also needs a series on the left axis beside it. In a stacked chart, a right-axis area throws: the stack belongs to the left axis.
 
 </PropsTable>
 
@@ -744,7 +745,7 @@ Value tick labels along the left of the plot (renderless; the chart paints it). 
 - `children`: The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).
 - `tickFormat`: Defaults to thousands-separated.
 - `tickCount`: Defaults to `5`.
-- `domain`: Defaults to `[0, "auto"]`.
+- `domain`: Defaults to `[0, "auto"]`. On a linear axis, the minimum is the zero baseline: `[0, number | "auto"]`. With `scale={logScale}`, a positive end is kept, and an end at or below zero follows the data.
 
 </PropsTable>
 

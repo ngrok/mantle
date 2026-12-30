@@ -676,6 +676,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 <PropsTable of="ScatterPlot.Root">
 
 - `mode`: See [Modes](#modes).
+- `dimensions`: 3D only: it needs `zKey`.
 
 </PropsTable>
 
@@ -706,6 +707,7 @@ One point series. It renders nothing itself: it registers the series with the ch
 - `color`: See [Chart color tokens](#chart-color-tokens).
 - `shape`: See [Point shapes](#point-shapes).
 - `size`: See [Trend lines](#trend-lines).
+- `yAxis`: It also needs a series on the left axis beside it. A 3D plot has one value axis, so a right-axis series throws.
 
 </PropsTable>
 
@@ -746,9 +748,10 @@ Value tick labels along the left of the plot. Renderless (painted on canvas); 2D
 - `side`: See [Two y axes](/components/charts/line-chart#two-y-axes).
 - `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
 - `children`: The axis's [`ScatterPlot.AxisTitle`](#scatterplotaxistitle).
-- `tickFormat`: Defaults to thousands-separated.
+- `tickFormat`: Defaults to thousands-separated. A scatter plot has no log scale.
 - `tickCount`: Defaults to `5`.
 - `domain`: Defaults to `["auto", "auto"]`.
+- `scale`: A scatter plot takes only `"linear"`.
 
 </PropsTable>
 
