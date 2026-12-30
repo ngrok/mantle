@@ -228,7 +228,12 @@ describe("Sidebar.Nav (desktop)", () => {
 		expect(trigger).toHaveAttribute("aria-expanded", "false");
 
 		await user.click(trigger);
-		expect(trigger).toHaveAttribute("aria-expanded", "true");
+		// Why a wait: the open sheet reports back from a `MutationObserver`, and the
+		// root takes the report in a transition. That render is time-sliced, so under
+		// CPU load it commits after `user.click` returns.
+		await waitFor(() => {
+			expect(trigger).toHaveAttribute("aria-expanded", "true");
+		});
 	});
 
 	test("controlled open reports changes through onOpenChange without flipping itself", async () => {
