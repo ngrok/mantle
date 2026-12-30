@@ -192,7 +192,7 @@ async function withGrammar(language: SupportedLanguage): Promise<ShikiHighlighte
 		load =
 			highlighter.getLoadedLanguages().includes(language) || isPlainText(language)
 				? Promise.resolve()
-				: highlighter.loadLanguage(language as Parameters<ShikiHighlighter["loadLanguage"]>[0]);
+				: highlighter.loadLanguage(language);
 		load = load.catch((error: unknown) => {
 			grammarLoads.delete(language);
 			throw error;
