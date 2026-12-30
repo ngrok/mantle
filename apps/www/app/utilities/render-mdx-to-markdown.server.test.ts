@@ -119,13 +119,33 @@ describe("renderMdxToMarkdown", () => {
 		],
 		[
 			"a multiline native code",
-			'<Audience for="agents">\n<code>\nnpm install\n\nnpm start\n</code>\n</Audience>',
-			"```\nnpm install\nnpm start\n```",
+			'<Audience for="agents">\n<code>\n# Install\nnpm install\n\nnpm start\n</code>\n</Audience>',
+			"```\n# Install\nnpm install\n\nnpm start\n```",
 		],
 		[
 			"an inline fragment",
 			'# Setup\n\n<Audience for="agents"><>Send <code>POST</code> now.</></Audience>\n\n## Verify\n\nDone.',
 			"# Setup\n\nSend `POST` now.\n\n## Verify\n\nDone.",
+		],
+		[
+			"native paragraphs with a space between them in a fragment",
+			'# Setup\n\n<Audience for="agents"><><p>Install.</p> <p>Start.</p></></Audience>\n\n## Verify\n\nDone.',
+			"# Setup\n\nInstall.\n\nStart.\n\n## Verify\n\nDone.",
+		],
+		[
+			"a multiline native code inside a sentence",
+			'<Audience for="agents">Run <code>npm ci\nnpm start</code>.</Audience>\n\n## Verify\n\nDone.',
+			"```\nnpm ci\nnpm start\n```\n\n.\n\n## Verify\n\nDone.",
+		],
+		[
+			"a native code with a line break",
+			'<Audience for="agents"><code>npm ci<br />npm start</code></Audience>',
+			"```\nnpm ci\nnpm start\n```",
+		],
+		[
+			"a native preformatted block",
+			'<Audience for="agents"><pre><code>ngrok http 8080</code></pre></Audience>',
+			"```\nngrok http 8080\n```",
 		],
 		[
 			"a multiline native strong",

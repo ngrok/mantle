@@ -29,6 +29,7 @@ export function renderMdxToMarkdown(rawMdx: string): string {
 
 	// Why before `transform`: it keeps the `for="agents"` blocks, which the default handler would drop.
 	mantleAudienceRemarkPlugin({ target: "markdown" })(tree, { value: rawMdx });
+	literalCodeBodies(tree, rawMdx);
 	// Why before `transform`: a handler such as `Example` keeps children that `walk` then skips.
 	normalizeExpressions(tree);
 	transform(tree);
@@ -149,10 +150,12 @@ function convertProseTag(node: MdxJsxElement): Record<string, unknown> | undefin
 	const isFlow = node.type === "mdxJsxFlowElement";
 	// Why flatten: a tag on its own lines holds paragraphs, and a paragraph can't nest in a phrase.
 	const inline = isFlow ? inlineChildren(node.children) : node.children;
-	if (node.name === "code") {
+	if (node.name === "code" || node.name === "pre") {
+		const value = codeText(node);
 		// Why a fence for several lines: an inline code span joins separate commands into one.
-		const value = isFlow ? node.children.map(textOf).join("\n") : textOf(node);
-		return value.includes("\n") ? { type: "code", value } : { type: "inlineCode", value };
+		return value.includes("\n") || node.name === "pre"
+			? { type: "code", value }
+			: { type: "inlineCode", value };
 	}
 	const href = node.name === "a" ? stringAttribute(node, "href") : undefined;
 	if (href != null) {
@@ -162,10 +165,47 @@ function convertProseTag(node: MdxJsxElement): Record<string, unknown> | undefin
 	return proseType == null ? undefined : { type: proseType, children: inline };
 }
 
-/** Whether `node` is a native `<p>` tag. */
-function isParagraphTag(node: unknown): node is MdxJsxElement {
-	return isMdxJsxElement(node) && node.name === "p";
+/** The text of a native `<code>` or `<pre>`, with one line for each paragraph or line break. */
+function codeText(node: MdxJsxElement): string {
+	const lines = node.type === "mdxJsxFlowElement" ? node.children.map(textOf) : [textOf(node)];
+	return lines.join("\n").replace(/^\n+|\n+$/g, "");
 }
+
+/**
+ * Whether `node` is a native tag that renders a block: a `<p>`, a `<pre>`, or a `<code>` of
+ * several lines. Why: inside a paragraph, it must split the paragraph to stand on its own lines.
+ */
+function isBlockTag(node: unknown): node is MdxJsxElement {
+	return (
+		isMdxJsxElement(node) &&
+		(node.name === "p" ||
+			node.name === "pre" ||
+			(node.name === "code" && codeText(node).includes("\n")))
+	);
+}
+
+/** The phrasing node types, which need a paragraph around them at block level. */
+const phrasingTypes: ReadonlySet<string> = new Set([
+	"break",
+	"delete",
+	"emphasis",
+	"inlineCode",
+	"link",
+	"strong",
+	"text",
+]);
+
+/** The node types that hold phrasing content, where a block can't stand. */
+const phrasingParents: ReadonlySet<string> = new Set([
+	"delete",
+	"emphasis",
+	"heading",
+	"link",
+	"linkReference",
+	"paragraph",
+	"strong",
+	"tableCell",
+]);
 
 /**
  * A paragraph that holds `<p>` tags, split into one paragraph for each tag and
@@ -181,10 +221,10 @@ function splitParagraph(node: unknown): unknown[] | undefined {
 	const children = node.children.flatMap((child: unknown) =>
 		isMdxJsxElement(child) && child.name == null ? child.children : [child],
 	);
-	if (!children.some(isParagraphTag)) {
+	if (!children.some(isBlockTag)) {
 		return undefined;
 	}
-	const result: Array<{ type: "paragraph"; children: unknown[] }> = [];
+	const result: unknown[] = [];
 	let run: unknown[] = [];
 	const flush = () => {
 		if (
@@ -206,9 +246,13 @@ function splitParagraph(node: unknown): unknown[] | undefined {
 		run = [];
 	};
 	for (const child of children) {
-		if (isParagraphTag(child)) {
+		if (isBlockTag(child)) {
 			flush();
-			result.push({ type: "paragraph", children: child.children });
+			result.push(
+				child.name === "p"
+					? { type: "paragraph", children: child.children }
+					: { type: "code", value: codeText(child) },
+			);
 		} else {
 			run.push(child);
 		}
@@ -241,6 +285,10 @@ function textOf(node: unknown): string {
 	}
 	if ("value" in node && typeof node.value === "string") {
 		return node.value;
+	}
+	// Why a newline: a line break separates two commands in a code block.
+	if (("type" in node && node.type === "break") || (isMdxJsxElement(node) && node.name === "br")) {
+		return "\n";
 	}
 	return "children" in node && Array.isArray(node.children)
 		? node.children.map(textOf).join("")
@@ -298,6 +346,46 @@ function stringLiteral(body: unknown[]): string | undefined {
 		: undefined;
 }
 
+/** The source offset where `node` starts or ends, or `undefined` when it has no position. */
+function offsetOf(node: unknown, edge: "start" | "end"): number | undefined {
+	const position = isRecord(node) && isRecord(node.position) ? node.position : undefined;
+	const point = position?.[edge];
+	return isRecord(point) && typeof point.offset === "number" ? point.offset : undefined;
+}
+
+/**
+ * Writes the source text of each `<code>` on its own lines as its only child. Why: markdown parses
+ * the body, so a shell comment such as `# Install` turns into a heading and loses its `#`.
+ */
+function literalCodeBodies(parent: { children?: unknown }, source: string): void {
+	const children = parent.children;
+	if (!Array.isArray(children)) {
+		return;
+	}
+	for (const node of children) {
+		const isFlowCode =
+			isMdxJsxElement(node) && node.type === "mdxJsxFlowElement" && node.name === "code";
+		const start = isFlowCode ? offsetOf(node.children[0], "start") : undefined;
+		const end = isFlowCode ? offsetOf(node.children.at(-1), "end") : undefined;
+		const body = start != null && end != null ? source.slice(start, end) : undefined;
+		// Why skip an Audience: the filter already removed one audience's text from the children.
+		if (isMdxJsxElement(node) && body != null && !/<\s*Audience/.test(body)) {
+			// Why dedent: a code block inside a list item carries the item's indent on each line.
+			const [first = "", ...rest] = body.split("\n");
+			const indents = rest
+				.filter((line) => line.trim() !== "")
+				.map((line) => /^\s*/.exec(line)?.[0].length ?? 0);
+			const indent = Math.min(...indents);
+			const value = [first, ...rest.map((line) => line.slice(Math.min(indent, line.length)))].join(
+				"\n",
+			);
+			node.children = [{ type: "text", value }];
+		} else {
+			literalCodeBodies(isRecord(node) ? node : {}, source);
+		}
+	}
+}
+
 /**
  * Drops each comment-only expression and writes each string literal as text.
  * Why: plain markdown has no node for an expression, so the stringifier throws
@@ -332,11 +420,12 @@ function transform(root: Root): void {
 	walk(root);
 }
 
-function walk(parent: { children?: unknown }): void {
+function walk(parent: { type?: unknown; children?: unknown }): void {
 	const children = parent.children;
 	if (!Array.isArray(children)) {
 		return;
 	}
+	const isInPhrase = phrasingParents.has(String(parent.type));
 
 	for (let i = 0; i < children.length; i++) {
 		const node = children[i];
@@ -360,7 +449,10 @@ function walk(parent: { children?: unknown }): void {
 			i--;
 			continue;
 		}
-		const converted = isMdxJsxElement(node) ? convertProseTag(node) : undefined;
+		const tagNode = isMdxJsxElement(node) ? convertProseTag(node) : undefined;
+		// Why inline in a phrase: a fence inside a paragraph turns the rest of the page into code.
+		const converted =
+			tagNode?.type === "code" && isInPhrase ? { ...tagNode, type: "inlineCode" } : tagNode;
 		if (converted != null) {
 			// Why wrap: a tag on its own lines stands at block level. An inline node there makes the
 			// stringifier join the whole page onto one line.
@@ -384,7 +476,16 @@ function walk(parent: { children?: unknown }): void {
 					continue;
 				}
 				case "unwrap": {
-					children.splice(i, 1, ...node.children);
+					// Why group: inline content at block level makes the stringifier join the whole
+					// page onto one line.
+					const isLoose =
+						!isInPhrase &&
+						node.children.some(
+							(child) => child.type === "mdxJsxTextElement" || phrasingTypes.has(child.type),
+						);
+					const loose = { type: "paragraph", children: node.children };
+					const nodes = isLoose ? (splitParagraph(loose) ?? [loose]) : node.children;
+					children.splice(i, 1, ...nodes);
 					i--;
 					continue;
 				}

@@ -101,6 +101,8 @@ Write `for` as a string literal. The plugin reads it at build time, and a comput
 
 Don't put `Audience` inside an attribute, image alt text, the label of a reference link such as `[text][label]`, or a title, including the quoted `alt` or `title` of a native `<img>` or `<a>`. Markdown flattens those to plain text before the plugin runs, so the plugin can't see the tags. Wrap the whole image or link in `Audience` instead.
 
+Leave a blank line before an `Audience` that holds a block component such as `Well`. Without it, markdown puts the block inside the paragraph above, and the page breaks when it loads.
+
 ## Search engines and cloaking
 
 Search engines treat a page as cloaking when crawlers get different content from people at the same URL. `Audience` stays clear of that line because the two versions differ only by format, and the reader picks the format:

@@ -5,10 +5,22 @@ type AudienceValue = "humans" | "agents";
  * The output a remark pipeline builds: the HTML page that people read, or the
  * markdown version that agents read (a `.md` URL, an `Accept: text/markdown`
  * response, or `llms-full.txt`).
+ *
+ * @example
+ * ```ts
+ * const target: MantleAudienceTarget = import.meta.env.SSR ? "markdown" : "html";
+ * ```
  */
 type MantleAudienceTarget = "html" | "markdown";
 
-/** Options for {@link mantleAudienceRemarkPlugin}. */
+/**
+ * Options for {@link mantleAudienceRemarkPlugin}.
+ *
+ * @example
+ * ```ts
+ * const options: MantleAudienceRemarkPluginOptions = { target: "markdown" };
+ * ```
+ */
 type MantleAudienceRemarkPluginOptions = {
 	/**
 	 * The output this pipeline builds. `"html"` keeps `for="humans"` and deletes
@@ -190,9 +202,37 @@ const audienceTag = /<\s*Audience(?![\w.$-])/;
 function imageDescription(image: string, type: string): string {
 	const end = image.lastIndexOf("](");
 	const description = type === "image" && end > 0 ? image.slice(0, end) : image;
-	// Why drop escapes first: an escaped backtick such as `Ctrl+\`` opens no code span. Why drop code
-	// spans: a literal such as `<Audience>` in backticks is text, not an element.
-	return description.replaceAll(/\\[\s\S]/g, "").replaceAll(/(`+)[\s\S]*?\1/g, "");
+	return withoutCodeSpans(description);
+}
+
+/**
+ * `text` without its code spans and backslash escapes, read left to right as markdown does. Why
+ * drop code spans: a literal such as `<Audience>` in backticks is text, not an element. Why one
+ * pass: an escaped backtick such as `Ctrl+\`` opens no code span, but a backslash inside a code
+ * span, such as `C:\`, is literal and does not hide the closing backtick.
+ */
+function withoutCodeSpans(text: string): string {
+	let result = "";
+	let index = 0;
+	while (index < text.length) {
+		const char = text[index] ?? "";
+		if (char === "\\") {
+			index += 2;
+			continue;
+		}
+		if (char !== "`") {
+			result += char;
+			index++;
+			continue;
+		}
+		const run = /^`+/.exec(text.slice(index))?.[0] ?? "`";
+		const closing = new RegExp(`(?<!\`)${run}(?!\`)`, "g");
+		closing.lastIndex = index + run.length;
+		const close = closing.exec(text);
+		// Why: a backtick run without a closing run of the same length is literal text.
+		index = close == null ? index + run.length : close.index + run.length;
+	}
+	return result;
 }
 
 /**
@@ -295,6 +335,37 @@ const inlineTags: ReadonlySet<string> = new Set([
 	"u",
 ]);
 
+/** HTML tags that the browser moves out of a paragraph. */
+const blockTags: ReadonlySet<string> = new Set([
+	"address",
+	"article",
+	"aside",
+	"blockquote",
+	"details",
+	"div",
+	"dl",
+	"fieldset",
+	"figure",
+	"footer",
+	"form",
+	"h1",
+	"h2",
+	"h3",
+	"h4",
+	"h5",
+	"h6",
+	"header",
+	"hr",
+	"main",
+	"nav",
+	"ol",
+	"p",
+	"pre",
+	"section",
+	"table",
+	"ul",
+]);
+
 /** The node types whose content the filter can empty. */
 const prunableTypes: ReadonlySet<string> = new Set([
 	"blockquote",
@@ -386,31 +457,21 @@ function trimEdgeSpace(node: MdastNode): void {
 }
 
 /**
- * Whether `node` and its descendants stay inside a paragraph. Why descendants: a component such as
- * `Well`, or a block tag such as `<div>` inside an `<a>`, renders a block, and a block inside a
- * paragraph breaks the HTML.
- */
-function staysInline(node: MdastNode): boolean {
-	if (blockTypes.has(node.type)) {
-		return false;
-	}
-	// Why not a fragment: `<>…</>` only groups its children.
-	if (node.type === "mdxJsxTextElement" && node.name != null && !inlineTags.has(node.name)) {
-		return false;
-	}
-	return (node.children ?? []).every(staysInline);
-}
-
-/**
  * Whether `node` holds a block that the browser moves out of a paragraph, such as a `<p>` or a
- * `<div>`. Why not a component: it may render inline, such as `Kbd`, and the author put it there.
+ * `<div>` inside an `<a>`. Why a list of block tags: a phrasing tag such as `<wbr>` or `<var>`
+ * stays in the paragraph. Why not a component: it may render inline, such as `Kbd`.
  */
 function breaksParagraph(node: MdastNode): boolean {
-	const isHtmlBlock =
-		node.type === "mdxJsxTextElement" &&
-		/^[a-z]/.test(node.name ?? "") &&
-		!inlineTags.has(node.name ?? "");
+	const isHtmlBlock = node.type === "mdxJsxTextElement" && blockTags.has(node.name ?? "");
 	return blockTypes.has(node.type) || isHtmlBlock || (node.children ?? []).some(breaksParagraph);
+}
+
+/** Whether `node` is a component such as `Well` or `Kbd`, which can render a block or a phrase. */
+function isComponent(node: MdastNode): boolean {
+	return (
+		(node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
+		/^[A-Z]/.test(node.name ?? "")
+	);
 }
 
 /**
@@ -436,8 +497,10 @@ function unwrap(node: MdastNode, parent: MdastNode): MdastNode[] {
 	const isInlineOnly =
 		node.type === "mdxJsxFlowElement" &&
 		!parentHoldsText &&
-		children.length > 0 &&
-		children.every(staysInline);
+		// Why prose: a component beside text, such as `Press <Kbd>K</Kbd>.`, is a phrase, but a
+		// component alone, such as `<Well>`, can render a block.
+		children.some((child) => !isComponent(child) && !isBlank(child)) &&
+		!children.some(breaksParagraph);
 	return isInlineOnly ? [{ type: "paragraph", children }] : children;
 }
 
@@ -469,11 +532,12 @@ function filterAudience(
 			}
 			// Why: a list item or paragraph that held only the other audience's block would
 			// render as an empty step and shift the numbers of the steps after it.
-			// Why the inline tags: an emptied `<strong>` or `<a>` would keep its step alive too.
+			// Why the native tags and fragments: an emptied `<strong>`, `<p>`, or `<>` would keep its
+			// step alive too.
 			const isPrunable =
 				prunableTypes.has(node.type) ||
 				((node.type === "mdxJsxTextElement" || node.type === "mdxJsxFlowElement") &&
-					inlineTags.has(node.name ?? ""));
+					(node.name == null || node.name === "p" || inlineTags.has(node.name)));
 			const isEmptied = filtered && isPrunable && (node.children ?? []).every(isBlank);
 			if (isEmptied) {
 				children.splice(index, 1);

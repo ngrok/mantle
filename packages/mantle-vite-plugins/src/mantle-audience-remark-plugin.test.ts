@@ -259,6 +259,14 @@ describe("mantleAudienceRemarkPlugin", () => {
 		).rejects.toThrow(/title/);
 	});
 
+	test("stops the build on an Audience after a backslash at the end of a code span in alt text", async () => {
+		await expect(
+			toHtmlModule(
+				'![Open `C:\\` <Audience for="agents">or run `pwd` instead</Audience>](/root.png)\n',
+			),
+		).rejects.toThrow(/alt text/);
+	});
+
 	test("allows a literal Audience in a code span in alt text", async () => {
 		expect(await toHtmlModule("![The `<Audience>` example](/demo.png)\n")).toContain("example");
 	});
@@ -269,6 +277,7 @@ describe("mantleAudienceRemarkPlugin", () => {
 			'<Audience for="humans"><a href="/docs"><div>Docs</div></a></Audience>\n',
 		],
 		["an HTML paragraph around it", '<p>\n<Audience for="humans">Open.</Audience>\n</p>\n'],
+		["a component alone", '<Audience for="humans"><Well>Save.</Well></Audience>\n'],
 	])("adds no paragraph for %s", async (_, source) => {
 		expect(await toHtmlModule(source)).not.toContain("_components.p");
 	});
@@ -282,6 +291,11 @@ describe("mantleAudienceRemarkPlugin", () => {
 			"an emptied native strong",
 			'1. <strong><Audience for="agents">Visit the dashboard.</Audience></strong>\n2. Verify.\n',
 		],
+		[
+			"an emptied native paragraph",
+			'1. <p><Audience for="agents">POST</Audience></p>\n2. Verify.\n',
+		],
+		["an emptied fragment", '1. <><Audience for="agents">POST</Audience></>\n2. Verify.\n'],
 		[
 			"an emptied reference link",
 			'1. [<Audience for="agents">Token</Audience>][api]\n2. Verify.\n\n[api]: /api\n',
@@ -340,6 +354,17 @@ describe("mantleAudienceRemarkPlugin", () => {
 		["a space in code", "Express a space as <code> </code>.\n", "code"],
 	])("keeps an author's whitespace-only element, such as %s", async (_, source, tag) => {
 		expect(await toHtmlModule(source)).toContain(`"${tag}"`);
+	});
+
+	test("keeps a sentence with a component in one paragraph", async () => {
+		const output = await toHtmlModule('<Audience for="humans">Press <Kbd>Tab</Kbd>.</Audience>\n');
+		expect(output.match(/_components\.p\b/g)).toHaveLength(1);
+	});
+
+	test("keeps a phrasing HTML tag in its paragraph", () => {
+		const source =
+			'# Setup\n\n<Audience for="agents">Use **API<wbr />Key**.</Audience>\n\n## Verify\n';
+		expect(toMarkdown(source).trim()).toBe("# Setup\n\nUse **API<wbr />Key**.\n\n## Verify");
 	});
 
 	test("trims the space a deleted word leaves at the start of a paragraph", () => {
