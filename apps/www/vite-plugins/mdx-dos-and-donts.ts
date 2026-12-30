@@ -127,6 +127,7 @@ function fillDosAndDonts(
 
 export {
 	//,
+	escapeMdx,
 	fillDosAndDonts,
 	mantleSourceDir,
 };

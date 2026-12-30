@@ -101,11 +101,7 @@ A clear button shows at the end of the field while it has text, in each browser.
 
 The `SearchInput` accepts the following props in addition to the [standard HTML input attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input), except `type`: the part sets `type="search"` and renders its own icon.
 
-| Prop           | Type                                                                                                     | Default | Description                                                                                                                                                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`     | `ReactNode`                                                                                              |         | Content after the `<input>`, inside the chrome, such as a `FocusShortcut.Hint` or a button. Put text in an element.                                                                                     |
-| `autoComplete` | An [HTML autocomplete token](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete)  | `"off"` | Set `"on"` to show the browser's list of earlier entries.                                                                                                                                               |
-| `validation`   | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | The validation status. It changes the border and the focus ring. `"error"` also sets `aria-invalid` on the `<input>`. From a server component, pass the status: a function works only from client code. |
+<PropsTable of="SearchInput" />
 
 #### Data attributes
 

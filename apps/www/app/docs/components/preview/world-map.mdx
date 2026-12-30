@@ -361,21 +361,11 @@ The root of a world map: owns the data, the Robinson projection, the canvas rend
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop                   | Type                                                           | Default         | Description                                                                                                                                                                                                                                                                                       |
-| ---------------------- | -------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`                 | `readonly TDatum[]`                                            |                 | Rows of data; each row is one point per composed `WorldMap.Point` series.                                                                                                                                                                                                                         |
-| `longitudeKey`         | `Extract<keyof TDatum, string>`                                |                 | The key of each row's longitude, in degrees east (−180 to 180). Rows without a finite longitude are not plotted. If no row has the key, the Root throws.                                                                                                                                          |
-| `labelKey?`            | `Extract<keyof TDatum, string>`                                |                 | The key of each row's name. The tooltip, the keyboard announcement, and the data table read it. A row without a name reads as its coordinates.                                                                                                                                                    |
-| `sizeKey?`             | `Extract<keyof TDatum, string>`                                |                 | The key of each row's size value. A point's area follows the value: the largest value gets a 16px radius, and no point shrinks below 4px. Larger points paint first, across all series. The tooltip, the announcement, and the data table give the value. If no row has the key, the Root throws. |
-| `bounds?`              | `{ west: number; south: number; east: number; north: number }` | the whole world | The region the map shows, in degrees. The region fills the plot and keeps its shape. The map ends at the antimeridian, so a region that reaches past ±180° stops there. `west` must be less than `east`, or the Root throws.                                                                      |
-| `aria-label`           | `string`                                                       |                 | The map's accessible name. Exactly one of `aria-label` or `aria-labelledby` is required, unless `mode` is `"decorative"`, which forbids both.                                                                                                                                                     |
-| `aria-labelledby`      | `string`                                                       |                 | The id of a visible element that names the map. Preferred over `aria-label` when the map sits under a heading.                                                                                                                                                                                    |
-| `mode?`                | `"interactive" \| "static" \| "decorative"`                    | `"interactive"` | How much of the contract the Root exposes, as on every [mantle chart](/components/charts/scatter-plot#modes).                                                                                                                                                                                     |
-| `animate?`             | `boolean`                                                      | `true`          | Animate the reveal and the ring around a new point. `prefers-reduced-motion` always wins.                                                                                                                                                                                                         |
-| `pending?`             | `boolean`                                                      | `false`         | Hold the previous render at reduced opacity while fresh data loads.                                                                                                                                                                                                                               |
-| `activeIndex?`         | `number \| null`                                               |                 | Controlled active datum index (`null` = none). Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                       |
-| `onActiveIndexChange?` | `(index: number \| null) => void`                              |                 | Notified when hover or the keyboard moves the active index. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                          |
-| `onDatumActivate?`     | `(event: ChartDatumEvent) => void`                             |                 | Notified on a point click or tap, or Enter/Space on the focused map. The event carries `{ index, xValue, datum, dataKey }`: `xValue` is the longitude, and `dataKey` names the series (`null` for keyboard activation).                                                                           |
+<PropsTable of="WorldMap.Root">
+
+- `mode`: How much of the contract the Root exposes, as on every [mantle chart](/components/charts/scatter-plot#modes).
+
+</PropsTable>
 
 **CSS variables**
 
@@ -412,23 +402,13 @@ Meridians and parallels every 30°, painted on canvas under the land. Renderless
 
 One point series. Renders nothing itself: it registers the series with the map, which paints its points on canvas with a 2px surface ring. Rendering degrades by total point count: past 5,000 the points lose the ring, and past 20,000 a map with no `sizeKey` paints 2×2 squares.
 
-| Prop          | Type                                                                                                | Default       | Description                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `latitudeKey` | `string`                                                                                            |               | The row key this series reads its latitudes from, in degrees north (−90 to 90). Put the key in every row, with `null` for a row not in this series. |
-| `label?`      | `string`                                                                                            | `latitudeKey` | Display name for the legend, tooltip, and data table.                                                                                               |
-| `color`       | `SeriesColor`                                                                                       |               | The color the series paints: a mantle color name, such as `"blue"` or `"danger"`, or any CSS color. Required.                                       |
-| `shape?`      | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"`    | The glyph this series' points wear, mirrored by the legend key and hover dot.                                                                       |
+<PropsTable of="WorldMap.Point" />
 
 ### WorldMap.Connector
 
 A great-circle line between two places, painted on canvas under the points. Renderless. Where the line crosses the antimeridian, it runs to the edge of the map and starts again at the opposite edge.
 
-| Prop         | Type                                      | Default     | Description                                           |
-| ------------ | ----------------------------------------- | ----------- | ----------------------------------------------------- |
-| `from`       | `{ longitude: number; latitude: number }` |             | The place the line starts, in degrees.                |
-| `to`         | `{ longitude: number; latitude: number }` |             | The place the line ends, in degrees.                  |
-| `color?`     | `SeriesColor`                             | `"neutral"` | The line color: a mantle color name or any CSS color. |
-| `lineStyle?` | `"dashed" \| "solid"`                     | `"dashed"`  | Whether the line is dashed or solid.                  |
+<PropsTable of="WorldMap.Connector" />
 
 ### WorldMap.Callout
 
@@ -436,13 +416,7 @@ A card that stays over one place, with no hover. It renders after the plot and t
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop        | Type                | Default | Description                                                                       |
-| ----------- | ------------------- | ------- | --------------------------------------------------------------------------------- |
-| `longitude` | `number`            |         | The place's longitude, in degrees east.                                           |
-| `latitude`  | `number`            |         | The place's latitude, in degrees north.                                           |
-| `side?`     | `"top" \| "bottom"` | `"top"` | Which side of the place the callout sits on. It flips when that side has no room. |
-| `asChild?`  | `boolean`           | `false` | Render your own element in place of the `<div>`.                                  |
-| `children`  | `ReactNode`         |         | The callout content.                                                              |
+<PropsTable of="WorldMap.Callout" />
 
 **Data attributes**
 
@@ -457,12 +431,7 @@ Customizes the hover and keyboard readout. The tooltip renders even when this pa
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), except `children`, plus:
 
-| Prop         | Type                                                    | Default | Description                                                                                                                                                                |
-| ------------ | ------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `indicator?` | `"dot" \| "none"`                                       | `"dot"` | The series color key beside each series name.                                                                                                                              |
-| `footer?`    | `ReactNode \| ((snapshot: HoverSnapshot) => ReactNode)` |         | Content below the series rows.                                                                                                                                             |
-| `maxRows?`   | `number`                                                | `8`     | The most series rows the readout shows, in drawn order. The rest fold into a "+N more" row, and only the rows that fit the plot show. Not applied to a `children` readout. |
-| `children?`  | `(snapshot: HoverSnapshot) => ReactNode`                |         | Replace the whole readout. The snapshot carries the hovered row as `datum`.                                                                                                |
+<PropsTable of="WorldMap.Tooltip" />
 
 **Data attributes**
 
@@ -476,10 +445,11 @@ Series names keyed by their point glyphs, rendered as real DOM in flow below the
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), except `children`, plus:
 
-| Prop         | Type                                  | Default    | Description                                                                                                                                                                                                 |
-| ------------ | ------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items; receives the registered series.                                                                                                                                           |
-| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the map, in flow above it, or over the map's top-end corner as one column that takes no space. See [Legend placement](/components/charts/line-chart#legend-placement). |
+<PropsTable of="WorldMap.Legend">
+
+- `placement`: See [Legend placement](/components/charts/line-chart#legend-placement).
+
+</PropsTable>
 
 **Data attributes**
 

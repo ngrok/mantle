@@ -647,12 +647,7 @@ Root container for all `CodeBlock` sub-components. For tabbed code blocks, pass 
 
 All props from [standard HTML div attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop                 | Type                      | Default | Description                                                                                                                              |
-| :------------------- | :------------------------ | :------ | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?`           | `boolean`                 | `false` | Use the `asChild` prop to compose the `CodeBlock` styling and functionality onto alternative element types or your own React components. |
-| `defaultTab?`        | `string`                  |         | The default active tab value (uncontrolled). Only relevant when using `TabList` / `TabContent`.                                          |
-| `activeTab?`         | `string`                  |         | The controlled active tab value. Only relevant when using `TabList` / `TabContent`.                                                      |
-| `onActiveTabChange?` | `(value: string) => void` |         | Callback fired when the active tab changes. Only relevant when using `TabList` / `TabContent`.                                           |
+<PropsTable of="CodeBlock.Root" />
 
 | Data Attribute     | Value          | Description                                                         |
 | ------------------ | -------------- | ------------------------------------------------------------------- |
@@ -664,9 +659,7 @@ The body of the `CodeBlock`. This is where the `CodeBlock.Code` and optional `Co
 
 All props from [standard HTML div attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                   |
-| :--------- | :-------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `CodeBlock.Body` styling and functionality onto alternative element types or your own React components. |
+<PropsTable of="CodeBlock.Body" />
 
 ### CodeBlock.Code
 
@@ -676,9 +669,7 @@ The `<pre>` always carries `translate="no"`.
 
 All props from [standard HTML pre attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/pre#attributes) except `translate`, plus:
 
-| Prop    | Type                   | Default | Description                                                                                        |
-| :------ | :--------------------- | :------ | :------------------------------------------------------------------------------------------------- |
-| `value` | `MantleCodeBlockValue` |         | The code value produced by `mantleCode("lang")` tagged template or `createMantleCodeBlockValue()`. |
+<PropsTable of="CodeBlock.Code" />
 
 | Data Attribute                  | Value                        | Description                                                                                                                                                                                                                                                                     |
 | :------------------------------ | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -710,9 +701,7 @@ An optional header slot of the `CodeBlock`. This is where things like the `CodeB
 
 All props from [standard HTML div attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                     |
-| :--------- | :-------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `CodeBlock.Header` styling and functionality onto alternative element types or your own React components. |
+<PropsTable of="CodeBlock.Header" />
 
 ### CodeBlock.Title
 
@@ -722,10 +711,11 @@ The heading carries `translate="no"` by default, because the title usually names
 
 All props from [standard HTML h3 attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/Heading_Elements#attributes), plus:
 
-| Prop         | Type              | Default | Description                                                                                                                                    |
-| :----------- | :---------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?`   | `boolean`         | `false` | Use the `asChild` prop to compose the `CodeBlock.Title` styling and functionality onto alternative element types or your own React components. |
-| `translate?` | `"yes"` \| `"no"` | `"no"`  | Whether a browser translation engine may translate the title. Pass `"yes"` for a title that is prose rather than a filename.                   |
+<PropsTable of="CodeBlock.Title">
+
+- `translate`: Whether a browser translation engine may translate the title. Pass `"yes"` for a title that is prose rather than a filename. Defaults to `"no"`.
+
+</PropsTable>
 
 ### CodeBlock.CopyButton
 
@@ -733,12 +723,7 @@ The optional copy button. Render it as a child of `CodeBlock.Body`. It copies th
 
 All props from [standard HTML button attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop           | Type                       | Default       | Description                                                                                                                                         |
-| :------------- | :------------------------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label?`       | `string`                   | `"Copy code"` | The accessible name for the copy button, rendered as its `aria-label`.                                                                              |
-| `onCopy?`      | `(value: string) => void`  |               | Callback fired when the copy button is clicked, passes the copied text as an argument.                                                              |
-| `onCopyError?` | `(error: unknown) => void` |               | Callback fired when an error occurs during copying.                                                                                                 |
-| `asChild?`     | `boolean`                  | `false`       | Use the `asChild` prop to compose the `CodeBlock.CopyButton` styling and functionality onto alternative element types or your own React components. |
+<PropsTable of="CodeBlock.CopyButton" />
 
 After a copy, the button gets `data-copied` for two seconds, and its icon changes to a check. A shared `role="status"` region at the end of the page, or of the dialog around the button, announces "Copied". The region exists while a copy button is mounted.
 
@@ -758,10 +743,7 @@ A small icon that represents the type of code block being displayed, rendered as
 
 All props from [Icon](/components/data-display/icon), plus:
 
-| Prop      | Type                                      | Default | Description                                                                                 |
-| :-------- | :---------------------------------------- | :------ | :------------------------------------------------------------------------------------------ |
-| `svg?`    | `ReactNode`                               |         | A custom icon to display in the code block header. Pass either `svg` or `preset`, not both. |
-| `preset?` | `"cli"` \| `"file"` \| `"traffic-policy"` |         | A preset icon to display in the code block header. Pass either `svg` or `preset`, not both. |
+<PropsTable of="CodeBlock.Icon" />
 
 ### CodeBlock.TabList
 
@@ -775,9 +757,7 @@ A pill-styled tab trigger for the `CodeBlock` header. Must be rendered within a 
 
 All props from [standard HTML button attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop    | Type     | Default | Description                                                                                   |
-| :------ | :------- | :------ | :-------------------------------------------------------------------------------------------- |
-| `value` | `string` |         | The tab value this trigger activates. Must match the `value` of a corresponding `TabContent`. |
+<PropsTable of="CodeBlock.TabTrigger" />
 
 ### CodeBlock.TabContent
 
@@ -785,9 +765,7 @@ Conditionally renders its children when the associated tab is active. Pair with 
 
 All props from [standard HTML div attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop    | Type     | Default | Description                                                                                    |
-| :------ | :------- | :------ | :--------------------------------------------------------------------------------------------- |
-| `value` | `string` |         | The tab value this content is associated with. Only rendered when this matches the active tab. |
+<PropsTable of="CodeBlock.TabContent" />
 
 ### jsonCodeBlockValue
 

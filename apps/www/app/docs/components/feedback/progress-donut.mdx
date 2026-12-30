@@ -211,12 +211,7 @@ The indicator color is inherited via `currentColor`. Override the default (`acce
 
 The `ProgressDonut` accepts the following props in addition to the [standard HTML svg attributes](https://developer.mozilla.org/en-US/docs/Web/SVG/Element/svg#attributes).
 
-| Prop                         | Type                                 | Default                      | Description                                                                                                                                                                                         |
-| ---------------------------- | ------------------------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `indeterminateRotationSpeed` | `` `animation-duration-${string}` `` | `"animation-duration-[15s]"` | Controls the rotation speed of the indeterminate spinner state, as a Tailwind `animation-duration-*` class.                                                                                         |
-| `max`                        | `number`                             | `100`                        | The maximum value of the progress bar. Must have a value greater than 0.                                                                                                                            |
-| `strokeWidth`                | `number` \| `` `${number}rem` ``     | `"0.25rem"`                  | The width of the progress bar stroke, clamped between 1px and 12px.                                                                                                                                 |
-| `value`                      | `number` \| `"indeterminate"`        | `0`                          | The current value of the progress bar. Must be between 0 and `max`; a value outside that range renders as indeterminate. If set to `"indeterminate"`, the progress bar is considered indeterminate. |
+<PropsTable of="ProgressDonut.Root" />
 
 | Data Attribute       | Value                       | Description       |
 | -------------------- | --------------------------- | ----------------- |

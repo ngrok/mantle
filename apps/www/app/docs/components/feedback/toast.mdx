@@ -201,12 +201,7 @@ Reach for `Toast.Action asChild` when the action must be a link ("View logs" nav
 
 The `Toaster` component renders all toasts. It accepts the following props:
 
-| Prop                  | Type                                                                                              | Default        | Description                                                                                                                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `position?`           | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `"top-center"` | The position where toasts will appear on the screen.                                                                                                                                                                   |
-| `duration_ms?`        | `number`                                                                                          | `4000`         | Time in milliseconds before toasts dismiss automatically. When set here, this is the default duration for all toasts. Pass a value &lt;= 0 or `Number.POSITIVE_INFINITY` to keep toasts open until manually dismissed. |
-| `containerAriaLabel?` | `string`                                                                                          |                | ARIA label for the toast container for screen readers.                                                                                                                                                                 |
-| `dir?`                | `"ltr" \| "rtl" \| "auto"`                                                                        |                | Direction of text for internationalization support. `"auto"` and `undefined` follow the page.                                                                                                                          |
+<PropsTable of="Toaster" />
 
 The stack shows the newest toast in front, with up to two more behind it. It spreads out while the mouse pointer or keyboard focus is in the stack. Each toast's timer pauses then too, and while a press holds or the page is hidden. A swipe toward the nearest screen edge dismisses a toast. `alt+T` moves focus to the toasts, and `Escape` collapses them. With reduced motion, toasts fade and do not move.
 
@@ -228,9 +223,7 @@ The `Toast.Root` is the container for a toast message.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div), plus:
 
-| Prop     | Type                                           | Default | Description                                                                                                   |
-| -------- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `intent` | `"info" \| "success" \| "warning" \| "danger"` |         | The tone of the toast. Determines the visual styling and default icon that communicate the status it reports. |
+<PropsTable of="Toast.Root" />
 
 #### Data attributes
 
@@ -243,9 +236,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 The `Toast.Icon` displays an icon for the toast intent. When `svg` is omitted, the intent's default icon renders.
 
-| Prop   | Type        | Default | Description                                                                          |
-| ------ | ----------- | ------- | ------------------------------------------------------------------------------------ |
-| `svg?` | `ReactNode` |         | A custom SVG icon to display. When omitted, the toast intent's default icon renders. |
+<PropsTable of="Toast.Icon" />
 
 ### Toast.Message
 
@@ -253,9 +244,7 @@ The `Toast.Message` contains the main text content of the toast.
 
 All props from [p](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/p), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                  |
-| ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Toast.Message` styling and functionality onto alternative element types or your own React components. |
+<PropsTable of="Toast.Message" />
 
 ### Toast.Action
 
@@ -263,9 +252,7 @@ The `Toast.Action` is a button that dismisses the toast when clicked.
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                 |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Toast.Action` styling and functionality onto alternative element types or your own React components. |
+<PropsTable of="Toast.Action" />
 
 To keep the toast open on click, call `event.preventDefault()` in your `onClick` handler.
 

@@ -522,9 +522,7 @@ Static, label-styled text for a `Field.Item` row that does **not** caption a foc
 
 All props from [p](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/p#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.LabelText" />
 
 ### Field.Item
 
@@ -536,12 +534,7 @@ A single form field. Renders a plain `<div>` with `flex flex-col gap-1.5` so `Fi
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `id`, plus:
 
-| Prop          | Type                                         | Default | Description                                                                                                                                                                                                      |
-| ------------- | -------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | `string`                                     |         | Form field name. Splats onto the focusable child rendered inside `Field.Control`; `Field.Item` also owns the generated id used by `Field.Control` and `Field.Label`'s default `htmlFor`.                         |
-| `asChild?`    | `boolean`                                    | `false` | Render as a different element by passing a child.                                                                                                                                                                |
-| `id?`         | `string`                                     |         | DOM id for the focusable control, not for the wrapping `<div>`. `Field.Control` splats it onto the control and `Field.Label` uses it as the default `htmlFor`. When omitted, `Field.Item` generates a stable id. |
-| `validation?` | `"error" \| "success" \| "warning" \| false` |         | Validation state that `Field.Control` applies. Overrides the inferred `"error"` state; set it for a server-rendered error.                                                                                       |
+<PropsTable of="Field.Item" />
 
 | Data Attribute    | Value                                   | Description                                                                                                                                                           |
 | ----------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -574,9 +567,7 @@ Use a function child when the focusable element is nested inside a wrapper that 
 
 </Example>
 
-| Prop          | Type                                         | Default | Description                                    |
-| ------------- | -------------------------------------------- | ------- | ---------------------------------------------- |
-| `validation?` | `"error" \| "success" \| "warning" \| false` |         | Override validation inherited from Field.Item. |
+<PropsTable of="Field.Control" />
 
 ### Field.Group
 
@@ -586,9 +577,7 @@ Layout container that stacks multiple `Field.Item`s vertically with `gap-4`. Ren
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.Group" />
 
 ### Field.Set
 
@@ -614,9 +603,7 @@ Horizontal layout container for the label area of a field: a flex row with `item
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.LabelRow" />
 
 ### Field.Help
 
@@ -628,14 +615,11 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 Accepts every `IconButton` prop, with sensible visual defaults. `label` remains required:
 
-| Prop          | Type                                    | Default            | Description                                                           |
-| ------------- | --------------------------------------- | ------------------ | --------------------------------------------------------------------- |
-| `icon?`       | `ReactNode`                             | `<QuestionIcon />` | Icon rendered inside the trigger button. Override to swap the glyph.  |
-| `label`       | `string`                                |                    | Contextual visually-hidden label announced by screen readers.         |
-| `appearance?` | `"filled"` \| `"ghost"` \| `"outlined"` | `"ghost"`          | `IconButton` appearance variant.                                      |
-| `intent?`     | `"neutral"`                             | `"neutral"`        | `IconButton` intent (tone). `IconButton` draws the neutral tone only. |
-| `size?`       | `"xs"` \| `"sm"` \| `"md"`              | `"xs"`             | `IconButton` size.                                                    |
-| `className?`  | `string`                                |                    | Merged onto the underlying `IconButton`.                              |
+<PropsTable of="Field.HelpTrigger">
+
+- `className`: Merged onto the underlying `IconButton`.
+
+</PropsTable>
 
 ### Field.HelpContent
 
@@ -643,9 +627,7 @@ Body of a `Field.Help` popover. Forwards every `Popover.Content` prop. See the [
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.HelpContent" />
 
 ### Field.Optional
 
@@ -653,9 +635,7 @@ Inline "(Optional)" suffix to mark a field as optional. Renders a `<span>` in `t
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.Optional" />
 
 ### Field.Description
 
@@ -665,9 +645,7 @@ When rendered inside `Field.Item`, `Field.Description` receives an automatic gen
 
 All props from [p](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/p#attributes) except `id`, plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.Description" />
 
 ### Field.Errors
 
@@ -679,9 +657,7 @@ Render at most one `Field.Errors` per `Field.Item`, and do not combine it with `
 
 All props from [ul](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul#attributes) except `children` and `id`, plus:
 
-| Prop        | Type                                       | Default | Description                                     |
-| ----------- | ------------------------------------------ | ------- | ----------------------------------------------- |
-| `messages?` | `(string \| null \| undefined \| false)[]` | `[]`    | Messages to trim, filter, and render as errors. |
+<PropsTable of="Field.Errors" />
 
 ### Field.ErrorItem
 
@@ -699,9 +675,7 @@ Strips the default browser `<ul>` styling (no bullets, no padding, no margin) an
 
 All props from [ul](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul#attributes) except `id`, plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Field.ErrorList" />
 
 ### toErrorMessages
 

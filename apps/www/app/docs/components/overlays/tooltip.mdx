@@ -84,31 +84,19 @@ Tooltip.Root
 
 Sets shared timing for the tooltips inside it. A tooltip with no provider uses the defaults below. A nested provider applies its own timing props to its subtree. It also tracks `skipDelayDuration` separately, so a pointer that moves from one provider's trigger to the other's waits the delay again.
 
-| Prop                       | Type      | Default | Description                                                                                                  |
-| -------------------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `delayDuration?`           | `number`  | `0`     | The duration from when the mouse enters a tooltip trigger until the tooltip opens, in milliseconds.          |
-| `skipDelayDuration?`       | `number`  | `300`   | How much time a user has to enter another trigger without incurring a delay again, in milliseconds.          |
-| `disableHoverableContent?` | `boolean` | `false` | Prevents `Tooltip.Content` from remaining open when hovering. Disabling this has accessibility consequences. |
+<PropsTable of="TooltipProvider" />
 
 ### Tooltip.Root
 
 The root component that manages the open/closed state of the tooltip. It renders no DOM. Only one tooltip is open at a time.
 
-| Prop                       | Type                      | Default | Description                                                                                                             |
-| -------------------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `defaultOpen?`             | `boolean`                 | `false` | The open state of the tooltip when it is initially rendered. Use when you do not need to control its open state.        |
-| `open?`                    | `boolean`                 |         | The controlled open state of the tooltip. Must be used in conjunction with `onOpenChange`.                              |
-| `onOpenChange?`            | `(open: boolean) => void` |         | Event handler called when the open state of the tooltip changes.                                                        |
-| `delayDuration?`           | `number`                  |         | Override the duration given to the `TooltipProvider` to customize the open delay for a specific tooltip.                |
-| `disableHoverableContent?` | `boolean`                 |         | Override the `disableHoverableContent` given to the `TooltipProvider` to customize the behavior for a specific tooltip. |
+<PropsTable of="Tooltip.Root" />
 
 ### Tooltip.Trigger
 
 The button that toggles the tooltip. By default, the `Tooltip.Content` will position itself against the trigger.
 
-| Prop       | Type      | Default | Description                                                                        |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the tooltip trigger onto an alternative element. |
+<PropsTable of="Tooltip.Trigger" />
 
 ### Tooltip.Content
 
@@ -116,12 +104,7 @@ The component that pops out when the tooltip is open.
 
 `children` render inside a `<div data-slot="tooltip-label">`. The arrow is a permanent element sibling, so without the wrapper a bare text body is never a lone child: a browser translation engine reparents that text node, and the removal React runs when the body changes shape or goes away throws. The wrapper is a `<div>` because a tooltip body is often a `<p>`, which a `<span>` may not contain. It is `display: contents`, so it adds no box and every child of your body stays a layout child of the surface. [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
-| Prop          | Type                                     | Default    | Description                                                                                                       |
-| ------------- | ---------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
-| `side?`       | `"top" \| "right" \| "bottom" \| "left"` | `"top"`    | The preferred side of the trigger. The tooltip flips to the opposite side when only that side fits.               |
-| `sideOffset?` | `number`                                 | `4`        | The distance in pixels from the trigger.                                                                          |
-| `align?`      | `"start" \| "center" \| "end"`           | `"center"` | The alignment against the trigger. The tooltip shifts along the side to stay in the viewport.                     |
-| `data-slot?`  | `string`                                 |            | A composing part's `data-slot` chain, joined ahead of this part's own `tooltip-content` rather than replacing it. |
+<PropsTable of="Tooltip.Content" />
 
 #### Data attributes
 

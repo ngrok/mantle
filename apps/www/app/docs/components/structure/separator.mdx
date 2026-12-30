@@ -187,11 +187,7 @@ Visually or semantically separates content.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop           | Type                           | Default        | Description                                                                                                                                                                                                                                                                 |
-| -------------- | ------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `orientation?` | `"horizontal"` \| `"vertical"` | `"horizontal"` | The orientation of the separator, does it render horizontally or vertically.                                                                                                                                                                                                |
-| `semantic?`    | `boolean`                      | `false`        | If `true`, the separator renders with all accessibility-related attributes and `role="separator"`. If `false`, the separator is purely decorative and all accessibility-related attributes are updated so that the rendered element is removed from the accessibility tree. |
-| `asChild?`     | `boolean`                      | `false`        | Use the `asChild` prop to compose the `Separator` styling and functionality onto alternative element types or your own React components.                                                                                                                                    |
+<PropsTable of="Separator" />
 
 | Data Attribute     | Value                          | Description                                                    |
 | ------------------ | ------------------------------ | -------------------------------------------------------------- |
@@ -205,9 +201,7 @@ A container to layout a group of horizontal separators and other children.
 Lays out horizontal separators beside other children, such as a label. Each horizontal `Separator` in it grows to fill the row.
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                             |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `HorizontalSeparatorGroup` styling and functionality onto alternative element types or your own React components. |
+<PropsTable of="HorizontalSeparatorGroup" />
 
 | Data Attribute                    | Value                          | Description                                       |
 | --------------------------------- | ------------------------------ | ------------------------------------------------- |

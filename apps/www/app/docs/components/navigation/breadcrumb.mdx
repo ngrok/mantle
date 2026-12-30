@@ -279,10 +279,11 @@ The `<nav>` landmark containing the trail. It carries no visual styling; its one
 
 All props from [nav](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav#attributes), plus:
 
-| Prop          | Type      | Default        | Description                                                                                                             |
-| ------------- | --------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `aria-label?` | `string`  | `"Breadcrumb"` | The accessible name of the landmark. Override for localization or when a page has multiple breadcrumb trails.           |
-| `asChild?`    | `boolean` | `false`        | Use the `asChild` prop to compose the `Breadcrumb` styling onto alternative element types or your own React components. |
+<PropsTable of="Breadcrumb.Root">
+
+- `aria-label`: The accessible name of the landmark. Override for localization or when a page has multiple breadcrumb trails. Defaults to `"Breadcrumb"`.
+
+</PropsTable>
 
 ### Breadcrumb.List
 
@@ -290,9 +291,7 @@ The ordered list of crumbs (the order is the hierarchy). It is also the scroll c
 
 All props from [ol](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ol#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                  |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Breadcrumb.List` styling onto alternative element types or your own React components. |
+<PropsTable of="Breadcrumb.List" />
 
 ### Breadcrumb.Item
 
@@ -300,9 +299,7 @@ A single crumb wrapping a `Link`, a `Label`, or the `Page`. The crumb never shri
 
 All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                  |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Breadcrumb.Item` styling onto alternative element types or your own React components. |
+<PropsTable of="Breadcrumb.Item" />
 
 ### Breadcrumb.Link
 
@@ -310,9 +307,7 @@ A link to an ancestor page in the hierarchy.
 
 All props from [a](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                                        |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Breadcrumb.Link` styling onto alternative element types or your own React components, most commonly your app router's link. |
+<PropsTable of="Breadcrumb.Link" />
 
 ### Breadcrumb.Label
 
@@ -320,9 +315,7 @@ A crumb that is not a link: a level with no page of its own, such as a section w
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                   |
-| ---------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Breadcrumb.Label` styling onto alternative element types or your own React components. |
+<PropsTable of="Breadcrumb.Label" />
 
 ### Breadcrumb.Page
 
@@ -330,9 +323,7 @@ The current page (the last crumb). Always emits `aria-current="page"`.
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                  |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Breadcrumb.Page` styling onto alternative element types or your own React components. |
+<PropsTable of="Breadcrumb.Page" />
 
 ### Breadcrumb.Separator
 
@@ -340,10 +331,7 @@ A purely visual divider between crumbs, hidden from assistive technology. Like t
 
 All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li#attributes), plus:
 
-| Prop        | Type        | Default                                                  | Description                                                                                                                                                                     |
-| ----------- | ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?` | `ReactNode` | `<Icon svg={<CaretRightIcon />} className="size-3.5" />` | The separator glyph. Defaults to a size-3.5 caret icon; pass your own children (e.g. a slash) to replace it. Required when `asChild` is set: the child element is what renders. |
-| `asChild?`  | `boolean`   | `false`                                                  | Use the `asChild` prop to compose the `Breadcrumb.Separator` styling onto alternative element types or your own React components. Requires `children`.                          |
+<PropsTable of="Breadcrumb.Separator" />
 
 ### Breadcrumb.Skeleton
 
@@ -351,9 +339,7 @@ A placeholder crumb for a label that is still loading (see [The pending trail](#
 
 All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li#attributes) except `children`, plus:
 
-| Prop     | Type     | Default                  | Description                                                                           |
-| -------- | -------- | ------------------------ | ------------------------------------------------------------------------------------- |
-| `label?` | `string` | `"Loading breadcrumbs…"` | The screen-reader status announcement while the crumb loads. Set it for localization. |
+<PropsTable of="Breadcrumb.Skeleton" />
 
 ### routeBreadcrumb
 

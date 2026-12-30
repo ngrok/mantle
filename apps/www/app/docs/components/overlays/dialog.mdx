@@ -623,20 +623,17 @@ The `Dialog` components are built on the browser's [`<dialog>` element](https://
 
 The root stateful component that manages the open/closed state of the dialog.
 
-| Prop            | Type                      | Default | Description                                                                                                                                                                                    |
-| --------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open?`         | `boolean`                 |         | The controlled open state of the dialog. Must be used in conjunction with `onOpenChange`.                                                                                                      |
-| `onOpenChange?` | `(open: boolean) => void` |         | Event handler called when the open state of the dialog changes.                                                                                                                                |
-| `defaultOpen?`  | `boolean`                 | `false` | The open state of the dialog when it is initially rendered. Use when you do not need to control its open state.                                                                                |
-| `modal?`        | `boolean`                 | `true`  | Whether the page behind the dialog is inert. Set `false` for a dialog that holds a third-party frame, such as a payment challenge or a captcha. See [Third-party popups](#third-party-popups). |
+<PropsTable of="Dialog.Root">
+
+- `modal`: See [Third-party popups](#third-party-popups).
+
+</PropsTable>
 
 ### Dialog.Trigger
 
 A button that opens the dialog.
 
-| Prop       | Type      | Default | Description                                                                          |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the trigger functionality onto your own component. |
+<PropsTable of="Dialog.Trigger" />
 
 ### Dialog.Content
 
@@ -644,17 +641,13 @@ The panel of the dialog, centered in the viewport. `ref`, `className`, and other
 
 `Dialog.Content` renders the panel inside a `<dialog>` (`data-slot="dialog-positioner"`) that lays out the panel, draws the backdrop, and receives floats portaled from inside the dialog. The full stacking contract lives at [Stacking Layers](/base/stacking-layers).
 
-| Prop                    | Type                                            | Default      | Description                                                                                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appearance?`           | `"centered"` \| `"full-page"` \| `"full-bleed"` | `"centered"` | How much of the viewport the dialog claims. See [Full-page dialog](#full-page-dialog).                                                                                                                                          |
-| `preferredWidth?`       | `` `max-w-${string}` ``                         | `"max-w-lg"` | The maximum width of a `"centered"` dialog, as a Tailwind `max-w-` class. Accepted for `appearance="centered"` only; a filled dialog has no width to cap.                                                                       |
-| `forceMount?`           | `true`                                          |              | Keeps the content mounted while the dialog is closed, so the server renders it and a tap opens it with no React render. See [Keep the dialog mounted](#keep-the-dialog-mounted).                                                |
-| `closedby?`             | `"any"` \| `"closerequest"`                     | `"any"`      | The requests that close the dialog, as in the HTML `closedby` attribute. With `"closerequest"`, a press on the backdrop or outside does nothing and the outside handlers do not run. Escape and `Dialog.Close` still close it.  |
-| `onOpenAutoFocus?`      | `(event: Event) => void`                        |              | Event handler called after the dialog opens and the browser moves focus into it. Call `event.preventDefault()` and focus an element of your choice.                                                                             |
-| `onCloseAutoFocus?`     | `(event: Event) => void`                        |              | Event handler called after the dialog closes and the browser returns focus to the trigger.                                                                                                                                      |
-| `onEscapeKeyDown?`      | `(event: KeyboardEvent) => void`                |              | Event handler called when the escape key is down. It can be prevented by calling `event.preventDefault`.                                                                                                                        |
-| `onInteractOutside?`    | `(event: PointerDownOutsideEvent) => void`      |              | Event handler called on the same presses as `onPointerDownOutside`, after it. It can be prevented by calling `event.preventDefault`.                                                                                            |
-| `onPointerDownOutside?` | `(event: PointerDownOutsideEvent) => void`      |              | Event handler called when a press starts on the backdrop, or anywhere outside a dialog that is not modal. It can be prevented by calling `event.preventDefault`. See [Handling autofill overlays](#handling-autofill-overlays). |
+<PropsTable of="Dialog.Content">
+
+- `appearance`: See [Full-page dialog](#full-page-dialog).
+- `forceMount`: See [Keep the dialog mounted](#keep-the-dialog-mounted).
+- `onPointerDownOutside`: See [Handling autofill overlays](#handling-autofill-overlays).
+
+</PropsTable>
 
 | Data Attribute              | Value                                           | Description                                                                              |
 | --------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -669,59 +662,64 @@ The panel of the dialog, centered in the viewport. `ref`, `className`, and other
 
 Contains the title, the description, and the close button of the dialog. `Dialog.Title` and `Dialog.Description` stack in a column. Every other child shares the title's row, so a long title truncates beside `Dialog.CloseIconButton`. See [Header with a description](#header-with-a-description).
 
-| Prop       | Type        | Default | Description                                     |
-| ---------- | ----------- | ------- | ----------------------------------------------- |
-| `children` | `ReactNode` |         | The content to render inside the dialog header. |
+<PropsTable of="Dialog.Header">
+
+- `children`: The content to render inside the dialog header.
+
+</PropsTable>
 
 ### Dialog.Body
 
 Contains the main content of the dialog.
 
-| Prop       | Type        | Default | Description                                   |
-| ---------- | ----------- | ------- | --------------------------------------------- |
-| `children` | `ReactNode` |         | The content to render inside the dialog body. |
+<PropsTable of="Dialog.Body">
+
+- `children`: The content to render inside the dialog body.
+
+</PropsTable>
 
 ### Dialog.Footer
 
 Contains the footer content of the dialog, including action buttons.
 
-| Prop       | Type        | Default | Description                                                                        |
-| ---------- | ----------- | ------- | ---------------------------------------------------------------------------------- |
-| `children` | `ReactNode` |         | The content to render inside the dialog footer. Typically contains action buttons. |
+<PropsTable of="Dialog.Footer">
+
+- `children`: The content to render inside the dialog footer. Typically contains action buttons.
+
+</PropsTable>
 
 ### Dialog.Title
 
 An accessible name to be announced when the dialog is opened.
 
-| Prop       | Type        | Default | Description                                                                       |
-| ---------- | ----------- | ------- | --------------------------------------------------------------------------------- |
-| `children` | `ReactNode` |         | The title text for the dialog.                                                    |
-| `asChild?` | `boolean`   | `false` | Use the `asChild` prop to render a custom element instead of the default heading. |
+<PropsTable of="Dialog.Title">
+
+- `children`: The title text for the dialog.
+
+</PropsTable>
 
 ### Dialog.Description
 
 An accessible description to be announced when the dialog is opened.
 
-| Prop       | Type        | Default | Description                                                                     |
-| ---------- | ----------- | ------- | ------------------------------------------------------------------------------- |
-| `children` | `ReactNode` |         | The description text for the dialog. It adds context for assistive technology.  |
-| `asChild?` | `boolean`   | `false` | Use the `asChild` prop to render a custom element instead of the default `div`. |
+<PropsTable of="Dialog.Description">
+
+- `children`: The description text for the dialog. It adds context for assistive technology.
+
+</PropsTable>
 
 ### Dialog.Close
 
 A button that closes the dialog when clicked.
 
-| Prop       | Type      | Default | Description                                                                        |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the close functionality onto your own component. |
+<PropsTable of="Dialog.Close" />
 
 ### Dialog.CloseIconButton
 
 An icon button that closes the dialog when clicked.
 
-| Prop          | Type                                           | Default          | Description                                                                  |
-| ------------- | ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `size?`       | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` \| `"xl"` | `"md"`           | The size of the close icon button.                                           |
-| `label?`      | `string`                                       | `"Close Dialog"` | The accessible label for the close button. Important for screen readers.     |
-| `appearance?` | `"filled"` \| `"ghost"` \| `"outlined"`        | `"ghost"`        | The visual appearance of the close icon button.                              |
-| `intent?`     | `"neutral"`                                    | `"neutral"`      | The tone of the close icon button. `IconButton` draws the neutral tone only. |
+<PropsTable of="Dialog.CloseIconButton">
+
+- `label`: Defaults to `"Close Dialog"`.
+
+</PropsTable>

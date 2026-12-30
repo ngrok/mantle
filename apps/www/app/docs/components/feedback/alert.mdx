@@ -437,10 +437,7 @@ Displays a callout for user attention. Root container for all `Alert` sub-compon
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop          | Type                                                                  | Default     | Description                                                                                                                                                                                                     |
-| ------------- | --------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appearance?` | `"default"` \| `"banner"`                                             | `"default"` | Controls the visual style. `"default"` keeps the standard rounded corners and borders. `"banner"` creates a banner-style alert with no rounded corners, sticky positioning, and no top, left, or right borders. |
-| `intent`      | `"danger"` \| `"important"` \| `"info"` \| `"success"` \| `"warning"` |             | The tone of the `Alert`. Sets the color, styling, and default icon to communicate the status it reports.                                                                                                        |
+<PropsTable of="Alert.Root" />
 
 #### Trailing control CSS variables
 
@@ -464,10 +461,7 @@ Positions a compact expand/collapse control at the trailing edge of an `Alert`. 
 
 All props from [Button](/components/actions/button#api-reference), plus:
 
-| Prop       | Type      | Default | Description                                                          |
-| ---------- | --------- | ------- | -------------------------------------------------------------------- |
-| `count`    | `number`  |         | The number of hidden related alerts, displayed with a leading `+`.   |
-| `expanded` | `boolean` |         | Whether the related alerts are visible; rotates the caret when true. |
+<PropsTable of="Alert.ExpandButton" />
 
 | Data Attribute      | Value                          | Description                                                                              |
 | ------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -480,9 +474,7 @@ The optional description of an `Alert`. Renders as a `div` by default, but can b
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                   |
-| ---------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AlertDescription` styling onto alternative element types or your own React components. |
+<PropsTable of="Alert.Description" />
 
 ### Alert.Icon
 
@@ -490,9 +482,7 @@ An optional icon that visually represents the intent of the `Alert`. Pass the `s
 
 All props from [svg](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/svg#attributes), plus:
 
-| Prop   | Type        | Default | Description                                                                        |
-| ------ | ----------- | ------- | ---------------------------------------------------------------------------------- |
-| `svg?` | `ReactNode` |         | An optional icon that renders in place of the default icon for the `Alert` intent. |
+<PropsTable of="Alert.Icon" />
 
 ### Alert.Title
 
@@ -500,9 +490,7 @@ The title of an `Alert`. Renders as an `h5` element by default; use `asChild` to
 
 All props from [h5](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/Heading_Elements#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                             |
-| ---------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AlertTitle` styling onto alternative element types or your own React components. |
+<PropsTable of="Alert.Title" />
 
 ### Alert.DismissIconButton
 
@@ -510,13 +498,11 @@ A dismiss icon button. Your `onClick` handler removes the alert. When that unmou
 
 All props from [IconButton](/components/actions/icon-button#api-reference), with the following overridden defaults:
 
-| Prop          | Type                                    | Default           | Description                                                                    |
-| ------------- | --------------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
-| `appearance?` | `"filled"` \| `"ghost"` \| `"outlined"` | `"ghost"`         | The visual style of the button.                                                |
-| `icon?`       | `ReactNode`                             | `<XIcon />`       | An optional icon to render inside the dismiss button. Defaults to an `X` icon. |
-| `label?`      | `string`                                | `"Dismiss Alert"` | The accessible label for the button, announced to screen readers.              |
-| `size?`       | `"xs"` \| `"sm"` \| `"md"`              | `"sm"`            | The size of the button.                                                        |
-| `type?`       | `"button"` \| `"submit"` \| `"reset"`   | `"button"`        | The default behavior of the button.                                            |
+<PropsTable of="Alert.DismissIconButton">
+
+- `icon`: Defaults to `<XIcon />`.
+
+</PropsTable>
 
 | Data Attribute       | Value                                     | Description                                                                               |
 | -------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |

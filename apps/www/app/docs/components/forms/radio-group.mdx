@@ -350,16 +350,7 @@ A group of radio items. Manages state so only one item can be selected at a time
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop             | Type                      | Default    | Description                                                                        |
-| :--------------- | :------------------------ | :--------- | :--------------------------------------------------------------------------------- |
-| `value?`         | `string`                  |            | The controlled value of the selected radio item.                                   |
-| `defaultValue?`  | `string`                  |            | The default value when uncontrolled. A form reset returns to it.                   |
-| `onValueChange?` | `(value: string) => void` |            | Event handler called when the selected value changes.                              |
-| `disabled?`      | `boolean`                 | `false`    | When `true`, disables every radio in the group.                                    |
-| `name?`          | `string`                  |            | The form field name. With a name, a form submits the checked value.                |
-| `required?`      | `boolean`                 | `false`    | When `true`, a form submits only when an item is checked. Needs a `name`.          |
-| `form?`          | `string`                  |            | The `id` of the form the radios belong to. Needs a `name`.                         |
-| `intent?`        | `"accent"` \| `"neutral"` | `"accent"` | The tone of each default `RadioGroup.Indicator` circle while its radio is checked. |
+<PropsTable of="RadioGroup.Root" />
 
 | Data Attribute | Value                     | Description                      |
 | :------------- | :------------------------ | :------------------------------- |
@@ -372,10 +363,7 @@ A simple radio item. The conventional use-case for basic radio options. Must be 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus the props below. `id`, `autoFocus`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, and `aria-errormessage` go to the native radio; the rest go to the item's `<div>`.
 
-| Prop        | Type      | Default | Description                                                    |
-| :---------- | :-------- | :------ | :------------------------------------------------------------- |
-| `value`     | `string`  |         | The unique value of the radio item.                            |
-| `disabled?` | `boolean` |         | When `true`, prevents the user from interacting with the item. |
+<PropsTable of="RadioGroup.Item" />
 
 Each item is a `<div>` with a native `<input type="radio">` as its first child. The radio carries the state, so style the item with these variants:
 
@@ -408,9 +396,7 @@ The content wrapper for any radio item. Wrap labels, descriptions, or other cont
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                     |
-| :--------- | :-------- | :------ | :------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to render a custom element instead of the default `div`. |
+<PropsTable of="RadioGroup.ItemContent" />
 
 ### RadioGroup.List
 
@@ -422,24 +408,20 @@ Same props as `RadioGroup.Root`.
 
 A radio list item used inside `RadioGroup.List` for connected list-style radio options with borders and padding. Inside `Field.Control`, the item picks up `aria-invalid`, `aria-errormessage`, and `aria-describedby`. A `Choice.Title` inside names it through `aria-labelledby`, and a `Choice.Description` describes it through `aria-describedby`.
 
-| Prop        | Type      | Default | Description                                                    |
-| :---------- | :-------- | :------ | :------------------------------------------------------------- |
-| `value`     | `string`  |         | The unique value of the radio item.                            |
-| `disabled?` | `boolean` |         | When `true`, prevents the user from interacting with the item. |
+<PropsTable of="RadioGroup.ListItem" />
 
 ### RadioGroup.Card
 
 A radio card item with enhanced styling for card-based radio options. Inside `Field.Control`, the item picks up `aria-invalid`, `aria-errormessage`, and `aria-describedby`. A `Choice.Title` inside names it through `aria-labelledby`, and a `Choice.Description` describes it through `aria-describedby`.
 
-| Prop        | Type      | Default | Description                                                    |
-| :---------- | :-------- | :------ | :------------------------------------------------------------- |
-| `value`     | `string`  |         | The unique value of the radio card.                            |
-| `disabled?` | `boolean` |         | When `true`, prevents the user from interacting with the card. |
+<PropsTable of="RadioGroup.Card" />
 
 ### RadioGroup.InputSandbox
 
 A sandbox container for input elements composed within radio group items. A click anywhere in the sandbox checks the radio and leaves focus where the click put it. Its `onClick` runs first; `event.preventDefault()` keeps the radio unchecked. When the item is disabled or unchecked, the input leaves the tab order.
 
-| Prop       | Type        | Default | Description                                          |
-| :--------- | :---------- | :------ | :--------------------------------------------------- |
-| `children` | `ReactNode` |         | A single input element to render inside the sandbox. |
+<PropsTable of="RadioGroup.InputSandbox">
+
+- `children`: A single input element to render inside the sandbox.
+
+</PropsTable>

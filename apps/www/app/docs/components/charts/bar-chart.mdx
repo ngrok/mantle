@@ -1633,20 +1633,13 @@ The root of a bar chart: owns the data, the scales, the renderer, and the entire
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop                   | Type                                        | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------- | ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`                 | `readonly TDatum[]`                         |                 | Rows of data; each `BarChart.Bar` reads one numeric key per row. Missing keys and `null` values render as gaps.                                                                                                                                                                                                                                                                                                                                |
-| `xKey`                 | `Extract<keyof TDatum, string>`             |                 | The key of each row's category (x) value.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `aria-label`           | `string`                                    |                 | The chart's accessible name. Exactly one of `aria-label` or `aria-labelledby` is required, enforced at the type level. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                           |
-| `aria-labelledby`      | `string`                                    |                 | ID of a visible title element that names the chart. Preferred when the chart sits under a heading, so no duplicated text can drift. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                              |
-| `mode?`                | `"interactive" \| "static" \| "decorative"` | `"interactive"` | How much of the contract the Root exposes: explore it (`"interactive"`), glance at it with its values beside it (`"static"`: a named `role="img"`, no Tab stop, no tooltip, no table, `animate` off by default), or paint a placeholder (`"decorative"`: hidden from assistive technology, one neutral fill). The name props are required unless decorative, and the interaction props are allowed only when interactive. See [Modes](#modes). |
-| `stacked?`             | `boolean`                                   | `false`         | Stack the series from the baseline up in registration order. See [Stacked bars](#stacked-bars).                                                                                                                                                                                                                                                                                                                                                |
-| `orientation?`         | `"vertical" \| "horizontal"`                | `"vertical"`    | The direction the bars point (not an axis): `"vertical"` bars stand up from a bottom baseline (categories along x); `"horizontal"` bars run rightward from a left baseline (categories down y). See [Horizontal bars](#horizontal-bars).                                                                                                                                                                                                       |
-| `animate?`             | `boolean`                                   | `true`          | Animate enter/update transitions. When the chart first comes into view, the bars grow from the baseline one after another, in category order. `prefers-reduced-motion` always wins.                                                                                                                                                                                                                                                            |
-| `pending?`             | `boolean`                                   | `false`         | Hold the previous render at reduced opacity while fresh data loads. Never swap a chart that has rendered once for a skeleton.                                                                                                                                                                                                                                                                                                                  |
-| `activeIndex?`         | `number \| null`                            |                 | Controlled active datum index (`null` = none). Omit for uncontrolled hover. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                       |
-| `onActiveIndexChange?` | `(index: number \| null) => void`           |                 | Notified when hover/keyboard moves the active index. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                                              |
-| `onDatumActivate?`     | `(event: ChartDatumEvent) => void`          |                 | Notified on datum activation: bar click, or Enter/Space on the focused chart. The event carries `{ index, xValue, datum, dataKey }`; `dataKey` is the stacked segment the pointer sits in, else the series nearest the pointer, and `null` for keyboard/whole-band activation. Allowed only when `mode` is `"interactive"`.                                                                                                                    |
+<PropsTable of="BarChart.Root">
+
+- `mode`: See [Modes](#modes).
+- `stacked`: See [Stacked bars](#stacked-bars).
+- `orientation`: See [Horizontal bars](#horizontal-bars).
+
+</PropsTable>
 
 **Data attributes**
 
@@ -1673,56 +1666,54 @@ One bar series. Renders nothing itself: it registers the series with the chart, 
 
 A bar, or a whole stack, rounds its data end at 2px and keeps a square end on the baseline, so a negative bar rounds its bottom. Bars thinner than 4px stay square. Stacked segments sit 1px apart. A chart with no axis and no grid runs its bars edge to edge, with 12% headroom over the tallest bar and no zero rule, so it reads as a sparkline.
 
-| Prop        | Type                                                                                                         | Default   | Description                                                                                                                                                                                                                                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey`   | `string`                                                                                                     |           | The row key this series reads its numeric values from.                                                                                                                                                                                                                                                                                       |
-| `color`     | `SeriesColor`                                                                                                |           | The color the series paints: a mantle color name (the same `Color` that `Badge` takes), or any CSS color. Required, unless the Bar composes `BarChart.Level` parts as its children. Prefer a per-theme `var(--token)` over a raw hex. See [Chart color tokens](#chart-color-tokens) and [Color and accessibility](#color-and-accessibility). |
-| `label?`    | `string`                                                                                                     | `dataKey` | Display name for the legend, tooltip, and data table.                                                                                                                                                                                                                                                                                        |
-| `texture?`  | `"solid" \| "hatch" \| "hatch-reverse" \| "crosshatch" \| "perpendicular" \| "parallel" \| "grid" \| "dots"` | `"solid"` | The fill texture the bars and their legend key wear: a light tint of the series color under marks in the full color. A redundant identity encoding alongside color. See [Textures](#textures).                                                                                                                                               |
-| `yAxis?`    | `"left" \| "right"`                                                                                          | `"left"`  | The y axis whose scale places this series. A `"right"` series needs a `BarChart.YAxis` with `side="right"` and a series on the left axis beside it. In a stacked chart, a right-axis bar throws: the stack belongs to the left axis.                                                                                                         |
-| `children?` | `ReactNode`                                                                                                  |           | The `BarChart.Level` parts that color each bar by its value, in place of `color` and `texture`. See [Levels](#levels).                                                                                                                                                                                                                       |
+<PropsTable of="BarChart.Bar">
+
+- `color`: See [Chart color tokens](#chart-color-tokens) and [Color and accessibility](#color-and-accessibility).
+- `texture`: See [Textures](#textures).
+- `children`: See [Levels](#levels).
+
+</PropsTable>
 
 ### BarChart.Level
 
 One level of a `BarChart.Bar` that colors each bar by its value (renderless; the chart paints it). Compose Levels in place of the Bar's `color` and `texture`: one base Level with no `from`, and one Level for each threshold above it. Two Levels of one Bar with the same `from` throw, and so does a Bar with Levels and no base Level. Accepts no `className` or DOM props. See [Levels](#levels).
 
-| Prop    | Type          | Default    | Description                                                                                                                                         |
-| ------- | ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `from?` | `number`      | base level | The lowest value of the level, inclusive. Leave it out on the base level, which takes every value below the first `from`, negative values included. |
-| `label` | `string`      |            | The level's name in the legend, the tooltip, and the data table.                                                                                    |
-| `color` | `SeriesColor` |            | The color the level's bars paint: a mantle color name or any CSS color.                                                                             |
+<PropsTable of="BarChart.Level" />
 
 ### BarChart.Grid
 
 Hairline value gridlines behind the bars (renderless; the chart paints it). The default runs perpendicular to the bars: horizontal lines for vertical bars, vertical lines for horizontal bars. Pass `lines` to force a direction. Omit the part to omit the grid. Accepts no `className` or DOM props.
 
-| Prop     | Type                                   | Default                   | Description              |
-| -------- | -------------------------------------- | ------------------------- | ------------------------ |
-| `lines?` | `"horizontal" \| "vertical" \| "both"` | perpendicular to the bars | Which gridlines to draw. |
+<PropsTable of="BarChart.Grid">
+
+- `lines`: Defaults to perpendicular to the bars.
+
+</PropsTable>
 
 ### BarChart.XAxis
 
 Category labels for the bars (renderless; the chart paints it): along the bottom for vertical bars, down the left gutter for horizontal bars. Labels that would collide are skipped, never rotated. Accepts no `className` or DOM props.
 
-| Prop          | Type                                                                             | Default | Description                                                                                                                                                                                                                                                                                                                                                             |
-| ------------- | -------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` |         | Format a tick label. Receives the row's category value. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount?`  | `number`                                                                         |         | Target tick count (continuous scales only). Bar charts use a band scale, where label density is automatic: colliding labels are skipped.                                                                                                                                                                                                                                |
-| `children?`   | `ReactElement`                                                                   |         | The axis's [`BarChart.AxisTitle`](#barchartaxistitle).                                                                                                                                                                                                                                                                                                                  |
+<PropsTable of="BarChart.XAxis">
+
+- `children`: The axis's [`BarChart.AxisTitle`](#barchartaxistitle).
+
+</PropsTable>
 
 ### BarChart.YAxis
 
 Value tick labels (renderless; the chart paints it): along the left for vertical bars, across the bottom for horizontal bars. Ticks land on clean thousands-separated numbers. Accepts no `className` or DOM props.
 
-| Prop          | Type                                                                         | Default                     | Description                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------- | ---------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: number, context: { defaultLabel: string; step: number }) => string` | thousands-separated numbers | Format a tick label. The second argument carries the tick `step` and the `defaultLabel` the axis paints without a formatter, so a formatter can add a unit to `defaultLabel` and keep its precision. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount?`  | `number`                                                                     |                             | Maximum tick count. When omitted, the axis aims for about 5 ticks. The axis can render fewer: ticks land on human-friendly steps, a vertical axis keeps about 28px for each tick, and a label that would overlap its neighbor is skipped. Integer-valued data never renders fractional ticks.                                                                                                                              |
-| `side?`       | `"left" \| "right"`                                                          | `"left"`                    | The edge the axis paints on. A series or a reference line with `yAxis="right"` reads the right axis's scale, and the right axis puts a round value on each left grid line when its `domain` allows it. See [Two y axes](/components/charts/line-chart#two-y-axes). Horizontal bars take no right axis, so they throw.                                                                                                      |
-| `domain?`     | `[number \| "auto", number \| "auto"]`                                       | `["auto", "auto"]`          | Fix either end of the axis's domain. An `"auto"` end follows the data and keeps `0`. The domain includes the zero baseline, so a negative minimum makes room for bars below zero, and a domain that leaves out zero throws. With `scale={logScale}`, a positive end is kept, and an end at or below zero follows the data.                                                                                                 |
-| `scale?`      | `"linear" \| logScale`                                                       | `"linear"`                  | How values map to height. `logScale`, imported from this module, spaces each power of ten evenly and ticks at powers of ten. A value at or below zero has no mark, and the tooltip and the data table keep its value. On a stacked chart, only a right axis takes it. See [Log scale](/components/charts/bar-chart#log-scale).                                                                                             |
-| `hidden?`     | `boolean`                                                                    | `false`                     | Draw nothing: no tick labels and no gutter. The axis keeps its `domain` and `scale`, so a sparkline can fix its range, such as `0` to a limit. A hidden axis ignores `tickFormat`, `tickCount`, and an `AxisTitle`. A hidden `YAxis` that overrides an earlier `YAxis` with an `AxisTitle` on its side throws; set `hidden` on the titled axis. See [Sparklines](/components/charts/line-chart#sparklines).                |
-| `children?`   | `ReactElement`                                                               |                             | The axis's [`BarChart.AxisTitle`](#barchartaxistitle).                                                                                                                                                                                                                                                                                                                                                                     |
+<PropsTable of="BarChart.YAxis">
+
+- `side`: See [Two y axes](/components/charts/line-chart#two-y-axes).
+- `scale`: See [Log scale](/components/charts/bar-chart#log-scale).
+- `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
+- `children`: The axis's [`BarChart.AxisTitle`](#barchartaxistitle).
+- `tickFormat`: Defaults to thousands-separated numbers.
+- `domain`: Defaults to `["auto", "auto"]`.
+
+</PropsTable>
 
 ### BarChart.AxisTitle
 
@@ -1732,10 +1723,11 @@ The title is one line, and it truncates with an ellipsis, so keep it short. Set 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type        | Default | Description                                                              |
-| ---------- | ----------- | ------- | ------------------------------------------------------------------------ |
-| `children` | `ReactNode` |         | The title. The x axis's title text also heads the data table's x column. |
-| `asChild?` | `boolean`   | `false` | Render the title on its child element instead of a `div`.                |
+<PropsTable of="BarChart.AxisTitle">
+
+- `children`: The title. The x axis's title text also heads the data table's x column.
+
+</PropsTable>
 
 **Data attributes**
 
@@ -1748,20 +1740,13 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed marker at the value `y`, such as an SLO threshold, a budget, or a limit (renderless; the chart paints it). It crosses the value axis: a horizontal line for vertical bars, a vertical line for horizontal bars. Accepts no `className` or DOM props.
 
-| Prop     | Type                | Default                 | Description                                                                                                                                                                                                        |
-| -------- | ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `y`      | `number`            |                         | The y value the line marks. On a linear axis, the y range grows to include it.                                                                                                                                     |
-| `label?` | `string`            |                         | A short label. A horizontal line paints it above its right end, or below it when there is no room above, such as at the top of the axis. On horizontal bars the line is vertical and paints it beside its top end. |
-| `color?` | `SeriesColor`       | neutral reference color | Line color.                                                                                                                                                                                                        |
-| `yAxis?` | `"left" \| "right"` | `"left"`                | The y axis whose scale places `y`.                                                                                                                                                                                 |
+<PropsTable of="BarChart.ReferenceLine" />
 
 ### BarChart.EmptySlot
 
 Marks each row with no reading as an empty slot (renderless; the chart paints it): a 1px outline as wide as the row's bars, 30% of the plot from the baseline. The tooltip, the keyboard announcement, and the data table say `label` there. A row of zeros is a reading, not an empty slot. Accepts no `className` or DOM props. See [Empty slots](#empty-slots).
 
-| Prop    | Type     | Default | Description                                                                |
-| ------- | -------- | ------- | -------------------------------------------------------------------------- |
-| `label` | `string` |         | Why a row has no reading, such as `"No traffic since it started 15h ago"`. |
+<PropsTable of="BarChart.EmptySlot" />
 
 ### BarChart.Tooltip
 
@@ -1773,14 +1758,7 @@ The `HoverSnapshot` passed to `footer` and `children` describes the active categ
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) (forwarded to the tooltip element the Root owns) except `children`, plus:
 
-| Prop           | Type                                                    | Default  | Description                                                                                                                                                                     |
-| -------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `labelFormat?` | `(value: string \| number \| Date) => ReactNode`        |          | Format the x/label row of the readout.                                                                                                                                          |
-| `valueFormat?` | `(value: number, dataKey: string) => ReactNode`         |          | Format each series value.                                                                                                                                                       |
-| `indicator?`   | `"line" \| "none"`                                      | `"line"` | The per-series color key: a short stroke (default) or nothing.                                                                                                                  |
-| `footer?`      | `ReactNode \| ((snapshot: HoverSnapshot) => ReactNode)` |          | Extra content appended below the series rows (e.g. a "view logs" hint).                                                                                                         |
-| `maxRows?`     | `number`                                                | `8`      | The most series rows the readout shows, largest value first. The rest fold into a "+N more" row, and only the rows that fit the plot show. Not applied to a `children` readout. |
-| `children?`    | `(snapshot: HoverSnapshot) => ReactNode`                |          | Replace the entire readout.                                                                                                                                                     |
+<PropsTable of="BarChart.Tooltip" />
 
 **Data attributes**
 
@@ -1796,10 +1774,11 @@ A `children` render prop renders inside a `<div data-slot="bar-chart-legend-labe
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `children`, plus:
 
-| Prop         | Type                                  | Default    | Description                                                                                                                                                                                                   |
-| ------------ | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items; receives the registered series.                                                                                                                                             |
-| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the plot, in flow above it, or over the plot's top-end corner as one column that takes no space. See [Legend placement](/components/charts/line-chart#legend-placement). |
+<PropsTable of="BarChart.Legend">
+
+- `placement`: See [Legend placement](/components/charts/line-chart#legend-placement).
+
+</PropsTable>
 
 **Data attributes**
 
@@ -1818,12 +1797,7 @@ A button that copies the chart's current data to the clipboard as a GitHub-flavo
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop           | Type                       | Default                   | Description                                                                    |
-| -------------- | -------------------------- | ------------------------- | ------------------------------------------------------------------------------ |
-| `label?`       | `string`                   | `"Copy data as Markdown"` | The accessible name, rendered as the button's `aria-label`.                    |
-| `onCopy?`      | `(value: string) => void`  |                           | Callback fired after a successful copy, passes the serialized markdown.        |
-| `onCopyError?` | `(error: unknown) => void` |                           | Callback fired when an error occurs during copying.                            |
-| `asChild?`     | `boolean`                  | `false`                   | Compose the copy behavior onto your own element instead of the default button. |
+<PropsTable of="BarChart.CopyButton" />
 
 After a copy, a shared `role="status"` region at the end of the page, or of the dialog around the button, announces "Copied". All copy buttons in a page, or in a dialog, use the same region.
 

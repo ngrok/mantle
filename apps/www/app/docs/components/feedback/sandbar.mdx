@@ -650,10 +650,7 @@ polymorphism has no coherent meaning.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop         | Type                 | Default | Description                                                                                          |
-| ------------ | -------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `open`       | `boolean`            |         | Whether the bar is showing. Controlled-only; drive it from your pending state (e.g. a dirty flag).   |
-| `handleRef?` | `Ref<SandbarHandle>` |         | Receives the imperative handle: `shake(options?: { announcement?: string })` for blocked navigation. |
+<PropsTable of="Sandbar.Root" />
 
 Stamped on the panel:
 
@@ -685,9 +682,7 @@ matches the visible text.
 
 All props from [p](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/p#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Sandbar.Message" />
 
 | Data Attribute | Value               | Description                                                        |
 | -------------- | ------------------- | ------------------------------------------------------------------ |
@@ -701,9 +696,7 @@ composed `Button`s.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Sandbar.Actions" />
 
 | Data Attribute | Value               | Description                                                        |
 | -------------- | ------------------- | ------------------------------------------------------------------ |
@@ -718,11 +711,7 @@ inside the form it saves.
 
 All props from [Button](/components/actions/button), with these differences:
 
-| Prop          | Type                                          | Default     | Description                                          |
-| ------------- | --------------------------------------------- | ----------- | ---------------------------------------------------- |
-| `appearance?` | `"ghost" \| "filled" \| "outlined" \| "link"` | `"filled"`  | The Button appearance, made optional with a default. |
-| `intent?`     | `"accent" \| "danger" \| "neutral"`           | `"neutral"` | The Button intent, made optional with a default.     |
-| `children`    | `ReactNode`                                   |             | Required. The visible action label is app voice.     |
+<PropsTable of="Sandbar.SaveButton" />
 
 | Data Attribute    | Value                          | Description                                                   |
 | ----------------- | ------------------------------ | ------------------------------------------------------------- |
@@ -739,11 +728,7 @@ destructive-ish: for large forms, consider confirming before discarding.
 
 All props from [Button](/components/actions/button), with these differences:
 
-| Prop          | Type                                          | Default      | Description                                          |
-| ------------- | --------------------------------------------- | ------------ | ---------------------------------------------------- |
-| `appearance?` | `"ghost" \| "filled" \| "outlined" \| "link"` | `"outlined"` | The Button appearance, made optional with a default. |
-| `intent?`     | `"accent" \| "danger" \| "neutral"`           | `"neutral"`  | The Button intent, made optional with a default.     |
-| `children`    | `ReactNode`                                   |              | Required. The visible action label is app voice.     |
+<PropsTable of="Sandbar.DiscardButton" />
 
 | Data Attribute    | Value                             | Description                                                   |
 | ----------------- | --------------------------------- | ------------------------------------------------------------- |

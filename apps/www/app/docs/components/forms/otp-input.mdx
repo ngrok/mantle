@@ -349,20 +349,12 @@ state.
 
 All props from [input](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#attributes), plus:
 
-| Prop                           | Type                             | Default            | Description                                                                                                            |
-| ------------------------------ | -------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `maxLength`                    | `1` to `8`                       |                    | The total number of character slots. Required. The slots shrink to fit the width.                                      |
-| `value?`                       | `string`                         |                    | Controlled value.                                                                                                      |
-| `defaultValue?`                | `string`                         |                    | Uncontrolled initial value.                                                                                            |
-| `onChange?`                    | `(value: string) => void`        |                    | Fired when the value changes.                                                                                          |
-| `onComplete?`                  | `(value: string) => void`        |                    | Fired when the value grows to `maxLength` characters, by typing, paste, or a parent.                                   |
-| `pattern?`                     | `string`                         |                    | Regex source restricting accepted characters (e.g. `REGEXP_ONLY_DIGITS`).                                              |
-| `textAlign?`                   | `"left" \| "center" \| "right"`  | `"left"`           | Caret alignment within the hidden input.                                                                               |
-| `containerClassName?`          | `string`                         |                    | Class applied to the slot container element.                                                                           |
-| `pasteTransformer?`            | `(pasted: string) => string`     |                    | Transform pasted text before it is consumed.                                                                           |
-| `pushPasswordManagerStrategy?` | `"increase-width" \| "none"`     | `"increase-width"` | On focus, widen the input past the last slot when there is room, so a password manager badge sits beside it.           |
-| `noScriptCSSFallback?`         | `string \| null`                 |                    | CSS for the input when JavaScript is off. It selects the input with `[data-input-otp]`. `null` turns the fallback off. |
-| `validation?`                  | `Validation \| () => Validation` |                    | Validation state. `"error"` also sets `aria-invalid` on the input.                                                     |
+<PropsTable of="OtpInput.Root">
+
+- `defaultValue`: Uncontrolled initial value.
+- `pattern`: Regex source restricting accepted characters (e.g. `REGEXP_ONLY_DIGITS`).
+
+</PropsTable>
 
 | Data Attribute                     | Value                                         | Description                                                                                                   |
 | ---------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -382,9 +374,7 @@ Groups one or more `OtpInput.Slot` parts into a visually-connected segment with 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="OtpInput.Group" />
 
 | Data Attribute | Value               | Description |
 | -------------- | ------------------- | ----------- |
@@ -396,9 +386,7 @@ A single character slot. Must be rendered inside an `OtpInput.Root`. Reads its c
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `translate`, plus:
 
-| Prop    | Type       | Default | Description                                                    |
-| ------- | ---------- | ------- | -------------------------------------------------------------- |
-| `index` | `0` to `7` |         | Zero-based index of the slot. Required. Must be `< maxLength`. |
+<PropsTable of="OtpInput.Slot" />
 
 | Data Attribute     | Value               | Description                                               |
 | ------------------ | ------------------- | --------------------------------------------------------- |
@@ -411,10 +399,7 @@ A visual separator between two `OtpInput.Group` segments. Renders a minus icon b
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop        | Type      | Default | Description                                                                                          |
-| ----------- | --------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `asChild?`  | `boolean` | `false` | Render as a different element by passing a child.                                                    |
-| `semantic?` | `boolean` | `false` | If `true`, renders with `role="separator"`. Otherwise the separator is decorative and `aria-hidden`. |
+<PropsTable of="OtpInput.Separator" />
 
 | Data Attribute | Value                   | Description    |
 | -------------- | ----------------------- | -------------- |

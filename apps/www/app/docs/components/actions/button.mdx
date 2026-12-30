@@ -295,16 +295,11 @@ import { Link, href } from "react-router";
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop             | Type                                                | Default    | Description                                                                                                                                                                                                                                                                                                                                                                                               |
-| ---------------- | --------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appearance`     | `"ghost"` \| `"filled"` \| `"outlined"` \| `"link"` |            | The visual style of the `Button`. **Required**: there is no default, so every call site states the visual weight it means.                                                                                                                                                                                                                                                                                |
-| `asChild?`       | `boolean`                                           | `false`    | Use the `asChild` prop to compose the `Button` styling onto alternative element types or your own React components.                                                                                                                                                                                                                                                                                       |
-| `icon?`          | `ReactNode`                                         |            | An icon to render inside the button. When `isLoading` is `true`, the icon will automatically be replaced with a spinner.                                                                                                                                                                                                                                                                                  |
-| `iconPlacement?` | `"start"` \| `"end"`                                | `"start"`  | The side that the icon will render on, if one is present. When `isLoading` is `true` and the button has an icon, the spinner takes its place on this side.                                                                                                                                                                                                                                                |
-| `intent`         | `"accent"` \| `"danger"` \| `"neutral"`             |            | The tone of the `Button` (the purpose its color communicates to the user): `"neutral"` for the workhorse tone (routine and secondary actions, and the default primary action: `appearance="filled" intent="neutral"`), `"accent"` for deliberate brand emphasis, and `"danger"` for a destructive or irreversible action. **Required**: there is no default, so every call site states the tone it means. |
-| `isLoading?`     | `boolean`                                           | `false`    | Whether the button is in a loading state. Setting `isLoading` replaces any `icon` with a spinner. A button with no icon shows the spinner over its hidden label, so it keeps its width and the controls beside it stay still. It also disables user interaction with the button and sets `aria-disabled`.                                                                                                 |
-| `size?`          | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` \| `"xl"`      | `"md"`     | The size of the `Button`, controlling its box height and horizontal padding. Shared scale with `IconButton`: the same size name renders the same box height. Has no effect when `appearance="link"`.                                                                                                                                                                                                      |
-| `type?`          | `"button"` \| `"reset"` \| `"submit"`               | `"button"` | The behavior of the `Button` when activated. Defaults to `"button"`, so a `Button` inside a `<form>` will **not** submit it. Pass `type="submit"` to submit the form. When `asChild` is used, `type` has no effect and is not forwarded to the child. See [the MDN docs](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#type) for more information.                                     |
+<PropsTable of="Button">
+
+- `type`: See [the MDN docs](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#type) for more information.
+
+</PropsTable>
 
 #### Data attributes
 
@@ -323,10 +318,7 @@ A contained group of related buttons.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop          | Type                                   | Default | Description                                                                                                                                                                                  |
-| ------------- | -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appearance?` | `"panel"` \| `"ghost"` \| `"outlined"` |         | The visual style of the group. `"panel"` draws a bordered panel and tightens `--icon-button-border-radius` to `0.125rem`; `"ghost"` only spaces the buttons; `"outlined"` draws nothing yet. |
-| `asChild?`    | `boolean`                              | `false` | Use the `asChild` prop to compose the `ButtonGroup` styling onto alternative element types or your own React components.                                                                     |
+<PropsTable of="ButtonGroup" />
 
 #### Data attributes
 

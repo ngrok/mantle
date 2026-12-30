@@ -180,9 +180,11 @@ Keyboard: rows keep their native tab order, and `Arrow`↑/`Arrow`↓ / `Home` /
 
 The non-virtualized container. Accepts all `<div>` props, plus:
 
-| Prop       | Type        | Default | Description                          |
-| ---------- | ----------- | ------- | ------------------------------------ |
-| `children` | `ReactNode` |         | `List.Item` rows (all are rendered). |
+<PropsTable of="List.Root">
+
+- `children`: `List.Item` rows (all are rendered).
+
+</PropsTable>
 
 Bound the height (e.g. `className="max-h-80"`) so long lists scroll.
 
@@ -190,21 +192,21 @@ Bound the height (e.g. `className="max-h-80"`) so long lists scroll.
 
 The windowed container, with the same surface as `Root` (compose the same `Item` children), plus the virtualizer knobs:
 
-| Prop                  | Type        | Default | Description                                                                                                                             |
-| --------------------- | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`            | `ReactNode` |         | `List.Item` rows (only the visible window is mounted).                                                                                  |
-| `estimateItemHeight?` | `number`    | `44`    | Estimated item height (px) used to seed the virtualizer before measure. With `overscan`, it also sizes the server-rendered first slice. |
-| `overscan?`           | `number`    | `8`     | Rows rendered beyond the visible window on each side.                                                                                   |
+<PropsTable of="List.VirtualRoot">
+
+- `children`: `List.Item` rows (only the visible window is mounted).
+
+</PropsTable>
 
 ### List.Item
 
 A clickable row. Accepts all `<button>` props (minus `type`), plus:
 
-| Prop        | Type      | Default | Description                                                                                                                                                                              |
-| ----------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `current?`  | `boolean` | `false` | Marks the row as the current one (tinted pill) and sets `aria-current`, so the state is announced, not just shown. Omit for a plain action/navigation list.                              |
-| `disabled?` | `boolean` | `false` | Disables the row (dimmed). `disabled` on the button; with `asChild`, `aria-disabled` + removal from the tab order, and clicks are swallowed. Prefer omitting `href` for a disabled link. |
-| `asChild?`  | `boolean` | `false` | Render the row as the child element you pass (e.g. an `<a>`) instead of a `<button>`.                                                                                                    |
+<PropsTable of="List.Item">
+
+- `disabled`: Disables the row (dimmed). `disabled` on the button; with `asChild`, `aria-disabled` + removal from the tab order, and clicks are swallowed. Prefer omitting `href` for a disabled link. Defaults to `false`.
+
+</PropsTable>
 
 | Data Attribute  | Value                   | Description                                               |
 | --------------- | ----------------------- | --------------------------------------------------------- |

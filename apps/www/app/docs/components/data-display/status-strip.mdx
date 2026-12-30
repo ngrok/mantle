@@ -296,12 +296,7 @@ Keep each segment non-interactive. A screen reader reads `role="img"` as one ima
 
 The strip: a full-width `<span>` grid of equal columns, `1.5rem` tall, with a `1px` gap. Set the height with `h-*`, the gap with `gap-*`, and a fixed segment width with `auto-cols-*`. It accepts every `span` prop except `role`.
 
-| Prop              | Type      | Default | Description                                                                                        |
-| ----------------- | --------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `aria-label`      | `string`  | none    | The summary a screen reader reads. Required unless `aria-labelledby` or `aria-hidden` is set.      |
-| `aria-labelledby` | `string`  | none    | The id of visible text that summarizes the strip.                                                  |
-| `aria-hidden`     | `true`    | none    | Hides the strip from assistive technology. Set it only when nearby text says what the strip shows. |
-| `asChild`         | `boolean` | `false` | Render your own element in place of the `<span>`, and merge the props onto it.                     |
+<PropsTable of="StatusStrip.Root" />
 
 | CSS Variable           | Default                   | Description                                                                                         |
 | ---------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -316,11 +311,11 @@ The strip: a full-width `<span>` grid of equal columns, `1.5rem` tall, with a `1
 
 One segment, such as one hour or one day. It accepts every `span` prop except `children`.
 
-| Prop      | Type             | Default | Description                                                                                                         |
-| --------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `value`   | `number \| null` | none    | The share of the segment's time in the state, from 0 to 1, or `null` for no data. Required; any other value throws. |
-| `title`   | `string`         | none    | A hint that shows on hover, such as the time span and its share.                                                    |
-| `asChild` | `boolean`        | `false` | Render your own non-interactive element in place of the `<span>`, and merge the props onto it.                      |
+<PropsTable of="StatusStrip.Segment">
+
+- `title`: A hint that shows on hover, such as the time span and its share.
+
+</PropsTable>
 
 | CSS Variable           | Default                   | Description                                                                                                     |
 | ---------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------- |

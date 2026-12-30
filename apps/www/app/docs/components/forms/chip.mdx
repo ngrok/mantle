@@ -350,20 +350,7 @@ function Example() {
 
 The default chip accepts native span props. A selectable chip accepts native button props except `type` and `aria-pressed`.
 
-| Prop                    | Type                                   | Default  | Description                                                 |
-| ----------------------- | -------------------------------------- | -------- | ----------------------------------------------------------- |
-| `appearance?`           | `"pill" \| "square"`                   | `"pill"` | The shape: fully rounded, or small corner radii.            |
-| `asChild?`              | `boolean`                              | `false`  | Pass the chip props to one child with the same semantics.   |
-| `icon?`                 | `ReactNode`                            |          | SVG icon before the label; replaces the default state icon. |
-| `onRemove`              | `() => void`                           |          | Adds a remove button; requires `removeLabel`.               |
-| `removeLabel`           | `string`                               |          | Accessible name of the remove button.                       |
-| `locked?`               | `boolean`                              | `false`  | Blocks removal and shows a lock icon.                       |
-| `removeButtonTabIndex?` | `number`                               | `0`      | Use `-1` when a parent list owns keyboard focus.            |
-| `selectable?`           | `boolean`                              | `false`  | Renders a toggle button.                                    |
-| `pressed`               | `boolean`                              |          | Controlled state. Requires `onPressedChange`.               |
-| `defaultPressed?`       | `boolean`                              | `false`  | Initial state when the chip owns its state.                 |
-| `onPressedChange?`      | `(pressed: boolean) => void`           |          | Receives the next state after a press.                      |
-| `size?`                 | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"xs"`   | Height and spacing on the `Button` scale.                   |
+<PropsTable of="Chip" />
 
 `onRemove` and `selectable` cannot be combined. A plain chip renders a span; a selectable chip renders a button.
 

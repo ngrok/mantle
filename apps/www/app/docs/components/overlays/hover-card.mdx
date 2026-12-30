@@ -122,21 +122,13 @@ The `HoverCard` component is built on the native [popover API](https://developer
 
 The root stateful component that manages the open/closed state of the hover card.
 
-| Prop           | Type                      | Default | Description                                                                                                                               |
-| -------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`         | `boolean`                 |         | The controlled open state of the hover card. Must be used in conjunction with `onOpenChange`.                                             |
-| `onOpenChange` | `(open: boolean) => void` |         | Event handler called when the open state of the hover card changes.                                                                       |
-| `defaultOpen`  | `boolean`                 | `false` | The open state of the hover card when it is initially rendered. Use when you do not need to control its open state.                       |
-| `openDelay`    | `number`                  | `300`   | The duration in milliseconds from when the pointer rests on the trigger, or the trigger takes keyboard focus, until the hover card opens. |
-| `closeDelay`   | `number`                  | `300`   | The duration in milliseconds from when neither a pointer nor a focus holds the card until it closes.                                      |
+<PropsTable of="HoverCard.Root" />
 
 ### HoverCard.Trigger
 
 The link that opens the hover card on hover or keyboard focus. It renders an `<a>`.
 
-| Prop      | Type      | Default | Description                                                                          |
-| --------- | --------- | ------- | ------------------------------------------------------------------------------------ |
-| `asChild` | `boolean` | `false` | Use the `asChild` prop to compose the trigger functionality onto your own component. |
+<PropsTable of="HoverCard.Trigger" />
 
 ### HoverCard.Content
 
@@ -144,11 +136,7 @@ The content to render inside the hover card. Appears in a portal with rich styli
 
 `HoverCard.Content` is `position: fixed`, so an absolutely-positioned child of the content anchors to the content. The card stays open while the pointer is on it.
 
-| Prop         | Type                                           | Default    | Description                                                                                      |
-| ------------ | ---------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------ |
-| `side`       | `"top"` \| `"right"` \| `"bottom"` \| `"left"` | `"bottom"` | The preferred side of the trigger. The card flips to the opposite side when only that side fits. |
-| `align`      | `"start"` \| `"center"` \| `"end"`             | `"center"` | The alignment against the trigger. The card shifts along the side to stay in the viewport.       |
-| `sideOffset` | `number`                                       | `4`        | The distance in pixels from the trigger.                                                         |
+<PropsTable of="HoverCard.Content" />
 
 | Data Attribute | Value                                          | Description                                                  |
 | -------------- | ---------------------------------------------- | ------------------------------------------------------------ |
@@ -162,11 +150,11 @@ An optional tip that points from `HoverCard.Content` at its trigger. Render it a
 
 It takes no `asChild`: the shape is a filled polygon plus a polyline that strokes the slanted edges, and a swapped element loses the border that continues `HoverCard.Content`'s edge.
 
-| Prop        | Type     | Default | Description                                                                                                                                                                               |
-| ----------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `width`     | `number` | `14`    | The width of the arrow in pixels.                                                                                                                                                         |
-| `height`    | `number` | `7`     | The height of the arrow in pixels. It adds to `sideOffset`, so the tip lands `sideOffset` pixels from the trigger.                                                                        |
-| `className` | `string` |         | Classes for the `svg`. Reach for `fill-*` for the surface, and target the `polyline` child for the edge: `[&>polyline]:…`. The part already sets `filter` and `clip-path` for its shadow. |
+<PropsTable of="HoverCard.Arrow">
+
+- `className`: Classes for the `svg`. Reach for `fill-*` for the surface, and target the `polyline` child for the edge: `[&>polyline]:…`. The part already sets `filter` and `clip-path` for its shadow.
+
+</PropsTable>
 
 | Data Attribute     | Value | Description                                                                                       |
 | ------------------ | ----- | ------------------------------------------------------------------------------------------------- |

@@ -165,11 +165,7 @@ One message: an `<article>` that lays out the content, the actions, and any pend
 
 All props from [article](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/article#attributes), plus:
 
-| Prop       | Type                    | Default                                  | Description                                                                                                    |
-| ---------- | ----------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `from`     | `"user" \| "assistant"` |                                          | Who wrote the message. Required. A person's message sits at the end of the row in a bubble.                    |
-| `speaker?` | `string`                | `"You said:"` or `"The assistant said:"` | The speaker label, such as `"Error"`. It names the article and starts the body. It does not change the layout. |
-| `asChild?` | `boolean`               | `false`                                  | Render as a different element by passing a child.                                                              |
+<PropsTable of="Message.Root" />
 
 | Data Attribute | Value                     | Description                                            |
 | -------------- | ------------------------- | ------------------------------------------------------ |
@@ -201,6 +197,4 @@ A row of small actions and facts under a message, such as a copy button.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Message.Actions" />

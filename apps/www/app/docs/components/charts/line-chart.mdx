@@ -914,19 +914,11 @@ The root of a line chart: owns the data, the scales, the renderer, and the entir
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop                   | Type                                        | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------- | ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`                 | `readonly TDatum[]`                         |                 | Rows of data; each `LineChart.Line` reads one numeric key per row.                                                                                                                                                                                                                                                                                                                                                                             |
-| `xKey`                 | `Extract<keyof TDatum, string>`             |                 | The key of each row's x value.                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `aria-label`           | `string`                                    |                 | The chart's accessible name. Exactly one of `aria-label` or `aria-labelledby` is required, enforced at the type level. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                           |
-| `aria-labelledby`      | `string`                                    |                 | The id of a visible element that names the chart. Preferred over `aria-label` when the chart sits under a heading. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                               |
-| `mode?`                | `"interactive" \| "static" \| "decorative"` | `"interactive"` | How much of the contract the Root exposes: explore it (`"interactive"`), glance at it with its values beside it (`"static"`: a named `role="img"`, no Tab stop, no tooltip, no table, `animate` off by default), or paint a placeholder (`"decorative"`: hidden from assistive technology, one neutral fill). The name props are required unless decorative, and the interaction props are allowed only when interactive. See [Modes](#modes). |
-| `xScale?`              | `"time"` \| `"linear"` \| `"point"`         | auto-detected   | Override the auto-detected x scale (`Date` values → `"time"`, numbers → `"linear"`, strings → `"point"`).                                                                                                                                                                                                                                                                                                                                      |
-| `animate?`             | `boolean`                                   | `true`          | Animate enter/update transitions. When the chart first comes into view, each line sweeps in from the left. `prefers-reduced-motion` always wins.                                                                                                                                                                                                                                                                                               |
-| `pending?`             | `boolean`                                   | `false`         | Hold the previous render at reduced opacity while fresh data loads. Never swap a chart that has rendered once for a skeleton.                                                                                                                                                                                                                                                                                                                  |
-| `activeIndex?`         | `number \| null`                            |                 | Controlled active datum index (`null` = none). Omit for uncontrolled hover. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                       |
-| `onActiveIndexChange?` | `(index: number \| null) => void`           |                 | Notified when hover/keyboard moves the active index. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                                              |
-| `onDatumActivate?`     | `(event: ChartDatumEvent) => void`          |                 | Notified on datum activation: mark click, or Enter/Space on the focused chart. The event carries `index`, `xValue`, `datum`, and the `dataKey` of the series nearest the pointer (`null` for keyboard activation). Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                |
+<PropsTable of="LineChart.Root">
+
+- `mode`: See [Modes](#modes).
+
+</PropsTable>
 
 **Data attributes**
 
@@ -951,50 +943,53 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 One line series. Renders nothing itself: it registers the series with the chart, which paints it. Compose one `Line` per series.
 
-| Prop            | Type                                                                                                | Default    | Description                                                                                                                                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey`       | `string`                                                                                            |            | The row key this series reads its numeric values from.                                                                                                                                                                              |
-| `label?`        | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                                                               |
-| `color`         | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (the `Color` that `Badge` takes) or any CSS color. Required. See [Chart color tokens](#chart-color-tokens).                                                                        |
-| `curve?`        | `"linear"` \| `"monotone"` \| `"step"`                                                              | `"linear"` | Interpolation between points. `"monotone"` smooths without overshooting the data.                                                                                                                                                   |
-| `markers?`      | `boolean \| "last"`                                                                                 | `false`    | Draw point markers with a surface ring. `true` marks every point and hides the markers when points are denser than ~12px apart. `"last"` marks only the last point that has a value, at any density. See [Sparklines](#sparklines). |
-| `connectNulls?` | `boolean`                                                                                           | `false`    | Join across `null`/missing values instead of leaving gaps. Gaps are the default and usually correct.                                                                                                                                |
-| `shape?`        | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph the hover dot, the painted point markers, and the legend key wear. Set it for a second encoding beside color. See [Point shapes](/components/charts/scatter-plot#point-shapes).                                           |
-| `lineStyle?`    | `"solid" \| "dashed" \| "dotted"`                                                                   | `"solid"`  | The stroke the line and its legend key draw. Set it for an encoding beside color that still reads where markers hide. See [Line styles](#line-styles).                                                                              |
-| `yAxis?`        | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `LineChart.YAxis` with `side="right"` and a series on the left axis beside it.                                                                                |
+<PropsTable of="LineChart.Line">
+
+- `color`: See [Chart color tokens](#chart-color-tokens).
+- `markers`: See [Sparklines](#sparklines).
+- `shape`: See [Point shapes](/components/charts/scatter-plot#point-shapes).
+- `lineStyle`: See [Line styles](#line-styles).
+
+</PropsTable>
 
 ### LineChart.Grid
 
 Horizontal hairline gridlines behind the lines (renderless; the chart paints it). Omit the part to omit the grid.
 
-| Prop     | Type                                       | Default        | Description              |
-| -------- | ------------------------------------------ | -------------- | ------------------------ |
-| `lines?` | `"horizontal"` \| `"vertical"` \| `"both"` | `"horizontal"` | Which gridlines to draw. |
+<PropsTable of="LineChart.Grid">
+
+- `lines`: Defaults to `"horizontal"`.
+
+</PropsTable>
 
 ### LineChart.XAxis
 
 Tick labels along the bottom of the plot (renderless; the chart paints it). Labels that would collide are skipped, never rotated.
 
-| Prop          | Type                                                                             | Default            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------- | -------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` | scale-dependent    | Format a tick label. Receives the row's x value: a `Date` on time scales, a number on linear scales, and the category value on point scales. Defaults to calendar-aware formatting on time scales and thousands-separated numbers on linear scales. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `domain?`     | `[number \| Date \| "auto", number \| Date \| "auto"]`                           | `["auto", "auto"]` | Fix either end of a linear or time x axis: a number, or a `Date` on a time scale. An `"auto"` end follows the data. Marks past a fixed end clip at the plot edge, and hover and the arrow keys stop at the last row inside it. See [X domain](/components/charts/line-chart#x-domain).                                                                                                                                                                                                                                                                              |
-| `tickCount?`  | `number`                                                                         | density-derived    | Target tick count (continuous scales only). Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `children?`   | `ReactElement`                                                                   |                    | The axis's [`LineChart.AxisTitle`](#linechartaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+<PropsTable of="LineChart.XAxis">
+
+- `domain`: See [X domain](/components/charts/line-chart#x-domain). Defaults to `["auto", "auto"]`.
+- `children`: The axis's [`LineChart.AxisTitle`](#linechartaxistitle).
+- `tickCount`: Defaults to density-derived.
+- `tickFormat`: Defaults to scale-dependent.
+
+</PropsTable>
 
 ### LineChart.YAxis
 
 Value tick labels along the left of the plot (renderless; the chart paints it). Ticks land on clean thousands-separated numbers.
 
-| Prop          | Type                                                                         | Default             | Description                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------- | ---------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: number, context: { defaultLabel: string; step: number }) => string` | thousands-separated | Format a tick label. The second argument carries the tick `step` and the `defaultLabel` the axis paints without a formatter, so a formatter can add a unit to `defaultLabel` and keep its precision. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount?`  | `number`                                                                     | `5`                 | Maximum tick count. When omitted, the axis aims for about 5 ticks. The axis can render fewer: ticks land on human-friendly steps, a vertical axis keeps about 28px for each tick, and a label that would overlap its neighbor is skipped. Integer-valued data never renders fractional ticks.                                                                                                                              |
-| `side?`       | `"left" \| "right"`                                                          | `"left"`            | The edge the axis paints on. A series or a reference line with `yAxis="right"` reads the right axis's scale, and the right axis puts a round value on each left grid line when its `domain` allows it. See [Two y axes](/components/charts/line-chart#two-y-axes).                                                                                                                                                         |
-| `domain?`     | `[number \| "auto", number \| "auto"]`                                       | `["auto", "auto"]`  | Fix either end of the axis's domain. An `"auto"` end follows the data. With `scale={logScale}`, an end at or below zero follows the data too.                                                                                                                                                                                                                                                                              |
-| `scale?`      | `"linear" \| logScale`                                                       | `"linear"`          | How values map to height. `logScale`, imported from this module, spaces each power of ten evenly and ticks at powers of ten. A value at or below zero has no mark, and the tooltip and the data table keep its value. On a stacked chart, only a right axis takes it. See [Log scale](/components/charts/line-chart#log-scale).                                                                                            |
-| `hidden?`     | `boolean`                                                                    | `false`             | Draw nothing: no tick labels and no gutter. The axis keeps its `domain` and `scale`, so a sparkline can fix its range, such as `0` to a limit. A hidden axis ignores `tickFormat`, `tickCount`, and an `AxisTitle`. A hidden `YAxis` that overrides an earlier `YAxis` with an `AxisTitle` on its side throws; set `hidden` on the titled axis. See [Sparklines](/components/charts/line-chart#sparklines).                |
-| `children?`   | `ReactElement`                                                               |                     | The axis's [`LineChart.AxisTitle`](#linechartaxistitle).                                                                                                                                                                                                                                                                                                                                                                   |
+<PropsTable of="LineChart.YAxis">
+
+- `side`: See [Two y axes](/components/charts/line-chart#two-y-axes).
+- `scale`: See [Log scale](/components/charts/line-chart#log-scale).
+- `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
+- `children`: The axis's [`LineChart.AxisTitle`](#linechartaxistitle).
+- `tickFormat`: Defaults to thousands-separated.
+- `tickCount`: Defaults to `5`.
+- `domain`: Defaults to `["auto", "auto"]`.
+
+</PropsTable>
 
 ### LineChart.AxisTitle
 
@@ -1004,10 +999,11 @@ The title is one line, and it truncates with an ellipsis, so keep it short. Set 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type        | Default | Description                                                              |
-| ---------- | ----------- | ------- | ------------------------------------------------------------------------ |
-| `children` | `ReactNode` |         | The title. The x axis's title text also heads the data table's x column. |
-| `asChild?` | `boolean`   | `false` | Render the title on its child element instead of a `div`.                |
+<PropsTable of="LineChart.AxisTitle">
+
+- `children`: The title. The x axis's title text also heads the data table's x column.
+
+</PropsTable>
 
 **Data attributes**
 
@@ -1020,22 +1016,17 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit, or a vertical marker at an x value, such as zero or a deploy (renderless; the chart paints it). Pass `y` or `x`, not both.
 
-| Prop     | Type                | Default           | Description                                                                                                                                                                            |
-| -------- | ------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `y`      | `number`            |                   | The y value a horizontal line marks. On a linear axis, the y range grows to include it.                                                                                                |
-| `x`      | `number \| Date`    |                   | The x value a vertical line marks, on a linear or time scale. See [X domain](/components/charts/line-chart#x-domain).                                                                  |
-| `label?` | `string`            |                   | A short label. A horizontal line paints it above its right end, or below it when there is no room above, such as at the top of the axis. A vertical line paints it beside its top end. |
-| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                                                                                               |
-| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`. A `y` line only.                                                                                                                                    |
+<PropsTable of="LineChart.ReferenceLine">
+
+- `x`: See [X domain](/components/charts/line-chart#x-domain).
+
+</PropsTable>
 
 ### LineChart.ValueLabels
 
 A formatted value label at each point of one line (renderless; the chart paints it). A label sits above its point, or below a dip when it fits there, so that the line does not cross it. A line long enough that the chart draws it one column per device pixel paints no labels. The labels are painted text, so they have no `data-slot` and no data attributes.
 
-| Prop      | Type                        | Default                     | Description                                                                                                 |
-| --------- | --------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `dataKey` | `string`                    |                             | The `dataKey` of the line to label. A key that matches no line paints nothing.                              |
-| `format?` | `(value: number) => string` | thousands-separated numbers | Format each label. The chart compares the function by identity, so a new function formats the labels again. |
+<PropsTable of="LineChart.ValueLabels" />
 
 ### LineChart.Tooltip
 
@@ -1047,14 +1038,7 @@ The `footer` and `children` render props receive a `HoverSnapshot`: the active `
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) (forwarded to the tooltip element the `Root` renders) except `children`, plus:
 
-| Prop           | Type                                                    | Default  | Description                                                                                                                                                                     |
-| -------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `labelFormat?` | `(value: string \| number \| Date) => ReactNode`        |          | Format the x/label row of the readout.                                                                                                                                          |
-| `valueFormat?` | `(value: number, dataKey: string) => ReactNode`         |          | Format each series value.                                                                                                                                                       |
-| `indicator?`   | `"line"` \| `"none"`                                    | `"line"` | The per-series color key: a short stroke or nothing.                                                                                                                            |
-| `footer?`      | `ReactNode \| ((snapshot: HoverSnapshot) => ReactNode)` |          | Extra content appended below the series rows (e.g. a "view logs" hint).                                                                                                         |
-| `maxRows?`     | `number`                                                | `8`      | The most series rows the readout shows, largest value first. The rest fold into a "+N more" row, and only the rows that fit the plot show. Not applied to a `children` readout. |
-| `children?`    | `(snapshot: HoverSnapshot) => ReactNode`                |          | Replace the entire readout.                                                                                                                                                     |
+<PropsTable of="LineChart.Tooltip" />
 
 **Data attributes**
 
@@ -1070,10 +1054,11 @@ A `children` render prop renders inside a `<div data-slot="line-chart-legend-lab
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `children`, plus:
 
-| Prop         | Type                                  | Default    | Description                                                                                                                                                                      |
-| ------------ | ------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items. Receives the registered series with their `dataKey`, `label`, `mark`, resolved `color`, and resolved `shape`.                                  |
-| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the plot, in flow above it, or over the plot's top-end corner as one column that takes no space. See [Legend placement](#legend-placement). |
+<PropsTable of="LineChart.Legend">
+
+- `placement`: See [Legend placement](#legend-placement).
+
+</PropsTable>
 
 **Data attributes**
 
@@ -1091,12 +1076,7 @@ A button that copies the chart's current data to the clipboard as a GitHub-flavo
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop           | Type                       | Default                   | Description                                                                    |
-| -------------- | -------------------------- | ------------------------- | ------------------------------------------------------------------------------ |
-| `label?`       | `string`                   | `"Copy data as Markdown"` | The accessible name, rendered as the button's `aria-label`.                    |
-| `onCopy?`      | `(value: string) => void`  |                           | Callback fired after a successful copy, passes the serialized markdown.        |
-| `onCopyError?` | `(error: unknown) => void` |                           | Callback fired when an error occurs during copying.                            |
-| `asChild?`     | `boolean`                  | `false`                   | Compose the copy behavior onto your own element instead of the default button. |
+<PropsTable of="LineChart.CopyButton" />
 
 After a copy, a shared `role="status"` region at the end of the page, or of the dialog around the button, announces "Copied". All copy buttons in a page, or in a dialog, use the same region.
 

@@ -198,11 +198,11 @@ A multi-line plain-text editing control.
 
 All props from [textarea](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/textarea), plus:
 
-| Prop          | Type                                                                                                       | Default | Description                                                                                                                                                                                                                                                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appearance?` | `"monospaced"`                                                                                             |         | Defines the visual style of the `TextArea`.                                                                                                                                                                                                                                                                                   |
-| `rows?`       | `number`                                                                                                   |         | The minimum height of the field in lines. Without `rows`, the minimum height is `6rem`.                                                                                                                                                                                                                                       |
-| `validation?` | `"error"` \| `"success"` \| `"warning"` \| `false` \| `(() => "error" \| "success" \| "warning" \| false)` |         | Use the `validation` prop to show if the textarea has a specific validation status. This will change the border and outline of the textarea. The `false` type is useful when using short-circuiting logic so that you don't need to use a ternary with `undefined`. Setting `validation` to `error` also sets `aria-invalid`. |
+<PropsTable of="TextArea">
+
+- `rows`: The minimum height of the field in lines. Without `rows`, the minimum height is `6rem`.
+
+</PropsTable>
 
 | Data Attribute    | Value                                   | Description                                                                      |
 | ----------------- | --------------------------------------- | -------------------------------------------------------------------------------- |

@@ -328,32 +328,23 @@ The root container for cursor-based pagination. It owns the page size that `Page
 
 All props from the HTML `div` element, plus:
 
-| Prop                | Type                         | Default | Description                                                                                            |
-| :------------------ | :--------------------------- | :------ | :----------------------------------------------------------------------------------------------------- |
-| `defaultPageSize?`  | `number`                     |         | The initial number of items per page. The root owns the value after mount.                             |
-| `pageSize?`         | `number`                     |         | The controlled number of items per page. Pair it with `onChangePageSize`; the select shows this value. |
-| `onChangePageSize?` | `(pageSize: number) => void` |         | Called with the next number of items per page when `PageSizeSelect` changes it.                        |
+<PropsTable of="CursorPagination.Root" />
 
 ### CursorPagination.Buttons
 
 A pair of previous/next buttons for navigating between pages.
 
-| Prop              | Type         | Default | Description                                               |
-| :---------------- | :----------- | :------ | :-------------------------------------------------------- |
-| `hasNextPage`     | `boolean`    |         | Whether there is a next page of data to load.             |
-| `hasPreviousPage` | `boolean`    |         | Whether there is a previous page of data to load.         |
-| `onNextPage?`     | `() => void` |         | Callback called when the next page button is clicked.     |
-| `onPreviousPage?` | `() => void` |         | Callback called when the previous page button is clicked. |
+<PropsTable of="CursorPagination.Buttons" />
 
 ### CursorPagination.PageSizeSelect
 
 A select input for changing the number of items per page. Its combobox is named "Items per page" by default, because its visible text is only the current value. Accepts all `Select.Trigger` props, plus:
 
-| Prop                | Type                         | Default                | Description                                                                                     |
-| :------------------ | :--------------------------- | :--------------------- | :---------------------------------------------------------------------------------------------- |
-| `pageSizes?`        | `readonly number[]`          | `[5, 10, 20, 50, 100]` | The page sizes to choose from. The current page size must be in this list.                      |
-| `onChangePageSize?` | `(pageSize: number) => void` |                        | Called with the next number of items per page when the user picks one, after `Root`'s callback. |
-| `aria-label?`       | `string`                     | `"Items per page"`     | The accessible name of the combobox. Override it for localization.                              |
+<PropsTable of="CursorPagination.PageSizeSelect">
+
+- `aria-label`: The accessible name of the combobox. Override it for localization. Defaults to `"Items per page"`.
+
+</PropsTable>
 
 ### CursorPagination.PageSizeValue
 
@@ -363,14 +354,7 @@ Displays the current page size as a read-only value (e.g. "100 per page"). Accep
 
 The count line for one page of a list. It renders a `span` with `role="status"`. Accepts standard `span` attributes except `children`, plus:
 
-| Prop            | Type                                   | Default                                     | Description                                                                                                    |
-| :-------------- | :------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
-| `offset`        | `number`                               |                                             | The index of the first row on the page, from 0. A non-negative integer.                                        |
-| `pageSize`      | `number`                               |                                             | The most rows a page holds. A positive integer.                                                                |
-| `total`         | `number \| null`                       |                                             | How many rows the list holds after its filter. A non-negative integer, or `null` while the count is not known. |
-| `noun?`         | `{ singular: string; plural: string }` | `{ singular: "result", plural: "results" }` | The noun to count, in both forms, because an English plural is irregular.                                      |
-| `loadingLabel?` | `string`                               |                                             | The text the line shows while `total` is `null`. When omitted, the line has no text.                           |
-| `asChild?`      | `boolean`                              | `false`                                     | Renders the text in your own element. The child must have no children of its own.                              |
+<PropsTable of="PaginationRange" />
 
 | Data Attribute | Value                | Description  |
 | :------------- | :------------------- | :----------- |

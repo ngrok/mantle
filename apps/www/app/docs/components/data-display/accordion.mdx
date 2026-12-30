@@ -554,13 +554,7 @@ discriminated union that shapes the open value:
 Pass `value` + `onValueChange` for controlled usage, or `defaultValue` for uncontrolled usage. Accepts all `<div>`
 props, plus:
 
-| Prop             | Type                                                   | Default      | Description                                                                                                             |
-| :--------------- | :----------------------------------------------------- | :----------- | :---------------------------------------------------------------------------------------------------------------------- |
-| `type?`          | `"single" \| "multiple"`                               | `"multiple"` | Whether at most one section may be open (`"single"`, auto-closes the others) or any number (`"multiple"`, the default). |
-| `value?`         | `string \| string[]`                                   |              | The controlled open value(s). A `string` in `single` mode, a `string[]` in `multiple` mode.                             |
-| `defaultValue?`  | `string \| string[]`                                   |              | The initial open value(s) when uncontrolled. Typed per `type`, like `value`.                                            |
-| `onValueChange?` | `(value: string) => void \| (value: string[]) => void` |              | Called when the open value(s) change. Receives a `string` in `single` mode, a `string[]` in `multiple`.                 |
-| `asChild?`       | `boolean`                                              | `false`      | Render the single child element as the container instead of a `<div>`, merging container props onto it.                 |
+<PropsTable of="Accordion.Root" />
 
 ### Accordion.Item
 
@@ -568,9 +562,7 @@ A single collapsible section, rendered as a `<div role="group">` (the role a nat
 state is derived from `Root`. Because the item is a plain `<div>`, its header can be any layout, including a flex row
 with the `Trigger` beside a separate, non-toggling action button. Accepts all `<div>` props, plus:
 
-| Prop    | Type     | Default | Description                                                         |
-| :------ | :------- | :------ | :------------------------------------------------------------------ |
-| `value` | `string` |         | **Required.** Unique identifier for this item within its accordion. |
+<PropsTable of="Accordion.Item" />
 
 | Data Attribute | Value              | Description                                |
 | -------------- | ------------------ | ------------------------------------------ |
@@ -591,9 +583,7 @@ runs first and the section still toggles afterward (calling `preventDefault()` d
 The indicator icon. Defaults to a downward caret that rotates 180° when its section opens. Accepts all
 [`Icon`](/components/data-display/icon) props (notably `className` and `style`), plus:
 
-| Prop   | Type        | Default          | Description                                                                                    |
-| :----- | :---------- | :--------------- | :--------------------------------------------------------------------------------------------- |
-| `svg?` | `ReactNode` | a downward caret | The icon to render. Rotation-on-open still applies. Override `className` to change the motion. |
+<PropsTable of="Accordion.TriggerIcon" />
 
 ### Accordion.Content
 

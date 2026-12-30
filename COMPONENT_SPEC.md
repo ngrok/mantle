@@ -1127,8 +1127,11 @@ plain-markdown twin (`/api/…`, `llms-full.txt`) generated from it.
     "Composition".
 11. **`## API Reference`:** one `### <ComponentName>.<Part>` subsection per exported part (`### Alert.Root`,
     `### Card.Header`), each with its props table and, where applicable, its CSS-variable
-    ([§5.2](#52-documenting)) and data-attribute ([§6](#6-data-attributes-are-api)) tables. Props tables use
-    `Prop | Type | Default | Description`.
+    ([§5.2](#52-documenting)) and data-attribute ([§6](#6-data-attributes-are-api)) tables. Write the props
+    table as `<PropsTable of="Card.Header" />`: the docs build writes it from the part's props type, its JSDoc,
+    and its `@default` tags, and a hand-written props table fails the build. Put a description or a default in
+    the JSDoc. A note line in the marker, such as ``- `appearance`: Set it once per page.``, adds page text to
+    a row, or adds a row for a DOM prop that the part handles.
 
 ### 7.3. Examples must be live and complete
 

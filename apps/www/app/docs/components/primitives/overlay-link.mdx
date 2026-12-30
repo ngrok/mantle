@@ -100,9 +100,7 @@ The box that the link covers. Renders a positioned `<div>`, puts each link, butt
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                      |
-| ---------- | --------- | ------- | ---------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Renders the single child with the box's props, classes, and ref. |
+<PropsTable of="OverlayLink.Root" />
 
 | Data Attribute | Value            | Description                                            |
 | -------------- | ---------------- | ------------------------------------------------------ |
@@ -114,11 +112,7 @@ The link that covers its `OverlayLink.Root`. Renders an `<a>` with no visible co
 
 All props from [a](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attributes) except `children`, plus:
 
-| Prop         | Type      | Default | Description                                                                                       |
-| ------------ | --------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `aria-label` | `string`  |         | Names the target for screen readers and voice control, such as `Endpoint ep_123`. **Required.**   |
-| `href`       | `string`  |         | The URL to open. **Required** without `asChild`; under `asChild`, set the child's `to` or `href`. |
-| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the link's props, classes, and ref.       |
+<PropsTable of="OverlayLink.Link" />
 
 | Data Attribute | Value                 | Description                                             |
 | -------------- | --------------------- | ------------------------------------------------------- |
@@ -130,9 +124,7 @@ Content that sits above the link. Renders a `<span>`. Its text selects with a dr
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                       |
-| ---------- | --------- | ------- | ----------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Renders the single child with the span's props, classes, and ref. |
+<PropsTable of="OverlayLink.Raised" />
 
 | Data Attribute | Value                   | Description                                             |
 | -------------- | ----------------------- | ------------------------------------------------------- |

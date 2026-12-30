@@ -192,20 +192,7 @@ Do not put `SearchSelect.Root` in a `<p>`. Its closed list is a `<div>` in the p
 
 The outermost part. It holds the pick, the typed text, and the open state.
 
-| Prop             | Type                                                           | Default | Description                                                                                        |
-| :--------------- | :------------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------- |
-| `value?`         | `string`                                                       |         | The controlled value of the picked item, or `""` for no pick. Pair with `onValueChange`.           |
-| `defaultValue?`  | `string`                                                       | `""`    | The value of the picked item on first render.                                                      |
-| `onValueChange?` | `(value: string) => void`                                      |         | Called when the user picks an item, or with `""` when the user clears the pick.                    |
-| `open?`          | `boolean`                                                      |         | The controlled open state. Pair with `onOpenChange`.                                               |
-| `defaultOpen?`   | `boolean`                                                      | `false` | Whether the list is open on first render.                                                          |
-| `onOpenChange?`  | `(open: boolean) => void`                                      |         | Called when the open state changes.                                                                |
-| `name?`          | `string`                                                       |         | The name the picked value submits under. The typed text does not submit.                           |
-| `form?`          | `string`                                                       |         | The `id` of the form the picked value submits with, when it is not an ancestor.                    |
-| `required?`      | `boolean`                                                      |         | Whether a pick is required before the form submits.                                                |
-| `disabled?`      | `boolean`                                                      |         | Whether the search select is disabled.                                                             |
-| `filter?`        | `(text: string, query: string, keywords?: string[]) => number` |         | Scores an item for the typed text: 0 hides it. The default matches each word anywhere in the text. |
-| `shouldFilter?`  | `boolean`                                                      | `true`  | Whether the list hides the items that do not match. Pass `false` for a server search.              |
+<PropsTable of="SearchSelect.Root" />
 
 A form reset returns the pick to `defaultValue`.
 
@@ -215,10 +202,7 @@ The field box around the input and the clear button. It draws the border, the fo
 
 All props of a `<div>`, plus:
 
-| Prop          | Type                                                                                               | Default | Description                                                           |
-| :------------ | :------------------------------------------------------------------------------------------------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?`    | `boolean`                                                                                          | `false` | Compose onto an alternative element type or your own React component. |
-| `validation?` | `"error" \| "success" \| "warning" \| false \| (() => "error" \| "success" \| "warning" \| false)` |         | Validation state that changes the border and outline.                 |
+<PropsTable of="SearchSelect.Trigger" />
 
 | Data Attribute    | Value                                   | Description                                                                  |
 | ----------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
@@ -243,11 +227,12 @@ A button that removes the pick. It renders only while there is a pick, and focus
 
 All props of a `<button>`, plus:
 
-| Prop          | Type        | Default             | Description                                                           |
-| :------------ | :---------- | :------------------ | :-------------------------------------------------------------------- |
-| `asChild?`    | `boolean`   | `false`             | Compose onto an alternative element type or your own React component. |
-| `aria-label?` | `string`    | `"Clear selection"` | The accessible name of the button.                                    |
-| `children?`   | `ReactNode` | an × icon           | The content of the button.                                            |
+<PropsTable of="SearchSelect.Clear">
+
+- `aria-label`: The accessible name of the button.
+- `children`: The content of the button. Defaults to an × icon.
+
+</PropsTable>
 
 | Data Attribute | Value                   | Description    |
 | -------------- | ----------------------- | -------------- |
@@ -259,9 +244,7 @@ The popup that holds the items, at the width of `SearchSelect.Trigger`. It is a 
 
 All props of a `<div>`, plus:
 
-| Prop       | Type      | Default | Description                                                           |
-| :--------- | :-------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
+<PropsTable of="SearchSelect.Content" />
 
 | Data Attribute         | Value                       | Description                                                                          |
 | ---------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
@@ -280,13 +263,7 @@ One item. The picked item shows a check at its end.
 
 All props of a `<div>`, plus:
 
-| Prop         | Type       | Default                    | Description                                                           |
-| :----------- | :--------- | :------------------------- | :-------------------------------------------------------------------- |
-| `value`      | `string`   |                            | The value that picking the item sets on `SearchSelect.Root`.          |
-| `disabled?`  | `boolean`  |                            | Whether the item is inert.                                            |
-| `keywords?`  | `string[]` |                            | More words that match the item, such as an ID. They do not show.      |
-| `textValue?` | `string`   | the text the children show | The text the input shows for the item, and the text the filter reads. |
-| `asChild?`   | `boolean`  | `false`                    | Compose onto an alternative element type or your own React component. |
+<PropsTable of="SearchSelect.Item" />
 
 | Data Attribute       | Value                                   | Description                                                                                |
 | -------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------ |

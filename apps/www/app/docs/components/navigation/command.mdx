@@ -458,17 +458,7 @@ The inline palette, wrapping `Command.Input` and `Command.List`. It owns the fil
 
 A query hides each item that scores 0 and moves the matches into score order: in each group the items, and in the list the items outside a group, then the groups by their best item. An empty query puts the items back in the order they had before the search, and an item appended during the search stays at the end.
 
-| Prop                       | Type                                                             | Default    | Description                                                                                                                |
-| :------------------------- | :--------------------------------------------------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------- |
-| `label?`                   | `string`                                                         | `"Search"` | The accessible name of `Command.Input`. Not shown. An `aria-label` or `aria-labelledby` on the input replaces the default. |
-| `shouldFilter?`            | `boolean`                                                        | `true`     | Set `false` to turn off the built-in filtering and sorting, and render only the matches yourself.                          |
-| `filter?`                  | `(value: string, search: string, keywords?: string[]) => number` |            | Scores an item from 0 (hidden) to 1 (best). The default is a fuzzy match.                                                  |
-| `defaultValue?`            | `string`                                                         |            | The value of the item that is active on the first render.                                                                  |
-| `value?`                   | `string`                                                         |            | The value of the active item. A change activates that item. Pair with `onValueChange`.                                     |
-| `onValueChange?`           | `(value: string) => void`                                        |            | Called with the value of each item that becomes active.                                                                    |
-| `loop?`                    | `boolean`                                                        | `false`    | Whether the arrow keys wrap from the last item to the first, and back.                                                     |
-| `disablePointerSelection?` | `boolean`                                                        | `false`    | Whether a pointer over an item leaves the active item alone.                                                               |
-| `vimBindings?`             | `boolean`                                                        | `true`     | Whether `Ctrl+N` / `Ctrl+J` and `Ctrl+P` / `Ctrl+K` move to the next and previous item.                                    |
+<PropsTable of="Command.Root" />
 
 Focus stays in `Command.Input`, which names the active item with `aria-activedescendant`. These keys work anywhere in the palette:
 
@@ -483,22 +473,18 @@ Focus stays in `Command.Input`, which names the active item with `aria-activedes
 
 The state owner for the Command dialog. Owns the open state, the query text, and the `⌘K` shortcut, and renders no DOM of its own.
 
-| Prop                | Type                      | Default | Description                                                                                      |
-| :------------------ | :------------------------ | :------ | :----------------------------------------------------------------------------------------------- |
-| `children?`         | `ReactNode`               |         | The palette's parts, and any consumer of `useCommandDialog()`.                                   |
-| `defaultOpen?`      | `boolean`                 | `false` | The initial open state for the uncontrolled case.                                                |
-| `keyboardShortcut?` | `boolean`                 | `true`  | Bind `⌘K` / `Ctrl+K` to toggle the palette. See [The keyboard shortcut](#the-keyboard-shortcut). |
-| `open?`             | `boolean`                 |         | Controlled open state. Pair with `onOpenChange`.                                                 |
-| `onOpenChange?`     | `(open: boolean) => void` |         | Called with the next open state whenever it changes.                                             |
-| `modal?`            | `boolean`                 | `true`  | Forwarded to [`Dialog.Root`](/components/overlays/dialog).                                       |
+<PropsTable of="Command.DialogRoot">
+
+- `keyboardShortcut`: See [The keyboard shortcut](#the-keyboard-shortcut).
+- `modal`: Forwarded to [`Dialog.Root`](/components/overlays/dialog).
+
+</PropsTable>
 
 ### Command.SearchTrigger
 
 Makes any control behave like a search field that opens the palette. It renders no DOM of its own (it clones its child), so presentation belongs entirely to the child. This part never has an opinion about how the trigger looks or how it behaves in a collapsed sidebar.
 
-| Prop       | Type           | Default | Description                                                                                                                               |
-| :--------- | :------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `children` | `ReactElement` |         | The control that opens the palette. A single element, required: there is nothing else to render. In a sidebar, a `Sidebar.SearchTrigger`. |
+<PropsTable of="Command.SearchTrigger" />
 
 What it contributes to that child:
 
@@ -525,14 +511,7 @@ All props from [`Dialog.Trigger`](/components/overlays/dialog).
 
 The visible content of the Command dialog. Renders inside the dialog portal and wraps the command palette UI.
 
-| Prop               | Type                                                             | Default                            | Description                                                     |
-| :----------------- | :--------------------------------------------------------------- | :--------------------------------- | :-------------------------------------------------------------- |
-| `title?`           | `string`                                                         | `"Command Palette"`                | Accessible title for the dialog (visually hidden).              |
-| `description?`     | `string`                                                         | `"Search for a command to run..."` | Accessible description for the dialog (visually hidden).        |
-| `className?`       | `string`                                                         |                                    | Class name(s) to apply to the dialog content.                   |
-| `showCloseButton?` | `boolean`                                                        | `true`                             | Whether to show the close button.                               |
-| `filter?`          | `(value: string, search: string, keywords?: string[]) => number` |                                    | Scores an item from 0 (hidden) to 1 (best). See `Command.Root`. |
-| `shouldFilter?`    | `boolean`                                                        |                                    | Whether to enable built-in filtering of command items.          |
+<PropsTable of="Command.DialogContent" />
 
 When the palette opens, this part takes over the dialog's initial focus so the caret lands at the **end** of a seeded query, and the first keystroke extends the seed. It finds the field by `Command.Input`'s `data-slot="command-input"`, and leaves the dialog's default focus in place when there is no input or the input is disabled.
 
@@ -542,10 +521,7 @@ The palette's query field.
 
 Inside a `Command.DialogRoot` the palette owns the query by default (see [Who owns the query](#who-owns-the-query)). Under a bare `Command.Root` it stays uncontrolled and the `<input>` owns the text. `ref` lands on the wrapper; `className` and rest props land on the `<input>`.
 
-| Prop             | Type                       | Default | Description                                      |
-| :--------------- | :------------------------- | :------ | :----------------------------------------------- |
-| `value?`         | `string`                   |         | The controlled query. Pair with `onValueChange`. |
-| `onValueChange?` | `(search: string) => void` |         | Called with the query on each change.            |
+<PropsTable of="Command.Input" />
 
 | Data Attribute | Value                     | Description                                                                                                                         |
 | :------------- | :------------------------ | :---------------------------------------------------------------------------------------------------------------------------------- |
@@ -556,9 +532,7 @@ Inside a `Command.DialogRoot` the palette owns the query by default (see [Who ow
 
 The scrolling container for the palette's groups and items: the `role="listbox"` element. It scrolls by wheel, touch, and keyboard with no visible scrollbar. Its edges fade where more items are past them, and a scroll at its end neither bounces nor moves the page.
 
-| Prop     | Type     | Default         | Description                                 |
-| :------- | :------- | :-------------- | :------------------------------------------ |
-| `label?` | `string` | `"Suggestions"` | The accessible name of the list. Not shown. |
+<PropsTable of="Command.List" />
 
 | Data Attribute         | Value                       | Description                                                                                                |
 | ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -575,11 +549,7 @@ It renders nothing in the server HTML and in the hydration pass. The palette cou
 
 A labeled section of items; the `heading` prop names it. A query that matches none of its items writes `hidden` on it.
 
-| Prop          | Type        | Default | Description                                           |
-| :------------ | :---------- | :------ | :---------------------------------------------------- |
-| `heading?`    | `ReactNode` |         | The visible label, which names the group.             |
-| `value?`      | `string`    |         | A value for the group, written to `data-value`.       |
-| `forceMount?` | `boolean`   | `false` | Whether the group and its items show for every query. |
+<PropsTable of="Command.Group" />
 
 | Data Attribute     | Value                     | Description                                      |
 | :----------------- | :------------------------ | :----------------------------------------------- |
@@ -593,14 +563,7 @@ A labeled section of items; the `heading` prop names it. A query that matches no
 
 One selectable row in the palette's list. A query that does not match it writes `hidden` on it, and it stays mounted, so it keeps its state and leaves the accessibility tree.
 
-| Prop          | Type                      | Default | Description                                                                                                                                                                                                                                                                                                                                                                         |
-| :------------ | :------------------------ | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value?`      | `string`                  |         | The value the query matches and `onSelect` gets. When omitted, the trimmed text, without the `icon`. Set one when the text repeats.                                                                                                                                                                                                                                                 |
-| `keywords?`   | `string[]`                |         | More words the query matches.                                                                                                                                                                                                                                                                                                                                                       |
-| `onSelect?`   | `(value: string) => void` |         | Called on a click or `Enter`. `Enter` does not click the item, so an `asChild` link navigates in `onSelect`.                                                                                                                                                                                                                                                                        |
-| `disabled?`   | `boolean`                 | `false` | Whether the item can be activated and selected.                                                                                                                                                                                                                                                                                                                                     |
-| `forceMount?` | `boolean`                 | `false` | Whether the item shows for every query. It does not count as a match.                                                                                                                                                                                                                                                                                                               |
-| `icon?`       | `ReactNode`               |         | An icon before the text children. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. The query does not match it. Set, even to `false`, it wraps `children` in the label span; pass `false`, not `undefined`, to hide a toggled icon. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
+<PropsTable of="Command.Item" />
 
 | Data Attribute       | Value                                   | Description                                                                                                                     |
 | :------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
@@ -614,9 +577,7 @@ One selectable row in the palette's list. A query that does not match it writes 
 
 A visual separator between command groups or items. Automatically hidden when there is an active search query.
 
-| Prop            | Type      | Default | Description                                                                       |
-| :-------------- | :-------- | :------ | :-------------------------------------------------------------------------------- |
-| `alwaysRender?` | `boolean` | `false` | Whether it shows while a query is active too. Set it with `shouldFilter={false}`. |
+<PropsTable of="Command.Separator" />
 
 ### Command.Shortcut
 

@@ -85,11 +85,12 @@ import { VisuallyHidden } from "@ngrok/mantle/visually-hidden";
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop         | Type        | Default | Description                                                                                                                |
-| ------------ | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the `VisuallyHidden` hiding onto alternative element types or your own React components. |
-| `children?`  | `ReactNode` |         | The content read to screen readers.                                                                                        |
-| `className?` | `string`    |         | Additional CSS classes to apply to the hidden element.                                                                     |
+<PropsTable of="VisuallyHidden">
+
+- `children`: The content read to screen readers.
+- `className`: Additional CSS classes to apply to the hidden element.
+
+</PropsTable>
 
 #### Data attributes
 

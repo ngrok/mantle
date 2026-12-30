@@ -149,12 +149,7 @@ The work disclosure. It starts closed, and streaming never opens it.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop            | Type                      | Default | Description                                                                                                        |
-| --------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `streaming?`    | `boolean`                 | `false` | True while the model works on the answer. `Work.Trigger` then pulses. It does not open the work.                   |
-| `open?`         | `boolean`                 |         | Whether the work is open, for controlled work. Pair it with `onOpenChange`. Leave it unset so the reader opens it. |
-| `defaultOpen?`  | `boolean`                 | `false` | Whether the work is open on the first render, for uncontrolled work.                                               |
-| `onOpenChange?` | `(open: boolean) => void` |         | Runs when the reader, or a find-in-page match, opens or closes the work.                                           |
+<PropsTable of="Work.Root" />
 
 | Data Attribute   | Value                     | Description                                  |
 | ---------------- | ------------------------- | -------------------------------------------- |
@@ -166,9 +161,7 @@ The work's one line, with a caret. The caller writes the line: the step in progr
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes) except `type`, plus:
 
-| Prop        | Type        | Default | Description                                                                                                       |
-| ----------- | ----------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| `children?` | `ReactNode` |         | The one line. When omitted, the line reads "Show work" while the work is closed and "Hide work" while it is open. |
+<PropsTable of="Work.Trigger" />
 
 | Data Attribute | Value                  | Description                  |
 | -------------- | ---------------------- | ---------------------------- |

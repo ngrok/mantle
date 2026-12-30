@@ -267,15 +267,12 @@ The root and the tooltip carry [`translate="no"`](https://developer.mozilla.org/
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop         | Type                           | Default | Description                                                                                                                                                           |
-| ------------ | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?`   | `boolean`                      | `false` | Render the value inside the single child element instead of a `<span>`. The child must have no children of its own.                                                   |
-| `className?` | `string`                       |         | Additional CSS classes to apply to the root. `select-text` turns off the one-click selection.                                                                         |
-| `dir?`       | `"ltr"` \| `"rtl"` \| `"auto"` | `"ltr"` | The text direction. The default keeps the tail on the right on an RTL page.                                                                                           |
-| `head?`      | `number`                       |         | The most graphemes that show before the ellipsis. A longer value always clips to `head` and `tail`, and the root shrinks to fit. A non-negative integer.              |
-| `tail?`      | `number`                       | `8`     | How many graphemes stay visible at the end of the value. Counts grapheme clusters, so an emoji or a letter with a combining mark counts once. A non-negative integer. |
-| `translate?` | `"yes"` \| `"no"`              | `"no"`  | Whether a browser translation engine may translate the value and its tooltip. When the value is prose, pass `"yes"`.                                                  |
-| `value`      | `string`                       |         | The full value. Required.                                                                                                                                             |
+<PropsTable of="TruncatedText">
+
+- `className`: Additional CSS classes to apply to the root. `select-text` turns off the one-click selection.
+- `dir`: The text direction. The default keeps the tail on the right on an RTL page. Defaults to `"ltr"`.
+
+</PropsTable>
 
 #### Data attributes
 
