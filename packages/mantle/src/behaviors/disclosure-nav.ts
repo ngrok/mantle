@@ -2,7 +2,7 @@ import {
 	EXPANDED_POPUP_OWNER,
 	getControlledPopup,
 	getExpandedPopupOwner,
-} from "../components/dialog/targets.js";
+} from "../utils/popup-owner.js";
 import { getPrefersReducedMotion } from "../hooks/use-prefers-reduced-motion.js";
 import { lockPageScroll } from "../utils/scroll-lock.js";
 import { supportsBeforeMatch } from "../utils/supports-before-match.js";

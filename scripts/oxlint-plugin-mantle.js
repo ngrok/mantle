@@ -12,6 +12,7 @@ import noBooleanPositionalParam from "./oxlint-rules/no-boolean-positional-param
 import noClassnameConstruction from "./oxlint-rules/no-classname-construction.js";
 import noClsxClassnames from "./oxlint-rules/no-clsx-classnames.js";
 import noEmDashComment from "./oxlint-rules/no-em-dash-comment.js";
+import noHeadlessComponentImport from "./oxlint-rules/no-headless-component-import.js";
 import noReactHooksSuppression from "./oxlint-rules/no-react-hooks-suppression.js";
 import noServerPartIdentity from "./oxlint-rules/no-server-part-identity.js";
 import noStructuralCombinator from "./oxlint-rules/no-structural-combinator.js";
@@ -321,6 +322,7 @@ export default {
 		...noClassnameConstruction.rules,
 		...noClsxClassnames.rules,
 		...noEmDashComment.rules,
+		...noHeadlessComponentImport.rules,
 		...noReactHooksSuppression.rules,
 		...noStructuralCombinator.rules,
 		...noUnanchoredChildVariant.rules,

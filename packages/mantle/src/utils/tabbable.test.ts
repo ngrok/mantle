@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { findTabbableNeighbors } from "./tabbable-neighbors.js";
+import { findTabbableNeighbors } from "./tabbable.js";
 
 /**
  * Writes the fixture into the document and returns the element with

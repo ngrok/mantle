@@ -33,3 +33,9 @@ Four shapes keep the boundary:
 
 `apps/www` is an app and uses React Router freely. `@ngrok/mantle-vite-plugins` targets Vite by design;
 the boundary above is about the component library.
+
+## Headless layers
+
+In `packages/mantle/src`, `behaviors/`, `hooks/`, and `utils/` never import from `components/`, so a headless
+import pulls in no styled module. Move the shared code into `utils/`. Test files may import components to
+render them. (lint: `mantle/no-headless-component-import`)

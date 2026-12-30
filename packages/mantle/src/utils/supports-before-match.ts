@@ -1,4 +1,4 @@
-import { canUseDOM } from "../components/browser-only/can-use-dom.js";
+import { canUseDOM } from "./can-use-dom.js";
 
 /**
  * Whether the browser has `hidden="until-found"` and the `beforematch` event,

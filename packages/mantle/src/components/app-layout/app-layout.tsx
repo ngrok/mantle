@@ -35,7 +35,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Panel from "../panel/panel-parts.js";
 import { headerBandClassName } from "../panel/panel.js";
-import { isTabbable } from "../alert/tabbable-neighbors.js";
+import { isTabbable } from "../../utils/tabbable.js";
 import type { IconButtonProps } from "../button/icon-button.js";
 import { escapeBelongsToNestedPopup } from "../dialog/targets.js";
 import { IconButton } from "../button/icon-button.js";

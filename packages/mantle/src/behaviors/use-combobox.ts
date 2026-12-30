@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import { findTabbableDescendants } from "../components/alert/tabbable-neighbors.js";
+import { findTabbableDescendants } from "../utils/tabbable.js";
 import { useControllableState } from "./use-controllable-state.js";
 import { useListbox } from "./use-listbox.js";
 import type { Listbox, MoveTarget } from "./use-listbox.js";

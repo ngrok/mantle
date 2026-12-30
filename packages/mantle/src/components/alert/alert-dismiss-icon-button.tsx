@@ -14,7 +14,7 @@ import {
 	type IconButtonAppearance,
 	type IconButtonProps,
 } from "../button/icon-button.js";
-import { findTabbableNeighbors, isTabbable } from "./tabbable-neighbors.js";
+import { findTabbableNeighbors, isTabbable } from "../../utils/tabbable.js";
 
 const defaultDismissIcon = <XIcon />;
 

@@ -8,7 +8,7 @@ import { renderToString } from "react-dom/server";
 import { parseSync, Visitor } from "oxc-parser";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mockMatchMedia } from "../../test-utils/mock-match-media.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { getInitialHtmlThemeProps } from "./initial-html-theme-props.js";
 import { PreventWrongThemeFlashScript } from "./prevent-wrong-theme-flash-script.js";
 import { themeCookieDomain } from "./theme-cookie-domain.js";

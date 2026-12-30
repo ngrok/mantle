@@ -17,7 +17,7 @@ import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import type { WithAsChild } from "../../types/as-child.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { Slot } from "../slot/index.js";
 import type {
 	EncodeQrCodeOptions,

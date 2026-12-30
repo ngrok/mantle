@@ -22,7 +22,7 @@ import { joinDataSlot } from "../../utils/data-slot.js";
 import { Icon as IconComponent } from "../icon/icon.js";
 import type { SvgOnlyProps } from "../icon/svg-only.js";
 import { Slot } from "../slot/index.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { OverlayPrompt } from "../overlay-prompt/overlay-prompt.js";
 import type * as Stack from "./toast-stack.js";
 import {

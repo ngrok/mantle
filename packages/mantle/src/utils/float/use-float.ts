@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useInsertionEffect, useRef, useState } from "react";
 import type { RefCallback, RefObject } from "react";
-import { canUseDOM } from "../../components/browser-only/can-use-dom.js";
+import { canUseDOM } from "../can-use-dom.js";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect.js";

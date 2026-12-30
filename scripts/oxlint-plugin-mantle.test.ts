@@ -589,6 +589,32 @@ describe("float-origin", () => {
 	});
 });
 
+describe("no-headless-component-import", () => {
+	const rule = "no-headless-component-import";
+
+	it.each([
+		["packages/mantle/src/hooks/a.ts", 'import { x } from "../components/alert/x.js";\n'],
+		["packages/mantle/src/behaviors/a.ts", 'import type { X } from "../components/dialog/x.js";\n'],
+		["packages/mantle/src/utils/a.ts", 'export { x } from "../components/dialog/index.js";\n'],
+		["packages/mantle/src/utils/float/a.ts", 'export * from "../../components/toast/toast.js";\n'],
+		[
+			"packages/mantle/src/utils/a.ts",
+			'export const load = () => import("../components/toast");\n',
+		],
+	])("reports %s with %s", (fileName, source) => {
+		expect(lint({ rule, fileName, source })).toEqual([rule]);
+	});
+
+	it.each([
+		["packages/mantle/src/hooks/a.ts", 'import { x } from "../utils/tabbable.js";\n'],
+		["packages/mantle/src/utils/a.ts", 'import { x } from "./components-list.js";\n'],
+		["packages/mantle/src/hooks/a.test.tsx", 'import { x } from "../components/dialog/x.js";\n'],
+		["packages/mantle/src/components/a/a.ts", 'import { x } from "../dialog/x.js";\n'],
+	])("allows %s with %s", (fileName, source) => {
+		expect(lint({ rule, fileName, source })).toEqual([]);
+	});
+});
+
 describe("prop-vocabulary", () => {
 	it.each([
 		"type PickerProps = { setOpen?: (open: boolean) => void };",

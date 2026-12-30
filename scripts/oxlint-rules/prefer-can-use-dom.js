@@ -48,7 +48,7 @@ const preferCanUseDom = {
 					return;
 				}
 				context.report({
-					message: `Use \`canUseDOM()\` from \`@ngrok/mantle/browser-only\` (\`components/browser-only\` inside the package) instead of \`typeof ${name}\`.`,
+					message: `Use \`canUseDOM()\` from \`@ngrok/mantle/browser-only\` (\`utils/can-use-dom\` inside the package) instead of \`typeof ${name}\`.`,
 					node,
 				});
 			},

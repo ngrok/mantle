@@ -3,7 +3,7 @@
 import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { joinDataSlot, type WithDataSlot } from "../../utils/data-slot.js";
 import { LayerContainer } from "../../utils/layer-container/layer-container.js";

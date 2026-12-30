@@ -1,4 +1,5 @@
 import { parseBooleanish } from "../../types/booleanish.js";
+import { getControlledPopup, getExpandedPopupOwner } from "../../utils/popup-owner.js";
 
 /**
  * Whether `target` is the backdrop of a dialog. A press on the backdrop, or on
@@ -44,7 +45,7 @@ function escapeBelongsToNestedPopup(
 			: (container.ownerDocument?.activeElement ?? null);
 
 	// Why: a control in a popup's footer sits outside the listbox, so no owner holds it.
-	const popupBox = isHTMLElement(target) ? target.closest("[data-mantle-popup]") : null;
+	const popupBox = target instanceof HTMLElement ? target.closest("[data-mantle-popup]") : null;
 	if (popupBox != null && popupBox !== container && container.contains(popupBox)) {
 		return true;
 	}
@@ -61,55 +62,8 @@ function escapeBelongsToNestedPopup(
 	);
 }
 
-/**
- * Selects an expanded popup owner: an element with `aria-expanded="true"` and
- * `aria-controls` that is a combobox or has `aria-haspopup`. Why only those: a
- * disclosure, such as an expanded accordion trigger, also sets
- * `aria-controls`, but it does not take Escape.
- */
-const EXPANDED_POPUP_OWNER =
-	"[aria-expanded='true'][aria-controls]:is([role='combobox'], [aria-haspopup]:not([aria-haspopup='false']))";
-
-/**
- * Finds the nearest expanded popup owner for a node using ARIA relationships.
- *
- * A matching owner must expose `aria-expanded="true"` and `aria-controls`, which
- * lets nested controls like comboboxes and input-attached popovers signal that an
- * inner surface is currently open.
- */
-function getExpandedPopupOwner(node: EventTarget | null): HTMLElement | null {
-	if (!isHTMLElement(node)) {
-		return null;
-	}
-
-	return node.closest<HTMLElement>(EXPANDED_POPUP_OWNER);
-}
-
-/**
- * Resolves the popup element controlled by an expanded owner via `aria-controls`.
- */
-function getControlledPopup(owner: HTMLElement): HTMLElement | null {
-	const popupId = owner.getAttribute("aria-controls");
-	if (!popupId) {
-		return null;
-	}
-
-	const popup = owner.ownerDocument.getElementById(popupId);
-	return popup instanceof HTMLElement ? popup : null;
-}
-
-/**
- * Narrows an event target to an HTMLElement so DOM traversal helpers can be used safely.
- */
-function isHTMLElement(value: EventTarget | null): value is HTMLElement {
-	return value instanceof HTMLElement;
-}
-
 export {
 	//,
-	EXPANDED_POPUP_OWNER,
 	escapeBelongsToNestedPopup,
-	getControlledPopup,
-	getExpandedPopupOwner,
 	isDialogOverlayTarget,
 };

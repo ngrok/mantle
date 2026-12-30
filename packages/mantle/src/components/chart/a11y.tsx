@@ -4,7 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useCallbackRef } from "../../hooks/use-callback-ref.js";
 import { useIsHydrated } from "../../hooks/use-is-hydrated.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { datumValue, toEpochOrNumber } from "./datum.js";
 import type { XSummary } from "./describe.js";
 import { describeChartParts } from "./describe.js";

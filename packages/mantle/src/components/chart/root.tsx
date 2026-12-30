@@ -44,7 +44,7 @@ import {
 import { ChartContext, useShallowStable } from "./context.js";
 import type { ChartAccessibilityProps, ChartContextValue, ChartReadout } from "./context.js";
 import { ChartListContext } from "./list.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { ChartTooltipSurface } from "./tooltip.js";
 
 /**

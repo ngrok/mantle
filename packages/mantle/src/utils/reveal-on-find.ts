@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { flushSync } from "react-dom";
-import { canUseDOM } from "../components/browser-only/can-use-dom.js";
+import { canUseDOM } from "./can-use-dom.js";
 import { useIsomorphicLayoutEffect } from "../hooks/use-isomorphic-layout-effect.js";
 import { settle } from "./settle.js";
 

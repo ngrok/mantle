@@ -1,7 +1,7 @@
 // Why no "use client": a server layout, such as a React Router RSC `ServerLayout`,
 // calls this function. A client module would turn it into a client reference that throws there.
 import { cx } from "../../utils/cx/cx.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { getStoredTheme, readDocumentCookie } from "./theme-storage.js";
 import {
 	type ResolvedTheme,

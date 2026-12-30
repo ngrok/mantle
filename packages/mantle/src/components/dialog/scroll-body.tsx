@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
-import { findTabbableDescendants } from "../alert/tabbable-neighbors.js";
+import { findTabbableDescendants } from "../../utils/tabbable.js";
 
 /**
  * Whether a node is an element.

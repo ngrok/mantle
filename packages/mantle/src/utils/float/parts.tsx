@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { findTabbableDescendants } from "../../components/alert/tabbable-neighbors.js";
+import { findTabbableDescendants } from "../tabbable.js";
 import { cx } from "../cx/cx.js";
 
 /**

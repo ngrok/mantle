@@ -12,7 +12,7 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { findTabbableNeighbors } from "../alert/tabbable-neighbors.js";
+import { findTabbableNeighbors } from "../../utils/tabbable.js";
 import { IconButton } from "../button/icon-button.js";
 import { LiveRegion } from "../live-region/live-region.js";
 import { RevealTrackerContext } from "../markdown/reveal-tracker.js";
