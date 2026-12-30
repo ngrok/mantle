@@ -21,9 +21,17 @@ import type { ListRootProps, ListItemContextValue, ListItemPlacement } from "./p
  * @see https://mantle.ngrok.com/components/data-display/list
  */
 type VirtualRootProps = ListRootProps & {
-	/** Estimated item height in px, used to seed the virtualizer before items are measured. With `overscan`, it also sizes the server-rendered first slice. */
+	/**
+	 * Estimated item height in px, used to seed the virtualizer before items are measured. With `overscan`, it also sizes the server-rendered first slice.
+	 *
+	 * @default 44
+	 */
 	estimateItemHeight?: number;
-	/** Rows rendered beyond the visible window on each side. The buffer keeps the active row mounted for `aria-activedescendant`. */
+	/**
+	 * Rows rendered beyond the visible window on each side. The buffer keeps the active row mounted for `aria-activedescendant`.
+	 *
+	 * @default 8
+	 */
 	overscan?: number;
 };
 

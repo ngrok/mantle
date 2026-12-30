@@ -87,9 +87,10 @@ import { Code } from "@ngrok/mantle/code";
 
 All props from [code](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/code#attributes), plus:
 
-| Prop         | Type              | Default | Description                                                                                                       |
-| ------------ | ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| `asChild?`   | `boolean`         | `false` | Use the `asChild` prop to compose the `Code` styling onto alternative element types or your own React components. |
-| `children`   | `ReactNode`       |         | The content to be rendered inside the inline code element.                                                        |
-| `className?` | `string`          |         | Additional CSS classes to apply to the inline code element.                                                       |
-| `translate?` | `"yes"` \| `"no"` | `"no"`  | Whether a browser translation engine may translate the content. Pass `"yes"` when the content is prose.           |
+<PropsTable of="Code">
+
+- `children`: The content to be rendered inside the inline code element.
+- `className`: Additional CSS classes to apply to the inline code element.
+- `translate`: Whether a browser translation engine may translate the content. Pass `"yes"` when the content is prose. Defaults to `"no"`.
+
+</PropsTable>

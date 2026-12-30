@@ -320,9 +320,11 @@ All props from [tr](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/tr
 
 Defines a cell as the header of a group of table cells and may be used as a child of a `Table.Row`. `scope` defaults to `"col"`; pass `scope="row"` for a header cell inside a body row.
 
-| Prop     | Type              | Default | Description                                                                                                    |
-| :------- | :---------------- | :------ | :------------------------------------------------------------------------------------------------------------- |
-| `width?` | `"fit" \| "wrap"` |         | How the column sizes. Pass the same value to each cell of the column. See [Sizing a column](#sizing-a-column). |
+<PropsTable of="Table.Header">
+
+- `width`: See [Sizing a column](#sizing-a-column).
+
+</PropsTable>
 
 All other props from [th](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/th#attributes), except `width`.
 
@@ -335,9 +337,11 @@ All other props from [th](https://developer.mozilla.org/en-US/docs/Web/HTML/Elem
 
 Defines a cell of a table that contains data and may be used as a child of a `Table.Row`.
 
-| Prop     | Type              | Default | Description                                                                                                                                      |
-| :------- | :---------------- | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `width?` | `"fit" \| "wrap"` |         | How the column sizes. When omitted, the cell stays on one line and truncates a value that does not fit. See [Sizing a column](#sizing-a-column). |
+<PropsTable of="Table.Cell">
+
+- `width`: See [Sizing a column](#sizing-a-column).
+
+</PropsTable>
 
 All other props from [td](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/td#attributes), except `width`.
 

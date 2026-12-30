@@ -2912,6 +2912,8 @@ type SidebarSearchTriggerProps = ComponentProps<"button"> &
 				 * Compose the search row's styling onto your own element. Then the
 				 * row's entire content is yours, including any shortcut hint, which
 				 * `shortcut` cannot add to a cloned child.
+				 *
+				 * @default false
 				 */
 				asChild: true;
 				shortcut?: never;

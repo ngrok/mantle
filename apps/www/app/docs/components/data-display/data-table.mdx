@@ -1244,28 +1244,33 @@ The `DataTable` components are built on top of [TanStack Table](https://tanstack
 
 The root container for the data table. Wraps all other `DataTable` sub-components and provides the table context. Delegates rendering to [`Table.Root`](/components/data-display/table#tableroot).
 
-| Prop         | Type                      | Default | Description                                                                          |
-| :----------- | :------------------------ | :------ | :----------------------------------------------------------------------------------- |
-| `table`      | `Table<TFeatures, TData>` |         | The TanStack Table instance from `useTable`. **Required.**                           |
-| `children`   | `ReactNode`               |         | Typically `DataTable.Head` and `DataTable.Body`.                                     |
-| `className?` | `string`                  |         | Extra classes merged onto the wrapper. Remaining props forward to the wrapper `div`. |
+<PropsTable of="DataTable.Root">
+
+- `children`: Typically `DataTable.Head` and `DataTable.Body`.
+- `className`: Extra classes merged onto the wrapper. Remaining props forward to the wrapper `div`.
+
+</PropsTable>
 
 ### DataTable.Head
 
 Automatically renders column headers from the table instance by iterating `table.getHeaderGroups()`. Does not accept children: the headers come from each column's `header` definition.
 
-| Prop         | Type     | Default | Description                                                                                     |
-| :----------- | :------- | :------ | :---------------------------------------------------------------------------------------------- |
-| `className?` | `string` |         | Extra classes merged onto the `<thead>`. Remaining props forward to the HTML `<thead>` element. |
+<PropsTable of="DataTable.Head">
+
+- `className`: Extra classes merged onto the `<thead>`. Remaining props forward to the HTML `<thead>` element.
+
+</PropsTable>
 
 ### DataTable.Body
 
 The `<tbody>` container for rows of data. Typically wraps a map of `DataTable.Row` or a fallback `DataTable.EmptyRow`.
 
-| Prop         | Type        | Default | Description                                                                                     |
-| :----------- | :---------- | :------ | :---------------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode` |         | `DataTable.Row` elements, or a `DataTable.EmptyRow` when there is no data.                      |
-| `className?` | `string`    |         | Extra classes merged onto the `<tbody>`. Remaining props forward to the HTML `<tbody>` element. |
+<PropsTable of="DataTable.Body">
+
+- `children`: `DataTable.Row` elements, or a `DataTable.EmptyRow` when there is no data.
+- `className`: Extra classes merged onto the `<tbody>`. Remaining props forward to the HTML `<tbody>` element.
+
+</PropsTable>
 
 ### DataTable.Row
 
@@ -1277,12 +1282,11 @@ The row works with any features. It renders the visible cells when the table reg
 
 The row subscribes to the whole table state and to the table options. It re-renders its cells when any state slice changes or when `useTable` receives new options, so a column's `cell` renderer can read state through `row` or `cell` (for example, `row.getIsSelected()`) and close over your component's values.
 
-| Prop              | Type                                        | Default | Description                                                                                                                        |
-| :---------------- | :------------------------------------------ | :------ | :--------------------------------------------------------------------------------------------------------------------------------- |
-| `row`             | `Row<TFeatures, TData>`                     |         | The TanStack Table row instance to render. **Required.**                                                                           |
-| `renderExpanded?` | `(row: Row<TFeatures, TData>) => ReactNode` |         | Renders an inline detail panel below the row, wrapped in a `DataTable.ExpandedRow`. Called lazily, only while the row is expanded. |
-| `children?`       | `ReactElement`                              |         | One `DataTable.RowAnchor` or `DataTable.RowButton`: the row's primary action. The row throws on two, or on any other element.      |
-| `className?`      | `string`                                    |         | Extra classes merged onto the `<tr>`.                                                                                              |
+<PropsTable of="DataTable.Row">
+
+- `className`: Extra classes merged onto the `<tr>`.
+
+</PropsTable>
 
 Remaining props forward to the HTML `<tr>` element.
 
@@ -1295,11 +1299,7 @@ Remaining props forward to the HTML `<tr>` element.
 
 The link that a whole row opens. Pass it as the child of `DataTable.Row`. It renders an `<a>` with no visible content that covers the row. As with `Anchor`, pass `href` for a document navigation, or `asChild` with your router's link for a client navigation; it takes one or the other.
 
-| Prop         | Type      | Default | Description                                                                                       |
-| :----------- | :-------- | :------ | :------------------------------------------------------------------------------------------------ |
-| `aria-label` | `string`  |         | Names the row's record for screen readers, such as `Payment pay_1`. **Required.**                 |
-| `href`       | `string`  |         | The URL to open. **Required** without `asChild`; under `asChild`, set the child's `to` or `href`. |
-| `asChild?`   | `boolean` | `false` | Renders the single child, such as a router `Link`, with the row anchor's props, class, and ref.   |
+<PropsTable of="DataTable.RowAnchor" />
 
 Remaining props forward to the HTML `<a>` element.
 
@@ -1311,11 +1311,11 @@ Remaining props forward to the HTML `<a>` element.
 
 The button that a whole row presses, for a row that runs an action instead of opening a page. Pass it as the child of `DataTable.Row`. It renders a `<button type="button">` with no visible content that covers the row.
 
-| Prop         | Type              | Default | Description                                                                  |
-| :----------- | :---------------- | :------ | :--------------------------------------------------------------------------- |
-| `aria-label` | `string`          |         | Names the action and the record, such as `Open replica rep_1`. **Required.** |
-| `onClick?`   | `(event) => void` |         | Runs on a click anywhere on the row, and on Enter or Space.                  |
-| `asChild?`   | `boolean`         | `false` | Renders the single child with the row button's props, class, and ref.        |
+<PropsTable of="DataTable.RowButton">
+
+- `onClick`: Runs on a click anywhere on the row, and on Enter or Space.
+
+</PropsTable>
 
 Remaining props forward to the HTML `<button>` element.
 
@@ -1327,20 +1327,24 @@ Remaining props forward to the HTML `<button>` element.
 
 An empty-state row that spans every visible column. Render this as the `else` branch when `rows.length === 0` to keep the table's frame intact. Without `columnVisibilityFeature`, it spans every column.
 
-| Prop         | Type        | Default | Description                                                                               |
-| :----------- | :---------- | :------ | :---------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode` |         | The empty-state content (e.g. a centered "No results" message).                           |
-| `className?` | `string`    |         | Extra classes merged onto the `<tr>`. Remaining props forward to the HTML `<tr>` element. |
+<PropsTable of="DataTable.EmptyRow">
+
+- `children`: The empty-state content (e.g. a centered "No results" message).
+- `className`: Extra classes merged onto the `<tr>`. Remaining props forward to the HTML `<tr>` element.
+
+</PropsTable>
 
 ### DataTable.Header
 
 A `<th>` cell optimized for header actions. Wrap sortable headers' contents in `DataTable.HeaderSortButton` and pass the same `column` here, so the cell carries `aria-sort` while the column is sorted.
 
-| Prop         | Type                               | Default | Description                                                                                                                                                         |
-| :----------- | :--------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `children`   | `ReactNode`                        |         | Usually a `DataTable.HeaderSortButton`. For non-sortable columns, plain text is fine.                                                                               |
-| `column?`    | `Column<TFeatures, TData, TValue>` |         | The TanStack Table column this cell heads. When the column is sorted, the cell carries `aria-sort`. The column's `meta.width` [sizes the column](#sizing-a-column). |
-| `className?` | `string`                           |         | Extra classes merged onto the `<th>`. Remaining props forward to the HTML `<th>` element.                                                                           |
+<PropsTable of="DataTable.Header">
+
+- `children`: Usually a `DataTable.HeaderSortButton`. For non-sortable columns, plain text is fine.
+- `column`: The column's `meta.width` [sizes the column](#sizing-a-column).
+- `className`: Extra classes merged onto the `<th>`. Remaining props forward to the HTML `<th>` element.
+
+</PropsTable>
 
 #### Data attributes
 
@@ -1355,17 +1359,15 @@ A sortable button toggle for column headers. Clicking cycles through sort direct
 
 The table must register `rowSortingFeature`; the `column` prop rejects a column from a table without it at compile time. Pair it with a `sortedRowModel`, or the button toggles the icon and never reorders a row (see [Do and don't](#do-and-dont)). Register a `sortFns` slot too: without one, auto-sort falls back to `sortFn_basic`.
 
-| Prop              | Type                                             | Default     | Description                                                                                                                                                       |
-| :---------------- | :----------------------------------------------- | :---------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `column`          | `Column<TFeatures, TData, TValue>`               |             | The TanStack Table column instance (from `props.column` in `header`). `TFeatures` must include `rowSortingFeature`. **Required.**                                 |
-| `sortingMode`     | `"alphanumeric" \| "time"`                       |             | Which direction sequence to cycle through. **Required** unless `disableSorting` is `true`.                                                                        |
-| `disableSorting?` | `boolean`                                        | `false`     | Renders the label as plain text with no button and no sort icon. Makes `sortingMode` unnecessary.                                                                 |
-| `sortIcon?`       | `(sortDirection: SortDirection) => ReactNode`    |             | Override the default sort icon. `sortDirection` is `"asc" \| "desc" \| "unsorted"`.                                                                               |
-| `iconPlacement?`  | `"start" \| "end"`                               | `"end"`     | The side the sort icon renders on. Use `"start"` for right-aligned numeric columns.                                                                               |
-| `appearance?`     | `"ghost" \| "filled" \| "outlined" \| "link"`    | `"ghost"`   | The visual style of the underlying [`Button`](/components/actions/button). Optional here: the sort button's design is a ghost button, so the wrapper defaults it. |
-| `intent?`         | `"accent" \| "danger" \| "neutral"`              | `"neutral"` | The tone of the underlying [`Button`](/components/actions/button). Optional here: the sort button's design is neutral-toned, so the wrapper defaults it.          |
-| `onClick?`        | `(event: MouseEvent<HTMLButtonElement>) => void` |             | Called before the sort toggles. Call `event.preventDefault()` to skip the toggle.                                                                                 |
-| `className?`      | `string`                                         |             | Extra classes merged onto the underlying [`Button`](/components/actions/button), for example `justify-end` for right-aligned numeric columns.                     |
+<PropsTable of="DataTable.HeaderSortButton">
+
+- `sortingMode`: **Required** unless `disableSorting` is `true`.
+- `appearance`: The visual style of the underlying [`Button`](/components/actions/button).
+- `intent`: The tone of the underlying [`Button`](/components/actions/button).
+- `onClick`: Called before the sort toggles. Call `event.preventDefault()` to skip the toggle.
+- `className`: Extra classes merged onto the underlying [`Button`](/components/actions/button), for example `justify-end` for right-aligned numeric columns.
+
+</PropsTable>
 
 All additional props from [`Button`](/components/actions/button). Unlike `Button` itself, `appearance` and `intent` are optional here: the wrapper defaults them to `"ghost"` and `"neutral"`.
 
@@ -1378,11 +1380,13 @@ All additional props from [`Button`](/components/actions/button). Unlike `Button
 
 A `<td>` for one data cell. Applies mantle typography, padding, and alignment from [`Table.Cell`](/components/data-display/table#tablecell). Pass `column` to apply the column's `meta.width`, and pass the same `column` to the column's `DataTable.Header`.
 
-| Prop         | Type                               | Default | Description                                                                                                     |
-| :----------- | :--------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode`                        |         | The cell's rendered value. Any React node is allowed.                                                           |
-| `column?`    | `Column<TFeatures, TData, TValue>` |         | The TanStack Table column this cell belongs to. The column's `meta.width` [sizes the column](#sizing-a-column). |
-| `className?` | `string`                           |         | Extra classes merged onto the `<td>`. Remaining props forward to the HTML `<td>` element.                       |
+<PropsTable of="DataTable.Cell">
+
+- `children`: The cell's rendered value. Any React node is allowed.
+- `column`: The column's `meta.width` [sizes the column](#sizing-a-column).
+- `className`: Extra classes merged onto the `<td>`. Remaining props forward to the HTML `<td>` element.
+
+</PropsTable>
 
 #### Data attributes
 
@@ -1397,10 +1401,12 @@ A sticky-right `<th>` that pairs with `DataTable.ActionCell`. Use as the `header
 
 `children` render inside a `<span data-slot="data-table-action-header-label">`. The indicator and the fallback `sr-only` label both sit beside `children`, so without the span a bare text child is never a lone child: a browser translation engine reparents that text node, and the removal React runs when the content changes shape or goes away throws. The span is `display: contents`, so it adds no box. [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
-| Prop         | Type        | Default | Description                                                                               |
-| :----------- | :---------- | :------ | :---------------------------------------------------------------------------------------- |
-| `children?`  | `ReactNode` |         | Header content. When omitted, a screen-reader-only "Actions" label.                       |
-| `className?` | `string`    |         | Extra classes merged onto the `<th>`. Remaining props forward to the HTML `<th>` element. |
+<PropsTable of="DataTable.ActionHeader">
+
+- `children`: Header content. When omitted, a screen-reader-only "Actions" label.
+- `className`: Extra classes merged onto the `<th>`. Remaining props forward to the HTML `<th>` element.
+
+</PropsTable>
 
 #### Data attributes
 
@@ -1418,11 +1424,13 @@ A click inside the cell never opens the row: the cell sits above the row's ancho
 
 `children` render inside a `<span data-slot="data-table-action-cell-label">`. The sticky-column indicator is a permanent element sibling, so without the span a bare text child is never a lone child: a browser translation engine reparents that text node, and the removal React runs when the content changes shape or goes away throws. The span is `display: contents`, so it adds no box. [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
-| Prop         | Type                                                | Default | Description                                                                               |
-| :----------- | :-------------------------------------------------- | :------ | :---------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode`                                         |         | The row's action controls.                                                                |
-| `onClick?`   | `(event: MouseEvent<HTMLTableCellElement>) => void` |         | Runs after the cell stops propagation; the click never reaches the row.                   |
-| `className?` | `string`                                            |         | Extra classes merged onto the `<td>`. Remaining props forward to the HTML `<td>` element. |
+<PropsTable of="DataTable.ActionCell">
+
+- `children`: The row's action controls.
+- `onClick`: Runs after the cell stops propagation; the click never reaches the row.
+- `className`: Extra classes merged onto the `<td>`. Remaining props forward to the HTML `<td>` element.
+
+</PropsTable>
 
 #### Data attributes
 
@@ -1443,11 +1451,13 @@ A `<td>` for a row's own control: a `DataTable.RowExpandButton` or a selection `
 
 The padding click is for pointer users only. The cell keeps its `role="cell"` and gets no `tabIndex`, so keyboard and screen-reader users reach the control itself. Don't add a role or `tabIndex` to the cell.
 
-| Prop         | Type                                                | Default | Description                                                                                                                       |
-| :----------- | :-------------------------------------------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode`                                         |         | The row's control: a `DataTable.RowExpandButton` or a `Checkbox`.                                                                 |
-| `onClick?`   | `(event: MouseEvent<HTMLTableCellElement>) => void` |         | Runs first. Call `event.preventDefault()` to stop a padding click from reaching the control.                                      |
-| `className?` | `string`                                            |         | Extra classes merged onto the `<td>`. Pass a `cursor-*` class to override the cursor. Remaining props forward to the HTML `<td>`. |
+<PropsTable of="DataTable.ControlCell">
+
+- `children`: The row's control: a `DataTable.RowExpandButton` or a `Checkbox`.
+- `onClick`: Runs first. Call `event.preventDefault()` to stop a padding click from reaching the control.
+- `className`: Extra classes merged onto the `<td>`. Pass a `cursor-*` class to override the cursor. Remaining props forward to the HTML `<td>`.
+
+</PropsTable>
 
 #### Data attributes
 
@@ -1460,10 +1470,11 @@ The padding click is for pointer users only. The cell keeps its `role="cell"` an
 
 A narrow `<th>` for the leading expand-toggle column, mirroring `DataTable.ActionHeader`. Renders a screen-reader-only label by default so the column is announced while staying visually empty.
 
-| Prop         | Type        | Default | Description                                                                                              |
-| :----------- | :---------- | :------ | :------------------------------------------------------------------------------------------------------- |
-| `children?`  | `ReactNode` |         | Optional header content, e.g. an "expand all" toggle wired to `table.getToggleAllRowsExpandedHandler()`. |
-| `className?` | `string`    |         | Extra classes merged onto the `<th>`. Remaining props forward to the HTML `<th>` element.                |
+<PropsTable of="DataTable.ExpandHeader">
+
+- `className`: Extra classes merged onto the `<th>`. Remaining props forward to the HTML `<th>` element.
+
+</PropsTable>
 
 ### DataTable.RowExpandButton
 
@@ -1471,26 +1482,23 @@ An accessible `+`/`−` toggle that expands or collapses a row's detail panel or
 
 The table must register `rowExpandingFeature`; the `row` prop rejects a row from a table without it at compile time. Add `expandedRowModel: createExpandedRowModel()` when rows have sub-rows; a detail panel expands without it.
 
-| Prop            | Type                                | Default             | Description                                                                                                                                                                         |
-| :-------------- | :---------------------------------- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `row`           | `Row<TFeatures, TData>`             |                     | The TanStack Table row this button toggles. `TFeatures` must include `rowExpandingFeature`. **Required.**                                                                           |
-| `label`         | `string`                            |                     | A human-readable row name, woven into the accessible label: `Show details for …` / `Hide details for …`, or `Expand …` / `Collapse …` for a row with sub-rows. **Required.**        |
-| `expandIcon?`   | `ReactNode`                         | `<PlusBoldIcon />`  | Icon shown while the row is collapsed.                                                                                                                                              |
-| `collapseIcon?` | `ReactNode`                         | `<MinusBoldIcon />` | Icon shown while the row is expanded.                                                                                                                                               |
-| `appearance?`   | `"filled" \| "ghost" \| "outlined"` | `"ghost"`           | The visual style of the underlying [`IconButton`](/components/actions/icon-button). Optional here: the expand toggle's design is a ghost button, so the wrapper defaults it.        |
-| `intent?`       | `"neutral"`                         | `"neutral"`         | The tone of the underlying [`IconButton`](/components/actions/icon-button). Optional here: the expand toggle's design is neutral-toned, and it is the only tone `IconButton` draws. |
-| `onClick?`      | `(event) => void`                   |                     | Runs before the toggle; call `event.preventDefault()` to veto expansion. Other `IconButton` props forward too.                                                                      |
+<PropsTable of="DataTable.RowExpandButton">
+
+- `appearance`: The visual style of the underlying [`IconButton`](/components/actions/icon-button).
+- `intent`: The tone of the underlying [`IconButton`](/components/actions/icon-button).
+- `onClick`: Runs before the toggle; call `event.preventDefault()` to veto expansion. Other `IconButton` props forward too.
+
+</PropsTable>
 
 ### DataTable.ExpandedRow
 
 The sibling `<tr>` that renders a row's expanded detail panel. Render it directly after `DataTable.Row`, wrapped in a `Fragment` (never a DOM element), and only when `row.getIsExpanded()` is `true`. The single cell spans every visible column, carries the `id` that `DataTable.RowExpandButton` targets via `aria-controls`, and sits on an opaque card surface so it coexists with a sticky action column. Exposes `data-expanded-content` for styling. The part works with any features; without `columnVisibilityFeature`, it spans every column.
 
-| Prop         | Type                    | Default                | Description                                                                                                          |
-| :----------- | :---------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------------- |
-| `row`        | `Row<TFeatures, TData>` |                        | The row whose detail panel this displays. **Required.**                                                              |
-| `children`   | `ReactNode`             |                        | The detail content rendered inside the full-width panel. **Required.**                                               |
-| `colSpan?`   | `number`                | the visible cell count | Override the cell's `colSpan`. Defaults to the row's visible cells, or every cell without `columnVisibilityFeature`. |
-| `className?` | `string`                |                        | Extra classes merged onto the `<tr>`. Remaining props forward to the HTML `<tr>` element.                            |
+<PropsTable of="DataTable.ExpandedRow">
+
+- `className`: Extra classes merged onto the `<tr>`. Remaining props forward to the HTML `<tr>` element.
+
+</PropsTable>
 
 | Data Attribute          | Value                                 | Description                                                                                        |
 | ----------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |

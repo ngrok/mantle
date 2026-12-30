@@ -166,11 +166,7 @@ The layout and id/association owner. Renders a `<div>`. When composed inside a `
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) (except `id`, typed below), plus:
 
-| Prop        | Type      | Default | Description                                                                                            |
-| ----------- | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `disabled?` | `boolean` | `false` | Marks the choice disabled: dims the title/description and is injected onto the control.                |
-| `id?`       | `string`  |         | Explicit control id. Defaults to a generated id, or the surrounding `Field`'s id when composed in one. |
-| `name?`     | `string`  |         | Form value name injected onto the control. Inherited from `Field` when composed within one.            |
+<PropsTable of="Choice.Root" />
 
 ### Choice.Indicator
 
@@ -184,9 +180,7 @@ The right column that stacks the title over the description. Renders a `<div>`.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                         |
-| ---------- | --------- | ------- | ------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render the content column as your own element instead of a `<div>`. |
+<PropsTable of="Choice.Content" />
 
 ### Choice.Label
 
@@ -200,9 +194,7 @@ The title as label-less text. Renders a `<p>`. Use when an ancestor (clickable r
 
 All props from [p](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/p#attributes), plus:
 
-| Prop       | Type      | Default | Description                                              |
-| ---------- | --------- | ------- | -------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render the title as your own element instead of a `<p>`. |
+<PropsTable of="Choice.Title" />
 
 ### Choice.Description
 
@@ -210,6 +202,4 @@ The supplementary description, wired to the control via `aria-describedby`. Rend
 
 All props from [p](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/p#attributes) except `id`, which `Choice.Root` owns so the control's `aria-describedby` always resolves, plus:
 
-| Prop       | Type      | Default | Description                                                    |
-| ---------- | --------- | ------- | -------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render the description as your own element instead of a `<p>`. |
+<PropsTable of="Choice.Description" />

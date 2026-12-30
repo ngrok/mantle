@@ -91,6 +91,8 @@ type WorldMapRootProps<
 		 * those points. The data table still lists them. The map ends at the
 		 * antimeridian, so a region that reaches past ±180° stops there. `west`
 		 * must be less than `east`. When omitted, the map shows the whole world.
+		 *
+		 * @default the whole world
 		 */
 		bounds?: GeoBounds;
 	};
@@ -105,7 +107,11 @@ type WorldMapPointProps = {
 	 * row, with `null` for a row that is not in this series.
 	 */
 	latitudeKey: string;
-	/** Display name for the legend, tooltip, and data table. Defaults to `latitudeKey`. */
+	/**
+	 * Display name for the legend, tooltip, and data table. Defaults to `latitudeKey`.
+	 *
+	 * @default latitudeKey
+	 */
 	label?: string;
 	/**
 	 * The color the series paints: a mantle color name, the same `Color` that
@@ -160,6 +166,7 @@ type WorldMapCalloutProps = Omit<ComponentProps<"div">, "children"> &
 		 * @default "top"
 		 */
 		side?: "top" | "bottom";
+		/** The callout content. */
 		children: ReactNode;
 	};
 

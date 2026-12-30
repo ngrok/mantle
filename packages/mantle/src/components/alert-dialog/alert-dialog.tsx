@@ -556,6 +556,11 @@ const Cancel = ({
 );
 
 type AlertDialogIconProps = Omit<SvgAttributes, "children"> & {
+	/**
+	 * A single SVG icon element that renders in place of the default icon.
+	 *
+	 * @default An icon derived from intent
+	 */
 	svg?: ReactNode;
 } & WithDataSlot;
 

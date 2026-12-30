@@ -158,12 +158,12 @@ function RouteAnnouncerExample() {
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span#attributes), plus:
 
-| Prop          | Type                      | Default    | Description                                                                                                                                                                                |
-| ------------- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?`    | `boolean`                 | `false`    | Use the `asChild` prop to compose the `LiveRegion` behavior onto alternative element types or your own React components.                                                                   |
-| `children?`   | `ReactNode`               |            | The message to announce. Screen readers announce it each time it changes; keep the region mounted and swap only this.                                                                      |
-| `className?`  | `string`                  |            | Additional CSS classes to apply to the region.                                                                                                                                             |
-| `politeness?` | `"polite" \| "assertive"` | `"polite"` | How urgently a screen reader announces a changed message: `"polite"` waits for the current utterance to finish, `"assertive"` interrupts it. Also derives `role`: `"status"` or `"alert"`. |
+<PropsTable of="LiveRegion">
+
+- `children`: The message to announce. Screen readers announce it each time it changes; keep the region mounted and swap only this.
+- `className`: Additional CSS classes to apply to the region.
+
+</PropsTable>
 
 The derived `role` and `aria-live` read as defaults: a `role` or `aria-live` prop wins. `aria-atomic` defaults to `"true"` so the region re-reads the whole message, not the changed characters.
 

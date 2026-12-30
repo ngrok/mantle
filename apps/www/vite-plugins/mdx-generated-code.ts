@@ -1,7 +1,8 @@
 import path from "node:path";
 import { format } from "oxfmt";
 import { normalizePath, type Plugin } from "vite";
-import { fillDosAndDonts } from "./mdx-dos-and-donts.ts";
+import { fillDosAndDonts, mantleSourceDir } from "./mdx-dos-and-donts.ts";
+import { fillPropsTables, mantleSourceHash, resetPropsData } from "./props-tables.ts";
 
 /** Returns the raw script string that one marker inlines. */
 type GeneratedCodeSource = () => Promise<string>;
@@ -98,9 +99,13 @@ export async function fillGeneratedCode(
 	return lines.join("\n");
 }
 
+/** Whether a file that Vite reports, with `/` on every OS, is mantle TypeScript source. */
+const isMantleSource = (file: string) =>
+	file.startsWith(normalizePath(mantleSourceDir)) && /\.tsx?$/.test(file);
 /**
- * Vite plugin that fills `@mantle-generated` markers and the `<DosAndDonts />`
- * line in the docs MDX before `@mdx-js/rollup` parses the file. The rehype highlighter then sees the
+ * Vite plugin that fills `@mantle-generated` markers, the `<DosAndDonts />`
+ * line, and the `<PropsTable />` markers in the docs MDX before
+ * `@mdx-js/rollup` parses the file. The rehype highlighter then sees the
  * script, not the marker, so the fence renders highlighted and the copy
  * button copies the script.
  *
@@ -113,6 +118,9 @@ export async function fillGeneratedCode(
 export function mdxGeneratedCode(docsDir: string): Plugin {
 	// Why normalize: Vite module IDs use `/` on every OS, and the slug must too.
 	const root = normalizePath(docsDir);
+	/** The pages with a props table, which a mantle source edit must rebuild. */
+	const tablePages = new Set<string>();
+	let sourceHash: string | undefined;
 	return {
 		name: "mdx-generated-code",
 		// Why pre: `@mdx-js/rollup` compiles the fence into pre-rendered HTML in
@@ -124,13 +132,55 @@ export function mdxGeneratedCode(docsDir: string): Plugin {
 			}
 			const slug = path.posix.relative(root, id).replace(/\.mdx$/, "");
 			// Why watch: a `@do` or `@dont` edit in the mantle source must refresh the page in dev.
-			const filled = fillDosAndDonts(await fillGeneratedCode(code), slug, {
-				onRead: (filePath) => this.addWatchFile(filePath),
-			});
+			const filled = await fillPropsTables(
+				fillDosAndDonts(await fillGeneratedCode(code), slug, {
+					onRead: (filePath) => this.addWatchFile(filePath),
+				}),
+			);
+			if (code.includes("<PropsTable")) {
+				tablePages.add(id);
+			} else {
+				tablePages.delete(id);
+			}
 			if (filled === code) {
 				return;
 			}
 			return { code: filled, map: null };
+		},
+		configureServer(server) {
+			// Why: a type-only file, such as `types/as-child.ts`, is in no module graph, and its props still fill the tables.
+			server.watcher.add(mantleSourceDir);
+		},
+		// Why here and not only in `hotUpdate`: Vitest turns HMR off, and a watch run must still read the edit.
+		watchChange(file) {
+			if (isMantleSource(normalizePath(file))) {
+				resetPropsData();
+				sourceHash = undefined;
+			}
+		},
+		hotUpdate({ file, modules }) {
+			if (!isMantleSource(file)) {
+				return;
+			}
+			const pages = [...tablePages].flatMap((id) => {
+				const page = this.environment.moduleGraph.getModuleById(id);
+				return page == null ? [] : [page];
+			});
+			for (const page of pages) {
+				this.environment.moduleGraph.invalidateModule(page);
+			}
+			return [...modules, ...pages];
+		},
+		configureVitest(context) {
+			// Why: the cache keys a page by its own source, and its props tables come from the mantle source.
+			// Why lazy: a watch run must see a mantle edit, so `hotUpdate` clears the hash.
+			context.defineCacheKeyGenerator(({ id }) => {
+				if (!id.endsWith(".mdx")) {
+					return;
+				}
+				sourceHash ??= mantleSourceHash();
+				return sourceHash;
+			});
 		},
 	};
 }

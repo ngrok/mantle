@@ -121,8 +121,8 @@ Merges its props onto its immediate child element. Automatically handles classNa
 
 The child's event handler runs before the `Slot`'s, refs from both sides receive the element, and `aria-describedby` ids from both sides are joined. `Slot` has no state and renders in a server component.
 
-| Prop         | Type            | Default | Description                                                                                                                                                                                        |
-| :----------- | :-------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode`     |         | A single child element. The `Slot` will merge its props onto this child.                                                                                                                           |
-| `className?` | `string`        |         | CSS classes to merge with the child's className. Uses Tailwind CSS merge logic where child classes win for conflicting properties. A function `className` on the _child_ is composed, not dropped. |
-| `style?`     | `CSSProperties` |         | Inline styles to merge with the child's, per property, where the child wins. A function `style` on the _child_ is composed, not dropped.                                                           |
+<PropsTable of="Slot">
+
+- `children`: A single child element. The `Slot` will merge its props onto this child.
+
+</PropsTable>

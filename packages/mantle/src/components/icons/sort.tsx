@@ -12,18 +12,21 @@ import type { SvgAttributes } from "../icon/types.js";
 type Props = SvgAttributes &
 	(
 		| {
+				/** The kind of sort the icon shows: `"alphanumeric"` or `"time"`. */
 				mode: Extract<SortingMode, "alphanumeric">;
 				/**
-				 * Sort by alphanumeric order in "ascending" (asc) or "descending" (desc) order:
-				 * `"asc"` for A-Z, 0-9, and `"desc"` for Z-A, 0-9.
+				 * The sort direction. With `mode="alphanumeric"`: `"asc"` for A-Z, 0-9,
+				 * and `"desc"` for Z-A, 9-0. With `mode="time"`: `"newest-to-oldest"`
+				 * (or `"desc"`) and `"oldest-to-newest"` (or `"asc"`).
 				 */
 				direction: AlphanumericSortingDirection;
 		  }
 		| {
 				mode: Extract<SortingMode, "time">;
 				/**
-				 * Sort by time in "newest-to-oldest" (descending, desc) or "oldest-to-newest" (ascending, asc) order:
-				 * `"newest-to-oldest"` shows the newest first, and `"oldest-to-newest"` the oldest first.
+				 * The sort direction. With `mode="alphanumeric"`: `"asc"` for A-Z, 0-9,
+				 * and `"desc"` for Z-A, 9-0. With `mode="time"`: `"newest-to-oldest"`
+				 * (or `"desc"`) and `"oldest-to-newest"` (or `"asc"`).
 				 */
 				direction: TimeSortingDirection | SortingDirection;
 		  }

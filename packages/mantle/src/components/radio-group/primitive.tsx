@@ -24,13 +24,21 @@ type RootProps = Omit<ComponentProps<"div">, "defaultValue" | "ref"> & {
 	defaultValue?: string;
 	/** The event handler called with the value of the item that the user checks. */
 	onValueChange?: (value: string) => void;
-	/** Whether every item is disabled. */
+	/**
+	 * Whether every item is disabled.
+	 *
+	 * @default false
+	 */
 	disabled?: boolean;
 	/** The form field name. With a name, a form submits the checked value. */
 	name?: string;
 	/** The `id` of the form the radios belong to, when the group sits outside it. Needs a `name`. */
 	form?: string;
-	/** Whether a form submits only when an item is checked. Needs a `name`. */
+	/**
+	 * Whether a form submits only when an item is checked. Needs a `name`.
+	 *
+	 * @default false
+	 */
 	required?: boolean;
 	ref?: Ref<HTMLElement>;
 } & WithDataSlot;

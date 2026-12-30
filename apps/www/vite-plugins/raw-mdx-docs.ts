@@ -4,6 +4,7 @@ import { globSync } from "tinyglobby";
 import { normalizePath, type Plugin } from "vite";
 import { fillDosAndDonts, mantleSourceDir } from "./mdx-dos-and-donts.ts";
 import { fillGeneratedCode } from "./mdx-generated-code.ts";
+import { fillPropsTables } from "./props-tables.ts";
 
 /**
  * Vite plugin that bundles raw MDX source files as a virtual module.
@@ -34,9 +35,11 @@ function rawMdxDocs(docsDir: string): Plugin {
 				// Why fill here too: `.md`, `llms-full.txt`, and the `Accept: text/markdown`
 				// twin all read this module, and a reader of those has no other way to
 				// get the script or the rules.
-				const content = fillDosAndDonts(
-					await fillGeneratedCode(readFileSync(path.join(docsDir, file), "utf-8")),
-					file.replace(/\.mdx$/, ""),
+				const content = await fillPropsTables(
+					fillDosAndDonts(
+						await fillGeneratedCode(readFileSync(path.join(docsDir, file), "utf-8")),
+						file.replace(/\.mdx$/, ""),
+					),
 				);
 				// Use the same key format as docModules ("../docs/...")
 				entries[`../docs/${file}`] = content;
@@ -45,7 +48,7 @@ function rawMdxDocs(docsDir: string): Plugin {
 			return `export default ${JSON.stringify(entries)};`;
 		},
 		hotUpdate({ file }) {
-			// Why the mantle source: the `@do` and `@dont` tags there fill the pages.
+			// Why the mantle source: its `@do` and `@dont` tags and its props types fill the pages.
 			// Why normalize: Vite reports `file` with `/` on every OS.
 			const isDoc = file.startsWith(normalizePath(docsDir)) && file.endsWith(".mdx");
 			const isMantleSource =

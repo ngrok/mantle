@@ -250,12 +250,7 @@ The `Popover` components are built on the native [popover API](https://developer
 
 The root, stateful component that manages the open/closed state of the popover.
 
-| Prop            | Type                      | Default     | Description                                                                                                                                                           |
-| :-------------- | :------------------------ | :---------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultOpen?`  | `boolean`                 | `false`     | The open state when initially rendered. Use when you do not need to control the state.                                                                                |
-| `open?`         | `boolean`                 |             | Controlled open state. Must be used with `onOpenChange`.                                                                                                              |
-| `onOpenChange?` | `(open: boolean) => void` |             | Event handler called when the open state changes.                                                                                                                     |
-| `presentation?` | `"popover" \| "auto"`     | `"popover"` | How the popover presents. `"auto"` opens a modal drawer from the bottom edge on a phone (below `sm`, touch pointer) and a popover elsewhere. It decides at each open. |
+<PropsTable of="Popover.Root" />
 
 ### Popover.Trigger
 
@@ -263,10 +258,11 @@ The button that toggles the popover.
 
 All props of a `<button>`. It sets `aria-haspopup="dialog"`, `aria-expanded`, and, while open, `aria-controls`.
 
-| Prop           | Type      | Default | Description                                                                                                                                                            |
-| :------------- | :-------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?`     | `boolean` | `false` | Compose onto an alternative element type or your own React component.                                                                                                  |
-| `openOnHover?` | `boolean` | `false` | Also opens the popover when a mouse or pen rests on the trigger, without a focus move. A tap, `Enter`, and `Space` still open it. See [Open on hover](#open-on-hover). |
+<PropsTable of="Popover.Trigger">
+
+- `openOnHover`: See [Open on hover](#open-on-hover).
+
+</PropsTable>
 
 | Data Attribute | Value               | Description                                                  |
 | -------------- | ------------------- | ------------------------------------------------------------ |
@@ -282,18 +278,7 @@ It is a `role="dialog"` named by its trigger, such as "Open popover". Pass `aria
 
 All props of a `<div>`, plus:
 
-| Prop                    | Type                                     | Default      | Description                                                                                                                                                                                                                                 |
-| :---------------------- | :--------------------------------------- | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preferredWidth?`       | `` `max-w-${string}` ``                  | `"max-w-72"` | The preferred width as a Tailwind `max-w-` class.                                                                                                                                                                                           |
-| `side?`                 | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"`   | The preferred side of the anchor. The content flips to the opposite side when only that side fits.                                                                                                                                          |
-| `sideOffset?`           | `number`                                 | `4`          | The distance in pixels from the anchor.                                                                                                                                                                                                     |
-| `align?`                | `"start" \| "center" \| "end"`           | `"center"`   | The alignment against the anchor. The content shifts along the side to stay in the viewport.                                                                                                                                                |
-| `onOpenAutoFocus?`      | `(event: Event) => void`                 |              | Runs before focus moves into the content on open. Call `event.preventDefault()` to keep focus where it is.                                                                                                                                  |
-| `onCloseAutoFocus?`     | `(event: Event) => void`                 |              | Runs before focus returns to the trigger on close. Call `event.preventDefault()` to move focus yourself.                                                                                                                                    |
-| `onEscapeKeyDown?`      | `(event: KeyboardEvent) => void`         |              | Runs on `Escape`. Call `event.preventDefault()` to keep the popover open.                                                                                                                                                                   |
-| `onPointerDownOutside?` | `(event: CustomEvent) => void`           |              | Runs when a press starts outside. `event.detail.originalEvent` is the pointer event. Call `event.preventDefault()` to keep the popover open. Otherwise the popover closes when the press ends outside, so a touch scroll does not close it. |
-| `onFocusOutside?`       | `(event: CustomEvent) => void`           |              | Runs when focus moves outside. `event.detail.originalEvent` is the focus event. Call `event.preventDefault()` to keep the popover open.                                                                                                     |
-| `onInteractOutside?`    | `(event: CustomEvent) => void`           |              | Runs for both. Call `event.preventDefault()` to keep the popover open.                                                                                                                                                                      |
+<PropsTable of="Popover.Content" />
 
 | Data Attribute              | Value                                          | Description                                                                                                                                                               |
 | --------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -313,9 +298,7 @@ An optional element to position the `Popover.Content` against. If not used, the 
 
 All props of a `<div>`.
 
-| Prop       | Type      | Default | Description                                                           |
-| :--------- | :-------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
+<PropsTable of="Popover.Anchor" />
 
 | Data Attribute | Value              | Description                                                 |
 | -------------- | ------------------ | ----------------------------------------------------------- |
@@ -327,9 +310,7 @@ A button that closes an open popover.
 
 All props of a `<button>`.
 
-| Prop       | Type      | Default | Description                                                           |
-| :--------- | :-------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
+<PropsTable of="Popover.Close" />
 
 | Data Attribute | Value             | Description                                                 |
 | -------------- | ----------------- | ----------------------------------------------------------- |
@@ -343,11 +324,11 @@ It takes no `asChild`: the shape is a filled polygon plus a polyline that stroke
 
 All props of an `svg` except `children`, plus:
 
-| Prop        | Type     | Default | Description                                                                                                                                                                               |
-| :---------- | :------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `width?`    | `number` | `14`    | The width of the arrow in pixels.                                                                                                                                                         |
-| `height?`   | `number` | `7`     | The height of the arrow in pixels. It adds to `sideOffset`, so the tip lands `sideOffset` pixels from the anchor.                                                                         |
-| `className` | `string` |         | Classes for the `svg`. Reach for `fill-*` for the surface, and target the `polyline` child for the edge: `[&>polyline]:…`. The part already sets `filter` and `clip-path` for its shadow. |
+<PropsTable of="Popover.Arrow">
+
+- `className`: Classes for the `svg`. Reach for `fill-*` for the surface, and target the `polyline` child for the edge: `[&>polyline]:…`. The part already sets `filter` and `clip-path` for its shadow.
+
+</PropsTable>
 
 | Data Attribute     | Value             | Description                                                                                       |
 | ------------------ | ----------------- | ------------------------------------------------------------------------------------------------- |

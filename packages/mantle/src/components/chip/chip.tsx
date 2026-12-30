@@ -99,7 +99,11 @@ type ChipPressedState =
 	  }
 	| {
 			pressed?: never;
-			/** Initial state when the chip owns its state. @default false */
+			/**
+			 * Initial state when the chip owns its state.
+			 *
+			 * @default false
+			 */
 			defaultPressed?: boolean;
 			/** Receives the next selected state. */
 			onPressedChange?: (pressed: boolean) => void;
@@ -128,6 +132,8 @@ type SelectableChipProps = Omit<ComponentProps<"button">, "type" | "aria-pressed
 		/**
 		 * Renders a toggle button with `aria-pressed`. It submits no form value: for a choice that a
 		 * form submits, use `Checkbox`.
+		 *
+		 * @default false
 		 */
 		selectable: true;
 		/** Chip owns the pressed state; pass `pressed` or `defaultPressed` instead. */
@@ -164,9 +170,17 @@ type RemovableChipProps = ChipLabelBaseProps & {
 	onRemove: () => void;
 	/** The remove button's accessible name, such as `"Remove Write"`. */
 	removeLabel: string;
-	/** Keeps the remove button visible but blocks removal. @default false */
+	/**
+	 * Keeps the remove button visible but blocks removal.
+	 *
+	 * @default false
+	 */
 	locked?: boolean;
-	/** Set to `-1` when a parent list owns keyboard focus. @default 0 */
+	/**
+	 * Set to `-1` when a parent list owns keyboard focus.
+	 *
+	 * @default 0
+	 */
 	removeButtonTabIndex?: number;
 };
 

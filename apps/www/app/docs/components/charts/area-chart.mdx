@@ -671,20 +671,11 @@ The root of an area chart: owns the data, the scales, the renderer, and the enti
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop                  | Type                                        | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`                | `readonly TDatum[]`                         |                 | Rows of data; each `AreaChart.Area` reads one numeric key per row.                                                                                                                                                                                                                                                                                                                                                                             |
-| `xKey`                | `Extract<keyof TDatum, string>`             |                 | The key of each row's x value.                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `aria-label`          | `string`                                    |                 | The chart's accessible name. Exactly one of `aria-label` or `aria-labelledby` is required, enforced at the type level. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                           |
-| `aria-labelledby`     | `string`                                    |                 | The id of a visible element that names the chart. Preferred over `aria-label` when the chart sits under a visible heading. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                       |
-| `mode?`               | `"interactive" \| "static" \| "decorative"` | `"interactive"` | How much of the contract the Root exposes: explore it (`"interactive"`), glance at it with its values beside it (`"static"`: a named `role="img"`, no Tab stop, no tooltip, no table, `animate` off by default), or paint a placeholder (`"decorative"`: hidden from assistive technology, one neutral fill). The name props are required unless decorative, and the interaction props are allowed only when interactive. See [Modes](#modes). |
-| `xScale`              | `"time"` \| `"linear"` \| `"point"`         | auto-detected   | Override the auto-detected x scale (`Date` values → `"time"`, numbers → `"linear"`, strings → `"point"`).                                                                                                                                                                                                                                                                                                                                      |
-| `stacked`             | `boolean`                                   | `false`         | Stack the series in registration order, the first-registered series at the baseline.                                                                                                                                                                                                                                                                                                                                                           |
-| `animate`             | `boolean`                                   | `true`          | Animate enter/update transitions. When the chart first comes into view, each area sweeps in from the left. `prefers-reduced-motion` always wins.                                                                                                                                                                                                                                                                                               |
-| `pending`             | `boolean`                                   | `false`         | Hold the previous render at reduced opacity while fresh data loads. Never swap a chart that has rendered once for a skeleton.                                                                                                                                                                                                                                                                                                                  |
-| `activeIndex`         | `number \| null`                            |                 | Controlled active datum index (`null` = none). Omit for uncontrolled hover. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                       |
-| `onActiveIndexChange` | `(index: number \| null) => void`           |                 | Notified when hover or keyboard stepping moves the active index. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                                  |
-| `onDatumActivate`     | `(event: ChartDatumEvent) => void`          |                 | Notified on datum activation: a mark click, or <kbd translate="no">Enter</kbd>/<kbd translate="no">Space</kbd> on the focused chart. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                              |
+<PropsTable of="AreaChart.Root">
+
+- `mode`: See [Modes](#modes).
+
+</PropsTable>
 
 `ChartDatumEvent` is importable from `@ngrok/mantle/area-chart`: `{ index: number; xValue: string | number | Date; datum: object; dataKey: string | null }` (`datum` is the original row; narrow it to your row type), where `dataKey` names the series nearest the pointer on mouse activation and is `null` for keyboard activation.
 
@@ -711,49 +702,52 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 One area series. Renders nothing itself: it registers the series with the chart, which paints it. Compose one `Area` per series.
 
-| Prop            | Type                                                                                                | Default    | Description                                                                                                                                                                                                                            |
-| --------------- | --------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey`       | `string`                                                                                            |            | The row key this series reads its numeric values from.                                                                                                                                                                                 |
-| `label?`        | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                                                                  |
-| `color`         | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (the same `Color` that `Badge` takes) or any CSS color. Required. Give an "Other" series `"neutral"`. See [Chart color tokens](#chart-color-tokens).                                  |
-| `curve?`        | `"linear"` \| `"monotone"` \| `"step"`                                                              | `"linear"` | Interpolation between points: straight segments, smoothed without overshoot, or held steps.                                                                                                                                            |
-| `markers?`      | `"last"`                                                                                            |            | Mark the last point that has a value with a dot and a surface ring, at any density: the end dot of a sparkline. See [Sparklines](/components/charts/line-chart#sparklines).                                                            |
-| `connectNulls?` | `boolean`                                                                                           | `false`    | Join across `null`/missing values instead of leaving gaps. Gaps are the default and usually correct.                                                                                                                                   |
-| `shape?`        | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph the hover dot and legend key wear. Set it for a second encoding beside color. See [Shapes](#shapes).                                                                                                                         |
-| `yAxis`         | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `AreaChart.YAxis` with `side="right"` and a series on the left axis beside it. In a stacked chart, a right-axis area throws: the stack belongs to the left axis. |
+<PropsTable of="AreaChart.Area">
+
+- `color`: See [Chart color tokens](#chart-color-tokens).
+- `markers`: See [Sparklines](/components/charts/line-chart#sparklines).
+- `shape`: See [Shapes](#shapes).
+- `yAxis`: It also needs a series on the left axis beside it. In a stacked chart, a right-axis area throws: the stack belongs to the left axis.
+
+</PropsTable>
 
 ### AreaChart.Grid
 
 Horizontal hairline gridlines behind the areas (renderless; the chart paints it). Omit the part to omit the grid.
 
-| Prop    | Type                                       | Default        | Description              |
-| ------- | ------------------------------------------ | -------------- | ------------------------ |
-| `lines` | `"horizontal"` \| `"vertical"` \| `"both"` | `"horizontal"` | Which gridlines to draw. |
+<PropsTable of="AreaChart.Grid">
+
+- `lines`: Defaults to `"horizontal"`.
+
+</PropsTable>
 
 ### AreaChart.XAxis
 
 Tick labels along the bottom of the plot (renderless; the chart paints it). Labels that would collide are skipped, never rotated.
 
-| Prop         | Type                                                                             | Default            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tickFormat` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` |                    | Format a tick label. Receives the row's x value: the category value on point scales, a `Date` on time scales, and a number on linear scales. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `domain?`    | `[number \| Date \| "auto", number \| Date \| "auto"]`                           | `["auto", "auto"]` | Fix either end of a linear or time x axis: a number, or a `Date` on a time scale. An `"auto"` end follows the data. Marks past a fixed end clip at the plot edge, and hover and the arrow keys stop at the last row inside it. See [X domain](/components/charts/line-chart#x-domain).                                                                                                                                                                       |
-| `tickCount`  | `number`                                                                         | density-derived    | Target tick count (continuous scales only). Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                            |
-| `children?`  | `ReactElement`                                                                   |                    | The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                     |
+<PropsTable of="AreaChart.XAxis">
+
+- `domain`: See [X domain](/components/charts/line-chart#x-domain). Defaults to `["auto", "auto"]`.
+- `children`: The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).
+- `tickCount`: Defaults to density-derived.
+
+</PropsTable>
 
 ### AreaChart.YAxis
 
 Value tick labels along the left of the plot (renderless; the chart paints it). Ticks land on clean thousands-separated numbers.
 
-| Prop         | Type                                                                         | Default             | Description                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat` | `(value: number, context: { defaultLabel: string; step: number }) => string` | thousands-separated | Format a tick label. The second argument carries the tick `step` and the `defaultLabel` the axis paints without a formatter, so a formatter can add a unit to `defaultLabel` and keep its precision. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount`  | `number`                                                                     | `5`                 | Maximum tick count. When omitted, the axis aims for about 5 ticks. The axis can render fewer: ticks land on human-friendly steps, a vertical axis keeps about 28px for each tick, and a label that would overlap its neighbor is skipped. Integer-valued data never renders fractional ticks.                                                                                                                              |
-| `side`       | `"left" \| "right"`                                                          | `"left"`            | The edge the axis paints on. A series or a reference line with `yAxis="right"` reads the right axis's scale, and the right axis puts a round value on each left grid line when its `domain` allows it. See [Two y axes](/components/charts/line-chart#two-y-axes).                                                                                                                                                         |
-| `domain`     | `[0, number \| "auto"]`                                                      | `[0, "auto"]`       | Fix the axis maximum. An `"auto"` maximum follows the data, and the minimum is the zero baseline. With `scale={logScale}`, the domain takes `[number \| "auto", number \| "auto"]`: a positive end is kept, and an end at or below zero follows the data.                                                                                                                                                                  |
-| `scale?`     | `"linear" \| logScale`                                                       | `"linear"`          | How values map to height. `logScale`, imported from this module, spaces each power of ten evenly and ticks at powers of ten. A value at or below zero has no mark, and the tooltip and the data table keep its value. On a stacked chart, only a right axis takes it. See [Log scale](/components/charts/line-chart#log-scale).                                                                                            |
-| `hidden?`    | `boolean`                                                                    | `false`             | Draw nothing: no tick labels and no gutter. The axis keeps its `domain` and `scale`, so a sparkline can fix its range, such as `0` to a limit. A hidden axis ignores `tickFormat`, `tickCount`, and an `AxisTitle`. A hidden `YAxis` that overrides an earlier `YAxis` with an `AxisTitle` on its side throws; set `hidden` on the titled axis. See [Sparklines](/components/charts/line-chart#sparklines).                |
-| `children?`  | `ReactElement`                                                               |                     | The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).                                                                                                                                                                                                                                                                                                                                                                   |
+<PropsTable of="AreaChart.YAxis">
+
+- `side`: See [Two y axes](/components/charts/line-chart#two-y-axes).
+- `scale`: See [Log scale](/components/charts/line-chart#log-scale).
+- `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
+- `children`: The axis's [`AreaChart.AxisTitle`](#areachartaxistitle).
+- `tickFormat`: Defaults to thousands-separated.
+- `tickCount`: Defaults to `5`.
+- `domain`: Defaults to `[0, "auto"]`. On a linear axis, the minimum is the zero baseline: `[0, number | "auto"]`. With `scale={logScale}`, a positive end is kept, and an end at or below zero follows the data.
+
+</PropsTable>
 
 ### AreaChart.AxisTitle
 
@@ -763,10 +757,11 @@ The title is one line, and it truncates with an ellipsis, so keep it short. Set 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type        | Default | Description                                                              |
-| ---------- | ----------- | ------- | ------------------------------------------------------------------------ |
-| `children` | `ReactNode` |         | The title. The x axis's title text also heads the data table's x column. |
-| `asChild?` | `boolean`   | `false` | Render the title on its child element instead of a `div`.                |
+<PropsTable of="AreaChart.AxisTitle">
+
+- `children`: The title. The x axis's title text also heads the data table's x column.
+
+</PropsTable>
 
 **Data attributes**
 
@@ -779,13 +774,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed horizontal marker at a y value, such as an SLO threshold, a budget, or a limit, or a vertical marker at an x value, such as a deploy (renderless; the chart paints it). Pass `y` or `x`, not both.
 
-| Prop    | Type                | Default                     | Description                                                                                                                                                                            |
-| ------- | ------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `y`     | `number`            |                             | The y value a horizontal line marks. On a linear axis, the y range grows to include it.                                                                                                |
-| `x`     | `number \| Date`    |                             | The x value a vertical line marks, on a linear or time scale.                                                                                                                          |
-| `label` | `string`            |                             | A short label. A horizontal line paints it above its right end, or below it when there is no room above, such as at the top of the axis. A vertical line paints it beside its top end. |
-| `color` | `SeriesColor`       | the neutral reference color | Line color: a mantle color name or any CSS color.                                                                                                                                      |
-| `yAxis` | `"left" \| "right"` | `"left"`                    | The y axis whose scale places `y`. A `y` line only.                                                                                                                                    |
+<PropsTable of="AreaChart.ReferenceLine" />
 
 ### AreaChart.Tooltip
 
@@ -795,14 +784,7 @@ A `children` readout renders inside a `<div data-slot="area-chart-tooltip-label"
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) (forwarded onto the tooltip element the Root renders) except `children`, plus:
 
-| Prop          | Type                                                  | Default  | Description                                                                                                                                                                     |
-| ------------- | ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `labelFormat` | `(value: string \| number \| Date) => ReactNode`      |          | Format the x/label row of the readout.                                                                                                                                          |
-| `valueFormat` | `(value: number, dataKey: string) => ReactNode`       |          | Format each series value.                                                                                                                                                       |
-| `indicator`   | `"line"` \| `"none"`                                  | `"line"` | The per-series color key: a short stroke or nothing.                                                                                                                            |
-| `footer`      | `ReactNode \| (snapshot: HoverSnapshot) => ReactNode` |          | Extra content appended below the series rows (e.g. a "view logs" hint).                                                                                                         |
-| `maxRows`     | `number`                                              | `8`      | The most series rows the readout shows, largest value first. The rest fold into a "+N more" row, and only the rows that fit the plot show. Not applied to a `children` readout. |
-| `children`    | `(snapshot: HoverSnapshot) => ReactNode`              |          | Replace the entire readout.                                                                                                                                                     |
+<PropsTable of="AreaChart.Tooltip" />
 
 The `HoverSnapshot` passed to `footer` and `children` describes the active x position: `{ index, xValue, datum, points, viaKeyboard }`, where `points` holds every series' value at that position. Stacked, the rows run from the top of the pile back to the baseline; unstacked, they follow registration order.
 
@@ -820,10 +802,11 @@ A `children` render prop renders inside a `<div data-slot="area-chart-legend-lab
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `children`, plus:
 
-| Prop         | Type                                  | Default    | Description                                                                                                                                                                                                   |
-| ------------ | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items; receives the registered series.                                                                                                                                             |
-| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the plot, in flow above it, or over the plot's top-end corner as one column that takes no space. See [Legend placement](/components/charts/line-chart#legend-placement). |
+<PropsTable of="AreaChart.Legend">
+
+- `placement`: See [Legend placement](/components/charts/line-chart#legend-placement).
+
+</PropsTable>
 
 Each `SeriesMeta` is `{ dataKey, label, mark, color, colorInput, shape, texture }`, where `color` is the CSS color string the series paints with and `shape` is the resolved glyph: the `shape` the series set, else `"circle"`.
 
@@ -843,12 +826,7 @@ A button that copies the chart's current data to the clipboard as a GitHub-flavo
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop           | Type                       | Default                   | Description                                                                    |
-| -------------- | -------------------------- | ------------------------- | ------------------------------------------------------------------------------ |
-| `label?`       | `string`                   | `"Copy data as Markdown"` | The accessible name, rendered as the button's `aria-label`.                    |
-| `onCopy?`      | `(value: string) => void`  |                           | Callback fired after a successful copy, passes the serialized markdown.        |
-| `onCopyError?` | `(error: unknown) => void` |                           | Callback fired when an error occurs during copying.                            |
-| `asChild?`     | `boolean`                  | `false`                   | Compose the copy behavior onto your own element instead of the default button. |
+<PropsTable of="AreaChart.CopyButton" />
 
 After a copy, a shared `role="status"` region at the end of the page, or of the dialog around the button, announces "Copied". All copy buttons in a page, or in a dialog, use the same region.
 

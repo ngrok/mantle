@@ -368,16 +368,7 @@ These pure functions back the component and are exported for custom filtering or
 
 Accepts all `<div>` props, plus:
 
-| Prop             | Type                                                       | Default | Description                                                                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `options`        | `SelectableListOption[]`                                   |         | The full set of selectable rows.                                                                                                                                                                                           |
-| `value?`         | `string[]`                                                 |         | Controlled selected values. Pair with `onValueChange`.                                                                                                                                                                     |
-| `defaultValue?`  | `string[]`                                                 |         | Initial selected values for the uncontrolled case.                                                                                                                                                                         |
-| `onValueChange?` | `(values: string[]) => void`                               |         | Called with the next selection whenever it changes.                                                                                                                                                                        |
-| `query?`         | `string`                                                   |         | Controlled filter query. Pair with `onQueryChange`.                                                                                                                                                                        |
-| `defaultQuery?`  | `string`                                                   |         | Initial filter query for the uncontrolled case.                                                                                                                                                                            |
-| `onQueryChange?` | `(query: string) => void`                                  |         | Called with the next query whenever it changes (e.g. typing in `SelectableList.Filter`).                                                                                                                                   |
-| `filter?`        | `(option: SelectableListOption, query: string) => boolean` |         | Custom filter predicate, called per option with the raw query; return `true` to keep the option. Defaults to a trimmed, case-insensitive substring match over each option's plain text (`labelText`, or a string `label`). |
+<PropsTable of="SelectableList.Root" />
 
 ### SelectableListOption
 
@@ -393,17 +384,21 @@ Accepts all `<div>` props, plus:
 
 The optional filter/search box: the mantle [`Input`](/components/forms/input) with a leading magnifying-glass icon, wired to the list's filter query. Accepts all `Input` props except `value`, `defaultValue`, `onChange`, `type`, and `children`, plus:
 
-| Prop          | Type     | Default    | Description                                                                                        |
-| ------------- | -------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| `aria-label?` | `string` | `"Filter"` | Accessible name for the filter input. Prefer passing a specific one (e.g. `"Filter access keys"`). |
+<PropsTable of="SelectableList.Filter">
+
+- `aria-label`: Accessible name for the filter input. Prefer passing a specific one (e.g. `"Filter access keys"`).
+
+</PropsTable>
 
 ### SelectableList.SelectAll
 
 The optional tri-state "select all" header over the currently filtered options. Accepts all `<label>` props except `htmlFor` (it is wired to its own checkbox), plus:
 
-| Prop       | Type        | Default | Description                            |
-| ---------- | ----------- | ------- | -------------------------------------- |
-| `children` | `ReactNode` |         | The visible label (e.g. "Select all"). |
+<PropsTable of="SelectableList.SelectAll">
+
+- `children`: The visible label (e.g. "Select all").
+
+</PropsTable>
 
 `children` render inside a `<span data-slot="selectable-list-select-all-label">`. The checkbox is a permanent element sibling, so without the span a bare text label is never a lone child: a browser translation engine reparents that text node, and the removal React runs when a count-aware label swaps to an element throws. The span is `display: contents`, so the checkbox and the label stay flex items of the header and keep its `gap`. [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
@@ -418,28 +413,19 @@ Its checkbox is automatically disabled when no filtered option is selectable.
 
 The non-virtualized grid. Accepts all `<div>` props (except `children`, which is the render-prop below), plus:
 
-| Prop        | Type                                                     | Default | Description                                                                                                                         |
-| ----------- | -------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `children?` | `(option: SelectableListOption) => ReactElement \| null` |         | Render-prop for custom row content, called per filtered option; return `null` to skip a row. Defaults to a title + description row. |
+<PropsTable of="SelectableList.Viewport" />
 
 ### SelectableList.VirtualViewport
 
 The windowed grid, with the same surface as `Viewport`, plus the virtualizer knobs:
 
-| Prop                  | Type                                                     | Default | Description                                                             |
-| --------------------- | -------------------------------------------------------- | ------- | ----------------------------------------------------------------------- |
-| `children?`           | `(option: SelectableListOption) => ReactElement \| null` |         | Render-prop for custom row content (only the visible window mounts).    |
-| `estimateItemHeight?` | `number`                                                 | `44`    | Estimated item height (px) used to seed the virtualizer before measure. |
-| `overscan?`           | `number`                                                 | `8`     | Rows rendered beyond the visible window on each side.                   |
+<PropsTable of="SelectableList.VirtualViewport" />
 
 ### SelectableList.Item
 
 A selectable grid row (`role="row"`) for custom viewport rendering. Selection and disabled state are read from the list by `value`. The row has no `disabled` prop; disabled state comes exclusively from the matching option's `disabled` (`options[].disabled`). Accepts all `<div>` props except `id` (reserved for the row's checkbox, which `aria-activedescendant` targets), plus:
 
-| Prop       | Type        | Default | Description                                                                                    |
-| ---------- | ----------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `value`    | `string`    |         | The option's selection value; selection and disabled state are read from the list.             |
-| `children` | `ReactNode` |         | Item content (e.g. `ItemTitle` + `ItemDescription`, or your own; interactive content allowed). |
+<PropsTable of="SelectableList.Item" />
 
 | Data Attribute     | Value                                     | Description                                                         |
 | ------------------ | ----------------------------------------- | ------------------------------------------------------------------- |

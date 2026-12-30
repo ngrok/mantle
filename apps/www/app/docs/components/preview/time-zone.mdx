@@ -169,19 +169,17 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 ### TimeZoneProvider
 
-| Prop       | Type                  | Default | Description                                                                                                                                       |
-| ---------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `timeZone` | `string \| undefined` |         | Required. The zone from `readTimeZoneCookie`. The server and the hydration render use it, then the browser's zone. `undefined` renders UTC first. |
-| `children` | `ReactNode`           |         | The part of the app that shows dates.                                                                                                             |
+<PropsTable of="TimeZoneProvider">
+
+- `children`: The part of the app that shows dates.
+
+</PropsTable>
 
 ### LocalTime
 
 Renders a `<time>` element. Accepts every `<time>` prop except `children` and `dateTime`.
 
-| Prop     | Type                                               | Default                                       | Description                                                                         |
-| -------- | -------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `date`   | `Date`                                             |                                               | Required. The instant to show. An invalid date throws.                              |
-| `format` | `Intl.DateTimeFormatOptions & { locale?: string }` | `{ dateStyle: "medium", timeStyle: "short" }` | The format and the locale. The zone comes from `TimeZoneProvider`. Locale: `en-US`. |
+<PropsTable of="LocalTime" />
 
 | Data Attribute | Value          | Description           |
 | -------------- | -------------- | --------------------- |
@@ -189,9 +187,7 @@ Renders a `<time>` element. Accepts every `<time>` prop except `children` and `d
 
 ### TimeZoneScript
 
-| Prop     | Type     | Default | Description                                                       |
-| -------- | -------- | ------- | ----------------------------------------------------------------- |
-| `nonce?` | `string` |         | The CSP nonce for the inline script, so a strict CSP lets it run. |
+<PropsTable of="TimeZoneScript" />
 
 ### useTimeZone
 

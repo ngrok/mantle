@@ -386,14 +386,11 @@ The rest of `CheckboxGroup` does not take `asChild`. `CheckboxGroup.Root` render
 
 All props from [input\[type="checkbox"\]](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/checkbox), plus:
 
-| Prop               | Type                                                                                                     | Default    | Description                                                                                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `checked?`         | `boolean` \| `"indeterminate"`                                                                           |            | Whether the checkbox is checked or not. Setting this to `"indeterminate"` will show the indeterminate state. This is useful for parent-child relationships, but requires manual, controlled state.                                           |
-| `defaultChecked?`  | `boolean` \| `"indeterminate"`                                                                           |            | The checked state of the checkbox when it is initially rendered. Use when you do not need to control its checked state.                                                                                                                      |
-| `intent?`          | `"accent"` \| `"neutral"`                                                                                | `"accent"` | The tone of the checked and indeterminate fill. A `validation` color wins over it.                                                                                                                                                           |
-| `onCheckedChange?` | `(checked: boolean) => void`                                                                             |            | Runs with the new checked state when the user checks or unchecks the box. An indeterminate box becomes checked. The native `onChange` event still runs first.                                                                                |
-| `readOnly?`        | `boolean`                                                                                                | `false`    | Blocks the toggle and sets `aria-readonly`. The native `readonly` attribute is inert on a checkbox, so mantle guards the click itself.                                                                                                       |
-| `validation?`      | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |            | Use the `validation` prop to show a specific validation status. This will change the border and outline of the checkbox. The `false` type is useful with short-circuiting logic. Setting `validation` to `"error"` also sets `aria-invalid`. |
+<PropsTable of="Checkbox">
+
+- `readOnly`: Blocks the toggle and sets `aria-readonly`. The native `readonly` attribute is inert on a checkbox, so mantle guards the click itself. Defaults to `false`.
+
+</PropsTable>
 
 For a checkbox with a titled, multi-line label and a description, see [`Choice`](/components/forms/choice).
 
@@ -409,14 +406,7 @@ A group of checkbox cards. The user checks any number of cards, and the group ho
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop             | Type                        | Default | Description                                                                                    |
-| :--------------- | :-------------------------- | :------ | :--------------------------------------------------------------------------------------------- |
-| `value?`         | `string[]`                  |         | The checked values. Pair it with `onValueChange`.                                              |
-| `defaultValue?`  | `string[]`                  | `[]`    | The checked values on first render, for an uncontrolled group. A form reset returns to them.   |
-| `onValueChange?` | `(value: string[]) => void` |         | Called with the checked values after the user checks or unchecks a card, or resets the form.   |
-| `disabled?`      | `boolean`                   | `false` | When `true`, disables every card.                                                              |
-| `name?`          | `string`                    |         | The form field name. With a name, a form submits one entry for each checked value.             |
-| `form?`          | `string`                    |         | The `id` of the form the checkboxes belong to, when the group sits outside it. Needs a `name`. |
+<PropsTable of="CheckboxGroup.Root" />
 
 | Data Attribute | Value              | Description |
 | :------------- | :----------------- | :---------- |
@@ -428,10 +418,7 @@ A checkbox card. Use it inside `CheckboxGroup.Root`, alone or in a layout elemen
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop        | Type      | Default | Description                                              |
-| :---------- | :-------- | :------ | :------------------------------------------------------- |
-| `value`     | `string`  |         | The value the group adds when the user checks this card. |
-| `disabled?` | `boolean` | `false` | When `true`, the user cannot check or uncheck this card. |
+<PropsTable of="CheckboxGroup.Card" />
 
 Each card is a `<div>` with a native `<input type="checkbox">` as its first child. The checkbox carries the state, so style the card with these variants:
 
@@ -462,9 +449,7 @@ The content of a card: its title, description, and any other content. It fills t
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                     |
-| :--------- | :-------- | :------ | :------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to render a custom element instead of the default `div`. |
+<PropsTable of="CheckboxGroup.ItemContent" />
 
 | Data Attribute | Value                           | Description  |
 | :------------- | :------------------------------ | :----------- |

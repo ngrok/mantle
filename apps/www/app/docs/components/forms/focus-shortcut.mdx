@@ -156,17 +156,13 @@ Inside `Field.Control`, put `FocusShortcut.Root` outside the control and `FocusS
 
 Connects one `FocusShortcut.Field` to its `FocusShortcut.Hint`. It renders no element.
 
-| Prop       | Type        | Default | Description                                                          |
-| ---------- | ----------- | ------- | -------------------------------------------------------------------- |
-| `children` | `ReactNode` | none    | One `FocusShortcut.Field` and, optionally, one `FocusShortcut.Hint`. |
+<PropsTable of="FocusShortcut.Root" />
 
 ### FocusShortcut.Field
 
 Makes `/` move focus into its child. It renders no element of its own, and merges its props onto the child. The child's `ref` must reach the element that takes focus.
 
-| Prop       | Type           | Default | Description                                                                                                       |
-| ---------- | -------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| `children` | `ReactElement` | none    | The one field that `/` focuses, such as `InputCapture`, `TextArea`, `Combobox.Input`, or `Query.Input`. Required. |
+<PropsTable of="FocusShortcut.Field" />
 
 | Data Attribute      | Value                    | Description                                                     |
 | ------------------- | ------------------------ | --------------------------------------------------------------- |
@@ -177,10 +173,11 @@ Makes `/` move focus into its child. It renders no element of its own, and merge
 
 The `/` key, rendered as a [`Kbd`](/components/data-display/kbd). It accepts every `kbd` prop except `children`, `hidden`, and `translate`.
 
-| Prop        | Type      | Default | Description                                                                 |
-| ----------- | --------- | ------- | --------------------------------------------------------------------------- |
-| `asChild`   | `boolean` | `false` | Render your own element in place of the `Kbd`, and merge the props onto it. |
-| `className` | `string`  | none    | Classes for the hint, such as its position.                                 |
+<PropsTable of="FocusShortcut.Hint">
+
+- `className`: Classes for the hint, such as its position.
+
+</PropsTable>
 
 | Data Attribute | Value                       | Description                                                                                                            |
 | -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |

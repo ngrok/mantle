@@ -181,6 +181,8 @@ type ThemeDropdownMenuItemProps = WithStyleProps &
 				 * accessible name. When omitted, the label is "Theme", and the
 				 * accessible name also says which theme the next press shows, such as
 				 * "Theme: Switch to dark theme". Set it for localization.
+				 *
+				 * @default "Theme"
 				 */
 				label?: string;
 				children?: never;
@@ -364,6 +366,8 @@ type ThemeSwitcherProps = Omit<
 		 * CSS writes it in the server HTML, and an `aria-label` holds it after
 		 * mount, so a test finds the button by its role and name. Set it for
 		 * localization.
+		 *
+		 * @default a name for the theme that the next click shows
 		 */
 		label?: string;
 	};

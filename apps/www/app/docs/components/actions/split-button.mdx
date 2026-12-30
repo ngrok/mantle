@@ -189,14 +189,7 @@ A button group that pairs a one-click default action with a dropdown menu of rel
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop            | Type                                           | Default | Description                                                                                                                       |
-| --------------- | ---------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `dir?`          | `"ltr"` \| `"rtl"`                             |         | The reading direction of the dropdown menu.                                                                                       |
-| `open?`         | `boolean`                                      |         | The controlled open state of the dropdown menu.                                                                                   |
-| `defaultOpen?`  | `boolean`                                      |         | The open state of the dropdown menu when it is initially rendered.                                                                |
-| `onOpenChange?` | `(open: boolean) => void`                      |         | Event handler called when the open state of the dropdown changes.                                                                 |
-| `modal?`        | `boolean`                                      | `false` | Whether the dropdown menu is modal: the rest of the page is `inert` while it is open.                                             |
-| `size?`         | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` \| `"xl"` | `"md"`  | The size of the `SplitButton`. Applied to both the primary action and the menu trigger so the two halves always share one height. |
+<PropsTable of="SplitButton.Root" />
 
 #### Data attributes
 
@@ -211,9 +204,7 @@ The most common action users can trigger with a single click. Renders as a `Butt
 
 All props from [`Button`](/components/actions/button), except `appearance`, `intent`, and `size` (set `size` on `SplitButton.Root` instead).
 
-| Prop    | Type                                  | Default    | Description                       |
-| ------- | ------------------------------------- | ---------- | --------------------------------- |
-| `type?` | `"button"` \| `"submit"` \| `"reset"` | `"button"` | The type attribute of the button. |
+<PropsTable of="SplitButton.PrimaryAction" />
 
 ### SplitButton.MenuTrigger
 
@@ -221,10 +212,7 @@ The button that opens the split button dropdown menu. Renders as an `IconButton`
 
 All props from [`IconButton`](/components/actions/icon-button), except `appearance`, `intent`, `size` (set `size` on `SplitButton.Root` instead), `asChild`, and `icon` (which is redefined as optional below).
 
-| Prop    | Type                                  | Default         | Description                                              |
-| ------- | ------------------------------------- | --------------- | -------------------------------------------------------- |
-| `icon?` | `ReactNode`                           | Caret-down icon | Custom icon to render instead of the default caret-down. |
-| `type?` | `"button"` \| `"submit"` \| `"reset"` | `"button"`      | The type attribute of the button.                        |
+<PropsTable of="SplitButton.MenuTrigger" />
 
 ### SplitButton.MenuContent
 
@@ -232,10 +220,7 @@ The container for the split button dropdown menu content. Appears in a portal wi
 
 All props from [`DropdownMenu.Content`](/components/overlays/dropdown-menu).
 
-| Prop     | Type                                   | Default  | Description                                                                                                                                                                                                                                                                                             |
-| -------- | -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `align?` | `"start"` \| `"center"` \| `"end"`     | `"end"`  | The preferred alignment against the split button, or against the menu trigger with `width="trigger"` or `width="content"`.                                                                                                                                                                              |
-| `width?` | `"root"` \| `"trigger"` \| `"content"` | `"root"` | The width of the menu. `"root"` is at least the width of the whole split button, and wider when an item needs it. `"trigger"` is the width of the menu trigger. `"content"` is the width of the widest item. Each keeps an 8rem minimum; `"root"` also never passes the viewport less 8px on each side. |
+<PropsTable of="SplitButton.MenuContent" />
 
 ### SplitButton.MenuItem
 
@@ -243,6 +228,4 @@ A standard item in the split button dropdown menu that can be selected or activa
 
 All props from [`DropdownMenu.Item`](/components/overlays/dropdown-menu).
 
-| Prop       | Type      | Default | Description                                                                                         |
-| ---------- | --------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose onto alternative element types like anchors or custom components. |
+<PropsTable of="SplitButton.MenuItem" />

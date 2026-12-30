@@ -137,6 +137,8 @@ type ListItemProps = Omit<ComponentProps<"button">, "type"> &
 		 * Marks the item as the current one (e.g. the active account). Gives its
 		 * pill the accent tint and sets `aria-current` so the state is announced,
 		 * not just shown. Optional; omit it for a plain action/navigation list.
+		 *
+		 * @default false
 		 */
 		current?: boolean;
 	};

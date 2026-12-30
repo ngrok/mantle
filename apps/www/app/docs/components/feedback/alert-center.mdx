@@ -795,12 +795,7 @@ The renderless state owner. It creates the registration store the items register
 state of the inline list, and mounts the persistent `role="status"` live region. Compose its `Bar` and
 `Content` inside `AppLayout.Notice`, alongside any other window-level notice.
 
-| Prop           | Type                      | Default | Description                                                                                                                                                                             |
-| -------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`         | `boolean`                 |         | Controlled expanded state of the additional-alert list. Pair with `onOpenChange`.                                                                                                       |
-| `defaultOpen`  | `boolean`                 | `false` | Uncontrolled initial expanded state of the additional-alert list.                                                                                                                       |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the additional-alert list expands or collapses.                                                                                                                             |
-| `children`     | `ReactNode`               |         | The `Bar`, the `Content`, and every `Item`. Items may be authored anywhere under the root. Their children stay in this tree and are projected into the bar or an expansion row by rank. |
+<PropsTable of="AlertCenter.Root" />
 
 `Root` renders no DOM of its own beyond the live region it mounts:
 
@@ -821,14 +816,15 @@ a control that survives the swap keeps focus.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) are forwarded
 to the banner chrome. `appearance` and `intent` are the component's own: the chrome is always a `banner`
-`Alert.Root` carrying the top item's `intent`.
+`Alert.Root` carrying the top item's `intent`. It takes no `children`: the bar renders the top-ranked item's
+authored children.
 
-| Prop        | Type                  | Default | Description                                                                                                                                     |
-| ----------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `className` | `string`              |         | Merged onto the banner chrome after the bar's own classes, so yours win. The presence wrapper that animates the bar in and out is not stylable. |
-| `data-slot` | `string`              |         | Joined ancestors-first with `alert-center-bar` on the chrome, so a wrapping component can add its own slot without dropping this one.           |
-| `ref`       | `Ref<HTMLDivElement>` |         | Forwarded to the banner chrome, not to the presence wrapper.                                                                                    |
-| `children`  | `never`               |         | Not accepted. The bar renders the top-ranked item's authored children.                                                                          |
+<PropsTable of="AlertCenter.Bar">
+
+- `className`: Merged onto the banner chrome after the bar's own classes, so yours win. The presence wrapper that animates the bar in and out is not stylable.
+- `ref`: Forwarded to the banner chrome, not to the presence wrapper.
+
+</PropsTable>
 
 | Data Attribute       | Value                          | Description                                                                                             |
 | -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
@@ -850,14 +846,14 @@ highest-severity-first, as full-width banner rows. It renders only when addition
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except
 `children` and `id` (`id` is reserved, since it anchors the expand control's `aria-controls`), plus:
 
-| Prop              | Type                  | Default         | Description                                                                                                                                             |
-| ----------------- | --------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aria-label`      | `string`              | `"More alerts"` | Names the row list (`<ul>`). The wrapper around it is `role="generic"`, where ARIA prohibits an accessible name, so the label lands on the list itself. |
-| `aria-labelledby` | `string`              |                 | Names the row list from another element's id; when set, `aria-label` is not applied.                                                                    |
-| `className`       | `string`              |                 | Merged onto the expansion wrapper after the collapse-animation classes.                                                                                 |
-| `data-slot`       | `string`              |                 | Joined ancestors-first with `alert-center-content` on the wrapper.                                                                                      |
-| `ref`             | `Ref<HTMLDivElement>` |                 | Forwarded to the expansion wrapper.                                                                                                                     |
-| `children`        | `never`               |                 | Not accepted. The rows are the registered items' authored children.                                                                                     |
+<PropsTable of="AlertCenter.Content">
+
+- `aria-label`: Names the row list (`<ul>`). The wrapper around it is `role="generic"`, where ARIA prohibits an accessible name, so the label lands on the list itself.
+- `aria-labelledby`: Names the row list from another element's id; when set, `aria-label` is not applied.
+- `className`: Merged onto the expansion wrapper after the collapse-animation classes.
+- `ref`: Forwarded to the expansion wrapper.
+
+</PropsTable>
 
 | Data Attribute                     | Value                         | Description                                                                                            |
 | ---------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -884,13 +880,7 @@ wrapper keeps the removed node an element. The wrapper is `display: contents`, s
 children stay direct flex items of the banner chrome and keep its `gap`.
 [Browser translation](/browser-translation) covers the mechanism and the rules your own components need.
 
-| Prop        | Type                                                          | Default | Description                                                                                                                                                                                                                         |
-| ----------- | ------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | `string`                                                      |         | Stable identity: keys the projection, pins arrival order (a returning id resumes its spot), and stamps `data-alert-id`. Unique among the items mounted under one `AlertCenter.Root`; unmounting and remounting the same id is fine. |
-| `intent`    | `"danger" \| "important" \| "info" \| "success" \| "warning"` |         | The tone the alert communicates. Drives severity ranking and the banner chrome's intent.                                                                                                                                            |
-| `className` | `string`                                                      |         | Optional classes for this item's chrome `Alert.Root`, in both placements.                                                                                                                                                           |
-| `order`     | `number`                                                      |         | The position among same-intent peers. Lower comes first. Items that share an order keep arrival order. An item with no order follows every item that declares one. `Infinity` counts as declared. `intent` still decides the tier.  |
-| `children`  | `ReactNode`                                                   |         | The banner content: `Alert` parts, not `Alert.Root`. Rendered at the Bar/Content position, not where the item is authored.                                                                                                          |
+<PropsTable of="AlertCenter.Item" />
 
 | Data Attribute                   | Value                     | Description                                                                                                           |
 | -------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -912,11 +902,12 @@ top-aligns them once the top alert has a description, matching every expansion r
 
 All props from [Alert.DismissIconButton](/components/feedback/alert#alertdismissiconbutton), plus:
 
-| Prop        | Type                | Default            | Description                                                                            |
-| ----------- | ------------------- | ------------------ | -------------------------------------------------------------------------------------- |
-| `onClick`   | `MouseEventHandler` |                    | Required. Unmount the item (update your state); the center re-ranks from what remains. |
-| `label`     | `string`            | `Dismiss ${title}` | Accessible name override, e.g. when the rendered title is long.                        |
-| `data-slot` | `string`            |                    | Joined ancestors-first with `alert-center-dismiss-icon-button` on the rendered button. |
+<PropsTable of="AlertCenter.DismissIconButton">
+
+- `label`: Defaults to `Dismiss ${title}`.
+- `size`: Defaults to `"sm"` here: the part passes it to `Alert.DismissIconButton`.
+
+</PropsTable>
 
 | Data Attribute       | Value                                                                    | Description                                                                                      |
 | -------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |

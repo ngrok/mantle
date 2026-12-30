@@ -673,21 +673,12 @@ The root of a scatter plot: owns the data, the scales, the canvas renderer, and 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop                   | Type                                        | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------- | ------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`                 | `readonly TDatum[]`                         |                 | Rows of data; each row is one point per composed `ScatterPlot.Point` series.                                                                                                                                                                                                                                                                                                                                                                   |
-| `xKey`                 | `Extract<keyof TDatum, string>`             |                 | The key of each row's x value (number or `Date`).                                                                                                                                                                                                                                                                                                                                                                                              |
-| `aria-label`           | `string`                                    |                 | The chart's accessible name. Exactly one of `aria-label` or `aria-labelledby` is required, enforced at the type level. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                           |
-| `aria-labelledby`      | `string`                                    |                 | The id of a visible element that names the chart. Preferred over `aria-label` when the chart sits under a heading. Required unless `mode` is `\"decorative\"`, which forbids it.                                                                                                                                                                                                                                                               |
-| `mode?`                | `"interactive" \| "static" \| "decorative"` | `"interactive"` | How much of the contract the Root exposes: explore it (`"interactive"`), glance at it with its values beside it (`"static"`: a named `role="img"`, no Tab stop, no tooltip, no table, `animate` off by default), or paint a placeholder (`"decorative"`: hidden from assistive technology, one neutral fill). The name props are required unless decorative, and the interaction props are allowed only when interactive. See [Modes](#modes). |
-| `xScale?`              | `"linear"` \| `"time"`                      | auto-detected   | Override the auto-detected x scale (`Date` values → `"time"`, numbers → `"linear"`).                                                                                                                                                                                                                                                                                                                                                           |
-| `zKey?`                | `Extract<keyof TDatum, string>`             |                 | The key of each row's depth value. When set, the scatter renders in 3D: drag the plot to rotate the cube. Axis parts and reference lines apply to the 2D projection only and are ignored in 3D (the cube frame carries orientation). The 3D code loads when a Root with a `zKey` mounts, so a 2D scatter plot never downloads it.                                                                                                              |
-| `dimensions?`          | `1 \| 2 \| 3`                               | `3`             | 3D only: how many axes the cloud currently occupies. Changing it morphs the points onto the x axis line (`1`), the xy plane (`2`), or the full cube (`3`) with a smooth glide; the y and z frame edges fade in with their dimension.                                                                                                                                                                                                           |
-| `animate?`             | `boolean`                                   | `true`          | Animate enter/update transitions. When the chart first comes into view, each series fades in. `prefers-reduced-motion` always wins.                                                                                                                                                                                                                                                                                                            |
-| `pending?`             | `boolean`                                   | `false`         | Hold the previous render at reduced opacity while fresh data loads. Never swap a chart that has rendered once for a skeleton.                                                                                                                                                                                                                                                                                                                  |
-| `activeIndex?`         | `number \| null`                            |                 | Controlled active datum index (`null` = none). Omit for uncontrolled hover. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                       |
-| `onActiveIndexChange?` | `(index: number \| null) => void`           |                 | Notified when hover/keyboard moves the active index. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                                                                                                                                                                              |
-| `onDatumActivate?`     | `(event: ChartDatumEvent) => void`          |                 | Notified on datum activation: point click/tap, or Enter/Space on the focused chart. The event carries `{ index, xValue, datum, dataKey }`; `dataKey` names the hit point's series, `null` for keyboard activation. Allowed only when `mode` is `"interactive"`.                                                                                                                                                                                |
+<PropsTable of="ScatterPlot.Root">
+
+- `mode`: See [Modes](#modes).
+- `dimensions`: 3D only: it needs `zKey`.
+
+</PropsTable>
 
 **Data attributes**
 
@@ -711,54 +702,58 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 One point series. It renders nothing itself: it registers the series with the chart, which paints its points on canvas: by default 4px dots with a 2px surface ring, degrading gracefully past thousands of points (see [Dense scatter](#dense-scatter)). Compose one `Point` per series, eight or fewer (see [Color and accessibility](#color-and-accessibility)).
 
-| Prop      | Type                                                                                                | Default    | Description                                                                                                                                                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataKey` | `string`                                                                                            |            | The row key this series reads its y values from.                                                                                                                                                                              |
-| `label?`  | `string`                                                                                            | `dataKey`  | Display name for the legend, tooltip, and data table.                                                                                                                                                                         |
-| `color`   | `SeriesColor`                                                                                       |            | The color the series paints: a mantle color name (`"blue"`, `"danger"`, `"neutral"`) or any CSS color string. Required. See [Chart color tokens](#chart-color-tokens).                                                        |
-| `shape?`  | `"circle" \| "square" \| "triangle" \| "diamond" \| "triangle-down" \| "plus" \| "cross" \| "star"` | `"circle"` | The glyph this series' points wear, mirrored by the legend key and hover dot. See [Point shapes](#point-shapes).                                                                                                              |
-| `size?`   | `"sm" \| "md"`                                                                                      | `"md"`     | The size of the series' 2D points: `"md"` is a 4px radius with a 2px surface ring, and `"sm"` a 2px radius with no ring. The hover dot and the 24px hit radius do not change. 3D ignores it. See [Trend lines](#trend-lines). |
-| `yAxis?`  | `"left" \| "right"`                                                                                 | `"left"`   | The y axis whose scale places this series. A `"right"` series needs a `ScatterPlot.YAxis` with `side="right"` and a series on the left axis beside it. A 3D plot has one value axis, so it throws.                            |
+<PropsTable of="ScatterPlot.Point">
+
+- `color`: See [Chart color tokens](#chart-color-tokens).
+- `shape`: See [Point shapes](#point-shapes).
+- `size`: See [Trend lines](#trend-lines).
+- `yAxis`: It also needs a series on the left axis beside it. A 3D plot has one value axis, so a right-axis series throws.
+
+</PropsTable>
 
 ### ScatterPlot.TrendLine
 
 A fitted line through one series' points. Renderless (painted on canvas over every series); 2D only (ignored in the 3D projection). A series with fewer than two points, or with every point at one x, draws no line. See [Trend lines](#trend-lines).
 
-| Prop      | Type       | Default    | Description                                                                                          |
-| --------- | ---------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `dataKey` | `string`   |            | The `dataKey` of the `ScatterPlot.Point` series to fit. A key that matches no series paints nothing. |
-| `fit?`    | `"linear"` | `"linear"` | The fit to draw. `"linear"` is the ordinary least-squares line through the series' points.           |
+<PropsTable of="ScatterPlot.TrendLine" />
 
 ### ScatterPlot.Grid
 
 Hairline gridlines behind the points. Renderless (painted on canvas); 2D only (the 3D cube frame carries orientation). Omit the part to omit the grid.
 
-| Prop     | Type                                       | Default        | Description              |
-| -------- | ------------------------------------------ | -------------- | ------------------------ |
-| `lines?` | `"horizontal"` \| `"vertical"` \| `"both"` | `"horizontal"` | Which gridlines to draw. |
+<PropsTable of="ScatterPlot.Grid">
+
+- `lines`: Defaults to `"horizontal"`.
+
+</PropsTable>
 
 ### ScatterPlot.XAxis
 
 Value labels along the bottom of the plot. Renderless (painted on canvas); 2D only. Labels that would collide are skipped, never rotated.
 
-| Prop          | Type                                                                             | Default         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: string \| number \| Date, context: { defaultLabel: string }) => string` | scale-dependent | Format a tick label. Receives the row's x value: a number on linear scales, a `Date` on time scales. Defaults to thousands-separated numbers and calendar-aware time labels. The second argument is `{ defaultLabel }`: the label the axis paints without a formatter. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount?`  | `number`                                                                         | density-derived | Target tick count. Approximate: a linear axis over integer-only x values never renders fractional ticks.                                                                                                                                                                                                                                                                                                                                                                                     |
-| `children?`   | `ReactElement`                                                                   |                 | The axis's [`ScatterPlot.AxisTitle`](#scatterplotaxistitle).                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+<PropsTable of="ScatterPlot.XAxis">
+
+- `children`: The axis's [`ScatterPlot.AxisTitle`](#scatterplotaxistitle).
+- `tickCount`: Defaults to density-derived.
+- `tickFormat`: Defaults to scale-dependent.
+
+</PropsTable>
 
 ### ScatterPlot.YAxis
 
 Value tick labels along the left of the plot. Renderless (painted on canvas); 2D only. Ticks land on clean thousands-separated numbers.
 
-| Prop          | Type                                                                         | Default             | Description                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------- | ---------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tickFormat?` | `(value: number, context: { defaultLabel: string; step: number }) => string` | thousands-separated | Format a tick label. The second argument carries the tick `step` and the `defaultLabel` the axis paints without a formatter, so a formatter can add a unit to `defaultLabel` and keep its precision. The chart compares the function by identity, so a new function paints the chart again. With the React Compiler in your build, an inline function stays stable; without it, define the function outside the component. |
-| `tickCount?`  | `number`                                                                     | `5`                 | Maximum tick count. When omitted, the axis aims for about 5 ticks. The axis can render fewer: ticks land on human-friendly steps, a vertical axis keeps about 28px for each tick, and a label that would overlap its neighbor is skipped. Integer-valued data never renders fractional ticks.                                                                                                                              |
-| `side?`       | `"left" \| "right"`                                                          | `"left"`            | The edge the axis paints on. A series or a reference line with `yAxis="right"` reads the right axis's scale, and the right axis puts a round value on each left grid line when its `domain` allows it. See [Two y axes](/components/charts/line-chart#two-y-axes).                                                                                                                                                         |
-| `domain?`     | `[number \| "auto", number \| "auto"]`                                       | `["auto", "auto"]`  | Fix either end of the axis's domain. An `"auto"` end follows the data.                                                                                                                                                                                                                                                                                                                                                     |
-| `hidden?`     | `boolean`                                                                    | `false`             | Draw nothing: no tick labels and no gutter. The axis keeps its `domain` and `scale`, so a sparkline can fix its range, such as `0` to a limit. A hidden axis ignores `tickFormat`, `tickCount`, and an `AxisTitle`. A hidden `YAxis` that overrides an earlier `YAxis` with an `AxisTitle` on its side throws; set `hidden` on the titled axis. See [Sparklines](/components/charts/line-chart#sparklines).                |
-| `children?`   | `ReactElement`                                                               |                     | The axis's [`ScatterPlot.AxisTitle`](#scatterplotaxistitle).                                                                                                                                                                                                                                                                                                                                                               |
+<PropsTable of="ScatterPlot.YAxis">
+
+- `side`: See [Two y axes](/components/charts/line-chart#two-y-axes).
+- `hidden`: See [Sparklines](/components/charts/line-chart#sparklines).
+- `children`: The axis's [`ScatterPlot.AxisTitle`](#scatterplotaxistitle).
+- `tickFormat`: Defaults to thousands-separated. A scatter plot has no log scale.
+- `tickCount`: Defaults to `5`.
+- `domain`: Defaults to `["auto", "auto"]`.
+- `scale`: A scatter plot takes only `"linear"`.
+
+</PropsTable>
 
 ### ScatterPlot.AxisTitle
 
@@ -768,10 +763,11 @@ The title is one line, and it truncates with an ellipsis, so keep it short. Set 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type        | Default | Description                                                              |
-| ---------- | ----------- | ------- | ------------------------------------------------------------------------ |
-| `children` | `ReactNode` |         | The title. The x axis's title text also heads the data table's x column. |
-| `asChild?` | `boolean`   | `false` | Render the title on its child element instead of a `div`.                |
+<PropsTable of="ScatterPlot.AxisTitle">
+
+- `children`: The title. The x axis's title text also heads the data table's x column.
+
+</PropsTable>
 
 **Data attributes**
 
@@ -784,12 +780,7 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 A dashed horizontal marker at a y value, such as a target, a budget, or an SLO threshold. Renderless (painted on canvas); 2D only (ignored in the 3D projection).
 
-| Prop     | Type                | Default           | Description                                                                                                                |
-| -------- | ------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `y`      | `number`            |                   | The y value the line marks. On a linear axis, the y range grows to include it.                                             |
-| `label?` | `string`            |                   | A short label painted above the line's right end, or below it when there is no room above, such as at the top of the axis. |
-| `color?` | `SeriesColor`       | neutral reference | Line color. Defaults to the neutral reference color in the active theme.                                                   |
-| `yAxis?` | `"left" \| "right"` | `"left"`          | The y axis whose scale places `y`.                                                                                         |
+<PropsTable of="ScatterPlot.ReferenceLine" />
 
 ### ScatterPlot.Tooltip
 
@@ -801,14 +792,7 @@ The `footer` and `children` render props receive a `HoverSnapshot`: the active `
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) (forwarded to the tooltip element the `Root` renders) except `children`, plus:
 
-| Prop           | Type                                                    | Default  | Description                                                                                                                                                                     |
-| -------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `labelFormat?` | `(value: string \| number \| Date) => ReactNode`        |          | Format the x/label row of the readout.                                                                                                                                          |
-| `valueFormat?` | `(value: number, dataKey: string) => ReactNode`         |          | Format each series value.                                                                                                                                                       |
-| `indicator?`   | `"line"` \| `"none"`                                    | `"line"` | The per-series color key: a short stroke or nothing.                                                                                                                            |
-| `footer?`      | `ReactNode \| ((snapshot: HoverSnapshot) => ReactNode)` |          | Extra content appended below the series rows (e.g. a "view logs" hint).                                                                                                         |
-| `maxRows?`     | `number`                                                | `8`      | The most series rows the readout shows, largest value first. The rest fold into a "+N more" row, and only the rows that fit the plot show. Not applied to a `children` readout. |
-| `children?`    | `(snapshot: HoverSnapshot) => ReactNode`                |          | Replace the entire readout.                                                                                                                                                     |
+<PropsTable of="ScatterPlot.Tooltip" />
 
 **Data attributes**
 
@@ -824,10 +808,11 @@ A `children` render prop renders inside a `<div data-slot="scatter-plot-legend-l
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) except `children`, plus:
 
-| Prop         | Type                                  | Default    | Description                                                                                                                                                                                                   |
-| ------------ | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `(series: SeriesMeta[]) => ReactNode` |            | Replace the default legend items. Receives the registered series with their `dataKey`, `label`, `mark`, resolved `color`, and resolved `shape`.                                                               |
-| `placement?` | `"bottom"` \| `"top"` \| `"inset"`    | `"bottom"` | Where the legend sits: in flow below the plot, in flow above it, or over the plot's top-end corner as one column that takes no space. See [Legend placement](/components/charts/line-chart#legend-placement). |
+<PropsTable of="ScatterPlot.Legend">
+
+- `placement`: See [Legend placement](/components/charts/line-chart#legend-placement).
+
+</PropsTable>
 
 **Data attributes**
 
@@ -844,12 +829,7 @@ A button that copies the chart's current data to the clipboard as a GitHub-flavo
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop           | Type                       | Default                   | Description                                                                    |
-| -------------- | -------------------------- | ------------------------- | ------------------------------------------------------------------------------ |
-| `label?`       | `string`                   | `"Copy data as Markdown"` | The accessible name, rendered as the button's `aria-label`.                    |
-| `onCopy?`      | `(value: string) => void`  |                           | Callback fired after a successful copy, passes the serialized markdown.        |
-| `onCopyError?` | `(error: unknown) => void` |                           | Callback fired when an error occurs during copying.                            |
-| `asChild?`     | `boolean`                  | `false`                   | Compose the copy behavior onto your own element instead of the default button. |
+<PropsTable of="ScatterPlot.CopyButton" />
 
 After a copy, a shared `role="status"` region at the end of the page, or of the dialog around the button, announces "Copied". All copy buttons in a page, or in a dialog, use the same region.
 

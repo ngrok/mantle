@@ -130,9 +130,7 @@ The tool call disclosure. It starts closed.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop     | Type                                                              | Default | Description                      |
-| -------- | ----------------------------------------------------------------- | ------- | -------------------------------- |
-| `status` | `"running" \| "done" \| "failed" \| "interrupted" \| "requested"` |         | The state of the call. Required. |
+<PropsTable of="ToolCall.Root" />
 
 | Data Attribute | Value                                                             | Description                                                |
 | -------------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -154,9 +152,7 @@ The tool's name, as an inline [Code](/components/data-display/code) chip. It nev
 
 All props from [code](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/code) except `translate`, plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="ToolCall.Name" />
 
 ### ToolCall.Content
 

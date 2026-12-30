@@ -67,6 +67,8 @@ type LineChartRootProps<
 		/**
 		 * Override the auto-detected x scale (`Date` values → `"time"`, numbers →
 		 * `"linear"`, strings → `"point"`).
+		 *
+		 * @default auto-detected
 		 */
 		xScale?: ContinuousXScale;
 	};
@@ -82,7 +84,11 @@ type LineChartLineProps = {
 	 * joins across it.
 	 */
 	dataKey: string;
-	/** Display name for the legend, tooltip, and data table. Defaults to `dataKey`. */
+	/**
+	 * Display name for the legend, tooltip, and data table. Defaults to `dataKey`.
+	 *
+	 * @default dataKey
+	 */
 	label?: string;
 	/**
 	 * The color the series paints: a mantle color name, the same `Color` that
@@ -97,6 +103,8 @@ type LineChartLineProps = {
 	/**
 	 * Interpolation between points: `"linear"` (default), `"monotone"`
 	 * (smoothed), or `"step"`.
+	 *
+	 * @default "linear"
 	 */
 	curve?: CurveKind;
 	/**
@@ -104,11 +112,15 @@ type LineChartLineProps = {
 	 * hides the markers when points are denser than ~12px apart. `"last"`
 	 * marks only the last point that has a value, at any density: the end dot
 	 * of a sparkline.
+	 *
+	 * @default false
 	 */
 	markers?: boolean | "last";
 	/**
 	 * Join across `null`/missing values instead of leaving gaps. Gaps are the
 	 * default and usually correct.
+	 *
+	 * @default false
 	 */
 	connectNulls?: boolean;
 	/**
@@ -117,17 +129,23 @@ type LineChartLineProps = {
 	 * `"triangle-down"`, `"plus"`, `"cross"`, or `"star"`. Shape is a redundant
 	 * encoding alongside color that keeps series distinguishable without color
 	 * vision. Defaults to `"circle"`.
+	 *
+	 * @default "circle"
 	 */
 	shape?: PointShape;
 	/**
 	 * The stroke the line and its legend key draw: `"solid"` (the default),
 	 * `"dashed"`, or `"dotted"`. Like `shape`, it keeps series apart without
 	 * color, and it still reads on a dense line where markers hide.
+	 *
+	 * @default "solid"
 	 */
 	lineStyle?: LineStyle;
 	/**
 	 * The y axis whose scale places this series: `"left"` (the default) or
 	 * `"right"`. A `"right"` series needs a {@link LineChart.YAxis} with `side="right"`.
+	 *
+	 * @default "left"
 	 */
 	yAxis?: YAxisSide;
 };

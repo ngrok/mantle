@@ -637,12 +637,11 @@ The root component for a `Sheet`. Should compose the `Sheet.Trigger` and `Sheet.
 
 Every `Sheet` part reads a dialog scope of its own, so it binds to the nearest `Sheet.Root` and never to a `Dialog.Root`. The reverse holds too: a `Dialog.Trigger` or `Command.SearchTrigger` inside `Sheet.Content` reaches the `Dialog.Root` or `Command.DialogRoot` above the sheet, not the sheet. A `Dialog.Close` inside a sheet with no `Dialog.Root` above it throws "must be rendered inside its `Root`"; use `Sheet.Close` to close a sheet.
 
-| Prop            | Type                      | Default | Description                                                                                                                                                                                  |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open?`         | `boolean`                 |         | The controlled open state of the sheet. Use it with `onOpenChange`.                                                                                                                          |
-| `onOpenChange?` | `(open: boolean) => void` |         | Event handler called when the open state of the sheet changes.                                                                                                                               |
-| `defaultOpen?`  | `boolean`                 | `false` | The open state of the sheet when it first renders.                                                                                                                                           |
-| `modal?`        | `boolean`                 | `true`  | Whether the page behind the sheet is inert. Set `false` for a sheet that holds a third-party frame, such as a payment challenge or a captcha. See [Third-party popups](#third-party-popups). |
+<PropsTable of="Sheet.Root">
+
+- `modal`: See [Third-party popups](#third-party-popups).
+
+</PropsTable>
 
 ### Sheet.Trigger
 
@@ -668,12 +667,12 @@ The panel of a `Sheet`. Should be rendered as a child of the `Sheet` component. 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) and the same event props as [`Dialog.Content`](/components/overlays/dialog#dialogcontent) (`onOpenAutoFocus`, `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`), plus:
 
-| Prop              | Type                       | Default          | Description                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------- | -------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preferredWidth?` | `` `sm:max-w-${string}` `` | `"sm:max-w-120"` | The preferred width of the `Sheet.Content` as a tailwind `max-w-` class. By default, a `Sheet`'s content width is responsive with a default _preferred width_: the maximum width of the `Sheet.Content` when the window viewport is larger than the mobile breakpoint (`sm`).                                                                                                                          |
-| `side?`           | `"left" \| "right"`        | `"right"`        | The side of the screen the sheet slides in from.                                                                                                                                                                                                                                                                                                                                                       |
-| `forceMount?`     | `true`                     |                  | Keeps the content mounted while the sheet is closed, so the server renders it and a tap opens it with no React render. See [Keep the sheet mounted](#keep-the-sheet-mounted).                                                                                                                                                                                                                          |
-| `closedby?`       | `"any" \| "closerequest"`  | `"any"`          | The requests that close the sheet, as in the HTML [`closedby`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog#closedby) attribute. With `"closerequest"`, a press outside does nothing and the outside handlers do not run. Escape and `Sheet.Close` still close it. A `Sheet.Trigger` outside the sheet still toggles it. See [Third-party popups](#third-party-popups). |
+<PropsTable of="Sheet.Content">
+
+- `forceMount`: See [Keep the sheet mounted](#keep-the-sheet-mounted).
+- `closedby`: The requests that close the sheet, as in the HTML [`closedby`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog#closedby) attribute. See [Third-party popups](#third-party-popups).
+
+</PropsTable>
 
 | Data Attribute              | Value                         | Description                                                                              |
 | --------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
@@ -687,12 +686,11 @@ All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/d
 
 An icon button that closes the `Sheet` when clicked. Should be rendered within the `Sheet.Header` as a child of `Sheet.Actions`.
 
-| Prop          | Type                                           | Default         | Description                                                                  |
-| ------------- | ---------------------------------------------- | --------------- | ---------------------------------------------------------------------------- |
-| `appearance?` | `"filled"` \| `"ghost"` \| `"outlined"`        | `"ghost"`       | The visual style of the close icon button.                                   |
-| `intent?`     | `"neutral"`                                    | `"neutral"`     | The tone of the close icon button. `IconButton` draws the neutral tone only. |
-| `size?`       | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` \| `"xl"` | `"md"`          | The size of the close icon button.                                           |
-| `label?`      | `string`                                       | `"Close Sheet"` | The accessible label for the close button. Important for screen readers.     |
+<PropsTable of="Sheet.CloseIconButton">
+
+- `label`: Defaults to `"Close Sheet"`.
+
+</PropsTable>
 
 All remaining props (except `icon`, which is fixed to an X icon) forward to the [Mantle IconButton](/components/actions/icon-button).
 

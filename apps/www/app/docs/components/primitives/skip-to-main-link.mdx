@@ -53,10 +53,11 @@ The focus call scrolls a target that sits off screen into view, so a sighted key
 
 Renders an anchor element that is visually hidden until focused. Accepts all standard `<a>` HTML attributes except `href`, which is derived from `targetId`.
 
-| Prop        | Type        | Default                  | Description                                                                                  |
-| ----------- | ----------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| `targetId?` | `string`    | `"main"`                 | The `id` of the element to focus when activated. The link's `href` is set to `#${targetId}`. |
-| `children?` | `ReactNode` | `"Skip to main content"` | The label displayed when the link is focused.                                                |
+<PropsTable of="SkipToMainLink">
+
+- `children`: The label displayed when the link is focused.
+
+</PropsTable>
 
 | Data Attribute | Value                        | Description                                                                                          |
 | -------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |

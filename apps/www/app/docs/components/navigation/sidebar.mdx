@@ -1789,17 +1789,12 @@ whatever `closeMobileOnNavigate` is, so leave it out too.
 
 The state owner. Renders no DOM.
 
-| Prop                     | Type                      | Default | Description                                                                                                                                                                                                                                                  |
-| ------------------------ | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `defaultOpen?`           | `boolean`                 | `true`  | Initial desktop expanded state for the uncontrolled case.                                                                                                                                                                                                    |
-| `open?`                  | `boolean`                 |         | Controlled desktop expanded state. Pair with `onOpenChange`.                                                                                                                                                                                                 |
-| `onOpenChange?`          | `(open: boolean) => void` |         | Called with the next desktop expanded state when the reader or `setOpen` changes it. A collapse or an expand that an [`AppLayout.SidePanel`](#yielding-to-a-side-panel) causes does not call it.                                                             |
-| `openMobile?`            | `boolean`                 |         | Controlled mobile sheet open state. Pair with `onOpenMobileChange`.                                                                                                                                                                                          |
-| `onOpenMobileChange?`    | `(open: boolean) => void` |         | Called with the next mobile sheet open state. An uncontrolled sheet calls it only when it opens or closes.                                                                                                                                                   |
-| `mobileBreakpoint?`      | `"sm" \| "md" \| "lg"`    | `"lg"`  | Breakpoint below which `Sidebar.Nav` renders as a mobile sheet.                                                                                                                                                                                              |
-| `keyboardShortcut?`      | `boolean`                 | `true`  | Toggle with `⌘B` (Apple) / `Ctrl+B` (elsewhere). Exact-modifier match, resolved per platform (`⌘⇧B` and macOS's native `Ctrl+B` pass through), and ignored while focus is in a text-editing or form control; set `false` to opt out.                         |
-| `closeMobileOnNavigate?` | `boolean`                 | `true`  | Close the mobile sheet on every navigation: a link, a command palette, a router `navigate()`, Back and Forward, and a search-param change. A hash jump and a download keep it open. See [Closing the sheet on navigation](#closing-the-sheet-on-navigation). |
-| `navigationKey?`         | `string`                  |         | A value that changes on each navigation, such as React Router's `useLocation().key`. A change closes the mobile sheet. Use it where the browser has no Navigation API.                                                                                       |
+<PropsTable of="Sidebar.Root">
+
+- `onOpenChange`: A collapse or an expand that an [`AppLayout.SidePanel`](#yielding-to-a-side-panel) causes does not call it.
+- `closeMobileOnNavigate`: See [Closing the sheet on navigation](#closing-the-sheet-on-navigation).
+
+</PropsTable>
 
 ### Sidebar.Nav
 
@@ -1809,11 +1804,12 @@ the panel surface in both presentations (the desktop collapse container and the 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop               | Type     | Default  | Description                                                                                                                                                                           |
-| ------------------ | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aria-label?`      | `string` | `"Main"` | Names the inner `<nav>` landmark, and the mobile sheet dialog along with it. Override it for localization. Omitted when you pass `aria-labelledby` instead.                           |
-| `aria-labelledby?` | `string` |          | Names the `<nav>` from another element's id, and names the mobile sheet dialog directly. Takes precedence over the `aria-label` default.                                              |
-| `data-slot?`       | `string` |          | An ancestor-forwarded `data-slot` chain, joined ahead of this part's own `sidebar-nav` rather than replacing it. The `<dialog>` around the panel is `data-slot="sidebar-positioner"`. |
+<PropsTable of="Sidebar.Nav">
+
+- `aria-label`: Names the inner `<nav>` landmark, and the mobile sheet dialog along with it. Override it for localization. Omitted when you pass `aria-labelledby` instead. Defaults to `"Main"`.
+- `aria-labelledby`: Names the `<nav>` from another element's id, and names the mobile sheet dialog directly. Takes precedence over the `aria-label` default.
+
+</PropsTable>
 
 `Sidebar.Nav` takes no `asChild` (see [Polymorphism](#polymorphism)).
 
@@ -1845,14 +1841,7 @@ common ancestor of the sidebar and the app-layout header rather than on the pane
 A small ghost [IconButton](/components/actions/icon-button) wired to toggle the sidebar. All `IconButton` props
 except `asChild` and `children`, with sidebar defaults:
 
-| Prop          | Type                                   | Default                 | Description                                                                                                                                                                                                                    |
-| ------------- | -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `appearance?` | `"filled" \| "ghost" \| "outlined"`    | `"ghost"`               | The visual style of the trigger.                                                                                                                                                                                               |
-| `icon?`       | `ReactNode`                            | `<SidebarSimpleIcon />` | The icon rendered inside the trigger.                                                                                                                                                                                          |
-| `intent?`     | `"neutral"`                            | `"neutral"`             | The color intent of the trigger. `IconButton` draws the neutral tone only.                                                                                                                                                     |
-| `label?`      | `string`                               | `"Toggle Sidebar"`      | Accessible name, and what the tooltip says; override for localization.                                                                                                                                                         |
-| `shortcut?`   | `ReactNode`                            |                         | Chord chips rendered after the label in the tooltip, usually `<><MetaKey /><Kbd>B</Kbd></>`. Dropped under `Sidebar.Root keyboardShortcut={false}`, and `aria-hidden` because `aria-keyshortcuts` already announces the chord. |
-| `size?`       | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"sm"`                  | The size of the trigger. Small, so it sits level with the other `size="sm"` controls in an `AppLayout.Header` row.                                                                                                             |
+<PropsTable of="Sidebar.Trigger" />
 
 The button is icon-only at every breakpoint, so it always renders a tooltip showing `label`. A
 [`TooltipProvider`](/components/overlays/tooltip#tooltipprovider) ancestor, when there is one, sets its delay.
@@ -1902,9 +1891,7 @@ wrapper around both rows takes the band itself, and a first row taller than the 
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                 |
-| ---------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.Header` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.Header" />
 
 | CSS Variable              | Default  | Description                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1916,9 +1903,7 @@ The scrollable middle region of `Sidebar.Nav`, holding the navigation groups.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                               |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.Body` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.Body" />
 
 ### Sidebar.Footer
 
@@ -1926,9 +1911,7 @@ The pinned structural container at the bottom of `Sidebar.Nav`. The account/user
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                 |
-| ---------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.Footer` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.Footer" />
 
 ### Sidebar.Group
 
@@ -1937,9 +1920,7 @@ is present the group links it to the list via `aria-labelledby`.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                |
-| ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.Group` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.Group" />
 
 ### Sidebar.GroupLabel
 
@@ -1948,9 +1929,7 @@ sidebar it fades in place with its row retained, so icon positions match the exp
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                     |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.GroupLabel` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.GroupLabel" />
 
 ### Sidebar.List
 
@@ -1958,9 +1937,7 @@ The `ul` of navigation rows inside a group.
 
 All props from [ul](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                               |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.List` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.List" />
 
 ### Sidebar.Item
 
@@ -1968,9 +1945,7 @@ A single navigation row: an `li` wrapping a `Sidebar.ItemButton`.
 
 All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                               |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.Item` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.Item" />
 
 ### Sidebar.ItemButton
 
@@ -1993,11 +1968,7 @@ modifier key, which opens a new tab, keeps the sheet open. See
 
 All props from `button` plus:
 
-| Prop       | Type        | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean`   | `false` | Render the single child (e.g. a router link) instead of a `<button>`.                                                                                                                                                                                                                                                                                                                                                            |
-| `current?` | `boolean`   |         | Marks the current page: sets `aria-current="page"`, which drives the current-row styling. Not needed for a child that marks itself, like react-router's `NavLink`.                                                                                                                                                                                                                                                               |
-| `icon?`    | `ReactNode` |         | The leading icon. Pass it here, not as a child: the row sizes it to 20px, keeps it from shrinking, and shows it alone in the collapsed sidebar. Under `asChild`, it goes inside your element. A size class on the icon wins. A falsy value renders no icon; pass `false`, not `undefined`, to hide an icon that toggles. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
+<PropsTable of="Sidebar.ItemButton" />
 
 **Data attributes**
 
@@ -2017,12 +1988,7 @@ trigger and list. See [Collapsible groups](#collapsible-groups).
 
 All props from `li` plus:
 
-| Prop            | Type                      | Default | Description                                                                                          |
-| --------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `asChild?`      | `boolean`                 | `false` | Render the single child instead of an `<li>`.                                                        |
-| `defaultOpen?`  | `boolean`                 | `false` | Whether the list shows in place on the first render. Pass `true` for the group of the current route. |
-| `open?`         | `boolean`                 |         | Controlled in-place open state. Pair with `onOpenChange`.                                            |
-| `onOpenChange?` | `(open: boolean) => void` |         | Called when the in-place open state changes. The flyout in the collapsed sidebar does not call it.   |
+<PropsTable of="Sidebar.Disclosure" />
 
 **Data attributes**
 
@@ -2038,10 +2004,7 @@ opens the flyout. With `asChild`, it clones your element and adds no label wrapp
 
 All props from `button` plus:
 
-| Prop       | Type        | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean`   | `false` | Render the single child instead of a `<button>`.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `icon?`    | `ReactNode` |         | The group's icon. Pass it here, not as a child: the row sizes it to 20px, keeps it from shrinking, and shows it alone in the collapsed sidebar. Under `asChild`, it goes inside your element. A size class on the icon wins. A falsy value renders no icon; pass `false`, not `undefined`, to hide an icon that toggles. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
+<PropsTable of="Sidebar.DisclosureTrigger" />
 
 **Data attributes**
 
@@ -2106,10 +2069,7 @@ that text already in the query. Wrap the pair in `Sidebar.Tooltip` so the row ke
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop        | Type        | Default | Description                                                                                                                                                                       |
-| ----------- | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shortcut?` | `ReactNode` |         | The keyboard hint for the chord that opens the same palette, usually `<><MetaKey /><Kbd>K</Kbd></>`. Rendered pinned to the row's end, `aria-hidden`, revealed on hover or focus. |
-| `asChild?`  | `boolean`   | `false` | Use the `asChild` prop to compose the `Sidebar.SearchTrigger` styling onto alternative element types or your own React components.                                                |
+<PropsTable of="Sidebar.SearchTrigger" />
 
 **Data attributes**
 
@@ -2139,9 +2099,7 @@ better with `CaretUpDown`, which says "pick one of several" without pointing any
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                          |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `Sidebar.SwitcherTrigger` styling onto alternative element types or your own React components. |
+<PropsTable of="Sidebar.SwitcherTrigger" />
 
 **Data attributes**
 
@@ -2172,14 +2130,11 @@ already moved on.
 Its props are [`Tooltip.Content`](/components/overlays/tooltip#tooltipcontent)'s, minus the two this row
 owns, plus:
 
-| Prop         | Type                                           | Default   | Description                                                                                                                                                                                                                                                                           |
-| ------------ | ---------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `ReactElement`                                 |           | The single element row to label: a `Sidebar.ItemButton` or `Sidebar.SwitcherTrigger`, optionally already wrapped in a `DropdownMenu.Trigger asChild`. Required: `Tooltip.Trigger asChild` clones it, so text or no child renders nothing hoverable and is a compile error.            |
-| `label`      | `ReactNode`                                    |           | What the tooltip says, normally the row's own label text.                                                                                                                                                                                                                             |
-| `shortcut?`  | `ReactNode`                                    |           | Chord chips rendered after the label, usually `<><MetaKey /><Kbd>K</Kbd></>`. The collapsed sidebar hides the row's own hint along with its text, so the tooltip is where a pointer user can still learn it. `aria-hidden`, since the row's `aria-keyshortcuts` already announces it. |
-| `side?`      | `"top"` \| `"right"` \| `"bottom"` \| `"left"` | `"right"` | Which side of the row the tooltip opens on. The sidebar sits at the inline start of the viewport, so the default points the tooltip away from it.                                                                                                                                     |
-| `className?` | `string`                                       |           | Merged onto the tooltip surface, last, by `Tooltip.Content`. This part adds no classes of its own.                                                                                                                                                                                    |
-| `data-slot?` | `string`                                       |           | An ancestor-forwarded `data-slot` chain, joined ahead of this part's own `sidebar-tooltip` rather than replacing it.                                                                                                                                                                  |
+<PropsTable of="Sidebar.Tooltip">
+
+- `className`: Merged onto the tooltip surface, last, by `Tooltip.Content`. This part adds no classes of its own.
+
+</PropsTable>
 
 `asChild` is not accepted. `Tooltip.Content` omits it because its arrow is a permanent sibling of the body, so
 a slot would receive two elements. See [Polymorphism](#polymorphism).
@@ -2217,11 +2172,7 @@ edge and content card.
 
 All props from [Separator](/components/structure/separator), including:
 
-| Prop           | Type                           | Default        | Description                                                                                                                                                                                                                                            |
-| -------------- | ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?`     | `boolean`                      | `false`        | Use the `asChild` prop to compose the `Sidebar.Separator` styling onto alternative element types or your own components. Requires `children` to clone (`SelfClosingWithAsChild`), so `<Sidebar.Separator asChild />` with no child is a compile error. |
-| `orientation?` | `"horizontal"` \| `"vertical"` | `"horizontal"` | The separator's axis. Sidebar regions stack vertically, so the horizontal default is almost always what you want.                                                                                                                                      |
-| `semantic?`    | `boolean`                      | `false`        | When `true`, renders `role="separator"` and is announced. Leave it `false` for a decorative divider between navigation groups.                                                                                                                         |
+<PropsTable of="Sidebar.Separator" />
 
 **Data attributes**
 

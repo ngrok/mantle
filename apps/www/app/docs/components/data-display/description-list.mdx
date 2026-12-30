@@ -168,11 +168,12 @@ The root container for a description list. Renders a `<dl>` element. The value c
 
 All props from [dl](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dl#attributes), plus:
 
-| Prop         | Type        | Default | Description                                                                                                                       |
-| ------------ | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `ReactNode` |         | Compose `DescriptionList.Item` components as direct children.                                                                     |
-| `className?` | `string`    |         | Additional CSS class names to apply to the root element.                                                                          |
-| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the `DescriptionList.Root` styling onto alternative element types or your own React components. |
+<PropsTable of="DescriptionList.Root">
+
+- `children`: Compose `DescriptionList.Item` components as direct children.
+- `className`: Additional CSS class names to apply to the root element.
+
+</PropsTable>
 
 Every part stamps a `data-slot`. A `data-slot` passed to `DescriptionList.Root` joins in front of its own value instead of replacing it.
 
@@ -189,11 +190,12 @@ A wrapper that groups a `DescriptionList.Label` and `DescriptionList.Value` pair
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop         | Type        | Default | Description                                                                                                                       |
-| ------------ | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `ReactNode` |         | A `DescriptionList.Label` and `DescriptionList.Value` pair.                                                                       |
-| `className?` | `string`    |         | Additional CSS class names to apply to the item wrapper.                                                                          |
-| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the `DescriptionList.Item` styling onto alternative element types or your own React components. |
+<PropsTable of="DescriptionList.Item">
+
+- `children`: A `DescriptionList.Label` and `DescriptionList.Value` pair.
+- `className`: Additional CSS class names to apply to the item wrapper.
+
+</PropsTable>
 
 ### DescriptionList.Label
 
@@ -201,11 +203,12 @@ The label for a description list item. Renders a `<dt>` element.
 
 All props from [dt](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dt#attributes), plus:
 
-| Prop         | Type        | Default | Description                                                                                                                        |
-| ------------ | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `ReactNode` |         | The label text for this description list item.                                                                                     |
-| `className?` | `string`    |         | Additional CSS class names to apply to the label element.                                                                          |
-| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the `DescriptionList.Label` styling onto alternative element types or your own React components. |
+<PropsTable of="DescriptionList.Label">
+
+- `children`: The label text for this description list item.
+- `className`: Additional CSS class names to apply to the label element.
+
+</PropsTable>
 
 ### DescriptionList.Value
 
@@ -213,8 +216,9 @@ The value for a description list item. Renders a `<dd>` element. Compose any con
 
 All props from [dd](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dd#attributes), plus:
 
-| Prop         | Type        | Default | Description                                                                                                                        |
-| ------------ | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`  | `ReactNode` |         | The value content for this description list item. Can be any React node: text, formatted values, interactive elements, etc.        |
-| `className?` | `string`    |         | Additional CSS class names to apply to the value element.                                                                          |
-| `asChild?`   | `boolean`   | `false` | Use the `asChild` prop to compose the `DescriptionList.Value` styling onto alternative element types or your own React components. |
+<PropsTable of="DescriptionList.Value">
+
+- `children`: The value content for this description list item. Can be any React node: text, formatted values, interactive elements, etc.
+- `className`: Additional CSS class names to apply to the value element.
+
+</PropsTable>

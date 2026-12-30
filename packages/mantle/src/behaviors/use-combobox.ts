@@ -11,11 +11,16 @@ import { shownText } from "../utils/shown-text.js";
 
 type UseComboboxProps = {
 	/**
-	 * The controlled text of the input. Pair with `onInputValueChange`. The
-	 * component does not filter its items: render only the items that match this text.
+	 * The controlled text of the input. Pair with `onInputValueChange`.
+	 * `Combobox.Content` hides the items that do not match typed text, unless
+	 * `shouldFilter` is `false`. The label that a pick writes does not filter.
 	 */
 	inputValue?: string;
-	/** The text of the input on first render. Use for uncontrolled text. */
+	/**
+	 * The text of the input on first render. Use for uncontrolled text.
+	 *
+	 * @default the text of the `value` or `defaultValue` option, or the value itself when no option has it, else `""`
+	 */
 	defaultInputValue?: string;
 	/** Called when the text of the input changes. */
 	onInputValueChange?: (inputValue: string) => void;
@@ -27,7 +32,11 @@ type UseComboboxProps = {
 	onValueChange?: (value: string) => void;
 	/** The controlled open state. Pair with `onOpenChange`. */
 	open?: boolean;
-	/** Whether the list is open on first render. */
+	/**
+	 * Whether the list is open on first render.
+	 *
+	 * @default false
+	 */
 	defaultOpen?: boolean;
 	/** Called when the open state changes. */
 	onOpenChange?: (open: boolean) => void;

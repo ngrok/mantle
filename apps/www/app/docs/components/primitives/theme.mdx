@@ -323,11 +323,12 @@ await page.reload();
 
 The `ThemeProvider` accepts the following props in addition to the [PropsWithChildren](https://react.dev/reference/react/PropsWithChildren).
 
-| Prop          | Type            | Default | Description                                                                                                                                                                                                                                                                                                                                                 |
-| ------------- | --------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`    | `ReactNode`     |         | The React components to be wrapped by the theme provider context.                                                                                                                                                                                                                                                                                           |
-| `forceTheme?` | `ResolvedTheme` |         | Pin the theme that renders, ignoring the stored preference and the OS. See [Locking a page to one theme](#locking-a-page-to-one-theme). Pass the same value to every component that forces a theme.                                                                                                                                                         |
-| `ssrCookie?`  | `string`        |         | The theme cookie pair from the request, via `extractThemeCookie`. On the server, the provider seeds the theme from it, so `useTheme` and `useAppliedTheme` hydrate without a mismatch. When omitted, the server and the hydration render use `system`, and the next render shows the stored theme. Pass the same value you pass `getInitialHtmlThemeProps`. |
+<PropsTable of="ThemeProvider">
+
+- `children`: The React components to be wrapped by the theme provider context.
+- `forceTheme`: See [Locking a page to one theme](#locking-a-page-to-one-theme).
+
+</PropsTable>
 
 The `ThemeProvider` uses a hardcoded storage key of `mantle-ui-theme` and defaults to `system` theme. The provider manages both values internally, so they need no configuration.
 
@@ -342,10 +343,11 @@ The `ThemeProvider` uses a hardcoded storage key of `mantle-ui-theme` and defaul
 
 The `PreventWrongThemeFlashScript` component renders the inline script to prevent FOUC. Place it as early as possible in `<head>`. It accepts the following props:
 
-| Prop          | Type            | Default | Description                                                                                                             |
-| ------------- | --------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `forceTheme?` | `ResolvedTheme` |         | Pin the theme this page paints in, before first paint. See [Locking a page to one theme](#locking-a-page-to-one-theme). |
-| `nonce?`      | `string`        |         | An optional CSP nonce to allowlist the inline FOUC prevention script.                                                   |
+<PropsTable of="PreventWrongThemeFlashScript">
+
+- `forceTheme`: See [Locking a page to one theme](#locking-a-page-to-one-theme).
+
+</PropsTable>
 
 ### preloadFontLink
 
@@ -384,9 +386,7 @@ import { PreloadFont } from "@ngrok/mantle/theme";
 </head>;
 ```
 
-| Prop   | Type           | Default | Description                                 |
-| ------ | -------------- | ------- | ------------------------------------------- |
-| `name` | `CoreFontName` |         | The name of the individual font to preload. |
+<PropsTable of="PreloadFont" />
 
 **`CoreFontName` values:**
 

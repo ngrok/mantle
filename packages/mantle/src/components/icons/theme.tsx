@@ -24,7 +24,10 @@ function AutoThemeIcon(props: SvgAttributes) {
 
 	return <ThemeIcon theme={appliedTheme} {...props} />;
 }
-type ThemeIconProps = SvgAttributes & { theme: Theme };
+type ThemeIconProps = SvgAttributes & {
+	/** The theme whose icon to show. */
+	theme: Theme;
+};
 
 /**
  * An icon that adapts to a specific theme.

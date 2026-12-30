@@ -8,10 +8,33 @@ import type { ComboboxBehavior, UseComboboxProps } from "./use-combobox.js";
 import { useControllableState } from "./use-controllable-state.js";
 import { getOptions, useListbox } from "./use-listbox.js";
 
-type UseMultiSelectProps = Omit<UseComboboxProps, "value" | "defaultValue" | "onValueChange"> & {
+type UseMultiSelectProps = Omit<
+	UseComboboxProps,
+	"value" | "defaultValue" | "onValueChange" | "inputValue" | "defaultInputValue" | "textFor"
+> & {
+	/**
+	 * The controlled filter text. Pair with `onInputValueChange`. A pick or a
+	 * close clears it.
+	 */
+	inputValue?: string;
+	/**
+	 * The filter text on first render.
+	 *
+	 * @default ""
+	 */
+	defaultInputValue?: string;
+	/**
+	 * Not read: each tag shows its value. For another label, pass a render
+	 * function to `MultiSelect.TagValues`.
+	 */
+	textFor?: (value: string) => string | undefined;
 	/** The controlled picked values. Pair with `onValueChange`. */
 	value?: readonly string[];
-	/** The picked values on first render. */
+	/**
+	 * The picked values on first render.
+	 *
+	 * @default []
+	 */
 	defaultValue?: readonly string[];
 	/** Called when the user picks or removes a value. */
 	onValueChange?: (value: string[]) => void;

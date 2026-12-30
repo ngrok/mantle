@@ -201,13 +201,7 @@ The whole text stays in the DOM. While closed, the text carries `hidden="until-f
 
 Owns the open state and sets the line count. Renders a `<div>`. Accepts all `<div>` props, plus:
 
-| Prop            | Type                      | Default | Description                                                                                    |
-| :-------------- | :------------------------ | :------ | :--------------------------------------------------------------------------------------------- |
-| `lines?`        | `number`                  | `3`     | How many lines show while the text is closed. A positive integer. Sets `--clamped-text-lines`. |
-| `defaultOpen?`  | `boolean`                 | `false` | Whether the text starts open. Uncontrolled.                                                    |
-| `open?`         | `boolean`                 | none    | Whether the text is open. Pair with `onOpenChange`.                                            |
-| `onOpenChange?` | `(open: boolean) => void` | none    | Called when the reader opens or closes the text: with the trigger, find in page, or focus.     |
-| `asChild?`      | `boolean`                 | `false` | Render the single child element in place of the `<div>`, and merge the props onto it.          |
+<PropsTable of="ClampedText.Root" />
 
 | CSS Variable           | Default | Description                                                 |
 | ---------------------- | ------- | ----------------------------------------------------------- |
@@ -224,9 +218,7 @@ Owns the open state and sets the line count. Renders a `<div>`. Accepts all `<di
 
 The text that clamps. Renders a `<div>`. Accepts all `<div>` props except `id`, which the trigger names in `aria-controls`, plus:
 
-| Prop       | Type      | Default | Description                                                                           |
-| :--------- | :-------- | :------ | :------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Render the single child element in place of the `<div>`, and merge the props onto it. |
+<PropsTable of="ClampedText.Text" />
 
 | CSS Variable           | Default | Description                                  |
 | ---------------------- | ------- | -------------------------------------------- |
@@ -241,10 +233,7 @@ The text that clamps. Renders a `<div>`. Accepts all `<div>` props except `id`, 
 
 The button that opens and closes the text. It renders only while the text is cut or open. With no children, it reads "Show all" while closed and "Show less" while open, and keeps the width of the wider label. A consumer `onClick` runs first, and a call to `preventDefault()` stops the toggle. Accepts all `<button>` props except `type`, which is always `"button"`, plus:
 
-| Prop        | Type                                     | Default | Description                                                                                    |
-| :---------- | :--------------------------------------- | :------ | :--------------------------------------------------------------------------------------------- |
-| `children?` | `ReactNode \| (({ open }) => ReactNode)` | none    | The label, or a function of the state that returns it. Under `asChild`, the element to render. |
-| `asChild?`  | `boolean`                                | `false` | Render the single child element in place of the `<button>`, and merge the props onto it.       |
+<PropsTable of="ClampedText.Trigger" />
 
 | Data Attribute | Value                          | Description                                                                                        |
 | -------------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |

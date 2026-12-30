@@ -248,12 +248,14 @@ The month grid, the day buttons, and the previous/next month buttons come from [
 
 The `Calendar` is built on top of [React DayPicker](https://react-day-picker.js.org/) and accepts every [`DayPicker` prop](https://daypicker.dev/api/type-aliases/DayPickerProps). Mantle changes these:
 
-| Prop               | Type                                | Default | Description                                                                                                                           |
-| ------------------ | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`             | `"single" \| "multiple" \| "range"` |         | Selection mode. `"range"` also rounds the ends of a selected range.                                                                   |
-| `showOutsideDays?` | `boolean`                           | `false` | Whether days from the previous and next month fill the first and last week. DayPicker defaults to `true`; mantle defaults to `false`. |
-| `className?`       | `string`                            |         | Classes for the calendar root, merged with `classNames.root`.                                                                         |
-| `classNames?`      | `Partial<ClassNames>`               |         | Per-element class overrides. Mantle sets its own defaults for every key; yours merge over them, and `root` merges with `className`.   |
+<PropsTable of="Calendar">
+
+- `mode`: Selection mode. `"range"` also rounds the ends of a selected range.
+- `showOutsideDays`: Whether days from the previous and next month fill the first and last week. DayPicker defaults to `true`; mantle defaults to `false`.
+- `className`: Classes for the calendar root, merged with `classNames.root`.
+- `classNames`: Per-element class overrides. Mantle sets its own defaults for every key; yours merge over them, and `root` merges with `className`.
+
+</PropsTable>
 
 `@ngrok/mantle/calendar` also exports the `DateRange` type for `mode="range"`.
 

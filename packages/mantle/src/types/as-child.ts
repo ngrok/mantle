@@ -16,6 +16,7 @@ type WithAsChild = {
 	 * to compose multiple primitive's behavior together.
 	 *
 	 * @see https://mantle.ngrok.com/components/primitives/slot#usage-with-aschild
+	 * @default false
 	 */
 	asChild?: boolean;
 };
@@ -40,6 +41,7 @@ type SelfClosingWithAsChild =
 			 * to compose multiple primitive's behavior together.
 			 *
 			 * @see https://mantle.ngrok.com/components/primitives/slot#usage-with-aschild
+			 * @default false
 			 */
 			asChild: true;
 			children: ReactNode;

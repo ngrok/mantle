@@ -2253,9 +2253,7 @@ and the card out of view with no scrollbar and no gesture to bring them back. On
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                           |
-| ---------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.Root` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.Root" />
 
 ### AppLayout.Notice
 
@@ -2268,9 +2266,7 @@ all; give the notice content its own semantics if it needs them. Optional.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                             |
-| ---------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.Notice` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.Notice" />
 
 ### AppLayout.Workspace
 
@@ -2292,9 +2288,7 @@ lane it needs, so a page is never narrower than the panel beside it. The lane is
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                |
-| ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.Workspace` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.Workspace" />
 
 ### AppLayout.Content
 
@@ -2322,9 +2316,7 @@ page and the panel. It renders no extra element for it. See [The panel's home pa
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                              |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.Content` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.Content" />
 
 | CSS Variable               | Default  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2372,9 +2364,7 @@ together.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                                                                 |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.Header` styling onto alternative element types (e.g. a `<header>` when the shell does not own the `main` landmark) or your own components. |
+<PropsTable of="AppLayout.Header" />
 
 | CSS Variable               | Default  | Description                                                                                                                                                                                                                                                                        |
 | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2390,9 +2380,7 @@ no sidebar.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                  |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.HeaderStart` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.HeaderStart" />
 
 ### AppLayout.HeaderContent
 
@@ -2403,9 +2391,7 @@ pushing the actions off the card. The home of the trail, or of a page title in a
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.HeaderContent` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.HeaderContent" />
 
 ### AppLayout.HeaderActions
 
@@ -2417,9 +2403,7 @@ the matched route.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.HeaderActions` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.HeaderActions" />
 
 ### AppLayout.Body
 
@@ -2443,9 +2427,7 @@ your router.
 
 All props from [main](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/main#attributes) except `id` and `tabIndex`, plus:
 
-| Prop       | Type      | Default | Description                                                                                                                                                                                         |
-| ---------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.Body` styling onto alternative element types (a `<div>` when the document already owns the `main` landmark, a `<section>`) or your own components. |
+<PropsTable of="AppLayout.Body" />
 
 ### AppLayout.SidePanelRoot
 
@@ -2463,13 +2445,11 @@ trigger, `setOpen`, or a controlled parent closed the panel. A trigger that CSS 
 breakpoint, or a disabled one, cannot take focus either, so a responsive header with one trigger per
 breakpoint lands on the visible one.
 
-| Prop            | Type                      | Default | Description                                                                                                                                                                                                                                                                                                          |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultOpen?`  | `boolean`                 | `false` | Whether the panel starts open, when uncontrolled. Read once at mount, so pass the value the server read from a cookie here.                                                                                                                                                                                          |
-| `open?`         | `boolean`                 |         | Controlled open state. Pair with `onOpenChange`.                                                                                                                                                                                                                                                                     |
-| `onOpenChange?` | `(open: boolean) => void` |         | Called with the next open state whenever it changes. Write the cookie here.                                                                                                                                                                                                                                          |
-| `homeActive?`   | `boolean`                 |         | `true` on the route where the panel's content is the page, `false` on every other route. Leave it out when the panel has no home page. While it is `true`, `AppLayout.SidePanel` renders nothing, and a navigation that flips it morphs the page into the panel. See [The panel's home page](#the-panels-home-page). |
-| `children?`     | `ReactNode`               |         | The shell below it. The root renders no element of its own.                                                                                                                                                                                                                                                          |
+<PropsTable of="AppLayout.SidePanelRoot">
+
+- `homeActive`: See [The panel's home page](#the-panels-home-page).
+
+</PropsTable>
 
 ### AppLayout.SidePanel
 
@@ -2526,9 +2506,7 @@ so no single element could be swapped.
 
 All props from [aside](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/aside#attributes) except `id`, plus:
 
-| Prop                | Type                   | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------- | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mobileBreakpoint?` | `"sm" \| "md" \| "lg"` | `"lg"`  | The viewport width below which the panel floats over the card instead of taking width beside it. One breakpoint lower it covers the card from gutter to gutter and turns modal; with `"sm"` there is no lower breakpoint, so it covers the card as soon as it floats by viewport. Match it to `Sidebar.Root`'s `mobileBreakpoint`, so the sidebar and the panel change presentation at one width. The panel also floats when the row is narrower than the lane it needs (`--container-side-panel-lane` or `--container-side-panel-lane-collapsed`), whatever this prop says. |
+<PropsTable of="AppLayout.SidePanel" />
 
 | CSS Variable                            | Default                      | Description                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2555,14 +2533,11 @@ The button is icon-only, so it always renders a tooltip showing `label`. It does
 
 All props from [`IconButton`](/components/actions/icon-button#api-reference) except `asChild` and `children`, with these defaults:
 
-| Prop          | Type                                   | Default                          | Description                                                                                                        |
-| ------------- | -------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `appearance?` | `"filled" \| "ghost" \| "outlined"`    | `"ghost"`                        | The visual style of the trigger.                                                                                   |
-| `icon?`       | `ReactNode`                            | `<SidebarSimpleIcon mirrored />` | The icon rendered inside the trigger.                                                                              |
-| `intent?`     | `"neutral"`                            | `"neutral"`                      | The color intent of the trigger.                                                                                   |
-| `label?`      | `string`                               | `"Toggle side panel"`            | The accessible name, also shown in the tooltip.                                                                    |
-| `onClick?`    | `MouseEventHandler<HTMLButtonElement>` |                                  | Runs before the toggle. Call `event.preventDefault()` to keep the panel where it is.                               |
-| `size?`       | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"sm"`                           | The size of the trigger. Small, so it sits level with the other `size="sm"` controls in an `AppLayout.Header` row. |
+<PropsTable of="AppLayout.SidePanelTrigger">
+
+- `onClick`: Runs before the toggle. Call `event.preventDefault()` to keep the panel where it is.
+
+</PropsTable>
 
 | Data Attribute     | Value                                                     | Description                                                                                                                                   |
 | ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2597,9 +2572,7 @@ in the row stays a tap.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                      |
-| ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.SidePanelHeader` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.SidePanelHeader" />
 
 | CSS Variable               | Default  | Description                                                                                                                                                                     |
 | -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2616,9 +2589,7 @@ block inside, so a child that asks for `h-full` fills the panel between the head
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.SidePanelBody` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.SidePanelBody" />
 
 ### AppLayout.SidePanelFooter
 
@@ -2633,9 +2604,7 @@ own.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                      |
-| ---------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AppLayout.SidePanelFooter` styling onto alternative element types or your own components. |
+<PropsTable of="AppLayout.SidePanelFooter" />
 
 ### AppLayout.SharedPart
 
@@ -2650,10 +2619,7 @@ or while `homeActive` is unset, it does nothing.
 </AppLayout.SharedPart>
 ```
 
-| Prop       | Type           | Default | Description                                                                                         |
-| ---------- | -------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `name`     | `string`       |         | The part's name, the same in both homes and unique within each. Letters, digits, `-`, and `_` only. |
-| `children` | `ReactElement` |         | The one element that moves. Its box should hug its content, because the part moves at its own size. |
+<PropsTable of="AppLayout.SharedPart" />
 
 ### useSidePanel
 

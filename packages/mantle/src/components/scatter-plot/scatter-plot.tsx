@@ -74,7 +74,11 @@ type ScatterPlotRootProps<
 		 * The key of each row's x value (number or `Date`). If no row has the key, the Root throws.
 		 */
 		xKey: Extract<keyof TDatum, string>;
-		/** Override the auto-detected x scale (`Date` values → `"time"`, numbers → `"linear"`). */
+		/**
+		 * Override the auto-detected x scale (`Date` values → `"time"`, numbers → `"linear"`).
+		 *
+		 * @default auto-detected
+		 */
 		xScale?: "linear" | "time";
 	} & ScatterPlotDepthProps<TDatum>;
 
@@ -100,6 +104,8 @@ type ScatterPlotDepthProps<TDatum extends ChartDatum = ChartDatum> =
 			 * the full cube (`3`) with a smooth glide. This is the pattern behind "click
 			 * 1D/2D/3D to see the clusters separate" explainers. The y and z frame
 			 * edges fade in with their dimension.
+			 *
+			 * @default 3
 			 */
 			dimensions?: 1 | 2 | 3;
 	  }
@@ -118,7 +124,11 @@ type ScatterPlotPointProps = {
 	 * `null` for no value. A row with no value renders a gap.
 	 */
 	dataKey: string;
-	/** Display name for the legend, tooltip, and data table. Defaults to `dataKey`. */
+	/**
+	 * Display name for the legend, tooltip, and data table. Defaults to `dataKey`.
+	 *
+	 * @default dataKey
+	 */
 	label?: string;
 	/**
 	 * The color the series paints: a mantle color name, the same `Color` that
@@ -136,6 +146,8 @@ type ScatterPlotPointProps = {
 	 * `"triangle-down"`, `"plus"`, `"cross"`, or `"star"`. Shape is the
 	 * redundant encoding that keeps overlapping clouds distinguishable without
 	 * color vision. Defaults to `"circle"`.
+	 *
+	 * @default "circle"
 	 */
 	shape?: PointShape;
 	/**
@@ -151,6 +163,8 @@ type ScatterPlotPointProps = {
 	/**
 	 * The y axis whose scale places this series: `"left"` (the default) or
 	 * `"right"`. A `"right"` series needs a {@link ScatterPlot.YAxis} with `side="right"`.
+	 *
+	 * @default "left"
 	 */
 	yAxis?: YAxisSide;
 };

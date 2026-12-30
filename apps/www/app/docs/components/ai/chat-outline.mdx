@@ -149,9 +149,7 @@ The icon button that opens and closes the outline.
 
 All props from [Icon Button](/components/actions/icon-button) except `appearance`, `asChild`, `icon`, `intent`, `label`, and `type`, plus:
 
-| Prop     | Type     | Default          | Description                                                   |
-| -------- | -------- | ---------------- | ------------------------------------------------------------- |
-| `label?` | `string` | `"Chat outline"` | The accessible name of the button. It also names the outline. |
+<PropsTable of="ChatOutline.Trigger" />
 
 ### ChatOutline.Content
 
@@ -165,10 +163,7 @@ One of the person's messages, as one line of text. A press jumps to the message 
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes) except `type`, plus:
 
-| Prop       | Type      | Default | Description                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------ |
-| `target`   | `string`  | –       | The `id` of the message this item jumps to, such as its `Message.Root`'s `id`. |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child.                              |
+<PropsTable of="ChatOutline.Item" />
 
 | Data Attribute | Value                                | Description                                                                                 |
 | -------------- | ------------------------------------ | ------------------------------------------------------------------------------------------- |

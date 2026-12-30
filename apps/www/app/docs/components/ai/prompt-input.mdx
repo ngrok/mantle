@@ -297,12 +297,7 @@ The message box: a native `<form>` that holds the field and its controls in one 
 
 All props from [form](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form#attributes), plus:
 
-| Prop          | Type                      | Default | Description                                                                                                            |
-| ------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `streaming?`  | `boolean`                 | `false` | True while an answer streams. `PromptInput.Submit` then stops the answer, and Enter does not submit.                   |
-| `onStop?`     | `() => void`              |         | Runs when the person presses stop. Required when you set `streaming`.                                                  |
-| `onFilesAdd?` | `(files: File[]) => void` |         | Receives the files a person attaches: from `PromptInput.AttachButton`, a drop on the frame, or a paste into the field. |
-| `asChild?`    | `boolean`                 | `false` | Render as a different element by passing a child, such as your router's form.                                          |
+<PropsTable of="PromptInput.Root" />
 
 | Data Attribute   | Value                                   | Description                                  |
 | ---------------- | --------------------------------------- | -------------------------------------------- |
@@ -318,9 +313,11 @@ For a form `action`, set `name="message"` on the field and read `formData.get("m
 
 All props from [Text Area](/components/forms/text-area) except `appearance` and `validation`.
 
-| Prop    | Type     | Default | Description                                                          |
-| ------- | -------- | ------- | -------------------------------------------------------------------- |
-| `rows?` | `number` | `2`     | The height in lines, in browsers that do not support `field-sizing`. |
+<PropsTable of="PromptInput.TextArea">
+
+- `rows`: The height in lines, in browsers that do not support `field-sizing`.
+
+</PropsTable>
 
 | Data Attribute    | Value                                   | Description                               |
 | ----------------- | --------------------------------------- | ----------------------------------------- |
@@ -334,9 +331,7 @@ The row under the field for the message's controls, such as a model picker, an a
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="PromptInput.Footer" />
 
 | Data Attribute | Value                   | Description                             |
 | -------------- | ----------------------- | --------------------------------------- |
@@ -348,10 +343,7 @@ The button that opens the file picker. It needs `onFilesAdd` on `PromptInput.Roo
 
 All props from [Icon Button](/components/actions/icon-button) except `appearance`, `asChild`, `children`, `icon`, `intent`, `label`, and `type`, plus:
 
-| Prop      | Type     | Default          | Description                                                                                    |
-| --------- | -------- | ---------------- | ---------------------------------------------------------------------------------------------- |
-| `accept?` | `string` |                  | The file types the picker offers, such as `"image/*,.txt"`. A drop or a paste is not filtered. |
-| `label?`  | `string` | `"Attach files"` | The accessible name of the button.                                                             |
+<PropsTable of="PromptInput.AttachButton" />
 
 | Data Attribute     | Value                                                     | Description                                |
 | ------------------ | --------------------------------------------------------- | ------------------------------------------ |
@@ -370,10 +362,7 @@ Each final phrase replaces the selection with the browser's text, including its 
 
 All props from [Icon Button](/components/actions/icon-button) except `appearance`, `aria-pressed`, `asChild`, `children`, `icon`, `intent`, `label`, and `type`, plus:
 
-| Prop     | Type     | Default     | Description                                                                                                             |
-| -------- | -------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `label?` | `string` | `"Dictate"` | The accessible name of the toggle. It stays the same while the toggle listens.                                          |
-| `lang?`  | `string` |             | The language to recognize, such as `"en-US"`. Defaults to the nearest `lang` attribute, then to the browser's language. |
+<PropsTable of="PromptInput.Dictate" />
 
 | Data Attribute     | Value                                                     | Description                                |
 | ------------------ | --------------------------------------------------------- | ------------------------------------------ |
@@ -389,10 +378,7 @@ The button that sends the message, and stops the answer while one streams. It si
 
 All props from [Icon Button](/components/actions/icon-button) except `appearance`, `asChild`, `children`, `icon`, `intent`, `label`, `size`, and `type`, plus:
 
-| Prop         | Type     | Default          | Description                                       |
-| ------------ | -------- | ---------------- | ------------------------------------------------- |
-| `label?`     | `string` | `"Send message"` | The accessible name of the button while it sends. |
-| `stopLabel?` | `string` | `"Stop answer"`  | The accessible name of the button while it stops. |
+<PropsTable of="PromptInput.Submit" />
 
 | Data Attribute     | Value                               | Description                                     |
 | ------------------ | ----------------------------------- | ----------------------------------------------- |

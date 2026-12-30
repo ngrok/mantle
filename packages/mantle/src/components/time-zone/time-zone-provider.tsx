@@ -162,7 +162,12 @@ function LocalTime({
  * </head>
  * ```
  */
-function TimeZoneScript({ nonce }: { nonce?: string }) {
+function TimeZoneScript({
+	nonce,
+}: {
+	/** The nonce of the inline script, so a strict content security policy (CSP) lets it run. */
+	nonce?: string;
+}) {
 	return (
 		<script
 			dangerouslySetInnerHTML={{ __html: timeZoneScript }}

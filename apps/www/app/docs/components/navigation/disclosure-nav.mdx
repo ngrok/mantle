@@ -330,11 +330,12 @@ If you need one of them, have your agent file a gap report with the `report_gap`
 
 The navigation landmark. Renders a `<nav>` that owns the open panel. All props from [nav](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav).
 
-| Prop              | Type      | Default | Description                                                            |
-| ----------------- | --------- | ------- | ---------------------------------------------------------------------- |
-| `aria-label`      | `string`  | -       | The name of the landmark. Set it or `aria-labelledby`.                 |
-| `aria-labelledby` | `string`  | -       | The id of the element that names the landmark. Set it or `aria-label`. |
-| `asChild`         | `boolean` | `false` | Render the child element instead of a `<nav>`.                         |
+<PropsTable of="DisclosureNav.Root">
+
+- `aria-label`: Set it or `aria-labelledby`.
+- `aria-labelledby`: Set it or `aria-label`.
+
+</PropsTable>
 
 | Data Attribute  | Value                         | Description                                                                                        |
 | --------------- | ----------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -347,9 +348,7 @@ The navigation landmark. Renders a `<nav>` that owns the open panel. All props f
 
 A list of items. Renders a `<ul>`: a row at the top level, and a column inside a `DisclosureNav.Content`. All props from [ul](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul).
 
-| Prop      | Type      | Default | Description                                   |
-| --------- | --------- | ------- | --------------------------------------------- |
-| `asChild` | `boolean` | `false` | Render the child element instead of a `<ul>`. |
+<PropsTable of="DisclosureNav.List" />
 
 | Data Attribute | Value                   | Description     |
 | -------------- | ----------------------- | --------------- |
@@ -359,10 +358,7 @@ A list of items. Renders a `<ul>`: a row at the top level, and a column inside a
 
 The menu button that shows the whole list below the `lg` breakpoint. Renders a `<button>` with a menu icon that turns into a close icon. It shows only below `lg`. Put it right before the top-level `DisclosureNav.List`. All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button), except `children`.
 
-| Prop         | Type      | Default | Description                                                    |
-| ------------ | --------- | ------- | -------------------------------------------------------------- |
-| `aria-label` | `string`  | -       | Required. The name of the button, such as `"Site navigation"`. |
-| `asChild`    | `boolean` | `false` | Render the child element instead of a `<button>`.              |
+<PropsTable of="DisclosureNav.ListTrigger" />
 
 | Data Attribute            | Value                           | Description                                             |
 | ------------------------- | ------------------------------- | ------------------------------------------------------- |
@@ -376,9 +372,7 @@ When the overlay opens, the list gets `--disclosure-nav-list-top` and `--disclos
 
 One entry of a list. Renders an `<li>`. It holds a link, a trigger and its panel, or a link, a trigger, and its panel. All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li).
 
-| Prop      | Type      | Default | Description                                    |
-| --------- | --------- | ------- | ---------------------------------------------- |
-| `asChild` | `boolean` | `false` | Render the child element instead of an `<li>`. |
+<PropsTable of="DisclosureNav.Item" />
 
 | Data Attribute | Value                   | Description     |
 | -------------- | ----------------------- | --------------- |
@@ -388,10 +382,7 @@ One entry of a list. Renders an `<li>`. It holds a link, a trigger and its panel
 
 A link at the top level or in a panel. Renders an `<a>`. All props from [a](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a).
 
-| Prop      | Type      | Default | Description                                                                   |
-| --------- | --------- | ------- | ----------------------------------------------------------------------------- |
-| `current` | `boolean` | `false` | Whether the link goes to the page that shows now. Sets `aria-current="page"`. |
-| `asChild` | `boolean` | `false` | Render the child element, such as your router's link, instead of an `<a>`.    |
+<PropsTable of="DisclosureNav.Link" />
 
 | Data Attribute | Value                   | Description                                         |
 | -------------- | ----------------------- | --------------------------------------------------- |
@@ -402,11 +393,11 @@ A link at the top level or in a panel. Renders an `<a>`. All props from [a](http
 
 The disclosure button of an item. Renders a `<button>` with `aria-expanded`, `aria-controls`, and a caret. All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button).
 
-| Prop         | Type        | Default | Description                                                                       |
-| ------------ | ----------- | ------- | --------------------------------------------------------------------------------- |
-| `children`   | `ReactNode` | -       | The visible label. Omit it for a trigger that shows only its caret beside a link. |
-| `aria-label` | `string`    | -       | Required without `children`. The name of a trigger that shows only its caret.     |
-| `asChild`    | `boolean`   | `false` | Render the child element instead of a `<button>`.                                 |
+<PropsTable of="DisclosureNav.Trigger">
+
+- `aria-label`: Required without `children`.
+
+</PropsTable>
 
 | Data Attribute  | Value                            | Description                                                                                               |
 | --------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -419,10 +410,7 @@ The disclosure button of an item. Renders a `<button>` with `aria-expanded`, `ar
 
 The panel of an item. Renders a `<div>` right after its trigger. All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div).
 
-| Prop      | Type                               | Default   | Description                                                                                                                                                      |
-| --------- | ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `align`   | `"start"` \| `"center"` \| `"end"` | `"start"` | Which edge of its item the panel lines up with. A panel that would run past the window moves back inside it. A panel in the mobile overlay opens inline instead. |
-| `asChild` | `boolean`                          | `false`   | Render the child element instead of a `<div>`.                                                                                                                   |
+<PropsTable of="DisclosureNav.Content" />
 
 | Data Attribute   | Value                        | Description                                                                                                |
 | ---------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -436,9 +424,7 @@ The panel of an item. Renders a `<div>` right after its trigger. All props from 
 
 The one surface that every panel shares. Renders an `aria-hidden` `<div>`. Put it last in `DisclosureNav.Root`. All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div), except `children`.
 
-| Prop      | Type      | Default | Description                                    |
-| --------- | --------- | ------- | ---------------------------------------------- |
-| `asChild` | `boolean` | `false` | Render the child element instead of a `<div>`. |
+<PropsTable of="DisclosureNav.Viewport" />
 
 | Data Attribute | Value                       | Description     |
 | -------------- | --------------------------- | --------------- |

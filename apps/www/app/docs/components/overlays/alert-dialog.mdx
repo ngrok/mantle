@@ -309,9 +309,7 @@ Holds the open state and the required `intent` that `AlertDialog.Icon` and `Aler
 
 Takes the same `open`, `onOpenChange`, `defaultOpen`, and `modal` props as [`Dialog.Root`](/components/overlays/dialog#dialogroot), plus:
 
-| Prop     | Type                   | Default | Description                                                                                                                            |
-| -------- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `intent` | `"info"` \| `"danger"` |         | The tone of the alert dialog. Sets the color and icon styling to communicate whether the confirmation is informational or destructive. |
+<PropsTable of="AlertDialog.Root" />
 
 ### AlertDialog.Trigger
 
@@ -327,9 +325,7 @@ The panel of the alert dialog, centered in the viewport. `ref`, `className`, and
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes) and the same event props and `forceMount` as [`Dialog.Content`](/components/overlays/dialog#dialogcontent), plus:
 
-| Prop              | Type                    | Default      | Description                                                                   |
-| ----------------- | ----------------------- | ------------ | ----------------------------------------------------------------------------- |
-| `preferredWidth?` | `` `max-w-${string}` `` | `"max-w-md"` | The preferred width of the `AlertDialogContent` as a Tailwind `max-w-` class. |
+<PropsTable of="AlertDialog.Content" />
 
 `onInteractOutside` still fires, but `AlertDialog.Content` calls `event.preventDefault()` after your handler, so a press on the backdrop never closes the dialog.
 
@@ -347,9 +343,7 @@ Contains the main content of the alert dialog.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                  |
-| ---------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AlertDialogBody` styling onto alternative element types or your own React components. |
+<PropsTable of="AlertDialog.Body" />
 
 ### AlertDialog.Header
 
@@ -357,9 +351,7 @@ Contains the header content of the dialog, including the title and description.
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AlertDialogHeader` styling onto alternative element types or your own React components. |
+<PropsTable of="AlertDialog.Header" />
 
 ### AlertDialog.Footer
 
@@ -367,9 +359,7 @@ Contains the footer content of the dialog, including the action and cancel butto
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AlertDialogFooter` styling onto alternative element types or your own React components. |
+<PropsTable of="AlertDialog.Footer" />
 
 ### AlertDialog.Title
 
@@ -409,9 +399,7 @@ An icon that visually represents the intent of the AlertDialog. Defaults to a wa
 
 All props from [svg](https://developer.mozilla.org/en-US/docs/Web/SVG/Element/svg#attributes) except `children`, plus:
 
-| Prop   | Type        | Default                     | Description                                                          |
-| ------ | ----------- | --------------------------- | -------------------------------------------------------------------- |
-| `svg?` | `ReactNode` | An icon derived from intent | A single SVG icon element that renders in place of the default icon. |
+<PropsTable of="AlertDialog.Icon" />
 
 ### AlertDialog.Close
 
@@ -419,6 +407,4 @@ A button that closes the dialog.
 
 All props from [button](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                                                                                    |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the `AlertDialog.Close` styling onto alternative element types or your own React components. |
+<PropsTable of="AlertDialog.Close" />

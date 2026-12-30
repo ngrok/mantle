@@ -324,22 +324,11 @@ The row of segments. It renders the radio group itself, so use it in place of `R
 
 The same props as [`RadioGroup.Root`](/components/forms/radio-group#radiogrouproot), including:
 
-| Prop             | Type                      | Default | Description                                                 |
-| :--------------- | :------------------------ | :------ | :---------------------------------------------------------- |
-| `value?`         | `string`                  |         | The controlled value of the checked segment.                |
-| `defaultValue?`  | `string`                  |         | The value checked at first, when uncontrolled.              |
-| `onValueChange?` | `(value: string) => void` |         | Called with the new value when the checked segment changes. |
-| `disabled?`      | `boolean`                 | `false` | When `true`, prevents interaction with every segment.       |
-| `name?`          | `string`                  |         | The form field name. With a name, a form submits the value. |
-| `required?`      | `boolean`                 | `false` | When `true`, a form submits only when a segment is checked. |
-| `form?`          | `string`                  |         | The `id` of the form the radios belong to.                  |
-| `aria-label?`    | `string`                  |         | The name of the control. Set it, or set `aria-labelledby`.  |
+<PropsTable of="SegmentedControl.Root">
 
-It also takes:
+- `aria-label`: The name of the control. Set it, or set `aria-labelledby`.
 
-| Prop    | Type                                           | Default | Description                                                                 |
-| :------ | :--------------------------------------------- | :------ | :-------------------------------------------------------------------------- |
-| `size?` | `"xs"` \| `"sm"` \| `"md"` \| `"lg"` \| `"xl"` | `"md"`  | The height of the control: 24px, 28px, 36px, 40px, or 48px, as on `Button`. |
+</PropsTable>
 
 | Data Attribute  | Value                                          | Description                                   |
 | :-------------- | :--------------------------------------------- | :-------------------------------------------- |
@@ -351,11 +340,7 @@ It also takes:
 
 One segment. It grows to share the row and keeps its label on one line, so keep labels to one or two words. Inside `Field.Control`, the segment picks up `aria-invalid`, `aria-errormessage`, and `aria-describedby`.
 
-| Prop        | Type           | Default | Description                                                                                                                                                                 |
-| :---------- | :------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`     | `string`       |         | The value the control reports when this segment is checked.                                                                                                                 |
-| `disabled?` | `boolean`      |         | When `true`, the segment cannot be checked.                                                                                                                                 |
-| `icon?`     | `ReactElement` |         | One icon element, such as an svg, before the label. The segment sizes it. With no children, the segment is square, and the type requires `aria-label` or `aria-labelledby`. |
+<PropsTable of="SegmentedControl.Item" />
 
 | Data Attribute    | Value                                     | Description                                                                    |
 | :---------------- | :---------------------------------------- | :----------------------------------------------------------------------------- |

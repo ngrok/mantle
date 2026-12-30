@@ -273,15 +273,7 @@ screen.getByText(
 
 ### Markdown
 
-| Prop              | Type                                  | Default | Description                                                                             |
-| ----------------- | ------------------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| `children`        | `string`                              |         | The Markdown so far. While it streams, each update appends to it.                       |
-| `streaming`       | `boolean`                             | `false` | Whether more Markdown can arrive. Closes unfinished syntax, renders once per frame.     |
-| `truncated`       | `boolean`                             | `false` | Whether the answer ended before it finished. Keeps unfinished syntax at the end closed. |
-| `components`      | `MarkdownComponents`                  |         | The components that replace the built-in one for a token. Keep the object stable.       |
-| `extensions`      | `readonly MarkdownExtension[]`        |         | Tokenizers for more kinds of tokens, such as `markdownMath()`. Keep the array stable.   |
-| `onBlockComplete` | `(block: MarkdownBlockEvent) => void` |         | Called once for each block that finishes after mount, in order.                         |
-| `onStreamEnd`     | `() => void`                          |         | Called once when the answer stops streaming, after all of its text shows.               |
+<PropsTable of="Markdown" />
 
 Other props go to the root `<div>`.
 

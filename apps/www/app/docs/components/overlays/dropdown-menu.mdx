@@ -190,13 +190,7 @@ The `DropdownMenu` components are built on the native [popover API](https://deve
 
 The root, stateful component that manages the open/closed state of the dropdown menu.
 
-| Prop            | Type                      | Default | Description                                                                                                                                                                                                                                                                                                                                                                          |
-| :-------------- | :------------------------ | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open?`         | `boolean`                 |         | The controlled open state of the dropdown menu. Must be used in conjunction with `onOpenChange`.                                                                                                                                                                                                                                                                                     |
-| `onOpenChange?` | `(open: boolean) => void` |         | Event handler called when the open state of the dropdown menu changes.                                                                                                                                                                                                                                                                                                               |
-| `defaultOpen?`  | `boolean`                 | `false` | The open state of the dropdown menu when it is initially rendered. Use when you do not need to control its open state.                                                                                                                                                                                                                                                               |
-| `dir?`          | `"ltr"` \| `"rtl"`        |         | The reading direction of submenus when applicable.                                                                                                                                                                                                                                                                                                                                   |
-| `modal?`        | `boolean`                 | `false` | When `true`, the rest of the page is `inert` while the menu is open: a pointer, focus, or screen reader reaches only the trigger and the menu. By default the page stays live, as with a native popover. A press that ends outside closes the menu, so a touch scroll that starts outside does not, and its primary click (left button, no Ctrl) does not activate what is under it. |
+<PropsTable of="DropdownMenu.Root" />
 
 ### DropdownMenu.Trigger
 
@@ -204,9 +198,7 @@ The trigger button that opens the dropdown menu. It opens on a pointer press, so
 
 It sets `aria-haspopup="menu"`, `aria-expanded`, and, while open, `aria-controls`.
 
-| Prop       | Type      | Default | Description                                                                          |
-| :--------- | :-------- | :------ | :----------------------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Use the `asChild` prop to compose the trigger functionality onto your own component. |
+<PropsTable of="DropdownMenu.Trigger" />
 
 ### DropdownMenu.Content
 
@@ -216,18 +208,7 @@ The container for the dropdown menu content. Appears in a portal with scrolling 
 
 All props of a `<div>`, plus:
 
-| Prop                    | Type                                                            | Default    | Description                                                                                                 |
-| :---------------------- | :-------------------------------------------------------------- | :--------- | :---------------------------------------------------------------------------------------------------------- |
-| `width?`                | `"trigger"` \| `"content"`                                      |            | `trigger` sets the menu to the width of the trigger. `content` uses the intrinsic width of the items.       |
-| `side?`                 | `"top" \| "right" \| "bottom" \| "left"`                        | `"bottom"` | The preferred side of the trigger. The menu flips to the opposite side when only that side fits.            |
-| `sideOffset?`           | `number`                                                        | `8`        | The distance in pixels from the trigger.                                                                    |
-| `align?`                | `"start" \| "center" \| "end"`                                  | `"center"` | The alignment against the trigger. The menu shifts along the side to stay in the viewport.                  |
-| `loop?`                 | `boolean`                                                       | `true`     | When `true`, `ArrowDown` on the last item moves to the first, and `ArrowUp` on the first moves to the last. |
-| `onCloseAutoFocus?`     | `(event: Event) => void`                                        |            | Runs before focus returns to the trigger on close. Call `event.preventDefault()` to move focus yourself.    |
-| `onEscapeKeyDown?`      | `(event: KeyboardEvent) => void`                                |            | Runs on `Escape`. Call `event.preventDefault()` to keep the menu open.                                      |
-| `onPointerDownOutside?` | `(event: PointerDownOutsideEvent) => void`                      |            | Runs when a pointer press starts outside the menu. Call `event.preventDefault()` to keep it open.           |
-| `onFocusOutside?`       | `(event: FocusOutsideEvent) => void`                            |            | Runs when focus moves outside the menu. Call `event.preventDefault()` to keep it open.                      |
-| `onInteractOutside?`    | `(event: PointerDownOutsideEvent \| FocusOutsideEvent) => void` |            | Runs for both an outside press and an outside focus move. Call `event.preventDefault()` to keep it open.    |
+<PropsTable of="DropdownMenu.Content" />
 
 #### Data attributes
 
@@ -242,13 +223,7 @@ All props of a `<div>`, plus:
 
 A standard item in the dropdown menu that can be selected or activated.
 
-| Prop         | Type                     | Default | Description                                                                                                                                                                                                                                                                                                                                                                   |
-| :----------- | :----------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inset?`     | `boolean`                |         | When `true`, adds left padding to align with items that have icons.                                                                                                                                                                                                                                                                                                           |
-| `disabled?`  | `boolean`                |         | When `true`, prevents the user from interacting with the item.                                                                                                                                                                                                                                                                                                                |
-| `icon?`      | `ReactNode`              |         | An icon to render before the text children. Pass the icon here, not as a child: it gets `size-5`, `shrink-0`, and a `gap-2` from the label, so the icons of all items line up. A size class on the icon element wins, as in `icon={<GearIcon className="size-4" />}`. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
-| `onSelect?`  | `(event: Event) => void` |         | Event handler called when the user selects an item (via mouse or key). Call `event.preventDefault()` to keep the menu open.                                                                                                                                                                                                                                                   |
-| `textValue?` | `string`                 |         | The text that typeahead matches. Defaults to the text of the item, without the text inside its `icon`.                                                                                                                                                                                                                                                                        |
+<PropsTable of="DropdownMenu.Item" />
 
 | Data Attribute     | Value                                 | Description                                                                         |
 | ------------------ | ------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -268,11 +243,7 @@ An icon you pass as a child is now a grandchild of the item, so a `[&>svg]` clas
 
 All props of `DropdownMenu.Item`, plus:
 
-| Prop               | Type                           | Default | Description                                                                                            |
-| :----------------- | :----------------------------- | :------ | :----------------------------------------------------------------------------------------------------- |
-| `checked?`         | `boolean` \| `"indeterminate"` |         | The controlled checked state of the item. Must be used with `onCheckedChange`.                         |
-| `defaultChecked?`  | `boolean` \| `"indeterminate"` | `false` | The checked state on the first render. Use when you do not need to control the state.                  |
-| `onCheckedChange?` | `(checked: boolean) => void`   |         | Event handler called when the checked state changes. It runs even when `onSelect` keeps the menu open. |
+<PropsTable of="DropdownMenu.CheckboxItem" />
 
 The item sets `aria-checked` to `true`, `false`, or `mixed` for `"indeterminate"`.
 
@@ -290,11 +261,7 @@ The item sets `aria-checked` to `true`, `false`, or `mixed` for `"indeterminate"
 
 A radio group container for exclusive selection within the dropdown menu.
 
-| Prop             | Type                      | Default | Description                                                                                        |
-| :--------------- | :------------------------ | :------ | :------------------------------------------------------------------------------------------------- |
-| `value?`         | `string`                  |         | The value of the selected item, for a controlled group. Must be used with `onValueChange`.         |
-| `defaultValue?`  | `string`                  |         | The value of the selected item on the first render. Use when you do not need to control the state. |
-| `onValueChange?` | `(value: string) => void` |         | Event handler called when the value changes.                                                       |
+<PropsTable of="DropdownMenu.RadioGroup" />
 
 ### DropdownMenu.RadioItem
 
@@ -306,9 +273,7 @@ An icon you pass as a child is now a grandchild of the item, so a `[&>svg]` clas
 
 All props of `DropdownMenu.Item`, plus:
 
-| Prop    | Type     | Default | Description                   |
-| :------ | :------- | :------ | :---------------------------- |
-| `value` | `string` |         | The unique value of the item. |
+<PropsTable of="DropdownMenu.RadioItem" />
 
 #### Data attributes
 
@@ -324,9 +289,7 @@ All props of `DropdownMenu.Item`, plus:
 
 A label for grouping and describing sections within the dropdown menu.
 
-| Prop     | Type      | Default | Description                                                         |
-| :------- | :-------- | :------ | :------------------------------------------------------------------ |
-| `inset?` | `boolean` |         | When `true`, adds left padding to align with items that have icons. |
+<PropsTable of="DropdownMenu.Label" />
 
 ### DropdownMenu.Group
 
@@ -344,11 +307,7 @@ A keyboard shortcut indicator for dropdown menu items. It locks `translate="no"`
 
 A submenu container for creating nested dropdown menus. It renders no element.
 
-| Prop            | Type                      | Default | Description                                                                                |
-| :-------------- | :------------------------ | :------ | :----------------------------------------------------------------------------------------- |
-| `open?`         | `boolean`                 |         | The controlled open state of the submenu. Must be used in conjunction with `onOpenChange`. |
-| `onOpenChange?` | `(open: boolean) => void` |         | Event handler called when the open state of the submenu changes.                           |
-| `defaultOpen?`  | `boolean`                 |         | The open state of the submenu when it is initially rendered.                               |
+<PropsTable of="DropdownMenu.Sub" />
 
 ### DropdownMenu.SubTrigger
 
@@ -358,10 +317,7 @@ A trigger for a dropdown menu sub-menu. It opens the submenu when the pointer re
 
 An icon you pass as a child is now a grandchild of the item, so a `[&>svg]` class of your own no longer reaches it. Match the part's own variant instead: `[&>[data-slot=dropdown-menu-sub-trigger-label]>svg]:size-4`. A `[&_svg]` class or a class on the icon itself loses to the item's default, which carries one more attribute selector.
 
-| Prop     | Type        | Default | Description                                                                                                                                                                                                                                                                                                                                                                   |
-| :------- | :---------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inset?` | `boolean`   |         | When `true`, adds left padding to align with items that have icons.                                                                                                                                                                                                                                                                                                           |
-| `icon?`  | `ReactNode` |         | An icon to render before the text children. Pass the icon here, not as a child: it gets `size-5`, `shrink-0`, and a `gap-2` from the label, so the icons of all items line up. A size class on the icon element wins, as in `icon={<GearIcon className="size-4" />}`. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
+<PropsTable of="DropdownMenu.SubTrigger" />
 
 #### Data attributes
 
@@ -379,15 +335,7 @@ The content container for submenu items. Appears in a portal with scrolling and 
 
 All props of a `<div>`, plus:
 
-| Prop                    | Type                                                            | Default   | Description                                                                                                  |
-| :---------------------- | :-------------------------------------------------------------- | :-------- | :----------------------------------------------------------------------------------------------------------- |
-| `loop?`                 | `boolean`                                                       | `true`    | When `true`, `ArrowDown` on the last item moves to the first, and `ArrowUp` on the first moves to the last.  |
-| `align?`                | `"start" \| "end"`                                              | `"start"` | Which edge of the submenu lines up with the `SubTrigger`: the top edge (`start`) or the bottom edge (`end`). |
-| `sideOffset?`           | `number`                                                        | `2`       | The distance in pixels from the `SubTrigger`.                                                                |
-| `onEscapeKeyDown?`      | `(event: KeyboardEvent) => void`                                |           | Runs on `Escape`. Call `event.preventDefault()` to keep the menu open.                                       |
-| `onPointerDownOutside?` | `(event: PointerDownOutsideEvent) => void`                      |           | Runs when a pointer press starts outside the submenu. Call `event.preventDefault()` to keep it open.         |
-| `onFocusOutside?`       | `(event: FocusOutsideEvent) => void`                            |           | Runs when focus moves outside the submenu. Call `event.preventDefault()` to keep it open.                    |
-| `onInteractOutside?`    | `(event: PointerDownOutsideEvent \| FocusOutsideEvent) => void` |           | Runs for both an outside press and an outside focus move. Call `event.preventDefault()` to keep it open.     |
+<PropsTable of="DropdownMenu.SubContent" />
 
 | Data Attribute         | Value                       | Description                                                                                                                                                |
 | ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |

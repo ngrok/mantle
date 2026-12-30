@@ -188,11 +188,7 @@ The transcript: it holds the viewport and the scroll button, and owns the status
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop            | Type      | Default                                                      | Description                                                                                                     |
-| --------------- | --------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `streaming?`    | `boolean` | `false`                                                      | True while an answer streams. Screen readers hear "Answering…" when it starts and "Answer ended." when it ends. |
-| `stopped?`      | `boolean` | `false`                                                      | Whether the reader stopped the last answer. Screen readers then hear "Answer stopped." when it ends.            |
-| `keyboardHint?` | `string`  | `"Use the up and down arrow keys to move between messages."` | The visually hidden hint that describes the feed. Set it to translate the hint.                                 |
+<PropsTable of="Chat.Root" />
 
 | Data Attribute     | Value                                | Description                                  |
 | ------------------ | ------------------------------------ | -------------------------------------------- |
@@ -207,9 +203,7 @@ The element that scrolls and follows the end. It takes no Tab stop of its own: a
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Chat.Viewport" />
 
 ### Chat.Content
 
@@ -217,9 +211,7 @@ The messages, as an ARIA feed. Name it with `aria-label`. Set the measure and pa
 
 All props from [div](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/div#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Chat.Content" />
 
 ### Chat.ScrollButton
 
@@ -227,6 +219,4 @@ The round button at the bottom right of the viewport that goes back to the newes
 
 All props from [Icon Button](/components/actions/icon-button) except `appearance`, `asChild`, `icon`, `intent`, `label`, and `type`, plus:
 
-| Prop     | Type     | Default                          | Description                        |
-| -------- | -------- | -------------------------------- | ---------------------------------- |
-| `label?` | `string` | `"Scroll to the latest message"` | The accessible name of the button. |
+<PropsTable of="Chat.ScrollButton" />

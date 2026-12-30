@@ -29,7 +29,12 @@ type GeoBounds = {
 };
 
 /** A place on Earth, in degrees. */
-type GeoPlace = { longitude: number; latitude: number };
+type GeoPlace = {
+	/** The place's longitude, in degrees east. */
+	longitude: number;
+	/** The place's latitude, in degrees north. */
+	latitude: number;
+};
 
 /** The whole world, edge to edge. */
 const WORLD_BOUNDS: GeoBounds = { west: -180, south: -90, east: 180, north: 90 };

@@ -516,13 +516,7 @@ The section headings ("Filter by", "Exclude", "Values"), the legend, the keyboar
 
 The row and the state owner. It renders a `div` that lays out its children in a row, and accepts every `div` prop.
 
-| Prop            | Type                      | Default | Description                                                                                                                 |
-| --------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `grammar`       | `FilterGrammar<Item>`     | none    | The grammar of this list's filter language. Declare it as a module constant: the engine caches its tables per object.       |
-| `items`         | `Item[]`                  | none    | The unfiltered items, for the live match counts. Leave it out when a server runs the query; the suggestions show no counts. |
-| `value`         | `string`                  | none    | The query, exactly as typed. Required.                                                                                      |
-| `onValueChange` | `(value: string) => void` | none    | Called with the whole query on every edit, typed or inserted. Required.                                                     |
-| `asChild`       | `boolean`                 | `false` | Render the row as the child element and merge the props onto it.                                                            |
+<PropsTable of="Query.Root" />
 
 | Data Attribute | Value     | Description         |
 | -------------- | --------- | ------------------- |
@@ -532,17 +526,13 @@ The row and the state owner. It renders a `div` that lays out its children in a 
 
 The query field. `className` and `style` go to the field's outer element, as on `Input`. All other props go to the `<input>`, such as `ref`, `id`, `name`, `disabled`, `required`, `readOnly`, `validation`, the `aria-*` props, and the event handlers. A disabled or read-only field shows no suggestions and no clear button.
 
-| Prop               | Type                                                                                                     | Default          | Description                                                                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `placeholder`      | `string`                                                                                                 | none             | Placeholder copy. Name one example filter the grammar accepts. Required.                                                            |
-| `aria-label`       | `string`                                                                                                 | none             | The accessible name. Leave it out when `Field.Label` names the field.                                                               |
-| `suggestOnFocus`   | `boolean`                                                                                                | `true`           | Whether focus alone opens the suggestions. Set `false` when you move focus into the field for the user, as on a dialog open.        |
-| `children`         | `ReactNode`                                                                                              | none             | Inline actions inside the field at its right edge, before the clear button.                                                         |
-| `clearLabel`       | `string`                                                                                                 | `"Clear filter"` | The accessible name and tooltip of the clear button.                                                                                |
-| `onClear`          | `() => void`                                                                                             | none             | Called after the clear button empties the query.                                                                                    |
-| `ref`              | `Ref<HTMLInputElement>`                                                                                  | none             | The `<input>` element.                                                                                                              |
-| `validation`       | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` | none             | The validation state. It sets the border, and `"error"` also sets `aria-invalid`. Inside `Field.Control`, the `Field.Item` sets it. |
-| `aria-describedby` | `string`                                                                                                 | none             | The field's own description. `Query.Footer` joins it while the popover is open.                                                     |
+<PropsTable of="Query.Input">
+
+- `aria-label`: The accessible name. Leave it out when `Field.Label` names the field.
+- `ref`: The `<input>` element.
+- `aria-describedby`: The field's own description. `Query.Footer` joins it while the popover is open.
+
+</PropsTable>
 
 | CSS Variable             | Default                        | Description                                       |
 | ------------------------ | ------------------------------ | ------------------------------------------------- |
@@ -562,12 +552,14 @@ The query field. `className` and `style` go to the field's outer element, as on 
 
 The suggestion popover. It holds the parts you compose into it and keeps focus in the field. It grows no taller than the room between the field and the viewport edge, and it scrolls when its parts don't fit there. It accepts the `Popover.Content` props except the ones it owns: `align`, `role`, `preferredWidth`, the auto-focus handlers, and `onInteractOutside`.
 
-| Prop                                                    | Type                  | Default | Description                                                           |
-| ------------------------------------------------------- | --------------------- | ------- | --------------------------------------------------------------------- |
-| `children`                                              | `ReactNode`           | none    | The parts: `Query.List`, `Query.Empty`, and `Query.Footer`. Required. |
-| `className`                                             | `string`              | none    | Classes for the popover.                                              |
-| `ref`                                                   | `Ref<HTMLDivElement>` | none    | The popover element.                                                  |
-| `side`, `sideOffset`, `id`, `style`, `aria-*`, `data-*` |                       | none    | Go to the popover, as on `Popover.Content`.                           |
+<PropsTable of="Query.Content">
+
+- `className`: Classes for the popover.
+- `ref`: The popover element.
+
+</PropsTable>
+
+`side`, `sideOffset`, `id`, `style`, `aria-*`, and `data-*` go to the popover, as on `Popover.Content`.
 
 | Data Attribute | Value                 | Description                                 |
 | -------------- | --------------------- | ------------------------------------------- |
@@ -579,10 +571,11 @@ The suggestion popover. It holds the parts you compose into it and keeps focus i
 
 The suggestion listbox for the token under the caret. It groups the rows under "Filter by", "Exclude", and "Values", and it scrolls when the rows don't fit. It accepts every `div` prop except `id` and `role`.
 
-| Prop         | Type                                          | Default                | Description                                                                                                                  |
-| ------------ | --------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `(suggestion: FilterSuggestion) => ReactNode` | none                   | Renders one suggestion. Return a `Query.Item` for every suggestion, because the arrow keys move through every one. Required. |
-| `aria-label` | `string`                                      | `"Filter suggestions"` | The accessible name of the listbox.                                                                                          |
+<PropsTable of="Query.List">
+
+- `aria-label`: The accessible name of the listbox. Defaults to `"Filter suggestions"`.
+
+</PropsTable>
 
 | Data Attribute         | Value                       | Description                                                                                                |
 | ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -595,10 +588,7 @@ The suggestion listbox for the token under the caret. It groups the rows under "
 
 One suggestion row: a `role="option"` that inserts its suggestion on a click. The arrow keys in the field make a row active, and Enter inserts it. It accepts every `div` prop except `id`, `role`, `tabIndex`, and `aria-selected`. Your event handlers run first; call `preventDefault()` in `onClick` to skip the insert.
 
-| Prop         | Type               | Default | Description                                                                                     |
-| ------------ | ------------------ | ------- | ----------------------------------------------------------------------------------------------- |
-| `suggestion` | `FilterSuggestion` | none    | The suggestion this row inserts. Pass the one `Query.List` hands its function. Required.        |
-| `children`   | `ReactNode`        | none    | The row's content. When omitted, the row shows the label, the description, and the match count. |
+<PropsTable of="Query.Item" />
 
 | Data Attribute     | Value          | Description                                                       |
 | ------------------ | -------------- | ----------------------------------------------------------------- |
@@ -609,9 +599,7 @@ One suggestion row: a `role="option"` that inserts its suggestion on a click. Th
 
 The message that shows in place of the rows when no suggestion matches. It accepts every `div` prop except `id`.
 
-| Prop       | Type        | Default | Description                                                             |
-| ---------- | ----------- | ------- | ----------------------------------------------------------------------- |
-| `children` | `ReactNode` | none    | The message. When omitted, it says what the field accepts at the caret. |
+<PropsTable of="Query.Empty" />
 
 | Data Attribute | Value           | Description     |
 | -------------- | --------------- | --------------- |
@@ -621,10 +609,11 @@ The message that shows in place of the rows when no suggestion matches. It accep
 
 The area under the rows, pinned while the rows scroll. It accepts every `div` prop except `id`. The footer sets its own `id`, so the field can name it as its description. With `asChild`, that `id` replaces the id of the child.
 
-| Prop       | Type        | Default | Description                                                         |
-| ---------- | ----------- | ------- | ------------------------------------------------------------------- |
-| `children` | `ReactNode` | none    | `Query.Legend`, `Query.KeyboardHints`, and your own content.        |
-| `asChild`  | `boolean`   | `false` | Render the footer as the child element and merge the props onto it. |
+<PropsTable of="Query.Footer">
+
+- `children`: `Query.Legend`, `Query.KeyboardHints`, and your own content.
+
+</PropsTable>
 
 | Data Attribute | Value            | Description    |
 | -------------- | ---------------- | -------------- |
@@ -642,9 +631,7 @@ The syntax reminder. It shows only the syntax the grammar honors. It accepts eve
 
 The keys the field answers to: the arrows, Enter, and Escape. It accepts every `p` prop except `children`.
 
-| Prop        | Type     | Default    | Description                                                  |
-| ----------- | -------- | ---------- | ------------------------------------------------------------ |
-| `enterHint` | `string` | `"select"` | What Enter does. Name your action when Enter submits a form. |
+<PropsTable of="Query.KeyboardHints" />
 
 | Data Attribute | Value                    | Description   |
 | -------------- | ------------------------ | ------------- |

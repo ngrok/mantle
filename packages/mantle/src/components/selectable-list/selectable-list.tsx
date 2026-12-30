@@ -787,9 +787,17 @@ const Viewport = ({
  * ```
  */
 type SelectableListVirtualViewportProps = SelectableListViewportProps & {
-	/** Estimated item height in px, used to seed the virtualizer before items are measured. */
+	/**
+	 * Estimated item height in px, used to seed the virtualizer before items are measured.
+	 *
+	 * @default 44
+	 */
 	estimateItemHeight?: number;
-	/** Rows rendered beyond the visible window on each side. */
+	/**
+	 * Rows rendered beyond the visible window on each side.
+	 *
+	 * @default 8
+	 */
 	overscan?: number;
 } & WithDataSlot;
 

@@ -235,9 +235,7 @@ For a plain input, with or without validation, omit children. The `Input` then r
 
 The `Input` accepts the following props in addition to the [standard HTML input attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input).
 
-| Prop         | Type                                                                                                     | Default | Description                                                                                                                                                                                                                                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validation` | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | Use the `validation` prop to show if the input has a specific validation status. This will change the border and outline of the input. The `false` type is useful when using short-circuiting logic so that you don't need to use a ternary with `undefined`. Setting `validation` to `error` also sets `aria-invalid`. |
+<PropsTable of="Input" />
 
 Two standard attributes are narrowed to unions, so a typo is a type error: `type` accepts `"text"`, `"email"`, `"url"`, and `"tel"`, and `autoComplete` accepts the [HTML autocomplete tokens](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete).
 

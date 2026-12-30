@@ -120,12 +120,7 @@ import { NumberInput } from "@ngrok/mantle/input";
 
 The `NumberInput` accepts the following props in addition to the [standard HTML input attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input), except `type` and `children`: the part sets `type="number"` and renders its own `<input>`. `value` and `defaultValue` take a number in place of a string.
 
-| Prop            | Type                                                                                                     | Default | Description                                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `value`         | `number` \| `null`                                                                                       |         | The controlled value. `null` shows an empty field. When omitted, the field is uncontrolled.                                                            |
-| `defaultValue`  | `number` \| `null`                                                                                       |         | The value the field starts with when it is uncontrolled. Pass `value` or `defaultValue`, not both.                                                     |
-| `onValueChange` | `(value: number \| null) => void`                                                                        |         | Called with the new value on each change the browser reports: a number, or `null` when the field becomes empty or holds text that is not a number yet. |
-| `validation`    | `"error"` \| `"success"` \| `"warning"` \| `false` \| `() => "error" \| "success" \| "warning" \| false` |         | The validation status. It changes the border and the focus ring. `"error"` also sets `aria-invalid` on the `<input>`.                                  |
+<PropsTable of="NumberInput" />
 
 The native `onChange` still fires with the event, before `onValueChange`.
 

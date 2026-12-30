@@ -834,24 +834,13 @@ Root component for a multi-select combobox. Owns the selected values and the typ
 
 `MultiSelect.Root` also takes `open`, `defaultOpen`, and `onOpenChange`, as `Combobox.Root` does, plus:
 
-| Prop                  | Type                                                           | Default | Description                                                                                                                                                            |
-| :-------------------- | :------------------------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value?`              | `string[]`                                                     |         | The controlled selected values. Pair with `onValueChange`.                                                                                                             |
-| `defaultValue?`       | `string[]`                                                     | `[]`    | The selected values on first render.                                                                                                                                   |
-| `onValueChange?`      | `(value: string[]) => void`                                    |         | Called when the user picks or removes a value.                                                                                                                         |
-| `inputValue?`         | `string`                                                       |         | The controlled filter text. Pair with `onInputValueChange`. A pick or a close clears it.                                                                               |
-| `defaultInputValue?`  | `string`                                                       | `""`    | The filter text on first render.                                                                                                                                       |
-| `onInputValueChange?` | `(inputValue: string) => void`                                 |         | Called with the whole filter text on each change.                                                                                                                      |
-| `filter?`             | `(text: string, query: string, keywords?: string[]) => number` |         | Scores an item for the typed text: 0 hides it. The default matches each word of the text anywhere in the item's text or `keywords`, with no regard to case or accents. |
-| `shouldFilter?`       | `boolean`                                                      | `true`  | Whether the list hides the items that do not match the typed text. Pass `false` to render only the items you want, such as the results of a server search.             |
+<PropsTable of="MultiSelect.Root" />
 
 ### MultiSelect.Trigger
 
 The trigger container for the multi-select. Wraps the input and selected value tags in a styled container that looks like a form input. It is `role="presentation"`: the `MultiSelect.Input` combobox and the `MultiSelect.TagValues` list carry the semantics, and the input's label (`Field.Label` or `aria-label`) names the whole control. Give the input a label: the `placeholder` disappears after the first selection, so it cannot be the only name.
 
-| Prop          | Type                                                                                               | Default | Description                                           |
-| :------------ | :------------------------------------------------------------------------------------------------- | :------ | :---------------------------------------------------- |
-| `validation?` | `"error" \| "success" \| "warning" \| false \| (() => "error" \| "success" \| "warning" \| false)` |         | Validation state that changes the border and outline. |
+<PropsTable of="MultiSelect.Trigger" />
 
 | Data Attribute    | Value                                   | Description                                    |
 | ----------------- | --------------------------------------- | ---------------------------------------------- |
@@ -863,11 +852,7 @@ Renders the selected values as removable tags. Place this inside `MultiSelect.Tr
 
 The tags render inside a `role="list"` named "Selected values" (override it with `aria-label`), and each default tag is a `role="listitem"`. The list uses `display: contents`, so the tags keep the trigger's flex layout. A custom tag from the `children` render function must be a `role="listitem"` too.
 
-| Prop            | Type                                         | Default             | Description                                                                                                                                          |
-| :-------------- | :------------------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aria-label?`   | `string`                                     | `"Selected values"` | The accessible name of the tag list.                                                                                                                 |
-| `lockedValues?` | `string[]`                                   | `[]`                | Values that cannot be removed. Locked tags show a lock icon, shake on Backspace/Delete, and shake when Backspace is pressed on an empty input.       |
-| `children?`     | `(props: TagRenderProps) => React.ReactNode` |                     | Render function for each tag. Receives `{ value, onRemove, locked, ref, onKeyDown, onClick }`. Spread them onto `Tag` for full keyboard-nav support. |
+<PropsTable of="MultiSelect.TagValues" />
 
 `TagRenderProps`:
 
@@ -886,10 +871,12 @@ The combobox input for filtering items. Place this inside `MultiSelect.Trigger`,
 
 All props of an `<input>` except `value`, `defaultValue`, and `autoComplete`. Key props:
 
-| Prop           | Type     | Default | Description                                                                                                                                                                      |
-| :------------- | :------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `placeholder?` | `string` |         | Placeholder text shown when no values are selected.                                                                                                                              |
-| `name?`        | `string` |         | Form-value name for the selection. Applied to one hidden input per selected value, not to this input, whose value is the filter text. Flowed automatically from `Field.Control`. |
+<PropsTable of="MultiSelect.Input">
+
+- `placeholder`: Placeholder text shown when no values are selected.
+- `name`: Form-value name for the selection. Applied to one hidden input per selected value, not to this input, whose value is the filter text. Flowed automatically from `Field.Control`.
+
+</PropsTable>
 
 ### MultiSelect.Tag
 
@@ -901,11 +888,7 @@ Use this when building a custom `TagValues`-like component and you want the defa
 
 Also accepts all standard `span` element props (except `children`). The `onKeyDown` prop is supported and is called after the internal handling that blocks removal keys on a locked or `aria-disabled` tag.
 
-| Prop        | Type         | Default | Description                                                                                                                                      |
-| :---------- | :----------- | :------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`     | `string`     |         | The value to display in the tag label.                                                                                                           |
-| `onRemove?` | `() => void` |         | Called when the remove button is clicked. `MultiSelect.TagValues` passes one through its render props that removes the value from the selection. |
-| `locked?`   | `boolean`    | `false` | When true, shows a lock icon, disables the remove button, and shakes on Delete/Backspace key presses.                                            |
+<PropsTable of="MultiSelect.Tag" />
 
 | Data Attribute    | Value                   | Description                                                                                      |
 | :---------------- | :---------------------- | :----------------------------------------------------------------------------------------------- |
@@ -922,10 +905,7 @@ Renders a popover that contains multi-select content.
 
 `MultiSelect.Content` is the `role="listbox"` element, and it scrolls. It sits in a popover that also holds the `MultiSelect.ContentFooter`, after the listbox. All props of a `<div>`, plus:
 
-| Prop         | Type      | Default | Description                                                           |
-| :----------- | :-------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?`   | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
-| `sameWidth?` | `boolean` | `true`  | Whether the popover should be the same width as the trigger.          |
+<PropsTable of="MultiSelect.Content" />
 
 | Data Attribute         | Value                       | Description                                                                                                    |
 | ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -945,12 +925,7 @@ Renders a selectable item with a checkbox indicator inside a `MultiSelect.Conten
 
 All props of a `<div>`, plus `value`, `disabled`, and:
 
-| Prop        | Type                                                      | Default | Description                                                                                                                                                                                                                |
-| :---------- | :-------------------------------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keywords?` | `string[]`                                                |         | More words that match the item for the built-in filter, such as an ID or an alias. They do not show.                                                                                                                       |
-| `asChild?`  | `boolean`                                                 | `false` | Compose onto an alternative element type or your own React component.                                                                                                                                                      |
-| `children?` | `ReactNode` \| `(props, { highlighted }) => ReactElement` |         | The item's label. A function renders the item as the element it returns, with the item's props and whether it is highlighted. Spread `props` on that element and write the label inside it.                                |
-| `icon?`     | `ReactNode`                                               |         | An icon before the label. Pass the icon here, not as a child. It gets `size-5`, and a size class on the icon wins. One svg or image-like element, such as an `Avatar`. It centers on the first line of a label that wraps. |
+<PropsTable of="MultiSelect.Item" />
 
 | Data Attribute       | Value                                   | Description                                                                                |
 | :------------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------- |
@@ -969,9 +944,7 @@ Renders a group for `MultiSelect.Item` elements. Optionally, render a `MultiSele
 
 All props of a `<div>`, plus:
 
-| Prop       | Type      | Default | Description                                                           |
-| :--------- | :-------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
+<PropsTable of="MultiSelect.Group" />
 
 ### MultiSelect.GroupLabel
 
@@ -979,9 +952,7 @@ Renders a label in a multi-select group. Should be wrapped with `MultiSelect.Gro
 
 All props of a `<div>`, plus:
 
-| Prop       | Type      | Default | Description                                                           |
-| :--------- | :-------- | :------ | :-------------------------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Compose onto an alternative element type or your own React component. |
+<PropsTable of="MultiSelect.GroupLabel" />
 
 ### MultiSelect.GroupDescription
 

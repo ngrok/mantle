@@ -114,9 +114,7 @@ The list of attached files, as chips that wrap. Name it, such as `aria-label="At
 
 All props from [ul](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ul#attributes), plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Attachment.List" />
 
 | Data Attribute | Value               | Description                              |
 | -------------- | ------------------- | ---------------------------------------- |
@@ -128,10 +126,7 @@ One attached file. The chip lays out its parts by their `data-slot`: the preview
 
 All props from [li](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/li#attributes), plus:
 
-| Prop       | Type      | Default | Description                                                    |
-| ---------- | --------- | ------- | -------------------------------------------------------------- |
-| `busy?`    | `boolean` | `false` | True while your app reads the file. The chip sets `aria-busy`. |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child.              |
+<PropsTable of="Attachment.Root" />
 
 | Data Attribute | Value          | Description                              |
 | -------------- | -------------- | ---------------------------------------- |
@@ -153,9 +148,7 @@ The file's name. It truncates when the chip is narrow, and never translates. Set
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span) except `translate`, plus:
 
-| Prop       | Type      | Default | Description                                       |
-| ---------- | --------- | ------- | ------------------------------------------------- |
-| `asChild?` | `boolean` | `false` | Render as a different element by passing a child. |
+<PropsTable of="Attachment.Name" />
 
 | Data Attribute | Value               | Description                              |
 | -------------- | ------------------- | ---------------------------------------- |
@@ -167,9 +160,7 @@ The file's size, such as "1.5 KB".
 
 All props from [span](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/span) except `children`, plus:
 
-| Prop    | Type     | Default | Description                         |
-| ------- | -------- | ------- | ----------------------------------- |
-| `bytes` | `number` |         | The file's size in bytes. Required. |
+<PropsTable of="Attachment.Size" />
 
 | Data Attribute | Value               | Description                              |
 | -------------- | ------------------- | ---------------------------------------- |
