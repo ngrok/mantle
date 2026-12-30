@@ -368,17 +368,19 @@ function literalCodeBodies(parent: { children?: unknown }, source: string): void
 		const start = isFlowCode ? offsetOf(node.children[0], "start") : undefined;
 		const end = isFlowCode ? offsetOf(node.children.at(-1), "end") : undefined;
 		const body = start != null && end != null ? source.slice(start, end) : undefined;
-		// Why skip an Audience: the filter already removed one audience's text from the children.
-		if (isMdxJsxElement(node) && body != null && !/<\s*Audience/.test(body)) {
-			// Why dedent: a code block inside a list item carries the item's indent on each line.
-			const [first = "", ...rest] = body.split("\n");
-			const indents = rest
-				.filter((line) => line.trim() !== "")
-				.map((line) => /^\s*/.exec(line)?.[0].length ?? 0);
-			const indent = Math.min(...indents);
-			const value = [first, ...rest.map((line) => line.slice(Math.min(indent, line.length)))].join(
-				"\n",
-			);
+		// Why skip markup and entities: the filter already removed one audience's text from the
+		// children, and markdown decodes `&lt;` and turns `<br />` into a line break there.
+		if (isMdxJsxElement(node) && start != null && body != null && !/[<&]/.test(body)) {
+			// Why the first line's column: a code block inside a list item carries the item's indent
+			// on each line, but indentation past it belongs to the code.
+			const lineStart = source.lastIndexOf("\n", start - 1) + 1;
+			const indent = start - lineStart;
+			const value = body
+				.split("\n")
+				.map((line, index) =>
+					index === 0 ? line : line.replace(new RegExp(`^[ \\t]{0,${indent}}`), ""),
+				)
+				.join("\n");
 			node.children = [{ type: "text", value }];
 		} else {
 			literalCodeBodies(isRecord(node) ? node : {}, source);

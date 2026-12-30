@@ -138,6 +138,21 @@ describe("renderMdxToMarkdown", () => {
 			"```\nnpm ci\nnpm start\n```\n\n.\n\n## Verify\n\nDone.",
 		],
 		[
+			"an indented native code block",
+			'<Audience for="agents">\n<code>\nif ready:\n    run()\n</code>\n</Audience>',
+			"```\nif ready:\n    run()\n```",
+		],
+		[
+			"an indented native code block in a list",
+			'1. Run:\n\n   <Audience for="agents">\n   <code>\n   if ready:\n       run()\n   </code>\n   </Audience>',
+			"   ```\n   if ready:\n       run()\n   ```",
+		],
+		[
+			"a native code block with an entity and a line break",
+			'<Audience for="agents">\n<code>\necho &lt;name&gt;<br />\nnpm start\n</code>\n</Audience>',
+			"```\necho <name>\n",
+		],
+		[
 			"a native code with a line break",
 			'<Audience for="agents"><code>npm ci<br />npm start</code></Audience>',
 			"```\nnpm ci\nnpm start\n```",
