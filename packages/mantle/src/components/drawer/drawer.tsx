@@ -176,17 +176,27 @@ function pressBelongsToContent(target: EventTarget | null, panel: HTMLElement): 
 		return true;
 	}
 	// Why: content that is scrolled scrolls back first, as on iOS. A control
-	// that takes its own drag, such as a slider, sets `touch-action: none`.
+	// that takes its own vertical drag, such as a slider, sets a `touch-action`
+	// with no vertical pan, such as `none` or `pan-x`.
 	for (let element: Element | null = target; element != null && element !== panel;) {
 		if (
 			element.scrollTop > 0 ||
-			(!element.matches(dragSurface) && getComputedStyle(element).touchAction === "none")
+			(!element.matches(dragSurface) && takesVerticalDrag(getComputedStyle(element).touchAction))
 		) {
 			return true;
 		}
 		element = element.parentElement;
 	}
 	return false;
+}
+
+/** Whether a `touch-action` leaves a vertical drag to the element, not to the page or the drawer. */
+function takesVerticalDrag(touchAction: string): boolean {
+	return (
+		touchAction !== "auto" &&
+		touchAction !== "manipulation" &&
+		!/pan-(?:y|up|down)/.test(touchAction)
+	);
 }
 
 /**
@@ -305,7 +315,7 @@ function SwipeHandle() {
 			aria-hidden
 			ref={attach}
 			data-slot="drawer-handle"
-			className="mx-auto mt-2 mb-1 h-1.5 w-10 shrink-0 touch-none rounded-full bg-neutral-500/30"
+			className="mx-auto mt-2 mb-1 h-1.5 w-10 shrink-0 touch-pan-x touch-pinch-zoom rounded-full bg-neutral-500/30"
 		/>
 	);
 }
@@ -455,7 +465,7 @@ const Header = ({
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
 		data-slot={joinDataSlot(dataSlot, "drawer-header")}
-		className={cx("between:mbe-1 shrink-0 touch-none px-4 pt-1 pb-3", className)}
+		className={cx("between:mbe-1 shrink-0 touch-pan-x touch-pinch-zoom px-4 pt-1 pb-3", className)}
 		{...props}
 	/>
 );
@@ -555,7 +565,10 @@ const Footer = ({
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
 		data-slot={joinDataSlot(dataSlot, "drawer-footer")}
-		className={cx("flex shrink-0 touch-none justify-end gap-2 px-4 pt-2 pb-4", className)}
+		className={cx(
+			"flex shrink-0 touch-pan-x touch-pinch-zoom justify-end gap-2 px-4 pt-2 pb-4",
+			className,
+		)}
 		{...props}
 	/>
 );

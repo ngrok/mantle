@@ -13,7 +13,7 @@ import {
 import invariant from "tiny-invariant";
 import { useMatchesMediaQuery } from "../../hooks/use-matches-media-query.js";
 import { readCookie } from "../../utils/cookie.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { applyThemeToHtml } from "./apply-theme-to-html.js";
 import { closeBroadcastChannel, notifyOtherTabs } from "./notify-other-tabs.js";
 import { swapTheme } from "./swap-theme.js";

@@ -10,7 +10,7 @@ import { useComposedRefs } from "../../utils/compose-refs/use-composed-refs.js";
 import { cx } from "../../utils/cx/cx.js";
 import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
-import { findTabbableDescendants } from "../alert/tabbable-neighbors.js";
+import { findTabbableDescendants } from "../../utils/tabbable.js";
 import { FloatArrow, focusFirst } from "../../utils/float/parts.js";
 import type { Align, Side } from "../../utils/float/position.js";
 import { boxAround, isInBox, isInsideBoth } from "../../utils/float/position.js";

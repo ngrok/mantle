@@ -491,6 +491,29 @@ function closingBackticks(text: string, start: number, length: number): number {
 }
 
 /**
+ * The index of the `\)` that closes a `\(` body from `from`, or -1. A
+ * backslash and the character after it are one unit, as in the tokenizer, so
+ * the `\\` in `\\)` is a pair and no delimiter.
+ */
+function mathClose(region: string, from: number): number {
+	for (let index = from; index < region.length; index += region[index] === "\\" ? 2 : 1) {
+		if (region[index] === "\\" && region[index + 1] === ")") {
+			return index;
+		}
+	}
+	return -1;
+}
+
+/** Whether `text` ends in an odd run of backslashes, so the last one waits for its pair. */
+function endsInOddBackslashes(text: string): boolean {
+	let count = 0;
+	while (text[text.length - 1 - count] === "\\") {
+		count += 1;
+	}
+	return count % 2 === 1;
+}
+
+/**
  * Closes the open inline markers of one paragraph. Follows the CommonMark
  * delimiter rules for `*`, `_`, and `~~`, and pairs each closer with the
  * nearest opener of its character.
@@ -504,8 +527,9 @@ function closeInline(region: string, { math }: { math: boolean }): string {
 	let end = region.length;
 	let suffix = "";
 	let index = 0;
-	// The next `>` and line break, or -1 for none. Why cached: a search for each `<` is quadratic.
+	// The next `>`, `\)`, and line break, or -1 for none. Why cached: a search for each `<` or `\(` is quadratic.
 	let nextClose = -2;
+	let nextMathClose = -2;
 	let nextNewline = -2;
 
 	scan: while (index < region.length) {
@@ -515,8 +539,14 @@ function closeInline(region: string, { math }: { math: boolean }): string {
 			// Why `\(` with math: its text is math, so it holds no emphasis, and an open one closes at the end.
 			// A `$` is not closed: in prose it is a price far more often than math.
 			if (math && region[index + 1] === "(") {
-				const close = region.indexOf("\\)", index + 2);
-				const newline = region.indexOf("\n", index + 2);
+				if (nextMathClose !== -1 && nextMathClose < index + 2) {
+					nextMathClose = mathClose(region, index + 2);
+				}
+				if (nextNewline !== -1 && nextNewline < index + 2) {
+					nextNewline = region.indexOf("\n", index + 2);
+				}
+				const close = nextMathClose;
+				const newline = nextNewline;
 				if (close !== -1 && (newline === -1 || close < newline)) {
 					index = close + 2;
 					continue;
@@ -525,7 +555,8 @@ function closeInline(region: string, { math }: { math: boolean }): string {
 					if (region.slice(index + 2).trim() === "") {
 						end = index;
 					} else {
-						suffix = "\\)";
+						// Why `)` alone after an odd run of backslashes: the last backslash pairs with it.
+						suffix = endsInOddBackslashes(region) ? ")" : "\\)";
 					}
 					break;
 				}

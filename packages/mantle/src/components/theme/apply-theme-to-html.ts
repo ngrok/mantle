@@ -1,6 +1,6 @@
 "use client";
 
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { FORCED_THEME_PROPERTY } from "./theme-storage.js";
 import {
 	type ResolvedTheme,

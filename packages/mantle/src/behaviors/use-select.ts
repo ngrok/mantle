@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useControllableState } from "./use-controllable-state.js";
@@ -62,8 +62,10 @@ const useSelect = ({
 		onChange: onOpenChange,
 	});
 	const triggerRef = useRef<HTMLButtonElement | null>(null);
+	// Why a memo: the item parts render again when this list changes.
+	const selected = useMemo(() => (value == null ? [] : [value]), [value]);
 	const listbox = useListbox({
-		selected: value == null ? [] : [value],
+		selected,
 		onSelect: (next) => {
 			setValue(next);
 			setOpen(false);

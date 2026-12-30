@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ComboboxBehavior } from "./use-combobox.js";
 import { useControllableState } from "./use-controllable-state.js";
 import { useListbox } from "./use-listbox.js";
@@ -98,8 +98,10 @@ const useSearchSelect = ({
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const popupRef = useRef<HTMLElement | null>(null);
 	const footerRef = useRef<HTMLElement | null>(null);
+	// Why a memo: the item parts render again when this list changes.
+	const selected = useMemo(() => (value === "" ? [] : [value]), [value]);
 	const listbox = useListbox({
-		selected: value === "" ? [] : [value],
+		selected,
 		open,
 		ownerRef: inputRef,
 		selectionFollowsHighlight: true,

@@ -129,6 +129,7 @@ function Frame({ name, title, height }: FrameProps) {
 					className={cx(
 						// Why a container: the measured height to start from depends on the frame's
 						// width, and a container query reads that width before the first paint.
+						// oxlint-disable-next-line mantle/no-layout-transition -- Why: the frame shows the example at each preset width, so the width is the change.
 						"@container mx-auto h-full transition-[width] duration-200 ease-out-strong motion-reduce:transition-none",
 						// box-content keeps the preset width as the iframe's actual
 						// viewport width; the delineating borders sit outside it

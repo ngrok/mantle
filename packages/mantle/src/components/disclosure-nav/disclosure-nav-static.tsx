@@ -147,6 +147,7 @@ const Viewport = ({
 				"inset-[anchor(top)_anchor(right)_anchor(bottom)_anchor(left)] [position-anchor:--disclosure-nav-content]",
 				"border-popover bg-popover rounded-lg border shadow-md",
 				// Why no settle of its own: the viewport follows the open panel's settle through its anchor, so a second one doubles it.
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the panel follows its anchor, which only `inset` can track.
 				"ease-out-strong transition-[opacity,inset] duration-200 starting:opacity-0",
 				"group-data-closing/disclosure-nav:opacity-0 group-data-closing/disclosure-nav:duration-150",
 				"motion-reduce:transition-opacity",

@@ -11,6 +11,32 @@ import * as Field from "../field/field-parts.js";
 import * as Combobox from "./combobox-parts.js";
 
 describe("Combobox", () => {
+	test("an item that mounts with the value that selects it reads its selection in its ref", () => {
+		const seen: boolean[] = [];
+		const Picker = ({ ready }: { ready: boolean }) => (
+			<Combobox.Root value={ready ? "b" : ""}>
+				<Combobox.Input aria-label="Letter" />
+				<Combobox.Content>
+					{ready && (
+						<Combobox.Item
+							value="b"
+							ref={(node) => {
+								if (node != null) {
+									seen.push(node.hasAttribute("data-selected"));
+								}
+							}}
+						>
+							B
+						</Combobox.Item>
+					)}
+				</Combobox.Content>
+			</Combobox.Root>
+		);
+		const { rerender } = render(<Picker ready={false} />);
+		rerender(<Picker ready />);
+		expect(seen).toEqual([true]);
+	});
+
 	test("a Tab into the input opens the list; focus from script does not", async () => {
 		const user = userEvent.setup();
 		render(

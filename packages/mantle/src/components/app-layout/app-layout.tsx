@@ -35,7 +35,7 @@ import type { WithDataSlot } from "../../utils/data-slot.js";
 import { joinDataSlot } from "../../utils/data-slot.js";
 import * as Panel from "../panel/panel-parts.js";
 import { headerBandClassName } from "../panel/panel.js";
-import { isTabbable } from "../alert/tabbable-neighbors.js";
+import { isTabbable } from "../../utils/tabbable.js";
 import type { IconButtonProps } from "../button/icon-button.js";
 import { escapeBelongsToNestedPopup } from "../dialog/targets.js";
 import { IconButton } from "../button/icon-button.js";
@@ -1468,6 +1468,7 @@ const SidePanelBox = ({
 				// through tailwind-merge.
 				// Why `visibility` too: the floating panel's closed `invisible` rides
 				// the slide; see `sidePanelFloatClassName`.
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the docked panel takes its width from the content beside it.
 				"transition-[flex-basis,translate,visibility] duration-200 ease-out-strong motion-reduce:transition-none not-data-hydrated:transition-none",
 				!open && closeEnded && "transition-none",
 				// The closed `basis-0` is in `sidePanelFloatClassName`, gated to the lane.

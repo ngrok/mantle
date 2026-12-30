@@ -153,36 +153,73 @@ const tokenClassTransformer: ShikiTransformer = {
 	},
 };
 
+let corePromise: Promise<ShikiHighlighter> | undefined;
 let highlighterPromise: Promise<ShikiHighlighter> | undefined;
+/** The grammar loads that started, by language. */
+const grammarLoads = new Map<string, Promise<void>>();
 const mantleHighlightCache = createLruCache<string, Promise<MantleHighlightResult>>(
 	mantleHighlightCacheMaxEntries,
 	{ maxBytes: mantleHighlightCacheMaxBytes },
 );
 
 /**
- * Creates (and caches) Mantle's shared Shiki highlighter instance.
+ * Creates (and caches) the shared Shiki highlighter with the mantle theme and
+ * no grammar. Why no grammar: a grammar costs time and memory to load, and a
+ * page or a route highlights few languages.
  */
-function getMantleShikiHighlighter(): Promise<ShikiHighlighter> {
-	if (highlighterPromise != null) {
-		return highlighterPromise;
-	}
-
-	highlighterPromise = (async () => {
+function getCoreHighlighter(): Promise<ShikiHighlighter> {
+	corePromise ??= (async () => {
 		const { createCssVariablesTheme, createHighlighter } = await import("shiki");
 		const cssVarsTheme = createCssVariablesTheme({ name: mantleShikiThemeName });
 
 		// Why after Shiki's own scopes: a more specific scope wins over its group.
 		cssVarsTheme.tokenColors = [...(cssVarsTheme.tokenColors ?? []), ...mantleShikiTokenColors];
 
-		return createHighlighter({
-			themes: [cssVarsTheme],
-			langs: [...mantleShikiLanguageGrammarIds],
-		});
+		return createHighlighter({ themes: [cssVarsTheme], langs: [] });
 	})().catch((error: unknown) => {
-		highlighterPromise = undefined;
+		corePromise = undefined;
 		throw error;
 	});
+	return corePromise;
+}
 
+/** Returns the shared highlighter once the grammar of `language` has loaded. */
+async function withGrammar(language: SupportedLanguage): Promise<ShikiHighlighter> {
+	const highlighter = await getCoreHighlighter();
+	let load = grammarLoads.get(language);
+	if (load == null) {
+		// Why no load for plain text: Shiki registers no grammar for it.
+		load =
+			highlighter.getLoadedLanguages().includes(language) || isPlainText(language)
+				? Promise.resolve()
+				: highlighter.loadLanguage(language);
+		load = load.catch((error: unknown) => {
+			grammarLoads.delete(language);
+			throw error;
+		});
+		grammarLoads.set(language, load);
+	}
+	await load;
+	return highlighter;
+}
+
+/** The plain-text ids, which Shiki renders with no grammar. */
+const isPlainText = (language: string): boolean =>
+	language === "plain" || language === "plaintext" || language === "text" || language === "txt";
+
+/**
+ * Creates (and caches) Mantle's shared Shiki highlighter instance, with the
+ * grammar of each language in `mantleShikiLanguageGrammarIds` loaded.
+ */
+function getMantleShikiHighlighter(): Promise<ShikiHighlighter> {
+	highlighterPromise ??= Promise.all(
+		mantleShikiLanguageGrammarIds.map((language) => withGrammar(language)),
+	)
+		.then(() => getCoreHighlighter())
+		.catch((error: unknown) => {
+			highlighterPromise = undefined;
+			throw error;
+		});
 	return highlighterPromise;
 }
 
@@ -221,7 +258,7 @@ async function highlightWithMantleShiki(
 	}
 
 	const promise = (async () => {
-		const highlighter = await getMantleShikiHighlighter();
+		const highlighter = await withGrammar(resolvedLanguage);
 		// AST and raw-source fold strategies don't need token explanations, so
 		// we skip the `includeExplanation` cost on the JS/TS/HTML/CSS hot path.
 		// Token-based strategies (Python, Ruby, Go, …) still pay for it.

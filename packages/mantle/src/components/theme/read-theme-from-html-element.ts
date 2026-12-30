@@ -1,6 +1,6 @@
 "use client";
 
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { isResolvedTheme, isTheme } from "./themes.js";
 
 /**

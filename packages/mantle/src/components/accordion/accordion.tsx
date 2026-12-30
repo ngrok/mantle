@@ -559,6 +559,7 @@ const Content = ({
 				// lives on `Accordion.Body`, never here: a padded `h-0` border-box can't
 				// collapse below its padding, so the closed section would stop short of
 				// zero height instead of fully collapsing.
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the content opens to its height, and the sections below move with it.
 				"h-0 overflow-hidden opacity-0 transition-[height,opacity,content-visibility] duration-200 ease-out-strong [interpolate-size:allow-keywords] transition-discrete data-open:h-auto data-open:opacity-100 motion-reduce:transition-none",
 				className,
 			)}

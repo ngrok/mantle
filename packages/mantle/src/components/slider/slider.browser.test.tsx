@@ -646,6 +646,134 @@ test.runIf(server.browser === "chromium")(
 	},
 );
 
+// Why Chromium only: the finger comes from CDP touch events, which only Chromium has.
+test.runIf(server.browser === "chromium")(
+	"a vertical swipe that starts on the track scrolls the page and keeps the value",
+	async () => {
+		const onValueChange = vi.fn<(value: number[]) => void>();
+		const onValueCommit = vi.fn<(value: number[]) => void>();
+		render(
+			<div style={{ padding: "20px 50px", width: 400, height: 3000 }}>
+				<Slider
+					aria-label="Volume"
+					defaultValue={50}
+					onValueChange={onValueChange}
+					onValueCommit={onValueCommit}
+				/>
+			</div>,
+		);
+		const root = rootOf(screen.getByRole("slider"));
+		const rect = root.getBoundingClientRect();
+		const frame = window.frameElement?.getBoundingClientRect();
+		const scale = frame == null ? 1 : frame.width / window.innerWidth;
+		/** A touch point at 80% of the track, `dy` pixels below its center, in the page that CDP input addresses. */
+		const at = (dy: number) => ({
+			id: 1,
+			x: (frame?.left ?? 0) + (rect.left + rect.width * 0.8) * scale,
+			y: (frame?.top ?? 0) + (rect.top + rect.height / 2 - dy) * scale,
+		});
+		const touch = (
+			type: "touchStart" | "touchMove" | "touchEnd",
+			touchPoints: { id: number; x: number; y: number }[],
+		) => cdp().send("Input.dispatchTouchEvent", { type, touchPoints });
+
+		await touch("touchStart", [at(0)]);
+		for (let dy = 10; dy <= 150; dy += 10) {
+			await touch("touchMove", [at(dy)]);
+		}
+		await touch("touchEnd", []);
+
+		await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+		expect(thumbValues()).toEqual([50]);
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueCommit).not.toHaveBeenCalled();
+		expect(screen.getByRole("slider")).not.toHaveFocus();
+	},
+);
+
+// Why Chromium only: the finger comes from CDP touch events, which only Chromium has.
+test.runIf(server.browser === "chromium").each([false, true])(
+	"a tap on the track moves the value there and commits it (controlled: %s)",
+	async (controlled) => {
+		const onValueCommit = vi.fn<(value: number[]) => void>();
+		function Controlled() {
+			const [value, setValue] = useState([50]);
+			return (
+				<Slider
+					aria-label="Volume"
+					value={value}
+					onValueChange={setValue}
+					onValueCommit={onValueCommit}
+				/>
+			);
+		}
+		render(
+			<div style={{ padding: "20px 50px", width: 400 }}>
+				{controlled ? (
+					<Controlled />
+				) : (
+					<Slider aria-label="Volume" defaultValue={50} onValueCommit={onValueCommit} />
+				)}
+			</div>,
+		);
+		const root = rootOf(screen.getByRole("slider"));
+		const rect = root.getBoundingClientRect();
+		const frame = window.frameElement?.getBoundingClientRect();
+		const scale = frame == null ? 1 : frame.width / window.innerWidth;
+		const point = {
+			id: 1,
+			x: (frame?.left ?? 0) + (rect.left + rect.width * 0.8) * scale,
+			y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
+		};
+		await cdp().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+		await cdp().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+		await expect.poll(() => onValueCommit.mock.calls).toEqual([[[80]]]);
+		await expect.poll(() => thumbValues()).toEqual([80]);
+	},
+);
+
+// Why Chromium only: the finger comes from CDP touch events, which only Chromium has.
+test.runIf(server.browser === "chromium")(
+	"a canceled touch drag puts back each value as it was",
+	async () => {
+		const onValueChange = vi.fn<(value: number[]) => void>();
+		render(
+			<div style={{ padding: "20px 50px", width: 400 }}>
+				<Slider
+					aria-label="Range"
+					defaultValue={[25, 60]}
+					step={10}
+					onValueChange={onValueChange}
+				/>
+			</div>,
+		);
+		const root = rootOf(screen.getAllByRole("slider")[0] ?? document.body);
+		const rect = root.getBoundingClientRect();
+		const frame = window.frameElement?.getBoundingClientRect();
+		const scale = frame == null ? 1 : frame.width / window.innerWidth;
+		const at = (percent: number) => ({
+			id: 1,
+			x: (frame?.left ?? 0) + (rect.left + (rect.width * percent) / 100) * scale,
+			y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
+		});
+		const touch = (
+			type: "touchStart" | "touchMove" | "touchCancel",
+			touchPoints: { id: number; x: number; y: number }[],
+		) => cdp().send("Input.dispatchTouchEvent", { type, touchPoints });
+
+		await touch("touchStart", [at(15)]);
+		for (let percent = 20; percent <= 80; percent += 10) {
+			await touch("touchMove", [at(percent)]);
+		}
+		await expect.poll(() => thumbValues()).not.toEqual([25, 60]);
+		await touch("touchCancel", []);
+
+		await expect.poll(() => thumbValues()).toEqual([25, 60]);
+		expect(onValueChange).toHaveBeenLastCalledWith([25, 60]);
+	},
+);
+
 // Why not in WebKit: it matches the forced-colors query but forces no colors.
 test.skipIf(server.browser === "webkit")(
 	"in forced-colors mode, a focused thumb shows an outline",

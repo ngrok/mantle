@@ -12,4 +12,4 @@ export {
 export {
 	//,
 	canUseDOM,
-} from "./can-use-dom.js";
+} from "../../utils/can-use-dom.js";

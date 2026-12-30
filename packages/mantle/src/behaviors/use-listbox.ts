@@ -34,15 +34,19 @@ type ListboxState = {
 	/** The `id` of the option that has visual focus, or `null`. */
 	activeId: string | null;
 	/**
-	 * The label of the last selected or active option, so a closed select can show it.
-	 * Under `asChild`, `host` is the option's child, which holds the label.
+	 * The label each option reported, by value, so a closed select can show the
+	 * selected one. A pick that the owner rejects keeps the selected label. Under
+	 * `asChild`, `host` is the option's child, which holds the label.
 	 */
-	itemLabel: {
-		value: string;
-		label?: ReactNode;
-		host?: ReactNode;
-		translate?: "yes" | "no";
-	} | null;
+	itemLabels: ReadonlyMap<
+		string,
+		{
+			value: string;
+			label?: ReactNode;
+			host?: ReactNode;
+			translate?: "yes" | "no";
+		}
+	>;
 };
 
 type MoveTarget = "next" | "previous" | "first" | "last" | "selected";
@@ -175,7 +179,7 @@ const createListboxState = () => {
 		// Whether an open list is attached now.
 		liveRef: { current: false },
 		getStore: (): Store<ListboxState> => {
-			store ??= createStore<ListboxState>({ activeId: null, itemLabel: null });
+			store ??= createStore<ListboxState>({ activeId: null, itemLabels: new Map() });
 			return store;
 		},
 	};
@@ -400,44 +404,42 @@ const childId = ({
 
 /**
  * The part of a listbox that its options read: the store, the pick, and
- * whether the whole list is disabled.
+ * whether the whole list is disabled. It changes only when `disabled` changes.
  */
-type OptionListbox = Pick<Listbox, "getStore" | "select" | "selected"> & {
+type OptionListbox = Pick<Listbox, "getStore" | "select"> & {
 	/** Whether each option is inert, such as in a disabled picker. */
 	disabled?: boolean;
 };
 
 /**
- * Returns the part of `listbox` that its options read, as an object that
- * changes only when the pick or `disabled` changes. Provide it in a context of
- * its own: then typing, which renders the root, renders no option.
+ * What an item part reads from its context: the stable `listbox`, and the
+ * selected values of this render.
+ */
+type ItemListbox = {
+	listbox: OptionListbox;
+	selected: ReadonlySet<string>;
+};
+
+/**
+ * Returns what the item parts of `listbox` read. Provide it in a context of
+ * its own: then typing, which renders the root, renders no item.
+ *
+ * Why the selection is in the context, not in a store: a value that a render
+ * writes to a store leaks into other renders when React throws that render
+ * away. An item reads the context in a small wrapper and passes `selected` to
+ * a memoized body, so a pick renders only the bodies whose selection changes.
  */
 const useOptionListbox = (
 	listbox: Listbox,
 	{ disabled = false }: { disabled?: boolean } = {},
-): OptionListbox => {
+): ItemListbox => {
 	const { getStore } = listbox;
 	const select = useCallbackRef(listbox.select);
-	// Why state: `selected` is a new array on each render, and only its values count.
-	const [selected, setSelected] = useState(listbox.selected);
-	if (
-		selected.length !== listbox.selected.length ||
-		selected.some((value, index) => value !== listbox.selected[index])
-	) {
-		setSelected(listbox.selected);
-	}
-	return useMemo(
-		() => ({ getStore, select, selected, disabled }),
-		[getStore, select, selected, disabled],
-	);
+	const option = useMemo(() => ({ getStore, select, disabled }), [getStore, select, disabled]);
+	const selected = useMemo(() => new Set(listbox.selected), [listbox.selected]);
+	return useMemo(() => ({ listbox: option, selected }), [option, selected]);
 };
 
-/**
- * Wires one option into its listbox: an `id`, `role="option"`,
- * `aria-selected`, highlight on hover, and selection on click. The option
- * holds no subscription: the open list writes its `data-highlighted`, so it
- * re-renders only when its selection changes.
- */
 /**
  * Whether a click on an option opens its link in another tab or window: the
  * option is a link, and the click has a modifier or a non-primary button. Such
@@ -447,15 +449,24 @@ const opensElsewhere = (event: MouseEvent<HTMLElement>) =>
 	event.currentTarget.matches("a[href]") &&
 	(event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
 
+/**
+ * Wires one option into its listbox: an `id`, `role="option"`,
+ * `aria-selected`, highlight on hover, and selection on click. The open list
+ * writes its `data-highlighted`, so the option renders only when its props
+ * or `selected` change.
+ */
 const useOption = (
 	listbox: OptionListbox,
 	{
 		value,
+		selected,
 		disabled = false,
 		textValue,
 		id: idProp,
 	}: {
 		value: string;
+		/** Whether the option holds a selected value, from the item's `ItemListbox`. */
+		selected: boolean;
 		disabled?: boolean;
 		textValue?: string;
 		/** The id the option renders with, such as an `asChild` child's own `id`. */
@@ -464,7 +475,6 @@ const useOption = (
 ) => {
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
-	const selected = listbox.selected.includes(value);
 	const inert = disabled || listbox.disabled === true;
 	return {
 		selected,
@@ -508,6 +518,7 @@ export {
 export type {
 	//,
 	Listbox,
+	ItemListbox,
 	OptionListbox,
 	ListboxState,
 	MoveTarget,

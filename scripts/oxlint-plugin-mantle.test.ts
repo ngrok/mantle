@@ -166,6 +166,41 @@ export const isPart = (child: { type: unknown }) => child.type === X.${part};
 	});
 });
 
+describe("no-headless-component-import", () => {
+	const rule = "no-headless-component-import";
+
+	it.each([
+		["packages/mantle/src/hooks/a.ts", 'import { x } from "../components/alert/x.js";\n'],
+		["packages/mantle/src/behaviors/a.ts", 'import type { X } from "../components/dialog/x.js";\n'],
+		["packages/mantle/src/utils/a.ts", 'export { x } from "../components/dialog/index.js";\n'],
+		["packages/mantle/src/utils/float/a.ts", 'export * from "../../components/toast/toast.js";\n'],
+		[
+			"packages/mantle/src/utils/a.ts",
+			'export const load = () => import("../components/toast");\n',
+		],
+		[
+			"packages/mantle/src/hooks/a.ts",
+			"export const load = () => import(`../components/slider/index.js`);\n",
+		],
+		[
+			"packages/mantle/src/hooks/a.ts",
+			'export type S = import("../components/slider/index.js").SliderProps;\n',
+		],
+		["packages/mantle/src/hooks/a.ts", 'import { Slider } from "@ngrok/mantle/slider";\n'],
+	])("reports %s with %s", (fileName, source) => {
+		expect(lint({ rule, fileName, source })).toEqual([rule]);
+	});
+
+	it.each([
+		["packages/mantle/src/hooks/a.ts", 'import { x } from "../utils/tabbable.js";\n'],
+		["packages/mantle/src/utils/a.ts", 'import { x } from "./components-list.js";\n'],
+		["packages/mantle/src/hooks/a.test.tsx", 'import { x } from "../components/dialog/x.js";\n'],
+		["packages/mantle/src/components/a/a.ts", 'import { x } from "../dialog/x.js";\n'],
+	])("allows %s with %s", (fileName, source) => {
+		expect(lint({ rule, fileName, source })).toEqual([]);
+	});
+});
+
 describe("no-sleep-in-tests", () => {
 	it("reports a promise that resolves on a timer", () => {
 		const source = "await new Promise((resolve) => setTimeout(resolve, 100));\n";
@@ -586,6 +621,32 @@ describe("float-origin", () => {
 		const source = 'const a = <div popover="manual" />;';
 
 		expect(lint({ rule: "float-origin", fileName: "a.browser.test.tsx", source })).toEqual([]);
+	});
+});
+
+describe("no-layout-transition", () => {
+	it.each([
+		'const a = cx("transition-all duration-150");',
+		'const a = "hover:transition-[width,opacity]";',
+		"const a = `group-data-open:transition-[opacity,inset-inline-start] ${b}`;",
+		'const a = "[transition:padding_200ms_ease-out]";',
+		'const a = "transition-[border-left-width]";',
+		'const a = "transition-all!";',
+		'const a = "transition-[opacity,_width]";',
+		'const a = "transition-[all]";',
+	])("flags %s", (source) => {
+		expect(lint({ rule: "no-layout-transition", fileName: "a.tsx", source })).toEqual([
+			"no-layout-transition",
+		]);
+	});
+
+	it.each([
+		'const a = cx("transition-[opacity,translate] transition-colors transition");',
+		'const a = "transition-[color,background-color,border-color,box-shadow]";',
+		'const a = "transition-[opacity,scale,filter,visibility] [transition:opacity_150ms]";',
+		'const a = "width height transition-none";',
+	])("allows %s", (source) => {
+		expect(lint({ rule: "no-layout-transition", fileName: "a.tsx", source })).toEqual([]);
 	});
 });
 

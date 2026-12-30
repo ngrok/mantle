@@ -125,6 +125,10 @@ describe("closeMarkdown", () => {
 			"The area is \\(\\pi r^2\\)",
 		);
 		expect(closeMarkdown("**bold \\(a_1", { math: true })).toBe("**bold \\(a_1\\)**");
+		// A backslash pairs with the character after it, as in the tokenizer.
+		expect(closeMarkdown("So \\(1+2\\", { math: true })).toBe("So \\(1+2\\)");
+		const matrix = String.raw`\(\begin{matrix}(a\\)x<y\end{matrix}\) ok`;
+		expect(closeMarkdown(matrix, { math: true })).toBe(matrix);
 		expect(closeMarkdown("costs $5", { math: true })).toBe("costs $5");
 	});
 

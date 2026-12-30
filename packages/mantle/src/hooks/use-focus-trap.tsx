@@ -2,7 +2,7 @@
 
 import type { RefObject } from "react";
 import { useEffect } from "react";
-import { findTabbableDescendants } from "../components/alert/tabbable-neighbors.js";
+import { findTabbableDescendants } from "../utils/tabbable.js";
 
 /**
  * The options for {@link useFocusTrap}.

@@ -29,7 +29,7 @@ import {
 	useHiddenUntilFound,
 } from "../../utils/reveal-on-find.js";
 import { settle } from "../../utils/settle.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { Slot } from "../slot/index.js";
 
 type ClampedTextContextValue = {

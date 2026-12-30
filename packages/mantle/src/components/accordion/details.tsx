@@ -54,6 +54,7 @@ const Details = ({
 			// The same slide and fade as `Accordion.Content`, on the native content box.
 			// Why the padding moves with the height: the content box takes no
 			// `border-box`, so a closed box with padding would stop short of zero height.
+			// oxlint-disable-next-line mantle/no-layout-transition -- Why: the content box opens to its height, as `Accordion.Content` does.
 			"[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-hidden details-content:pt-0 details-content:pb-0 details-content:opacity-0 details-content:transition-[height,opacity,padding,content-visibility] details-content:transition-discrete details-content:duration-200 details-content:ease-out-strong motion-reduce:details-content:transition-none open:details-content:h-auto open:details-content:pt-1 open:details-content:pb-4 open:details-content:opacity-100",
 			className,
 		)}

@@ -5,6 +5,7 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { commands } from "vitest/browser";
 import * as Tooltip from "../tooltip/tooltip-parts.js";
 import { TooltipProvider } from "../tooltip/tooltip.js";
 import { Button } from "./button.js";
@@ -191,5 +192,58 @@ describe("a disabled button keeps pointer events", () => {
 		await user.hover(screen.getByRole("link", { name: "Save" }));
 
 		expect(await screen.findByRole("tooltip")).toHaveTextContent("Fill in every field first");
+	});
+});
+
+describe("Button loading layout", () => {
+	let tailwind: HTMLStyleElement;
+
+	beforeAll(async () => {
+		tailwind = document.createElement("style");
+		tailwind.textContent = await commands.tailwindCss("./button.tsx", { mantleCss: true });
+		document.head.appendChild(tailwind);
+	});
+
+	afterAll(() => {
+		tailwind.remove();
+	});
+
+	test("a button with no icon keeps its width and name while it loads", () => {
+		function Actions({ isLoading }: { isLoading: boolean }) {
+			return (
+				<div style={{ display: "flex", gap: 8 }}>
+					<Button appearance="filled" intent="neutral" isLoading={isLoading}>
+						Save changes
+					</Button>
+					<Button appearance="outlined" intent="neutral">
+						Cancel
+					</Button>
+				</div>
+			);
+		}
+		const { rerender } = render(<Actions isLoading={false} />);
+		const save = screen.getByRole("button", { name: "Save changes" });
+		const cancel = screen.getByRole("button", { name: "Cancel" });
+		const idle = save.getBoundingClientRect();
+		const cancelLeft = cancel.getBoundingClientRect().left;
+
+		rerender(<Actions isLoading />);
+
+		const loading = save.getBoundingClientRect();
+		expect(loading.width).toBe(idle.width);
+		expect(loading.height).toBe(idle.height);
+		expect(cancel.getBoundingClientRect().left).toBe(cancelLeft);
+		expect(screen.getByRole("button", { name: "Save changes" })).toBe(save);
+		const svg = save.querySelector("svg");
+		const spinner = svg?.getBoundingClientRect();
+		expect((spinner?.top ?? 0) + (spinner?.height ?? 0) / 2).toBeCloseTo(
+			loading.top + loading.height / 2,
+			0,
+		);
+		expect(spinner).toBeDefined();
+		expect((spinner?.left ?? 0) + (spinner?.width ?? 0) / 2).toBeCloseTo(
+			loading.left + loading.width / 2,
+			0,
+		);
 	});
 });

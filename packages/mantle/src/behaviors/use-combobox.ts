@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import { findTabbableDescendants } from "../components/alert/tabbable-neighbors.js";
+import { findTabbableDescendants } from "../utils/tabbable.js";
 import { useControllableState } from "./use-controllable-state.js";
 import { useListbox } from "./use-listbox.js";
 import type { Listbox, MoveTarget } from "./use-listbox.js";
@@ -143,8 +143,10 @@ const useCombobox = ({
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const popupRef = useRef<HTMLElement | null>(null);
 	const footerRef = useRef<HTMLElement | null>(null);
+	// Why a memo: the item parts render again when this list changes.
+	const selected = useMemo(() => (value == null ? [] : [value]), [value]);
 	const listbox = useListbox({
-		selected: value == null ? [] : [value],
+		selected,
 		onSelect: (next) => {
 			// Why: a pick unmounts the popup, so focus in its footer would fall to the page.
 			const popup = popupRef.current;

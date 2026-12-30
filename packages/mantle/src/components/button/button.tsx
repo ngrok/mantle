@@ -142,7 +142,8 @@ type ButtonProps = ComponentProps<"button"> &
 		intent: ButtonIntent;
 		/**
 		 * Whether the button is in a loading state. Setting `isLoading`
-		 * replaces any `icon` with a spinner, or adds one when the button has no icon.
+		 * replaces any `icon` with a spinner. A button with no icon shows the
+		 * spinner over its hidden label, so the button keeps its width.
 		 * It also disables user interaction with the button and sets `disabled`.
 		 * @default false
 		 */
@@ -162,7 +163,7 @@ type ButtonProps = ComponentProps<"button"> &
 		 *
 		 * Pass the icon here, never as a child. A child icon is an anti-pattern:
 		 * it gets no `size-5` and no `shrink-0`, the padding on its side does not
-		 * tighten, and `isLoading` adds a spinner beside it instead of in its place.
+		 * tighten, and `isLoading` hides it with the label instead of swapping it for a spinner.
 		 *
 		 * The icon gets `size-5`. A size class on the icon element wins, as in
 		 * `icon={<GearIcon className="size-4" />}`.
@@ -309,8 +310,9 @@ const Button = ({
 	const disabled = parseBooleanish(_disabled ?? isLoading) || parseBooleanish(_ariaDisabled);
 	const loadingIcon = <CircleNotchIcon className="animate-spin" />;
 	const iconClassName = clsx(iconPlacement === "end" && "order-last");
-	// Why a swap only with an icon: a button without one has no icon slot to
-	// keep mounted, so the spinner mounts and unmounts with `isLoading`.
+	// Why a spinner over the label without an icon: a spinner beside it would
+	// widen the button and push the controls beside it on each press.
+	const coversLabel = isLoading && !propIcon;
 	const icon = propIcon ? (
 		<IconSwap
 			active={isLoading ? "loading" : "idle"}
@@ -318,19 +320,23 @@ const Button = ({
 			className={iconClassName}
 		/>
 	) : (
-		isLoading && <Icon svg={loadingIcon} className={iconClassName} />
+		coversLabel && <Icon svg={loadingIcon} className="absolute top-1/2 left-1/2 -translate-1/2" />
 	);
+	// Why `opacity-0`, not `invisible`: the label stays the button's accessible name.
+	// Why `inline-flex` and the gap: the label keeps the width it has as `contents`.
+	const labelClassName = coversLabel ? "inline-flex items-center gap-1.5 opacity-0" : "contents";
 
 	/**
 	 * If the button has an icon and is not a link, add padding-start or padding-end to the button depending on the icon placement.
 	 */
-	const hasSpecialIconPadding = icon && appearance !== "link";
+	const hasSpecialIconPadding = propIcon && appearance !== "link";
 
 	const buttonProps = {
 		"aria-disabled": disabled,
 		"data-slot": joinDataSlot(dataSlot, "button"),
 		className: cx(
 			"inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md",
+			coversLabel && "relative",
 			"focus-visible:focus-ring",
 			"disabled:cursor-default disabled:opacity-50",
 			"aria-disabled:cursor-default aria-disabled:opacity-50",
@@ -361,7 +367,7 @@ const Button = ({
 			<>
 				{icon}
 				{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-				<SlotLabel data-slot="button-label" className="contents">
+				<SlotLabel data-slot="button-label" className={labelClassName}>
 					{inner}
 				</SlotLabel>
 			</>
@@ -388,7 +394,7 @@ const Button = ({
 		<button {...buttonProps} disabled={disabled} type={type ?? "button"}>
 			{icon}
 			{/* Why the label span: decisions/2026-08-04-translation-safe-label-wrappers.md */}
-			<span data-slot="button-label" className="contents">
+			<span data-slot="button-label" className={labelClassName}>
 				{children}
 			</span>
 		</button>

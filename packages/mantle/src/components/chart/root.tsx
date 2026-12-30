@@ -44,7 +44,7 @@ import {
 import { ChartContext, useShallowStable } from "./context.js";
 import type { ChartAccessibilityProps, ChartContextValue, ChartReadout } from "./context.js";
 import { ChartListContext } from "./list.js";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { ChartTooltipSurface } from "./tooltip.js";
 
 /**
@@ -470,7 +470,13 @@ const ChartRootPrimitive = ({
 	const stopTouchDismissRef = useRef<(() => void) | null>(null);
 	useLayoutEffect(() => () => stopTouchDismissRef.current?.(), []);
 	/** Where the current touch press began, and whether it moved past `TOUCH_SLOP`. */
-	const touchPressRef = useRef<{ x: number; y: number; scrubbed: boolean } | null>(null);
+	// Why `scrolls`: on a 3D chart, a touch that moves mostly up or down is a page scroll, and it must not turn the cube.
+	const touchPressRef = useRef<{
+		x: number;
+		y: number;
+		scrubbed: boolean;
+		scrolls: boolean;
+	} | null>(null);
 	// The observer's latest reports, kept for an engine created later, and
 	// whether focus holds the chart painted wherever it is.
 	const visibilityRef = useRef<ChartVisibility>({
@@ -921,11 +927,11 @@ const ChartRootPrimitive = ({
 								// Why touch-pan-y on 2D charts: a horizontal finger drag must
 								// scrub the tooltip, and with the default the browser claims
 								// that drag as a pan and cancels the pointer. A vertical drag
-								// still scrolls the page, and a pinch still zooms it. 3D takes
-								// every gesture for rotation.
-								kind === "scatter" && zKey != null
-									? "touch-none cursor-grab active:cursor-grabbing"
-									: "touch-pan-y touch-pinch-zoom",
+								// still scrolls the page, and a pinch still zooms it. On a 3D
+								// chart, a horizontal finger drag turns the cube, and a vertical
+								// one scrolls the page: a plot as wide as the screen must not trap it.
+								kind === "scatter" && zKey != null && "cursor-grab active:cursor-grabbing",
+								"touch-pan-y touch-pinch-zoom",
 							)}
 							onPointerDown={(event) => {
 								// Why: the middle and the right button belong to the browser, so
@@ -969,6 +975,7 @@ const ChartRootPrimitive = ({
 												x: event.nativeEvent.offsetX,
 												y: event.nativeEvent.offsetY,
 												scrubbed: false,
+												scrolls: false,
 											}
 										: null;
 								// A press can land before the chart's queued activation slice
@@ -985,14 +992,17 @@ const ChartRootPrimitive = ({
 							}}
 							onPointerMove={(event) => {
 								const press = touchPressRef.current;
-								if (
-									press != null &&
-									Math.hypot(
-										event.nativeEvent.offsetX - press.x,
-										event.nativeEvent.offsetY - press.y,
-									) > TOUCH_SLOP
-								) {
+								const dx = press == null ? 0 : event.nativeEvent.offsetX - press.x;
+								const dy = press == null ? 0 : event.nativeEvent.offsetY - press.y;
+								const is3d = kind === "scatter" && zKey != null;
+								if (press != null && !press.scrubbed && Math.hypot(dx, dy) > TOUCH_SLOP) {
 									press.scrubbed = true;
+									press.scrolls = is3d && Math.abs(dy) > Math.abs(dx);
+								}
+								// Why hold a 3D touch inside the slop: the browser decides on a scroll
+								// only after a few moves, and those moves must not turn the cube.
+								if (press != null && is3d && (!press.scrubbed || press.scrolls)) {
+									return;
 								}
 								engineRef.current?.handlePointerMove(
 									event.nativeEvent.offsetX,

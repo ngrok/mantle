@@ -42,6 +42,7 @@ describe("Markdown", () => {
 		expect(screen.getByRole("link", { name: "status" })).toHaveAttribute("target", "_blank");
 		expect(screen.getByRole("link", { name: "settings" })).not.toHaveAttribute("target");
 		expect(screen.getByRole("img")).toHaveAccessibleName("Agent & ngrok status");
+		expect(screen.getByRole("img")).toHaveAttribute("referrerpolicy", "no-referrer");
 	});
 
 	test("renders a fence as a code block that keeps the code's text", () => {

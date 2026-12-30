@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { grammarForLanguage, type GrammarId } from "./grammars.js";
 import { foldStrategyFor } from "./compute-fold-ranges.js";
 import { pendingFoldRanges, type FoldableRange } from "./fold-range-utils.js";

@@ -1,6 +1,6 @@
 "use client";
 
-import { canUseDOM } from "../browser-only/can-use-dom.js";
+import { canUseDOM } from "../../utils/can-use-dom.js";
 import { themeCookieDomain } from "./theme-cookie-domain.js";
 import { THEME_STORAGE_KEY } from "./theme-storage.js";
 

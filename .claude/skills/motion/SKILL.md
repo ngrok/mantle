@@ -19,6 +19,8 @@ Answer each question. Each answer maps to a rule in docs/motion.md.
 4. What is the exit? Write it as the mirror of the enter, with its parts at the same time.
 5. What happens on a second input during the motion? It must retarget from the current value.
 6. What does a reduced-motion user see? The end state, at once.
+7. Which properties move? Only `transform`, `translate`, `scale`, `opacity`, `filter`, and `clip-path` run on the
+   compositor. A layout property needs a reason in a lint disable (docs/motion.md § Animate on the compositor).
 
 ## Patterns
 

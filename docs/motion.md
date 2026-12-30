@@ -51,6 +51,36 @@ explains nothing is noise. Leave it out.
     such as `Select` or `Dialog`, keeps its motion.
 13. **Measure it.** Prove motion in a real browser, not by reading the classes. See the `motion` skill.
 
+## Animate on the compositor
+
+The browser runs an animation of `transform`, `translate`, `scale`, `rotate`, `opacity`, `filter`, and
+`clip-path` on the compositor: it does no layout or paint, and it stays smooth while the main thread is busy.
+Each other property costs more on each frame. A color or a `box-shadow` paints again, and a size, a padding, a
+margin, an inset, a gap, or a border width lays out the page again.
+
+1. **Animate the compositor properties.** Move with `translate`, grow with `scale`, reveal with `clip-path:
+   inset()`, and fade with `opacity`. Prefer a `drop-shadow()` filter to an animated `box-shadow`.
+2. **Name each property you transition.** Never `transition-all`: it also animates each property that a later
+   class changes, such as a border width, and lays out on each frame. A layout transition that the design
+   needs, such as a disclosure that opens to its height or the `Sidebar` width, disables the lint rule for its
+   line and says why. (lint: `mantle/no-layout-transition`)
+3. **Use CSS, then the Web Animations API.** A CSS transition or `@starting-style` comes first. In JavaScript,
+   call `element.animate()`. Never write a style in a `requestAnimationFrame` loop to animate it: the loop
+   runs on the main thread and stops when the thread is busy. A canvas that draws each frame is the exception.
+4. **Animate a property, not a CSS variable.** The compositor cannot run a custom property, and a change to
+   one restyles each element that reads it. A gesture that follows the pointer writes the property itself,
+   such as `translate`, once for each pointer event.
+5. **Pause what the reader cannot see.** A JavaScript loop stops when its element leaves the viewport
+   (`IntersectionObserver`) and when the tab hides (`visibilitychange`).
+6. **Size a canvas to the device.** Set its width and height to its CSS size times `devicePixelRatio`, listen
+   for a ratio change with ``matchMedia(`(resolution: ${devicePixelRatio}dppx)`)``, and draw again at once after
+   each resize: a new width or height clears the canvas.
+7. **Keep the page still on input.** A hover, a press, or a selection changes no size: no weight change, no
+   border that appears, no icon that pushes text. Give an interactive widget its size up front, such as with
+   `aspect-ratio`.
+8. **Let the page scroll on touch.** A surface that takes a drag sets `touch-action` to the axis it takes, such
+   as `touch-action: pan-y` on a horizontal swipe, so a vertical drag still scrolls the page.
+
 ## Exceptions
 
 - **A full-page reveal** (the `ThemeSwitcher` circle) runs 400ms on CSS `ease-out`. The covered area grows with
@@ -78,6 +108,11 @@ explains nothing is noise. Leave it out.
   anchor, at the point nearest the anchor's center, after each flip and shift. Never set `origin-*` on a float.
   A dialog has no trigger to grow from, so it scales from its center. (lint: `mantle/float-origin`)
 - **An edge panel** (`Sheet`, `Sandbar`) slides its full size from the screen edge.
+- **A layout transition that the design needs** keeps its lint disable and names its reason there: the
+  `Accordion`, `Details`, `AlertCenter`, and `Sidebar` flyout heights, the `Sidebar` width and the rows that
+  move on its clock, the `AppLayout` docked panel's `flex-basis`, the `ClampedText` height (`mantle.css`), the
+  `Slider` range and thumb that glide to a press on the track, and the `DisclosureNav` panel that follows its
+  anchor with `inset`.
 - **A chart's enter reveal** runs 600ms on the `ease-out-strong` curve. It answers no input: it plays once, when
   the chart first comes into view. Each bar grows for 300ms, and the bars start one after another in category
   order. The last bar starts at 300ms for any bar count. A line or an area sweeps in from the left, and a scatter

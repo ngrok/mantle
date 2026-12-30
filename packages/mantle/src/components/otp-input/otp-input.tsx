@@ -984,7 +984,9 @@ const OtpInputSlotImpl = ({
 			className={cx(
 				// Why: a slot is 40px square, and it shrinks to fit a narrow container. Below
 				// 32px wide it stops at 32px tall, so the box never reads as a thin bar.
-				"border-form bg-form text-strong relative flex aspect-square min-h-8 w-10 min-w-6 items-center justify-center border-y border-e text-sm shadow-sm outline-hidden transition-all duration-150 ease-out",
+				// Why only colors and shadows: the highlighted slot also gains a start border, and a
+				// transition of its width would lay out each frame.
+				"border-form bg-form text-strong relative flex aspect-square min-h-8 w-10 min-w-6 items-center justify-center border-y border-e text-sm shadow-sm outline-hidden transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
 				"first:rounded-s-md first:border-s last:rounded-e-md",
 				// When this slot is immediately followed by the caret
 				// slot, hide our `border-e` so the active slot's

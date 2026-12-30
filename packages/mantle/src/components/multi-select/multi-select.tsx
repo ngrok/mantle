@@ -1,7 +1,16 @@
 "use client";
 
 import type { ComponentProps, KeyboardEvent, PropsWithChildren, ReactNode } from "react";
-import { cloneElement, createContext, isValidElement, use, useId, useMemo, useState } from "react";
+import {
+	cloneElement,
+	createContext,
+	isValidElement,
+	memo,
+	use,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import { createPortal, flushSync } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
@@ -12,7 +21,10 @@ import {
 	useOption,
 	useOptionListbox,
 } from "../../behaviors/use-listbox.js";
-import type { OptionListbox } from "../../behaviors/use-listbox.js";
+import type { ItemListbox, OptionListbox } from "../../behaviors/use-listbox.js";
+
+/** The props that `Item` gives its memoized body. */
+type ItemBodyProps = { listbox: OptionListbox; selected: boolean };
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { useMultiSelect } from "../../behaviors/use-multi-select.js";
 import type { MultiSelectBehavior, UseMultiSelectProps } from "../../behaviors/use-multi-select.js";
@@ -53,9 +65,9 @@ const MultiSelectContext = createContext<MultiSelectContextValue | null>(null);
  * The part of the listbox that each item reads. Why its own context: the root's
  * context changes on each keystroke, and an item must not render again for it.
  */
-const ItemListboxContext = createContext<OptionListbox | null>(null);
+const ItemListboxContext = createContext<ItemListbox | null>(null);
 
-const useItemListbox = (): OptionListbox => {
+const useItemListbox = (): ItemListbox => {
 	const listbox = use(ItemListboxContext);
 	if (listbox == null) {
 		throw new Error("MultiSelect parts must be rendered inside MultiSelect.Root.");
@@ -968,55 +980,12 @@ type MultiSelectItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 	};
 
 /**
- * Renders a selectable item inside a `MultiSelect.Content` component.
- * Items display a checkbox indicator when selected.
- *
- * **Structure.** `children` render inside a
- * `<div data-slot="multi-select-item-label">`. The selected-state check is a
- * permanent element sibling, so without the wrapper a bare text label is never a
- * lone child: a browser translation engine reparents that text node, and the
- * removal React runs when the label changes shape or goes away throws. The
- * wrapper is a `<div>` because a custom option layout is often a `MediaObject`,
- * whose root is a `<div>` that a `<span>` may not contain. It is
- * `display: contents`, so a child of your own stays a flex item of the option
- * and any `flex-1` on it still resolves.
- *
- * **`asChild`.** Your single child becomes the option element. The label div
- * and the check move inside it, so the guarantee above holds on both paths.
- *
- * **Function child.** `(props, { highlighted }) => element` renders the option as
- * the element it returns. Spread `props` on it and write the label inside it.
- *
- * **Data attributes:**
- *
- * | Data Attribute | Value | Description |
- * | --- | --- | --- |
- * | `data-slot` | `"multi-select-item"` | On the option element. |
- * | `data-slot` | `"multi-select-item-label"` | On the `<div>` wrapping `children`. |
- * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
- * | `data-value` | the `value` prop | The option's value. |
- * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
- * | `data-text-value` | the `value` prop | Set only when `children` is a function. The built-in filter matches it and the shown text. |
- * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
- * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
- *
- * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectitem
- *
- * @example
- * ```tsx
- * <MultiSelect.Root>
- *   <MultiSelect.Trigger>
- *     <MultiSelect.TagValues />
- *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
- *   </MultiSelect.Trigger>
- *   <MultiSelect.Content>
- *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
- *     <MultiSelect.Item value="banana">Banana</MultiSelect.Item>
- *   </MultiSelect.Content>
- * </MultiSelect.Root>
- * ```
+ * The body of an item. Why a memo: an item renders again only when its own
+ * props or its selection change, not on each pick in the list.
  */
-const Item = ({
+const ItemBody = memo(function ItemBody({
+	listbox,
+	selected: isSelected,
 	"data-slot": dataSlot,
 	asChild = false,
 	children,
@@ -1029,8 +998,7 @@ const Item = ({
 	value,
 	ref,
 	...props
-}: MultiSelectItemProps) => {
-	const listbox = useItemListbox();
+}: MultiSelectItemProps & ItemBodyProps) {
 	// Why resolve first: React Flight can send a server child lazy or keyed, and only
 	// the element it holds can be checked or cloned.
 	const child = useSlotChild(
@@ -1038,6 +1006,7 @@ const Item = ({
 		asChild && typeof children !== "function",
 	);
 	const { selected, optionProps } = useOption(listbox, {
+		selected: isSelected,
 		value,
 		disabled,
 		// Why: a function child can change its text with the highlight, so the filter also reads `value`.
@@ -1112,6 +1081,60 @@ const Item = ({
 		);
 	}
 	return <div {...elementProps}>{renderContent(children)}</div>;
+});
+
+/**
+ * Renders a selectable item inside a `MultiSelect.Content` component.
+ * Items display a checkbox indicator when selected.
+ *
+ * **Structure.** `children` render inside a
+ * `<div data-slot="multi-select-item-label">`. The selected-state check is a
+ * permanent element sibling, so without the wrapper a bare text label is never a
+ * lone child: a browser translation engine reparents that text node, and the
+ * removal React runs when the label changes shape or goes away throws. The
+ * wrapper is a `<div>` because a custom option layout is often a `MediaObject`,
+ * whose root is a `<div>` that a `<span>` may not contain. It is
+ * `display: contents`, so a child of your own stays a flex item of the option
+ * and any `flex-1` on it still resolves.
+ *
+ * **`asChild`.** Your single child becomes the option element. The label div
+ * and the check move inside it, so the guarantee above holds on both paths.
+ *
+ * **Function child.** `(props, { highlighted }) => element` renders the option as
+ * the element it returns. Spread `props` on it and write the label inside it.
+ *
+ * **Data attributes:**
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"multi-select-item"` | On the option element. |
+ * | `data-slot` | `"multi-select-item-label"` | On the `<div>` wrapping `children`. |
+ * | `data-slot` | `"multi-select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+ * | `data-value` | the `value` prop | The option's value. |
+ * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-text-value` | the `value` prop | Set only when `children` is a function. The built-in filter matches it and the shown text. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
+ * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
+ *
+ * @see https://mantle.ngrok.com/components/forms/multi-select#multiselectitem
+ *
+ * @example
+ * ```tsx
+ * <MultiSelect.Root>
+ *   <MultiSelect.Trigger>
+ *     <MultiSelect.TagValues />
+ *     <MultiSelect.Input aria-label="Fruits" placeholder="Select fruits..." />
+ *   </MultiSelect.Trigger>
+ *   <MultiSelect.Content>
+ *     <MultiSelect.Item value="apple">Apple</MultiSelect.Item>
+ *     <MultiSelect.Item value="banana">Banana</MultiSelect.Item>
+ *   </MultiSelect.Content>
+ * </MultiSelect.Root>
+ * ```
+ */
+const Item = (props: MultiSelectItemProps) => {
+	const { listbox, selected } = useItemListbox();
+	return <ItemBody {...props} listbox={listbox} selected={selected.has(props.value)} />;
 };
 
 type MultiSelectGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;

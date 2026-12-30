@@ -149,8 +149,9 @@ const scaleOf = (element: HTMLElement) => {
  *
  * When the checked item changes, from a click, a key, a drag, or a new
  * `value`, the thumb slides and resizes from where it was to the checked
- * item. The slide animates `translate`, `width`, and `height` of the new
- * item's pseudo-element with the Web Animations API, so a second change
+ * item. The slide animates the `translate` of the new item's pseudo-element,
+ * and its `width` and `height` only when they change, with the Web
+ * Animations API, so a second change
  * retargets it from where it is. With reduced motion, the thumb moves at once.
  *
  * A press on the checked item that travels 4px along the axis starts a drag.
@@ -186,7 +187,16 @@ function useSlidingThumb(
 		const { items, checked: checkedSelector, disabled, pseudo, offset } = optionsRef.current;
 		let session: DragSession | null = null;
 		let suppressPress = false;
+		// Why two animations: a `translate` alone runs on the compositor, and a size in the
+		// same effect would keep it on the main thread. Only a change of size animates the size.
 		let slide: Animation | null = null;
+		let resize: Animation | null = null;
+		const stopSlide = () => {
+			slide?.cancel();
+			resize?.cancel();
+			slide = null;
+			resize = null;
+		};
 
 		const readAxis = (): Axis =>
 			group.getAttribute("aria-orientation") === "vertical" ? "y" : "x";
@@ -227,8 +237,7 @@ function useSlidingThumb(
 
 		/** Slides the thumb from the box `from` to the checked item. */
 		const slideFrom = (from: ThumbBox) => {
-			slide?.cancel();
-			slide = null;
+			stopSlide();
 			const checked = readChecked();
 			if (checked == null || getPrefersReducedMotion()) {
 				return;
@@ -251,17 +260,14 @@ function useSlidingThumb(
 			}
 			// Why `offset: 0` and no end keyframe: the one keyframe is the start, and the
 			// thumb settles on its own `translate` and size.
-			slide = checked.animate(
-				[
-					{
-						offset: 0,
-						translate: `${dx}px ${dy}px`,
-						width: `${from.width}px`,
-						height: `${from.height}px`,
-					},
-				],
-				{ duration: 200, easing: easeOutStrong, pseudoElement: pseudo },
-			);
+			const timing = { duration: 200, easing: easeOutStrong, pseudoElement: pseudo };
+			slide = checked.animate([{ offset: 0, translate: `${dx}px ${dy}px` }], timing);
+			if (Math.max(Math.abs(from.width - to.width), Math.abs(from.height - to.height)) >= 0.5) {
+				resize = checked.animate(
+					[{ offset: 0, width: `${from.width}px`, height: `${from.height}px` }],
+					timing,
+				);
+			}
 		};
 
 		/** Moves a running drag onto a new checked item, so the thumb stays where it is. */
@@ -437,9 +443,9 @@ function useSlidingThumb(
 				session.base = readTranslate(session.checked) * session.scale;
 				// Why the size goes on: a press on a thumb in the middle of a slide keeps
 				// its size, and the drag takes over only its position.
-				const grabbed = slide == null ? null : readThumb(session.checked);
-				slide?.cancel();
-				slide =
+				const grabbed = resize == null ? null : readThumb(session.checked);
+				stopSlide();
+				resize =
 					grabbed == null || getPrefersReducedMotion()
 						? null
 						: session.checked.animate(
@@ -541,7 +547,7 @@ function useSlidingThumb(
 		group.addEventListener("click", handlePress, true);
 		return () => {
 			syncRef.current = null;
-			slide?.cancel();
+			stopSlide();
 			if (session?.dragging) {
 				clearDrag(session);
 			}

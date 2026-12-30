@@ -8,7 +8,7 @@ import { afterEach } from "vitest";
 import { installDialogCloseRequest } from "./src/test-utils/install-dialog-close-request.js";
 import { installPopoverApi } from "./src/test-utils/install-popover-api.js";
 import { createIntersectionObserverStub } from "./src/test-utils/mock-intersection-observer.js";
-import { canUseDOM } from "./src/components/browser-only/can-use-dom.js";
+import { canUseDOM } from "./src/utils/can-use-dom.js";
 import { dismissToast } from "./src/components/toast/toast-store.js";
 
 // Why: `@vitest/browser` declares its own `toHaveTextContent(text?: string | number)` on

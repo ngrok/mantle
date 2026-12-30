@@ -9,7 +9,8 @@ import type {
 	Ref,
 	SelectHTMLAttributes,
 } from "react";
-import { createContext, isValidElement, use, useEffect, useId, useMemo } from "react";
+import { createContext, isValidElement, memo, use, useEffect, useId, useMemo } from "react";
+import invariant from "tiny-invariant";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useStoreValue } from "../../behaviors/store.js";
 import {
@@ -17,7 +18,12 @@ import {
 	optionButtonProps,
 	opensElsewhere,
 	useOption,
+	useOptionListbox,
 } from "../../behaviors/use-listbox.js";
+import type { ItemListbox, OptionListbox } from "../../behaviors/use-listbox.js";
+
+/** The props that `Item` gives its memoized body. */
+type ItemBodyProps = { listbox: OptionListbox; selected: boolean };
 import { usePopup } from "../../behaviors/use-popup.js";
 import { useSelect, useSelectTrigger } from "../../behaviors/use-select.js";
 import type { SelectBehavior } from "../../behaviors/use-select.js";
@@ -146,6 +152,19 @@ const useSelectContext = (): SelectContextType => {
 		throw new Error("Select parts must be rendered inside Select.Root.");
 	}
 	return context;
+};
+
+/**
+ * The part of the listbox that each `Select.Item` reads. Why a context of its
+ * own: the root context changes when the select opens, and an item must not
+ * re-render then.
+ */
+const ItemListboxContext = createContext<ItemListbox | null>(null);
+
+const useItemListbox = (): ItemListbox => {
+	const listbox = use(ItemListboxContext);
+	invariant(listbox, "Select.Item must be rendered inside Select.Root.");
+	return listbox;
 };
 
 /**
@@ -328,9 +347,23 @@ const Root = ({
 		}),
 		[select, ariaInvalid, children, defaultValue, dir, form, id, onBlur, ref, required, validation],
 	);
+	const itemListbox = useOptionListbox(select.listbox);
+	// Why keep only the selected label: an old label can hold a component that
+	// no longer renders, and the map must not grow with each value. Why only when
+	// the value changes: a close commits first, and an owner can accept the pick
+	// in a later transition, after the picked item unmounts.
+	const { getStore } = select.listbox;
+	useEffect(() => {
+		const store = getStore();
+		const { itemLabels } = store.get();
+		const label = select.value == null ? undefined : itemLabels.get(select.value);
+		if (itemLabels.size > (label == null ? 0 : 1)) {
+			store.set({ itemLabels: label == null ? new Map() : new Map([[label.value, label]]) });
+		}
+	}, [getStore, select.value]);
 	return (
 		<SelectContext value={contextValue}>
-			{children}
+			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
 			{/* Why `required` too: the native select blocks the submit of an empty required select. */}
 			{(name != null || required) && (
 				<select
@@ -573,8 +606,9 @@ const ReportedLabel = ({
 	listbox: SelectBehavior["listbox"];
 	value: string;
 }) => {
-	const reported = useStoreValue(listbox.getStore(), (state) =>
-		state.itemLabel?.value === value ? state.itemLabel : null,
+	const reported = useStoreValue(
+		listbox.getStore(),
+		(state) => state.itemLabels.get(value) ?? null,
 	);
 	return reported != null && renderItemLabel(reported);
 };
@@ -916,58 +950,12 @@ type SelectItemProps = Omit<ComponentProps<"div">, "children"> &
 	};
 
 /**
- * An option within a select menu. Similar to an html `<option>` element.
- * Has a required `value` prop. When a user selects this item, `Select.Root`
- * passes that value to its `onValueChange` handler.
- * Displays the children as the option's text. Pass `icon` to render an icon
- * before the text.
- *
- * **Structure.** `children` render inside a `<span data-slot="select-item-label">`.
- * `Select.Value` renders a copy of that span while the item is selected and
- * removes it when the selection changes. The span exists so the node React
- * removes is an element: a browser translation engine reparents text nodes,
- * and a removal aimed at one throws. The span is `display: contents`, so it
- * lays out nothing of its own in the list or in the trigger. To style it as a
- * box, set a display of your own on it first.
- *
- * **Untranslatable labels.** When the label is an ID, a path, a filename, or a
- * key, set `translate="no"` on the item. The attribute also rides on the label
- * span, so the copy the trigger shows stays untranslated too.
- *
- * **`asChild`.** Your single child becomes the option element. The label
- * span and the indicator move inside it, so the guarantee above holds on both paths.
- *
- * **Function child.** `(props, { highlighted }) => element` renders the option as
- * the element it returns. Spread `props` on it and write the label inside it.
- * Set `textValue`: it is the label `Select.Value` shows, else `value`.
- *
- * | Data Attribute     | Value                        | Description                                                          |
- * | ------------------ | ---------------------------- | -------------------------------------------------------------------- |
- * | `data-slot`        | `"select-item"`              | On the option element.                                               |
- * | `data-slot`        | `"select-item-label"`        | On the `<span>` wrapping `children`, in the list and in the trigger. |
- * | `data-slot` | `"select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
- * | `aria-selected`    | `"true"` \| `"false"` | Whether this item is the selected value. Style it with `aria-selected:`. |
- * | `data-highlighted` | present when highlighted     | Presence-only. The item under the pointer or the keyboard focus.     |
- * | `aria-disabled`    | `"true"` when disabled       | The `disabled` prop. Style it with `aria-disabled:`.                 |
- * | `data-value` | the `value` prop | The option's value. |
- * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
- *
- * @see https://mantle.ngrok.com/components/forms/select#selectitem
- *
- * @example
- * ```tsx
- * <Select.Root>
- *   <Select.Trigger aria-label="Fruit">
- *     <Select.Value placeholder="Select a fruit" />
- *   </Select.Trigger>
- *   <Select.Content>
- *     <Select.Item value="apple">Apple</Select.Item>
- *     <Select.Item value="banana">Banana</Select.Item>
- *   </Select.Content>
- * </Select.Root>
- * ```
+ * The body of an item. Why a memo: an item renders again only when its own
+ * props or its selection change, not on each pick in the list.
  */
-const Item = ({
+const ItemBody = memo(function ItemBody({
+	listbox,
+	selected: isSelected,
 	asChild = false,
 	className,
 	children,
@@ -981,8 +969,7 @@ const Item = ({
 	translate,
 	value,
 	...props
-}: SelectItemProps) => {
-	const { listbox } = useSelectContext();
+}: SelectItemProps & ItemBodyProps) {
 	// Why resolve first: React Flight can send a server child lazy or keyed, and the
 	// option's id and label come from the element it holds.
 	// Why the end of the `asChild` chain: the element that renders, such as the button in
@@ -992,6 +979,7 @@ const Item = ({
 	});
 	const host = typeof children === "function" ? children : child;
 	const { selected, optionProps } = useOption(listbox, {
+		selected: isSelected,
 		value,
 		disabled,
 		textValue,
@@ -999,7 +987,9 @@ const Item = ({
 	});
 	const label = itemLabel({ asChild, children: host, textValue, value });
 	const reportLabel = () => {
-		listbox.getStore().set({ itemLabel: { value, ...label, translate } });
+		const store = listbox.getStore();
+		const itemLabels = new Map(store.get().itemLabels);
+		store.set({ itemLabels: itemLabels.set(value, { value, ...label, translate }) });
 	};
 	const composedRef = useComposedRefs(ref, (node: HTMLElement | null) => {
 		// Why a ref callback: the selected item hands its label to `Select.Value`
@@ -1077,6 +1067,63 @@ const Item = ({
 	}
 	const Component = asChild ? Slot : "div";
 	return <Component {...elementProps}>{asChild ? slotted : renderContent(children)}</Component>;
+});
+
+/**
+ * An option within a select menu. Similar to an html `<option>` element.
+ * Has a required `value` prop. When a user selects this item, `Select.Root`
+ * passes that value to its `onValueChange` handler.
+ * Displays the children as the option's text. Pass `icon` to render an icon
+ * before the text.
+ *
+ * **Structure.** `children` render inside a `<span data-slot="select-item-label">`.
+ * `Select.Value` renders a copy of that span while the item is selected and
+ * removes it when the selection changes. The span exists so the node React
+ * removes is an element: a browser translation engine reparents text nodes,
+ * and a removal aimed at one throws. The span is `display: contents`, so it
+ * lays out nothing of its own in the list or in the trigger. To style it as a
+ * box, set a display of your own on it first.
+ *
+ * **Untranslatable labels.** When the label is an ID, a path, a filename, or a
+ * key, set `translate="no"` on the item. The attribute also rides on the label
+ * span, so the copy the trigger shows stays untranslated too.
+ *
+ * **`asChild`.** Your single child becomes the option element. The label
+ * span and the indicator move inside it, so the guarantee above holds on both paths.
+ *
+ * **Function child.** `(props, { highlighted }) => element` renders the option as
+ * the element it returns. Spread `props` on it and write the label inside it.
+ * Set `textValue`: it is the label `Select.Value` shows, else `value`.
+ *
+ * | Data Attribute     | Value                        | Description                                                          |
+ * | ------------------ | ---------------------------- | -------------------------------------------------------------------- |
+ * | `data-slot`        | `"select-item"`              | On the option element.                                               |
+ * | `data-slot`        | `"select-item-label"`        | On the `<span>` wrapping `children`, in the list and in the trigger. |
+ * | `data-slot` | `"select-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+ * | `aria-selected`    | `"true"` \| `"false"` | Whether this item is the selected value. Style it with `aria-selected:`. |
+ * | `data-highlighted` | present when highlighted     | Presence-only. The item under the pointer or the keyboard focus.     |
+ * | `aria-disabled`    | `"true"` when disabled       | The `disabled` prop. Style it with `aria-disabled:`.                 |
+ * | `data-value` | the `value` prop | The option's value. |
+ * | `data-text-value` | the `textValue` prop | The text type-ahead matches. Omitted when unset. |
+ *
+ * @see https://mantle.ngrok.com/components/forms/select#selectitem
+ *
+ * @example
+ * ```tsx
+ * <Select.Root>
+ *   <Select.Trigger aria-label="Fruit">
+ *     <Select.Value placeholder="Select a fruit" />
+ *   </Select.Trigger>
+ *   <Select.Content>
+ *     <Select.Item value="apple">Apple</Select.Item>
+ *     <Select.Item value="banana">Banana</Select.Item>
+ *   </Select.Content>
+ * </Select.Root>
+ * ```
+ */
+const Item = (props: SelectItemProps) => {
+	const { listbox, selected } = useItemListbox();
+	return <ItemBody {...props} listbox={listbox} selected={selected.has(props.value)} />;
 };
 
 /**

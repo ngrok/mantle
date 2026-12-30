@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, isValidElement, use, useId, useMemo, useState } from "react";
+import { createContext, isValidElement, memo, use, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useCombobox, useComboboxInput, useComboboxPopup } from "../../behaviors/use-combobox.js";
@@ -13,7 +13,10 @@ import {
 	useOption,
 	useOptionListbox,
 } from "../../behaviors/use-listbox.js";
-import type { OptionListbox } from "../../behaviors/use-listbox.js";
+import type { ItemListbox, OptionListbox } from "../../behaviors/use-listbox.js";
+
+/** The props that `Item` gives its memoized body. */
+type ItemBodyProps = { listbox: OptionListbox; selected: boolean };
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import type { WithAsChild } from "../../types/as-child.js";
@@ -41,9 +44,9 @@ type ComboboxContextValue = ReturnType<typeof useCombobox> &
  * The part of the listbox that each item reads. Why its own context: the root's
  * context changes on each keystroke, and an item must not render again for it.
  */
-const ItemListboxContext = createContext<OptionListbox | null>(null);
+const ItemListboxContext = createContext<ItemListbox | null>(null);
 
-const useItemListbox = (): OptionListbox => {
+const useItemListbox = (): ItemListbox => {
 	const listbox = use(ItemListboxContext);
 	if (listbox == null) {
 		throw new Error("Combobox parts must be rendered inside Combobox.Root.");
@@ -525,53 +528,12 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 	};
 
 /**
- * Renders a combobox item inside a Combobox.Content component.
- *
- * **Icons.** Pass the icon through the `icon` prop, not as a child. It renders
- * before the label span, and a size class on the icon element wins.
- *
- * **Structure.** With no `icon`, `children`, else `value`, render as you
- * write them, and an `asChild` or function-child element keeps its own
- * children. When `icon` is set, even to `false`, the label renders inside a
- * `<span data-slot="combobox-item-label">`, and a truthy icon renders before
- * that span. On the `asChild` and function-child paths, both go inside your
- * element, so that element must take children. The span is
- * `display: contents`, so the icon and the label stay flex items of the item
- * and keep its `gap`. An icon you pass as a child of an item with `icon` set
- * is a grandchild, so size it with
- * `[&>[data-slot=combobox-item-label]>svg]:size-4`, not `[&>svg]:size-4`.
- *
- * **Function child.** `(props, { highlighted }) => element` renders the item as
- * the element it returns. Spread `props` on it.
- *
- * **Data attributes:**
- *
- * | Data Attribute | Value | Description |
- * | --- | --- | --- |
- * | `data-slot` | `"combobox-item"` | On the item element. |
- * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
- * | `data-slot` | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
- * | `data-value` | the `value` prop | The option's value. Omitted on a row with no `value`, which the filter always shows. |
- * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
- * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
- * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input, and the built-in filter matches it and the shown text. |
- * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
- * | `data-selected` | present when selected | Presence-only. The item's value is the root's value. |
- *
- * @see https://mantle.ngrok.com/components/forms/combobox#comboboxitem
- *
- * @example
- * ```tsx
- * <Combobox.Root>
- *   <Combobox.Input aria-label="Fruit" />
- *   <Combobox.Content>
- *     <Combobox.Item value="Apple" />
- *     <Combobox.Item value="Banana" />
- *   </Combobox.Content>
- * </Combobox.Root>
- * ```
+ * The body of an item. Why a memo: an item renders again only when its own
+ * props or its selection change, not on each pick in the list.
  */
-const Item = ({
+const ItemBody = memo(function ItemBody({
+	listbox,
+	selected: isSelected,
 	"data-slot": dataSlot,
 	asChild = false,
 	children,
@@ -584,12 +546,12 @@ const Item = ({
 	ref,
 	value,
 	...props
-}: ComboboxItemProps) => {
-	const listbox = useItemListbox();
+}: ComboboxItemProps & ItemBodyProps) {
 	// Why only when `icon` is set: an item with no `icon` passes its children through as they are,
 	// so a function child or a void element such as `<input>` keeps working under it.
 	const hasIcon = icon !== undefined;
 	const { selected, optionProps } = useOption(listbox, {
+		selected: isSelected,
 		value: value ?? "",
 		disabled: disabled || value == null,
 		id: childId({ asChild, children, id: props.id }),
@@ -661,6 +623,58 @@ const Item = ({
 			)}
 		</ItemValueContext>
 	);
+});
+
+/**
+ * Renders a combobox item inside a Combobox.Content component.
+ *
+ * **Icons.** Pass the icon through the `icon` prop, not as a child. It renders
+ * before the label span, and a size class on the icon element wins.
+ *
+ * **Structure.** With no `icon`, `children`, else `value`, render as you
+ * write them, and an `asChild` or function-child element keeps its own
+ * children. When `icon` is set, even to `false`, the label renders inside a
+ * `<span data-slot="combobox-item-label">`, and a truthy icon renders before
+ * that span. On the `asChild` and function-child paths, both go inside your
+ * element, so that element must take children. The span is
+ * `display: contents`, so the icon and the label stay flex items of the item
+ * and keep its `gap`. An icon you pass as a child of an item with `icon` set
+ * is a grandchild, so size it with
+ * `[&>[data-slot=combobox-item-label]>svg]:size-4`, not `[&>svg]:size-4`.
+ *
+ * **Function child.** `(props, { highlighted }) => element` renders the item as
+ * the element it returns. Spread `props` on it.
+ *
+ * **Data attributes:**
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"combobox-item"` | On the item element. |
+ * | `data-slot` | `"combobox-item-label"` | Only with `icon`. On the `display: contents` `<span>` wrapping `children`, else `value`, after the icon. |
+ * | `data-slot` | `"combobox-item-icon item-icon"` | Only with a truthy `icon`. The box one line tall around the icon, before the label. |
+ * | `data-value` | the `value` prop | The option's value. Omitted on a row with no `value`, which the filter always shows. |
+ * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
+ * | `data-text-value` | the `value` prop | Set only when `children` is a function. A pick writes this text into the input, and the built-in filter matches it and the shown text. |
+ * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
+ * | `data-selected` | present when selected | Presence-only. The item's value is the root's value. |
+ *
+ * @see https://mantle.ngrok.com/components/forms/combobox#comboboxitem
+ *
+ * @example
+ * ```tsx
+ * <Combobox.Root>
+ *   <Combobox.Input aria-label="Fruit" />
+ *   <Combobox.Content>
+ *     <Combobox.Item value="Apple" />
+ *     <Combobox.Item value="Banana" />
+ *   </Combobox.Content>
+ * </Combobox.Root>
+ * ```
+ */
+const Item = (props: ComboboxItemProps) => {
+	const { listbox, selected } = useItemListbox();
+	return <ItemBody {...props} listbox={listbox} selected={selected.has(props.value ?? "")} />;
 };
 
 type ComboboxGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;

@@ -514,7 +514,7 @@ function ToastItem({
 			className={cx(
 				"absolute inset-x-0 wrap-anywhere",
 				// Why the pan axis: the page still scrolls across the swipe direction. A corner swipes on both axes.
-				corner ? "touch-none" : "touch-pan-x",
+				corner ? "touch-pinch-zoom" : "touch-pan-x",
 				lift === 1 ? "top-0 origin-bottom" : "bottom-0 origin-top",
 				"transition-[transform,translate,opacity] duration-200 ease-out-strong motion-reduce:transition-opacity",
 				"starting:opacity-0 data-closing:opacity-0 data-closing:duration-150",

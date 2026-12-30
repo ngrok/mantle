@@ -283,3 +283,51 @@ test.runIf(hasCdpTouch)(
 		expect(onActiveIndexChange).not.toHaveBeenCalledWith(null);
 	},
 );
+
+describe.runIf(hasCdpTouch)("a 3D scatter plot under a finger", () => {
+	test("lets a vertical swipe scroll the page, keeps pinch zoom, and leaves the cube as it was", async () => {
+		const points = Array.from({ length: 12 }, (_, index) => ({ x: index, v: 50, z: index }));
+		const { container } = render(
+			<div style={{ width: 400, height: 3000 }}>
+				<div style={{ width: 400, height: 300 }}>
+					<ScatterPlot.Root data={points} xKey="x" zKey="z" animate={false} aria-label="Cloud">
+						<ScatterPlot.Point dataKey="v" label="Value" color="blue" />
+					</ScatterPlot.Root>
+				</div>
+			</div>,
+		);
+		const overlay = container.querySelector('[role="application"]');
+		if (!(overlay instanceof HTMLElement)) {
+			throw new Error("expected the interaction overlay to render");
+		}
+		expect(getComputedStyle(overlay).touchAction).toBe("pan-y pinch-zoom");
+		// Why wait: the 3D code loads as its own chunk, and the canvas mounts when it arrives.
+		await expect
+			.poll(() => container.querySelector("canvas"), { timeout: 5000 })
+			.toBeInstanceOf(HTMLCanvasElement);
+		const canvas = container.querySelector("canvas");
+		if (!(canvas instanceof HTMLCanvasElement)) {
+			throw new Error("expected the 3D chart to paint a canvas");
+		}
+		const blank = document.createElement("canvas");
+		blank.width = canvas.width;
+		blank.height = canvas.height;
+		// Why wait: the cube paints after the canvas mounts.
+		await expect.poll(() => canvas.toDataURL() !== blank.toDataURL(), { timeout: 5000 }).toBe(true);
+		const before = canvas.toDataURL();
+		window.scrollTo(0, 0);
+		const rect = overlay.getBoundingClientRect();
+		const x = rect.left + rect.width / 2;
+		const y = rect.top + rect.height * 0.8;
+		await touch("touchStart", { x, y });
+		for (let dy = 10; dy <= 150; dy += 10) {
+			await touch("touchMove", { x, y: y - dy });
+		}
+		await touch("touchEnd");
+
+		await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+		await nextFrame();
+		await nextFrame();
+		expect(canvas.toDataURL()).toBe(before);
+	});
+});
