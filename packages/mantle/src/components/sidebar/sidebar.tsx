@@ -109,6 +109,7 @@ const navVisibilityClassName: Record<SidebarMobileBreakpoint, string> = {
  * default through tailwind-merge.
  */
 const desktopPanelClassName =
+	// oxlint-disable-next-line mantle/no-layout-transition -- Why: the sidebar width moves the content beside it (docs/motion.md).
 	"group/sidebar-nav bg-base relative h-full w-(--sidebar-width,13rem) shrink-0 overflow-hidden not-data-expanded:w-(--sidebar-width-icon,3.25rem) transition-[width] duration-200 ease-out-strong motion-reduce:transition-none not-data-hydrated:transition-none";
 
 /**
@@ -1351,6 +1352,7 @@ const Body = ({
 				// Match Header/Footer trailing geometry when expanded. The padding moves
 				// on the sidebar's clock, so the rows' available width never jumps.
 				"group-data-expanded/sidebar-nav:pr-1",
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the padding moves on the sidebar width clock.
 				"transition-[padding]",
 				collapseTransitionClassName,
 				// The collapsed sidebar is too narrow for a scrollbar: hide it (and drop
@@ -1856,6 +1858,7 @@ const rowChipClassName = [
 	// and margin, and the sidebar's width runs on the same clock, so the row grows
 	// with the sidebar instead of taking the row shape on the first frame. Colors
 	// stay instant.
+	// oxlint-disable-next-line mantle/no-layout-transition -- Why: the row moves on the sidebar width clock.
 	`transition-[width,padding,margin] ${collapseTransitionClassName}`,
 ].join(" ");
 
@@ -2858,6 +2861,7 @@ const DisclosureList = ({
 					: // The height and opacity ease open together, as in `Accordion`. Why
 						// the clip margin: a row's 4px focus ring shows past the list's edge.
 						// `interpolate-size` is Chromium only; other engines snap.
+						// oxlint-disable-next-line mantle/no-layout-transition -- Why: the list opens to its height, as `Accordion` does.
 						"h-0 overflow-clip opacity-0 [overflow-clip-margin:4px] transition-[height,opacity,content-visibility] duration-200 ease-out-strong [interpolate-size:allow-keywords] transition-discrete data-open:h-auto data-open:opacity-100 motion-reduce:transition-none group-not-data-hydrated/sidebar-nav:transition-none [&>li]:pl-7",
 				className,
 			)}
@@ -3172,6 +3176,7 @@ const SwitcherTrigger = ({
 				"group-not-data-expanded/sidebar-nav:[&>:not(:first-child)]:sr-only",
 				// The chip and the row trade width and padding on the sidebar's clock, so
 				// the switcher grows with the sidebar instead of snapping to the row shape.
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the switcher moves on the sidebar width clock.
 				"transition-[width,padding]",
 				collapseTransitionClassName,
 				className,
@@ -3413,6 +3418,7 @@ const SidebarSeparator = ({
 			"my-3",
 			"group-not-data-expanded/sidebar-nav:w-9",
 			// The rule shortens to the chip's width on the sidebar's clock, with the rows.
+			// oxlint-disable-next-line mantle/no-layout-transition -- Why: the rule moves on the sidebar width clock.
 			"transition-[width]",
 			collapseTransitionClassName,
 			className,

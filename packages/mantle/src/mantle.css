@@ -1430,9 +1430,11 @@ MARK: CUSTOM VARIANTS
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 	}
+	/* Why `manipulation`: a fast second tap on a button, such as a calendar's next month, presses it again and does not zoom the page. */
 	button:not(:disabled),
 	[role="button"]:not(:disabled) {
 		cursor: pointer;
+		touch-action: manipulation;
 	}
 
 	/*

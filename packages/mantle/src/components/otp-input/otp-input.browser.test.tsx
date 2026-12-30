@@ -598,6 +598,17 @@ describe("OtpInput (browser)", () => {
 			return { slots, slot, blink, caret };
 		}
 
+		test("a highlight move animates only paint properties, so no frame of it lays out", async () => {
+			const { slot } = await focusSecondSlot();
+			const animated = slot
+				.getAnimations()
+				.flatMap((animation) =>
+					animation instanceof CSSTransition ? [animation.transitionProperty] : [],
+				);
+			expect(animated.length).toBeGreaterThan(0);
+			expect(animated.filter((property) => !/color|shadow/.test(property))).toEqual([]);
+		});
+
 		test("the empty active slot draws a 1px caret in the slot's text color", async () => {
 			await commands.emulateMedia({ reducedMotion: "no-preference" });
 			const { slots, slot, caret } = await focusSecondSlot();

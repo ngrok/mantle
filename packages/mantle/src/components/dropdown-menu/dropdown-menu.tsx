@@ -1480,7 +1480,8 @@ const RadioItem = ({
 			className={cx(
 				"text-strong aria-disabled:pointer-events-none aria-disabled:opacity-50 relative flex cursor-pointer select-none items-center gap-2 rounded-md py-1.5 px-2 text-sm font-normal outline-none",
 				"data-highlighted:bg-active-menu-item",
-				"aria-checked:bg-selected-menu-item aria-checked:pr-9",
+				// Why the end padding on each row: a row that the check reaches does not widen the menu.
+				"pe-9 aria-checked:bg-selected-menu-item",
 				"data-highlighted:aria-checked:bg-active-selected-menu-item!",
 				// Why slot-scoped: the label span makes a consumer's svg a grandchild, so
 				// a bare `[&>svg]` matches nothing. A `[&_svg]` would also resize the

@@ -1013,6 +1013,7 @@ type AlertCenterBarProps = Omit<
  * progressive enhancement).
  */
 const barAnimation =
+	// oxlint-disable-next-line mantle/no-layout-transition -- Why: the bar opens to its content height and pushes the page down.
 	"shrink-0 overflow-hidden transition-[height,opacity] duration-200 ease-out [interpolate-size:allow-keywords] not-data-open:h-0 not-data-open:opacity-0 not-data-open:duration-150 motion-reduce:transition-none";
 
 /** The enter half of {@link barAnimation}. A bar that replaces the server copy skips it. */
@@ -1759,6 +1760,7 @@ const Content = ({
 				// of the tab order and a11y tree; `invisible` is the equivalent fallback
 				// for engines without content-visibility. Both transition discretely so
 				// the rows stay visible through the closing slide before they're skipped.
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the list opens to its content height, as `Accordion` does.
 				"h-0 overflow-hidden invisible [content-visibility:hidden] transition-[height,visibility,content-visibility] transition-discrete duration-200 ease-out [interpolate-size:allow-keywords] data-open:h-auto data-open:visible data-open:[content-visibility:visible] motion-reduce:transition-none",
 				className,
 			)}

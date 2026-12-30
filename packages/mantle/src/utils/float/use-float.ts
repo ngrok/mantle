@@ -640,8 +640,11 @@ function useFloat({
 			};
 			attachLate.current = tryAttach;
 			// Why each frame: nothing renders this float again when its container connects.
+			// Why a limit of about 5 seconds: a float that never connects must not wake the page on each frame.
+			let tries = 0;
 			const retry = () => {
-				if (attachLate.current === tryAttach && !floating.isConnected) {
+				tries += 1;
+				if (attachLate.current === tryAttach && !floating.isConnected && tries <= 300) {
 					frame = requestAnimationFrame(() => {
 						tryAttach();
 						retry();

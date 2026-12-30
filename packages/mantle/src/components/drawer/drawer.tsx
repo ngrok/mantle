@@ -305,7 +305,7 @@ function SwipeHandle() {
 			aria-hidden
 			ref={attach}
 			data-slot="drawer-handle"
-			className="mx-auto mt-2 mb-1 h-1.5 w-10 shrink-0 touch-none rounded-full bg-neutral-500/30"
+			className="mx-auto mt-2 mb-1 h-1.5 w-10 shrink-0 touch-pan-x touch-pinch-zoom rounded-full bg-neutral-500/30"
 		/>
 	);
 }
@@ -455,7 +455,7 @@ const Header = ({
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
 		data-slot={joinDataSlot(dataSlot, "drawer-header")}
-		className={cx("between:mbe-1 shrink-0 touch-none px-4 pt-1 pb-3", className)}
+		className={cx("between:mbe-1 shrink-0 touch-pan-x touch-pinch-zoom px-4 pt-1 pb-3", className)}
 		{...props}
 	/>
 );
@@ -555,7 +555,10 @@ const Footer = ({
 }: ComponentProps<"div"> & WithDataSlot) => (
 	<div
 		data-slot={joinDataSlot(dataSlot, "drawer-footer")}
-		className={cx("flex shrink-0 touch-none justify-end gap-2 px-4 pt-2 pb-4", className)}
+		className={cx(
+			"flex shrink-0 touch-pan-x touch-pinch-zoom justify-end gap-2 px-4 pt-2 pb-4",
+			className,
+		)}
 		{...props}
 	/>
 );

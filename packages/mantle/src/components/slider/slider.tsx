@@ -217,6 +217,7 @@ function Slider({
 	onKeyDown,
 	onPointerDown,
 	onLostPointerCapture,
+	onPointerCancel,
 	onPointerMove,
 	onValueChange,
 	onValueCommit,
@@ -268,7 +269,9 @@ function Slider({
 			dir={dir}
 			className={cx(
 				"group/slider [--slider-thumb-size:--spacing(4.5)]",
-				"relative flex w-full touch-none items-center select-none data-disabled:opacity-50",
+				// Why pan on the other axis: a swipe across the slider still scrolls the page, as on a native range input.
+				"relative flex w-full items-center select-none data-disabled:opacity-50",
+				"[touch-action:pan-y_pinch-zoom] data-[orientation=vertical]:[touch-action:pan-x_pinch-zoom]",
 				// Why a `::before`: it paints under the track and the thumbs with no stacking context,
 				// so each thumb's input stays above the hit area of an adjacent slider too. It is 24px
 				// for a mouse (the WCAG minimum target) and 44px for a finger, because it covers what
@@ -292,6 +295,7 @@ function Slider({
 			onPointerDown={composeHandlers(onPointerDown, rootProps.onPointerDown)}
 			onPointerMove={composeHandlers(onPointerMove, rootProps.onPointerMove)}
 			onLostPointerCapture={composeHandlers(onLostPointerCapture, rootProps.onLostPointerCapture)}
+			onPointerCancel={composeHandlers(onPointerCancel, rootProps.onPointerCancel)}
 		>
 			<span
 				data-slot="slider-track"
@@ -307,6 +311,7 @@ function Slider({
 						"[--_s:calc(var(--_inv)_*_(1_-_var(--_b))_+_(1_-_var(--_inv))_*_var(--_a))] [--_e:calc(var(--_inv)_*_var(--_a)_+_(1_-_var(--_inv))_*_(1_-_var(--_b)))]",
 						"group-data-[orientation=horizontal]/slider:inset-s-[calc(var(--_s)*100%)] group-data-[orientation=horizontal]/slider:inset-e-[calc(var(--_e)*100%)]",
 						"group-data-[orientation=vertical]/slider:bottom-[calc(var(--_s)*100%)] group-data-[orientation=vertical]/slider:top-[calc(var(--_e)*100%)]",
+						// oxlint-disable-next-line mantle/no-layout-transition -- Why: a press on the track eases the range to the pointer, and the range is a box.
 						"group-data-track-press/slider:motion-safe:transition-[inset-inline-start,inset-inline-end,top,bottom] group-data-track-press/slider:motion-safe:duration-200 group-data-track-press/slider:motion-safe:ease-out-strong",
 						color,
 					)}
@@ -335,6 +340,7 @@ function Slider({
 						// Why the outline: forced-colors mode drops the ring's box shadow and paints the transparent outline.
 						"has-focus-visible:ring-3 has-focus-visible:ring-accent-500/20 has-focus-visible:outline-hidden",
 						// Why only on a press of the track: a drag and a key must move at once.
+						// oxlint-disable-next-line mantle/no-layout-transition -- Why: a press on the track eases the thumb with the range.
 						"group-data-track-press/slider:motion-safe:transition-[color,box-shadow,inset-inline-start,bottom] group-data-track-press/slider:motion-safe:duration-200 group-data-track-press/slider:motion-safe:ease-out-strong",
 						"group-data-disabled/slider:pointer-events-none group-data-disabled/slider:cursor-default",
 					)}

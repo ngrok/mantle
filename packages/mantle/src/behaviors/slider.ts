@@ -163,6 +163,20 @@ function sliderBehavior({
 				});
 				return;
 			}
+			// Why wait on touch: the touch can start a scroll of the page, and a scroll must leave the value.
+			// The browser sends `pointercancel` when it scrolls, or a move or `pointerup` when it does not.
+			if (event.pointerType === "touch") {
+				slides.set(root, {
+					pointerId: event.pointerId,
+					index: closestIndex(values, pressed),
+					rect,
+					before: values,
+					edge,
+					offset: 0,
+					pending: pressed,
+				});
+				return;
+			}
 			const index = update({
 				root,
 				next: pressed,
@@ -193,9 +207,25 @@ function sliderBehavior({
 			) {
 				return;
 			}
+			slide.pending = undefined;
+			root.setAttribute(DRAGGING, "");
 			const next =
 				valueAtPoint({ event, rect: slide.rect, edge: slide.edge, min, max }) - slide.offset;
 			slide.index = update({ root, next, index: slide.index, commit: false, keyboard: false });
+		},
+		// Why: the browser cancels a touch that it takes for a scroll, and a scroll keeps the value.
+		onPointerCancel: (event: PointerEvent<HTMLSpanElement>) => {
+			const root = event.currentTarget;
+			const slide = slides.get(root);
+			if (slide?.pointerId !== event.pointerId) {
+				return;
+			}
+			slides.delete(root);
+			root.removeAttribute(DRAGGING);
+			const before = slide.before[slide.index];
+			if (before != null && partsOf(root).values[slide.index] !== before) {
+				update({ root, next: before, index: slide.index, commit: false, keyboard: false });
+			}
 		},
 		// Why the lost capture: it ends a drag after a pointer up and after a cancel.
 		onLostPointerCapture: (event: PointerEvent<HTMLSpanElement>) => {
@@ -206,6 +236,11 @@ function sliderBehavior({
 			}
 			slides.delete(root);
 			root.removeAttribute(DRAGGING);
+			// Why: a touch press that neither moved nor scrolled is a tap, which moves the value to it.
+			if (slide.pending != null) {
+				update({ root, next: slide.pending, index: slide.index, commit: false, keyboard: false });
+				glide(root);
+			}
 			const { values } = partsOf(root);
 			if (String(values) !== String(slide.before)) {
 				onValueCommit?.(values);
@@ -316,7 +351,8 @@ function sliderRootRef(root: HTMLSpanElement | null) {
 
 /**
  * Stops a range input from sliding itself under a finger, from its own small box.
- * The root's `touch-none` already stops scrolling, so this non-passive listener costs no scroll.
+ * A swipe that starts on a thumb therefore drags it and does not scroll; a swipe
+ * on the track scrolls the page along the other axis.
  */
 function stopNativeTouch(event: TouchEvent) {
 	if (event.target instanceof HTMLInputElement) {
@@ -407,6 +443,8 @@ type Slide = {
 	before: number[];
 	edge: Edge;
 	offset: number;
+	/** The value of a touch press on the track, which waits until the browser does not take the touch for a scroll. */
+	pending?: number;
 };
 
 /** The drag in progress on each slider root. A root holds no drag between a pointer up and the next pointer down. */

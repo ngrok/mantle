@@ -1529,7 +1529,10 @@ describe("Tabs indicator", () => {
 		return { onValueChange, move, release, setOverview, list: screen.getByRole("tablist") };
 	}
 
-	/** The box that `tab`'s indicator shows when its one slide starts, relative to `tab`. */
+	/**
+	 * The box that `tab`'s indicator shows when its slide starts, relative to `tab`.
+	 * The `translate` runs in an animation of its own, so the compositor can run it.
+	 */
 	function slideStart(tab: HTMLElement) {
 		// Why subtree: an element's own list leaves out its pseudo-elements.
 		const slides = tab
@@ -1537,7 +1540,15 @@ describe("Tabs indicator", () => {
 			.filter(
 				({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === "::after",
 			);
-		expect(slides).toHaveLength(1);
+		const properties = slides.map(({ effect }) =>
+			effect instanceof KeyframeEffect
+				? Object.keys(effect.getKeyframes()[0] ?? {})
+						.filter((key) => ["translate", "width", "height"].includes(key))
+						.toSorted()
+				: [],
+		);
+		expect(properties).toContainEqual(["translate"]);
+		expect(properties.every((keys) => !keys.includes("translate") || keys.length === 1)).toBe(true);
 		for (const slide of slides) {
 			slide.pause();
 			slide.currentTime = 0;

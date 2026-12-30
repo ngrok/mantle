@@ -1468,6 +1468,7 @@ const SidePanelBox = ({
 				// through tailwind-merge.
 				// Why `visibility` too: the floating panel's closed `invisible` rides
 				// the slide; see `sidePanelFloatClassName`.
+				// oxlint-disable-next-line mantle/no-layout-transition -- Why: the docked panel takes its width from the content beside it.
 				"transition-[flex-basis,translate,visibility] duration-200 ease-out-strong motion-reduce:transition-none not-data-hydrated:transition-none",
 				!open && closeEnded && "transition-none",
 				// The closed `basis-0` is in `sidePanelFloatClassName`, gated to the lane.
