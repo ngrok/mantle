@@ -54,11 +54,20 @@ Reports a mantle `Button` whose only content is an icon and that has no accessib
 
 ### `mantle-prefer-part`
 
-Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), or [`Kbd`](/components/data-display/kbd), which render the element with the theme's tokens.
+Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), or [`Kbd`](/components/data-display/kbd), which carry the theme's tokens. `Separator` is decoration by default, so set `semantic` when the `<hr>` marks a real boundary between sections. Without it, a screen reader skips the boundary.
 
 ### `mantle-require-control-label`
 
-Reports a mantle `Input`, `TextArea`, or `Select.Trigger` that nothing names. A placeholder isn't a label: it disappears once the user types. Wrap the control in [`Field.Control`](/components/forms/field) with a `Field.Label`, and give the label the `sr-only` class when the layout has no room for it.
+Reports a mantle `Input`, `InputCapture`, `NumberInput`, `PasswordInput`, `SearchInput`, `TextArea`, or `Select.Trigger` that nothing names. A placeholder isn't a label: it disappears once the user types. Put a `Field.Label` and a `Field.Control` that wraps the control inside one [`Field.Item`](/components/forms/field), which connects the two. Give the label the `sr-only` class when the layout has no room for it.
+
+```tsx
+<Field.Item name="email">
+	<Field.Label>Email</Field.Label>
+	<Field.Control>
+		<Input placeholder="you@example.com" />
+	</Field.Control>
+</Field.Item>
+```
 
 ## Lint-only rules
 
@@ -90,7 +99,7 @@ The file doesn't parse as TSX. Fix the syntax error at the reported position. `c
 
 ### `unknown-subpath`
 
-The import path doesn't exist in this release. Each part imports from its own subpath, such as `@ngrok/mantle/button`. The fix names the subpath that exports each name.
+The import path doesn't exist in this release. Each part imports from its own subpath, such as `@ngrok/mantle/button`. When another subpath exports the names you import, the fix names it.
 
 ### `unknown-export`
 
@@ -110,7 +119,7 @@ A `className` builds its string with a template literal, `+`, or a ternary. Comp
 
 ### `missing-default-export`
 
-The MCP `preview` tool needs a default export to render. Add `export default function App() {}`.
+The MCP `preview` tool needs a default export to render. Export the component you want to see, such as `export default Screen;`.
 
 ### `incomplete-context`
 
@@ -122,7 +131,7 @@ The compound has no part by this name in this release, such as `Dialog.Heading`.
 
 ### `unknown-prop`
 
-The part has no prop by this name in this release. The fix suggests the closest prop. When the docs show a prop that no release has yet, the fix says so.
+The part has no prop by this name in this release. When a prop's name is close, the fix suggests it. Otherwise, call the MCP `get` tool with the part's name for its props. When the docs show a prop that no release has yet, the fix says so.
 
 ### `forbidden-prop`
 

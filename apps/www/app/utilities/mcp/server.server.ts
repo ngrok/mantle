@@ -894,7 +894,7 @@ export function createMantleMcpServer(dependencies: McpDependencies, request?: R
 		"check",
 		{
 			title: "Check mantle code",
-			description: `Returns feedback on one TSX file for the selected version: mantle imports, parts, and props (unknown, forbidden, or missing), untitled dialogs, foreign UI libraries, and className construction. Each finding names its rule ID, which @ngrok/oxlint-plugin shares, and links its docs. No type check. Max ${MAX_CHECK_CODE_BYTES} bytes. Supports ${MIN_SUPPORTED_VERSION} and later.`,
+			description: `Returns feedback on one TSX file for the selected version: mantle imports, parts, and props (unknown, forbidden, or missing), untitled dialogs, foreign UI libraries, and className construction. Each finding names its rule ID and links its docs. A mantle-* ID is also the @ngrok/oxlint-plugin rule ngrok/<id>. No type check. Max ${MAX_CHECK_CODE_BYTES} bytes. Supports ${MIN_SUPPORTED_VERSION} and later.`,
 			inputSchema: logInvalid(
 				"check",
 				z.object({

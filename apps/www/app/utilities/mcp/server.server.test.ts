@@ -806,7 +806,7 @@ describe("the mantle MCP server", () => {
 		});
 
 		expect(unreleased.text).toContain(
-			"2:26 error unknown-prop: Button has no prop keyboardShortcut in @ngrok/mantle@0.93.0. Fix: The docs show keyboardShortcut, but no release has it yet. Remove it.",
+			"2:26 error unknown-prop: Button has no prop keyboardShortcut in @ngrok/mantle@0.93.0. Fix: The docs show keyboardShortcut, but no release has it yet. Remove it. Docs: https://mantle.ngrok.com/lint-rules#unknown-prop",
 		);
 		expect(released.text).toContain("Fix: Call `get` with Button for its props.");
 	});
