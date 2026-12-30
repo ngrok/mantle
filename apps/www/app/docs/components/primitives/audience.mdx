@@ -99,7 +99,7 @@ export function renderMarkdown(mdx: string) {
 
 Write `for` as a string literal. The plugin reads it at build time, and a computed or misspelled value stops the build with the line number. So does any attribute besides `for`, an `Audience` inside a JavaScript expression such as `{isNew && <Audience …>}` or inside an image's alt text, and an import that renames `Audience`, because the plugin can't filter those. Without the plugin, the component still renders `for="humans"` and hides `for="agents"`, but the agent text then ships in the page's JavaScript.
 
-Don't put `Audience` inside an attribute, image alt text, a link label, or a title, including the quoted `alt` or `title` of a native `<img>` or `<a>`. Markdown flattens those to plain text before the plugin runs, so the plugin can't see the tags. Wrap the whole image or link in `Audience` instead.
+Don't put `Audience` inside an attribute, image alt text, the label of a reference link such as `[text][label]`, or a title, including the quoted `alt` or `title` of a native `<img>` or `<a>`. Markdown flattens those to plain text before the plugin runs, so the plugin can't see the tags. Wrap the whole image or link in `Audience` instead.
 
 ## Search engines and cloaking
 

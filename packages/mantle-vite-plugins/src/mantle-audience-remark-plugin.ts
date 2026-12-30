@@ -141,8 +141,8 @@ function isAudienceElement(node: MdastNode): boolean {
 }
 
 /**
- * Throws when an ESM block imports `Audience` from mantle under another name.
- * Why: the plugin matches the element name `Audience`, so an alias such as
+ * Throws when an ESM block imports `Audience` under another name, from mantle or from a module
+ * that re-exports it. Why: the plugin matches the element name `Audience`, so an alias such as
  * `<Readers>` would reach the page with its agent text.
  */
 function rejectAudienceAlias(node: MdastNode): void {
@@ -158,14 +158,16 @@ function rejectAudienceAlias(node: MdastNode): void {
 			? program.body
 			: [];
 	for (const statement of body) {
-		if (statement?.type !== "ImportDeclaration" || !isAudienceSource(statement.source)) {
+		if (statement?.type !== "ImportDeclaration") {
 			continue;
 		}
+		const fromMantle = isAudienceSource(statement.source);
 		for (const specifier of statement.specifiers ?? []) {
 			const renames =
-				specifier.type === "ImportNamespaceSpecifier" ||
+				(fromMantle && specifier.type === "ImportNamespaceSpecifier") ||
 				(specifier.type === "ImportSpecifier" &&
-					specifier.imported?.name === "Audience" &&
+					// Why `value`: an import such as `{ "Audience" as For }` names it with a string.
+					(specifier.imported?.name ?? specifier.imported?.value) === "Audience" &&
 					specifier.local?.name !== "Audience");
 			if (renames) {
 				throw new Error(
@@ -225,8 +227,8 @@ function rejectAudienceInLabels(node: MdastNode, source: string | undefined): vo
 	}
 	const start = node.position?.start.offset;
 	const end = node.position?.end?.offset;
-	// Why throw: an earlier plugin can strip positions, and a skipped check leaks.
-	if (start == null || end == null) {
+	// Why throw: an earlier plugin can strip or corrupt positions, and a skipped check leaks.
+	if (start == null || end == null || start < 0 || start >= end || end > source.length) {
 		throw new Error(
 			`mantleAudienceRemarkPlugin needs source positions to check an image. Run it before plugins that drop them.`,
 		);
@@ -281,6 +283,7 @@ const inlineTags: ReadonlySet<string> = new Set([
 	"code",
 	"em",
 	"i",
+	"img",
 	"kbd",
 	"mark",
 	"s",
@@ -294,6 +297,7 @@ const inlineTags: ReadonlySet<string> = new Set([
 
 /** The node types whose content the filter can empty. */
 const prunableTypes: ReadonlySet<string> = new Set([
+	"blockquote",
 	"emphasis",
 	"heading",
 	"link",
@@ -353,11 +357,12 @@ function isBlank(node: MdastNode): boolean {
 }
 
 /**
- * Trims the space a deleted block leaves in a heading. Why: `rehypeSlug` turns an edge space into a
- * trailing hyphen and a doubled space into `--`, which breaks links to the heading.
+ * Trims the space a deleted block leaves in a heading or paragraph. Why: `rehypeSlug` turns an edge
+ * space into a trailing hyphen and a doubled space into `--`, which breaks links to the heading, and
+ * markdown escapes a paragraph's leading space as `&#x20;`.
  */
-function trimHeadingSpace(heading: MdastNode): void {
-	const children = heading.children ?? [];
+function trimEdgeSpace(node: MdastNode): void {
+	const children = node.children ?? [];
 	for (let index = 1; index < children.length; index++) {
 		const previous = children[index - 1];
 		const next = children[index];
@@ -389,10 +394,23 @@ function staysInline(node: MdastNode): boolean {
 	if (blockTypes.has(node.type)) {
 		return false;
 	}
-	if (node.type === "mdxJsxTextElement" && !inlineTags.has(node.name ?? "")) {
+	// Why not a fragment: `<>…</>` only groups its children.
+	if (node.type === "mdxJsxTextElement" && node.name != null && !inlineTags.has(node.name)) {
 		return false;
 	}
 	return (node.children ?? []).every(staysInline);
+}
+
+/**
+ * Whether `node` holds a block that the browser moves out of a paragraph, such as a `<p>` or a
+ * `<div>`. Why not a component: it may render inline, such as `Kbd`, and the author put it there.
+ */
+function breaksParagraph(node: MdastNode): boolean {
+	const isHtmlBlock =
+		node.type === "mdxJsxTextElement" &&
+		/^[a-z]/.test(node.name ?? "") &&
+		!inlineTags.has(node.name ?? "");
+	return blockTypes.has(node.type) || isHtmlBlock || (node.children ?? []).some(breaksParagraph);
 }
 
 /**
@@ -410,7 +428,7 @@ function unwrap(node: MdastNode, parent: MdastNode): MdastNode[] {
 			/^[a-z]/.test(parent.name ?? ""));
 	if (parent.type === "paragraph") {
 		for (const child of children) {
-			if (!staysInline(child)) {
+			if (breaksParagraph(child)) {
 				liftedBlocks.add(child);
 			}
 		}
@@ -423,15 +441,19 @@ function unwrap(node: MdastNode, parent: MdastNode): MdastNode[] {
 	return isInlineOnly ? [{ type: "paragraph", children }] : children;
 }
 
-/** Keeps or deletes each `<Audience>` below `parent`, and unwraps the kept ones. */
+/**
+ * Keeps or deletes each `<Audience>` below `parent`, and unwraps the kept ones. Returns whether it
+ * found one, so the caller cleans up only the nodes it changed.
+ */
 function filterAudience(
 	parent: MdastNode,
 	{ kept, source }: { kept: AudienceValue; source: string | undefined },
-): void {
+): boolean {
 	const children = parent.children;
 	if (children == null) {
-		return;
+		return false;
 	}
+	let found = false;
 	for (let index = 0; index < children.length; index++) {
 		const node = children[index];
 		if (node == null) {
@@ -439,18 +461,20 @@ function filterAudience(
 		}
 		checkNode(node, source);
 		if (!isAudienceElement(node)) {
-			const hadChildren = (node.children?.length ?? 0) > 0;
-			filterAudience(node, { kept, source });
+			// Why only a filtered node: an author's own whitespace, such as `<span>&nbsp;</span>`, stays.
+			const filtered = filterAudience(node, { kept, source });
+			found ||= filtered;
+			if (filtered && (node.type === "heading" || node.type === "paragraph")) {
+				trimEdgeSpace(node);
+			}
 			// Why: a list item or paragraph that held only the other audience's block would
 			// render as an empty step and shift the numbers of the steps after it.
-			if (node.type === "heading") {
-				trimHeadingSpace(node);
-			}
 			// Why the inline tags: an emptied `<strong>` or `<a>` would keep its step alive too.
 			const isPrunable =
 				prunableTypes.has(node.type) ||
-				(node.type === "mdxJsxTextElement" && inlineTags.has(node.name ?? ""));
-			const isEmptied = hadChildren && isPrunable && (node.children ?? []).every(isBlank);
+				((node.type === "mdxJsxTextElement" || node.type === "mdxJsxFlowElement") &&
+					inlineTags.has(node.name ?? ""));
+			const isEmptied = filtered && isPrunable && (node.children ?? []).every(isBlank);
 			if (isEmptied) {
 				children.splice(index, 1);
 				index--;
@@ -461,6 +485,7 @@ function filterAudience(
 			}
 			continue;
 		}
+		found = true;
 		const isKept = readAudience(node) === kept;
 		if (!isKept) {
 			validateDiscarded(node, source);
@@ -471,6 +496,7 @@ function filterAudience(
 		// `<Audience>` is filtered too.
 		index--;
 	}
+	return found;
 }
 
 /**

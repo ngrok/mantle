@@ -122,14 +122,21 @@ describe("mantleAudienceRemarkPlugin", () => {
 		},
 	);
 
-	test("stops the build when an earlier plugin drops an image's position", async () => {
-		const dropPositions =
+	test.each([
+		["drops", undefined],
+		["empties", { start: { offset: 2 }, end: { offset: 2 } }],
+		["overruns", { start: { offset: 0 }, end: { offset: 9999 } }],
+	])("stops the build when an earlier plugin %s an image's position", async (_, position) => {
+		const setPosition =
 			() => (tree: { children: Array<{ children: Array<{ position?: unknown }> }> }) => {
-				delete tree.children[0]?.children[0]?.position;
+				const image = tree.children[0]?.children[0];
+				if (image != null) {
+					image.position = position;
+				}
 			};
 		await expect(
 			compile('![<Audience for="agents">API_ONLY</Audience>](logo.png)\n', {
-				remarkPlugins: [dropPositions, [mantleAudienceRemarkPlugin, { target: "html" }]],
+				remarkPlugins: [setPosition, [mantleAudienceRemarkPlugin, { target: "html" }]],
 			}),
 		).rejects.toThrow(/source positions/);
 	});
@@ -138,6 +145,14 @@ describe("mantleAudienceRemarkPlugin", () => {
 		[
 			"a dynamic import",
 			'export const UI = await import("@ngrok/mantle/audience");\n\n<UI.Audience for="agents">API_ONLY</UI.Audience>',
+		],
+		[
+			"a renamed import through a local re-export",
+			'import { Audience as For } from "./docs-ui";\n\n<For for="agents">API_ONLY</For>',
+		],
+		[
+			"a string-named import through a local re-export",
+			'import { "Audience" as For } from "./docs-ui";\n\n<For for="agents">API_ONLY</For>',
 		],
 		[
 			"a query-string import",
@@ -229,6 +244,11 @@ describe("mantleAudienceRemarkPlugin", () => {
 			"a native strong",
 			'1. <strong><Audience for="humans">Click.</Audience></strong>\n2. Verify.\n',
 		],
+		[
+			"native strong on its own lines",
+			'1. <strong>\n   <Audience for="humans">Click.</Audience>\n   </strong>\n2. Verify.\n',
+		],
+		["blockquote", '1. > <Audience for="humans">Click.</Audience>\n2. Verify.\n'],
 	])("drops a step left with only an emptied %s", (_, steps) => {
 		expect(toMarkdown(steps).trim()).toBe("1. Verify.");
 	});
@@ -257,6 +277,10 @@ describe("mantleAudienceRemarkPlugin", () => {
 		[
 			"an emptied sublist",
 			'1. <Audience for="agents">Create.</Audience>\n   - <Audience for="agents">Send JSON.</Audience>\n2. Verify.\n',
+		],
+		[
+			"an emptied native strong",
+			'1. <strong><Audience for="agents">Visit the dashboard.</Audience></strong>\n2. Verify.\n',
 		],
 		[
 			"an emptied reference link",
@@ -299,6 +323,28 @@ describe("mantleAudienceRemarkPlugin", () => {
 		expect(toMarkdown('<Audience for="agents">Call **foo**().</Audience>\n').trim()).toBe(
 			"Call **foo**().",
 		);
+	});
+
+	test.each([
+		["an image", '<img src="/gear.svg" alt="Settings" />'],
+		["a component", "<Kbd>K</Kbd>"],
+	])("keeps %s in the sentence it was unwrapped into", async (_, element) => {
+		const output = await toHtmlModule(
+			`Press <Audience for="humans">${element}</Audience> to continue.\n`,
+		);
+		expect(output.match(/_components\.p\b/g)).toHaveLength(1);
+	});
+
+	test.each([
+		["a nonbreaking space", "Read <b>Step</b><span>&nbsp;</span><b>1</b> first.\n", "span"],
+		["a space in code", "Express a space as <code> </code>.\n", "code"],
+	])("keeps an author's whitespace-only element, such as %s", async (_, source, tag) => {
+		expect(await toHtmlModule(source)).toContain(`"${tag}"`);
+	});
+
+	test("trims the space a deleted word leaves at the start of a paragraph", () => {
+		const source = '<Audience for="humans">Click **Run**.</Audience> Send `POST /run`.\n';
+		expect(toMarkdown(source).trim()).toBe("Send `POST /run`.");
 	});
 
 	test("stops on an unknown target instead of deleting both audiences", () => {

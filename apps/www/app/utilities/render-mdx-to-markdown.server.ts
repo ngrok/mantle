@@ -140,6 +140,28 @@ const proseTypes: Partial<Record<string, "paragraph" | "strong" | "emphasis">> =
 	strong: "strong",
 };
 
+/**
+ * The markdown node for a native prose tag, a `<code>`, or an `<a>` with a literal `href`, or
+ * `undefined` for any other element. Why: an agent block often holds native tags, and the default
+ * handler would drop their text from the markdown.
+ */
+function convertProseTag(node: MdxJsxElement): Record<string, unknown> | undefined {
+	const isFlow = node.type === "mdxJsxFlowElement";
+	// Why flatten: a tag on its own lines holds paragraphs, and a paragraph can't nest in a phrase.
+	const inline = isFlow ? inlineChildren(node.children) : node.children;
+	if (node.name === "code") {
+		// Why a fence for several lines: an inline code span joins separate commands into one.
+		const value = isFlow ? node.children.map(textOf).join("\n") : textOf(node);
+		return value.includes("\n") ? { type: "code", value } : { type: "inlineCode", value };
+	}
+	const href = node.name === "a" ? stringAttribute(node, "href") : undefined;
+	if (href != null) {
+		return { type: "link", url: href, children: inline };
+	}
+	const proseType = proseTypes[node.name ?? ""];
+	return proseType == null ? undefined : { type: proseType, children: inline };
+}
+
 /** Whether `node` is a native `<p>` tag. */
 function isParagraphTag(node: unknown): node is MdxJsxElement {
 	return isMdxJsxElement(node) && node.name === "p";
@@ -154,7 +176,12 @@ function splitParagraph(node: unknown): unknown[] | undefined {
 	if (!isRecord(node) || node.type !== "paragraph" || !Array.isArray(node.children)) {
 		return undefined;
 	}
-	if (!node.children.some(isParagraphTag)) {
+	// Why look through fragments: a fragment `<>…</>` only groups its children, so a `<p>` in it
+	// still splits the paragraph.
+	const children = node.children.flatMap((child: unknown) =>
+		isMdxJsxElement(child) && child.name == null ? child.children : [child],
+	);
+	if (!children.some(isParagraphTag)) {
 		return undefined;
 	}
 	const result: Array<{ type: "paragraph"; children: unknown[] }> = [];
@@ -165,11 +192,20 @@ function splitParagraph(node: unknown): unknown[] | undefined {
 				(child) => textOf(child).trim() !== "" || !(isRecord(child) && child.type === "text"),
 			)
 		) {
-			result.push({ type: "paragraph", children: run });
+			// Why trim: the space beside a split-out `<p>` would start or end the paragraph, and
+			// markdown escapes it as `&#x20;`.
+			const trimmed = run.map((child, index) => {
+				if (!isRecord(child) || child.type !== "text" || typeof child.value !== "string") {
+					return child;
+				}
+				const start = index === 0 ? child.value.trimStart() : child.value;
+				return { ...child, value: index === run.length - 1 ? start.trimEnd() : start };
+			});
+			result.push({ type: "paragraph", children: trimmed });
 		}
 		run = [];
 	};
-	for (const child of node.children) {
+	for (const child of children) {
 		if (isParagraphTag(child)) {
 			flush();
 			result.push({ type: "paragraph", children: child.children });
@@ -324,17 +360,12 @@ function walk(parent: { children?: unknown }): void {
 			i--;
 			continue;
 		}
-		const proseType = isMdxJsxElement(node) ? proseTypes[node.name ?? ""] : undefined;
-		const isFlow = isMdxJsxElement(node) && node.type === "mdxJsxFlowElement";
-		if (isMdxJsxElement(node) && (proseType != null || node.name === "code")) {
-			// Why flatten and wrap: a tag on its own lines holds paragraphs and stands at block
-			// level. An inline node there makes the stringifier join the whole page onto one line.
-			const inline = isFlow ? inlineChildren(node.children) : node.children;
-			const converted: Record<string, unknown> =
-				node.name === "code"
-					? { type: "inlineCode", value: textOf(node) }
-					: { type: proseType, children: inline };
-			const isBlock = converted.type === "paragraph";
+		const converted = isMdxJsxElement(node) ? convertProseTag(node) : undefined;
+		if (converted != null) {
+			// Why wrap: a tag on its own lines stands at block level. An inline node there makes the
+			// stringifier join the whole page onto one line.
+			const isFlow = isMdxJsxElement(node) && node.type === "mdxJsxFlowElement";
+			const isBlock = converted.type === "paragraph" || converted.type === "code";
 			const replacement =
 				isFlow && !isBlock ? { type: "paragraph", children: [converted] } : converted;
 			children[i] = replacement;

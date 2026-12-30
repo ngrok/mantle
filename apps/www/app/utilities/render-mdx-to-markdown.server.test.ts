@@ -113,6 +113,21 @@ describe("renderMdxToMarkdown", () => {
 			"Send POST /accounts.",
 		],
 		[
+			"a native link",
+			'Read <Audience for="agents"><a href="/api/accounts">API reference</a></Audience> next.',
+			"Read [API reference](/api/accounts) next.",
+		],
+		[
+			"a multiline native code",
+			'<Audience for="agents">\n<code>\nnpm install\n\nnpm start\n</code>\n</Audience>',
+			"```\nnpm install\nnpm start\n```",
+		],
+		[
+			"an inline fragment",
+			'# Setup\n\n<Audience for="agents"><>Send <code>POST</code> now.</></Audience>\n\n## Verify\n\nDone.',
+			"# Setup\n\nSend `POST` now.\n\n## Verify\n\nDone.",
+		],
+		[
 			"a multiline native strong",
 			'# Setup\n\n<Audience for="agents">\n<strong>\nDo this first.\n</strong>\n</Audience>\n\n## Verify\n\nDone.',
 			"# Setup\n\n**Do this first.**\n\n## Verify\n\nDone.",
@@ -121,6 +136,12 @@ describe("renderMdxToMarkdown", () => {
 		const result = renderMdxToMarkdown(source);
 		expect(result).toContain(expected);
 		expect(result).not.toContain("/*");
+	});
+
+	test("splits a paragraph around native paragraphs in a fragment", () => {
+		expect(renderMdxToMarkdown("Intro <><p>Install.</p><p>Start.</p></> end.")).toBe(
+			"Intro\n\nInstall.\n\nStart.\n\nend.\n",
+		);
 	});
 
 	test("replaces unhandled components with an omission comment", () => {
