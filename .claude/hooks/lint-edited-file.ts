@@ -20,6 +20,15 @@ const root = file == null ? null : checkoutRootOf(file);
 if (file != null && root != null && lintableFile.test(file) && fs.existsSync(file)) {
 	const oxlint = path.join(root, "node_modules", ".bin", "oxlint");
 	const relativeFile = path.relative(root, file);
+	// Why: type-aware lint reads the docs site's generated route types. Without them, route props
+	// have the error type and the no-unsafe-* rules report each use. `lint` runs the same task.
+	if (relativeFile.startsWith(`apps${path.sep}www${path.sep}`)) {
+		spawnSync(
+			path.join(root, "node_modules", ".bin", "turbo"),
+			["run", "typegen", "--output-logs=errors-only"],
+			{ cwd: root, stdio: "ignore" },
+		);
+	}
 	// Why the root cwd and a relative path: `ignorePatterns` in `.oxlintrc.json` match from the root.
 	// Why `--deny-warnings`: CI fails on a warning, so the hook reports one too.
 	const result = spawnSync(
