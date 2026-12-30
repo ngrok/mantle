@@ -490,6 +490,27 @@ Red draws the eye, so it loses its meaning when it shows up everywhere.
 - **Don't** make a delete icon red in a row of icon buttons. A group of icon buttons stays uniform, and the confirmation step carries the danger.
 - **Part:** [`AlertDialog`](/components/overlays/alert-dialog). `IconButton` takes only `intent="neutral"`.
 
+### Name a destructive action with a verb and a noun
+
+A destructive button says what it destroys. The user reads the label before they click, and "Confirm" or "OK" sends them back to the dialog's text to learn what happens.
+
+- **Do** label the button with a verb and the thing it acts on, such as **Delete endpoint** or **Revoke API key**.
+- **Do** repeat the words of the dialog's title, so **Delete endpoint?** ends with a **Delete endpoint** button.
+- **Don't** label a destructive button **Confirm**, **OK**, **Yes**, or **Continue**. The [`mantle-no-vague-destructive-label`](/lint-rules#mantle-no-vague-destructive-label) rule reports these labels.
+- **Part:** [`AlertDialog`](/components/overlays/alert-dialog). `AlertDialog.Action` takes its red from `intent="danger"` on the root.
+
+```tsx
+import { AlertDialog } from "@ngrok/mantle/alert-dialog";
+
+// Do: the action names what it deletes.
+<AlertDialog.Footer>
+	<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+	<AlertDialog.Action type="button" onClick={deleteEndpoint}>
+		Delete endpoint
+	</AlertDialog.Action>
+</AlertDialog.Footer>;
+```
+
 ### Cut what doesn't earn its place
 
 Each extra icon, badge, shadow, or line of text makes the rest harder to scan.

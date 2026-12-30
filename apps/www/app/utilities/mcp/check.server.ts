@@ -2,13 +2,17 @@ import { parseSync } from "oxc-parser";
 import {
 	importedNames,
 	mantleImports,
+	nestedDialogs,
 	noHandRolledDisclosure,
 	noImportantOverride,
+	offGridSpacing,
 	preferControl,
 	preferIconButton,
 	preferPart,
+	preferVisibleOptions,
 	ruleDocsUrl,
 	unlabeledControls,
+	vagueDestructiveLabels,
 	type MantleRuleId,
 } from "../../../../../packages/oxlint-plugin/src/mantle-checks.ts";
 import { hasKind, isRecord, walk } from "~/utilities/mcp/ast-walk";
@@ -681,6 +685,18 @@ export function checkCode({
 			if (part != null) {
 				add(offset, { code: "mantle-prefer-part", severity: "warning", message: part });
 			}
+			for (const spacing of offGridSpacing(node)) {
+				const start = spacing.attribute.start;
+				add(typeof start === "number" ? start : offset, {
+					code: "mantle-no-off-grid-spacing",
+					severity: "warning",
+					message: spacing.message,
+				});
+			}
+		}
+		const options = node.type === "JSXElement" ? preferVisibleOptions(node, imports) : null;
+		if (options != null) {
+			add(offset, { code: "mantle-prefer-visible-options", severity: "warning", message: options });
 		}
 		const iconOnly = node.type === "JSXElement" ? preferIconButton(node, imports, names) : null;
 		if (iconOnly != null) {
@@ -688,12 +704,19 @@ export function checkCode({
 		}
 	});
 
-	for (const found of unlabeledControls(parsed.program)) {
-		add(typeof found.node.start === "number" ? found.node.start : 0, {
-			code: "mantle-require-control-label",
-			severity: "warning",
-			message: found.message,
-		});
+	const programChecks = [
+		["mantle-require-control-label", unlabeledControls],
+		["mantle-no-nested-dialog", nestedDialogs],
+		["mantle-no-vague-destructive-label", vagueDestructiveLabels],
+	] as const;
+	for (const [code, findAll] of programChecks) {
+		for (const found of findAll(parsed.program)) {
+			add(typeof found.node.start === "number" ? found.node.start : 0, {
+				code,
+				severity: "warning",
+				message: found.message,
+			});
+		}
 	}
 
 	return diagnostics

@@ -88,7 +88,7 @@ export function IntentExample() {
 						<AlertDialog.Footer>
 							<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
 							<AlertDialog.Action type="button" onClick={() => setDangerOpen(false)}>
-								Continue
+								Delete project
 							</AlertDialog.Action>
 						</AlertDialog.Footer>
 					</AlertDialog.Body>

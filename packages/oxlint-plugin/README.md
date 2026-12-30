@@ -40,7 +40,11 @@ pnpm add -D -E @ngrok/oxlint-plugin
 		"ngrok/mantle-no-important-override": "warn",
 		"ngrok/mantle-no-hand-rolled-disclosure": "error",
 		"ngrok/mantle-prefer-part": "error",
-		"ngrok/mantle-require-control-label": "error"
+		"ngrok/mantle-require-control-label": "error",
+		"ngrok/mantle-no-nested-dialog": "warn",
+		"ngrok/mantle-prefer-visible-options": "warn",
+		"ngrok/mantle-no-vague-destructive-label": "warn",
+		"ngrok/mantle-no-off-grid-spacing": "warn"
 	}
 }
 ```
@@ -368,6 +372,83 @@ The control passes when:
 Text inside a `Select.Trigger` is the combobox's value, not its name, so it does not count. Fragments are
 transparent, and a component declared in the same file does not exempt its children. An `InputCapture` outside an
 `Input` in the same file, such as in a fragment of default children, passes: the `Input` that renders it names it.
+
+### `ngrok/mantle-no-nested-dialog`
+
+Reports a mantle `Dialog`, `Sheet`, `Drawer`, or `AlertDialog` that opens inside the `Content` of the same kind. A
+second layer of the same kind hides the task the user came from, and each Escape closes one layer. Show the next
+step in the same dialog, or close it first.
+
+```tsx
+// ❌
+<Dialog.Content>
+	<Dialog.Root>…</Dialog.Root>
+</Dialog.Content>
+```
+
+Kinds can stack: a `Sheet` over a `Dialog` passes, and so does an `AlertDialog` that confirms an action inside a
+`Dialog` or a `Sheet`. The rule reads one file, so a dialog that a local component renders does not count.
+
+### `ngrok/mantle-prefer-visible-options`
+
+Reports a mantle `Select` with two or three fixed `Select.Item` options. A few options read faster when they all
+show: `RadioGroup` in a form, or `SegmentedControl` to switch a view or a mode. Keep the `Select` when the row has
+no room, and turn the rule off for that line.
+
+```tsx
+// ❌
+<Select.Root>
+	<Select.Trigger aria-label="Range" />
+	<Select.Content>
+		<Select.Item value="day">Day</Select.Item>
+		<Select.Item value="week">Week</Select.Item>
+	</Select.Content>
+</Select.Root>
+
+// ✅
+<SegmentedControl.Root aria-label="Range" defaultValue="day">
+	<SegmentedControl.Item value="day">Day</SegmentedControl.Item>
+	<SegmentedControl.Item value="week">Week</SegmentedControl.Item>
+</SegmentedControl.Root>
+```
+
+Options from an expression, such as a `.map()`, or from a component the file imports can grow, so the rule skips
+them. It skips the trigger, which holds the chosen value.
+
+### `ngrok/mantle-no-vague-destructive-label`
+
+Reports a destructive mantle button whose label confirms without naming the action: `Accept`, `Confirm`,
+`Continue`, `OK`, `Okay`, `Proceed`, `Submit`, or `Yes`, in any case and with or without a trailing `.` or `!`. A
+destructive button is a `Button` with `intent="danger"`, or an `AlertDialog.Action` whose own `intent`, or whose
+`AlertDialog.Root`'s `intent`, is `"danger"`.
+
+```tsx
+// ❌
+<Button appearance="filled" intent="danger">Confirm</Button>
+
+// ✅
+<Button appearance="filled" intent="danger">Delete endpoint</Button>
+```
+
+A label from an expression passes, because the rule cannot read it. A single verb such as `Delete` passes too: it
+names the action.
+
+### `ngrok/mantle-no-off-grid-spacing`
+
+Reports a padding, margin, gap, or `space-*` class whose length is off the spacing scale. The scale moves in 4px
+steps, with 2px half steps, such as `gap-1.5`, for tight space inside a control. The message names the nearest
+4px step.
+
+```tsx
+// ❌ 13px, 5px, and 4.8px
+<div className="gap-1.25 p-[13px] mt-[0.3rem]" />
+
+// ✅
+<div className="gap-1 p-3 mt-1" />
+```
+
+The rule reads scale steps and arbitrary `px` and `rem` lengths in the same places as `tailwind-no-empty-class`.
+1px passes, because a border offset needs it. A length in another unit, such as `em` or a CSS variable, passes.
 
 ## Known gaps
 
