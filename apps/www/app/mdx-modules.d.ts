@@ -11,3 +11,10 @@ declare module "*.mdx" {
 	function MdxContent(props: Record<string, unknown>): ReactNode;
 	export default MdxContent;
 }
+
+// The package CHANGELOG, compiled as MDX by `vite-plugins/mantle-changelog-mdx.ts`.
+declare module "virtual:@ngrok/mantle/changelog.md" {
+	import type { ReactNode } from "react";
+	function MdxContent(props: Record<string, unknown>): ReactNode;
+	export default MdxContent;
+}

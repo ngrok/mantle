@@ -31,6 +31,12 @@ if (file != null && root != null && lintableFile.test(file) && fs.existsSync(fil
 		{
 			cwd: root,
 			encoding: "utf8",
+			// Why: the root `lint` script sets the same linter, because only `tsrs-lint` runs the docs site's MDX content mapper.
+			env: {
+				...process.env,
+				OXLINT_TSGOLINT_PATH: path.join(root, "node_modules", ".bin", "tsrs-lint"),
+				TSRS_LINT_RUN_EXTERNAL_CODE: "1",
+			},
 		},
 	);
 	if (result.status !== 0 && result.stdout.trim().length > 0) {

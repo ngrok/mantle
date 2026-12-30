@@ -185,13 +185,7 @@ describe("planChecks", () => {
 			{
 				name: "lint",
 				command: "pnpm",
-				args: [
-					"exec",
-					"oxlint",
-					"--type-aware",
-					"--deny-warnings",
-					"packages/mantle/src/components/button/button.tsx",
-				],
+				args: ["run", "lint", "packages/mantle/src/components/button/button.tsx"],
 			},
 			{
 				name: "agent docs",
