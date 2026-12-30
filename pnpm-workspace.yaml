@@ -57,7 +57,7 @@ catalog:
   "remark-stringify": "11.0.0"
   "tailwindcss": "4.3.5"
   "tsdown": "0.23.10"
-  "typescript": "7.0.2"
+  "typescript": "7.1.2"
   "unified": "11.0.5"
   "vite": "8.4.4"
 
