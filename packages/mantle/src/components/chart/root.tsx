@@ -470,7 +470,13 @@ const ChartRootPrimitive = ({
 	const stopTouchDismissRef = useRef<(() => void) | null>(null);
 	useLayoutEffect(() => () => stopTouchDismissRef.current?.(), []);
 	/** Where the current touch press began, and whether it moved past `TOUCH_SLOP`. */
-	const touchPressRef = useRef<{ x: number; y: number; scrubbed: boolean } | null>(null);
+	// Why `scrolls`: on a 3D chart, a touch that moves mostly up or down is a page scroll, and it must not turn the cube.
+	const touchPressRef = useRef<{
+		x: number;
+		y: number;
+		scrubbed: boolean;
+		scrolls: boolean;
+	} | null>(null);
 	// The observer's latest reports, kept for an engine created later, and
 	// whether focus holds the chart painted wherever it is.
 	const visibilityRef = useRef<ChartVisibility>({
@@ -969,6 +975,7 @@ const ChartRootPrimitive = ({
 												x: event.nativeEvent.offsetX,
 												y: event.nativeEvent.offsetY,
 												scrubbed: false,
+												scrolls: false,
 											}
 										: null;
 								// A press can land before the chart's queued activation slice
@@ -985,14 +992,17 @@ const ChartRootPrimitive = ({
 							}}
 							onPointerMove={(event) => {
 								const press = touchPressRef.current;
-								if (
-									press != null &&
-									Math.hypot(
-										event.nativeEvent.offsetX - press.x,
-										event.nativeEvent.offsetY - press.y,
-									) > TOUCH_SLOP
-								) {
+								const dx = press == null ? 0 : event.nativeEvent.offsetX - press.x;
+								const dy = press == null ? 0 : event.nativeEvent.offsetY - press.y;
+								const is3d = kind === "scatter" && zKey != null;
+								if (press != null && !press.scrubbed && Math.hypot(dx, dy) > TOUCH_SLOP) {
 									press.scrubbed = true;
+									press.scrolls = is3d && Math.abs(dy) > Math.abs(dx);
+								}
+								// Why hold a 3D touch inside the slop: the browser decides on a scroll
+								// only after a few moves, and those moves must not turn the cube.
+								if (press != null && is3d && (!press.scrubbed || press.scrolls)) {
+									return;
 								}
 								engineRef.current?.handlePointerMove(
 									event.nativeEvent.offsetX,
