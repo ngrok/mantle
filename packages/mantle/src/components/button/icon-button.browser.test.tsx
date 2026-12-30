@@ -86,7 +86,7 @@ describe("IconButton loading", () => {
 		} as const;
 		const { rerender } = render(<IconButton {...props} />);
 		const button = screen.getByRole("button", { name: "Save" });
-		const idleBox = button.getBoundingClientRect().toJSON();
+		const idleBox: unknown = button.getBoundingClientRect().toJSON();
 		const idleIconCenter = centerOf(button.firstElementChild);
 
 		rerender(<IconButton {...props} isLoading />);

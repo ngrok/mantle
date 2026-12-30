@@ -14,13 +14,20 @@
  * try { run(); } catch (error) { report(error); }
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const REPLACEMENTS = new Map([
 	["e", "`error` or `event`"],
 	["evt", "`event`"],
 	["el", "`element`"],
 ]);
 
-/** The identifiers that a binding pattern declares. */
+/**
+ * The identifiers that a binding pattern declares.
+ *
+ * @param {AstNode | null} pattern
+ * @returns {Generator<Extract<AstNode, { type: "Identifier" }>>}
+ */
 function* boundIdentifiers(pattern) {
 	if (pattern == null) {
 		return;
@@ -58,9 +65,11 @@ function* boundIdentifiers(pattern) {
 	}
 }
 
+/** @type {Rule} */
 const descriptiveNames = {
 	meta: {},
 	create(context) {
+		/** @param {AstNode | null} pattern */
 		function check(pattern) {
 			for (const identifier of boundIdentifiers(pattern)) {
 				const replacement = REPLACEMENTS.get(identifier.name);
@@ -73,6 +82,9 @@ const descriptiveNames = {
 			}
 		}
 
+		/**
+		 * @param {Extract<AstNode, { type: "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression" | "TSDeclareFunction" | "TSEmptyBodyFunctionExpression" }>} node
+		 */
 		function checkParams(node) {
 			for (const param of node.params) {
 				check(param);

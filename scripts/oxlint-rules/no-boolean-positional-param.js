@@ -17,9 +17,18 @@
  * const handleOpenChange = (open: boolean) => setOpen(open);
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
+/** @typedef {Extract<AstNode, { type: "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression" | "TSDeclareFunction" | "TSEmptyBodyFunctionExpression" }>} FunctionNode */
+
 const EMPTY_TYPES = new Set(["TSUndefinedKeyword", "TSNullKeyword"]);
 
-/** Whether a type annotation is a flag: `boolean`, or `boolean` joined only with `undefined` or `null`. */
+/**
+ * Whether a type annotation is a flag: `boolean`, or `boolean` joined only with `undefined` or `null`.
+ *
+ * @param {AstNode | null} typeNode
+ * @returns {boolean}
+ */
 function isBooleanType(typeNode) {
 	if (typeNode == null) {
 		return false;
@@ -38,7 +47,12 @@ function isBooleanType(typeNode) {
 	return false;
 }
 
-/** The type annotation of a positional parameter, past a default value. */
+/**
+ * The type annotation of a positional parameter, past a default value.
+ *
+ * @param {FunctionNode["params"][number]} param
+ * @returns {AstNode | null}
+ */
 function paramType(param) {
 	const target = param.type === "AssignmentPattern" ? param.left : param;
 	if (target.type !== "Identifier") {
@@ -49,13 +63,22 @@ function paramType(param) {
 
 const HANDLER_NAME = /^(handle|on)[A-Z]/;
 
+/**
+ * @param {AstNode | null} node
+ * @returns {node is FunctionNode}
+ */
 function isFunction(node) {
 	return node?.type === "ArrowFunctionExpression" || node?.type === "FunctionExpression";
 }
 
+/** @type {Rule} */
 const noBooleanPositionalParam = {
 	meta: {},
 	create(context) {
+		/**
+		 * @param {FunctionNode} fn
+		 * @param {string | null | undefined} name
+		 */
 		function check(fn, name) {
 			if (fn.params.length < 2 || HANDLER_NAME.test(name ?? "")) {
 				return;

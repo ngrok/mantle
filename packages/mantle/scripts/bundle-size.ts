@@ -309,7 +309,27 @@ const measure = async ({
 	};
 };
 
-const readSizes = (file: string): Sizes => JSON.parse(fs.readFileSync(file, "utf8"));
+/** Whether `value` is an object whose values all pass `isValue`. */
+const isRecordOf = <T>(
+	value: unknown,
+	isValue: (item: unknown) => item is T,
+): value is Record<string, T> =>
+	typeof value === "object" &&
+	value != null &&
+	!Array.isArray(value) &&
+	Object.values(value).every(isValue);
+
+/** Reads a JSON file of values by name, and fails when a value is not of the expected kind. */
+const readRecord = <T>(file: string, isValue: (item: unknown) => item is T): Record<string, T> => {
+	const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+	if (!isRecordOf(parsed, isValue)) {
+		throw new Error(`${file} is not a JSON object of the expected values.`);
+	}
+	return parsed;
+};
+
+const readSizes = (file: string): Sizes =>
+	readRecord(file, (size): size is number => typeof size === "number");
 
 const main = async (): Promise<void> => {
 	const compare = flag("--compare");
@@ -326,7 +346,10 @@ const main = async (): Promise<void> => {
 	}
 	// Why only for the package's own dist: a base dist is for sizes, and its import checks ran on its own branch.
 	const checkImports = flag("--dist") == null;
-	const scenarios: Scenarios = JSON.parse(fs.readFileSync(SCENARIO_FILE, "utf8"));
+	const scenarios: Scenarios = readRecord(
+		SCENARIO_FILE,
+		(source): source is string => typeof source === "string",
+	);
 	const sizes: Sizes = {};
 	let loadsOnImport = false;
 	const lazyByScenario: { name: string; dir: string; lazy: string[]; loaded: number }[] = [];

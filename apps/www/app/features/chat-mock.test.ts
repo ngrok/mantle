@@ -59,10 +59,13 @@ function outline(events: ChatEvent[]) {
 	};
 }
 
+/** Any risk text: the test checks that a risk is there, not its words. */
+const anyRisk: unknown = expect.any(String);
+
 test.each([
 	["read-only", lockDown, { type: "blocked" }],
 	["ask", stableDomain, { type: "approval", risk: null }],
-	["auto", lockDown, { type: "approval", risk: expect.any(String) }],
+	["auto", lockDown, { type: "approval", risk: anyRisk }],
 ] as const)("%s answers a change with %s", async (permission, question, end) => {
 	expect(outline(await collect(ask(question), permission)).end).toMatchObject(end);
 });
@@ -105,7 +108,10 @@ test("an approved change streams the write", async () => {
 });
 
 test("an approval the level no longer allows is blocked, not run", async () => {
-	expect(outline(await collect(await approve(stableDomain), "read-only"))).toEqual({
+	expect(outline(await collect(await approve(stableDomain), "read-only"))).toEqual<{
+		tools: string[];
+		end: Record<string, unknown>;
+	}>({
 		tools: [],
 		end: { type: "blocked", change: expect.any(String) },
 	});
@@ -131,7 +137,7 @@ test("a stream closed right after the write's success never runs the write again
 		signal: new AbortController().signal,
 	})[Symbol.asyncIterator]();
 	let event: IteratorResult<ChatEvent> | null = null;
-	while (event?.value?.type !== "tool-end") {
+	while (!(event?.done === false && event.value.type === "tool-end")) {
 		const next = stream.next();
 		await vi.runAllTimersAsync();
 		event = await next;
@@ -207,7 +213,7 @@ test("a plan canceled at its last yield leaves no approval on the server", async
 		Symbol.asyncIterator
 	]();
 	let event: IteratorResult<ChatEvent> | null = null;
-	while (!(event?.value?.type === "text" && event.value.text === "\n\n")) {
+	while (!(event?.done === false && event.value.type === "text" && event.value.text === "\n\n")) {
 		const next = stream.next();
 		await vi.runAllTimersAsync();
 		event = await next;
@@ -275,7 +281,11 @@ test("a request canceled after the write starts never commits it", async () => {
 		Symbol.asyncIterator
 	]();
 	let event: IteratorResult<ChatEvent> | null = null;
-	while (!(event?.value?.type === "tool-start" && event.value.id === "call-2")) {
+	while (!(
+		event?.done === false &&
+		event.value.type === "tool-start" &&
+		event.value.id === "call-2"
+	)) {
 		const next = stream.next();
 		await vi.runAllTimersAsync();
 		event = await next;

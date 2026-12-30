@@ -9,11 +9,25 @@ import { preserveUseClient } from "./scripts/preserve-use-client.ts";
 
 // Why a runtime import of the plugin's source: `@ngrok/mantle-vite-plugins` depends on this
 // package, so this build cannot depend on it, and the node tsconfig must not include its `src`.
-const {
-	mantleSourceInvariantPlugin,
-}: { mantleSourceInvariantPlugin: () => UserConfig["plugins"] } = await import(
+const invariantModule: unknown = await import(
 	new URL("../mantle-vite-plugins/src/mantle-invariant-plugin.ts", import.meta.url).href
 );
+if (!hasInvariantPlugin(invariantModule)) {
+	throw new Error("mantle-invariant-plugin.ts exports no mantleSourceInvariantPlugin function.");
+}
+const { mantleSourceInvariantPlugin } = invariantModule;
+
+/** Whether `module` exports a `mantleSourceInvariantPlugin` function. */
+function hasInvariantPlugin(
+	module: unknown,
+): module is { mantleSourceInvariantPlugin: () => UserConfig["plugins"] } {
+	return (
+		typeof module === "object" &&
+		module != null &&
+		"mantleSourceInvariantPlugin" in module &&
+		typeof module.mantleSourceInvariantPlugin === "function"
+	);
+}
 
 const MANTLE_CSS_SRC = new URL("./src/mantle.css", import.meta.url);
 const SOURCE_ALL_CSS_SRC = new URL("./src/source-all.css", import.meta.url);

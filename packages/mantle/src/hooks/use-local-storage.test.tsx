@@ -22,7 +22,7 @@ function Probe() {
  */
 function refuseWrites(storage: Storage): Storage {
 	return new Proxy(storage, {
-		get(target, property) {
+		get(target, property): unknown {
 			if (property === "setItem") {
 				return () => {
 					throw new DOMException("The quota has been exceeded.", "QuotaExceededError");

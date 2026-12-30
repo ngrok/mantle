@@ -1,4 +1,4 @@
-import type { ComponentProps, PropsWithChildren } from "react";
+import type { ComponentProps, JSX, PropsWithChildren } from "react";
 
 import { MDXProvider as MdxProviderPrimitive } from "@mdx-js/react";
 import { Alert } from "@ngrok/mantle/alert";
@@ -27,6 +27,18 @@ type Props = PropsWithChildren;
 
 type MDXComponents = Parameters<typeof MdxProviderPrimitive>[0]["components"];
 
+/**
+ * The props MDX passes to the component for one HTML tag. Why: `mdx/types`
+ * reads the global `JSX` namespace, which React 19 removed, so the
+ * `MDXComponents` map gives each component untyped props.
+ */
+type MdxElementProps<Tag extends keyof JSX.IntrinsicElements> = ComponentProps<Tag> & {
+	/**
+	 * MDX passes the AST node as a prop, but we don't use it.
+	 */
+	node?: unknown;
+};
+
 let hasWarnedMalformedPreRenderedCodeBlock = false;
 
 /** Logs a one-time dev warning when a pre-rendered code block payload is incomplete. */
@@ -42,7 +54,7 @@ function warnMalformedPreRenderedCodeBlock(rawLanguage: unknown) {
 }
 
 const components = {
-	a: (props) => {
+	a: (props: MdxElementProps<"a">) => {
 		const { node: _node, className, href, ...rest } = props;
 		const mergedClassName = cx("hyphens-auto", className);
 
@@ -56,7 +68,7 @@ const components = {
 
 		return <Anchor className={mergedClassName} href={href} {...rest} />;
 	},
-	blockquote: (props) => {
+	blockquote: (props: MdxElementProps<"blockquote">) => {
 		const { node: _node, className, ...rest } = props;
 		return (
 			<blockquote
@@ -68,13 +80,13 @@ const components = {
 			/>
 		);
 	},
-	caption: (props) => {
+	caption: (props: MdxElementProps<"caption">) => {
 		const { node: _node, className, ...rest } = props;
 		return (
 			<Table.Caption className={cx("px-4 py-2 text-sm text-muted italic", className)} {...rest} />
 		);
 	},
-	code: (props) => {
+	code: (props: MdxElementProps<"code">) => {
 		const { node: _node, className, ...rest } = props;
 		// Why break-word: in prose, a token wider than the line breaks, so a phone
 		// never scrolls the page sideways. Unlike `anywhere`, it keeps a table
@@ -89,7 +101,7 @@ const components = {
 			/>
 		);
 	},
-	hr: (props) => {
+	hr: (props: MdxElementProps<"hr">) => {
 		const { node: _node, className, ...rest } = props;
 		// oxlint-disable-next-line ngrok/mantle-prefer-part -- Why: this maps Markdown's `---`, which needs prose margins that `Separator` does not set.
 		return <hr className={cx("my-12 border-t border-gray-300", className)} {...rest} />;
@@ -104,15 +116,15 @@ const components = {
 	// 	const { node: _node, ...rest } = props;
 	// 	return <Img {...rest} />;
 	// },
-	li: (props) => {
+	li: (props: MdxElementProps<"li">) => {
 		const { node: _node, className, ...rest } = props;
 		return <li className={cx("wrap-break-word text-body", className)} {...rest} />;
 	},
-	ol: (props) => {
+	ol: (props: MdxElementProps<"ol">) => {
 		const { node: _node, className, ...rest } = props;
 		return <ol className={cx("mb-4 list-decimal pl-6 text-body", className)} {...rest} />;
 	},
-	p: (props) => {
+	p: (props: MdxElementProps<"p">) => {
 		const { node: _node, className, ...rest } = props;
 		return <Typography.P className={cx("mb-4 md:text-wrap", className)} {...rest} />;
 	},
@@ -179,7 +191,7 @@ const components = {
 			</CodeBlock.Root>
 		);
 	},
-	table: (props) => {
+	table: (props: MdxElementProps<"table">) => {
 		const { node: _node, children, ...rest } = props;
 		return (
 			<Table.Root className="my-8">
@@ -187,11 +199,12 @@ const components = {
 			</Table.Root>
 		);
 	},
-	tbody: (props) => {
+	tbody: (props: MdxElementProps<"tbody">) => {
 		const { node: _node, ...rest } = props;
 		return <Table.Body {...rest} />;
 	},
-	td: (props) => {
+	// Why omit `width`: a Markdown table cell has no `width`, and `Table.Cell` takes its own `width`.
+	td: (props: Omit<MdxElementProps<"td">, "width">) => {
 		const { node: _node, className, ...rest } = props;
 		return (
 			<Table.Cell
@@ -201,25 +214,25 @@ const components = {
 			/>
 		);
 	},
-	tfoot: (props) => {
+	tfoot: (props: MdxElementProps<"tfoot">) => {
 		const { node: _node, ...rest } = props;
 		return <Table.Foot {...rest} />;
 	},
-	th: (props) => {
+	th: (props: MdxElementProps<"th">) => {
 		const { node: _node, className, ...rest } = props;
 		// `px-4` must equal the `px-4` on the `td` above, which widens prose tables past
 		// the 12px component default.
 		return <Table.Header className={cx("px-4", className)} width="wrap" {...rest} />;
 	},
-	thead: (props) => {
+	thead: (props: MdxElementProps<"thead">) => {
 		const { node: _node, ...rest } = props;
 		return <Table.Head {...rest} />;
 	},
-	tr: (props) => {
+	tr: (props: MdxElementProps<"tr">) => {
 		const { node: _node, ...rest } = props;
 		return <Table.Row {...rest} />;
 	},
-	ul: (props) => {
+	ul: (props: MdxElementProps<"ul">) => {
 		const { node: _node, className, ...rest } = props;
 		return <ul className={cx("mb-4 not-first:mt-4 list-disc pl-6", className)} {...rest} />;
 	},

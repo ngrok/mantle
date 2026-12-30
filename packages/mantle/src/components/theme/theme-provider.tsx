@@ -227,7 +227,10 @@ function ThemeProvider({ children, forceTheme, ssrCookie }: ThemeProviderProps) 
 				theme: sent,
 				timestamp,
 				stored,
-			}: { theme?: unknown; timestamp?: unknown; stored?: unknown } = Object(message);
+			}: { theme?: unknown; timestamp?: unknown; stored?: unknown } = typeof message === "object" &&
+			message != null
+				? message
+				: {};
 			// Why only a stored message: an older mantle sends no `stored` and may send a
 			// theme its cookie dropped, so the cookie stays the truth for it.
 			const isStoredChange = stored === true && typeof timestamp === "number";

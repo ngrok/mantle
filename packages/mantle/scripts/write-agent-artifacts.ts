@@ -73,6 +73,10 @@ function readSourceFiles(): Record<string, string> {
 	return files;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value != null && !Array.isArray(value);
+}
+
 /**
  * Build the agent manifest from the filesystem: the docs tree in `apps/www`,
  * the package source, and `package.json`. The pack step calls this; a test
@@ -83,13 +87,20 @@ function readSourceFiles(): Record<string, string> {
  * manifest.components.some((entry) => entry.name === "Button"); // => true
  */
 function buildAgentManifestFromFilesystem(): AgentManifest {
-	const packageJson: {
-		name: string;
-		version: string;
-		exports: Record<string, unknown>;
-		dependencies?: Record<string, string>;
-		peerDependencies?: Record<string, string>;
-	} = JSON.parse(fs.readFileSync(path.join(packageDir, "package.json"), "utf8"));
+	const packageJson: unknown = JSON.parse(
+		fs.readFileSync(path.join(packageDir, "package.json"), "utf8"),
+	);
+	if (
+		!isRecord(packageJson) ||
+		typeof packageJson.name !== "string" ||
+		typeof packageJson.version !== "string" ||
+		!isRecord(packageJson.exports)
+	) {
+		throw new Error(
+			`${packageDir}/package.json has no string "name", "version", and "exports" object.`,
+		);
+	}
+	const { dependencies, peerDependencies } = packageJson;
 	return buildAgentManifest({
 		name: packageJson.name,
 		version: packageJson.version,
@@ -97,7 +108,10 @@ function buildAgentManifestFromFilesystem(): AgentManifest {
 		subpaths: importableSubpaths(packageJson.exports),
 		docs: readDocs(docsDir),
 		readSource,
-		sourceHash: sourceHash(readSourceFiles(), packageJson),
+		sourceHash: sourceHash(readSourceFiles(), {
+			dependencies: isRecord(dependencies) ? dependencies : undefined,
+			peerDependencies: isRecord(peerDependencies) ? peerDependencies : undefined,
+		}),
 	});
 }
 

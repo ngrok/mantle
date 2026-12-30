@@ -37,7 +37,7 @@ describe("runPrototype", () => {
 		const result = await runPrototype(
 			`import { chunk } from "lodash"; export default () => chunk;`,
 		);
-		expect(result).toMatchObject({
+		expect(result).toMatchObject<Record<string, unknown>>({
 			ok: false,
 			title: "The code imports a module the preview cannot load",
 			message: expect.stringContaining("`lodash`"),

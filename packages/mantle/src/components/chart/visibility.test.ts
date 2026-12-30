@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { VisibilityChange } from "./visibility.js";
 import { observeChartVisibility } from "./visibility.js";
 
+/** Matches the rect of an element at the top. Why `unknown`: vitest types each asymmetric matcher as `any`. */
+const rectAtTop: unknown = expect.objectContaining({ top: 0 });
+
 /** Every observer the module constructs in a test, in construction order. */
 const instances: FakeIntersectionObserver[] = [];
 
@@ -134,19 +137,19 @@ test("every element shares one observer per band: visible, near at one viewport,
 	expect(first.handler).toHaveBeenLastCalledWith({
 		band: "near",
 		inView: true,
-		rect: expect.objectContaining({ top: 0 }),
+		rect: rectAtTop,
 	});
 	visible.report(first.element, true);
 	expect(first.handler).toHaveBeenLastCalledWith({
 		band: "visible",
 		inView: true,
-		rect: expect.objectContaining({ top: 0 }),
+		rect: rectAtTop,
 	});
 	far.report(first.element, false);
 	expect(first.handler).toHaveBeenLastCalledWith({
 		band: "far",
 		inView: false,
-		rect: expect.objectContaining({ top: 0 }),
+		rect: rectAtTop,
 	});
 	expect(first.handler).toHaveBeenCalledTimes(3);
 });
@@ -262,7 +265,7 @@ describe("without scrollMargin support", () => {
 		expect(handler).toHaveBeenLastCalledWith({
 			band: "near",
 			inView: true,
-			rect: expect.objectContaining({ top: 0 }),
+			rect: rectAtTop,
 		});
 
 		// A panel that scrolls away takes its charts out of view, whatever the panel-relative band says.

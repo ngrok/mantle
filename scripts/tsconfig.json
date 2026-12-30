@@ -4,7 +4,11 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "lib": ["ES2025"],
-    "types": ["node"]
+    "types": ["node"],
+    // Why: the oxlint rules are JavaScript with JSDoc types. A wrong JSDoc type must fail the typecheck.
+    "checkJs": true,
+    // Why: nothing here emits, and a JSDoc-typed rule export names oxlint types that the package does not export.
+    "declaration": false
   },
   "include": ["**/*.ts", "**/*.js", "../.claude/hooks/*.ts"]
 }

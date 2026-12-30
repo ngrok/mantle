@@ -628,7 +628,7 @@ function isSpeechRecognitionConstructor(value: unknown): value is SpeechRecognit
  * browser has none.
  */
 function speechRecognitionConstructor(): SpeechRecognitionConstructor | undefined {
-	const candidate =
+	const candidate: unknown =
 		Reflect.get(window, "SpeechRecognition") ?? Reflect.get(window, "webkitSpeechRecognition");
 	return isSpeechRecognitionConstructor(candidate) ? candidate : undefined;
 }

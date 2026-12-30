@@ -46,7 +46,7 @@ function runReporter(height: number) {
 		},
 	);
 
-	new Function(reportPreviewHeightScript)();
+	(new Function(reportPreviewHeightScript) as () => void)();
 	return {
 		reports: () => reports.map(parsePreviewHeightMessage),
 		resize: (next: number) => {

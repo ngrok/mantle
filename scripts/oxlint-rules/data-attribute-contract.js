@@ -29,6 +29,8 @@
  * <button aria-expanded={open} />
  */
 
+/** @import { AstNode, JsxAttributeNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const COMPARISON = new Set(["==", "!=", "===", "!==", "<", "<=", ">", ">=", "in", "instanceof"]);
 
 /**
@@ -37,7 +39,12 @@ const COMPARISON = new Set(["==", "!=", "===", "!==", "<", "<=", ">", ">=", "in"
  */
 const ARIA_STATE_ATTRIBUTES = new Set(["data-open", "data-expanded"]);
 
-/** The expression inside `as`, `satisfies`, `!`, and parentheses. */
+/**
+ * The expression inside `as`, `satisfies`, `!`, and parentheses.
+ *
+ * @param {AstNode} node
+ * @returns {AstNode}
+ */
 function unwrap(node) {
 	return node.type === "TSAsExpression" ||
 		node.type === "TSSatisfiesExpression" ||
@@ -47,7 +54,12 @@ function unwrap(node) {
 		: node;
 }
 
-/** Whether an expression can yield a boolean, judged from its syntax alone. */
+/**
+ * Whether an expression can yield a boolean, judged from its syntax alone.
+ *
+ * @param {AstNode} input
+ * @returns {boolean}
+ */
 function isBooleanExpression(input) {
 	const node = unwrap(input);
 	switch (node.type) {
@@ -68,7 +80,12 @@ function isBooleanExpression(input) {
 	}
 }
 
-/** Whether an expression is the string `"true"` or `"false"`, or a ternary with one as a branch. */
+/**
+ * Whether an expression is the string `"true"` or `"false"`, or a ternary with one as a branch.
+ *
+ * @param {AstNode} input
+ * @returns {boolean}
+ */
 function yieldsBooleanString(input) {
 	const node = unwrap(input);
 	if (node.type === "Literal") {
@@ -80,11 +97,17 @@ function yieldsBooleanString(input) {
 	return false;
 }
 
-/** The attribute name, or `null` for a namespaced name. */
+/**
+ * The attribute name, or `null` for a namespaced name.
+ *
+ * @param {JsxAttributeNode} attribute
+ * @returns {string | null}
+ */
 function attributeName(attribute) {
 	return attribute.name.type === "JSXIdentifier" ? attribute.name.name : null;
 }
 
+/** @type {Rule} */
 const dataAttributeContract = {
 	meta: {},
 	create(context) {

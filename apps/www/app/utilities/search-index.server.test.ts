@@ -75,7 +75,7 @@ describe("buildSearchEntries", () => {
 	});
 
 	it("prefers the frontmatter summary over jsdoc", () => {
-		expect(entries.find((entry) => entry.name === "Alpha")).toMatchObject({
+		expect(entries.find((entry) => entry.name === "Alpha")).toMatchObject<Record<string, unknown>>({
 			kind: "component",
 			summary: "Frontmatter summary wins.",
 			keywords: expect.arrayContaining(["alpha", "frontmatter", "jsdoc"]),
@@ -83,7 +83,7 @@ describe("buildSearchEntries", () => {
 	});
 
 	it("falls back to jsdoc when the component has no summary", () => {
-		expect(entries.find((entry) => entry.name === "Zed")).toMatchObject({
+		expect(entries.find((entry) => entry.name === "Zed")).toMatchObject<Record<string, unknown>>({
 			kind: "component",
 			summary: "Fallback component summary.",
 			keywords: expect.arrayContaining(["components", "fallback", "zed"]),

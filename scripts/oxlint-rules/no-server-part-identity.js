@@ -18,12 +18,19 @@
  * // ✅ Correct: read the rendered DOM, such as `[data-slot="x-item"]`, or make `Item` a client part.
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 import fs from "node:fs";
 import path from "node:path";
 
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 
-/** The file a relative import `source` from `filename` resolves to, else `null`. */
+/**
+ * The file a relative import `source` from `filename` resolves to, else `null`.
+ * @param {string} filename
+ * @param {string} source
+ * @returns {string | null}
+ */
 function resolveModule(filename, source) {
 	if (!source.startsWith(".")) {
 		return null;
@@ -38,16 +45,20 @@ const RE_EXPORT = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 /**
  * Whether export `name` of `file` is server code. Why follow re-exports: a parts barrel
  * such as `table-parts.ts` has no `"use client"` but re-exports the client `Root`.
+ * @param {string} file
+ * @param {string} name
+ * @returns {boolean}
  */
 function isServerExport(file, name) {
 	const text = fs.readFileSync(file, "utf8");
 	if (USE_CLIENT.test(text)) {
 		return false;
 	}
-	for (const [, list, source] of text.matchAll(RE_EXPORT)) {
+	// Why the defaults: both groups always match, but the type of a capture group allows `undefined`.
+	for (const [, list = "", source = ""] of text.matchAll(RE_EXPORT)) {
 		// Why strip comments: a `/** @deprecated */` before a name would stay attached to it.
 		for (const item of list.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "").split(",")) {
-			const [local, exported = local] = item
+			const [local = "", exported = local] = item
 				.replace(/^\s*type\s+/, "")
 				.trim()
 				.split(/\s+as\s+/);
@@ -60,12 +71,17 @@ function isServerExport(file, name) {
 	return true;
 }
 
-/** Whether `node` reads `.type`, also as `child?.type`, which oxc wraps in a `ChainExpression`. */
+/**
+ * Whether `node` reads `.type`, also as `child?.type`, which oxc wraps in a `ChainExpression`.
+ * @param {AstNode | null | undefined} node
+ * @returns {boolean}
+ */
 const isTypeRead = (node) => {
 	const read = node?.type === "ChainExpression" ? node.expression : node;
 	return read?.type === "MemberExpression" && !read.computed && read.property.name === "type";
 };
 
+/** @type {Rule} */
 const noServerPartIdentity = {
 	meta: {
 		type: "problem",
@@ -79,8 +95,12 @@ const noServerPartIdentity = {
 		if (!USE_CLIENT.test(context.sourceCode.text)) {
 			return {};
 		}
-		/** Each imported local name: its module file, and its export name or `null` for `* as`. */
+		/**
+		 * Each imported local name: its module file, and its export name or `null` for `* as`.
+		 * @type {Map<string, { file: string; name: string | null }>}
+		 */
 		const imports = new Map();
+		/** @param {AstNode} node */
 		const isServerPart = (node) => {
 			if (node?.type === "Identifier") {
 				const binding = imports.get(node.name);
@@ -109,21 +129,22 @@ const noServerPartIdentity = {
 					return;
 				}
 				for (const specifier of node.specifiers) {
-					if (specifier.importKind === "type") {
-						continue;
+					if (specifier.type === "ImportNamespaceSpecifier") {
+						imports.set(specifier.local.name, { file, name: null });
+					} else if (specifier.type === "ImportDefaultSpecifier") {
+						imports.set(specifier.local.name, { file, name: "default" });
+					} else if (specifier.importKind !== "type") {
+						const { imported } = specifier;
+						const name = imported.type === "Identifier" ? imported.name : imported.value;
+						imports.set(specifier.local.name, { file, name });
 					}
-					const names = {
-						ImportNamespaceSpecifier: null,
-						ImportDefaultSpecifier: "default",
-						ImportSpecifier: specifier.imported?.name ?? specifier.imported?.value,
-					};
-					imports.set(specifier.local.name, { file, name: names[specifier.type] });
 				}
 			},
 			BinaryExpression(node) {
 				if (!["===", "!==", "==", "!="].includes(node.operator)) {
 					return;
 				}
+				/** @type {[AstNode, AstNode][]} */
 				const sides = [
 					[node.left, node.right],
 					[node.right, node.left],

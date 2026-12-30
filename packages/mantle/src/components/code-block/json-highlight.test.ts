@@ -87,7 +87,7 @@ describe("jsonCodeBlockValue", () => {
 		// Null-prototype object with a throwing getter: `JSON.stringify` throws while
 		// reading the getter, then `String(value)` throws too (no inherited
 		// `toString`). The doubly-guarded fallback must still return a string.
-		const hostile: Record<string, unknown> = Object.create(null);
+		const hostile: Record<string, unknown> = { __proto__: null };
 		Object.defineProperty(hostile, "boom", {
 			enumerable: true,
 			get() {

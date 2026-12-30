@@ -28,11 +28,18 @@
  * cx("transition-colors");
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 /** The CSS properties whose change lays out the page. */
 const LAYOUT_PROPERTY =
 	/^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|inset(?:-[a-z-]+)?|top|right|bottom|left|flex(?:-basis|-grow|-shrink)?|(?:row-|column-)?gap|grid-template-(?:rows|columns)|border(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?-width|font-size|line-height|letter-spacing)$/;
 
-/** The utility of a class, after its variants: `md:transition-[width]` has `transition-[width]`. */
+/**
+ * The utility of a class, after its variants: `md:transition-[width]` has `transition-[width]`.
+ *
+ * @param {string} token
+ * @returns {string}
+ */
 function utilityOf(token) {
 	let depth = 0;
 	let start = 0;
@@ -50,7 +57,12 @@ function utilityOf(token) {
 	return token.slice(start).replace(/^!|!$/g, "");
 }
 
-/** The layout properties that a class transitions, or `all`. */
+/**
+ * The layout properties that a class transitions, or `all`.
+ *
+ * @param {string} token
+ * @returns {string[]}
+ */
 function layoutProperties(token) {
 	const utility = utilityOf(token);
 	if (utility === "transition-all") {
@@ -74,9 +86,14 @@ function layoutProperties(token) {
 	return [];
 }
 
+/** @type {Rule} */
 const noLayoutTransition = {
 	meta: {},
 	create(context) {
+		/**
+		 * @param {Extract<AstNode, { type: "Literal" | "TemplateElement" }>} node
+		 * @param {string} value
+		 */
 		function check(node, value) {
 			for (const token of value.split(/\s+/)) {
 				const properties = layoutProperties(token);

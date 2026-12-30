@@ -30,9 +30,12 @@
  * export { foo, bar } from "./foo.js";
  */
 
+/** @import { Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const PRINT_WIDTH = 120; // matches printWidth in .oxcfmtrc.json
 const TAB_WIDTH = 2; // matches tabWidth in .oxcfmtrc.json
 
+/** @type {Rule} */
 const multilineExports = {
 	meta: {
 		fixable: "code",
@@ -40,21 +43,21 @@ const multilineExports = {
 	create(context) {
 		return {
 			ExportNamedDeclaration(node) {
-				if (node.specifiers.length < 2) {
+				const firstSpec = node.specifiers[0];
+				const lastSpec = node.specifiers.at(-1);
+				if (node.specifiers.length < 2 || firstSpec == null || lastSpec == null) {
 					return;
 				}
 
-				const sourceCode = context.getSourceCode();
+				const { sourceCode } = context;
 
 				// Find the opening { of the specifier list
-				const firstSpec = node.specifiers[0];
 				const openBrace = sourceCode.getTokenBefore(firstSpec);
 				if (!openBrace || openBrace.value !== "{") {
 					return;
 				}
 
 				// Find the closing } of the specifier list, skipping a trailing comma
-				const lastSpec = node.specifiers[node.specifiers.length - 1];
 				let closeBrace = sourceCode.getTokenAfter(lastSpec);
 				if (closeBrace?.value === ",") {
 					closeBrace = sourceCode.getTokenAfter(closeBrace);
@@ -65,18 +68,17 @@ const multilineExports = {
 
 				// Check for existing //,  marker in the text between { and the first specifier
 				const textBeforeFirstSpec = sourceCode.text.slice(openBrace.range[1], firstSpec.range[0]);
-				if (/\/\/,/.test(textBeforeFirstSpec)) {
+				if (textBeforeFirstSpec.includes("//,")) {
 					return;
 				}
 
 				// Skip enforcement when the single-line form exceeds printWidth: the
 				// formatter won't reasonably collapse those, so the //, marker isn't needed.
-				const exportLine = sourceCode.lines[node.loc.start.line - 1];
+				const exportLine = sourceCode.lines[node.loc.start.line - 1] ?? "";
 				const baseIndent = exportLine.match(/^(\s*)/)?.[1] ?? "";
-				const indentVisualWidth = [...baseIndent].reduce(
-					(w, ch) => w + (ch === "\t" ? TAB_WIDTH : 1),
-					0,
-				);
+				const indentVisualWidth = baseIndent
+					.split("")
+					.reduce((w, ch) => w + (ch === "\t" ? TAB_WIDTH : 1), 0);
 				const exportKindPrefix = node.exportKind === "type" ? "type " : "";
 				// Why source text: an exported name can be a string literal, which has no `name`.
 				const specTexts = node.specifiers.map((spec) => sourceCode.getText(spec));

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lexMarkdown } from "./markdown-lexer.js";
+import { isTokenOf, lexMarkdown } from "./markdown-lexer.js";
 import type { MarkdownToken as Token } from "./markdown-tokens.js";
 
 /** Each token in `tokens` and in their children, depth first. */
@@ -7,7 +7,7 @@ function flatten(tokens: readonly Token[]): Token[] {
 	return tokens.flatMap((token) => [
 		token,
 		...("tokens" in token && token.tokens != null ? flatten(token.tokens) : []),
-		...(token.type === "list" ? flatten(token.items) : []),
+		...(isTokenOf(token, "list") ? flatten(token.items) : []),
 	]);
 }
 

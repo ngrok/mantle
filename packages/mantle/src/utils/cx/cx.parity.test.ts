@@ -4,9 +4,23 @@ import fixtureData from "./__fixtures__/parity.json" with { type: "json" };
 
 type ParityCase = { args: ClassValue[]; expected: string };
 
+function isParityCase(value: unknown): value is ParityCase {
+	return (
+		typeof value === "object" &&
+		value != null &&
+		"args" in value &&
+		Array.isArray(value.args) &&
+		"expected" in value &&
+		typeof value.expected === "string"
+	);
+}
+
 // `expected` holds the output of clsx + extendTailwindMerge over a corpus harvested from this
 // repo plus curated edge cases: the byte-for-byte oracle that `cx` must reproduce.
-const fixture: ParityCase[] = fixtureData;
+const fixture: unknown[] = fixtureData;
+if (!fixture.every(isParityCase)) {
+	throw new Error("parity fixture holds a case with no `args` list or no `expected` string");
+}
 
 test("cx produces byte-identical output to the clsx + extendTailwindMerge oracle for every fixture case", () => {
 	// Why the guard: on an empty or truncated fixture the loop below passes vacuously.

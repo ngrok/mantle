@@ -152,12 +152,13 @@ function collapseRedundantConditions(entry) {
 	}
 
 	const remaining = Object.keys(conditions);
+	const importTarget = conditions.import;
 	const isTypesImportPair =
 		remaining.length === 2 &&
 		typeof conditions.types === "string" &&
-		typeof conditions.import === "string";
-	if (isTypesImportPair && conditions.types === siblingDeclarationPath(conditions.import)) {
-		return conditions.import;
+		typeof importTarget === "string";
+	if (isTypesImportPair && conditions.types === siblingDeclarationPath(importTarget)) {
+		return importTarget;
 	}
 
 	return conditions;
@@ -178,16 +179,26 @@ function clean() {
 	}
 
 	const original = fs.readFileSync(packageJsonPath, "utf8");
-	const packageJson = JSON.parse(original);
-
-	if (packageJson.exports == null) {
+	/** @type {unknown} */
+	const parsed = JSON.parse(original);
+	if (
+		typeof parsed !== "object" ||
+		parsed == null ||
+		!("exports" in parsed) ||
+		parsed.exports == null
+	) {
 		throw new Error(`${packageJsonPath} has no "exports" field to clean.`);
 	}
+	/** @type {Record<string, unknown>} */
+	const packageJson = { ...parsed };
 
 	fs.mkdirSync(path.dirname(backupPath), { recursive: true });
 	fs.writeFileSync(backupPath, original);
 
 	const pruned = pruneCustomConditions(packageJson.exports, []);
+	if (typeof pruned !== "object" || pruned == null) {
+		throw new Error(`${packageJsonPath} "exports" must be an object of subpaths.`);
+	}
 	packageJson.exports = Object.fromEntries(
 		Object.entries(pruned).map(([subpath, entry]) => [subpath, collapseRedundantConditions(entry)]),
 	);

@@ -32,13 +32,23 @@ const pathsCode = (svg: string) => {
 		: `/* @__PURE__ */ jsxs(Fragment, { children: [${paths.join(", ")}] })`;
 };
 
+/** Whether `value` maps each icon name to its SVG children. */
+const isSvgRecord = (value: unknown): value is Record<string, string> =>
+	typeof value === "object" &&
+	value != null &&
+	!Array.isArray(value) &&
+	Object.values(value).every((svg) => typeof svg === "string");
+
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 let count = 0;
 for (const weight of WEIGHTS) {
-	const icons: Record<string, string> = JSON.parse(
+	const icons: unknown = JSON.parse(
 		fs.readFileSync(path.join(packageDir, "vendor", `${weight}.json`), "utf8"),
 	);
+	if (!isSvgRecord(icons)) {
+		throw new Error(`vendor/${weight}.json is not a JSON object of SVG strings`);
+	}
 	for (const [name, svg] of Object.entries(icons)) {
 		const module = `${name}${suffix(weight)}`;
 		const component = `${module}Icon`;

@@ -859,7 +859,10 @@ it("keeps the aliases of a component's docs page", async () => {
 	const pages = await (await currentDependencies()).docPages();
 	const page = pages.find(({ docsSlug }) => docsSlug === "components/forms/segmented-control");
 
-	expect(page).toMatchObject({ kind: "page", aliases: expect.arrayContaining(["toggle group"]) });
+	expect(page).toMatchObject<Record<string, unknown>>({
+		kind: "page",
+		aliases: expect.arrayContaining(["toggle group"]),
+	});
 });
 
 // The docs build documents parts that an older version lacks, such as the unreleased Drawer.

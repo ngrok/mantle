@@ -3,6 +3,9 @@
 // A Claude Code PostToolUse hook: lint the file an edit just wrote and hand the findings back as context.
 // Why it never blocks: the agent fixes every finding in one pass instead of stopping on each edit.
 
+// Why: no tsconfig covers this directory for the type-aware lint, so the file loads the Node types itself.
+/// <reference types="node" />
+
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

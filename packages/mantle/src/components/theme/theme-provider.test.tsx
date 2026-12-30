@@ -153,12 +153,16 @@ function runFlashScript(forceTheme?: "light" | "dark"): FlashScriptTargets {
 		},
 		addEventListener: documentEvents.addEventListener.bind(documentEvents),
 	};
-	new Function(
-		"window",
-		"document",
-		"BroadcastChannel",
-		preventWrongThemeFlashScriptContent(forceTheme),
-	)(windowEvents, documentStandIn, TestBroadcastChannel);
+	Reflect.apply(
+		new Function(
+			"window",
+			"document",
+			"BroadcastChannel",
+			preventWrongThemeFlashScriptContent(forceTheme),
+		),
+		undefined,
+		[windowEvents, documentStandIn, TestBroadcastChannel],
+	);
 	return { windowEvents, documentEvents };
 }
 
@@ -743,7 +747,10 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		const messages: { timestamp: number }[] = [];
 		const otherTab = new BroadcastChannel(THEME_COOKIE);
 		otherTab.addEventListener("message", (event) => {
-			messages.push(event.data);
+			const data: unknown = event.data;
+			if (typeof data === "object" && data != null && "timestamp" in data) {
+				messages.push({ timestamp: Number(data.timestamp) });
+			}
 		});
 		vi.spyOn(Date, "now").mockReturnValue(5000);
 		const user = userEvent.setup();

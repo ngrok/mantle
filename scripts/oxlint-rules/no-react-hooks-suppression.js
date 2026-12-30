@@ -16,6 +16,8 @@
  * useEffect(() => onTick(), [trigger]);
  */
 
+/** @import { Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 /**
  * The rules that the React hooks plugin and the React Compiler own, without the `react/` prefix.
  * `incompatible-library` is not in the set: it flags a library such as TanStack Virtual that no
@@ -49,6 +51,10 @@ const HOOKS_RULES = new Set([
 
 const DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+(.*))?$/s;
 
+/**
+ * @param {string} name
+ * @returns {boolean}
+ */
 function isHooksRule(name) {
 	if (name.startsWith("react-hooks/")) {
 		return true;
@@ -59,6 +65,7 @@ function isHooksRule(name) {
 	return name === "rules-of-hooks" || name === "exhaustive-deps";
 }
 
+/** @type {Rule} */
 const noReactHooksSuppression = {
 	meta: {},
 	create(context) {
@@ -69,8 +76,7 @@ const noReactHooksSuppression = {
 					if (!match) {
 						continue;
 					}
-					const names = (match[1] ?? "")
-						.split("--")[0]
+					const names = ((match[1] ?? "").split("--")[0] ?? "")
 						.split(",")
 						.map((name) => name.trim())
 						.filter(Boolean);

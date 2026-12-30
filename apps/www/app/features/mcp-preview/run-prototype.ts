@@ -99,8 +99,13 @@ export async function runPrototype(source: string): Promise<RunPrototypeResult> 
 		return modules.get(specifier);
 	};
 	try {
+		// Why `Reflect.apply`: `new Function` returns the untyped `Function`, and the code it compiles is the user's, so no type can describe it.
 		// oxlint-disable-next-line typescript/no-implied-eval, eslint/no-new-func -- Why: the preview runs the user's compiled prototype; the frame is a sandboxed opaque origin with no network.
-		new Function("require", "exports", "module", code)(require, module.exports, module);
+		Reflect.apply(new Function("require", "exports", "module", code), undefined, [
+			require,
+			module.exports,
+			module,
+		]);
 	} catch (error) {
 		if (error instanceof UnavailableModuleError) {
 			return {

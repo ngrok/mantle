@@ -215,6 +215,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value != null && !Array.isArray(value);
 }
 
+/** Whether `value` has the shape of the `eval.json` that a run writes. */
+function isEvalFile(
+	value: unknown,
+): value is { records: RunRecord[]; mantle: string; mcpUrl: string } {
+	return (
+		isRecord(value) &&
+		Array.isArray(value.records) &&
+		value.records.every(isRecord) &&
+		typeof value.mantle === "string" &&
+		typeof value.mcpUrl === "string"
+	);
+}
+
 /** The number at `key` of `record`, or 0. */
 function numberAt(record: unknown, key: string): number {
 	const value = isRecord(record) ? record[key] : undefined;
@@ -496,9 +509,10 @@ async function main() {
 
 	if (values.rescore != null) {
 		const out = path.resolve(values.rescore);
-		const previous: { records: RunRecord[]; mantle: string; mcpUrl: string } = JSON.parse(
-			readFileSync(path.join(out, "eval.json"), "utf8"),
-		);
+		const previous: unknown = JSON.parse(readFileSync(path.join(out, "eval.json"), "utf8"));
+		if (!isEvalFile(previous)) {
+			throw new Error(`${path.join(out, "eval.json")} is not an eval report.`);
+		}
 		writeReport(out, previous.records.map(score), previous);
 		return;
 	}
