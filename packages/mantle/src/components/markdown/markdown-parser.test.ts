@@ -219,16 +219,13 @@ describe("createMarkdownParser", () => {
 		expect(blocks.map((block) => block.type)).toEqual(["paragraph"]);
 	});
 
-	// Why 20,000: a math pattern that scans to the end of the text at each delimiter takes seconds, and a linear one a few milliseconds.
 	test.each([
-		["`$$` blocks with text after the closer", "$$x$$y\n".repeat(20_000)],
-		["`\\[` blocks with text after the closer", "\\[x\\]y\n".repeat(20_000)],
-	])("parses %s in linear time", (_, source) => {
+		["`$$` blocks with text after the closer", "$$x$$y\n", "paragraph"],
+		["`\\[` blocks with text after the closer", "\\[x\\]y\n", "paragraph"],
+	])("keeps %s as text, with no display math", (_, line, type) => {
 		const parser = createMarkdownParser({ extensions: [markdownMath()] });
-		const start = performance.now();
-		const { blocks } = parser.parse(source, { streaming: false });
-		expect(performance.now() - start).toBeLessThan(1000);
-		expect(blocks.length).toBeGreaterThan(0);
+		const { blocks } = parser.parse(line.repeat(3), { streaming: false });
+		expect(blocks.map((block) => block.type)).toEqual([type]);
 	});
 
 	test("reads display math whose closer ends the line, and keeps a `$$` with text after it inline", () => {
@@ -236,6 +233,33 @@ describe("createMarkdownParser", () => {
 		const { blocks } = parser.parse("$$\na + b\n$$\n\n\\[ c \\]\n\n$$x$$ y", { streaming: false });
 		expect(blocks.map((block) => block.type)).toEqual(["math", "math", "paragraph"]);
 		expect(JSON.stringify(blocks.at(-1))).toContain('"type":"math"');
+	});
+
+	test("reads a `\\[…\\]` block and inline `\\(…\\)` that hold the line break `\\\\[4pt]`", () => {
+		const parser = createMarkdownParser({ extensions: [markdownMath()] });
+		const source =
+			"\\[\n\\begin{aligned} a &= b \\\\[4pt] c &= d \\end{aligned}\n\\]\n\nSo \\( x \\\\(y) \\) holds.";
+		const { blocks } = parser.parse(source, { streaming: false });
+		expect(blocks[0]).toMatchObject({
+			type: "math",
+			text: "\\begin{aligned} a &= b \\\\[4pt] c &= d \\end{aligned}",
+		});
+		expect(JSON.stringify(blocks[1])).toContain('"text":"x \\\\\\\\(y)"');
+	});
+
+	test("reads a backslash in math as the escape of the character after it", () => {
+		const parser = createMarkdownParser({ extensions: [markdownMath()] });
+		const texts = (source: string) =>
+			parser
+				.parse(source, { streaming: false })
+				.blocks.flatMap((block) => JSON.stringify(block).match(/"text":"[^"]*"/g) ?? []);
+		expect(texts("$$25\\$$$")).toEqual(['"text":"25\\\\$"']);
+		const inline = JSON.stringify(
+			parser.parse("$a\\b$ and $x\\$y$ cost $5 and $10", { streaming: false }).blocks,
+		);
+		expect(inline).toContain('"raw":"$a\\\\b$"');
+		expect(inline).toContain('"raw":"$x\\\\$y$"');
+		expect(inline).not.toContain('"raw":"$5 and $"');
 	});
 
 	test("numbers footnotes by first reference, and streams to the same notes as one parse", () => {

@@ -8,6 +8,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import type {
 	HTMLAttributes,
@@ -20,7 +21,7 @@ import type {
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
 import { useIsomorphicLayoutEffect } from "../hooks/use-isomorphic-layout-effect.js";
 import { optionButtonProps } from "./option-button-props.js";
-import { createStore, useStoreValue } from "./store.js";
+import { createStore } from "./store.js";
 import type { Store } from "./store.js";
 import { typeahead } from "./typeahead.js";
 
@@ -35,15 +36,19 @@ type ListboxState = {
 	/** The `id` of the option that has visual focus, or `null`. */
 	activeId: string | null;
 	/**
-	 * The label of the last selected or active option, so a closed select can show it.
-	 * Under `asChild`, `host` is the option's child, which holds the label.
+	 * The label each option reported, by value, so a closed select can show the
+	 * selected one. A pick that the owner rejects keeps the selected label. Under
+	 * `asChild`, `host` is the option's child, which holds the label.
 	 */
-	itemLabel: {
-		value: string;
-		label?: ReactNode;
-		host?: ReactNode;
-		translate?: "yes" | "no";
-	} | null;
+	itemLabels: ReadonlyMap<
+		string,
+		{
+			value: string;
+			label?: ReactNode;
+			host?: ReactNode;
+			translate?: "yes" | "no";
+		}
+	>;
 };
 
 type MoveTarget = "next" | "previous" | "first" | "last" | "selected";
@@ -176,7 +181,7 @@ const createListboxState = () => {
 		// Whether an open list is attached now.
 		liveRef: { current: false },
 		getStore: (): Store<ListboxState> => {
-			store ??= createStore<ListboxState>({ activeId: null, itemLabel: null });
+			store ??= createStore<ListboxState>({ activeId: null, itemLabels: new Map() });
 			return store;
 		},
 	};
@@ -399,13 +404,19 @@ const childId = ({
 }): string | undefined =>
 	asChild && isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : id;
 
+/** The selected values that the options of a listbox read. */
+type Selection = {
+	get: () => readonly string[];
+	subscribe: (listener: () => void) => () => void;
+};
+
 /**
  * The part of a listbox that its options read: the store, the selected
  * values, the pick, and whether the whole list is disabled.
  */
 type OptionListbox = Pick<Listbox, "getStore" | "select"> & {
 	/** The selected values. Each option reads whether it holds its own value. */
-	selection: Store<{ selected: readonly string[] }>;
+	selection: Selection;
 	/** Whether each option is inert, such as in a disabled picker. */
 	disabled?: boolean;
 };
@@ -413,6 +424,29 @@ type OptionListbox = Pick<Listbox, "getStore" | "select"> & {
 /** Whether two lists of values hold the same values in the same order. */
 const isSameValues = (left: readonly string[], right: readonly string[]): boolean =>
 	left.length === right.length && left.every((value, index) => value === right[index]);
+
+/** A selection that the root writes as it renders and announces after the commit. */
+const createSelection = (initial: readonly string[]) => {
+	let selected = initial;
+	const listeners = new Set<() => void>();
+	return {
+		get: () => selected,
+		write: (next: readonly string[]) => {
+			selected = next;
+		},
+		announce: () => {
+			for (const listener of listeners) {
+				listener();
+			}
+		},
+		subscribe: (listener: () => void) => {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+	};
+};
 
 /**
  * Returns the part of `listbox` that its options read, as an object that
@@ -428,14 +462,17 @@ const useOptionListbox = (
 	// Why a store, not a context value: a pick would then re-render each option
 	// of the list. An option reads only whether it is selected, so a pick
 	// re-renders the options whose selection changes.
-	const [selection] = useState(() => createStore({ selected: listbox.selected }));
-	// Why a layout effect: a store write in render would update the options while the root renders.
-	// The options that change re-render before paint.
+	const [selection] = useState(() => createSelection(listbox.selected));
+	// Why a write in render: an option that renders in this pass, such as one
+	// that mounts with the new value, reads the new selection in its render,
+	// refs, and effects. The layout effect then tells the options that did not render.
+	if (!isSameValues(selection.get(), listbox.selected)) {
+		selection.write(listbox.selected);
+	}
+	const selected = selection.get();
 	useIsomorphicLayoutEffect(() => {
-		if (!isSameValues(selection.get().selected, listbox.selected)) {
-			selection.set({ selected: listbox.selected });
-		}
-	});
+		selection.announce();
+	}, [selection, selected]);
 	return useMemo(
 		() => ({ getStore, select, selection, disabled }),
 		[getStore, select, selection, disabled],
@@ -474,7 +511,11 @@ const useOption = (
 ) => {
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
-	const selected = useStoreValue(listbox.selection, (state) => state.selected.includes(value));
+	const selected = useSyncExternalStore(
+		listbox.selection.subscribe,
+		() => listbox.selection.get().includes(value),
+		() => listbox.selection.get().includes(value),
+	);
 	const inert = disabled || listbox.disabled === true;
 	return {
 		selected,

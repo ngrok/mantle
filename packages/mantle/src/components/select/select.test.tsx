@@ -133,6 +133,57 @@ describe("Select", () => {
 		expect(screen.getByRole("option", { selected: true })).toHaveTextContent("gamma");
 	});
 
+	test("a pick that a controlled root rejects keeps the selected label", async () => {
+		const Fruit = ({ value, children }: { value: string; children: ReactNode }) => (
+			<Select.Item value={value}>{children}</Select.Item>
+		);
+		const user = userEvent.setup();
+		render(
+			<Select.Root value="apple" onValueChange={() => {}}>
+				<Select.Trigger aria-label="Fruit">
+					<Select.Value />
+				</Select.Trigger>
+				<Select.Content>
+					<Fruit value="apple">Apple</Fruit>
+					<Fruit value="banana">Banana</Fruit>
+				</Select.Content>
+			</Select.Root>,
+		);
+		await user.click(screen.getByRole("combobox"));
+		await user.click(screen.getByRole("option", { name: "Banana" }));
+		expect(screen.getByRole("combobox")).toHaveTextContent("Apple");
+	});
+
+	test("a pick that removes its own item still shows its label", async () => {
+		const Fruit = ({ value, children }: { value: string; children: ReactNode }) => (
+			<Select.Item value={value}>{children}</Select.Item>
+		);
+		const Fruits = ({ value }: { value: string }) => (
+			<>
+				<Fruit value="apple">Apple</Fruit>
+				{value !== "banana" && <Fruit value="banana">Banana</Fruit>}
+			</>
+		);
+		const Picker = () => {
+			const [value, setValue] = useState("apple");
+			return (
+				<Select.Root value={value} onValueChange={setValue}>
+					<Select.Trigger aria-label="Fruit">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						<Fruits value={value} />
+					</Select.Content>
+				</Select.Root>
+			);
+		};
+		const user = userEvent.setup();
+		render(<Picker />);
+		await user.click(screen.getByRole("combobox"));
+		await user.click(screen.getByRole("option", { name: "Banana" }));
+		expect(screen.getByRole("combobox")).toHaveTextContent("Banana");
+	});
+
 	test("Select.Trigger validation wins over Field.Item validation", () => {
 		render(
 			<Field.Item name="example" validation="success">

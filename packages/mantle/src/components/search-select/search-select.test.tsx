@@ -305,7 +305,7 @@ describe("SearchSelect", () => {
 	});
 
 	// Red if items read the root's state: each keystroke would render every item again.
-	// A pick changes the selection that each item reads, so each item renders once.
+	// Each item reads only its own selection, so a pick renders only the item it changes.
 	test("typing renders no item again, and a pick renders only the item it selects", async () => {
 		const renders = new Map<string, number>();
 		const Row = ({ name, ...props }: ComponentProps<"div"> & { name: string }) => {

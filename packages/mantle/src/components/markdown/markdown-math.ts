@@ -15,18 +15,20 @@ type MarkdownMathToken = MarkdownExtensionToken & {
  * `$$…$$` or `\[…\]` at the start of a block, over one or more lines.
  * Why a body holds no delimiter of its kind: a failed match then ends at the
  * next delimiter, not at the end of the text. Each block start would
- * otherwise scan the rest of the answer, which is quadratic.
+ * otherwise scan the rest of the answer, which is quadratic. A `\\` pair, such
+ * as the line break `\\[4pt]`, is one unit, so it is no delimiter.
  */
 const BLOCK_MATH =
-	/^ {0,3}(?:\$\$((?:(?!\$\$)[\s\S])+?)\$\$|\\\[((?:(?!\\[[\]])[\s\S])+?)\\\])[ \t]*(?:\n|$)/;
+	/^ {0,3}(?:\$\$((?:\\[\s\S]|(?!\$\$)[\s\S])+?)\$\$|\\\[((?:\\\\|(?!\\[[\]])[\s\S])+?)\\\])[ \t]*(?:\n|$)/;
 /** `$$…$$` or `\(…\)` inside a line. A `\(` body holds no `\(`, for the same reason. */
-const INLINE_DISPLAY_OR_PAREN = /^(?:\$\$([^\n]+?)\$\$|\\\(((?:(?!\\\()[^\n])+?)\\\))/;
+const INLINE_DISPLAY_OR_PAREN = /^(?:\$\$([^\n]+?)\$\$|\\\(((?:\\\\|(?!\\\()[^\n])+?)\\\))/;
 /**
  * `$…$` inside a line, by Pandoc's rule: the opening `$` has no space after
  * it, and the closing `$` has no space before it and no digit after it. So
- * `$5 and $10` stays text, and `$x^2$` is math.
+ * `$5 and $10` stays text, and `$x^2$` is math. A backslash escapes the
+ * character after it, as in the Markdown, so `\\$` is no escaped `$`.
  */
-const INLINE_DOLLAR = /^\$(?![\s$])((?:\\\$|[^$\n])*?[^\s\\])\$(?!\d)/;
+const INLINE_DOLLAR = /^\$(?![\s$])((?:\\[^\n]|[^$\n\\])*?(?:\\\S|[^\s\\]))\$(?!\d)/;
 
 function blockMath(source: string): MarkdownMathToken | undefined {
 	const match = BLOCK_MATH.exec(source);

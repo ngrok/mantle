@@ -504,8 +504,9 @@ function closeInline(region: string, { math }: { math: boolean }): string {
 	let end = region.length;
 	let suffix = "";
 	let index = 0;
-	// The next `>` and line break, or -1 for none. Why cached: a search for each `<` is quadratic.
+	// The next `>`, `\)`, and line break, or -1 for none. Why cached: a search for each `<` or `\(` is quadratic.
 	let nextClose = -2;
+	let nextMathClose = -2;
 	let nextNewline = -2;
 
 	scan: while (index < region.length) {
@@ -515,8 +516,14 @@ function closeInline(region: string, { math }: { math: boolean }): string {
 			// Why `\(` with math: its text is math, so it holds no emphasis, and an open one closes at the end.
 			// A `$` is not closed: in prose it is a price far more often than math.
 			if (math && region[index + 1] === "(") {
-				const close = region.indexOf("\\)", index + 2);
-				const newline = region.indexOf("\n", index + 2);
+				if (nextMathClose !== -1 && nextMathClose < index + 2) {
+					nextMathClose = region.indexOf("\\)", index + 2);
+				}
+				if (nextNewline !== -1 && nextNewline < index + 2) {
+					nextNewline = region.indexOf("\n", index + 2);
+				}
+				const close = nextMathClose;
+				const newline = nextNewline;
 				if (close !== -1 && (newline === -1 || close < newline)) {
 					index = close + 2;
 					continue;

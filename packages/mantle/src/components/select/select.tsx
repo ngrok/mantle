@@ -10,6 +10,7 @@ import type {
 	SelectHTMLAttributes,
 } from "react";
 import { createContext, isValidElement, use, useEffect, useId, useMemo } from "react";
+import invariant from "tiny-invariant";
 import { composeHandlers, disabledItemGuard } from "../../behaviors/compose-handlers.js";
 import { useStoreValue } from "../../behaviors/store.js";
 import {
@@ -159,9 +160,7 @@ const ItemListboxContext = createContext<OptionListbox | null>(null);
 
 const useItemListbox = (): OptionListbox => {
 	const listbox = use(ItemListboxContext);
-	if (listbox == null) {
-		throw new Error("Select parts must be rendered inside Select.Root.");
-	}
+	invariant(listbox, "Select.Item must be rendered inside Select.Root.");
 	return listbox;
 };
 
@@ -591,8 +590,9 @@ const ReportedLabel = ({
 	listbox: SelectBehavior["listbox"];
 	value: string;
 }) => {
-	const reported = useStoreValue(listbox.getStore(), (state) =>
-		state.itemLabel?.value === value ? state.itemLabel : null,
+	const reported = useStoreValue(
+		listbox.getStore(),
+		(state) => state.itemLabels.get(value) ?? null,
 	);
 	return reported != null && renderItemLabel(reported);
 };
@@ -1017,7 +1017,9 @@ const Item = ({
 	});
 	const label = itemLabel({ asChild, children: host, textValue, value });
 	const reportLabel = () => {
-		listbox.getStore().set({ itemLabel: { value, ...label, translate } });
+		const store = listbox.getStore();
+		const itemLabels = new Map(store.get().itemLabels);
+		store.set({ itemLabels: itemLabels.set(value, { value, ...label, translate }) });
 	};
 	const composedRef = useComposedRefs(ref, (node: HTMLElement | null) => {
 		// Why a ref callback: the selected item hands its label to `Select.Value`

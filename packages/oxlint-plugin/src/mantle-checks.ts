@@ -97,8 +97,10 @@ function declaredNames(program: unknown): Set<string> {
 		if (node.type === "CatchClause") {
 			addBindings(node.param, names);
 		}
-		for (const [key, value] of Object.entries(node)) {
-			if (!SKIPPED_KEYS.has(key) && typeof value === "object") {
+		// Why keys first: oxlint reads `tokens` and `comments` through lazy getters, and a read builds them.
+		for (const key of Object.keys(node)) {
+			const value = SKIPPED_KEYS.has(key) ? undefined : node[key];
+			if (typeof value === "object") {
 				visit(value);
 			}
 		}
@@ -833,8 +835,9 @@ export function unlabeledControls(program: unknown): UnlabeledControl[] {
 		}
 		const inner: LabelScope = { ...scope, imports, direct: false };
 		if (node.type !== "JSXElement" || !isRecord(node.openingElement)) {
-			for (const [key, value] of Object.entries(node)) {
-				if (!SKIPPED_KEYS.has(key) && typeof value === "object") {
+			for (const key of Object.keys(node)) {
+				const value = SKIPPED_KEYS.has(key) ? undefined : node[key];
+				if (typeof value === "object") {
 					visit(value, inner);
 				}
 			}
