@@ -422,9 +422,17 @@ const PART_CONTRACT_CODES: ReadonlySet<Diagnostic["code"]> = new Set<Diagnostic[
 	"missing-dialog-title",
 ]);
 
-/** One `check` finding as a line, such as `3:12 error unknown-prop: … Fix: …`. */
-function diagnosticLine({ line, column, severity, code, message, fix }: Diagnostic): string {
-	return `${line}:${column} ${severity} ${code}: ${message}${fix == null ? "" : ` Fix: ${fix}`}`;
+/** One `check` finding as a line, such as `3:12 error unknown-prop: … Fix: … Docs: …`. */
+function diagnosticLine({
+	line,
+	column,
+	severity,
+	code,
+	message,
+	fix,
+	docsUrl,
+}: Diagnostic): string {
+	return `${line}:${column} ${severity} ${code}: ${message}${fix == null ? "" : ` Fix: ${fix}`} Docs: ${docsUrl}`;
 }
 
 /** The docs version as `provenanceFor` labels it against the latest release. */
@@ -886,7 +894,7 @@ export function createMantleMcpServer(dependencies: McpDependencies, request?: R
 		"check",
 		{
 			title: "Check mantle code",
-			description: `Returns feedback on one TSX file for the selected version: mantle imports, parts, and props (unknown, forbidden, or missing), untitled dialogs, foreign UI libraries, and className construction. No type check. Max ${MAX_CHECK_CODE_BYTES} bytes. Supports ${MIN_SUPPORTED_VERSION} and later.`,
+			description: `Returns feedback on one TSX file for the selected version: mantle imports, parts, and props (unknown, forbidden, or missing), untitled dialogs, foreign UI libraries, and className construction. Each finding names its rule ID and links its docs. A mantle-* ID is also the @ngrok/oxlint-plugin rule ngrok/<id>. No type check. Max ${MAX_CHECK_CODE_BYTES} bytes. Supports ${MIN_SUPPORTED_VERSION} and later.`,
 			inputSchema: logInvalid(
 				"check",
 				z.object({

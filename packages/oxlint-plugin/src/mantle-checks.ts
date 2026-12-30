@@ -4,6 +4,29 @@
  * site's MCP `check` tool calls them too, so lint and `check` give one answer.
  */
 
+/**
+ * The IDs of the rules that lint and the MCP `check` tool share. Lint reports each one as
+ * `ngrok/<id>`, and `check` reports it as the diagnostic `code`.
+ */
+export type MantleRuleId =
+	| "mantle-no-hand-rolled-disclosure"
+	| "mantle-no-important-override"
+	| "mantle-prefer-control"
+	| "mantle-prefer-icon-button"
+	| "mantle-prefer-part"
+	| "mantle-require-control-label";
+
+/**
+ * The docs URL of a rule: its anchor on the Lint Rules page of the mantle docs site.
+ *
+ * @example
+ * ruleDocsUrl("mantle-prefer-control");
+ * // => "https://mantle.ngrok.com/lint-rules#mantle-prefer-control"
+ */
+export function ruleDocsUrl(id: string): string {
+	return `https://mantle.ngrok.com/lint-rules#${id}`;
+}
+
 type AstRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is AstRecord {
