@@ -18,8 +18,9 @@ import type {
 	RefObject,
 } from "react";
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
+import { useIsomorphicLayoutEffect } from "../hooks/use-isomorphic-layout-effect.js";
 import { optionButtonProps } from "./option-button-props.js";
-import { createStore } from "./store.js";
+import { createStore, useStoreValue } from "./store.js";
 import type { Store } from "./store.js";
 import { typeahead } from "./typeahead.js";
 
@@ -399,18 +400,24 @@ const childId = ({
 	asChild && isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : id;
 
 /**
- * The part of a listbox that its options read: the store, the pick, and
- * whether the whole list is disabled.
+ * The part of a listbox that its options read: the store, the selected
+ * values, the pick, and whether the whole list is disabled.
  */
-type OptionListbox = Pick<Listbox, "getStore" | "select" | "selected"> & {
+type OptionListbox = Pick<Listbox, "getStore" | "select"> & {
+	/** The selected values. Each option reads whether it holds its own value. */
+	selection: Store<{ selected: readonly string[] }>;
 	/** Whether each option is inert, such as in a disabled picker. */
 	disabled?: boolean;
 };
 
+/** Whether two lists of values hold the same values in the same order. */
+const isSameValues = (left: readonly string[], right: readonly string[]): boolean =>
+	left.length === right.length && left.every((value, index) => value === right[index]);
+
 /**
  * Returns the part of `listbox` that its options read, as an object that
- * changes only when the pick or `disabled` changes. Provide it in a context of
- * its own: then typing, which renders the root, renders no option.
+ * changes only when `disabled` changes. Provide it in a context of its own:
+ * then typing, which renders the root, renders no option.
  */
 const useOptionListbox = (
 	listbox: Listbox,
@@ -418,25 +425,28 @@ const useOptionListbox = (
 ): OptionListbox => {
 	const { getStore } = listbox;
 	const select = useCallbackRef(listbox.select);
-	// Why state: `selected` is a new array on each render, and only its values count.
-	const [selected, setSelected] = useState(listbox.selected);
-	if (
-		selected.length !== listbox.selected.length ||
-		selected.some((value, index) => value !== listbox.selected[index])
-	) {
-		setSelected(listbox.selected);
-	}
+	// Why a store, not a context value: a pick would then re-render each option
+	// of the list. An option reads only whether it is selected, so a pick
+	// re-renders the options whose selection changes.
+	const [selection] = useState(() => createStore({ selected: listbox.selected }));
+	// Why a layout effect: a store write in render would update the options while the root renders.
+	// The options that change re-render before paint.
+	useIsomorphicLayoutEffect(() => {
+		if (!isSameValues(selection.get().selected, listbox.selected)) {
+			selection.set({ selected: listbox.selected });
+		}
+	});
 	return useMemo(
-		() => ({ getStore, select, selected, disabled }),
-		[getStore, select, selected, disabled],
+		() => ({ getStore, select, selection, disabled }),
+		[getStore, select, selection, disabled],
 	);
 };
 
 /**
  * Wires one option into its listbox: an `id`, `role="option"`,
- * `aria-selected`, highlight on hover, and selection on click. The option
- * holds no subscription: the open list writes its `data-highlighted`, so it
- * re-renders only when its selection changes.
+ * `aria-selected`, highlight on hover, and selection on click. The open list
+ * writes its `data-highlighted`, and the option reads only whether it is
+ * selected, so it re-renders only when its selection changes.
  */
 /**
  * Whether a click on an option opens its link in another tab or window: the
@@ -464,7 +474,7 @@ const useOption = (
 ) => {
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
-	const selected = listbox.selected.includes(value);
+	const selected = useStoreValue(listbox.selection, (state) => state.selected.includes(value));
 	const inert = disabled || listbox.disabled === true;
 	return {
 		selected,

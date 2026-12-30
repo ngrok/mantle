@@ -17,7 +17,9 @@ import {
 	optionButtonProps,
 	opensElsewhere,
 	useOption,
+	useOptionListbox,
 } from "../../behaviors/use-listbox.js";
+import type { OptionListbox } from "../../behaviors/use-listbox.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import { useSelect, useSelectTrigger } from "../../behaviors/use-select.js";
 import type { SelectBehavior } from "../../behaviors/use-select.js";
@@ -146,6 +148,21 @@ const useSelectContext = (): SelectContextType => {
 		throw new Error("Select parts must be rendered inside Select.Root.");
 	}
 	return context;
+};
+
+/**
+ * The part of the listbox that each `Select.Item` reads. Why a context of its
+ * own: the root context changes when the select opens, and an item must not
+ * re-render then.
+ */
+const ItemListboxContext = createContext<OptionListbox | null>(null);
+
+const useItemListbox = (): OptionListbox => {
+	const listbox = use(ItemListboxContext);
+	if (listbox == null) {
+		throw new Error("Select parts must be rendered inside Select.Root.");
+	}
+	return listbox;
 };
 
 /**
@@ -328,9 +345,10 @@ const Root = ({
 		}),
 		[select, ariaInvalid, children, defaultValue, dir, form, id, onBlur, ref, required, validation],
 	);
+	const itemListbox = useOptionListbox(select.listbox);
 	return (
 		<SelectContext value={contextValue}>
-			{children}
+			<ItemListboxContext value={itemListbox}>{children}</ItemListboxContext>
 			{/* Why `required` too: the native select blocks the submit of an empty required select. */}
 			{(name != null || required) && (
 				<select
@@ -982,7 +1000,7 @@ const Item = ({
 	value,
 	...props
 }: SelectItemProps) => {
-	const { listbox } = useSelectContext();
+	const listbox = useItemListbox();
 	// Why resolve first: React Flight can send a server child lazy or keyed, and the
 	// option's id and label come from the element it holds.
 	// Why the end of the `asChild` chain: the element that renders, such as the button in

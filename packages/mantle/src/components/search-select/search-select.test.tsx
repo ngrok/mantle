@@ -306,7 +306,7 @@ describe("SearchSelect", () => {
 
 	// Red if items read the root's state: each keystroke would render every item again.
 	// A pick changes the selection that each item reads, so each item renders once.
-	test("typing renders no item again, and a pick renders each item once", async () => {
+	test("typing renders no item again, and a pick renders only the item it selects", async () => {
 		const renders = new Map<string, number>();
 		const Row = ({ name, ...props }: ComponentProps<"div"> & { name: string }) => {
 			renders.set(name, (renders.get(name) ?? 0) + 1);
@@ -332,7 +332,7 @@ describe("SearchSelect", () => {
 		await user.keyboard("al");
 		expect(Object.fromEntries(renders)).toEqual({});
 		await user.keyboard("{Enter}");
-		expect(Object.fromEntries(renders)).toEqual({ alpha: 1, beta: 1, gamma: 1 });
+		expect(Object.fromEntries(renders)).toEqual({ alpha: 1 });
 	});
 
 	test("a disabled root disables the input, even with disabled={false} on it", () => {

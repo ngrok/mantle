@@ -103,6 +103,36 @@ describe("Select", () => {
 		expect(screen.getByRole("combobox")).toHaveAttribute("data-validation", "error");
 	});
 
+	test("an open renders no item again, and a pick renders only the items it changes", async () => {
+		const renders = new Map<string, number>();
+		const Row = ({ name, ...props }: ComponentProps<"div"> & { name: string }) => {
+			renders.set(name, (renders.get(name) ?? 0) + 1);
+			return <div {...props}>{name}</div>;
+		};
+		const user = userEvent.setup();
+		render(
+			<Select.Root defaultValue="beta">
+				<Select.Trigger aria-label="Fruit">
+					<Select.Value />
+				</Select.Trigger>
+				<Select.Content>
+					{["alpha", "beta", "gamma"].map((name) => (
+						<Select.Item key={name} value={name} asChild>
+							<Row name={name} />
+						</Select.Item>
+					))}
+				</Select.Content>
+			</Select.Root>,
+		);
+		renders.clear();
+		await user.click(screen.getByRole("combobox"));
+		expect(Object.fromEntries(renders)).toEqual({});
+		await user.click(screen.getByRole("option", { name: "gamma" }));
+		expect(Object.fromEntries(renders)).toEqual({ beta: 1, gamma: 1 });
+		await user.click(screen.getByRole("combobox"));
+		expect(screen.getByRole("option", { selected: true })).toHaveTextContent("gamma");
+	});
+
 	test("Select.Trigger validation wins over Field.Item validation", () => {
 		render(
 			<Field.Item name="example" validation="success">
