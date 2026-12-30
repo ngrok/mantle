@@ -409,7 +409,7 @@ function entryFiles(): string[] {
 		.object({ exports: z.record(z.string(), z.unknown()) })
 		.parse(JSON.parse(readFileSync(path.join(mantleDir, "package.json"), "utf8")));
 	return Object.values(manifest.exports).flatMap((target) => {
-		const source =
+		const source: unknown =
 			typeof target === "object" && target != null
 				? Object.getOwnPropertyDescriptor(target, "@ngrok/src-live-types")?.value
 				: undefined;
