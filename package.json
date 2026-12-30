@@ -52,7 +52,7 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "7.0.2009",
     "tsrs": "7.1.0-rc.5",
-    "turbo": "2.11.16",
+    "turbo": "2.11.17",
     "typescript": "catalog:",
     "vitest": "5.1.2"
   },
