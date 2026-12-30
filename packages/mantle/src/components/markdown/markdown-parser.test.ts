@@ -262,6 +262,17 @@ describe("createMarkdownParser", () => {
 		expect(inline).not.toContain('"raw":"$5 and $"');
 	});
 
+	// Why 64: a math body that splits a run of backslashes in more than one way backtracks for minutes.
+	test.each([
+		["`$$`", "$$"],
+		["`\\[`", "\\["],
+		["`\\(`", "So \\("],
+	])("reads a run of backslashes after an unclosed %s as text", (_, opener) => {
+		const parser = createMarkdownParser({ extensions: [markdownMath()] });
+		const { blocks } = parser.parse(`${opener}${"\\".repeat(64)}`, { streaming: false });
+		expect(JSON.stringify(blocks)).not.toContain('"type":"math"');
+	});
+
 	test("numbers footnotes by first reference, and streams to the same notes as one parse", () => {
 		const source = "A[^b] and B[^a], again[^b].\n\n[^a]: Note a\n[^b]: Note b\n    more b\n";
 		const { parser } = stream(source, 3);
