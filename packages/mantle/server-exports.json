@@ -28,6 +28,7 @@
   "chat.js": ["Chat"],
   "checkbox.js": ["CheckboxGroup", "selectAllChecked"],
   "choice.js": ["Choice"],
+  "clamped-text.js": ["ClampedText"],
   "code-block.js": [
     "CodeBlock",
     "computeFoldRanges",

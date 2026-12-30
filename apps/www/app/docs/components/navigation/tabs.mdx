@@ -376,6 +376,12 @@ After hydration, an inactive panel is also `aria-hidden`, so screen readers and 
 
 Do not hide the panel with a `display: none` class: it blocks the search. A browser without `until-found`, such as Safari before 26.2, treats the panel as plain `hidden`: the text stays in the HTML, and find-in-page skips it.
 
+> [!NOTE]
+> Two warnings show in development only. A production build logs neither, and a browser-side test logs neither.
+>
+> - React 19.3 renders `hidden` only as a boolean, so on a server with no DOM, `Tabs.Content` writes `HIDDEN="until-found"`, which the browser reads as `hidden="until-found"`. The server logs ``Invalid DOM property `HIDDEN`. Did you mean `hidden`?`` once for each process.
+> - When find in page or a fragment link opens closed content before hydration, the browser removes `hidden`, and React reports one attribute mismatch in the console. The content stays open.
+
 <Example name="components/navigation/tabs/hidden-until-found" title="Tabs find in page example">
 
 ```tsx

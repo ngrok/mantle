@@ -168,6 +168,11 @@
 			"types": "./dist/choice.d.ts",
 			"import": "./dist/choice.js"
 		},
+		"./clamped-text": {
+			"@ngrok/src-live-types": "./src/components/clamped-text/index.ts",
+			"types": "./dist/clamped-text.d.ts",
+			"import": "./dist/clamped-text.js"
+		},
 		"./code": {
 			"@ngrok/src-live-types": "./src/components/code/index.ts",
 			"types": "./dist/code.d.ts",

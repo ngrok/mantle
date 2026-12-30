@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, MouseEvent } from "react";
 import { flushSync } from "react-dom";
+import { hiddenUntilFoundProps, revealOnFind } from "../utils/reveal-on-find.js";
 import { useControllableState } from "./use-controllable-state.js";
 
 type Orientation = "horizontal" | "vertical";
@@ -385,9 +386,9 @@ const getTabProps = (
  *
  * An inactive panel that is hidden until found gets `hidden="until-found"`,
  * and after hydration `aria-hidden`, so it leaves the accessibility tree.
- * Find-in-page and a fragment link make the browser remove `hidden`;
- * `revealRef` then selects the panel's tab. When a controlled root keeps
- * another tab, the panel hides again.
+ * On find in page or a fragment link, also before hydration, `revealRef`
+ * selects the panel's tab. When a controlled root keeps another tab, the
+ * panel hides again.
  */
 const getTabPanelProps = (
 	tabs: TabsBehavior,
@@ -410,14 +411,9 @@ const getTabPanelProps = (
 			tabIndex: hiddenUntilFound && !selected ? -1 : 0,
 			// Why `hidden` on a force-mounted inactive panel: the panel stays in the
 			// DOM and the server HTML, but not on screen.
-			hidden: (!selected && !hiddenUntilFound) || undefined,
-			// Why: the browser can remove `hidden` before hydration, which
-			// `revealRef` handles; React would report it as a mismatch.
-			suppressHydrationWarning: hiddenUntilFound || undefined,
-			// Why uppercase: React renders `hidden` as a boolean, so `"until-found"`
-			// would become `hidden=""`. React passes an unknown name through, and
-			// HTML lowercases it. React warns about it in development.
-			...(hiddenUntilFound && !selected ? { HIDDEN: "until-found" } : {}),
+			...(hiddenUntilFound
+				? hiddenUntilFoundProps({ hidden: !selected })
+				: { hidden: !selected || undefined }),
 			// Why: `until-found` hides only the panel's contents, so the browser
 			// and test role queries still expose an empty, labeled tabpanel.
 			// Why `hydrated`: before hydration, nothing could clear `aria-hidden`
@@ -425,34 +421,14 @@ const getTabPanelProps = (
 			"aria-hidden": (hiddenUntilFound && hydrated && !selected) || undefined,
 		},
 		revealRef: hiddenUntilFound
-			? (panel: HTMLElement | null) => {
-					if (panel == null) {
-						return;
-					}
-					// Why an observer and not `beforematch`: the browser removes `hidden`
-					// after `beforematch`, and it can do so before hydration. A change
-					// to `hidden` on an inactive panel covers both.
-					const reconcile = () => {
-						// Why `currentValue`: this ref outlives its render, and `flushSync`
-						// below commits the selection before the reread.
-						if (tabs.currentValue() === value || panel.hasAttribute("hidden")) {
-							return;
-						}
-						flushSync(() => {
-							tabs.select(value);
-						});
-						if (tabs.currentValue() !== value) {
-							panel.setAttribute("hidden", "until-found");
-						}
-					};
-					const observer = new MutationObserver(reconcile);
-					observer.observe(panel, { attributeFilter: ["hidden"] });
-					// Why a microtask: React does not flush a render from inside a commit.
-					queueMicrotask(reconcile);
-					return () => {
-						observer.disconnect();
-					};
-				}
+			? (panel: HTMLElement | null) =>
+					panel == null
+						? undefined
+						: revealOnFind(panel, {
+								// Why `currentValue`: this ref outlives its render.
+								isOpen: () => tabs.currentValue() === value,
+								open: () => tabs.select(value),
+							})
 			: undefined,
 	};
 };

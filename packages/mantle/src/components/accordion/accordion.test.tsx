@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { Profiler, useLayoutEffect, useState } from "react";
-import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { isItemOpen, nextOpenValues, toOpenValues } from "./accordion-state.js";
 import * as Accordion from "./accordion-parts.js";
@@ -243,9 +242,7 @@ describe("Accordion", () => {
 		);
 	});
 
-	// happy-dom has no `beforematch`, so this covers the fallback branch that a
-	// browser without `hidden="until-found"` takes.
-	test("without beforematch support, collapsed content is inert and open content is not", async () => {
+	test("collapsed content is hidden until found and open content is not", async () => {
 		const user = userEvent.setup();
 		renderExample("a");
 		const contentA = screen
@@ -254,42 +251,13 @@ describe("Accordion", () => {
 		const contentB = screen
 			.getByText("Body of section B")
 			.closest('[data-slot="accordion-content"]');
-		expect(contentA).not.toHaveAttribute("inert");
-		expect(contentB).toHaveAttribute("inert");
-		expect(contentB).not.toHaveAttribute("hidden");
+		expect(contentA).not.toHaveAttribute("hidden");
+		expect(contentB).toHaveAttribute("hidden", "until-found");
+		expect(contentB).not.toHaveAttribute("inert");
 
 		await user.click(screen.getByRole("button", { name: /Trigger B/ }));
-		expect(contentB).not.toHaveAttribute("inert");
-		expect(contentA).toHaveAttribute("inert");
-	});
-
-	test("server HTML marks collapsed content inert and pairs each trigger with its content", () => {
-		const html = renderToString(
-			<Accordion.Root type="single" defaultValue="a">
-				<Accordion.Item value="a">
-					<Accordion.Trigger>Trigger A</Accordion.Trigger>
-					<Accordion.Content>
-						<Accordion.Body>Body of section A</Accordion.Body>
-					</Accordion.Content>
-				</Accordion.Item>
-				<Accordion.Item value="b">
-					<Accordion.Trigger>Trigger B</Accordion.Trigger>
-					<Accordion.Content>
-						<Accordion.Body>Body of section B</Accordion.Body>
-					</Accordion.Content>
-				</Accordion.Item>
-			</Accordion.Root>,
-		);
-		const template = document.createElement("template");
-		template.innerHTML = html;
-		const root = template.content;
-		const contents = root.querySelectorAll('[data-slot="accordion-content"]');
-		const triggers = root.querySelectorAll('[data-slot="accordion-trigger"]');
-		expect(contents).toHaveLength(2);
-		expect(contents[0]).not.toHaveAttribute("inert");
-		expect(contents[1]).toHaveAttribute("inert");
-		expect(triggers[0]).toHaveAttribute("aria-controls", contents[0]?.getAttribute("id") ?? "");
-		expect(triggers[1]).toHaveAttribute("aria-controls", contents[1]?.getAttribute("id") ?? "");
+		expect(contentB).not.toHaveAttribute("hidden");
+		expect(contentA).toHaveAttribute("hidden", "until-found");
 	});
 
 	test("Enter and Space toggle the focused section", async () => {

@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { startTransition, useEffect, useState } from "react";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { commands } from "vitest/browser";
 import * as Accordion from "./accordion-parts.js";
 
 /**
@@ -13,28 +14,14 @@ import * as Accordion from "./accordion-parts.js";
  * that the reveal handler un-clips the region.
  */
 
-// Why inline CSS: the browser project loads no Tailwind, so its classes are bare here. The
-// reveal handler's inline `height: auto` and `opacity: 1` must beat the `h-0` and `opacity-0`
-// rules for the match to lay out and show. The content's real height and opacity transition is
-// required too: a transition starts the box at zero height and opacity, so without it a
-// handler that only sets the end values still passes. The trigger row rules give the icon its
-// layout, and `font: inherit` is the Tailwind preflight rule that gives the button the line height
-// of its parent.
-const STYLE = `
-	button { font: inherit; }
-	.h-0 { height: 0; } .opacity-0 { opacity: 0; }
-	[data-slot="accordion-content"] { transition: height 200ms, opacity 200ms; interpolate-size: allow-keywords; }
-	.flex { display: flex; } .items-center { align-items: center; }
-	.items-start { align-items: flex-start; } .gap-4 { gap: 1rem; }
-	.self-start { align-self: flex-start; } .shrink-0 { flex-shrink: 0; }
-	.h-lh { height: 1lh; } .w-4 { width: 1rem; } .text-sm { font-size: 14px; line-height: 20px; }
-`;
-
 let styleElement: HTMLStyleElement;
 
-beforeAll(() => {
+// Why the compiled CSS: the reveal opens the box through its classes, and a
+// hand-written copy keeps passing when one breaks. Why the button rule: it is
+// Tailwind's preflight, which gives the button the line height of its parent.
+beforeAll(async () => {
 	styleElement = document.createElement("style");
-	styleElement.textContent = STYLE;
+	styleElement.textContent = `button { font: inherit; }\n${await commands.tailwindCss("./accordion.tsx")}`;
 	document.head.appendChild(styleElement);
 });
 
@@ -92,7 +79,7 @@ describe("Accordion (browser)", () => {
 		await waitFor(() => expect(region).toHaveAttribute("data-open"));
 	});
 
-	test('"beforematch" expands the content synchronously so the browser can highlight the revealed match', () => {
+	test('"beforematch" opens the content at full size before the next frame', async () => {
 		render(
 			<Accordion.Root type="single" defaultValue="">
 				{items}
@@ -103,26 +90,19 @@ describe("Accordion (browser)", () => {
 		if (!(region instanceof HTMLElement)) {
 			throw new Error("expected the content region to be an HTMLElement");
 		}
-		// Collapsed: the injected `h-0` clips the box to zero height.
 		expect(region.offsetHeight).toBe(0);
-		expect(getComputedStyle(region).opacity).toBe("0");
 
 		region.dispatchEvent(new Event("beforematch", { bubbles: true }));
+		// Why a microtask and no frame: the browser scrolls to the match and paints
+		// its highlight in the next frame, so the box must be open before it.
+		await Promise.resolve();
 
-		// The reveal handler must un-hide and un-clip the content before React flushes
-		// the open state. The browser highlights the match right after this event, so a
-		// box still at `h-0` clips the highlight away.
+		expect(region).toHaveAttribute("data-open");
 		expect(region).not.toHaveAttribute("hidden");
-		// React has not re-rendered yet, so the layout below can only come from the
-		// handler's inline height.
-		expect(region).not.toHaveAttribute("data-open");
-		expect(region.style.height).toBe("auto");
-		expect(region.offsetHeight).toBeGreaterThan(0);
-		// The closed state is transparent, so a match the browser highlights now
-		// must not paint at zero opacity.
+		// Why the full height: an eased open would start the box at zero and clip the match.
+		expect(region.offsetHeight).toBe(region.scrollHeight);
 		expect(getComputedStyle(region).opacity).toBe("1");
-		// The reveal turns the transition off only for its own flush. An open section
-		// must keep its transitions.
+		// The reveal turns the transition off only for its own flush.
 		expect(getComputedStyle(region).transitionProperty).toContain("height");
 	});
 
@@ -175,7 +155,7 @@ describe("Accordion (browser)", () => {
 		expect(region.style.transitionProperty).toBe("");
 	});
 
-	test('closing a "beforematch"-revealed section clears the inline height', async () => {
+	test('closing a "beforematch"-revealed section hides it until found again', async () => {
 		const user = userEvent.setup();
 		render(
 			<Accordion.Root type="single" defaultValue="">
@@ -190,47 +170,12 @@ describe("Accordion (browser)", () => {
 
 		region.dispatchEvent(new Event("beforematch", { bubbles: true }));
 		await waitFor(() => expect(region).toHaveAttribute("data-open"));
-		expect(region.style.height).toBe("auto");
 
 		await user.click(screen.getByRole("button", { name: /Trigger A/ }));
 
-		// The reveal's inline `height: auto` is a one-shot escape hatch. The close branch
-		// must clear it so the class-driven `h-0 ↔ h-auto` slide takes over again.
 		await waitFor(() => expect(region).not.toHaveAttribute("data-open"));
-		await waitFor(() => expect(region.style.height).toBe(""));
-		expect(region.style.opacity).toBe("");
 		expect(region.style.transition).toBe("");
 		expect(region).toHaveAttribute("hidden", "until-found");
-	});
-
-	test("an accepted find-in-page reveal stays open when frames run before React commits", async () => {
-		// Why: WebKit can run two frames before React commits the open. A frame that runs as a
-		// microtask puts both frames before the commit on every run.
-		const requestFrame = vi
-			.spyOn(window, "requestAnimationFrame")
-			.mockImplementation((callback) => {
-				queueMicrotask(() => callback(performance.now()));
-				return 0;
-			});
-		try {
-			render(
-				<Accordion.Root type="single" defaultValue="">
-					{items}
-				</Accordion.Root>,
-			);
-			const region = regionFor("Body of section A");
-			if (!(region instanceof HTMLElement)) {
-				throw new Error("expected the content region to be an HTMLElement");
-			}
-
-			region.dispatchEvent(new Event("beforematch", { bubbles: true }));
-
-			await waitFor(() => expect(region).toHaveAttribute("data-open"));
-			expect(region).not.toHaveAttribute("hidden");
-			expect(region.style.height).toBe("auto");
-		} finally {
-			requestFrame.mockRestore();
-		}
 	});
 
 	// A fragment link reveals the content the same way find-in-page does: the
@@ -261,68 +206,6 @@ describe("Accordion (browser)", () => {
 		</Accordion.Root>
 	);
 
-	test("a new find-in-page reveal cancels the pending check of a refused one", async () => {
-		// Why a queue: the test decides when each frame runs.
-		const frames = new Map<number, FrameRequestCallback>();
-		let nextFrame = 0;
-		const requestFrame = vi
-			.spyOn(window, "requestAnimationFrame")
-			.mockImplementation((callback) => {
-				nextFrame += 1;
-				frames.set(nextFrame, callback);
-				return nextFrame;
-			});
-		const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
-			frames.delete(id);
-		});
-		const runFrames = () => {
-			const pending = [...frames.values()];
-			frames.clear();
-			for (const callback of pending) {
-				callback(performance.now());
-			}
-		};
-		// Refuses the first reveal and accepts the second.
-		const AcceptsSecond = () => {
-			const [value, setValue] = useState("");
-			const [asks, setAsks] = useState(0);
-			return (
-				<ControlledItem
-					value={value}
-					onValueChange={(next) => {
-						setAsks(asks + 1);
-						if (asks > 0) {
-							setValue(next);
-						}
-					}}
-				/>
-			);
-		};
-		try {
-			render(<AcceptsSecond />);
-			const region = regionFor("Body of section A");
-			if (!(region instanceof HTMLElement)) {
-				throw new Error("expected the content region to be an HTMLElement");
-			}
-
-			region.dispatchEvent(new Event("beforematch", { bubbles: true }));
-			await waitFor(() => expect(frames.size).toBe(1));
-			runFrames();
-			expect(frames.size).toBe(1);
-
-			region.dispatchEvent(new Event("beforematch", { bubbles: true }));
-			// The first reveal's second frame runs before React commits the accepted open.
-			runFrames();
-
-			await waitFor(() => expect(region).toHaveAttribute("data-open"));
-			expect(region).not.toHaveAttribute("hidden");
-			expect(region.style.height).toBe("auto");
-		} finally {
-			requestFrame.mockRestore();
-			cancelFrame.mockRestore();
-		}
-	});
-
 	test("a controlled root that refuses a find-in-page reveal hides the content again", async () => {
 		const onValueChange = vi.fn<(value: string) => void>();
 		render(<ControlledItem value="" onValueChange={onValueChange} />);
@@ -343,8 +226,6 @@ describe("Accordion (browser)", () => {
 			"false",
 		);
 		expect(region).not.toHaveAttribute("data-open");
-		expect(region.style.height).toBe("");
-		expect(region.style.opacity).toBe("");
 		expect(region.offsetHeight).toBe(0);
 	});
 

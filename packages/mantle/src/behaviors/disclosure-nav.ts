@@ -255,7 +255,7 @@ function observeDisclosureNavPanel(panel: HTMLElement): () => void {
  * - The arrow keys, `Home`, and `End` move focus between the top-level items,
  *   and between the links of the open panel. `ArrowDown` or `ArrowRight` on the trigger of an
  *   open panel moves focus to its first link.
- * - A closed panel is `hidden="until-found"` where the browser supports it, so
+ * - A closed panel is `hidden="until-found"`, also in the server HTML, so
  *   a find in the page opens the panel that holds the match.
  *
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation-hybrid/

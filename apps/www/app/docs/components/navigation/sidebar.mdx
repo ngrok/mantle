@@ -1400,10 +1400,18 @@ a hover on another group's icon switches to it at once. A touch screen has no ho
   in place before the browser paints. For the first render, pass `defaultOpen` from your router, so the server
   render is final. While the list does not show, the trigger takes the current-row fill, so the reader still
   sees where they are.
-- **Find in page.** A closed list has `hidden="until-found"` where the browser supports it, so a match inside
-  it opens the group.
+- **Find in page.** A closed list has `hidden="until-found"`, also in the server HTML, so a match inside it
+  opens the group, also before hydration. The list opens at its full height at once, so the highlight paints in
+  view. A controlled group that keeps itself closed hides the list again. Two development-only warnings come with
+  it; see the note below.
 - **Motion.** In place, the list eases its height and opacity open over 200ms, as `Accordion` does, and the
   caret turns. The flyout fades and scales in like every mantle float. Reduced motion turns both off.
+
+> [!NOTE]
+> Two warnings show in development only. A production build logs neither, and a browser-side test logs neither.
+>
+> - React 19.3 renders `hidden` only as a boolean, so on a server with no DOM, `Sidebar.DisclosureList` writes `HIDDEN="until-found"`, which the browser reads as `hidden="until-found"`. The server logs ``Invalid DOM property `HIDDEN`. Did you mean `hidden`?`` once for each process.
+> - When find in page or a fragment link opens closed content before hydration, the browser removes `hidden`, and React reports one attribute mismatch in the console. The content stays open.
 
 Groups are independent: several can be open at once. Pass `open` and `onOpenChange` to keep one open at a
 time. The flyout does not call `onOpenChange`: it is a view of the group in the collapsed sidebar, and the
