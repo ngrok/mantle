@@ -4287,6 +4287,7 @@
       "Reach for `react-markdown` with `remarkPlugins` and `rehypePlugins`, or for `marked` with `dangerouslySetInnerHTML`. `Markdown` reads GitHub Markdown and footnotes with no setup, and `extensions` adds the rest.",
       "Expect raw HTML to render, as `rehype-raw` does. Raw HTML shows as text, except inline tags such as `<sub>`, `<kbd>`, and `<br>`.",
       "Leave `streaming` on after the answer ends, or turn it on for an answer from a chat history. A complete answer renders with `streaming` off.",
+      "Load an answer's remote images from any host when a model writes the answer. A URL can carry data out. Pass a `components.image` that checks the host.",
       "Make the answer a live region with `aria-live`. Announce the start and the end of an answer from one status region that the chat owns."
     ],
     "dataAttributes": [

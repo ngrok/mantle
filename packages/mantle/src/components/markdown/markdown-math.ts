@@ -11,10 +11,16 @@ type MarkdownMathToken = MarkdownExtensionToken & {
 	display: boolean;
 };
 
-/** `$$…$$` or `\[…\]` at the start of a block, over one or more lines. */
-const BLOCK_MATH = /^ {0,3}(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?:\n|$)/;
-/** `$$…$$` or `\(…\)` inside a line. */
-const INLINE_DISPLAY_OR_PAREN = /^(?:\$\$([^\n]+?)\$\$|\\\(([^\n]+?)\\\))/;
+/**
+ * `$$…$$` or `\[…\]` at the start of a block, over one or more lines.
+ * Why a body holds no delimiter of its kind: a failed match then ends at the
+ * next delimiter, not at the end of the text. Each block start would
+ * otherwise scan the rest of the answer, which is quadratic.
+ */
+const BLOCK_MATH =
+	/^ {0,3}(?:\$\$((?:(?!\$\$)[\s\S])+?)\$\$|\\\[((?:(?!\\[[\]])[\s\S])+?)\\\])[ \t]*(?:\n|$)/;
+/** `$$…$$` or `\(…\)` inside a line. A `\(` body holds no `\(`, for the same reason. */
+const INLINE_DISPLAY_OR_PAREN = /^(?:\$\$([^\n]+?)\$\$|\\\(((?:(?!\\\()[^\n])+?)\\\))/;
 /**
  * `$…$` inside a line, by Pandoc's rule: the opening `$` has no space after
  * it, and the closing `$` has no space before it and no digit after it. So

@@ -219,6 +219,25 @@ describe("createMarkdownParser", () => {
 		expect(blocks.map((block) => block.type)).toEqual(["paragraph"]);
 	});
 
+	// Why 20,000: a math pattern that scans to the end of the text at each delimiter takes seconds, and a linear one a few milliseconds.
+	test.each([
+		["`$$` blocks with text after the closer", "$$x$$y\n".repeat(20_000)],
+		["`\\[` blocks with text after the closer", "\\[x\\]y\n".repeat(20_000)],
+	])("parses %s in linear time", (_, source) => {
+		const parser = createMarkdownParser({ extensions: [markdownMath()] });
+		const start = performance.now();
+		const { blocks } = parser.parse(source, { streaming: false });
+		expect(performance.now() - start).toBeLessThan(1000);
+		expect(blocks.length).toBeGreaterThan(0);
+	});
+
+	test("reads display math whose closer ends the line, and keeps a `$$` with text after it inline", () => {
+		const parser = createMarkdownParser({ extensions: [markdownMath()] });
+		const { blocks } = parser.parse("$$\na + b\n$$\n\n\\[ c \\]\n\n$$x$$ y", { streaming: false });
+		expect(blocks.map((block) => block.type)).toEqual(["math", "math", "paragraph"]);
+		expect(JSON.stringify(blocks.at(-1))).toContain('"type":"math"');
+	});
+
 	test("numbers footnotes by first reference, and streams to the same notes as one parse", () => {
 		const source = "A[^b] and B[^a], again[^b].\n\n[^a]: Note a\n[^b]: Note b\n    more b\n";
 		const { parser } = stream(source, 3);

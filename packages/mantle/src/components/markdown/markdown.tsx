@@ -340,9 +340,17 @@ const defaultComponents: Required<Omit<MarkdownComponents, "extension" | "table"
 		if (src == null) {
 			return alt === "" ? null : <span>{alt}</span>;
 		}
+		// Why no referrer: a model answer picks the image host, which must not learn the page URL.
 		return (
 			// oxlint-disable-next-line mantle/img-dimensions -- Why: Markdown carries no image size. A `components.image` that knows the size can set it.
-			<img src={src} alt={alt} title={token.title ?? undefined} loading="lazy" decoding="async" />
+			<img
+				src={src}
+				alt={alt}
+				title={token.title ?? undefined}
+				loading="lazy"
+				decoding="async"
+				referrerPolicy="no-referrer"
+			/>
 		);
 	},
 	link: ({ token, children }) => {
@@ -891,6 +899,8 @@ type MarkdownProps = Omit<ComponentProps<"div">, "children"> &
  * such as `<sub>`, `<kbd>`, and `<br>`.
  * @dont Leave `streaming` on after the answer ends, or turn it on for an answer from a chat history.
  * A complete answer renders with `streaming` off.
+ * @dont Load an answer's remote images from any host when a model writes the answer. A URL can
+ * carry data out. Pass a `components.image` that checks the host.
  * @dont Make the answer a live region with `aria-live`. Announce the start and the end of an answer
  * from one status region that the chat owns.
  *
