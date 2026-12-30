@@ -11,7 +11,11 @@ import { getOptions, useListbox } from "./use-listbox.js";
 type UseMultiSelectProps = Omit<UseComboboxProps, "value" | "defaultValue" | "onValueChange"> & {
 	/** The controlled picked values. Pair with `onValueChange`. */
 	value?: readonly string[];
-	/** The picked values on first render. */
+	/**
+	 * The picked values on first render.
+	 *
+	 * @default []
+	 */
 	defaultValue?: readonly string[];
 	/** Called when the user picks or removes a value. */
 	onValueChange?: (value: string[]) => void;

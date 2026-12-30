@@ -43,6 +43,8 @@ type LegendPrimitiveProps = Omit<ComponentProps<"div">, "children"> & {
 	 * one column on the card surface that takes no space from the plot. An
 	 * inset legend covers the top tick labels of a right y axis, so use `"top"`
 	 * on a chart with one.
+	 *
+	 * @default "bottom"
 	 */
 	placement?: LegendPlacement;
 	/** Replace the default legend items; receives the registered series. */

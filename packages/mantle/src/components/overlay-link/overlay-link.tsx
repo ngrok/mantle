@@ -73,7 +73,11 @@ type OverlayLinkLinkProps = Omit<ComponentProps<"a">, "aria-label" | "children" 
 	WithDataSlot &
 	(
 		| {
-				/** Renders the single child, such as your router's link, with the link's props. */
+				/**
+				 * Renders the single child, such as your router's link, with the link's props.
+				 *
+				 * @default false
+				 */
 				asChild: true;
 				/** The child that renders the `<a>`, with its own `to` or `href`. */
 				children: ReactElement;

@@ -487,6 +487,8 @@ type ComboboxItemProps = Omit<ComponentProps<"div">, "children" | "value"> &
 		 * the content's elements. It writes the text the content shows, without its
 		 * `hidden` and `aria-hidden` parts, so filter on that text. A preset `value`
 		 * writes it too.
+		 *
+		 * @default value
 		 */
 		children?: ReactNode | OptionRender;
 		/**
@@ -777,10 +779,14 @@ type ComboboxItemValueProps = Omit<ComponentProps<"span">, "children"> &
 	WithDataSlot & {
 		/**
 		 * The text to split. Defaults to the closest `Combobox.Item`'s value.
+		 *
+		 * @default the closest `Combobox.Item`'s value
 		 */
 		value?: string;
 		/**
 		 * The text to find in `value`. Defaults to the text of `Combobox.Input`.
+		 *
+		 * @default the text of `Combobox.Input`
 		 */
 		userValue?: string;
 	};

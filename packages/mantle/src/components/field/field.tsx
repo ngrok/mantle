@@ -339,6 +339,8 @@ type FieldHelpTriggerProps = Partial<
 		/**
 		 * The icon to render inside the trigger button. Defaults to a Phosphor
 		 * `QuestionIcon` so the most common case only needs a contextual label.
+		 *
+		 * @default <QuestionIcon />
 		 */
 		icon?: ReactNode;
 		/**
@@ -889,6 +891,8 @@ type FieldErrorsProps = Omit<ComponentProps<"ul">, "children" | "id"> & {
 	/**
 	 * Validation messages to render. Strings are trimmed, and empty, nullish,
 	 * or false values are ignored before rendering the list.
+	 *
+	 * @default []
 	 */
 	messages?: readonly FieldErrorMessage[];
 };

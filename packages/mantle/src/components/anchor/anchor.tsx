@@ -43,6 +43,7 @@ type AnchorProps = Omit<ComponentProps<"a">, "rel"> &
 		 * `"noopener"` and `"noreferrer"` in it, such as `["nofollow", "noopener", "noreferrer"]`.
 		 *
 		 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel
+		 * @default `"noopener noreferrer"` when `target="_blank"`, else none
 		 */
 		rel?: Rel | (string & {}) | undefined | (Rel | (string & {}) | undefined | null)[];
 	};

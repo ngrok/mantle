@@ -188,7 +188,20 @@ const Page = ({
 type BreadcrumbSeparatorProps = Omit<ComponentProps<"li">, "children"> &
 	(
 		| {
+				/**
+				 * Use the `asChild` prop to compose the `Breadcrumb.Separator` styling onto
+				 * alternative element types or your own React components. Requires `children`.
+				 *
+				 * @default false
+				 */
 				asChild: true;
+				/**
+				 * The separator glyph. Defaults to a size-3.5 caret icon; pass your own
+				 * children (e.g. a slash) to replace it. Required when `asChild` is set: the
+				 * child element is what renders.
+				 *
+				 * @default <Icon svg={<CaretRightIcon />} className="size-3.5" />
+				 */
 				children: ReactNode;
 		  }
 		| {

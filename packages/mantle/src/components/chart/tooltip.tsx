@@ -42,7 +42,11 @@ type TooltipPrimitiveProps = Omit<ComponentProps<"div">, "children"> & {
 	labelFormat?: (value: XValue) => ReactNode;
 	/** Format each series value. The Total row of a stacked chart passes the `dataKey` `"total"`. */
 	valueFormat?: (value: number, dataKey: string) => ReactNode;
-	/** The per-series color key: a short stroke (default) or nothing. */
+	/**
+	 * The per-series color key: a short stroke (default) or nothing.
+	 *
+	 * @default "line"
+	 */
 	indicator?: "line" | "none";
 	/** Extra content appended below the series rows (e.g. a "view logs" hint). */
 	footer?: ReactNode | ((snapshot: HoverSnapshot) => ReactNode);

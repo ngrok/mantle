@@ -74,13 +74,23 @@ type ChartRootBaseProps = Omit<ComponentProps<"div">, "aria-label" | "aria-label
 		 * another way, set `aspect-auto` and a height: `className="aspect-auto h-52"`.
 		 */
 		className?: string;
-		/** Stack the series in registration order, from the baseline out (bar/area charts). */
+		/**
+		 * Stack the series in registration order, from the baseline out (bar/area charts).
+		 *
+		 * @default false
+		 */
 		stacked?: boolean;
-		/** Animate enter/update transitions. `prefers-reduced-motion` always wins. */
+		/**
+		 * Animate enter/update transitions. `prefers-reduced-motion` always wins.
+		 *
+		 * @default true
+		 */
 		animate?: boolean;
 		/**
 		 * Hold the previous render at reduced opacity while fresh data loads.
 		 * Never swap a chart that has rendered once for a skeleton.
+		 *
+		 * @default false
 		 */
 		pending?: boolean;
 	};

@@ -143,6 +143,11 @@ type MenuTriggerProps = Omit<
 	 * so that a props spread with `children` is a type error too.
 	 */
 	children?: undefined;
+	/**
+	 * Custom icon to render instead of the default caret-down.
+	 *
+	 * @default Caret-down icon
+	 */
 	icon?: ReactNode;
 };
 

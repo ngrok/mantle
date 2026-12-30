@@ -49,6 +49,8 @@ type SwitchProps = Omit<ComponentProps<"button">, "value"> &
 		onCheckedChange?: (checked: boolean) => void;
 		/**
 		 * Makes the switch immutable, meaning the user can not edit the control.
+		 *
+		 * @default false
 		 */
 		readOnly?: boolean;
 		/**

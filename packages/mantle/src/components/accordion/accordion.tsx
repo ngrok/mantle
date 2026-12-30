@@ -455,7 +455,11 @@ const TriggerIcon = ({
 	svg = defaultTriggerIcon,
 	...props
 }: Omit<IconProps, "svg"> & {
-	/** The icon to render. Defaults to a downward caret that rotates open. */
+	/**
+	 * The icon to render. Defaults to a downward caret that rotates open.
+	 *
+	 * @default a downward caret
+	 */
 	svg?: IconProps["svg"];
 } & WithDataSlot) => (
 	<Icon

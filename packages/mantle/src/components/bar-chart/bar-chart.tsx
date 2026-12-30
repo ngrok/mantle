@@ -77,6 +77,8 @@ type BarChartRootProps<
 		 *
 		 * Recharts names the axis instead: its `layout="vertical"` draws
 		 * horizontal bars. Here, horizontal bars are `orientation="horizontal"`.
+		 *
+		 * @default "vertical"
 		 */
 		orientation?: BarOrientation;
 	};
@@ -92,11 +94,17 @@ type BarChartBarProps = {
 	 * an outlined slot when the chart composes `BarChart.EmptySlot`.
 	 */
 	dataKey: string;
-	/** Display name for the legend, tooltip, and data table. Defaults to `dataKey`. */
+	/**
+	 * Display name for the legend, tooltip, and data table. Defaults to `dataKey`.
+	 *
+	 * @default dataKey
+	 */
 	label?: string;
 	/**
 	 * The y axis whose scale places this series: `"left"` (the default) or
 	 * `"right"`. A `"right"` series needs a {@link BarChart.YAxis} with `side="right"`.
+	 *
+	 * @default "left"
 	 */
 	yAxis?: YAxisSide;
 } & (
@@ -138,6 +146,8 @@ type BarChartBarProps = {
 			 * under forced colors. Keep it purposeful: two series of one color told
 			 * apart by texture, such as In and Out traffic, or the series in a pair that
 			 * color alone cannot separate.
+			 *
+			 * @default "solid"
 			 */
 			texture?: BarTexture;
 			/** A bar with one `color` has no levels. */
@@ -164,6 +174,8 @@ type BarChartLevelProps = {
 	 * next level's `from`, paints this level. Leave it out on the one base
 	 * level, which takes every value below the first `from`, negative values
 	 * included.
+	 *
+	 * @default base level
 	 */
 	from?: number;
 	/** The level's name in the legend, the tooltip, and the data table, such as `"At limit"`. */

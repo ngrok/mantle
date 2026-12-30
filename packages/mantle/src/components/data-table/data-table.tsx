@@ -2341,6 +2341,8 @@ type DataTableExpandedRowProps<TFeatures extends TableFeatures, TData extends Ro
 	/**
 	 * Override the cell's `colSpan`. Defaults to the row's visible-cell count so
 	 * the panel spans every visible column (visibility- and pinning-aware).
+	 *
+	 * @default the visible cell count
 	 */
 	colSpan?: number;
 	/** The detail content rendered inside the full-width panel. */

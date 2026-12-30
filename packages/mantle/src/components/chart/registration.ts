@@ -254,6 +254,8 @@ type YAxisBaseProps = {
 	 * The edge the axis paints on: `"left"` (the default) or `"right"`. A series
 	 * or a reference line with `yAxis="right"` reads the right axis's scale.
 	 * The right axis puts its ticks on the left axis's grid lines when it can.
+	 *
+	 * @default "left"
 	 */
 	side?: YAxisSide;
 	/**
@@ -263,6 +265,8 @@ type YAxisBaseProps = {
 	 * `tickCount`, and an `AxisTitle`. A hidden axis that overrides an
 	 * earlier `YAxis` with an `AxisTitle` on the same side throws: set
 	 * `hidden` on the titled axis.
+	 *
+	 * @default false
 	 */
 	hidden?: boolean;
 	/**
@@ -309,6 +313,8 @@ type YAxisPrimitiveProps<
 				 * How values map to height. `"linear"` (the default) spaces values
 				 * evenly. `logScale`, imported from the chart's module, spaces each
 				 * power of ten evenly. Only a chart that imports it ships its code.
+				 *
+				 * @default "linear"
 				 */
 				scale?: "linear";
 				/**
@@ -382,9 +388,17 @@ type ReferenceLinePrimitiveProps = {
 	 * vertical line paints it beside its top end.
 	 */
 	label?: string;
-	/** Line color; defaults to the neutral reference color. */
+	/**
+	 * Line color; defaults to the neutral reference color.
+	 *
+	 * @default the neutral reference color
+	 */
 	color?: SeriesColor;
-	/** The y axis whose scale places `y`: `"left"` (the default) or `"right"`. */
+	/**
+	 * The y axis whose scale places `y`: `"left"` (the default) or `"right"`.
+	 *
+	 * @default "left"
+	 */
 	yAxis?: YAxisSide;
 	x?: never;
 };
@@ -466,6 +480,8 @@ type ValueLabelsPrimitiveProps = {
 	 * function formats the labels again. The React Compiler in your build
 	 * keeps an inline function stable. Without it, define the function outside
 	 * the component.
+	 *
+	 * @default thousands-separated numbers
 	 */
 	format?: (value: number) => string;
 };

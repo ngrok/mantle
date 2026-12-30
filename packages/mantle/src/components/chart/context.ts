@@ -83,7 +83,17 @@ type ChartNoInteractionProps = {
 
 /** The accessible-name props a decorative chart forbids. */
 type ChartNoAccessibleName = {
+	/**
+	 * The chart's accessible name. Exactly one of `aria-label` or
+	 * `aria-labelledby` is required, unless `mode` is `"decorative"`, which
+	 * forbids both.
+	 */
 	"aria-label"?: never;
+	/**
+	 * The id of a visible element that names the chart. Preferred over
+	 * `aria-label` when the chart sits under a heading. Required unless `mode` is
+	 * `"decorative"`, which forbids it.
+	 */
 	"aria-labelledby"?: never;
 };
 

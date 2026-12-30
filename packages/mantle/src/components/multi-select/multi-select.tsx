@@ -424,6 +424,8 @@ type MultiSelectTagValuesProps = {
 	 *
 	 * The `locked` state is also forwarded to the render function via `props.locked`
 	 * so custom tag components receive it automatically.
+	 *
+	 * @default []
 	 */
 	lockedValues?: readonly string[];
 	/**

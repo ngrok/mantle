@@ -15,7 +15,11 @@ type UseComboboxProps = {
 	 * component does not filter its items: render only the items that match this text.
 	 */
 	inputValue?: string;
-	/** The text of the input on first render. Use for uncontrolled text. */
+	/**
+	 * The text of the input on first render. Use for uncontrolled text.
+	 *
+	 * @default ""
+	 */
 	defaultInputValue?: string;
 	/** Called when the text of the input changes. */
 	onInputValueChange?: (inputValue: string) => void;
@@ -27,7 +31,11 @@ type UseComboboxProps = {
 	onValueChange?: (value: string) => void;
 	/** The controlled open state. Pair with `onOpenChange`. */
 	open?: boolean;
-	/** Whether the list is open on first render. */
+	/**
+	 * Whether the list is open on first render.
+	 *
+	 * @default false
+	 */
 	defaultOpen?: boolean;
 	/** Called when the open state changes. */
 	onOpenChange?: (open: boolean) => void;

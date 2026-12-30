@@ -9,13 +9,21 @@ import { shownText } from "../utils/shown-text.js";
 type UseSearchSelectProps = {
 	/** The controlled value of the picked option, or `""` for no pick. Pair with `onValueChange`. */
 	value?: string;
-	/** The value of the picked option on first render. */
+	/**
+	 * The value of the picked option on first render.
+	 *
+	 * @default ""
+	 */
 	defaultValue?: string;
 	/** Called when the user picks an option, or with `""` when the user clears the pick. */
 	onValueChange?: (value: string) => void;
 	/** The controlled open state. Pair with `onOpenChange`. */
 	open?: boolean;
-	/** Whether the list is open on first render. */
+	/**
+	 * Whether the list is open on first render.
+	 *
+	 * @default false
+	 */
 	defaultOpen?: boolean;
 	/** Called when the open state changes. */
 	onOpenChange?: (open: boolean) => void;

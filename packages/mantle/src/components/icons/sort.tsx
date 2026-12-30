@@ -12,6 +12,7 @@ import type { SvgAttributes } from "../icon/types.js";
 type Props = SvgAttributes &
 	(
 		| {
+				/** The kind of sort the icon shows: `"alphanumeric"` or `"time"`. */
 				mode: Extract<SortingMode, "alphanumeric">;
 				/**
 				 * Sort by alphanumeric order in "ascending" (asc) or "descending" (desc) order:

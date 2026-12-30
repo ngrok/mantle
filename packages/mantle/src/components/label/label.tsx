@@ -9,6 +9,8 @@ type LabelProps = ComponentProps<"label"> & {
 	/**
 	 * If set, the label will appear disabled.
 	 * It only styles the caption: set `disabled` on the control too.
+	 *
+	 * @default false
 	 */
 	disabled?: boolean;
 } & WithDataSlot;
