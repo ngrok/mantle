@@ -1,6 +1,7 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { threadId } from "node:worker_threads";
 import { globSync } from "tinyglobby";
 import type { Node } from "typescript/unstable/ast";
 import {
@@ -64,6 +65,8 @@ type PropsData = z.infer<typeof dataSchema>;
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const mantleDir = path.join(repoRoot, "packages/mantle");
+/** The mantle source root as TypeScript writes a declaration path: with `/` on every OS. */
+const mantleSourcePrefix = `${mantleDir.replaceAll("\\", "/")}/src/`;
 const docsDir = path.join(repoRoot, "apps/www/app/docs");
 const cacheFile = path.join(repoRoot, "node_modules/.cache/mantle-props-tables.json");
 
@@ -81,8 +84,10 @@ type JsDoc = { text: string; tags: Map<string, string> };
 
 /** Parses the source of one JSDoc block. `{@link Name}` becomes `` `Name` ``. */
 function parseJsDoc(source: string): JsDoc {
+	// Why from `/**`: the node starts at its leading trivia, such as a lint comment above it.
 	const lines = source
-		.replace(/^\s*\/\*\*/, "")
+		.slice(source.indexOf("/**"))
+		.replace(/^\/\*\*\s*/, "")
 		.replace(/\*\/\s*$/, "")
 		.split("\n")
 		.map((line) => line.replace(/^\s*\* ?/, ""));
@@ -114,14 +119,28 @@ const textOf = (project: Project, handle: TsSymbol["declarations"][number], node
  * union members declare reads as two descriptions.
  */
 function jsDocOf(project: Project, symbol: TsSymbol): JsDoc {
-	for (const handle of symbol.declarations) {
-		const block = handle.resolve(project)?.jsDoc?.at(-1);
+	// Why `never` last: a union member that forbids the prop says why it cannot take it, not what it does.
+	const declarations = symbol.declarations
+		.map((handle) => ({ handle, node: handle.resolve(project) }))
+		.toSorted(
+			(first, second) => Number(isNever(project, first)) - Number(isNever(project, second)),
+		);
+	for (const { handle, node } of declarations) {
+		const block = node?.jsDoc?.at(-1);
 		if (block != null) {
 			return parseJsDoc(textOf(project, handle, block));
 		}
 	}
 	return { text: "", tags: new Map() };
 }
+
+type Declaration = { handle: TsSymbol["declarations"][number]; node: Node | undefined };
+
+const isNever = (project: Project, { handle, node }: Declaration) =>
+	node != null &&
+	isPropertySignatureDeclaration(node) &&
+	node.type != null &&
+	textOf(project, handle, node.type) === "never";
 
 /** The text of a JSDoc as one line: its paragraphs up to the first list, fence, or table. */
 function descriptionOf(text: string): string {
@@ -206,7 +225,10 @@ function typeOf(project: Project, symbol: TsSymbol): string | string[] {
 	const nonNullable = checker.getNonNullableType(type) ?? type;
 	if (nonNullable.isUnionType()) {
 		const members = nonNullable.getTypes();
-		if (members.every((member) => member.isStringLiteralType() || member.isNumberLiteralType())) {
+		if (
+			members.length <= 20 &&
+			members.every((member) => member.isStringLiteralType() || member.isNumberLiteralType())
+		) {
 			// Why the source order: the checker sorts a union, so `"xs" | "sm" | "md"` prints as `"md" | "sm" | "xs"`.
 			const order = symbol.declarations.flatMap((handle) => {
 				const declaration = handle.resolve(project);
@@ -224,6 +246,26 @@ function typeOf(project: Project, symbol: TsSymbol): string | string[] {
 			return members
 				.toSorted((first, second) => rank(first) - rank(second))
 				.map((member) => checker.typeToString(member));
+		}
+	}
+	if (nonNullable.isUnionType() && nonNullable.getTypes().length > 20) {
+		// Why the source text: a long union, such as `CountryCode`, reads better as its alias name.
+		for (const handle of symbol.declarations) {
+			const declaration = handle.resolve(project);
+			if (declaration != null && isPropertySignatureDeclaration(declaration) && declaration.type) {
+				return textOf(project, handle, declaration.type);
+			}
+		}
+	}
+	if (nonNullable.isUnionType()) {
+		// Why: two union members can each declare the prop, so its type repeats, such as `(() => void) | (() => void)`.
+		const members = nonNullable.getTypes().map((member) => {
+			const text = checker.typeToString(member, undefined, noTruncation);
+			return text.includes("=>") ? `(${text})` : text;
+		});
+		const unique = [...new Set(members)];
+		if (unique.length < members.length) {
+			return unwrap(unique.join(" | "));
 		}
 	}
 	const text = checker.typeToString(type, undefined, noTruncation);
@@ -284,7 +326,7 @@ function rowOf(project: Project, symbol: TsSymbol, defaults: Map<string, string>
 		name: symbol.name,
 		required: (symbol.flags & SymbolFlags.Optional) === 0,
 		type: typeOf(project, symbol),
-		default: defaults.get(symbol.name) ?? formatDefault(tags.get("default")),
+		default: defaults.get(symbol.name) ?? formatDefault(tags.get("default")?.replace(/\s+/g, " ")),
 		description: descriptionOf(text),
 	};
 }
@@ -340,7 +382,7 @@ function partProps(
 			return partial.has(symbol.name) ? { ...props, required: false } : props;
 		};
 		const isMantle = symbol.declarations.some((handle) =>
-			handle.path.startsWith(`${mantleDir}/src/`),
+			handle.path.startsWith(mantleSourcePrefix),
 		);
 		const candidate = isMantle && !isHidden(project, symbol) ? row() : undefined;
 		// Why: a `children` or `ref` with no JSDoc tells the reader nothing that the type does not.
@@ -348,7 +390,7 @@ function partProps(
 			candidate?.description === "" && (symbol.name === "children" || symbol.name === "ref");
 		if (candidate != null && !isBare) {
 			rows.push(candidate);
-		} else if (requested?.has(symbol.name)) {
+		} else if (requested?.has(symbol.name) && !isHidden(project, symbol)) {
 			extra[symbol.name] = candidate ?? row();
 		}
 	}
@@ -432,8 +474,8 @@ function extractPropsData(requests: ReadonlyMap<string, ReadonlySet<string>>): P
 // Loading
 
 /**
- * A hash of the inputs of the extraction: the mantle source, its configs, and
- * this file. It also keys Vitest's module cache for the docs pages.
+ * A hash of the inputs of the extraction: the mantle source, its configs, the
+ * lockfile, the shared configs, and this file. It also keys Vitest's module cache for the docs pages.
  */
 function mantleSourceHash(): string {
 	const hash = createHash("sha256");
@@ -442,7 +484,12 @@ function mantleSourceHash(): string {
 		absolute: true,
 		ignore: ["**/*.test.{ts,tsx}"],
 	}).toSorted();
-	for (const file of [...files, import.meta.filename]) {
+	// Why the lockfile and the shared configs: a dependency or a base tsconfig can change a resolved prop type.
+	const shared = globSync(["pnpm-lock.yaml", "config/tsconfig/*.{json,ts}"], {
+		cwd: repoRoot,
+		absolute: true,
+	}).toSorted();
+	for (const file of [...files, ...shared, import.meta.filename]) {
 		hash.update(file).update(readFileSync(file));
 	}
 	return hash.digest("hex");
@@ -495,7 +542,7 @@ function loadPropsData(): Promise<Loaded> {
 		const data = extractPropsData(requests);
 		mkdirSync(path.dirname(cacheFile), { recursive: true });
 		// Why a rename: parallel test workers can write the cache at once, and a rename is atomic.
-		const temporary = `${cacheFile}.${process.pid}`;
+		const temporary = `${cacheFile}.${process.pid}.${threadId}.${randomUUID()}`;
 		writeFileSync(temporary, JSON.stringify({ key, data }));
 		renameSync(temporary, cacheFile);
 		return { requests: flat, data };
@@ -516,17 +563,24 @@ function resetPropsData(): void {
 /** One `<PropsTable of="…">` marker in a page, with the notes it adds to rows. */
 type Marker = { of: string; notes: Map<string, string>; start: number; end: number };
 
-const markerPattern = /^<PropsTable of="([\w.]+)"(?: \/>|>\n([\s\S]*?)^<\/PropsTable>)[ \t]*$/gm;
+const markerPattern =
+	/^<PropsTable of="([\w.]+)"(?: \/>|>\r?\n([\s\S]*?)^<\/PropsTable>)[ \t\r]*$/gm;
 
 /** The ranges of the code fences in a source, so a page can show the marker in a code sample. */
 function fenceRanges(source: string): Array<[number, number]> {
 	const ranges: Array<[number, number]> = [];
-	let open: number | undefined;
-	for (const match of source.matchAll(/^[ \t]*(?:```|~~~)/gm)) {
+	let open: { index: number; fence: string } | undefined;
+	// Why the fence and the rest of the line: a fence closes only on the same character, at least as long, with nothing after it.
+	for (const match of source.matchAll(/^[ \t]*(`{3,}|~{3,})(.*)$/gm)) {
+		const fence = match[1] ?? "";
 		if (open == null) {
-			open = match.index;
-		} else {
-			ranges.push([open, match.index]);
+			open = { index: match.index, fence };
+		} else if (
+			fence.startsWith(open.fence.charAt(0)) &&
+			fence.length >= open.fence.length &&
+			(match[2] ?? "").trim() === ""
+		) {
+			ranges.push([open.index, match.index]);
 			open = undefined;
 		}
 	}
@@ -546,11 +600,11 @@ function findMarkers(source: string): Marker[] {
 		}
 		const of = match[1] ?? "";
 		const notes = new Map<string, string>();
-		for (const line of (match[2] ?? "").split("\n")) {
+		for (const line of (match[2] ?? "").split(/\r?\n/)) {
 			if (line.trim() === "") {
 				continue;
 			}
-			const note = /^- `([\w-]+)`: (.+)$/.exec(line);
+			const note = /^- `([\w-]+)`: (.+)$/.exec(line.trimEnd());
 			if (note?.[1] == null || note[2] == null) {
 				throw new Error(
 					`A note in <PropsTable of="${of}"> must be one line such as "- \`prop\`: text". Line: ${line}`,
@@ -615,15 +669,18 @@ function renderTable(marker: Marker, props: PartProps): string {
 /**
  * Throws on a hand-written props table in the section of a part: under a
  * heading that names the part, or directly under `## API Reference` on the
- * page of a component. A section with a marker can keep other tables, such as
- * the arguments of a render prop.
+ * page of a component. A section with a marker can keep a table with other
+ * columns, such as the arguments of a render prop, but not a second
+ * `Prop | Type | Default | Description` table.
  */
 function assertNoHandTables(source: string, data: PropsData): void {
 	const fences = fenceRanges(source);
 	const title = /^title: (.+)$/m.exec(source)?.[1]?.replace(/\s/g, "");
 	let part: string | undefined;
 	let hasMarker = false;
-	for (const match of source.matchAll(/^(#{2,3}) (.+)$|^\| *Prop *\||^<PropsTable /gm)) {
+	for (const match of source.matchAll(
+		/^(#{2,3}) (.+)$|^\| *Prop *\|( *Type *\| *Default *\|)?|^<PropsTable /gm,
+	)) {
 		if (fences.some(([start, end]) => match.index > start && match.index < end)) {
 			continue;
 		}
@@ -637,7 +694,7 @@ function assertNoHandTables(source: string, data: PropsData): void {
 			}
 		} else if (match[0].startsWith("<")) {
 			hasMarker = true;
-		} else if (part != null && part in data && !hasMarker) {
+		} else if (part != null && part in data && (!hasMarker || match[3] != null)) {
 			throw new Error(
 				`The props table of ${part} is hand-written. Replace it with <PropsTable of="${part}" />, which writes it from the types.`,
 			);

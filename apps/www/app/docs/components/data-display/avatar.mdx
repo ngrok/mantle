@@ -279,7 +279,12 @@ What shows when there is no image: while one loads, when it fails, or when there
 `<span>` that is always present, behind `Avatar.Image`. Accepts all `<span>` props (`asChild`, `className`,
 `ref`, `aria-*`), plus exactly one source of content:
 
-<PropsTable of="Avatar.Fallback" />
+<PropsTable of="Avatar.Fallback">
+
+- `children`: The type forbids it with `name`.
+- `name`: The type forbids it with `children`. Not for `asChild`.
+
+</PropsTable>
 
 **Data attributes**
 

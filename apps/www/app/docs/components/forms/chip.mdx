@@ -350,7 +350,13 @@ function Example() {
 
 The default chip accepts native span props. A selectable chip accepts native button props except `type` and `aria-pressed`.
 
-<PropsTable of="Chip" />
+<PropsTable of="Chip">
+
+- `onRemove`: Adds a remove button. Requires `removeLabel`.
+- `removeLabel`: Required with `onRemove`.
+- `pressed`: Requires `onPressedChange`.
+
+</PropsTable>
 
 `onRemove` and `selectable` cannot be combined. A plain chip renders a span; a selectable chip renders a button.
 

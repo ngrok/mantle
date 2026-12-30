@@ -18,7 +18,7 @@ type UseComboboxProps = {
 	/**
 	 * The text of the input on first render. Use for uncontrolled text.
 	 *
-	 * @default ""
+	 * @default the text of the `defaultValue` option, else `""`
 	 */
 	defaultInputValue?: string;
 	/** Called when the text of the input changes. */

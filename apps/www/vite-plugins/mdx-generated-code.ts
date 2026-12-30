@@ -117,6 +117,7 @@ export function mdxGeneratedCode(docsDir: string): Plugin {
 	const root = normalizePath(docsDir);
 	/** The pages with a props table, which a mantle source edit must rebuild. */
 	const tablePages = new Set<string>();
+	let sourceHash: string | undefined;
 	return {
 		name: "mdx-generated-code",
 		// Why pre: `@mdx-js/rollup` compiles the fence into pre-rendered HTML in
@@ -143,12 +144,17 @@ export function mdxGeneratedCode(docsDir: string): Plugin {
 			}
 			return { code: filled, map: null };
 		},
+		configureServer(server) {
+			// Why: a type-only file, such as `types/as-child.ts`, is in no module graph, and its props still fill the tables.
+			server.watcher.add(mantleSourceDir);
+		},
 		hotUpdate({ file, modules }) {
 			// Why normalize: Vite reports `file` with `/` on every OS.
 			if (!(file.startsWith(normalizePath(mantleSourceDir)) && /\.tsx?$/.test(file))) {
 				return;
 			}
 			resetPropsData();
+			sourceHash = undefined;
 			const pages = [...tablePages].flatMap((id) => {
 				const page = this.environment.moduleGraph.getModuleById(id);
 				return page == null ? [] : [page];
@@ -160,8 +166,14 @@ export function mdxGeneratedCode(docsDir: string): Plugin {
 		},
 		configureVitest(context) {
 			// Why: the cache keys a page by its own source, and its props tables come from the mantle source.
-			const hash = mantleSourceHash();
-			context.defineCacheKeyGenerator(({ id }) => id.endsWith(".mdx") && hash);
+			// Why lazy: a watch run must see a mantle edit, so `hotUpdate` clears the hash.
+			context.defineCacheKeyGenerator(({ id }) => {
+				if (!id.endsWith(".mdx")) {
+					return;
+				}
+				sourceHash ??= mantleSourceHash();
+				return sourceHash;
+			});
 		},
 	};
 }

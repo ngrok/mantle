@@ -68,16 +68,8 @@ export type AutoComplete =
 
 export type WithAutoComplete = {
 	/**
-	 * (Not a Boolean attribute!) The autocomplete attribute takes as its value a space-separated string that describes what,
-	 * if any, type of autocomplete functionality the input should provide. A typical implementation of autocomplete recalls
-	 * previous values entered in the same input field, but more complex forms of autocomplete can exist. For instance, a
-	 * browser could integrate with a device's contacts list to autocomplete email addresses in an email input field.
-	 *
-	 * The autocomplete attribute is valid on hidden, text, search, url, tel, email, date, month, week, time, datetime-local,
-	 * number, range, color, and password. This attribute has no effect on input types that do not return numeric or text
-	 * data, being valid for all input types except checkbox, radio, file, or any of the button types.
-	 *
-	 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete#values
+	 * An [HTML autocomplete token](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete#values),
+	 * such as `"email"`, or `"off"` to hide the browser's list of earlier entries.
 	 */
 	autoComplete?: AutoComplete;
 };

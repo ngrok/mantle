@@ -1,5 +1,8 @@
-import { expect, test } from "vitest";
-import { fillPropsTables } from "./props-tables";
+import { beforeAll, expect, test } from "vitest";
+import { fillPropsTables, loadPropsData } from "./props-tables";
+
+// Why a long timeout: with a cold cache, the TypeScript checker reads the whole mantle source.
+beforeAll(() => loadPropsData(), 60_000);
 
 /** The table row of `prop` in a filled page. */
 const rowOf = (page: string, prop: string) =>
@@ -64,6 +67,19 @@ test("fails on a part that mantle does not export, and on a note for a prop the 
 			'<PropsTable of="Dialog.Root">\n\n- `onDismiss`: Runs on dismiss.\n\n</PropsTable>',
 		),
 	).rejects.toThrow("does not have");
+	// Why `IconButton`: it types `aria-label` as `never`, so a note must not bring it back.
+	await expect(
+		fillPropsTables('<PropsTable of="IconButton">\n\n- `aria-label`: The name.\n\n</PropsTable>'),
+	).rejects.toThrow("does not have");
+});
+
+test("reads a marker and its notes with CRLF line endings", async () => {
+	const page = await fillPropsTables(
+		'<PropsTable of="Dialog.Root">\r\n\r\n- `modal`: See [Popups](#popups).\r\n\r\n</PropsTable>\r\n',
+	);
+
+	expect(page).not.toContain("<PropsTable");
+	expect(rowOf(page, "modal?")).toMatch(/See \[Popups\]\(#popups\)\. \|$/);
 });
 
 test("fails on a hand-written props table for a part, but keeps another table in a section with a marker", async () => {
@@ -77,10 +93,31 @@ test("fails on a hand-written props table for a part, but keeps another table in
 			`### Dialog.Root\n\n<PropsTable of="Dialog.Root" />\n\nRender props:\n\n${table}\n`,
 		),
 	).resolves.toContain(table);
+	await expect(
+		fillPropsTables(
+			`### Dialog.Root\n\n<PropsTable of="Dialog.Root" />\n\n| Prop | Type | Default | Description |\n| --- | --- | --- | --- |\n`,
+		),
+	).rejects.toThrow("is hand-written");
 });
 
-test("leaves a marker inside a code fence alone", async () => {
+test("leaves a marker inside a code fence alone, also after an inner fence in a longer one", async () => {
 	const source = '# Docs\n\n```mdx\n<PropsTable of="Dialog.Root" />\n```\n';
+	const nested = '````md\n```mdx\nExample\n```\n<PropsTable of="Dialog.Root" />\n````\n';
 
 	await expect(fillPropsTables(source)).resolves.toBe(source);
+	await expect(fillPropsTables(nested)).resolves.toBe(nested);
+});
+
+test("reads the JSDoc of a prop, not a comment above it or a union member that forbids it", async () => {
+	// Why these parts: a lint comment ends the line above `onComplete`, `BarChart.Bar` forbids `children` in its one-color member, and two `Chip` members declare `onPressedChange`.
+	const otp = await fillPropsTables('<PropsTable of="OtpInput.Root" />');
+	const bar = await fillPropsTables('<PropsTable of="BarChart.Bar" />');
+	const chip = await fillPropsTables('<PropsTable of="Chip" />');
+
+	expect(rowOf(otp, "onComplete?")).toMatch(/\| The full value, when .+ \|$/);
+	expect(rowOf(otp, "onComplete?")).not.toContain("oxlint");
+	expect(rowOf(bar, "children?")).toMatch(/\| The `BarChart\.Level` parts .+ \|$/);
+	expect(rowOf(chip, "onPressedChange?")).toBe(
+		"| `onPressedChange?` | `(pressed: boolean) => void` |  | Receives the next selected state. |",
+	);
 });

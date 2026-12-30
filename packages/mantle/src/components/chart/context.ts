@@ -65,12 +65,18 @@ type ChartAccessibleName =
 type ChartInteractionProps = {
 	/**
 	 * Controlled active datum index, an index into `data` (`null` = none).
-	 * Omit for uncontrolled hover.
+	 * Omit for uncontrolled hover. Interactive mode only.
 	 */
 	activeIndex?: number | null;
-	/** Notified when hover/keyboard moves the active index (an index into `data`). */
+	/**
+	 * Notified when hover/keyboard moves the active index (an index into `data`).
+	 * Interactive mode only.
+	 */
 	onActiveIndexChange?: (index: number | null) => void;
-	/** Notified on datum activation: mark click, or Enter/Space on the focused chart. */
+	/**
+	 * Notified on datum activation: mark click, or Enter/Space on the focused chart.
+	 * Interactive mode only.
+	 */
 	onDatumActivate?: (event: ChartDatumEvent) => void;
 };
 
@@ -91,8 +97,8 @@ type ChartNoAccessibleName = {
 	"aria-label"?: never;
 	/**
 	 * The id of a visible element that names the chart. Preferred over
-	 * `aria-label` when the chart sits under a heading. Required unless `mode` is
-	 * `"decorative"`, which forbids it.
+	 * `aria-label` when the chart sits under a heading. Set it or `aria-label`,
+	 * unless `mode` is `"decorative"`, which forbids both.
 	 */
 	"aria-labelledby"?: never;
 };

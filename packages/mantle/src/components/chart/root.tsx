@@ -83,7 +83,7 @@ type ChartRootBaseProps = Omit<ComponentProps<"div">, "aria-label" | "aria-label
 		/**
 		 * Animate enter/update transitions. `prefers-reduced-motion` always wins.
 		 *
-		 * @default true
+		 * @default `false` when `mode` is `"static"`, else `true`
 		 */
 		animate?: boolean;
 		/**

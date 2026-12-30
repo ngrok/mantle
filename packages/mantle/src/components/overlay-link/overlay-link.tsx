@@ -79,14 +79,17 @@ type OverlayLinkLinkProps = Omit<ComponentProps<"a">, "aria-label" | "children" 
 				 * @default false
 				 */
 				asChild: true;
-				/** The child that renders the `<a>`, with its own `to` or `href`. */
+				/** The child that renders the `<a>`, with its own `to` or `href`. Required with `asChild`. */
 				children: ReactElement;
 				href?: never;
 		  }
 		| {
 				asChild?: false;
 				children?: undefined;
-				/** The URL to open. Required, because an `<a>` with no `href` is not a link. */
+				/**
+				 * The URL to open. Required without `asChild`, because an `<a>` with no
+				 * `href` is not a link. With `asChild`, the child sets it.
+				 */
 				href: string;
 		  }
 	) & {
