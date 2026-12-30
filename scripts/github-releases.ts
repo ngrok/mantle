@@ -87,6 +87,9 @@ function publicPackages(root: string): WorkspacePackage[] {
 			return [];
 		}
 		const pkg: unknown = JSON.parse(fs.readFileSync(manifest, "utf8"));
+		if (typeof pkg === "object" && pkg != null && "private" in pkg && pkg.private === true) {
+			return [];
+		}
 		if (
 			typeof pkg !== "object" ||
 			pkg == null ||
@@ -97,9 +100,7 @@ function publicPackages(root: string): WorkspacePackage[] {
 		) {
 			throw new Error(`${manifest} has no string "name" and "version".`);
 		}
-		return "private" in pkg && pkg.private === true
-			? []
-			: [{ name: pkg.name, version: pkg.version, dir: path.join("packages", entry) }];
+		return [{ name: pkg.name, version: pkg.version, dir: path.join("packages", entry) }];
 	});
 }
 

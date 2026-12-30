@@ -1308,7 +1308,11 @@ function plainText(tokens: readonly Tok[]): string {
 			out += "\n";
 		} else if (!("tokens" in token) || token.tokens == null || token.type === "image") {
 			const text: unknown = "text" in token ? token.text : undefined;
-			out += typeof text === "string" ? text : "";
+			// Why the number and boolean cases: an extension token may carry any `text`, and its value reads as text.
+			out +=
+				typeof text === "string" || typeof text === "number" || typeof text === "boolean"
+					? String(text)
+					: "";
 		} else {
 			for (let at = token.tokens.length - 1; at >= 0; at -= 1) {
 				const child = token.tokens[at];

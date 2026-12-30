@@ -92,7 +92,12 @@
       "outputs": [".react-router/**"]
     },
     "//#typecheck:scripts": {
-      "inputs": ["scripts/**", ".claude/hooks/**", "config/tsconfig/**"]
+      "inputs": [
+        "scripts/**",
+        ".claude/hooks/**",
+        "config/tsconfig/**",
+        "packages/oxlint-plugin/src/types.ts"
+      ]
     }
   },
   "remoteCache": {

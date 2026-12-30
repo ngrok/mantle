@@ -215,6 +215,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value != null && !Array.isArray(value);
 }
 
+/** Whether `value` has the fields of a `RunRecord` that a rescore reads. */
+function isRunRecord(value: unknown): value is RunRecord {
+	return (
+		isRecord(value) &&
+		typeof value.id === "string" &&
+		typeof value.task === "string" &&
+		typeof value.finalMessage === "string" &&
+		typeof value.diff === "string" &&
+		typeof value.typechecks === "boolean" &&
+		Array.isArray(value.calls)
+	);
+}
+
 /** Whether `value` has the shape of the `eval.json` that a run writes. */
 function isEvalFile(
 	value: unknown,
@@ -222,7 +235,7 @@ function isEvalFile(
 	return (
 		isRecord(value) &&
 		Array.isArray(value.records) &&
-		value.records.every(isRecord) &&
+		value.records.every(isRunRecord) &&
 		typeof value.mantle === "string" &&
 		typeof value.mcpUrl === "string"
 	);

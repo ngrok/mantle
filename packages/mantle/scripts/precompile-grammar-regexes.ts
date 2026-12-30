@@ -66,7 +66,14 @@ const hasRegistrations = (module: unknown): module is { default: LanguageRegistr
 	typeof module === "object" &&
 	module != null &&
 	"default" in module &&
-	Array.isArray(module.default);
+	Array.isArray(module.default) &&
+	module.default.every(
+		(grammar: unknown) =>
+			typeof grammar === "object" &&
+			grammar != null &&
+			"scopeName" in grammar &&
+			typeof grammar.scopeName === "string",
+	);
 
 const loadPrecompileRegexes = async (): Promise<PrecompileRegexes> => {
 	// Why a runtime import: the node tsconfig must not include `src` modules (see `scripts/fold-cx.ts`).

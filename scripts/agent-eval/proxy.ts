@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { text } from "node:stream/consumers";
+import { buffer } from "node:stream/consumers";
 import type { McpCall } from "./score.ts";
 
 /** The headers that the MCP Streamable HTTP transport reads, in each direction. */
@@ -73,7 +73,7 @@ export async function startMcpProxy(target: string) {
 			response.writeHead(404).end();
 			return;
 		}
-		const body = request.method === "POST" ? await text(request) : undefined;
+		const body = request.method === "POST" ? (await buffer(request)).toString("utf8") : undefined;
 		const toolCalls = body == null ? [] : toolCallsOf(body);
 		// Why refuse: the server parses more leniently than `JSON.parse` (a leading BOM), so an
 		// unparsed body could carry a `report_gap` past the stub below.

@@ -744,13 +744,15 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 	});
 
 	test("orders two changes in one clock tick, so other tabs keep the second", async () => {
-		const messages: { timestamp: number }[] = [];
+		const timestamps: unknown[] = [];
 		const otherTab = new BroadcastChannel(THEME_COOKIE);
 		otherTab.addEventListener("message", (event) => {
 			const data: unknown = event.data;
-			if (typeof data === "object" && data != null && "timestamp" in data) {
-				messages.push({ timestamp: Number(data.timestamp) });
-			}
+			timestamps.push(
+				typeof data === "object" && data != null && "timestamp" in data
+					? data.timestamp
+					: undefined,
+			);
 		});
 		vi.spyOn(Date, "now").mockReturnValue(5000);
 		const user = userEvent.setup();
@@ -764,8 +766,11 @@ describe("ThemeProvider syncs across tabs and restores", () => {
 		await user.click(screen.getByRole("button", { name: "light" }));
 		otherTab.close();
 
-		expect(messages).toHaveLength(2);
-		expect(messages[1]?.timestamp).toBeGreaterThan(messages[0]?.timestamp ?? Infinity);
+		const [first, second] = timestamps;
+		expect(timestamps).toHaveLength(2);
+		// Why the type check: the receivers order stored changes only by a numeric timestamp.
+		expect([typeof first, typeof second]).toEqual(["number", "number"]);
+		expect(Number(second)).toBeGreaterThan(Number(first));
 	});
 
 	test("does not tell other tabs about a theme the cookie did not store", async () => {

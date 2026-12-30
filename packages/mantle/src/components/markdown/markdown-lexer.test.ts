@@ -189,6 +189,21 @@ describe("lexMarkdown", () => {
 		expect(types(lexMarkdown("[r]: /a(b\n\n[r]"))).not.toContain("link");
 	});
 
+	test("puts an inline extension's number text in an image's alt text", () => {
+		const count = {
+			name: "count",
+			level: "inline" as const,
+			tokenizer: (source: string) =>
+				source.startsWith("{{n}}") ? { type: "count", raw: "{{n}}", text: 42 } : undefined,
+		};
+		const [paragraph] = lexMarkdown("![a {{n}}](/u)", { extensions: [count] });
+		expect(
+			flatten(paragraph ? [paragraph] : []).find((token) => token.type === "image"),
+		).toMatchObject({
+			text: "a 42",
+		});
+	});
+
 	test("keeps a block extension's token only when it ends at a line end, with the line break after it", () => {
 		const note = {
 			name: "note",

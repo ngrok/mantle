@@ -192,13 +192,14 @@ function clean() {
 	/** @type {Record<string, unknown>} */
 	const packageJson = { ...parsed };
 
-	fs.mkdirSync(path.dirname(backupPath), { recursive: true });
-	fs.writeFileSync(backupPath, original);
-
 	const pruned = pruneCustomConditions(packageJson.exports, []);
 	if (typeof pruned !== "object" || pruned == null) {
 		throw new Error(`${packageJsonPath} "exports" must be an object of subpaths.`);
 	}
+
+	// Why after the checks: a backup left by a failed check blocks the next `clean`.
+	fs.mkdirSync(path.dirname(backupPath), { recursive: true });
+	fs.writeFileSync(backupPath, original);
 	packageJson.exports = Object.fromEntries(
 		Object.entries(pruned).map(([subpath, entry]) => [subpath, collapseRedundantConditions(entry)]),
 	);
