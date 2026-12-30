@@ -425,9 +425,10 @@ describe("Sidebar.Disclosure in the expanded sidebar", () => {
 		render(<Refusing />);
 		const list = listOf(screen.getByRole("button", { name: "MCP Gateway" }));
 		list.dispatchEvent(new Event("beforematch"));
-		await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(true));
-		// Why by hand: the browser removes `hidden` after `beforematch`, and a test event does not.
+		// Why by hand, in the task of the event: the browser removes `hidden` there, and a test
+		// event does not. The refusal check runs two frames later, so a later removal races it.
 		list.removeAttribute("hidden");
+		await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(true));
 
 		// Why: a refused group never shows its rows, so no row flashes or takes focus.
 		expect(list.getBoundingClientRect().height).toBe(0);
