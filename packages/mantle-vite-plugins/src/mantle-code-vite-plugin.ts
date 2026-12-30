@@ -992,253 +992,253 @@ function mantleCodeVitePlugin(): Plugin {
 	return {
 		name: "vite-plugin-mantle-code-block",
 
-		async transform(code, id) {
-			if (!/\.[jt]sx?$/.test(id)) {
-				return;
-			}
-			if (!code.includes("mantleCode")) {
-				return;
-			}
-
-			const parseResult = parseSync(id, code);
-			if (parseResult.errors.length > 0) {
-				this.warn(
-					`mantleCodeVitePlugin: failed to parse ${id}; skipping transform (${parseResult.errors.length} parser error${parseResult.errors.length === 1 ? "" : "s"})`,
-				);
-				return;
-			}
-
-			// Extract the module's `mantleCode` symbol tables (imports, local fragments, exported
-			// fragments). The same extractor runs against imported modules during cross-module
-			// fragment resolution so both surfaces recognize fragments identically.
-			const { mantleCodeNames, fragmentsByName, exportedFragments, importsByLocal } =
-				collectModuleSymbols(parseResult.program);
-
-			if (mantleCodeNames.size === 0) {
-				return;
-			}
-
-			// Collect the nodes to transform: `mantleCode` tagged templates and the
-			// `<CodeBlock.Code>` JSX elements whose static props fold into them.
-			const candidateTaggedTemplates: MantleCodeTaggedTemplateExpression[] = [];
-			const candidateJsxOpeningElements: OxcJSXOpeningElement[] = [];
-			walk(parseResult.program, (node) => {
-				if (isJSXOpeningElement(node)) {
-					candidateJsxOpeningElements.push(node);
+		transform: {
+			// Why a filter: Vite then sends no other module to this plugin, so a build of many modules
+			// does not pass each one's code to JavaScript only to skip it.
+			filter: { id: /\.[jt]sx?$/, code: "mantleCode" },
+			async handler(code, id) {
+				const parseResult = parseSync(id, code);
+				if (parseResult.errors.length > 0) {
+					this.warn(
+						`mantleCodeVitePlugin: failed to parse ${id}; skipping transform (${parseResult.errors.length} parser error${parseResult.errors.length === 1 ? "" : "s"})`,
+					);
 					return;
 				}
-				if (isMantleCodeTaggedTemplateExpression(node)) {
-					candidateTaggedTemplates.push(node);
-				}
-			});
 
-			const taggedTemplates = candidateTaggedTemplates.filter((node) =>
-				mantleCodeNames.has(node.tag.callee.name),
-			);
-			const jsxPropsByTaggedTemplateStart = new Map<number, ParsedJsxCodePropsResult>();
-			for (const element of candidateJsxOpeningElements) {
-				const parsed = parseJsxCodeProps(element, code, mantleCodeNames);
-				if (parsed != null) {
-					jsxPropsByTaggedTemplateStart.set(parsed.taggedTemplateStart, parsed.props);
-				}
-			}
+				// Extract the module's `mantleCode` symbol tables (imports, local fragments, exported
+				// fragments). The same extractor runs against imported modules during cross-module
+				// fragment resolution so both surfaces recognize fragments identically.
+				const { mantleCodeNames, fragmentsByName, exportedFragments, importsByLocal } =
+					collectModuleSymbols(parseResult.program);
 
-			const currentContext: ModuleFragmentContext = {
-				resolvedId: id,
-				mantleCodeNames,
-				fragmentsByName,
-				exportedFragments,
-				importsByLocal,
-			};
+				if (mantleCodeNames.size === 0) {
+					return;
+				}
 
-			// Resolves an imported fragment module: resolve the specifier, register it as a watch
-			// dependency (so edits re-transform this importer), then read + parse it once per
-			// content hash. Returns `null` for anything we can't statically read (externals,
-			// non-JS/TS modules, parse errors).
-			const loadModuleContext: LoadModuleContext = async (source, importer) => {
-				const resolved = await this.resolve(source, importer, { skipSelf: true }).catch(() => null);
-				if (resolved == null || resolved.external) {
-					return null;
+				// Collect the nodes to transform: `mantleCode` tagged templates and the
+				// `<CodeBlock.Code>` JSX elements whose static props fold into them.
+				const candidateTaggedTemplates: MantleCodeTaggedTemplateExpression[] = [];
+				const candidateJsxOpeningElements: OxcJSXOpeningElement[] = [];
+				walk(parseResult.program, (node) => {
+					if (isJSXOpeningElement(node)) {
+						candidateJsxOpeningElements.push(node);
+						return;
+					}
+					if (isMantleCodeTaggedTemplateExpression(node)) {
+						candidateTaggedTemplates.push(node);
+					}
+				});
+
+				const taggedTemplates = candidateTaggedTemplates.filter((node) =>
+					mantleCodeNames.has(node.tag.callee.name),
+				);
+				const jsxPropsByTaggedTemplateStart = new Map<number, ParsedJsxCodePropsResult>();
+				for (const element of candidateJsxOpeningElements) {
+					const parsed = parseJsxCodeProps(element, code, mantleCodeNames);
+					if (parsed != null) {
+						jsxPropsByTaggedTemplateStart.set(parsed.taggedTemplateStart, parsed.props);
+					}
 				}
-				const filePath = resolved.id.split("?")[0] ?? resolved.id;
-				if (!/\.[jt]sx?$/.test(filePath)) {
-					return null;
-				}
-				this.addWatchFile(filePath);
-				let content: string;
-				try {
-					content = await readFile(filePath, "utf8");
-				} catch {
-					return null;
-				}
-				const hash = createHash("sha1").update(content).digest("hex");
-				const cached = moduleContextCache.get(resolved.id);
-				if (cached != null && cached.hash === hash) {
-					return cached.context;
-				}
-				const parsed = parseSync(filePath, content);
-				if (parsed.errors.length > 0) {
-					return null;
-				}
-				const context: ModuleFragmentContext = {
-					resolvedId: resolved.id,
-					...collectModuleSymbols(parsed.program),
+
+				const currentContext: ModuleFragmentContext = {
+					resolvedId: id,
+					mantleCodeNames,
+					fragmentsByName,
+					exportedFragments,
+					importsByLocal,
 				};
-				moduleContextCache.set(resolved.id, { hash, context });
-				return context;
-			};
 
-			// Prepare highlight inputs for all valid tagged templates, then run in parallel.
-			type HighlightJob = {
-				componentProps: ParsedJsxCodePropsResult;
-				dynamicExpressions: OxcExpression[];
-				effectiveOptions: ParsedMantleCodeOptions;
-				language: SupportedLanguage;
-				node: MantleCodeTaggedTemplateExpression;
-				placeholderCode: string;
-				preValToken: string;
-			};
-
-			const jobInputs = await Promise.all(
-				taggedTemplates.map(async (node): Promise<HighlightJob | null> => {
-					const languageArg = node.tag.arguments[0];
-					if (!isStringLiteral(languageArg)) {
-						this.warn(
-							`mantleCodeVitePlugin: mantleCode language must be a static string literal in ${id} at offset ${node.start} - skipping`,
-						);
+				// Resolves an imported fragment module: resolve the specifier, register it as a watch
+				// dependency (so edits re-transform this importer), then read + parse it once per
+				// content hash. Returns `null` for anything we can't statically read (externals,
+				// non-JS/TS modules, parse errors).
+				const loadModuleContext: LoadModuleContext = async (source, importer) => {
+					const resolved = await this.resolve(source, importer, { skipSelf: true }).catch(
+						() => null,
+					);
+					if (resolved == null || resolved.external) {
 						return null;
 					}
-
-					const language = languageArg.value;
-					if (!isSupportedLanguage(language)) {
-						this.warn(
-							`mantleCodeVitePlugin: unsupported language "${language}" in ${id} - skipping`,
-						);
+					const filePath = resolved.id.split("?")[0] ?? resolved.id;
+					if (!/\.[jt]sx?$/.test(filePath)) {
 						return null;
 					}
-
-					const parsedOptions = parseMantleCodeOptions(node.tag.arguments[1]);
-					const componentProps = jsxPropsByTaggedTemplateStart.get(node.start) ?? {
-						attributeRemovalRanges: [],
-						highlightLines: undefined,
-						indentation: undefined,
-						lineNumberStart: undefined,
-						showLineNumbers: undefined,
+					this.addWatchFile(filePath);
+					let content: string;
+					try {
+						content = await readFile(filePath, "utf8");
+					} catch {
+						return null;
+					}
+					const hash = createHash("sha1").update(content).digest("hex");
+					const cached = moduleContextCache.get(resolved.id);
+					if (cached != null && cached.hash === hash) {
+						return cached.context;
+					}
+					const parsed = parseSync(filePath, content);
+					if (parsed.errors.length > 0) {
+						return null;
+					}
+					const context: ModuleFragmentContext = {
+						resolvedId: resolved.id,
+						...collectModuleSymbols(parsed.program),
 					};
-					const effectiveOptions = mergeMantleCodeOptions({
-						componentProps,
-						mantleCodeOptions: parsedOptions,
-					});
-					const preValToken = createPreValToken(id, node.start);
+					moduleContextCache.set(resolved.id, { hash, context });
+					return context;
+				};
 
-					const { placeholderCode, dynamicExpressions } = await buildPlaceholderCode({
-						node,
-						preValToken,
-						context: currentContext,
-						loadModuleContext,
-						warn: (message) => this.warn(message),
-					});
+				// Prepare highlight inputs for all valid tagged templates, then run in parallel.
+				type HighlightJob = {
+					componentProps: ParsedJsxCodePropsResult;
+					dynamicExpressions: OxcExpression[];
+					effectiveOptions: ParsedMantleCodeOptions;
+					language: SupportedLanguage;
+					node: MantleCodeTaggedTemplateExpression;
+					placeholderCode: string;
+					preValToken: string;
+				};
 
-					return {
+				const jobInputs = await Promise.all(
+					taggedTemplates.map(async (node): Promise<HighlightJob | null> => {
+						const languageArg = node.tag.arguments[0];
+						if (!isStringLiteral(languageArg)) {
+							this.warn(
+								`mantleCodeVitePlugin: mantleCode language must be a static string literal in ${id} at offset ${node.start} - skipping`,
+							);
+							return null;
+						}
+
+						const language = languageArg.value;
+						if (!isSupportedLanguage(language)) {
+							this.warn(
+								`mantleCodeVitePlugin: unsupported language "${language}" in ${id} - skipping`,
+							);
+							return null;
+						}
+
+						const parsedOptions = parseMantleCodeOptions(node.tag.arguments[1]);
+						const componentProps = jsxPropsByTaggedTemplateStart.get(node.start) ?? {
+							attributeRemovalRanges: [],
+							highlightLines: undefined,
+							indentation: undefined,
+							lineNumberStart: undefined,
+							showLineNumbers: undefined,
+						};
+						const effectiveOptions = mergeMantleCodeOptions({
+							componentProps,
+							mantleCodeOptions: parsedOptions,
+						});
+						const preValToken = createPreValToken(id, node.start);
+
+						const { placeholderCode, dynamicExpressions } = await buildPlaceholderCode({
+							node,
+							preValToken,
+							context: currentContext,
+							loadModuleContext,
+							warn: (message) => this.warn(message),
+						});
+
+						return {
+							componentProps,
+							dynamicExpressions,
+							effectiveOptions,
+							language,
+							node,
+							placeholderCode,
+							preValToken,
+						};
+					}),
+				);
+
+				const jobs = jobInputs.filter((job): job is HighlightJob => job != null);
+
+				if (jobs.length === 0) {
+					return;
+				}
+
+				// Highlight all code blocks in parallel
+				const results = await Promise.all(
+					jobs.map(async (job) => {
+						const resolvedShowLineNumbers =
+							job.effectiveOptions.showLineNumbers ??
+							defaultShowLineNumbers(job.language, job.placeholderCode);
+						try {
+							const highlighted = await highlightWithMantleShiki({
+								code: job.placeholderCode,
+								highlightLines: job.effectiveOptions.highlightLines,
+								indentation: inferIndentation(job.language, job.effectiveOptions.indentation),
+								language: job.language,
+								lineNumberStart: job.effectiveOptions.lineNumberStart,
+								showLineNumbers: resolvedShowLineNumbers,
+							});
+							return { ...job, highlighted, resolvedShowLineNumbers } as const;
+						} catch (error) {
+							return { ...job, error } as const;
+						}
+					}),
+				);
+
+				const ms = new MagicString(code);
+				let didTransform = false;
+
+				for (const result of results) {
+					if ("error" in result) {
+						this.warn(
+							`mantleCodeVitePlugin: Shiki failed for language "${result.language}" in ${id}: ${result.error instanceof Error ? result.error.message : String(result.error)}`,
+						);
+						continue;
+					}
+
+					const {
 						componentProps,
 						dynamicExpressions,
 						effectiveOptions,
+						highlighted,
 						language,
 						node,
-						placeholderCode,
 						preValToken,
-					};
-				}),
-			);
+						resolvedShowLineNumbers,
+					} = result;
 
-			const jobs = jobInputs.filter((job): job is HighlightJob => job != null);
-
-			if (jobs.length === 0) {
-				return;
-			}
-
-			// Highlight all code blocks in parallel
-			const results = await Promise.all(
-				jobs.map(async (job) => {
-					const resolvedShowLineNumbers =
-						job.effectiveOptions.showLineNumbers ??
-						defaultShowLineNumbers(job.language, job.placeholderCode);
-					try {
-						const highlighted = await highlightWithMantleShiki({
-							code: job.placeholderCode,
-							highlightLines: job.effectiveOptions.highlightLines,
-							indentation: inferIndentation(job.language, job.effectiveOptions.indentation),
-							language: job.language,
-							lineNumberStart: job.effectiveOptions.lineNumberStart,
-							showLineNumbers: resolvedShowLineNumbers,
-						});
-						return { ...job, highlighted, resolvedShowLineNumbers } as const;
-					} catch (error) {
-						return { ...job, error } as const;
+					for (const range of [...componentProps.attributeRemovalRanges].toSorted(
+						(a, b) => b.start - a.start,
+					)) {
+						ms.remove(range.start, range.end);
 					}
-				}),
-			);
 
-			const ms = new MagicString(code);
-			let didTransform = false;
+					const escapedHtml = escapeForTemplateLiteral(highlighted.html);
+					const escapedCode = escapeForTemplateLiteral(highlighted.code);
+					// Only the dynamic interpolations remain as runtime `~preVals`; statically
+					// inlined fragments are already baked into the highlighted HTML and code.
+					const preValsArray =
+						dynamicExpressions.length === 0
+							? "undefined"
+							: `[${dynamicExpressions.map((expression) => code.slice(expression.start, expression.end)).join(",")}]`;
+					const replacementEntries = [
+						`language:${JSON.stringify(language)}`,
+						`code:\`${escapedCode}\``,
+						`"~preHtml":\`${escapedHtml}\``,
+						`"~preValToken":${JSON.stringify(dynamicExpressions.length === 0 ? undefined : preValToken)}`,
+						`"~preVals":${preValsArray}`,
+						`"~showLineNumbers":${JSON.stringify(resolvedShowLineNumbers)}`,
+						`"~highlightLines":${JSON.stringify(effectiveOptions.highlightLines)}`,
+						`"~lineNumberStart":${JSON.stringify(effectiveOptions.lineNumberStart)}`,
+					];
+					const replacement = `({${replacementEntries.join(",")}})`;
 
-			for (const result of results) {
-				if ("error" in result) {
-					this.warn(
-						`mantleCodeVitePlugin: Shiki failed for language "${result.language}" in ${id}: ${result.error instanceof Error ? result.error.message : String(result.error)}`,
-					);
-					continue;
+					ms.overwrite(node.start, node.end, replacement);
+					didTransform = true;
 				}
 
-				const {
-					componentProps,
-					dynamicExpressions,
-					effectiveOptions,
-					highlighted,
-					language,
-					node,
-					preValToken,
-					resolvedShowLineNumbers,
-				} = result;
-
-				for (const range of [...componentProps.attributeRemovalRanges].toSorted(
-					(a, b) => b.start - a.start,
-				)) {
-					ms.remove(range.start, range.end);
+				if (!didTransform) {
+					return;
 				}
 
-				const escapedHtml = escapeForTemplateLiteral(highlighted.html);
-				const escapedCode = escapeForTemplateLiteral(highlighted.code);
-				// Only the dynamic interpolations remain as runtime `~preVals`; statically
-				// inlined fragments are already baked into the highlighted HTML and code.
-				const preValsArray =
-					dynamicExpressions.length === 0
-						? "undefined"
-						: `[${dynamicExpressions.map((expression) => code.slice(expression.start, expression.end)).join(",")}]`;
-				const replacementEntries = [
-					`language:${JSON.stringify(language)}`,
-					`code:\`${escapedCode}\``,
-					`"~preHtml":\`${escapedHtml}\``,
-					`"~preValToken":${JSON.stringify(dynamicExpressions.length === 0 ? undefined : preValToken)}`,
-					`"~preVals":${preValsArray}`,
-					`"~showLineNumbers":${JSON.stringify(resolvedShowLineNumbers)}`,
-					`"~highlightLines":${JSON.stringify(effectiveOptions.highlightLines)}`,
-					`"~lineNumberStart":${JSON.stringify(effectiveOptions.lineNumberStart)}`,
-				];
-				const replacement = `({${replacementEntries.join(",")}})`;
-
-				ms.overwrite(node.start, node.end, replacement);
-				didTransform = true;
-			}
-
-			if (!didTransform) {
-				return;
-			}
-
-			return {
-				code: ms.toString(),
-				map: ms.generateMap({ hires: true }),
-			};
+				return {
+					code: ms.toString(),
+					map: ms.generateMap({ hires: true }),
+				};
+			},
 		},
 	};
 }
