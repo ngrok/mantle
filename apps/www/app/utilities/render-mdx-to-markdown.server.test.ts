@@ -58,6 +58,127 @@ describe("renderMdxToMarkdown", () => {
 		expect(result).not.toContain("/preview/");
 	});
 
+	test("keeps the agent block's markdown and drops the human block", () => {
+		// Why here too: the default handler drops any unknown element, agent text included,
+		// unless the audience filter runs first.
+		const result = renderMdxToMarkdown(
+			[
+				'<Audience for="humans">',
+				"Click **Create account**.",
+				"</Audience>",
+				"",
+				'<Audience for="agents">',
+				// Why a comment: unwrapping the block exposes it to the stringifier, which threw on it.
+				"{/* editorial note */}",
+				"",
+				"Send a `POST` request to `/v1/accounts`.",
+				"</Audience>",
+			].join("\n"),
+		);
+
+		expect(result.trim()).toBe("Send a `POST` request to `/v1/accounts`.");
+	});
+
+	test.each([
+		["a JSX space", '<Audience for="agents">A{" "}B</Audience>', "A B"],
+		["a number", '<Audience for="agents">Retry {3} times.</Audience>', "Retry 3 times."],
+		[
+			"a literal between comments",
+			'<Audience for="agents">A{/* x */ "word" /* y */}B</Audience>',
+			"AwordB",
+		],
+		[
+			"a comment inside a shell example",
+			'<Audience for="agents">\n<Example name="centered-layout">\n\n{/* note */}\n\nAPI_ONLY\n\n</Example>\n</Audience>',
+			"API_ONLY",
+		],
+		[
+			"native prose tags",
+			'<Audience for="agents"><p>Send a <code>POST</code> request <strong>now</strong>.</p></Audience>',
+			"Send a `POST` request **now**.",
+		],
+		[
+			"a native tag inside a shell example",
+			'<Audience for="agents">\n<Example name="centered-layout" title="Demo">\nUse <code>PlanPicker</code>.\n</Example>\n</Audience>',
+			"Use `PlanPicker`.",
+		],
+		[
+			"two native paragraphs",
+			'<Audience for="agents"><p><code>npm install</code></p><p><code>npm start</code></p></Audience>',
+			"`npm install`\n\n`npm start`",
+		],
+		[
+			"a fragment",
+			'<Audience for="agents"><>Send POST /accounts.</></Audience>',
+			"Send POST /accounts.",
+		],
+		[
+			"a native link",
+			'Read <Audience for="agents"><a href="/api/accounts">API reference</a></Audience> next.',
+			"Read [API reference](/api/accounts) next.",
+		],
+		[
+			"a multiline native code",
+			'<Audience for="agents">\n<code>\n# Install\nnpm install\n\nnpm start\n</code>\n</Audience>',
+			"```\n# Install\nnpm install\n\nnpm start\n```",
+		],
+		[
+			"an inline fragment",
+			'# Setup\n\n<Audience for="agents"><>Send <code>POST</code> now.</></Audience>\n\n## Verify\n\nDone.',
+			"# Setup\n\nSend `POST` now.\n\n## Verify\n\nDone.",
+		],
+		[
+			"native paragraphs with a space between them in a fragment",
+			'# Setup\n\n<Audience for="agents"><><p>Install.</p> <p>Start.</p></></Audience>\n\n## Verify\n\nDone.',
+			"# Setup\n\nInstall.\n\nStart.\n\n## Verify\n\nDone.",
+		],
+		[
+			"a multiline native code inside a sentence",
+			'<Audience for="agents">Run <code>npm ci\nnpm start</code>.</Audience>\n\n## Verify\n\nDone.',
+			"```\nnpm ci\nnpm start\n```\n\n.\n\n## Verify\n\nDone.",
+		],
+		[
+			"an indented native code block",
+			'<Audience for="agents">\n<code>\nif ready:\n    run()\n</code>\n</Audience>',
+			"```\nif ready:\n    run()\n```",
+		],
+		[
+			"an indented native code block in a list",
+			'1. Run:\n\n   <Audience for="agents">\n   <code>\n   if ready:\n       run()\n   </code>\n   </Audience>',
+			"   ```\n   if ready:\n       run()\n   ```",
+		],
+		[
+			"a native code block with an entity and a line break",
+			'<Audience for="agents">\n<code>\necho &lt;name&gt;<br />\nnpm start\n</code>\n</Audience>',
+			"```\necho <name>\n",
+		],
+		[
+			"a native code with a line break",
+			'<Audience for="agents"><code>npm ci<br />npm start</code></Audience>',
+			"```\nnpm ci\nnpm start\n```",
+		],
+		[
+			"a native preformatted block",
+			'<Audience for="agents"><pre><code>ngrok http 8080</code></pre></Audience>',
+			"```\nngrok http 8080\n```",
+		],
+		[
+			"a multiline native strong",
+			'# Setup\n\n<Audience for="agents">\n<strong>\nDo this first.\n</strong>\n</Audience>\n\n## Verify\n\nDone.',
+			"# Setup\n\n**Do this first.**\n\n## Verify\n\nDone.",
+		],
+	])("writes %s in a kept agent block as text", (_, source, expected) => {
+		const result = renderMdxToMarkdown(source);
+		expect(result).toContain(expected);
+		expect(result).not.toContain("/*");
+	});
+
+	test("splits a paragraph around native paragraphs in a fragment", () => {
+		expect(renderMdxToMarkdown("Intro <><p>Install.</p><p>Start.</p></> end.")).toBe(
+			"Intro\n\nInstall.\n\nStart.\n\nend.\n",
+		);
+	});
+
 	test("replaces unhandled components with an omission comment", () => {
 		const result = renderMdxToMarkdown("<Mystery />");
 

@@ -20,5 +20,8 @@ export default defineConfig({
 	format: "esm",
 	entry: {
 		index: "./src/index.ts",
+		// Why its own entry: a markdown renderer runs on the server at request time and must not load the
+		// build-time plugins' dependencies.
+		audience: "./src/mantle-audience-remark-plugin.ts",
 	},
 });
