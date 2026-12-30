@@ -283,3 +283,34 @@ test.runIf(hasCdpTouch)(
 		expect(onActiveIndexChange).not.toHaveBeenCalledWith(null);
 	},
 );
+
+describe.runIf(hasCdpTouch)("a 3D scatter plot under a finger", () => {
+	test("lets a vertical swipe scroll the page and keeps pinch zoom", async () => {
+		const points = Array.from({ length: 12 }, (_, index) => ({ x: index, v: 50, z: index }));
+		const { container } = render(
+			<div style={{ width: 400, height: 3000 }}>
+				<div style={{ width: 400, height: 300 }}>
+					<ScatterPlot.Root data={points} xKey="x" zKey="z" animate={false} aria-label="Cloud">
+						<ScatterPlot.Point dataKey="v" label="Value" color="blue" />
+					</ScatterPlot.Root>
+				</div>
+			</div>,
+		);
+		const overlay = container.querySelector('[role="application"]');
+		if (!(overlay instanceof HTMLElement)) {
+			throw new Error("expected the interaction overlay to render");
+		}
+		expect(getComputedStyle(overlay).touchAction).toBe("pan-y pinch-zoom");
+		window.scrollTo(0, 0);
+		const rect = overlay.getBoundingClientRect();
+		const x = rect.left + rect.width / 2;
+		const y = rect.top + rect.height * 0.8;
+		await touch("touchStart", { x, y });
+		for (let dy = 10; dy <= 150; dy += 10) {
+			await touch("touchMove", { x, y: y - dy });
+		}
+		await touch("touchEnd");
+
+		await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+	});
+});

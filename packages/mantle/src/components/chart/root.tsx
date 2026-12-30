@@ -921,11 +921,11 @@ const ChartRootPrimitive = ({
 								// Why touch-pan-y on 2D charts: a horizontal finger drag must
 								// scrub the tooltip, and with the default the browser claims
 								// that drag as a pan and cancels the pointer. A vertical drag
-								// still scrolls the page, and a pinch still zooms it. 3D takes
-								// every gesture for rotation.
-								kind === "scatter" && zKey != null
-									? "touch-none cursor-grab active:cursor-grabbing"
-									: "touch-pan-y touch-pinch-zoom",
+								// still scrolls the page, and a pinch still zooms it. On a 3D
+								// chart, a horizontal finger drag turns the cube, and a vertical
+								// one scrolls the page: a plot as wide as the screen must not trap it.
+								kind === "scatter" && zKey != null && "cursor-grab active:cursor-grabbing",
+								"touch-pan-y touch-pinch-zoom",
 							)}
 							onPointerDown={(event) => {
 								// Why: the middle and the right button belong to the browser, so
