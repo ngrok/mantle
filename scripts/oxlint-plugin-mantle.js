@@ -2,6 +2,8 @@
 // Each rule names the doc section it enforces, so the message can point there.
 // Why one file per rule under oxlint-rules/: the rules ported from the frontend repo stay diffable against their source.
 
+/** @import { AstNode, CallExpressionNode, Rule } from "../packages/oxlint-plugin/src/types.ts" */
+
 import dataAttributeContract from "./oxlint-rules/data-attribute-contract.js";
 import descriptiveNames from "./oxlint-rules/descriptive-names.js";
 import floatOrigin from "./oxlint-rules/float-origin.js";
@@ -24,12 +26,20 @@ import propVocabulary from "./oxlint-rules/prop-vocabulary.js";
 import requireSuppressionReason from "./oxlint-rules/require-suppression-reason.js";
 import testAssertions from "./oxlint-rules/test-assertions.js";
 
-/** Whether a node is the literal `null`. */
+/**
+ * Whether a node is the literal `null`.
+ * @param {AstNode | null | undefined} node
+ * @returns {boolean}
+ */
 function isNullLiteral(node) {
 	return node != null && node.type === "Literal" && node.raw === "null";
 }
 
-/** The name of a member property or a plain identifier, or `null` for a computed key. */
+/**
+ * The name of a member property or a plain identifier, or `null` for a computed key.
+ * @param {AstNode | null | undefined} node
+ * @returns {string | null}
+ */
 function propertyName(node) {
 	if (node == null) {
 		return null;
@@ -46,6 +56,7 @@ function propertyName(node) {
 /**
  * Read a matcher chain such as `expect(x).not.toHaveClass("a")`.
  * Returns the `expect` argument, whether `.not` sits in the chain, and the matcher name.
+ * @param {CallExpressionNode} node
  */
 function readMatcherCall(node) {
 	if (node.callee.type !== "MemberExpression" || node.callee.computed) {
@@ -64,7 +75,12 @@ function readMatcherCall(node) {
 	return { subject: object.arguments[0], negated, matcher };
 }
 
-/** Whether a timer callback is the promise resolver, or a function that calls it: `resolve` or `() => resolve()`. */
+/**
+ * Whether a timer callback is the promise resolver, or a function that calls it: `resolve` or `() => resolve()`.
+ * @param {AstNode | null | undefined} callback
+ * @param {string} resolveName
+ * @returns {boolean}
+ */
 function isResolveCallback(callback, resolveName) {
 	if (callback == null) {
 		return false;
@@ -74,18 +90,23 @@ function isResolveCallback(callback, resolveName) {
 	}
 	// Why the parameter check: a callback parameter with the resolver's name shadows the resolver.
 	if (
-		!callback.type.endsWith("FunctionExpression") ||
+		(callback.type !== "FunctionExpression" && callback.type !== "ArrowFunctionExpression") ||
 		callback.params.some((param) => param.type === "Identifier" && param.name === resolveName)
 	) {
 		return false;
 	}
-	const statements = callback.body.type === "BlockStatement" ? callback.body.body : [callback.body];
+	const { body } = callback;
+	if (body == null) {
+		return false;
+	}
+	const statements = body.type === "BlockStatement" ? body.body : [body];
 	return statements.some((statement) => {
 		const expression = statement.type === "ExpressionStatement" ? statement.expression : statement;
 		return expression.type === "CallExpression" && propertyName(expression.callee) === resolveName;
 	});
 }
 
+/** @type {Rule} */
 const noJsxNullTernary = {
 	meta: {
 		type: "suggestion",
@@ -109,6 +130,7 @@ const noJsxNullTernary = {
 	},
 };
 
+/** @type {Rule} */
 const noSleepInTests = {
 	meta: {
 		type: "problem",
@@ -125,14 +147,18 @@ const noSleepInTests = {
 					return;
 				}
 				const executor = node.arguments[0];
-				if (executor == null || !executor.type.endsWith("FunctionExpression")) {
+				if (
+					executor?.type !== "FunctionExpression" &&
+					executor?.type !== "ArrowFunctionExpression"
+				) {
 					return;
 				}
 				const resolve = executor.params[0];
-				const body = executor.body.type === "BlockStatement" ? executor.body.body : [executor.body];
-				if (resolve?.type !== "Identifier") {
+				const executorBody = executor.body;
+				if (resolve?.type !== "Identifier" || executorBody == null) {
 					return;
 				}
+				const body = executorBody.type === "BlockStatement" ? executorBody.body : [executorBody];
 				const callsSetTimeoutWithResolve = body.some((statement) => {
 					const expression =
 						statement.type === "ExpressionStatement" ? statement.expression : statement;
@@ -152,6 +178,7 @@ const noSleepInTests = {
 
 const presenceMatchers = new Set(["toBeDefined", "toBeTruthy"]);
 
+/** @type {Rule} */
 const noPresenceMatcherOnGetBy = {
 	meta: {
 		type: "problem",
@@ -180,6 +207,7 @@ const noPresenceMatcherOnGetBy = {
 	},
 };
 
+/** @type {Rule} */
 const noBareToHaveBeenCalled = {
 	meta: {
 		type: "problem",
@@ -200,6 +228,7 @@ const noBareToHaveBeenCalled = {
 	},
 };
 
+/** @type {Rule} */
 const noAbsentClassAssertion = {
 	meta: {
 		type: "problem",
@@ -221,6 +250,7 @@ const noAbsentClassAssertion = {
 	},
 };
 
+/** @type {Rule} */
 const noDisplayName = {
 	meta: {
 		type: "problem",
@@ -238,9 +268,13 @@ const noDisplayName = {
 	},
 };
 
-/** Whether a name is PascalCase, such as `DropdownMenu`, and not UPPER_SNAKE_CASE. */
+/**
+ * Whether a name is PascalCase, such as `DropdownMenu`, and not UPPER_SNAKE_CASE.
+ * @param {string} name
+ */
 const isPascalCase = (name) => /^[A-Z][a-z0-9]/.test(name);
 
+/** @type {Rule} */
 const noNamespaceObject = {
 	meta: {
 		type: "problem",
@@ -283,6 +317,7 @@ const noNamespaceObject = {
 	},
 };
 
+/** @type {Rule} */
 const noDefaultExport = {
 	meta: {
 		type: "problem",

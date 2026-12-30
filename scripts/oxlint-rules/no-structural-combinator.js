@@ -57,6 +57,19 @@
  * cx("[&+[data-slot=x]]:ml-2");
  */
 
+/** @import { ReportTarget, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
+/**
+ * A variant that a class must fix, with each reason it needs a fix.
+ *
+ * @typedef {object} VariantReport
+ * @property {string} variant The variant, such as `[&>tr:last-child>*]`.
+ * @property {boolean} [structural] A structural pseudo-class before a combinator.
+ * @property {boolean} [universal] A universal subject trap.
+ * @property {boolean} [has] A costly `:has()`.
+ * @property {boolean} [rootState] A state of the root before a combinator.
+ */
+
 const STRUCTURAL =
 	/:(?:first-child|last-child|only-child|first-of-type|last-of-type|only-of-type|empty|nth-(?:last-)?(?:child|of-type)\()/i;
 /** The names of Tailwind's structural variants, such as `first` or `nth-3`. */
@@ -87,7 +100,12 @@ const rootStateHint =
 const universalHint =
 	"This rule's subject has no class, id, attribute, or tag, so Chromium tries it on each element. After a sibling combinator such as `+*`, an insert anywhere on the page can restyle a whole subtree. Give the subject a class or a `data-slot` attribute.";
 
-/** Replaces the argument of each `:has(…)` with nothing; a structural pseudo-class there is fine. */
+/**
+ * Replaces the argument of each `:has(…)` with nothing; a structural pseudo-class there is fine.
+ *
+ * @param {string} selector
+ * @returns {string}
+ */
 function dropHasArguments(selector) {
 	let result = "";
 	for (let index = 0; index < selector.length; index++) {
@@ -113,8 +131,12 @@ function dropHasArguments(selector) {
 /**
  * The argument of each `:has(…)` that is not inside another `:has()`, in
  * order.
+ *
+ * @param {string} selector
+ * @returns {string[]}
  */
 function hasArguments(selector) {
+	/** @type {string[]} */
 	const found = [];
 	for (let index = 0; index < selector.length; index++) {
 		if (selector.startsWith(":has(", index)) {
@@ -139,6 +161,9 @@ function hasArguments(selector) {
  * `.x`, `> a b`, or `+ a`. Chromium checks such an argument again for each
  * node inserted anywhere under the anchor; a `> a > b` chain only when a child
  * of the anchor changes.
+ *
+ * @param {string} argument
+ * @returns {boolean}
  */
 function reachesPastChildren(argument) {
 	return splitTopLevel(argument).some((part) => {
@@ -148,6 +173,7 @@ function reachesPastChildren(argument) {
 		const chain = part
 			.replace(
 				/:nth-[a-z-]+\(((?:[^()]|\([^()]*\))*)\)/gi,
+				/** @param {string} _ @param {string} argument */
 				(_, argument) => `:nth(${argument.split(/\s+of\s+/i)[1] ?? ""})`,
 			)
 			.trim()
@@ -158,10 +184,16 @@ function reachesPastChildren(argument) {
 	});
 }
 
-/** Empties attribute selectors and quoted strings, whose text is not a pseudo-class. */
+/**
+ * Empties attribute selectors and quoted strings, whose text is not a pseudo-class.
+ *
+ * @param {string} selector
+ * @returns {string}
+ */
 function dropAttributes(selector) {
 	let result = "";
 	let depth = 0;
+	/** @type {string | null} */
 	let quote = null;
 	let escaped = false;
 	for (const char of selector) {
@@ -190,10 +222,17 @@ function dropAttributes(selector) {
 	return result;
 }
 
-/** Splits at the top-level commas, outside parentheses, brackets, and quotes. */
+/**
+ * Splits at the top-level commas, outside parentheses, brackets, and quotes.
+ *
+ * @param {string} selector
+ * @returns {string[]}
+ */
 export function splitTopLevel(selector) {
+	/** @type {string[]} */
 	const parts = [];
 	let depth = 0;
+	/** @type {string | null} */
 	let quote = null;
 	let start = 0;
 	for (let index = 0; index < selector.length; index++) {
@@ -217,9 +256,15 @@ export function splitTopLevel(selector) {
 	return parts;
 }
 
-/** The index where the last compound of a complex selector starts. */
+/**
+ * The index where the last compound of a complex selector starts.
+ *
+ * @param {string} selector
+ * @returns {number}
+ */
 function lastCompoundStart(selector) {
 	let depth = 0;
+	/** @type {string | null} */
 	let quote = null;
 	let start = 0;
 	for (let index = 0; index < selector.length; index++) {
@@ -234,7 +279,7 @@ function lastCompoundStart(selector) {
 			depth++;
 		} else if (char === ")" || char === "]") {
 			depth--;
-		} else if (depth === 0 && /[\s>+~]/.test(char)) {
+		} else if (depth === 0 && /[\s>+~]/.test(selector.charAt(index))) {
 			start = index + 1;
 		}
 	}
@@ -247,12 +292,18 @@ function lastCompoundStart(selector) {
  *
  * @example
  * splitCompounds("tr + tr>*"); // => { compounds: ["tr", "tr", "*"], combinators: ["+", ">"] }
+ *
+ * @param {string} selector
+ * @returns {{ compounds: string[], combinators: string[] }}
  */
 function splitCompounds(selector) {
+	/** @type {string[]} */
 	const compounds = [];
+	/** @type {string[]} */
 	const combinators = [];
 	let depth = 0;
 	let current = "";
+	/** @type {string | null} */
 	let pending = null;
 	let escaped = false;
 	for (const char of selector.trim()) {
@@ -292,6 +343,9 @@ function splitCompounds(selector) {
  *
  * @example
  * dropUnbucketedArguments(":not(.x):is(.a,.b):is(.c)"); // => ":not():is():is(.c)"
+ *
+ * @param {string} compound
+ * @returns {string}
  */
 function dropUnbucketedArguments(compound) {
 	let result = "";
@@ -319,7 +373,12 @@ function dropUnbucketedArguments(compound) {
 	return result;
 }
 
-/** Whether a compound, with its attribute and `:has()` text emptied, names no class, id, attribute, or tag. */
+/**
+ * Whether a compound, with its attribute and `:has()` text emptied, names no class, id, attribute, or tag.
+ *
+ * @param {string} compound
+ * @returns {boolean}
+ */
 const isUniversal = (compound) => {
 	const bucketed = dropUnbucketedArguments(compound);
 	return !/[.#[]/.test(bucketed) && !/^[a-z]/i.test(bucketed);
@@ -331,6 +390,9 @@ const isUniversal = (compound) => {
  *
  * @example
  * unwrapIs(":is(.a + .b) > *"); // => ".a + .b > *"
+ *
+ * @param {string} selector
+ * @returns {string}
  */
 function unwrapIs(selector) {
 	let result = "";
@@ -359,7 +421,12 @@ function unwrapIs(selector) {
 	return result;
 }
 
-/** Whether a compound anchors only on attributes: no class, id, or tag. */
+/**
+ * Whether a compound anchors only on attributes: no class, id, or tag.
+ *
+ * @param {string} compound
+ * @returns {boolean}
+ */
 const isAttributeOnly = (compound) =>
 	!/[.#]/.test(compound) && !/^[a-z]/i.test(compound) && compound.includes("[");
 
@@ -374,6 +441,9 @@ const isAttributeOnly = (compound) =>
  * hasUniversalSubjectTrap("[data-state] > *"); // => true
  * hasUniversalSubjectTrap(".a > *"); // => false
  * hasUniversalSubjectTrap(".a + [data-slot=x]"); // => false
+ *
+ * @param {string} selector
+ * @returns {boolean}
  */
 export function hasUniversalSubjectTrap(selector) {
 	// Why `&` counts as a class: Tailwind puts the utility's class there.
@@ -404,6 +474,9 @@ export function hasUniversalSubjectTrap(selector) {
  * hasStructuralCombinator(".a>tr:last-child>*"); // => true
  * hasStructuralCombinator(".a>tr:not(:has(+tr))>*"); // => false
  * hasStructuralCombinator(".a>*:last-child"); // => false
+ *
+ * @param {string} selector
+ * @returns {boolean}
  */
 export function hasStructuralCombinator(selector) {
 	for (const part of splitTopLevel(dropHasArguments(dropAttributes(selector)))) {
@@ -442,6 +515,9 @@ export function hasStructuralCombinator(selector) {
  * hasCostlyHas(".a > tr:not(:has(+tr)) > *"); // => true
  * hasCostlyHas(".a:has(> input:checked) .c"); // => false
  * hasCostlyHas(".a:has(.b)"); // => false
+ *
+ * @param {string} selector
+ * @returns {boolean}
  */
 export function hasCostlyHas(selector) {
 	// Why: an escaped character, such as `\+` or `\(` in a class name, is not syntax, and CSS reads `:HAS(` as `:has(`.
@@ -450,6 +526,7 @@ export function hasCostlyHas(selector) {
 		.replace(/:[a-z-]+\(/gi, (name) => name.toLowerCase());
 	for (const part of splitTopLevel(normalized)) {
 		const trimmed = part.trim();
+		/** @param {string} argument */
 		const testsSibling = (argument) =>
 			splitTopLevel(argument).some((alternative) => /^\s*[+~]/.test(alternative));
 		if (hasArguments(trimmed).some(testsSibling)) {
@@ -480,7 +557,12 @@ export function hasCostlyHas(selector) {
 	return false;
 }
 
-/** A selector with its attribute values emptied, its escapes made letters, and its pseudo-class names in lower case. */
+/**
+ * A selector with its attribute values emptied, its escapes made letters, and its pseudo-class names in lower case.
+ *
+ * @param {string} selector
+ * @returns {string}
+ */
 const normalizeForHas = (selector) =>
 	dropAttributes(selector)
 		.replace(/\\./g, "e")
@@ -497,6 +579,9 @@ const normalizeForHas = (selector) =>
  * hasWrappedUniversalSubject(":is(.a > *)"); // => true
  * hasWrappedUniversalSubject(":where(.between) > :where(:not(:last-child))"); // => false
  * hasWrappedUniversalSubject(":is(.a .b)"); // => false
+ *
+ * @param {string} selector
+ * @returns {boolean}
  */
 export function hasWrappedUniversalSubject(selector) {
 	return splitTopLevel(dropAttributes(selector)).some((part) => {
@@ -528,6 +613,9 @@ const wrappedHint =
  * hasRootStateAnchor("html:has(dialog[open]) body"); // => true
  * hasRootStateAnchor(":root[data-x]::view-transition-old(root)"); // => false
  * hasRootStateAnchor(":root:active-view-transition .a"); // => false
+ *
+ * @param {string} selector
+ * @returns {boolean}
  */
 export function hasRootStateAnchor(selector) {
 	// Why theme state passes: a theme change restyles the whole page through the
@@ -547,6 +635,9 @@ export function hasRootStateAnchor(selector) {
  * Whether a selector reads a root state before its subject: in a compound
  * before a combinator, or in a `:not()`, `:is()`, or `:where()` of any compound,
  * as `.a:not(html[data-x] *)` does.
+ *
+ * @param {string} selector
+ * @returns {boolean}
  */
 function rootStateIn(selector) {
 	const { compounds } = splitCompounds(selector.trim());
@@ -570,6 +661,9 @@ const STATE = /[[.]|:not\(|:has\(/;
  * state (`:is(html, body)[x]`, as CSS nesting resolves `html, body { &[x] … }`),
  * a state in a wrapper beside the root (`:root:where([x])`), or a root state
  * inside a wrapper. A root in a `:not()` (`.a:not(body)`) is not an anchor.
+ *
+ * @param {string} compound
+ * @returns {boolean}
  */
 function anchorsRootState(compound) {
 	const found = wrappers(compound, "is|where");
@@ -581,6 +675,7 @@ function anchorsRootState(compound) {
 	for (const { text } of wrappers(outside, "not")) {
 		positive = positive.replace(text, "");
 	}
+	/** @param {string} argument */
 	const isRootOnly = (argument) => {
 		const parts = splitCompounds(argument).compounds;
 		return parts.length === 1 && ROOT.test(parts[0] ?? "") && !STATE.test(parts[0] ?? "");
@@ -602,8 +697,13 @@ function anchorsRootState(compound) {
 /**
  * Each pseudo-class that `names` lists in a compound, with its whole text and
  * its arguments, nested parentheses kept whole.
+ *
+ * @param {string} compound
+ * @param {string} names
+ * @returns {{ text: string, args: string[] }[]}
  */
 function wrappers(compound, names) {
+	/** @type {{ text: string, args: string[] }[]} */
 	const found = [];
 	const pattern = new RegExp(`^:(?:${names})\\(`, "i");
 	for (let index = 0; index < compound.length; index++) {
@@ -640,6 +740,9 @@ function wrappers(compound, names) {
  * @example
  * structuralVariants("md:[&>tr:last-child>*]:border-b"); // => ["[&>tr:last-child>*]"]
  * structuralVariants("first:*:p-2"); // => ["*"]
+ *
+ * @param {string} token
+ * @returns {string[]}
  */
 export function structuralVariants(token) {
 	return classifyVariants(token).map(({ variant }) => variant);
@@ -652,8 +755,12 @@ export function structuralVariants(token) {
  *
  * @example
  * classifyVariants("[&+tr]:[&>*]:p-2"); // => [{ variant: "[&>*]", structural: false, universal: true }]
+ *
+ * @param {string} token
+ * @returns {VariantReport[]}
  */
 function classifyVariants(token) {
+	/** @type {VariantReport[]} */
 	const found = [];
 	let depth = 0;
 	let start = 0;
@@ -662,9 +769,18 @@ function classifyVariants(token) {
 	let composed = "&";
 	// Why apart from `composed`: it also reads the `has-*` and `*` variants, and only for `:has()`.
 	let hasComposed = "&";
-	/** The root-state reports, merged into `found` by variant at the end. */
+	/**
+	 * The root-state reports, merged into `found` by variant at the end.
+	 *
+	 * @type {VariantReport[]}
+	 */
 	const pending = [];
-	/** Reports a root state that `next` adds to the selector so far. */
+	/**
+	 * Reports a root state that `next` adds to the selector so far.
+	 *
+	 * @param {string} variant
+	 * @param {string} next
+	 */
 	const pageWide = (variant, next) => {
 		const rootState =
 			!hasRootStateAnchor(hasComposed.replaceAll("&", ".x")) &&
@@ -673,6 +789,10 @@ function classifyVariants(token) {
 			pending.push({ variant, rootState });
 		}
 	};
+	/**
+	 * @param {string} variant
+	 * @param {string} selector
+	 */
 	const addHas = (variant, selector) => {
 		const next = selector.replaceAll("&", hasComposed);
 		if (!hasCostlyHas(hasComposed) && hasCostlyHas(next)) {
@@ -681,6 +801,7 @@ function classifyVariants(token) {
 		pageWide(variant, next);
 		hasComposed = next;
 	};
+	/** @type {string | null} */
 	let quote = null;
 	for (let index = 0; index < token.length; index++) {
 		const char = token[index];
@@ -741,16 +862,18 @@ function classifyVariants(token) {
 				addHas(variant, `&:not(:where(${variant.slice(8, -1).replace(/(?<!\\)_/g, " ")}) *)`);
 			} else if (relative != null || /^not-\[.+\]$/.test(variant)) {
 				// Why: `group-[…]`, `peer-[…]`, `in-[…]`, and `not-[…]` can hold a `:has()` too.
-				const kind = relative == null ? "not" : variant.slice(0, variant.indexOf("-"));
 				const inner = (relative?.[1] ?? variant.slice(5, -1)).replace(/(?<!\\)_/g, " ");
 				const anchor = inner.includes("&") ? inner.replaceAll("&", ".g") : `.g:is(${inner})`;
-				const composedBy = {
-					not: `&:not(${inner})`,
-					in: `:where(${inner}) &`,
-					group: `${anchor} &`,
-					peer: `${anchor} ~ &`,
-				};
-				addHas(variant, composedBy[kind]);
+				// Why an `if` chain: a lookup with a `string` key gives a type that can be `undefined`.
+				let relation = `${anchor} ~ &`;
+				if (relative == null) {
+					relation = `&:not(${inner})`;
+				} else if (variant.startsWith("in-")) {
+					relation = `:where(${inner}) &`;
+				} else if (variant.startsWith("group-")) {
+					relation = `${anchor} &`;
+				}
+				addHas(variant, relation);
 			}
 			if (variant.startsWith("[") && variant.endsWith("]") && variant.includes("&")) {
 				// Why the swap: Tailwind reads `_` as a space in an arbitrary value.
@@ -793,13 +916,14 @@ function classifyVariants(token) {
 			}
 		}
 	}
+	/** @type {VariantReport[]} */
 	const merged = [];
 	for (const entry of [...found, ...pending]) {
 		const same = merged.find((item) => item.variant === entry.variant);
 		if (same == null) {
 			merged.push({ structural: false, universal: false, ...entry });
 		} else {
-			for (const key of ["structural", "universal", "has", "rootState"]) {
+			for (const key of /** @type {const} */ (["structural", "universal", "has", "rootState"])) {
 				same[key] = same[key] === true || entry[key] === true;
 			}
 		}
@@ -807,9 +931,14 @@ function classifyVariants(token) {
 	return merged;
 }
 
+/** @type {Rule} */
 const noStructuralCombinator = {
 	meta: {},
 	create(context) {
+		/**
+		 * @param {ReportTarget} node
+		 * @param {string} value
+		 */
 		function check(node, value) {
 			for (const token of value.split(/\s+/)) {
 				for (const { variant, structural, universal, has, rootState } of classifyVariants(token)) {

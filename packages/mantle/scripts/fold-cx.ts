@@ -229,11 +229,21 @@ const FOLD_EXCLUDE_RE = /\.(?:test|bench|stories)\.tsx?$|\.d\.[cm]?ts$|[\\/]util
 export const loadMergeClassList = async (): Promise<MergeClassList> => {
 	// Why a runtime import: the node tsconfig must not include `src` modules. The main tsconfig
 	// references it, so an overlap makes the main project read the node project's stale output.
-	const module: { mergeClassList: MergeClassList } = await import(
+	const module: unknown = await import(
 		pathToFileURL(path.join(import.meta.dirname, "../src/utils/cx/merge.ts")).href
 	);
+	if (!hasMergeClassList(module)) {
+		throw new Error("fold-cx: src/utils/cx/merge.ts exports no mergeClassList function.");
+	}
 	return module.mergeClassList;
 };
+
+/** Whether `module` exports a `mergeClassList` function. */
+const hasMergeClassList = (module: unknown): module is { mergeClassList: MergeClassList } =>
+	typeof module === "object" &&
+	module != null &&
+	"mergeClassList" in module &&
+	typeof module.mergeClassList === "function";
 
 /**
  * A rolldown and Vite plugin that runs {@link foldCx} over mantle source. Put it before the

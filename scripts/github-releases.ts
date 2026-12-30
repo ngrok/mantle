@@ -86,12 +86,21 @@ function publicPackages(root: string): WorkspacePackage[] {
 		if (!fs.existsSync(manifest)) {
 			return [];
 		}
-		const pkg: { name: string; version: string; private?: boolean } = JSON.parse(
-			fs.readFileSync(manifest, "utf8"),
-		);
-		return pkg.private
-			? []
-			: [{ name: pkg.name, version: pkg.version, dir: path.join("packages", entry) }];
+		const pkg: unknown = JSON.parse(fs.readFileSync(manifest, "utf8"));
+		if (typeof pkg === "object" && pkg != null && "private" in pkg && pkg.private === true) {
+			return [];
+		}
+		if (
+			typeof pkg !== "object" ||
+			pkg == null ||
+			!("name" in pkg) ||
+			typeof pkg.name !== "string" ||
+			!("version" in pkg) ||
+			typeof pkg.version !== "string"
+		) {
+			throw new Error(`${manifest} has no string "name" and "version".`);
+		}
+		return [{ name: pkg.name, version: pkg.version, dir: path.join("packages", entry) }];
 	});
 }
 

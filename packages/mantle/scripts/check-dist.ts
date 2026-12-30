@@ -90,13 +90,25 @@ function loadError(subpath: string): string | undefined {
 	return errorLine ?? result.stderr.trim();
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value != null && !Array.isArray(value);
+}
+
 /** Lists each public JavaScript subpath of the package, such as `@ngrok/mantle/field`. */
 function publicSubpaths(): string[] {
-	const manifest: { name: string; exports: Record<string, string | { import?: string }> } =
-		JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8"));
+	const manifest: unknown = JSON.parse(
+		fs.readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8"),
+	);
+	if (!isRecord(manifest) || typeof manifest.name !== "string" || !isRecord(manifest.exports)) {
+		throw new Error(`${PACKAGE_ROOT}/package.json has no string "name" and "exports" object.`);
+	}
+	const { name } = manifest;
 	return Object.entries(manifest.exports)
-		.filter(([, target]) => typeof target === "object" && target.import?.endsWith(".js") === true)
-		.map(([subpath]) => `${manifest.name}${subpath.slice(1)}`);
+		.filter(
+			([, target]) =>
+				isRecord(target) && typeof target.import === "string" && target.import.endsWith(".js"),
+		)
+		.map(([subpath]) => `${name}${subpath.slice(1)}`);
 }
 
 /**

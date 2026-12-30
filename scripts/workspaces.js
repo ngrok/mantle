@@ -5,6 +5,7 @@ import { relativePath } from "./relative-path.js";
 
 /**
  * Get the list of top-level directories in the workspace
+ * @returns {Promise<string[]>}
  */
 async function getWorkspaces() {
 	const filepath = relativePath("..", "pnpm-workspace.yaml");
@@ -39,11 +40,10 @@ async function getWorkspaces() {
 	const workspaceDirectories = packageLines
 		.map((line) => line.trim())
 		.filter((line) => line.startsWith("-"))
-		.map((line) => {
-			const match = line.match(/^- "?(.+?)\/\*"?.*$/);
-			return match ? match[1] : null;
-		})
-		.filter(Boolean);
+		.flatMap((line) => {
+			const directory = /^- "?(.+?)\/\*"?.*$/.exec(line)?.[1];
+			return directory == null ? [] : [directory];
+		});
 
 	return workspaceDirectories;
 }

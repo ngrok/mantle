@@ -89,8 +89,15 @@ function reportPreviewHeight(message: string, request: string, hydratedEvent: st
 		post();
 	};
 	new ResizeObserver(measure).observe(canvas);
-	window.addEventListener("message", (event) => {
-		if (event.source === window.parent && event.data?.type === request) {
+	window.addEventListener("message", (event: MessageEvent<unknown>) => {
+		const { data } = event;
+		if (
+			event.source === window.parent &&
+			typeof data === "object" &&
+			data != null &&
+			"type" in data &&
+			data.type === request
+		) {
 			post();
 		}
 	});

@@ -28,6 +28,8 @@
  * cx("between:mbe-px between:border-b between:border-separator");
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 /** The message for a variant, with the fix it names. */
 const fixHint =
 	"Tailwind or the minifier wraps this variant in `:is()`, so Chromium tries the rule on each element of the page on each style pass. Write the combinator as an arbitrary variant with the class outside it: `[&>*]:` for `*:`, `[&_*]:` for `**:`, `[&>[data-slot=x]]:` for `*:data-[slot=x]:`, and one class for each selector of a list.";
@@ -35,10 +37,16 @@ const fixHint =
 /**
  * The offsets of `target` outside parentheses, brackets, and quotes. An escaped
  * character, such as `\,` in a class name, is not syntax.
+ *
+ * @param {string} text
+ * @param {string} target
+ * @returns {number[]}
  */
 function topLevelOffsets(text, target) {
+	/** @type {number[]} */
 	const offsets = [];
 	let depth = 0;
+	/** @type {string | null} */
 	let quote = null;
 	for (let index = 0; index < text.length; index++) {
 		const char = text[index];
@@ -68,8 +76,12 @@ function topLevelOffsets(text, target) {
  * @example
  * unanchoredVariants("md:*:p-2"); // => ["*"]
  * unanchoredVariants("[&>*]:p-2"); // => []
+ *
+ * @param {string} token
+ * @returns {string[]}
  */
 export function unanchoredVariants(token) {
+	/** @type {string[]} */
 	const found = [];
 	let start = 0;
 	for (const index of topLevelOffsets(token, ":")) {
@@ -99,6 +111,9 @@ const betweenHint =
  * @example
  * isSpaceOrDivide("sm:space-x-2"); // => true
  * isSpaceOrDivide("between:mbe-2"); // => false
+ *
+ * @param {string} token
+ * @returns {boolean}
  */
 export function isSpaceOrDivide(token) {
 	const offsets = topLevelOffsets(token, ":");
@@ -106,9 +121,14 @@ export function isSpaceOrDivide(token) {
 	return /^(?:space-[xy]-\S|divide-\S)/.test(utility);
 }
 
+/** @type {Rule} */
 const noUnanchoredChildVariant = {
 	meta: {},
 	create(context) {
+		/**
+		 * @param {Extract<AstNode, { type: "Literal" | "TemplateElement" }>} node
+		 * @param {string} value
+		 */
 		function check(node, value) {
 			for (const token of value.split(/\s+/)) {
 				if (isSpaceOrDivide(token)) {

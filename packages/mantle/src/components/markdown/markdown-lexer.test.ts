@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lexMarkdown } from "./markdown-lexer.js";
+import { isTokenOf, lexMarkdown } from "./markdown-lexer.js";
 import type { MarkdownToken as Token } from "./markdown-tokens.js";
 
 /** Each token in `tokens` and in their children, depth first. */
@@ -7,7 +7,7 @@ function flatten(tokens: readonly Token[]): Token[] {
 	return tokens.flatMap((token) => [
 		token,
 		...("tokens" in token && token.tokens != null ? flatten(token.tokens) : []),
-		...(token.type === "list" ? flatten(token.items) : []),
+		...(isTokenOf(token, "list") ? flatten(token.items) : []),
 	]);
 }
 
@@ -187,6 +187,21 @@ describe("lexMarkdown", () => {
 			});
 		}
 		expect(types(lexMarkdown("[r]: /a(b\n\n[r]"))).not.toContain("link");
+	});
+
+	test("puts an inline extension's number text in an image's alt text", () => {
+		const count = {
+			name: "count",
+			level: "inline" as const,
+			tokenizer: (source: string) =>
+				source.startsWith("{{n}}") ? { type: "count", raw: "{{n}}", text: 42 } : undefined,
+		};
+		const [paragraph] = lexMarkdown("![a {{n}}](/u)", { extensions: [count] });
+		expect(
+			flatten(paragraph ? [paragraph] : []).find((token) => token.type === "image"),
+		).toMatchObject({
+			text: "a 42",
+		});
 	});
 
 	test("keeps a block extension's token only when it ends at a line end, with the line break after it", () => {

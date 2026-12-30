@@ -22,9 +22,31 @@ type Topology = {
 const PRECISION = 10;
 
 const require = createRequire(import.meta.url);
-const topology: Topology = JSON.parse(
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value != null && !Array.isArray(value);
+
+const isNumbers = (value: unknown): boolean =>
+	Array.isArray(value) && value.every((item) => typeof item === "number");
+
+/** Whether `value` has the parts of a topology that this script reads. */
+const isTopology = (value: unknown): value is Topology =>
+	isRecord(value) &&
+	isRecord(value.transform) &&
+	isNumbers(value.transform.scale) &&
+	isNumbers(value.transform.translate) &&
+	Array.isArray(value.arcs) &&
+	value.arcs.every((arc) => Array.isArray(arc) && arc.every(isNumbers)) &&
+	isRecord(value.objects) &&
+	isRecord(value.objects.land) &&
+	Array.isArray(value.objects.land.geometries);
+
+const parsedTopology: unknown = JSON.parse(
 	readFileSync(require.resolve("world-atlas/land-110m.json"), "utf8"),
 );
+if (!isTopology(parsedTopology)) {
+	throw new Error("world-atlas land-110m is not a topology of arcs and land geometries");
+}
+const topology = parsedTopology;
 
 const decodeArcs = ({ arcs, transform }: Topology): Position[][] => {
 	const [scaleX, scaleY] = transform.scale;

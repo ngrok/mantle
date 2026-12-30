@@ -41,7 +41,7 @@ function startView() {
 			}
 		},
 	};
-	new Function("window", script.textContent ?? "")(view);
+	(new Function("window", script.textContent ?? "") as (window: typeof view) => void)(view);
 
 	const receive = (data: RpcMessage, source: unknown = host) => {
 		for (const listener of listeners) {
@@ -76,7 +76,7 @@ describe("the preview MCP App view", () => {
 		view.toolResult("https://evil.example/mcp/preview#code=abc");
 
 		expect(view.sent()[0]).toEqual(
-			expect.objectContaining({
+			expect.objectContaining<{ method: string; params: unknown }>({
 				method: "ui/initialize",
 				params: expect.objectContaining({ protocolVersion: "2026-01-26" }),
 			}),

@@ -9,9 +9,28 @@ import { foldCx, loadMergeClassList } from "./fold-cx.ts";
 type ClassValue = string | null | undefined | boolean | number | Record<string, unknown>;
 type Cx = (...inputs: ClassValue[]) => string;
 
+/** Whether `module` exports the `cx` and `cxFolded` functions. */
+function hasCxHelpers(
+	module: unknown,
+): module is { cx: Cx; cxFolded: (merged: string, className: ClassValue) => string } {
+	return (
+		typeof module === "object" &&
+		module != null &&
+		"cx" in module &&
+		typeof module.cx === "function" &&
+		"cxFolded" in module &&
+		typeof module.cxFolded === "function"
+	);
+}
+
 // Why a runtime import: the node tsconfig, which holds this file, must not include `src` modules.
-const { cx, cxFolded }: { cx: Cx; cxFolded: (merged: string, className: ClassValue) => string } =
-	await import(pathToFileURL(path.join(import.meta.dirname, "../src/utils/cx/cx.ts")).href);
+const cxModule: unknown = await import(
+	pathToFileURL(path.join(import.meta.dirname, "../src/utils/cx/cx.ts")).href
+);
+if (!hasCxHelpers(cxModule)) {
+	throw new Error("src/utils/cx/cx.ts exports no cx and cxFolded functions.");
+}
+const { cx, cxFolded } = cxModule;
 const merge = await loadMergeClassList();
 
 const CX_IMPORT = 'import { cx } from "../../utils/cx/cx.js";';
@@ -28,7 +47,10 @@ function compile(params: string[], body: string) {
 	const code = (folded ?? "").replace(CX_IMPORT, "").replace(FOLDED_IMPORT, "");
 	// oxlint-disable-next-line no-new-func -- the test runs the code that the fold writes.
 	const run = new Function("cx", "cxFolded", ...params, `${code}\nreturn result;`);
-	return { code, run: (...args: unknown[]) => run(cx, cxFolded, ...args) as string };
+	return {
+		code,
+		run: (...args: unknown[]): unknown => Reflect.apply(run, undefined, [cx, cxFolded, ...args]),
+	};
 }
 
 describe("foldCx", () => {

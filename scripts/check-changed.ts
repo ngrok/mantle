@@ -92,6 +92,14 @@ export function planChecks({
 	if (files.some((file) => lintConfigFile.test(file))) {
 		steps.push({ name: "lint", command: "pnpm", args: ["run", "lint"] });
 	} else if (lintable.length > 0) {
+		// Why: type-aware lint reads the docs site's generated route types, which a fresh checkout lacks.
+		if (lintable.some((file) => file.startsWith("apps/www/"))) {
+			steps.push({
+				name: "typegen",
+				command: "pnpm",
+				args: ["exec", "turbo", "run", "typegen", "--output-logs=errors-only"],
+			});
+		}
 		steps.push({
 			name: "lint",
 			command: "pnpm",

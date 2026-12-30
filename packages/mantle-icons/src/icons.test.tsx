@@ -14,16 +14,35 @@ const WEIGHTS = ["regular", "thin", "light", "bold", "fill", "duotone"] as const
 const packageDir = path.resolve(import.meta.dirname, "..");
 const iconsDir = path.join(packageDir, "dist", "icons");
 
+/** Whether `value` maps each icon name to its SVG children. */
+const isSvgRecord = (value: unknown): value is Record<string, string> =>
+	typeof value === "object" &&
+	value != null &&
+	!Array.isArray(value) &&
+	Object.values(value).every((svg) => typeof svg === "string");
+
 /** The paths of each icon at one weight, as `@phosphor-icons/core` ships them: `<path d="…"/>`. */
-const readVendored = (weight: string): Record<string, string> =>
-	JSON.parse(fs.readFileSync(path.join(packageDir, "vendor", `${weight}.json`), "utf8"));
+const readVendored = (weight: string): Record<string, string> => {
+	const icons: unknown = JSON.parse(
+		fs.readFileSync(path.join(packageDir, "vendor", `${weight}.json`), "utf8"),
+	);
+	if (!isSvgRecord(icons)) {
+		throw new Error(`vendor/${weight}.json is not a JSON object of SVG strings`);
+	}
+	return icons;
+};
+
+/** Whether `value` is a function component, as `createIcon` returns. */
+const isIconComponent = (value: unknown): value is ComponentType<IconProps> =>
+	typeof value === "function";
 
 const importIcon = async (module: string): Promise<ComponentType<IconProps>> => {
-	const exports: Record<string, ComponentType<IconProps>> = await import(
-		pathToFileURL(path.join(iconsDir, `${module}.js`)).href
-	);
-	const component = exports[`${module}Icon`];
-	if (component == null) {
+	const exports: unknown = await import(pathToFileURL(path.join(iconsDir, `${module}.js`)).href);
+	const component: unknown =
+		typeof exports === "object" && exports != null
+			? Reflect.get(exports, `${module}Icon`)
+			: undefined;
+	if (!isIconComponent(component)) {
 		throw new Error(`${module}.js does not export ${module}Icon`);
 	}
 	return component;

@@ -332,11 +332,19 @@ describe("findClientOnlyReactImports", () => {
 	});
 
 	it("pins react-server-floor to the oldest React of the peer range", () => {
-		const { peerDependencies, devDependencies } = JSON.parse(
+		const manifest: unknown = JSON.parse(
 			readFileSync(path.resolve(import.meta.dirname, "../package.json"), "utf8"),
 		);
-		const major = /^\^(\d+)$/.exec(peerDependencies.react)?.[1];
-		expect(devDependencies["react-server-floor"]).toBe(`npm:react@${major}.0.0`);
+		const field = (key: string, name: string): unknown => {
+			const dependencies: unknown =
+				typeof manifest === "object" && manifest != null ? Reflect.get(manifest, key) : null;
+			return typeof dependencies === "object" && dependencies != null
+				? Reflect.get(dependencies, name)
+				: undefined;
+		};
+		const peerReact = field("peerDependencies", "react");
+		const major = /^\^(\d+)$/.exec(typeof peerReact === "string" ? peerReact : "")?.[1];
+		expect(field("devDependencies", "react-server-floor")).toBe(`npm:react@${major}.0.0`);
 	});
 
 	it("finds each way to read a member of a default or namespace import", () => {

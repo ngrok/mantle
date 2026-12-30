@@ -21,7 +21,7 @@ docsPage.addEventListener("keydown", (event) => event.stopPropagation());
 
 beforeAll(() => {
 	vi.stubGlobal("frameElement", frame);
-	new Function(forwardPreviewShortcutsScript)();
+	(new Function(forwardPreviewShortcutsScript) as () => void)();
 });
 
 /** Presses ⌘K on `target` and returns the keypress. */

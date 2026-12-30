@@ -102,10 +102,14 @@ export function findRetiredLibraryMentions({
 	files: readonly string[];
 	libraries: readonly RetiredLibrary[];
 }): string[] {
-	const manifest = JSON.parse(
+	const manifest: unknown = JSON.parse(
 		fs.readFileSync(path.join(rootDir, "packages/mantle/package.json"), "utf8"),
 	);
-	const listed = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies });
+	const listed = ["dependencies", "peerDependencies"].flatMap((field) => {
+		const names: unknown =
+			typeof manifest === "object" && manifest != null ? Reflect.get(manifest, field) : null;
+		return typeof names === "object" && names != null ? Object.keys(names) : [];
+	});
 	const retired = libraries.filter(
 		(library) => !listed.some((name) => library.packageName.test(name)),
 	);

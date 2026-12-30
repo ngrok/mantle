@@ -18,6 +18,8 @@
  * <div popover="manual" ref={floatingRef} className={floatClassName} />
  */
 
+/** @import { AstNode, JsxAttributeNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 /** The imports that place a float with `trackFloat`. */
 const PLACERS = new Set(["useFloat", "usePopup", "trackFloat"]);
 
@@ -28,8 +30,16 @@ const PLACERS = new Set(["useFloat", "usePopup", "trackFloat"]);
 const ELSEWHERE_VARIANT =
 	/^(?:before|after|placeholder|file|marker|selection|first-line|first-letter|backdrop|\*|\*\*|\[.*&.+\])$/;
 
-/** The variants of a class, split on the colons outside brackets: `md:[&>svg]:size-4` has `md` and `[&>svg]`. */
+/** @typedef {Extract<AstNode, { type: "JSXOpeningElement" }>} JsxOpeningElement */
+
+/**
+ * The variants of a class, split on the colons outside brackets: `md:[&>svg]:size-4` has `md` and `[&>svg]`.
+ *
+ * @param {string} token
+ * @returns {{ variants: string[]; utility: string }}
+ */
 function variantsOf(token) {
+	/** @type {string[]} */
 	const parts = [];
 	let depth = 0;
 	let start = 0;
@@ -47,7 +57,12 @@ function variantsOf(token) {
 	return { variants: parts, utility: token.slice(start) };
 }
 
-/** Whether a class string holds an `origin-*` or `[transform-origin:…]` utility that sets the float's own origin. */
+/**
+ * Whether a class string holds an `origin-*` or `[transform-origin:…]` utility that sets the float's own origin.
+ *
+ * @param {string} classes
+ * @returns {boolean}
+ */
 function setsOwnOrigin(classes) {
 	return classes.split(/\s+/).some((token) => {
 		const { variants, utility } = variantsOf(token);
@@ -58,9 +73,16 @@ function setsOwnOrigin(classes) {
 	});
 }
 
-/** The JSX attribute with this name on the opening element, or `undefined`. */
+/**
+ * The JSX attribute with this name on the opening element, or `undefined`.
+ *
+ * @param {JsxOpeningElement} node
+ * @param {string} name
+ * @returns {JsxAttributeNode | undefined}
+ */
 function attributeNamed(node, name) {
 	return node.attributes.find(
+		/** @returns {attribute is JsxAttributeNode} */
 		(attribute) =>
 			attribute.type === "JSXAttribute" &&
 			attribute.name.type === "JSXIdentifier" &&
@@ -68,15 +90,30 @@ function attributeNamed(node, name) {
 	);
 }
 
-/** Whether a string literal or a template part anywhere under `node` sets the float's own origin. */
+/**
+ * Whether an object is a tree node: it carries a string `type`.
+ *
+ * @param {object} value
+ * @returns {value is AstNode}
+ */
+function isAstNode(value) {
+	return "type" in value && typeof value.type === "string";
+}
+
+/**
+ * Whether a string literal or a template part anywhere under `node` sets the float's own origin.
+ *
+ * @param {unknown} node
+ * @returns {boolean}
+ */
 function hasOriginClass(node) {
 	if (node == null || typeof node !== "object") {
 		return false;
 	}
-	if (node.type === "Literal" && typeof node.value === "string") {
+	if (isAstNode(node) && node.type === "Literal" && typeof node.value === "string") {
 		return setsOwnOrigin(node.value);
 	}
-	if (node.type === "TemplateElement") {
+	if (isAstNode(node) && node.type === "TemplateElement") {
 		return setsOwnOrigin(node.value.cooked ?? node.value.raw);
 	}
 	return Object.entries(node).some(
@@ -86,9 +123,15 @@ function hasOriginClass(node) {
 	);
 }
 
-/** Whether a `style={{ … }}` attribute sets `transformOrigin`. */
+/**
+ * Whether a `style={{ … }}` attribute sets `transformOrigin`.
+ *
+ * @param {JsxAttributeNode | undefined} attribute
+ * @returns {boolean}
+ */
 function setsOriginStyle(attribute) {
-	const expression = attribute?.value?.expression;
+	const value = attribute?.value;
+	const expression = value?.type === "JSXExpressionContainer" ? value.expression : undefined;
 	return (
 		expression?.type === "ObjectExpression" &&
 		expression.properties.some(
@@ -100,6 +143,7 @@ function setsOriginStyle(attribute) {
 	);
 }
 
+/** @type {Rule} */
 const floatOrigin = {
 	meta: {},
 	create(context) {
@@ -107,11 +151,15 @@ const floatOrigin = {
 			return {};
 		}
 		let placed = false;
+		/** @type {JsxOpeningElement[]} */
 		const floats = [];
 		return {
 			ImportSpecifier(node) {
 				// Why: TypeScript erases a type-only import, so it places nothing.
-				if (node.importKind === "type" || node.parent?.importKind === "type") {
+				if (
+					node.importKind === "type" ||
+					(node.parent?.type === "ImportDeclaration" && node.parent.importKind === "type")
+				) {
 					return;
 				}
 				const name = node.imported.type === "Identifier" ? node.imported.name : node.imported.value;

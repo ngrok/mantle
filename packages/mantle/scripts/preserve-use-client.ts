@@ -234,15 +234,26 @@ function findInlineHandlers(code: string): string[] {
 	return found;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value != null && !Array.isArray(value);
+}
+
 /** Returns the names that a React package's `react-server` build exports. */
 function reactServerExports(packageName: string): Set<string> {
 	const reactPackage = require.resolve(`${packageName}/package.json`);
-	const reactPackageJson: { exports: { ".": { "react-server": string } } } = JSON.parse(
-		fs.readFileSync(reactPackage, "utf8"),
-	);
-	const serverEntry: object = require(
-		path.join(path.dirname(reactPackage), reactPackageJson.exports["."]["react-server"]),
-	);
+	const reactPackageJson: unknown = JSON.parse(fs.readFileSync(reactPackage, "utf8"));
+	const rootExport =
+		isRecord(reactPackageJson) && isRecord(reactPackageJson.exports)
+			? reactPackageJson.exports["."]
+			: undefined;
+	const serverPath = isRecord(rootExport) ? rootExport["react-server"] : undefined;
+	if (typeof serverPath !== "string") {
+		throw new Error(`${reactPackage} has no "react-server" export.`);
+	}
+	const serverEntry: unknown = require(path.join(path.dirname(reactPackage), serverPath));
+	if (!isRecord(serverEntry)) {
+		throw new Error(`The "react-server" build of ${packageName} exports no object.`);
+	}
 	return new Set(Object.keys(serverEntry));
 }
 
@@ -852,6 +863,16 @@ function findServerModuleIds({
 /** The server exports of each entry, sorted, as `server-exports.json` stores them. */
 type ServerExports = Record<string, string[]>;
 
+/** Whether `value` maps each entry to a list of export names. */
+function isServerExports(value: unknown): value is ServerExports {
+	return (
+		isRecord(value) &&
+		Object.values(value).every(
+			(names) => Array.isArray(names) && names.every((name) => typeof name === "string"),
+		)
+	);
+}
+
 /**
  * Lists the exports of each entry that are server code: no `"use client"`
  * chunk holds them. A compound component's parts entry, such as
@@ -1137,10 +1158,11 @@ function preserveUseClient({
 				fs.writeFileSync(serverExportsFile, `${JSON.stringify(actual, null, "\t")}\n`);
 				return;
 			}
-			const changes = diffServerExports({
-				actual,
-				expected: JSON.parse(fs.readFileSync(serverExportsFile, "utf8")),
-			});
+			const expected: unknown = JSON.parse(fs.readFileSync(serverExportsFile, "utf8"));
+			if (!isServerExports(expected)) {
+				throw new Error(`${serverExportsFile} is not a JSON object of export name lists.`);
+			}
+			const changes = diffServerExports({ actual, expected });
 			if (changes.length > 0) {
 				throw new Error(
 					`The server exports differ from ${serverExportsFile}:\n${changes.join("\n")}\nAn export that is no longer a server export comes from a "use client" chunk now, or it was renamed or removed. Move client code into a leaf module. When the change is on purpose, run \`MANTLE_WRITE_SERVER_EXPORTS=1 pnpm -F @ngrok/mantle run build\` and commit the file.`,

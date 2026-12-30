@@ -749,7 +749,7 @@ function scopeBindings(node: AstRecord): Set<string> {
 		Array.isArray(node.body)
 	) {
 		for (const item of node.body) {
-			const statement =
+			const statement: unknown =
 				isRecord(item) &&
 				(item.type === "ExportNamedDeclaration" || item.type === "ExportDefaultDeclaration") &&
 				isRecord(item.declaration)

@@ -14,9 +14,12 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 // each pair of server components with the same root tag in each entry of server-exports.json, with
 // a key on each, on a translated page, and expects the swap to replace the node with no error.
 const packageRoot = path.resolve(import.meta.dirname, "..");
-const serverExports: Record<string, string[]> = JSON.parse(
+const serverExports: unknown = JSON.parse(
 	readFileSync(path.join(packageRoot, "../mantle/server-exports.json"), "utf8"),
 );
+if (!isServerExports(serverExports)) {
+	throw new Error("server-exports.json is not a JSON object of export name lists.");
+}
 // A `*-parts.js` entry lists the parts of one compound component. Another entry can export
 // several standalone components, such as `Separator` and `HorizontalSeparatorGroup`.
 const groups = Object.entries(serverExports).flatMap(([file, names]) => {
@@ -24,6 +27,17 @@ const groups = Object.entries(serverExports).flatMap(([file, names]) => {
 	const name = file.replace(/(-parts)?\.js$/, "");
 	return parts.length < 2 ? [] : [{ name, compound: file.endsWith("-parts.js"), parts }];
 });
+
+/** Whether `value` maps each entry to a list of export names. */
+function isServerExports(value: unknown): value is Record<string, string[]> {
+	return (
+		typeof value === "object" &&
+		value != null &&
+		Object.values(value).every(
+			(names) => Array.isArray(names) && names.every((name) => typeof name === "string"),
+		)
+	);
+}
 
 /** Parts that render nothing in place, each with why. */
 const hoisted = new Set([

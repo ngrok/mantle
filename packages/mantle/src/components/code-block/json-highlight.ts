@@ -290,7 +290,7 @@ function safeJsonStringify(value: unknown): string {
 		return (
 			JSON.stringify(
 				value,
-				(_key, val) => {
+				(_key, val: unknown) => {
 					if (typeof val === "bigint") {
 						return val.toString();
 					}

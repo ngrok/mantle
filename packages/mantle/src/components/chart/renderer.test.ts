@@ -218,7 +218,7 @@ describe("tracePointShape", () => {
 		}));
 		expect(cross.vertices).toHaveLength(12);
 		expect(vertexRadii(cross.vertices)).toEqual(
-			vertexRadii(plus.vertices).map((radius) => expect.closeTo(radius, 6)),
+			vertexRadii(plus.vertices).map((radius): unknown => expect.closeTo(radius, 6)),
 		);
 		expect(unitSilhouette(cross.vertices)).toEqual(unitSilhouette(rotated));
 		expect(polygonArea(cross.vertices)).toBeCloseTo(polygonArea(plus.vertices), 6);

@@ -64,9 +64,13 @@ const describeNode = (node: AXNode): string => {
 		String(node.role?.value ?? ""),
 		node.name?.value ? `"${node.name.value}"` : "(no name)",
 	];
-	const value = node.value?.value;
-	if (value !== undefined && value !== "") {
-		parts.push(`value "${value}"`);
+	// Why the type checks: CDP types an accessibility value as `any`, and it is a string, a number, or a boolean.
+	const value: unknown = node.value?.value;
+	if (
+		(typeof value === "string" || typeof value === "number" || typeof value === "boolean") &&
+		value !== ""
+	) {
+		parts.push(`value "${String(value)}"`);
 	}
 	if (node.description?.value) {
 		parts.push(`description "${node.description.value}"`);
@@ -167,7 +171,22 @@ const virtualReader = async (browser: Browser): Promise<Reader> => {
 			await page.goto(url, { waitUntil: "networkidle" });
 			await page.evaluate(async (code) => {
 				const blob = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-				const { virtual } = await import(blob);
+				// Why the checks: the module loads from a blob URL, so TypeScript cannot see its type.
+				const loaded: unknown = await import(blob);
+				const virtual =
+					typeof loaded === "object" && loaded != null && "virtual" in loaded
+						? loaded.virtual
+						: undefined;
+				// oxlint-disable-next-line unicorn/consistent-function-scoping -- Why: `page.evaluate` runs this callback from its source text in the page, so it cannot use an outer function.
+				const isVirtualReader = (value: unknown): value is VirtualReader =>
+					typeof value === "object" &&
+					value != null &&
+					["start", "next", "spokenPhraseLog"].every(
+						(key) => typeof Reflect.get(value, key) === "function",
+					);
+				if (!isVirtualReader(virtual)) {
+					throw new Error("@guidepup/virtual-screen-reader has no virtual reader");
+				}
 				window.__reader = virtual;
 				await virtual.start({ container: document.body });
 			}, source);

@@ -5,6 +5,7 @@
 import { decodeEntities } from "./decode-entities.js";
 import type {
 	FootnoteToken,
+	ListItemToken,
 	MarkdownExtensionToken,
 	MarkdownFootnotes,
 	MarkdownLinks,
@@ -42,8 +43,19 @@ type Context = {
 	/** Whether a footnote reference with no definition yet is a reference. Why: a streamed answer defines its notes last. */
 	awaitNotes: boolean;
 };
-// oxlint-disable-next-line typescript/no-explicit-any -- Why: the lexer builds each token kind field by field.
-type Tok = MarkdownToken & Record<string, any>;
+type Tok = MarkdownToken;
+
+/** Narrows a token to one built-in kind. Why a guard: an extension token's `type` is any string, so `===` cannot narrow it. */
+const isTokenOf = <Type extends string>(
+	token: Tok | undefined,
+	type: Type,
+): token is Extract<Tok, { type: Type }> => token?.type === type;
+
+/**
+ * Creates an empty table with no prototype, so a label such as `__proto__` stays a plain key.
+ * Why the typed alias: `Object.create` returns `any`, and an empty object fits each table type.
+ */
+const createTable: <Value>(prototype: null) => Record<string, Value> = Object.create;
 
 const HR = /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})$/;
 const HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
@@ -149,7 +161,7 @@ const indentOf = (line: string) => {
 	return at;
 };
 const isBlank = (line: string) => indentOf(line) === line.length;
-const textToken = (text: string): Tok => ({ type: "text", raw: text, text, escaped: false }) as Tok;
+const textToken = (text: string): Tok => ({ type: "text", raw: text, text, escaped: false });
 
 /**
  * Expands the tabs in the indent of `line`, and after its quote and list
@@ -439,8 +451,11 @@ function cells(row: string): string[] {
 function writableNotes(context: Context): MarkdownFootnotes {
 	if (!context.ownsNotes) {
 		context.notes = {
-			definitions: Object.assign(Object.create(null), context.notes.definitions),
-			references: Object.assign(Object.create(null), context.notes.references),
+			definitions: Object.assign(createTable<FootnoteToken>(null), context.notes.definitions),
+			references: Object.assign(
+				createTable<MarkdownFootnotes["references"][string]>(null),
+				context.notes.references,
+			),
 		};
 		context.ownsNotes = true;
 	}
@@ -564,7 +579,7 @@ function lexBlocks(
 				tokens.push(token);
 				// Why: the line break after the token belongs to no token, and the raws must join to the source.
 				if (source.charCodeAt(end - 1) !== 10 && source.charCodeAt(end) === 10) {
-					tokens.push({ type: "space", raw: "\n" } as Tok);
+					tokens.push({ type: "space", raw: "\n" });
 				}
 				while (index < lines.length && (starts[index] ?? 0) < end) {
 					index += 1;
@@ -577,7 +592,7 @@ function lexBlocks(
 				while (end < lines.length && isBlank(lineAt(end))) {
 					end += 1;
 				}
-				tokens.push({ type: "space", raw: raw(index, end) } as Tok);
+				tokens.push({ type: "space", raw: raw(index, end) });
 				index = end;
 				continue;
 			}
@@ -630,7 +645,7 @@ function lexBlocks(
 					raw: raw(index, after),
 					lang: literal(info.trim()),
 					text: blankLast ? `${body}\n` : body,
-				} as Tok);
+				});
 				index = after;
 				continue;
 			}
@@ -655,7 +670,7 @@ function lexBlocks(
 					raw: raw(index, last),
 					codeBlockStyle: "indented",
 					text,
-				} as Tok);
+				});
 				index = last;
 				continue;
 			}
@@ -678,7 +693,7 @@ function lexBlocks(
 			}
 
 			if (HR.test(line)) {
-				tokens.push({ type: "hr", raw: raw(index, index + 1) } as Tok);
+				tokens.push({ type: "hr", raw: raw(index, index + 1) });
 				index += 1;
 				continue;
 			}
@@ -713,7 +728,7 @@ function lexBlocks(
 					raw: raw(index, end),
 					text,
 					tokens: lexNested(text, context, { top: true, column: inside, lazy: innerLazy }),
-				} as Tok);
+				});
 				index = end;
 				continue;
 			}
@@ -797,7 +812,7 @@ function lexBlocks(
 					end = Math.min(end + 1, lines.length);
 				}
 				const html = raw(index, end);
-				tokens.push({ type: "html", raw: html, block: true, pre: false, text: html } as Tok);
+				tokens.push({ type: "html", raw: html, block: true, pre: false, text: html });
 				index = end;
 				continue;
 			}
@@ -832,7 +847,7 @@ function lexBlocks(
 			while (next < lines.length && (starts[next] ?? 0) < end) {
 				next += 1;
 			}
-			tokens.push({ type: "def", raw: raw(index, next), tag, href, title } as Tok);
+			tokens.push({ type: "def", raw: raw(index, next), tag, href, title });
 			index = next;
 			afterDefinition = next;
 			continue;
@@ -890,7 +905,7 @@ function lexBlocks(
 					header: headerCells,
 					align,
 					rows,
-				} as Tok);
+				});
 				index = end;
 				continue;
 			}
@@ -1011,7 +1026,7 @@ function lexList(
 		const sameMarker = match != null && (ordered ? match[4] : match[2]) === marker;
 		return sameMarker && (match[3] != null) === ordered && !HR.test(line) ? match : undefined;
 	};
-	const items: Tok[] = [];
+	const items: ListItemToken[] = [];
 	const contents: Tok[][] = [];
 	let index = start;
 	let loose = false;
@@ -1076,7 +1091,7 @@ function lexList(
 		if (task != null) {
 			const first = itemTokens[0];
 			text = text.slice(task[0].length);
-			if (first?.type === "paragraph" || first?.type === "text") {
+			if (isTokenOf(first, "paragraph") || isTokenOf(first, "text")) {
 				first.raw = first.raw.slice(task[0].length);
 				first.text = first.text.slice(task[0].length);
 			} else {
@@ -1101,7 +1116,7 @@ function lexList(
 			text,
 			tokens:
 				task == null ? itemTokens : [{ type: "checkbox", raw: task[0], checked }, ...itemTokens],
-		} as Tok);
+		});
 		match = itemOf(lineAt(end));
 		if (match == null) {
 			index = itemEnd;
@@ -1127,7 +1142,7 @@ function lexList(
 		start: ordered ? Number(first?.[3]) : "",
 		loose,
 		items,
-	} as Tok);
+	});
 	return index;
 }
 
@@ -1192,7 +1207,7 @@ const countOf = (text: string, part: string) => text.split(part).length - 1;
  */
 function withoutAutolinks(tokens: Tok[]): Tok[] {
 	return tokens.map((token) => {
-		if (token.type === "link" && (token.raw === token.text || token.raw === `<${token.text}>`)) {
+		if (isTokenOf(token, "link") && (token.raw === token.text || token.raw === `<${token.text}>`)) {
 			return textToken(token.text);
 		}
 		if (token.type === "strong" || token.type === "em" || token.type === "del") {
@@ -1205,7 +1220,7 @@ function withoutAutolinks(tokens: Tok[]): Tok[] {
 /** `tokens` with each image at any depth as its alt text. */
 function withoutImages(tokens: Tok[]): Tok[] {
 	return tokens.map((token) => {
-		if (token.type === "image") {
+		if (isTokenOf(token, "image")) {
 			return textToken(token.text);
 		}
 		if (token.type === "strong" || token.type === "em" || token.type === "del") {
@@ -1273,15 +1288,14 @@ function htmlTerminator(rest: string): string {
 	return rest.startsWith("<![CDATA[") ? "]]>" : ">";
 }
 // Why `href` is decoded: the renderer decodes the label, and the two must match.
-const autolinkToken = (raw: string, label: string, href: string): Tok =>
-	({
-		type: "link",
-		raw,
-		text: label,
-		href: decodeEntities(href),
-		title: null,
-		tokens: [textToken(label)],
-	}) as Tok;
+const autolinkToken = (raw: string, label: string, href: string): Tok => ({
+	type: "link",
+	raw,
+	text: label,
+	href: decodeEntities(href),
+	title: null,
+	tokens: [textToken(label)],
+});
 
 /** The text of inline tokens, for an image's alt text. Why a loop: nested images can be deep. */
 function plainText(tokens: readonly Tok[]): string {
@@ -1292,11 +1306,19 @@ function plainText(tokens: readonly Tok[]): string {
 		// nested images is quadratic.
 		if (token.type === "br") {
 			out += "\n";
-		} else if (token.tokens == null || token.type === "image") {
-			out += token.text ?? "";
+		} else if (!("tokens" in token) || token.tokens == null || token.type === "image") {
+			const text: unknown = "text" in token ? token.text : undefined;
+			// Why the number and boolean cases: an extension token may carry any `text`, and its value reads as text.
+			out +=
+				typeof text === "string" || typeof text === "number" || typeof text === "boolean"
+					? String(text)
+					: "";
 		} else {
 			for (let at = token.tokens.length - 1; at >= 0; at -= 1) {
-				stack.push(token.tokens[at]);
+				const child = token.tokens[at];
+				if (child != null) {
+					stack.push(child);
+				}
 			}
 		}
 	}
@@ -1568,12 +1590,12 @@ function lexInline(source: string, context: Context): Tok[] {
 		if (char === "\\") {
 			const next = source[index + 1];
 			if (next === "\n") {
-				push({ type: "br", raw: "\\\n" } as Tok);
+				push({ type: "br", raw: "\\\n" });
 				index += 2;
 				continue;
 			}
 			if (next != null && ESCAPABLE.test(next)) {
-				push({ type: "escape", raw: `\\${next}`, text: next } as Tok);
+				push({ type: "escape", raw: `\\${next}`, text: next });
 				index += 2;
 				continue;
 			}
@@ -1590,7 +1612,7 @@ function lexInline(source: string, context: Context): Tok[] {
 				if (code.length > 1 && code.startsWith(" ") && code.endsWith(" ") && code.trim() !== "") {
 					code = code.slice(1, -1);
 				}
-				push({ type: "codespan", raw: source.slice(index, closeEnd), text: code } as Tok);
+				push({ type: "codespan", raw: source.slice(index, closeEnd), text: code });
 				index = closeEnd;
 				continue;
 			}
@@ -1618,7 +1640,7 @@ function lexInline(source: string, context: Context): Tok[] {
 					inLink: false,
 					inRawBlock: false,
 					block: false,
-				} as Tok);
+				});
 				index += html[0].length;
 				continue;
 			}
@@ -1641,7 +1663,7 @@ function lexInline(source: string, context: Context): Tok[] {
 				const occurrence = (known?.count ?? 0) + 1;
 				// Why a new object: the seed's objects belong to the parser's finished blocks.
 				references[label] = { number, count: occurrence };
-				push({ type: "footnoteRef", raw: note[0], label, number, occurrence } as Tok);
+				push({ type: "footnoteRef", raw: note[0], label, number, occurrence });
 				index += note[0].length;
 				continue;
 			}
@@ -1717,7 +1739,7 @@ function lexInline(source: string, context: Context): Tok[] {
 		} else if (char === "\n") {
 			// The spaces before a line break never joined `text`: two or more make a hard break, and fewer drop out.
 			if (source[index - 1] === " " && source[index - 2] === " ") {
-				push({ type: "br", raw: "  \n" } as Tok);
+				push({ type: "br", raw: "  \n" });
 			} else {
 				text += "\n";
 			}
@@ -1842,9 +1864,9 @@ function mergeText(tokens: readonly Tok[]): Tok[] {
 	for (const token of tokens) {
 		const last = out.at(-1);
 		if (
-			token.type === "text" &&
+			isTokenOf(token, "text") &&
 			token.tokens == null &&
-			last?.type === "text" &&
+			isTokenOf(last, "text") &&
 			last.tokens == null
 		) {
 			out[out.length - 1] = textToken(last.text + token.text);
@@ -1947,9 +1969,9 @@ function finish(nodes: readonly Node[]): Tok[] {
 		frame.raw += token.raw;
 		const last = tokens.at(-1);
 		if (
-			token.type === "text" &&
+			isTokenOf(token, "text") &&
 			token.tokens == null &&
-			last?.type === "text" &&
+			isTokenOf(last, "text") &&
 			last.tokens == null
 		) {
 			tokens[tokens.length - 1] = textToken(last.text + token.text);
@@ -2020,13 +2042,13 @@ function lexMarkdown(
 ): MarkdownToken[] & { links: MarkdownLinks; notes: MarkdownFootnotes } {
 	const context: Context = {
 		// Why no prototype: a label such as `__proto__` must stay a plain key.
-		links: Object.assign(Object.create(null), links),
+		links: Object.assign(createTable<Links[string]>(null), links),
 		block: extensions.filter((extension) => extension.level === "block"),
 		inline: extensions.filter((extension) => extension.level === "inline"),
 		jobs: [],
 		depth: 0,
 		defined: links != null && hasKeys(links),
-		notes: notes ?? { definitions: Object.create(null), references: Object.create(null) },
+		notes: notes ?? { definitions: createTable(null), references: createTable(null) },
 		ownsNotes: notes == null,
 		inNote: false,
 		awaitNotes,
@@ -2041,6 +2063,8 @@ function lexMarkdown(
 
 export {
 	//,
+	createTable,
+	isTokenOf,
 	lexMarkdown,
 };
 

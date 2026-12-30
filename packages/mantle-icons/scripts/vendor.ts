@@ -73,10 +73,9 @@ const isCatalog = (value: unknown): value is readonly CatalogIcon[] =>
 					typeof icon.alias.pascal_name === "string")),
 	);
 
-const catalog: { icons?: unknown } = await import(
-	pathToFileURL(path.join(upstream, "dist/index.mjs")).href
-);
-const icons = catalog.icons;
+const catalog: unknown = await import(pathToFileURL(path.join(upstream, "dist/index.mjs")).href);
+const icons: unknown =
+	typeof catalog === "object" && catalog != null ? Reflect.get(catalog, "icons") : undefined;
 if (!isCatalog(icons)) {
 	throw new Error(
 		`@phosphor-icons/core@${version} has no icon catalog in the shape this script reads`,

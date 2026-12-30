@@ -152,7 +152,7 @@ const mount3d = (scatter: ScatterModule, options: { inView: boolean }): Mounted 
 	const context = new Proxy(
 		{ globalAlpha: 1, measureText: () => ({ width: 10 }) },
 		{
-			get(target, key) {
+			get(target, key): unknown {
 				if (key in target) {
 					return Reflect.get(target, key);
 				}
@@ -549,7 +549,7 @@ describe("ScatterView 2D hit test", () => {
 		const read: number[] = [];
 		// Why a Proxy: the rows a hit test reads are the one trace of how far it scans.
 		const values = new Proxy(new Float64Array(1000).fill(50), {
-			get(target, key) {
+			get(target, key): unknown {
 				if (typeof key === "string" && /^\d+$/.test(key)) {
 					read.push(Number(key));
 				}

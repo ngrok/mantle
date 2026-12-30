@@ -65,7 +65,10 @@ describe("timeZoneScript", () => {
 		const document = { cookie: "" };
 		// Why a Function: the script runs as an inline `<script>`, so the test runs
 		// the same string against a fake `location` and `document`.
-		new Function("location", "document", timeZoneScript)({ hostname, protocol }, document);
+		Reflect.apply(new Function("location", "document", timeZoneScript), undefined, [
+			{ hostname, protocol },
+			document,
+		]);
 		return document.cookie;
 	}
 

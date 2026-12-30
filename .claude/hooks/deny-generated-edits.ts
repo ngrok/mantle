@@ -3,6 +3,9 @@
 // A Claude Code PreToolUse hook: block a write to a checked-in file that a tool generates or vendors.
 // Why: a hand-edit lasts until the next regeneration, so the agent gets the command that writes the file instead.
 
+// Why: no tsconfig covers this directory for the type-aware lint, so the file loads the Node types itself.
+/// <reference types="node" />
+
 import process from "node:process";
 
 import { readTargetFile } from "./hook-input.ts";

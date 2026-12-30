@@ -15,7 +15,15 @@
  * <img {...imageProps} alt="ngrok" />
  */
 
-/** Whether the opening element has a plain attribute with this name. */
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
+/**
+ * Whether the opening element has a plain attribute with this name.
+ *
+ * @param {Extract<AstNode, { type: "JSXOpeningElement" }>} node
+ * @param {string} name
+ * @returns {boolean}
+ */
 function hasAttribute(node, name) {
 	return node.attributes.some(
 		(attribute) =>
@@ -25,6 +33,7 @@ function hasAttribute(node, name) {
 	);
 }
 
+/** @type {Rule} */
 const imgDimensions = {
 	meta: {},
 	create(context) {

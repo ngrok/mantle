@@ -14,8 +14,11 @@
  * import { cx } from "@ngrok/mantle/cx";
  */
 
+/** @import { Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const FORBIDDEN_PACKAGES = new Set(["clsx", "classnames"]);
 
+/** @type {Rule} */
 const noClsxClassnames = {
 	meta: {},
 	create(context) {

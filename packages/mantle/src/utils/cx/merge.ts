@@ -105,11 +105,17 @@ const isShadowSize = (value: string) =>
 // --- Class tables ----------------------------------------------------------------------------
 
 /**
+ * Creates an empty table with no prototype, so a key such as `constructor` reads as absent.
+ * Why the typed alias: `Object.create` returns `any`, and an empty object fits each table type.
+ */
+const createTable: <T>(prototype: null) => Record<string, T | undefined> = Object.create;
+
+/**
  * Classes with no value, mapped to their class group. Each line is `group:classes`. `font-size`
  * holds mantle's own font sizes, and `invert-theme` is mantle's theme island class: it sets the
  * theme variables, not the `invert` filter.
  */
-const KEYWORDS: Record<string, string | undefined> = Object.create(null);
+const KEYWORDS = createTable<string>(null);
 for (const line of `display:block,inline-block,inline,flex,inline-flex,table,inline-table,table-caption,table-cell,table-column,table-column-group,table-footer-group,table-header-group,table-row-group,table-row,flow-root,grid,inline-grid,contents,list-item,hidden
 	|position:static,fixed,absolute,relative,sticky
 	|visibility:visible,invisible,collapse
@@ -182,7 +188,7 @@ for (const line of `display:block,inline-block,inline,flex,inline-flex,table,inl
  * Roots that take any value, mapped to their class group, as `root:group` pairs. A root that maps
  * to itself is listed once in `SAME_NAME_ROOTS`.
  */
-const ROOTS: Record<string, string | undefined> = Object.create(null);
+const ROOTS = createTable<string>(null);
 for (const pair of `@container:container-type,align:vertical-align,block:block-size,inline:inline-size,
 	max-block:max-block-size,max-inline:max-inline-size,min-block:min-block-size,
 	min-inline:min-inline-size,caret:caret-color,col:col-start-end,content:align-content,inset-e:end,
@@ -226,7 +232,7 @@ const BARE_ROOTS = new Set(
  */
 const SPACING_VALUE =
 	/^(\d*\.?\d+|\d+\/\d+|px|auto|full|screen|[sld]?v[wh]|min|max|fit|em|lh|none|prose|screen-\w+|(\d+(\.\d+)?)?(xs|sm|md|lg|xl))$/;
-const VALUE_SHAPES: Record<string, RegExp | undefined> = Object.create(null);
+const VALUE_SHAPES = createTable<RegExp>(null);
 for (const root of "block,inline,min-block,max-block,min-inline,max-inline,p,px,py,ps,pe,pbs,pbe,pt,pr,pb,pl,m,mx,my,ms,me,mbs,mbe,mt,mr,mb,ml,gap,gap-x,gap-y,inset,inset-x,inset-y,inset-s,inset-e,start,end,top,right,bottom,left,space-x,space-y,w,h,size,min-w,min-h,max-w,max-h,basis,indent,scroll-m,scroll-mx,scroll-my,scroll-ms,scroll-me,scroll-mbs,scroll-mbe,scroll-mt,scroll-mr,scroll-mb,scroll-ml,scroll-p,scroll-px,scroll-py,scroll-ps,scroll-pe,scroll-pbs,scroll-pbe,scroll-pt,scroll-pr,scroll-pb,scroll-pl,inset-bs,inset-be,translate,translate-x,translate-y,translate-z,border-spacing,border-spacing-x,border-spacing-y".split(
 	",",
 )) {
@@ -243,7 +249,7 @@ const TYPE_ROLE = /^(heading|paragraph)-(base|(\d+(\.\d+)?)?(xs|sm|md|lg|xl))$/;
 
 /** Roots whose class group depends on the value. */
 const VALUE_ROOTS: Record<string, ((value: string) => string | undefined) | undefined> =
-	Object.assign(Object.create(null), {
+	Object.assign(createTable<(value: string) => string | undefined>(null), {
 		text: (value: string) => {
 			if (/^(left|center|right|justify|start|end)$/.test(value)) {
 				return "text-alignment";
@@ -396,7 +402,7 @@ const borderGroup = (value: string) => {
  * Class groups that a later class in the key group also removes. `font-size:leading` is mantle's
  * choice over tailwind-merge 3.7: a later `text-xl` resets the line height that `leading-*` set.
  */
-const CONFLICTS: Record<string, string[] | undefined> = Object.create(null);
+const CONFLICTS = createTable<string[]>(null);
 for (const line of `font-size:leading|container-named:container-type|overflow:overflow-x,overflow-y|overscroll:overscroll-x,overscroll-y|inset:inset-x,inset-y,inset-bs,inset-be,start,end,top,right,bottom,left|inset-x:start,end,right,left|inset-y:inset-bs,inset-be,top,bottom|flex:basis,grow,shrink|gap:gap-x,gap-y|place-content:align-content,justify-content|place-items:align-items,justify-items|place-self:align-self,justify-self|p:px,py,ps,pe,pbs,pbe,pt,pr,pb,pl|px:ps,pe,pr,pl|py:pbs,pbe,pt,pb|m:mx,my,ms,me,mbs,mbe,mt,mr,mb,ml|mx:ms,me,mr,ml|my:mbs,mbe,mt,mb|size:w,h|fvn-normal:fvn-ordinal,fvn-slashed-zero,fvn-figure,fvn-spacing,fvn-fraction|fvn-ordinal:fvn-normal|fvn-slashed-zero:fvn-normal|fvn-figure:fvn-normal|fvn-spacing:fvn-normal|fvn-fraction:fvn-normal|line-clamp:display,overflow|truncate:text-overflow,overflow,overflow-x,overflow-y,whitespace|sr:not-sr,position,size,w,h,p,px,py,ps,pe,pbs,pbe,pt,pr,pb,pl,m,mx,my,ms,me,mbs,mbe,mt,mr,mb,ml,overflow,overflow-x,overflow-y,whitespace|not-sr:sr|rounded:rounded-s,rounded-e,rounded-t,rounded-r,rounded-b,rounded-l,rounded-ss,rounded-se,rounded-ee,rounded-es,rounded-tl,rounded-tr,rounded-br,rounded-bl|rounded-s:rounded-ss,rounded-es|rounded-e:rounded-se,rounded-ee|rounded-t:rounded-tl,rounded-tr|rounded-r:rounded-tr,rounded-br|rounded-b:rounded-br,rounded-bl|rounded-l:rounded-tl,rounded-bl|border-spacing:border-spacing-x,border-spacing-y|border-w:border-w-x,border-w-y,border-w-s,border-w-e,border-w-bs,border-w-be,border-w-t,border-w-r,border-w-b,border-w-l|border-w-x:border-w-s,border-w-e,border-w-r,border-w-l|border-w-y:border-w-bs,border-w-be,border-w-t,border-w-b|border-color:border-color-x,border-color-y,border-color-s,border-color-e,border-color-bs,border-color-be,border-color-t,border-color-r,border-color-b,border-color-l|border-color-x:border-color-s,border-color-e,border-color-r,border-color-l|border-color-y:border-color-bs,border-color-be,border-color-t,border-color-b|mask-image-x-from-pos:mask-image-r-from-pos,mask-image-l-from-pos|mask-image-x-to-pos:mask-image-r-to-pos,mask-image-l-to-pos|mask-image-x-from-color:mask-image-r-from-color,mask-image-l-from-color|mask-image-x-to-color:mask-image-r-to-color,mask-image-l-to-color|mask-image-y-from-pos:mask-image-t-from-pos,mask-image-b-from-pos|mask-image-y-to-pos:mask-image-t-to-pos,mask-image-b-to-pos|mask-image-y-from-color:mask-image-t-from-color,mask-image-b-from-color|mask-image-y-to-color:mask-image-t-to-color,mask-image-b-to-color|translate:translate-x,translate-y,translate-none|translate-none:translate,translate-x,translate-y,translate-z,translate-3d|translate-x:translate-none|translate-y:translate-none|translate-z:translate-none|translate-3d:translate-none|scroll-m:scroll-mx,scroll-my,scroll-ms,scroll-me,scroll-mbs,scroll-mbe,scroll-mt,scroll-mr,scroll-mb,scroll-ml|scroll-mx:scroll-ms,scroll-me,scroll-mr,scroll-ml|scroll-my:scroll-mbs,scroll-mbe,scroll-mt,scroll-mb|scroll-p:scroll-px,scroll-py,scroll-ps,scroll-pe,scroll-pbs,scroll-pbe,scroll-pt,scroll-pr,scroll-pb,scroll-pl|scroll-px:scroll-ps,scroll-pe,scroll-pr,scroll-pl|scroll-py:scroll-pbs,scroll-pbe,scroll-pt,scroll-pb|contain:contain-size,contain-layout,contain-paint,contain-style|contain-size:contain|contain-layout:contain|contain-paint:contain|contain-style:contain|touch:touch-x,touch-y,touch-pz|touch-x:touch|touch-y:touch|touch-pz:touch`.split(
 	"|",
 )) {

@@ -26,7 +26,14 @@
  * <div className={cx(maybeClass ?? "fallback")} />
  */
 
-/** Whether the node is `typeof <name> === "function"`, the test that resolves a render-prop className. */
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
+/**
+ * Whether the node is `typeof <name> === "function"`, the test that resolves a render-prop className.
+ *
+ * @param {AstNode} node
+ * @returns {boolean}
+ */
 function isFunctionTypeCheck(node) {
 	return (
 		node.type === "BinaryExpression" &&
@@ -38,6 +45,7 @@ function isFunctionTypeCheck(node) {
 	);
 }
 
+/** @type {Rule} */
 const noClassnameConstruction = {
 	meta: {},
 	create(context) {

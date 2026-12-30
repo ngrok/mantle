@@ -432,7 +432,7 @@ function useSlotContent(
 
 /** Puts `render`'s content inside `host`, the element that renders. */
 function contentInto(host: ReactNode, render: (inner: ReactNode) => ReactNode): ReactNode {
-	if (!isValidElement<{ children?: unknown }>(host)) {
+	if (!isValidElement<{ children?: ReactNode | ((...args: unknown[]) => ReactNode) }>(host)) {
 		return host;
 	}
 	const inner = host.props.children;
@@ -440,11 +440,10 @@ function contentInto(host: ReactNode, render: (inner: ReactNode) => ReactNode): 
 	// children. It stays a function that the element calls, and the part's
 	// content wraps what it returns.
 	if (typeof inner === "function") {
-		const renderInner = (...args: unknown[]) => render(Reflect.apply(inner, undefined, args));
+		const renderInner = (...args: unknown[]) => render(inner(...args));
 		return cloneElement(host, { children: renderInner });
 	}
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: anything but a function is a React child here.
-	const content = render(inner as ReactNode);
+	const content = render(inner);
 	// Why unchanged: an own `children: undefined` would override a child's default children.
 	return inner === undefined && content === undefined
 		? host

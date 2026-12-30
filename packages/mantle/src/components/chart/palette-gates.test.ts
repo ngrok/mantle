@@ -129,11 +129,14 @@ describe("deltaE", () => {
 	});
 });
 
+/** `expect.closeTo`, typed as the matcher it returns. Why: vitest types each asymmetric matcher as `any`. */
+const closeTo = (expected: number, digits: number): unknown => expect.closeTo(expected, digits);
+
 describe("the gates", () => {
 	test("offBandSlots reports the slot number and its lightness", () => {
 		// #ffffff is L 1.0, well above the light ceiling of 0.77.
 		expect(offBandSlots(["#3e6ff4", "#ffffff"], "light")).toEqual([
-			{ slot: 2, hex: "#ffffff", lightness: expect.closeTo(1, 2) },
+			{ slot: 2, hex: "#ffffff", lightness: closeTo(1, 2) },
 		]);
 	});
 
@@ -159,11 +162,11 @@ describe("the gates", () => {
 		// and #959595 is 2.995:1), so this call omits `minimum` and still pins the
 		// `CONTRAST_MIN` default rather than any looser number.
 		expect(lowContrastSlots(["#949494", "#959595"], "#ffffff")).toEqual([
-			{ slot: 2, hex: "#959595", ratio: expect.closeTo(2.995, 3) },
+			{ slot: 2, hex: "#959595", ratio: closeTo(2.995, 3) },
 		]);
 		// #8e51ff is 4.40:1 on white: over that default, under a 4.5:1 floor.
 		expect(lowContrastSlots(["#8e51ff"], "#ffffff", { minimum: 4.5 })).toEqual([
-			{ slot: 1, hex: "#8e51ff", ratio: expect.closeTo(4.4, 2) },
+			{ slot: 1, hex: "#8e51ff", ratio: closeTo(4.4, 2) },
 		]);
 	});
 

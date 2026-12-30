@@ -40,8 +40,15 @@
  * await userEvent.click(screen.getByText("Pro"), { force: true });
  */
 
+/** @import { AstNode, CallExpressionNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const TEST_FUNCTION_NAMES = new Set(["it", "test"]);
-/** Whether the call chain under a matcher call starts at `expect(…)` or `expect.element(…)`. */
+/**
+ * Whether the call chain under a matcher call starts at `expect(…)` or `expect.element(…)`.
+ *
+ * @param {AstNode | null} node
+ * @returns {boolean}
+ */
 function isExpectChain(node) {
 	let current = node;
 	while (current != null) {
@@ -67,12 +74,26 @@ function isExpectChain(node) {
 	return false;
 }
 
-/** Collects the matcher names called on `expect` chains in a subtree. */
+/**
+ * Whether a value from a node's fields is a node, not a location or a literal value.
+ *
+ * @param {object} value
+ * @returns {value is AstNode}
+ */
+const isNode = (value) => "type" in value && typeof value.type === "string";
+
+/**
+ * Collects the matcher names called on `expect` chains in a subtree.
+ *
+ * @param {unknown} node
+ * @param {string[]} matchers
+ */
 function collectMatchers(node, matchers) {
 	if (node == null || typeof node !== "object") {
 		return;
 	}
 	if (
+		isNode(node) &&
 		node.type === "CallExpression" &&
 		node.callee.type === "MemberExpression" &&
 		node.callee.property.type === "Identifier" &&
@@ -80,7 +101,9 @@ function collectMatchers(node, matchers) {
 	) {
 		matchers.push(node.callee.property.name);
 	}
-	for (const [key, child] of Object.entries(node)) {
+	/** @type {[string, unknown][]} */
+	const fields = Object.entries(node);
+	for (const [key, child] of fields) {
 		if (key === "parent") {
 			continue;
 		}
@@ -94,6 +117,7 @@ function collectMatchers(node, matchers) {
 	}
 }
 
+/** @type {Rule} */
 const noOnlyToBeDefined = {
 	meta: {},
 	create(context) {
@@ -106,9 +130,11 @@ const noOnlyToBeDefined = {
 					(argument) =>
 						argument.type === "ArrowFunctionExpression" || argument.type === "FunctionExpression",
 				);
-				if (body == null) {
+				// Why the type test: `find` does not narrow `body` to a function.
+				if (body?.type !== "ArrowFunctionExpression" && body?.type !== "FunctionExpression") {
 					return;
 				}
+				/** @type {string[]} */
 				const matchers = [];
 				collectMatchers(body.body, matchers);
 				if (matchers.length > 0 && matchers.every((matcher) => matcher === "toBeDefined")) {
@@ -133,7 +159,13 @@ const CONFIG_TEARDOWN = new Set([
 
 const CLEANUP_SOURCES = new Set(["@testing-library/react", "vitest-browser-react"]);
 
-/** Whether the call is `vi.<teardown>()` or a `cleanup()` imported from a testing library. */
+/**
+ * Whether the call is `vi.<teardown>()` or a `cleanup()` imported from a testing library.
+ *
+ * @param {CallExpressionNode} call
+ * @param {Set<string>} cleanupNames
+ * @returns {boolean}
+ */
 function isConfigTeardown(call, cleanupNames) {
 	const { callee } = call;
 	if (callee.type === "Identifier") {
@@ -148,9 +180,11 @@ function isConfigTeardown(call, cleanupNames) {
 	);
 }
 
+/** @type {Rule} */
 const noConfigTeardown = {
 	meta: {},
 	create(context) {
+		/** @type {Set<string>} */
 		const cleanupNames = new Set();
 		return {
 			ImportDeclaration(node) {
@@ -180,9 +214,11 @@ const noConfigTeardown = {
 					});
 					return;
 				}
+				// Why `body == null`: the type allows a function with no body, such as a `declare function`.
 				if (
-					callback?.type !== "ArrowFunctionExpression" &&
-					callback?.type !== "FunctionExpression"
+					(callback?.type !== "ArrowFunctionExpression" &&
+						callback?.type !== "FunctionExpression") ||
+					callback.body == null
 				) {
 					return;
 				}
@@ -206,6 +242,7 @@ const noConfigTeardown = {
 	},
 };
 
+/** @type {Rule} */
 const noHappyDomToBeVisible = {
 	meta: {},
 	create(context) {
@@ -231,7 +268,12 @@ const noHappyDomToBeVisible = {
 	},
 };
 
-/** Whether the node is `process.env`, or a key read from it at any depth. */
+/**
+ * Whether the node is `process.env`, or a key read from it at any depth.
+ *
+ * @param {AstNode | undefined} node
+ * @returns {boolean}
+ */
 function isProcessEnv(node) {
 	if (node?.type !== "MemberExpression") {
 		return false;
@@ -244,6 +286,7 @@ function isProcessEnv(node) {
 	return isEnv || isProcessEnv(node.object);
 }
 
+/** @type {Rule} */
 const noProcessEnvWrite = {
 	meta: {},
 	create(context) {
@@ -297,6 +340,7 @@ const POINTER_ACTIONS = new Set([
 ]);
 const WHY_FORCE = /^\s*Why force\b/;
 
+/** @type {Rule} */
 const requireForceReason = {
 	meta: {},
 	create(context) {
@@ -315,6 +359,8 @@ const requireForceReason = {
 					node.value.value !== true ||
 					node.parent.parent?.type !== "CallExpression" ||
 					node.parent.parent.callee.type !== "MemberExpression" ||
+					(node.parent.parent.callee.property.type !== "Identifier" &&
+						node.parent.parent.callee.property.type !== "PrivateIdentifier") ||
 					!POINTER_ACTIONS.has(node.parent.parent.callee.property.name)
 				) {
 					return;

@@ -85,7 +85,7 @@ A rule tagged `(lint: name)` has an oxlint check, and the lint message says why 
 ### TypeScript
 
 - Strict mode enabled. Shared configs from `@cfg/tsconfig`.
-- No `any`; use `unknown` and narrow it. (lint: `no-explicit-any`)
+- No `any`; use `unknown` and narrow it. (lint: `no-explicit-any`, `no-unsafe-*`)
 - Use `type`, not `interface`, outside `declare global` and `declare module`. A `type` cannot merge by accident. (lint: `mantle/prefer-type-alias`)
 - No non-null assertions (`value!`). Narrow with null checks, early returns, assertion functions, or a restructure. (lint: `typescript/no-non-null-assertion`)
 - Use `value == null` and `value != null` to cover `null` and `undefined`. Use `=== undefined` only when `undefined` and `null` mean different things. (lint: `eqeqeq` rejects `=== null`)

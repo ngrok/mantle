@@ -231,12 +231,13 @@ describe.runIf(hasCdpTouch).each(families)("$slot under a finger", ({ slot, char
 
 	test("a tap activates the datum under the finger", async () => {
 		const { onDatumActivate, at } = setup();
+		const anyIndex: unknown = expect.any(Number);
 		await waitFor(async () => {
 			await touch("touchStart", at(0.5));
 			await touch("touchEnd");
 			expect(onDatumActivate).toHaveBeenCalledTimes(1);
 			expect(onDatumActivate).toHaveBeenLastCalledWith(
-				expect.objectContaining({ index: expect.any(Number) }),
+				expect.objectContaining({ index: anyIndex }),
 			);
 		});
 	});

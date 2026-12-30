@@ -171,8 +171,9 @@ describe("Markdown", () => {
 			</Markdown>,
 		);
 		expect(onBlockComplete).toHaveBeenCalledTimes(1);
+		const heading: unknown = expect.objectContaining({ type: "heading" });
 		expect(onBlockComplete).toHaveBeenLastCalledWith(
-			expect.objectContaining({ index: 0, token: expect.objectContaining({ type: "heading" }) }),
+			expect.objectContaining({ index: 0, token: heading }),
 		);
 		rerender(<Markdown {...props}>{"# Title\n\nBody text."}</Markdown>);
 		expect(onBlockComplete).toHaveBeenCalledTimes(2);

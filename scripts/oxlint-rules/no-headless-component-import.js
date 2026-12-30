@@ -15,6 +15,8 @@
  * import { findTabbableDescendants } from "../utils/tabbable.js";
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 import path from "node:path";
 
 const HEADLESS_FILE = /^(.*\/packages\/mantle\/src)\/(?:behaviors|hooks|utils)\//;
@@ -23,17 +25,23 @@ const TEST_FILE = /\.test\.[jt]sx?$/;
 const MESSAGE =
 	"A headless module must not import from `components/`. Move the shared code into `utils/`, and import it from there.";
 
-/** The path of a string or a template literal with no expression, or `undefined`. */
+/**
+ * The path of a string or a template literal with no expression, or `undefined`.
+ *
+ * @param {AstNode} source
+ * @returns {unknown}
+ */
 function sourceText(source) {
-	if (source?.type === "Literal") {
+	if (source.type === "Literal") {
 		return source.value;
 	}
-	if (source?.type === "TemplateLiteral" && source.expressions.length === 0) {
+	if (source.type === "TemplateLiteral" && source.expressions.length === 0) {
 		return source.quasis[0]?.value.cooked;
 	}
 	return undefined;
 }
 
+/** @type {Rule} */
 const noHeadlessComponentImport = {
 	meta: {
 		type: "problem",
@@ -47,9 +55,14 @@ const noHeadlessComponentImport = {
 		}
 		const componentsDir = `${match[1]}/components/`;
 
+		/**
+		 * @param {Extract<AstNode, { type: "ImportDeclaration" | "ImportExpression" | "ExportAllDeclaration" | "ExportNamedDeclaration" | "TSImportType" }>} node
+		 */
 		function check(node) {
-			// Why `argument`: an inline `import("…")` type holds its path there.
-			const source = node.source ?? node.argument?.literal ?? node.argument;
+			const source = node.source;
+			if (source == null) {
+				return;
+			}
 			const value = sourceText(source);
 			if (typeof value !== "string") {
 				return;

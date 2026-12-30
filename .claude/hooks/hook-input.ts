@@ -1,5 +1,8 @@
 // Reads the file that a Claude Code tool call writes, for the hooks in this directory.
 
+// Why: no tsconfig covers this directory for the type-aware lint, so the file loads the Node types itself.
+/// <reference types="node" />
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";

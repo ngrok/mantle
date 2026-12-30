@@ -297,7 +297,9 @@ describe("checkCode", () => {
 	it("judges props through chunk aliases, but not props from another package", () => {
 		expect(
 			partsOf(`${SHEET}<Sheet.Root><Sheet.Title level={2}>t</Sheet.Title></Sheet.Root>;`),
-		).toMatchObject([{ code: "unknown-prop", message: expect.stringContaining("level") }]);
+		).toMatchObject<Record<string, unknown>[]>([
+			{ code: "unknown-prop", message: expect.stringContaining("level") },
+		]);
 		expect(
 			partsOf(`${SHEET}<Sheet.Root><Sheet.Trigger asChild anything="1" /></Sheet.Root>;`),
 		).toEqual([]);
@@ -348,7 +350,7 @@ describe("checkCode", () => {
 					"<Sheet.Root><Sheet.Content><Sheet.Title>Inner</Sheet.Title></Sheet.Content></Sheet.Root>",
 				),
 			),
-		).toMatchObject([
+		).toMatchObject<Record<string, unknown>[]>([
 			{ code: "missing-dialog-title", message: expect.stringContaining("Sheet.Content") },
 		]);
 		expect(

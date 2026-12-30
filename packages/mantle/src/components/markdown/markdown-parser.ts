@@ -1,7 +1,6 @@
-import { lexMarkdown, type MarkdownTokenizer } from "./markdown-lexer.js";
+import { createTable, isTokenOf, lexMarkdown, type MarkdownTokenizer } from "./markdown-lexer.js";
 import { closeMarkdown, endsInFence } from "./close-markdown.js";
 import type {
-	FootnoteToken,
 	MarkdownFootnotes,
 	MarkdownLinks,
 	MarkdownToken as Token,
@@ -59,9 +58,9 @@ function lastContentIndex(tokens: readonly Token[]): number {
 /** Adds the reference definitions in `tokens` and in their children to `links`. The first definition of a label wins. */
 function addDefinitions(links: MarkdownLinks, tokens: readonly Token[]) {
 	for (const token of tokens) {
-		if (token.type === "def") {
+		if (isTokenOf(token, "def")) {
 			links[token.tag] ??= { href: token.href, title: token.title ?? "" };
-		} else if (token.type === "list") {
+		} else if (isTokenOf(token, "list")) {
 			addDefinitions(links, token.items);
 		} else if ("tokens" in token && token.tokens != null && token.type !== "paragraph") {
 			addDefinitions(links, token.tokens);
@@ -70,26 +69,21 @@ function addDefinitions(links: MarkdownLinks, tokens: readonly Token[]) {
 }
 
 const noNotes = (): MarkdownFootnotes => ({
-	definitions: Object.create(null),
-	references: Object.create(null),
+	definitions: createTable(null),
+	references: createTable(null),
 });
-
-/** Narrows a token to a footnote. Why a guard: an extension token's `type` is any string, so `===` cannot narrow it. */
-function isFootnote(token: Token): token is FootnoteToken {
-	return token.type === "footnote";
-}
 
 /** Adds the footnotes and footnote references in `tokens` and in their children to `notes`, in order. */
 function addNotes(notes: MarkdownFootnotes, tokens: readonly Token[]) {
 	for (const token of tokens) {
-		if (token.type === "footnoteRef") {
+		if (isTokenOf(token, "footnoteRef")) {
 			notes.references[token.label] = { number: token.number, count: token.occurrence };
-		} else if (isFootnote(token)) {
+		} else if (isTokenOf(token, "footnote")) {
 			notes.definitions[token.label] ??= token;
 		}
-		if (token.type === "list") {
+		if (isTokenOf(token, "list")) {
 			addNotes(notes, token.items);
-		} else if (token.type === "table") {
+		} else if (isTokenOf(token, "table")) {
 			addNotes(
 				notes,
 				[...token.header, ...token.rows.flat()].flatMap((cell) => cell.tokens),
@@ -305,8 +299,8 @@ function createMarkdownParser({
 	let frozenSource = "";
 	// The definitions in the finished blocks, and in the whole answer so far. Why apart: the text after the last
 	// finished block can still change, so its definitions are read again on each parse.
-	let frozenLinks: MarkdownLinks = Object.create(null);
-	let links: MarkdownLinks = Object.create(null);
+	let frozenLinks: MarkdownLinks = createTable(null);
+	let links: MarkdownLinks = createTable(null);
 	// Whether a finished block was lexed with definitions. Why: a definition that later changes or goes away
 	// leaves a stale link in it, so the final parse must lex the whole answer again.
 	let frozenReadLinks = false;
@@ -335,14 +329,14 @@ function createMarkdownParser({
 	 * block can come before its definition, and only a whole lex resolves it.
 	 */
 	const parseWhole = (source: string): MarkdownSnapshot => {
-		const all = lex(source, { links: Object.create(null), notes: noNotes(), awaitNotes: false });
+		const all = lex(source, { links: createTable(null), notes: noNotes(), awaitNotes: false });
 		const blocks = contentTokens(all);
 		frozen = blocks.slice(0, -1);
 		frozenSource = all
 			.slice(0, Math.max(lastContentIndex(all), 0))
 			.map((token) => token.raw)
 			.join("");
-		frozenLinks = Object.create(null);
+		frozenLinks = createTable(null);
 		addDefinitions(frozenLinks, frozen);
 		frozenReadLinks = Object.keys(all.links).length > 0;
 		frozenNotes = noNotes();
@@ -368,7 +362,7 @@ function createMarkdownParser({
 				frozenAwaits = true;
 				frozen = [];
 				frozenSource = "";
-				frozenLinks = Object.create(null);
+				frozenLinks = createTable(null);
 				frozenReadLinks = false;
 				frozenNotes = noNotes();
 			}
@@ -413,7 +407,7 @@ function createMarkdownParser({
 					// Why the closed tail, and no frozen state: it is the text the last frame showed, and a closer can
 					// split a block that more text would join again.
 					const all = lex(frozenSource + closedTail(), {
-						links: Object.create(null),
+						links: createTable(null),
 						notes: noNotes(),
 						awaitNotes: true,
 					});
@@ -447,8 +441,8 @@ function createMarkdownParser({
 				if (finishedRaw.includes("[^")) {
 					// Why a copy: the lexer returns its seed when it adds no footnote, so `notes` can be this object.
 					const next = {
-						definitions: Object.assign(Object.create(null), frozenNotes.definitions),
-						references: Object.assign(Object.create(null), frozenNotes.references),
+						definitions: Object.assign(createTable(null), frozenNotes.definitions),
+						references: Object.assign(createTable(null), frozenNotes.references),
 					};
 					addNotes(next, finished);
 					// Why the check: `[^` in code adds no footnote, and a new object costs the identity check of `setNotes`.

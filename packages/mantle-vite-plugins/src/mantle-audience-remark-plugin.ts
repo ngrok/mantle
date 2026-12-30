@@ -152,6 +152,10 @@ function isAudienceElement(node: MdastNode): boolean {
 	);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value != null && !Array.isArray(value);
+}
+
 /**
  * Throws when an ESM block imports `Audience` under another name, from mantle or from a module
  * that re-exports it. Why: the plugin matches the element name `Audience`, so an alias such as
@@ -162,7 +166,7 @@ function rejectAudienceAlias(node: MdastNode): void {
 		return;
 	}
 	const program = node.data != null && "estree" in node.data ? node.data.estree : undefined;
-	const body =
+	const body: unknown[] =
 		program != null &&
 		typeof program === "object" &&
 		"body" in program &&
@@ -170,17 +174,25 @@ function rejectAudienceAlias(node: MdastNode): void {
 			? program.body
 			: [];
 	for (const statement of body) {
-		if (statement?.type !== "ImportDeclaration") {
+		if (!isRecord(statement) || statement.type !== "ImportDeclaration") {
 			continue;
 		}
 		const fromMantle = isAudienceSource(statement.source);
-		for (const specifier of statement.specifiers ?? []) {
+		const specifiers: unknown[] = Array.isArray(statement.specifiers) ? statement.specifiers : [];
+		for (const specifier of specifiers) {
+			if (!isRecord(specifier)) {
+				continue;
+			}
+			const imported: Record<string, unknown> = isRecord(specifier.imported)
+				? specifier.imported
+				: {};
+			const local: Record<string, unknown> = isRecord(specifier.local) ? specifier.local : {};
 			const renames =
 				(fromMantle && specifier.type === "ImportNamespaceSpecifier") ||
 				(specifier.type === "ImportSpecifier" &&
 					// Why `value`: an import such as `{ "Audience" as For }` names it with a string.
-					(specifier.imported?.name ?? specifier.imported?.value) === "Audience" &&
-					specifier.local?.name !== "Audience");
+					(imported.name ?? imported.value) === "Audience" &&
+					local.name !== "Audience");
 			if (renames) {
 				throw new Error(
 					`The import${lineOf(node)} renames Audience. Import it as { Audience }, so the build can filter it.`,

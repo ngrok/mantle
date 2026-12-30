@@ -12,8 +12,11 @@
  * // oxlint-disable-next-line typescript/no-deprecated -- Why: the `MediaQueryList` type still requires it.
  */
 
+/** @import { Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const DIRECTIVE = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+(.*))?$/s;
 
+/** @type {Rule} */
 const requireSuppressionReason = {
 	meta: {},
 	create(context) {

@@ -12,6 +12,8 @@
  * // The flush resets the cursor and the queue.
  */
 
+/** @import { Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
 const EM_DASH = "—";
 const FENCE = /^(`{3,}|~{3,})/;
 const TAG = /^@(\w+)/;
@@ -22,9 +24,14 @@ const INLINE_CODE = /(`+)[^`]*?\1/g;
  *
  * @example
  * proseEmDashLines(" a — b\n * @example\n * c — d"); // => [0]
+ *
+ * @param {string} commentValue
+ * @returns {number[]}
  */
 function proseEmDashLines(commentValue) {
+	/** @type {number[]} */
 	const offsets = [];
+	/** @type {string | null} */
 	let openFence = null;
 	let inExample = false;
 	commentValue.split("\n").forEach((rawLine, offset) => {
@@ -52,6 +59,7 @@ function proseEmDashLines(commentValue) {
 	return offsets;
 }
 
+/** @type {Rule} */
 const noEmDashComment = {
 	meta: {},
 	create(context) {

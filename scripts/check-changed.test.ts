@@ -117,6 +117,16 @@ describe("planChecks", () => {
 		expect(lint?.args).toEqual(["run", "lint"]);
 	});
 
+	it("generates route types before it lints a docs site file, and not before a package file", () => {
+		const names = (file: string) =>
+			planChecks({ files: [file], deleted: [], base: "origin/main" })
+				.map((step) => step.name)
+				.filter((name) => name === "typegen" || name === "lint");
+
+		expect(names("apps/www/app/routes/catch-all.tsx")).toEqual(["typegen", "lint"]);
+		expect(names("packages/mantle/src/utils/cx/merge.ts")).toEqual(["lint"]);
+	});
+
 	it("runs the root script tasks for a changeset-only change", () => {
 		expect(stepNames([".changeset/new-feature.md"])).toEqual([
 			"fmt",

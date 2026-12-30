@@ -416,7 +416,7 @@ describe("ChartEngine yDomain changes", () => {
 				new Proxy(
 					{ x: index, a: index * 2 },
 					{
-						get(target, key, receiver) {
+						get(target, key, receiver): unknown {
 							reads += 1;
 							return Reflect.get(target, key, receiver);
 						},

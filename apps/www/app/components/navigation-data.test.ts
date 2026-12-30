@@ -9,7 +9,7 @@ it("formatMigrationNumber zero-pads to four digits, leaves a wider number alone,
 });
 
 it("reads each guide's short title, slug, and route from its file", () => {
-	expect(migrations.find((migration) => migration.number === 8)).toEqual({
+	expect(migrations.find((migration) => migration.number === 8)).toEqual<Record<string, unknown>>({
 		number: 8,
 		slug: "tabs-separator-migration",
 		title: "Tabs Separator",

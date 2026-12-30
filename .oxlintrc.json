@@ -247,7 +247,12 @@
     "typescript/no-unnecessary-type-arguments": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "typescript/no-unnecessary-type-conversion": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
     "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
     "typescript/no-unsafe-type-assertion": "error",
     "typescript/no-useless-default-assignment": "error",
     "typescript/prefer-find": "error",
@@ -431,7 +436,14 @@
         "eslint/no-case-declarations": "off",
         "eslint/no-empty": "off",
         "eslint/no-unreachable-loop": "off",
-        "ngrok/mantle-require-control-label": "off"
+        "ngrok/mantle-require-control-label": "off",
+        // Why: a fixture imports the API a codemod rewrites, which mantle no longer exports, so
+        // each use has the error type. No type can fix it without a change to the bytes.
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
       }
     },
     {

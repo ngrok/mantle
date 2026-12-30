@@ -85,8 +85,19 @@
       "cache": false,
       "outputs": ["**/.react-router/**"]
     },
+    // Why: type-aware lint reads the route types that React Router generates. Without them, each
+    // route's props have the error type, and the no-unsafe-* rules report every use.
+    "@app/www#typegen": {
+      "dependsOn": ["@ngrok/mantle-vite-plugins#build"],
+      "outputs": [".react-router/**"]
+    },
     "//#typecheck:scripts": {
-      "inputs": ["scripts/**", ".claude/hooks/**", "config/tsconfig/**"]
+      "inputs": [
+        "scripts/**",
+        ".claude/hooks/**",
+        "config/tsconfig/**",
+        "packages/oxlint-plugin/src/types.ts"
+      ]
     }
   },
   "remoteCache": {

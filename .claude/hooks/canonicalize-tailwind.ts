@@ -3,6 +3,9 @@
 // A Claude Code PostToolUse hook: rewrite the Tailwind classes in the file an edit just wrote to their canonical form.
 // Why at once: the agent reads the canonical form back in the same turn instead of meeting it at commit time.
 
+// Why: no tsconfig covers this directory for the type-aware lint, so the file loads the Node types itself.
+/// <reference types="node" />
+
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";

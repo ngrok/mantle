@@ -534,7 +534,7 @@ export function createMantleMcpServer(dependencies: McpDependencies, request?: R
 					const first = issue.path?.[0];
 					const key = typeof first === "object" ? first.key : first;
 					const argument = key == null ? "arguments" : String(key);
-					const argumentValue =
+					const argumentValue: unknown =
 						key == null || typeof value !== "object" || value == null
 							? value
 							: Reflect.get(value, key);

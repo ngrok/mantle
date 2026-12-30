@@ -58,7 +58,7 @@ async function fetchRoute(urlPath: string): Promise<Response> {
 	) {
 		throw new Error(`${entry.file} has no loader`);
 	}
-	const response: unknown = await routeModule.loader();
+	const response: unknown = await (routeModule.loader as () => unknown)();
 	if (!(response instanceof Response)) {
 		throw new Error(`${entry.file} did not return a Response`);
 	}

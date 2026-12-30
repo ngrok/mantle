@@ -28,6 +28,12 @@
  * type ToggleProps = { checked?: boolean; onCheckedChange?: (checked: boolean) => void };
  */
 
+/** @import { AstNode, Rule } from "../../packages/oxlint-plugin/src/types.ts" */
+
+/** @typedef {Extract<AstNode, { type: "TSTypeAliasDeclaration" }>["typeAnnotation"]} TypeNode */
+/** @typedef {Extract<AstNode, { type: "TSTypeLiteral" }>} TypeLiteral */
+/** @typedef {TypeLiteral["members"][number]} Signature */
+
 const VALUE_TYPES = new Set([
 	"TSStringKeyword",
 	"TSNumberKeyword",
@@ -44,7 +50,12 @@ const ARRAY_REFERENCES = new Set(["Array", "ReadonlyArray"]);
 /** Generic types that keep every key of the object type they wrap. */
 const WRAPPERS = new Set(["PropsWithChildren", "Readonly", "Required"]);
 
-/** Whether a type is a value, not an event. `null` and `undefined` in a union do not count. */
+/**
+ * Whether a type is a value, not an event. `null` and `undefined` in a union do not count.
+ * @param {TypeNode} type
+ * @param {ReadonlySet<string>} typeParameters
+ * @returns {boolean}
+ */
 function isValueType(type, typeParameters) {
 	switch (type.type) {
 		case "TSUnionType": {
@@ -64,7 +75,11 @@ function isValueType(type, typeParameters) {
 	}
 }
 
-/** The key of a property or method signature, or `null` for a computed key. */
+/**
+ * The key of a property or method signature, or `null` for a computed key.
+ * @param {Signature} member
+ * @returns {string | null}
+ */
 function keyName(member) {
 	if (
 		(member.type !== "TSPropertySignature" && member.type !== "TSMethodSignature") ||
@@ -80,25 +95,44 @@ function keyName(member) {
 		: null;
 }
 
-/** Whether a callback's first parameter is a value, not an event. */
+/**
+ * Whether a callback's first parameter is a value, not an event.
+ * @param {Signature} member
+ * @param {ReadonlySet<string>} typeParameters
+ * @returns {boolean}
+ */
 function takesValue(member, typeParameters) {
-	let type = member.type === "TSMethodSignature" ? member : member.typeAnnotation?.typeAnnotation;
+	/** @type {TypeNode | Extract<Signature, { type: "TSMethodSignature" }> | null | undefined} */
+	let type = null;
+	if (member.type === "TSMethodSignature") {
+		type = member;
+	} else if (member.type === "TSPropertySignature") {
+		type = member.typeAnnotation?.typeAnnotation;
+	}
 	if (type?.type === "TSUnionType") {
 		type = type.types.find((part) => part.type === "TSFunctionType");
 	}
 	if (type?.type !== "TSFunctionType" && type?.type !== "TSMethodSignature") {
 		return false;
 	}
-	const first = type.params[0]?.typeAnnotation?.typeAnnotation;
+	const [param] = type.params;
+	// Why skip a parameter property: it has no type of its own, and only a constructor takes one.
+	const first =
+		param?.type === "TSParameterProperty" ? null : param?.typeAnnotation?.typeAnnotation;
 	return first != null && isValueType(first, typeParameters);
 }
 
+/** @type {Rule} */
 const propVocabulary = {
 	meta: {},
 	create(context) {
 		if (/\.(?:browser\.)?test\.[jt]sx?$/.test(context.filename)) {
 			return {};
 		}
+		/**
+		 * @param {Signature} node
+		 * @param {string} message
+		 */
 		const report = (node, message) =>
 			context.report({ node, message: `${message} (COMPONENT_SPEC.md §1.11).` });
 		return {
@@ -106,7 +140,9 @@ const propVocabulary = {
 				if (!node.id.name.endsWith("Props")) {
 					return;
 				}
+				/** @type {TypeLiteral[]} */
 				const literals = [];
+				/** @param {TypeNode | null | undefined} type */
 				const collect = (type) => {
 					if (type == null) {
 						return;
@@ -122,7 +158,7 @@ const propVocabulary = {
 						type.typeName.type === "Identifier" &&
 						WRAPPERS.has(type.typeName.name)
 					) {
-						(type.typeArguments ?? type.typeParameters)?.params.forEach(collect);
+						type.typeArguments?.params.forEach(collect);
 					}
 				};
 				collect(node.typeAnnotation);

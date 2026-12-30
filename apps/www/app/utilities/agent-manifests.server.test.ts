@@ -106,7 +106,7 @@ describe("the site's agent manifest", () => {
 		});
 
 		expect(top).toEqual(
-			expect.objectContaining({
+			expect.objectContaining<{ record: unknown; strong: boolean }>({
 				record: expect.objectContaining({ name: "Separator" }),
 				strong: true,
 			}),
@@ -146,7 +146,10 @@ describe("the site's agent manifest", () => {
 		const records = recordsOf({ manifest });
 
 		expect(findRecords(records, { query })[0]).toEqual(
-			expect.objectContaining({ record: expect.objectContaining({ name }), strong: true }),
+			expect.objectContaining<{ record: unknown; strong: boolean }>({
+				record: expect.objectContaining({ name }),
+				strong: true,
+			}),
 		);
 	});
 	// Mantle has no part for these queries. A part name in the query must not hide the gap.

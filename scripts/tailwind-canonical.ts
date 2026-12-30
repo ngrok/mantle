@@ -539,6 +539,20 @@ function cssVariables(css: string): string[] {
 
 type CacheFile = { key: string; forms: Record<string, string> };
 
+/** Whether `value` has the shape of a cache file. */
+function isCacheFile(value: unknown): value is CacheFile {
+	return (
+		typeof value === "object" &&
+		value != null &&
+		"key" in value &&
+		typeof value.key === "string" &&
+		"forms" in value &&
+		typeof value.forms === "object" &&
+		value.forms != null &&
+		Object.values(value.forms).every((form) => typeof form === "string")
+	);
+}
+
 /**
  * Computes the key a CSS entry's cache must carry to stay valid: the lockfile,
  * which pins Tailwind and each plugin, and the content of the entry and of each
@@ -564,8 +578,8 @@ export async function cacheKeyFor(entryPath: string): Promise<string> {
 /** Reads the forms of a cache file; a missing file or a stale key reads as empty. */
 async function readForms(filePath: string, key: string): Promise<Map<string, string>> {
 	try {
-		const parsed: CacheFile = JSON.parse(await readFile(filePath, "utf8"));
-		if (parsed.key === key) {
+		const parsed: unknown = JSON.parse(await readFile(filePath, "utf8"));
+		if (isCacheFile(parsed) && parsed.key === key) {
 			return new Map(Object.entries(parsed.forms));
 		}
 	} catch {

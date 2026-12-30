@@ -131,13 +131,15 @@ function preventThemeFlash({
 			let timestamp: unknown;
 			let stored: unknown;
 			try {
-				({
-					theme: sent,
-					timestamp,
-					stored,
-				} = Object(
-					event.type === "storage" ? JSON.parse(Object(event).newValue) : Object(event).data,
-				));
+				const message: unknown =
+					event.type === "storage"
+						? JSON.parse(String(Reflect.get(event, "newValue")))
+						: Reflect.get(event, "data");
+				if (typeof message === "object" && message != null) {
+					sent = Reflect.get(message, "theme");
+					timestamp = Reflect.get(message, "timestamp");
+					stored = Reflect.get(message, "stored");
+				}
 			} catch {
 				// A malformed ping falls back to the cookie.
 			}

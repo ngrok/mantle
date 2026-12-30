@@ -52,11 +52,37 @@ export function readGrammarModules(): Map<string, string> {
 
 type PrecompileRegexes = (registrations: readonly LanguageRegistration[]) => string;
 
+/** Whether `module` exports a `precompileRegexes` function. */
+const hasPrecompileRegexes = (
+	module: unknown,
+): module is { precompileRegexes: PrecompileRegexes } =>
+	typeof module === "object" &&
+	module != null &&
+	"precompileRegexes" in module &&
+	typeof module.precompileRegexes === "function";
+
+/** Whether `module` has a default export that is a list of grammars. */
+const hasRegistrations = (module: unknown): module is { default: LanguageRegistration[] } =>
+	typeof module === "object" &&
+	module != null &&
+	"default" in module &&
+	Array.isArray(module.default) &&
+	module.default.every(
+		(grammar: unknown) =>
+			typeof grammar === "object" &&
+			grammar != null &&
+			"scopeName" in grammar &&
+			typeof grammar.scopeName === "string",
+	);
+
 const loadPrecompileRegexes = async (): Promise<PrecompileRegexes> => {
 	// Why a runtime import: the node tsconfig must not include `src` modules (see `scripts/fold-cx.ts`).
-	const module: { precompileRegexes: PrecompileRegexes } = await import(
+	const module: unknown = await import(
 		pathToFileURL(path.join(codeBlockDir, "grammar-regexes.ts")).href
 	);
+	if (!hasPrecompileRegexes(module)) {
+		throw new Error("precompile-grammar-regexes: grammar-regexes.ts exports no precompileRegexes.");
+	}
 	return module.precompileRegexes;
 };
 
@@ -89,9 +115,11 @@ export const precompileGrammarRegexesPlugin = () => {
 					throw new Error(`precompile-grammar-regexes: no grammar "${grammar}".`);
 				}
 				precompile ??= loadPrecompileRegexes();
-				const { default: registrations }: { default: LanguageRegistration[] } = await import(
-					pathToFileURL(resolveFromMantle(module)).href
-				);
+				const grammarModule: unknown = await import(pathToFileURL(resolveFromMantle(module)).href);
+				if (!hasRegistrations(grammarModule)) {
+					throw new Error(`precompile-grammar-regexes: "${grammar}" has no default grammar list.`);
+				}
+				const registrations = grammarModule.default;
 				return `export default ${JSON.stringify((await precompile)(registrations))};`;
 			},
 		},

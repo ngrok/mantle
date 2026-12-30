@@ -27,6 +27,7 @@ import { useCodeBlockStream } from "../code-block/use-code-block-stream.js";
 import * as Table from "../table/table-parts.js";
 import { INLINE_TAGS } from "./close-markdown.js";
 import { decodeEntities } from "./decode-entities.js";
+import { createTable } from "./markdown-lexer.js";
 import type { MarkdownMathToken } from "./markdown-math.js";
 import {
 	createMarkdownParser,
@@ -40,6 +41,7 @@ import type {
 	CodespanToken,
 	DelToken,
 	EmToken,
+	EscapeToken,
 	FootnoteRefToken,
 	FootnoteToken,
 	HeadingToken,
@@ -54,6 +56,7 @@ import type {
 	ParagraphToken,
 	StrongToken,
 	TableToken,
+	TextToken,
 	MarkdownToken as Token,
 } from "./markdown-tokens.js";
 import { safeUrl } from "./safe-url.js";
@@ -108,10 +111,14 @@ const BREAK_TAG = /^<br\s*\/?>$/i;
 const CODE_TAGS = new Set(["kbd", "samp", "tt", "var"]);
 
 /** Narrows a token to one kind. Why a guard: the token union holds an extension token whose `type` is any string, so a `switch` cannot narrow it. */
-function isTokenOf<Name extends keyof MarkdownTokens | "footnoteRef">(
+function isTokenOf<Name extends keyof MarkdownTokens | "escape" | "footnoteRef" | "text">(
 	token: Token,
 	type: Name,
-): token is (MarkdownTokens & { footnoteRef: FootnoteRefToken })[Name] {
+): token is (MarkdownTokens & {
+	escape: EscapeToken;
+	footnoteRef: FootnoteRefToken;
+	text: TextToken;
+})[Name] {
 	return token.type === type;
 }
 
@@ -222,7 +229,7 @@ function plainText(tokens: readonly Token[]): string {
 	for (const token of tokens) {
 		if (hasTokens(token)) {
 			text += plainText(token.tokens);
-		} else if (token.type === "text" || token.type === "escape") {
+		} else if (isTokenOf(token, "text") || isTokenOf(token, "escape")) {
 			text += decodeEntities(token.text);
 		} else if (token.type === "codespan") {
 			text += token.text;
@@ -757,7 +764,7 @@ const MarkdownGroup = /* @__PURE__ */ memo(function MarkdownGroup({
  * deep in a block, and its items compare `links` to render again when a
  * definition resolves one of their reference links.
  */
-const LinksContext = /* @__PURE__ */ createContext<MarkdownLinks>(Object.create(null));
+const LinksContext = /* @__PURE__ */ createContext<MarkdownLinks>(createTable(null));
 
 /** The footnotes of the answer. Why a context: a reference links to its note only once the note arrives. */
 const NotesContext = /* @__PURE__ */ createContext<MarkdownFootnotes>({
@@ -946,7 +953,7 @@ function Markdown({
 			return baseComponents;
 		}
 		return new Proxy<RenderComponents>(baseComponents, {
-			get: (target, key) => (key === fadeKey ? fade : Reflect.get(target, key)),
+			get: (target, key): unknown => (key === fadeKey ? fade : Reflect.get(target, key)),
 		});
 	}, [baseComponents, fade]);
 	const parser = useMemo(() => createMarkdownParser({ extensions }), [extensions]);
