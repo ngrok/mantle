@@ -181,6 +181,23 @@ function splitParagraph(node: unknown): unknown[] | undefined {
 	return result;
 }
 
+function isParagraph(node: unknown): boolean {
+	return isRecord(node) && node.type === "paragraph";
+}
+
+/** The inline content of `nodes`, with each paragraph's children lifted out and joined by a space. */
+function inlineChildren(nodes: readonly unknown[]): unknown[] {
+	return nodes.flatMap((child, index) => {
+		const lifted =
+			isParagraph(child) && isRecord(child) && Array.isArray(child.children)
+				? child.children
+				: [child];
+		return index > 0 && isParagraph(child) && isParagraph(nodes[index - 1])
+			? [{ type: "text", value: " " }, ...lifted]
+			: lifted;
+	});
+}
+
 /** The text of a node and its descendants, joined. */
 function textOf(node: unknown): string {
 	if (typeof node !== "object" || node == null) {
@@ -200,7 +217,11 @@ function textOf(node: unknown): string {
  * something was intentionally omitted rather than missing.
  */
 function defaultHandler(node: MdxJsxElement): HandlerResult {
-	const name = node.name ?? "Fragment";
+	// Why: a fragment `<>…</>` only groups its children, so its content is the markdown.
+	if (node.name == null) {
+		return { kind: "unwrap" };
+	}
+	const name = node.name;
 	return {
 		kind: "replace",
 		nodes: [{ type: "html", value: `<!-- <${name} /> omitted in markdown output -->` }],
@@ -304,14 +325,20 @@ function walk(parent: { children?: unknown }): void {
 			continue;
 		}
 		const proseType = isMdxJsxElement(node) ? proseTypes[node.name ?? ""] : undefined;
-		if (isMdxJsxElement(node) && proseType != null) {
-			const replacement = { type: proseType, children: node.children };
+		const isFlow = isMdxJsxElement(node) && node.type === "mdxJsxFlowElement";
+		if (isMdxJsxElement(node) && (proseType != null || node.name === "code")) {
+			// Why flatten and wrap: a tag on its own lines holds paragraphs and stands at block
+			// level. An inline node there makes the stringifier join the whole page onto one line.
+			const inline = isFlow ? inlineChildren(node.children) : node.children;
+			const converted: Record<string, unknown> =
+				node.name === "code"
+					? { type: "inlineCode", value: textOf(node) }
+					: { type: proseType, children: inline };
+			const isBlock = converted.type === "paragraph";
+			const replacement =
+				isFlow && !isBlock ? { type: "paragraph", children: [converted] } : converted;
 			children[i] = replacement;
 			walk(replacement);
-			continue;
-		}
-		if (isMdxJsxElement(node) && node.name === "code") {
-			children[i] = { type: "inlineCode", value: textOf(node) };
 			continue;
 		}
 

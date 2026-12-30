@@ -206,6 +206,33 @@ describe("mantleAudienceRemarkPlugin", () => {
 		expect((await toHtmlModule(source)).includes("_components.p")).toBe(hasParagraph);
 	});
 
+	test("stops the build on an Audience after an escaped backtick in alt text", async () => {
+		await expect(
+			toHtmlModule(
+				'![Press Ctrl+\\`<Audience for="agents"> or run `terminal.toggle`</Audience>](/keys.png)\n',
+			),
+		).rejects.toThrow(/alt text/);
+	});
+
+	test("lifts a block tag out of the prose paragraph it was unwrapped into", async () => {
+		const output = await toHtmlModule(
+			'Next step:\n<Audience for="humans"><p>Click Save.</p></Audience>\n<Audience for="agents">POST /save</Audience>\n',
+		);
+		// Why siblings: a `<p>` nested in the prose paragraph breaks hydration.
+		expect(output).toMatch(
+			/_components\.p, \{\s*children: "Next step:\\n"\s*\}\), "\\n", _jsx\("p"/,
+		);
+	});
+
+	test.each([
+		[
+			"a native strong",
+			'1. <strong><Audience for="humans">Click.</Audience></strong>\n2. Verify.\n',
+		],
+	])("drops a step left with only an emptied %s", (_, steps) => {
+		expect(toMarkdown(steps).trim()).toBe("1. Verify.");
+	});
+
 	test("stops the build on an Audience in a link title", async () => {
 		await expect(
 			toHtmlModule('[Setup](/setup "Use <Audience for=\\"agents\\">POST</Audience>")\n'),
@@ -253,7 +280,9 @@ describe("mantleAudienceRemarkPlugin", () => {
 	});
 
 	test("keeps a one-line block's HTML element out of a paragraph", () => {
-		expect(toMarkdown('<Audience for="agents"><p>Hi</p></Audience>\n').trim()).toBe("<p>Hi</p>");
+		expect(toMarkdown('<Audience for="agents"><p>Hi</p></Audience>\n').trim()).toBe(
+			"<p>\n  Hi\n</p>",
+		);
 	});
 
 	test("stops the build on an Audience in a link label", () => {

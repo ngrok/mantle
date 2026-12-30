@@ -188,8 +188,9 @@ const audienceTag = /<\s*Audience(?![\w.$-])/;
 function imageDescription(image: string, type: string): string {
 	const end = image.lastIndexOf("](");
 	const description = type === "image" && end > 0 ? image.slice(0, end) : image;
-	// Why drop code spans: a literal such as `<Audience>` in backticks is text, not an element.
-	return description.replaceAll(/(`+)[\s\S]*?\1/g, "");
+	// Why drop escapes first: an escaped backtick such as `Ctrl+\`` opens no code span. Why drop code
+	// spans: a literal such as `<Audience>` in backticks is text, not an element.
+	return description.replaceAll(/\\[\s\S]/g, "").replaceAll(/(`+)[\s\S]*?\1/g, "");
 }
 
 /**
@@ -303,6 +304,36 @@ const prunableTypes: ReadonlySet<string> = new Set([
 	"strong",
 ]);
 
+/**
+ * Nodes that `unwrap` put inside an existing paragraph but that render a block, such as a `<p>`.
+ * Why: the parent loop lifts them out, so a block never nests in a paragraph.
+ */
+const liftedBlocks = new WeakSet<MdastNode>();
+
+/** A paragraph split around its lifted blocks, so each block stands at block level. */
+function splitAroundLifted(paragraph: MdastNode): MdastNode[] {
+	const result: MdastNode[] = [];
+	let run: MdastNode[] = [];
+	const flush = () => {
+		if (!run.every(isBlank)) {
+			result.push({ type: "paragraph", children: run });
+		}
+		run = [];
+	};
+	for (const child of paragraph.children ?? []) {
+		if (liftedBlocks.has(child)) {
+			flush();
+			result.push(
+				child.type === "mdxJsxTextElement" ? { ...child, type: "mdxJsxFlowElement" } : child,
+			);
+		} else {
+			run.push(child);
+		}
+	}
+	flush();
+	return result;
+}
+
 /** Whether `node` renders nothing: blank text, or an MDX expression that holds only a comment. */
 function isBlank(node: MdastNode): boolean {
 	if (node.type === "text") {
@@ -377,6 +408,13 @@ function unwrap(node: MdastNode, parent: MdastNode): MdastNode[] {
 		parent.type === "paragraph" ||
 		((parent.type === "mdxJsxFlowElement" || parent.type === "mdxJsxTextElement") &&
 			/^[a-z]/.test(parent.name ?? ""));
+	if (parent.type === "paragraph") {
+		for (const child of children) {
+			if (!staysInline(child)) {
+				liftedBlocks.add(child);
+			}
+		}
+	}
 	const isInlineOnly =
 		node.type === "mdxJsxFlowElement" &&
 		!parentHoldsText &&
@@ -408,11 +446,18 @@ function filterAudience(
 			if (node.type === "heading") {
 				trimHeadingSpace(node);
 			}
-			const isEmptied =
-				hadChildren && prunableTypes.has(node.type) && (node.children ?? []).every(isBlank);
+			// Why the inline tags: an emptied `<strong>` or `<a>` would keep its step alive too.
+			const isPrunable =
+				prunableTypes.has(node.type) ||
+				(node.type === "mdxJsxTextElement" && inlineTags.has(node.name ?? ""));
+			const isEmptied = hadChildren && isPrunable && (node.children ?? []).every(isBlank);
 			if (isEmptied) {
 				children.splice(index, 1);
 				index--;
+			} else if (node.type === "paragraph" && node.children?.some((c) => liftedBlocks.has(c))) {
+				const split = splitAroundLifted(node);
+				children.splice(index, 1, ...split);
+				index += split.length - 1;
 			}
 			continue;
 		}
