@@ -8,7 +8,6 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	useSyncExternalStore,
 } from "react";
 import type {
 	HTMLAttributes,
@@ -19,7 +18,6 @@ import type {
 	RefObject,
 } from "react";
 import { useCallbackRef } from "../hooks/use-callback-ref.js";
-import { useIsomorphicLayoutEffect } from "../hooks/use-isomorphic-layout-effect.js";
 import { optionButtonProps } from "./option-button-props.js";
 import { createStore } from "./store.js";
 import type { Store } from "./store.js";
@@ -404,87 +402,44 @@ const childId = ({
 }): string | undefined =>
 	asChild && isValidElement<{ id?: string }>(children) ? (children.props.id ?? id) : id;
 
-/** The selected values that the options of a listbox read. */
-type Selection = {
-	get: () => readonly string[];
-	subscribe: (listener: () => void) => () => void;
-};
-
 /**
- * The part of a listbox that its options read: the store, the selected
- * values, the pick, and whether the whole list is disabled.
+ * The part of a listbox that its options read: the store, the pick, and
+ * whether the whole list is disabled. It changes only when `disabled` changes.
  */
 type OptionListbox = Pick<Listbox, "getStore" | "select"> & {
-	/** The selected values. Each option reads whether it holds its own value. */
-	selection: Selection;
 	/** Whether each option is inert, such as in a disabled picker. */
 	disabled?: boolean;
 };
 
-/** Whether two lists of values hold the same values in the same order. */
-const isSameValues = (left: readonly string[], right: readonly string[]): boolean =>
-	left.length === right.length && left.every((value, index) => value === right[index]);
-
-/** A selection that the root writes as it renders and announces after the commit. */
-const createSelection = (initial: readonly string[]) => {
-	let selected = initial;
-	const listeners = new Set<() => void>();
-	return {
-		get: () => selected,
-		write: (next: readonly string[]) => {
-			selected = next;
-		},
-		announce: () => {
-			for (const listener of listeners) {
-				listener();
-			}
-		},
-		subscribe: (listener: () => void) => {
-			listeners.add(listener);
-			return () => {
-				listeners.delete(listener);
-			};
-		},
-	};
+/**
+ * What an item part reads from its context: the stable `listbox`, and the
+ * selected values of this render.
+ */
+type ItemListbox = {
+	listbox: OptionListbox;
+	selected: ReadonlySet<string>;
 };
 
 /**
- * Returns the part of `listbox` that its options read, as an object that
- * changes only when `disabled` changes. Provide it in a context of its own:
- * then typing, which renders the root, renders no option.
+ * Returns what the item parts of `listbox` read. Provide it in a context of
+ * its own: then typing, which renders the root, renders no item.
+ *
+ * Why the selection is in the context, not in a store: a value that a render
+ * writes to a store leaks into other renders when React throws that render
+ * away. An item reads the context in a small wrapper and passes `selected` to
+ * a memoized body, so a pick renders only the bodies whose selection changes.
  */
 const useOptionListbox = (
 	listbox: Listbox,
 	{ disabled = false }: { disabled?: boolean } = {},
-): OptionListbox => {
+): ItemListbox => {
 	const { getStore } = listbox;
 	const select = useCallbackRef(listbox.select);
-	// Why a store, not a context value: a pick would then re-render each option
-	// of the list. An option reads only whether it is selected, so a pick
-	// re-renders the options whose selection changes.
-	const [selection] = useState(() => createSelection(listbox.selected));
-	// Why a write in render: an option that renders in this pass, such as one
-	// that mounts with the new value, reads the new selection in its render,
-	// refs, and effects. The layout effect then tells the options that did not render.
-	if (!isSameValues(selection.get(), listbox.selected)) {
-		selection.write(listbox.selected);
-	}
-	const selected = selection.get();
-	useIsomorphicLayoutEffect(() => {
-		selection.announce();
-	}, [selection, selected]);
-	return useMemo(
-		() => ({ getStore, select, selection, disabled }),
-		[getStore, select, selection, disabled],
-	);
+	const option = useMemo(() => ({ getStore, select, disabled }), [getStore, select, disabled]);
+	const selected = useMemo(() => new Set(listbox.selected), [listbox.selected]);
+	return useMemo(() => ({ listbox: option, selected }), [option, selected]);
 };
 
-/**
- * Wires one option into its listbox: an `id`, `role="option"`,
- * `aria-selected`, highlight on hover, and selection on click. The open list
- * writes its `data-highlighted`, and the option reads only whether it is
- * selected, so it re-renders only when its selection changes.
- */
 /**
  * Whether a click on an option opens its link in another tab or window: the
  * option is a link, and the click has a modifier or a non-primary button. Such
@@ -494,15 +449,24 @@ const opensElsewhere = (event: MouseEvent<HTMLElement>) =>
 	event.currentTarget.matches("a[href]") &&
 	(event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
 
+/**
+ * Wires one option into its listbox: an `id`, `role="option"`,
+ * `aria-selected`, highlight on hover, and selection on click. The open list
+ * writes its `data-highlighted`, so the option renders only when its props
+ * or `selected` change.
+ */
 const useOption = (
 	listbox: OptionListbox,
 	{
 		value,
+		selected,
 		disabled = false,
 		textValue,
 		id: idProp,
 	}: {
 		value: string;
+		/** Whether the option holds a selected value, from the item's `ItemListbox`. */
+		selected: boolean;
 		disabled?: boolean;
 		textValue?: string;
 		/** The id the option renders with, such as an `asChild` child's own `id`. */
@@ -511,11 +475,6 @@ const useOption = (
 ) => {
 	const generatedId = useId();
 	const id = idProp ?? generatedId;
-	const selected = useSyncExternalStore(
-		listbox.selection.subscribe,
-		() => listbox.selection.get().includes(value),
-		() => listbox.selection.get().includes(value),
-	);
 	const inert = disabled || listbox.disabled === true;
 	return {
 		selected,
@@ -559,6 +518,7 @@ export {
 export type {
 	//,
 	Listbox,
+	ItemListbox,
 	OptionListbox,
 	ListboxState,
 	MoveTarget,

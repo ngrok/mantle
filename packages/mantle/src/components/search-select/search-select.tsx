@@ -7,6 +7,7 @@ import {
 	cloneElement,
 	createContext,
 	isValidElement,
+	memo,
 	use,
 	useId,
 	useLayoutEffect,
@@ -25,7 +26,10 @@ import {
 	useOption,
 	useOptionListbox,
 } from "../../behaviors/use-listbox.js";
-import type { OptionListbox } from "../../behaviors/use-listbox.js";
+import type { ItemListbox, OptionListbox } from "../../behaviors/use-listbox.js";
+
+/** The props that `Item` gives its memoized body. */
+type ItemBodyProps = { listbox: OptionListbox; selected: boolean };
 import { useListFilter } from "../../behaviors/use-list-filter.js";
 import { usePopup } from "../../behaviors/use-popup.js";
 import { useSearchSelect } from "../../behaviors/use-search-select.js";
@@ -64,7 +68,7 @@ const TriggerAriaInvalidContext = createContext<AriaInvalid>(undefined);
  * The part of the listbox that each item reads. Why its own context: the root's
  * context changes on each keystroke, and an item must not render again for it.
  */
-const ItemListboxContext = createContext<OptionListbox | null>(null);
+const ItemListboxContext = createContext<ItemListbox | null>(null);
 
 /**
  * Sets the root's text for the picked item from the text it shows, for an item in a component of
@@ -72,7 +76,7 @@ const ItemListboxContext = createContext<OptionListbox | null>(null);
  */
 const RelabelContext = createContext<(value: string, label: string) => void>(() => {});
 
-const useItemListbox = (): OptionListbox => {
+const useItemListbox = (): ItemListbox => {
 	const listbox = use(ItemListboxContext);
 	if (listbox == null) {
 		throw new Error("SearchSelect parts must be rendered inside SearchSelect.Root.");
@@ -651,29 +655,12 @@ type SearchSelectItemProps = Omit<ComponentProps<"div">, "value"> &
 	};
 
 /**
- * One item of a search select. The picked item shows a check at its end.
- *
- * | Data Attribute | Value | Description |
- * | --- | --- | --- |
- * | `data-slot` | `"search-select-item"` | On the option element. |
- * | `data-slot` | `"search-select-item-label"` | On the `display: contents` `<span>` wrapping `children`. |
- * | `data-value` | the `value` prop | The option's value. |
- * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
- * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
- * | `data-text-value` | the `textValue` prop | Set only with `textValue`. |
- * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
- * | `data-selected` | present when picked | Presence-only. The item's value is the root's value. |
- *
- * @see https://mantle.ngrok.com/components/forms/search-select#searchselectitem
- *
- * @example
- * ```tsx
- * <SearchSelect.Item value="v1" keywords={["vault_1"]}>
- *   prod-deploy-keys
- * </SearchSelect.Item>
- * ```
+ * The body of an item. Why a memo: an item renders again only when its own
+ * props or its selection change, not on each pick in the list.
  */
-const Item = ({
+const ItemBody = memo(function ItemBody({
+	listbox,
+	selected: isSelected,
 	asChild = false,
 	children,
 	className,
@@ -686,11 +673,11 @@ const Item = ({
 	textValue,
 	value,
 	...props
-}: SearchSelectItemProps) => {
-	const listbox = useItemListbox();
+}: SearchSelectItemProps & ItemBodyProps) {
 	const relabel = use(RelabelContext);
 	const host = useSlotHost(children, { enabled: asChild });
 	const { selected, optionProps } = useOption(listbox, {
+		selected: isSelected,
 		value,
 		disabled,
 		textValue,
@@ -759,6 +746,34 @@ const Item = ({
 			{asChild ? slotted : renderContent(children)}
 		</Component>
 	);
+});
+
+/**
+ * One item of a search select. The picked item shows a check at its end.
+ *
+ * | Data Attribute | Value | Description |
+ * | --- | --- | --- |
+ * | `data-slot` | `"search-select-item"` | On the option element. |
+ * | `data-slot` | `"search-select-item-label"` | On the `display: contents` `<span>` wrapping `children`. |
+ * | `data-value` | the `value` prop | The option's value. |
+ * | `data-keywords` | the `keywords` prop, one per line | Set only with `keywords`. The built-in filter reads it. |
+ * | `data-filter-hidden` | present while the filter hides the item | Presence-only. Set with `hidden` by the built-in filter, so a `hidden` that you set stays. |
+ * | `data-text-value` | the `textValue` prop | Set only with `textValue`. |
+ * | `data-highlighted` | present when highlighted | Presence-only. The item under the pointer or the keyboard focus. |
+ * | `data-selected` | present when picked | Presence-only. The item's value is the root's value. |
+ *
+ * @see https://mantle.ngrok.com/components/forms/search-select#searchselectitem
+ *
+ * @example
+ * ```tsx
+ * <SearchSelect.Item value="v1" keywords={["vault_1"]}>
+ *   prod-deploy-keys
+ * </SearchSelect.Item>
+ * ```
+ */
+const Item = (props: SearchSelectItemProps) => {
+	const { listbox, selected } = useItemListbox();
+	return <ItemBody {...props} listbox={listbox} selected={selected.has(props.value)} />;
 };
 
 type SearchSelectGroupProps = ComponentProps<"div"> & WithAsChild & WithDataSlot;

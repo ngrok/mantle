@@ -421,15 +421,11 @@ function followEnd(
 	// Why: `release` comes before a scroll away from the end. The scroll event of the follow before it
 	// can arrive after it, with the view still at the end, and that event is no scroll back to the end.
 	let isLeaving = false;
-	// Why: a wheel, a key, a press, or a scroll up can start a scroll that only a follow in this task
-	// cancels. The next mutation then follows at once, as before, not after the next layout.
-	let inputSinceFollow = false;
 
 	const report = () => {
 		onScrolledUpChange(distanceFromEnd() > END_THRESHOLD);
 	};
 	const follow = () => {
-		inputSinceFollow = false;
 		// Why: growth can move the end away from a released view with no scroll event.
 		if (distanceFromEnd() > END_THRESHOLD) {
 			isLeaving = false;
@@ -463,11 +459,6 @@ function followEnd(
 		}
 	};
 	const mutations = new MutationObserver((records) => {
-		// Why skip text that only grew: appended text cannot clamp the view, and a child that grows
-		// reaches the resize observer after layout. A read here would force a layout on each streamed commit.
-		if (!inputSinceFollow && records.every(appendsText)) {
-			return;
-		}
 		if (records.some(addsUserMessage)) {
 			isLeaving = false;
 			isFollowing = true;
@@ -483,9 +474,6 @@ function followEnd(
 	});
 	const onScroll = () => {
 		const max = viewport.scrollHeight - viewport.clientHeight;
-		if (viewport.scrollTop < lastTop) {
-			inputSinceFollow = true;
-		}
 		if (distanceFromEnd() > END_THRESHOLD) {
 			isLeaving = false;
 		}
@@ -518,7 +506,6 @@ function followEnd(
 	};
 	// Why a wheel listener: a follow that lands before the scroll event would undo the reader's scroll up.
 	const onWheel = (event: WheelEvent) => {
-		inputSinceFollow = true;
 		if (event.deltaY > 0) {
 			holdSmoothScroll();
 			return;
@@ -538,7 +525,6 @@ function followEnd(
 	// A reader's scroll down can replace the native smooth scroll with a shorter one.
 	// Wait for movement beyond the one-pixel completion tolerance before accepting its scrollend.
 	const holdSmoothScroll = () => {
-		inputSinceFollow = true;
 		if (smoothTarget != null) {
 			smoothTarget = viewport.scrollTop + 2;
 		}
@@ -555,7 +541,6 @@ function followEnd(
 		) {
 			return;
 		}
-		inputSinceFollow = true;
 		const up =
 			["ArrowUp", "PageUp", "Home"].includes(event.key) || (event.key === " " && event.shiftKey);
 		// Why: a smooth key scroll moves after the next stream update, which would scroll back to the end.
@@ -569,12 +554,7 @@ function followEnd(
 		}
 	};
 
-	mutations.observe(viewport, {
-		childList: true,
-		subtree: true,
-		characterData: true,
-		characterDataOldValue: true,
-	});
+	mutations.observe(viewport, { childList: true, subtree: true, characterData: true });
 	observeChildren();
 	viewport.addEventListener("scroll", onScroll, { passive: true });
 	viewport.addEventListener("scrollend", onScrollEnd);
@@ -613,15 +593,6 @@ function followEnd(
 			});
 		},
 	};
-}
-
-/** Whether `record` adds text to the end of a text node, as a streamed answer does. */
-function appendsText(record: MutationRecord): boolean {
-	return (
-		record.type === "characterData" &&
-		record.oldValue != null &&
-		record.target.nodeValue?.startsWith(record.oldValue) === true
-	);
 }
 
 /** Whether a key press edits text in `target` and so does not scroll the viewport. */

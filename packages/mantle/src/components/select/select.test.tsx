@@ -2,7 +2,16 @@ import { CheckCircleIcon } from "@ngrok/mantle-icons/CheckCircle";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
-import { createRef, Fragment, useState } from "react";
+import {
+	createContext,
+	createRef,
+	Fragment,
+	startTransition,
+	Suspense,
+	use,
+	useState,
+} from "react";
+import { flushSync } from "react-dom";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
@@ -182,6 +191,117 @@ describe("Select", () => {
 		await user.click(screen.getByRole("combobox"));
 		await user.click(screen.getByRole("option", { name: "Banana" }));
 		expect(screen.getByRole("combobox")).toHaveTextContent("Banana");
+	});
+
+	test("a render that React throws away does not change the selected option", async () => {
+		const pending = new Promise<never>(() => {});
+		const Suspender = ({ value }: { value: string }) => {
+			if (value === "banana") {
+				throw pending;
+			}
+			return null;
+		};
+		let refresh = (): void => {};
+		const Options = () => {
+			const [count, setCount] = useState(0);
+			refresh = () => setCount((n) => n + 1);
+			return ["apple", "banana"].map((value) => (
+				<Select.Item key={value} value={value} data-refresh={count}>
+					{value}
+				</Select.Item>
+			));
+		};
+		let setValue: (value: string) => void = () => {};
+		const Picker = () => {
+			const [value, set] = useState("apple");
+			setValue = set;
+			return (
+				<Suspense fallback="loading">
+					<Select.Root name="fruit" value={value} onValueChange={set} defaultOpen>
+						<Select.Trigger aria-label="Fruit">
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Options />
+						</Select.Content>
+					</Select.Root>
+					<Suspender value={value} />
+				</Suspense>
+			);
+		};
+		render(<Picker />);
+		await act(async () => startTransition(() => setValue("banana")));
+		act(() => flushSync(() => refresh()));
+		act(() => flushSync(() => setValue("apple")));
+		const selected = document.querySelectorAll<HTMLElement>(
+			'[role="option"][aria-selected="true"]',
+		);
+		expect(Array.from(selected, (option) => option.dataset.value)).toEqual(["apple"]);
+	});
+
+	test("a named select reports its change after the options show the new value", async () => {
+		const seen: (string | undefined)[][] = [];
+		const user = userEvent.setup();
+		render(
+			<form
+				onChange={(event) => {
+					const target = event.target;
+					if (target instanceof HTMLSelectElement) {
+						const option = event.currentTarget.querySelector<HTMLElement>(
+							'[role="option"][aria-selected="true"]',
+						);
+						seen.push([target.value, option?.dataset.value]);
+					}
+				}}
+			>
+				<Select.Root name="fruit" defaultValue="apple">
+					<Select.Trigger aria-label="Fruit">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="apple">Apple</Select.Item>
+						<Select.Item value="banana">Banana</Select.Item>
+					</Select.Content>
+				</Select.Root>
+			</form>,
+		);
+		await user.click(screen.getByRole("combobox"));
+		await user.click(screen.getByRole("option", { name: "Banana" }));
+		expect(seen).toEqual([["banana", "banana"]]);
+	});
+
+	test("a label an item no longer renders does not show when its value returns", async () => {
+		const pending = new Promise<never>(() => {});
+		const Legacy = createContext(true);
+		const OldLabel = () => {
+			if (!use(Legacy)) {
+				throw pending;
+			}
+			return "Old account";
+		};
+		const Fruit = ({ value, children }: { value: string; children: ReactNode }) => (
+			<Select.Item value={value}>{children}</Select.Item>
+		);
+		const Picker = ({ value, legacy }: { value: string; legacy: boolean }) => (
+			<Legacy value={legacy}>
+				<Suspense fallback="loading">
+					<Select.Root value={value} onValueChange={() => {}} defaultOpen>
+						<Select.Trigger aria-label="Account">
+							<Select.Value />
+						</Select.Trigger>
+						<Select.Content>
+							<Fruit value="a">{legacy ? <OldLabel /> : "New account"}</Fruit>
+							<Fruit value="b">Other account</Fruit>
+						</Select.Content>
+					</Select.Root>
+				</Suspense>
+			</Legacy>
+		);
+		const { rerender } = render(<Picker value="a" legacy />);
+		rerender(<Picker value="b" legacy={false} />);
+		rerender(<Picker value="a" legacy={false} />);
+		await act(async () => {});
+		expect(screen.getByRole("combobox")).toHaveTextContent("New account");
 	});
 
 	test("Select.Trigger validation wins over Field.Item validation", () => {

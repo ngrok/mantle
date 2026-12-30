@@ -888,39 +888,6 @@ describe("Chat", () => {
 		expect(root()).toHaveAttribute("data-scrolled-up");
 	});
 
-	test("a streamed append reads no layout before the next frame, and the view still follows", async () => {
-		const { rerender } = render(
-			<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />,
-		);
-		await nextFrame();
-		const element = viewport();
-		const scrollHeight = Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight");
-		let reads = 0;
-		Object.defineProperty(element, "scrollHeight", {
-			configurable: true,
-			get() {
-				reads += 1;
-				return scrollHeight?.get?.call(element);
-			},
-		});
-		onTestFinished(() => {
-			Reflect.deleteProperty(element, "scrollHeight");
-		});
-		rerender(
-			<Transcript
-				turns={[question, { id: "a1", from: "assistant", text: `${longAnswer} more` }]}
-			/>,
-		);
-		await Promise.resolve();
-		expect(reads).toBe(0);
-		rerender(
-			<Transcript
-				turns={[question, { id: "a1", from: "assistant", text: `${longAnswer}\n${longAnswer}` }]}
-			/>,
-		);
-		await waitFor(() => expect(distanceFromEnd(element)).toBeLessThanOrEqual(1));
-	});
-
 	test("keeps following when content above the end shrinks", async () => {
 		const { rerender } = render(
 			<Transcript turns={[question, { id: "a1", from: "assistant", text: longAnswer }]} />,
