@@ -49,11 +49,25 @@ function addBindings(pattern: unknown, out: Set<string>): void {
 }
 
 /**
+ * The keys that the AST walks skip. Why: oxlint links each node to its `parent`, so the walk would
+ * loop. The program's `tokens` and `comments` and each node's `range` and `loc` hold no node, and
+ * a walk into `tokens` visits each token of the file.
+ */
+const SKIPPED_KEYS = new Set(["parent", "tokens", "comments", "range", "loc"]);
+
+/** The names each program declares. Why: more than one rule reads them for each file. */
+const declaredNamesCache = new WeakMap<object, Set<string>>();
+
+/**
  * Every name that a program declares outside its imports: variables, functions, classes,
  * parameters, and catch parameters. A local declaration can shadow an import, and its JSX is then
  * not the imported part, so the import readers drop these names for the whole file.
  */
 function declaredNames(program: unknown): Set<string> {
+	const cached = isRecord(program) ? declaredNamesCache.get(program) : undefined;
+	if (cached != null) {
+		return cached;
+	}
 	const names = new Set<string>();
 	const visit = (node: unknown): void => {
 		if (Array.isArray(node)) {
@@ -84,13 +98,15 @@ function declaredNames(program: unknown): Set<string> {
 			addBindings(node.param, names);
 		}
 		for (const [key, value] of Object.entries(node)) {
-			// Why skip `parent`: oxlint links each node to its parent, and the walk must not loop.
-			if (key !== "parent" && typeof value === "object") {
+			if (!SKIPPED_KEYS.has(key) && typeof value === "object") {
 				visit(value);
 			}
 		}
 	};
 	visit(program);
+	if (isRecord(program)) {
+		declaredNamesCache.set(program, names);
+	}
 	return names;
 }
 
@@ -818,8 +834,7 @@ export function unlabeledControls(program: unknown): UnlabeledControl[] {
 		const inner: LabelScope = { ...scope, imports, direct: false };
 		if (node.type !== "JSXElement" || !isRecord(node.openingElement)) {
 			for (const [key, value] of Object.entries(node)) {
-				// Why skip `parent`: oxlint links each node to its parent, and the walk must not loop.
-				if (key !== "parent" && typeof value === "object") {
+				if (!SKIPPED_KEYS.has(key) && typeof value === "object") {
 					visit(value, inner);
 				}
 			}

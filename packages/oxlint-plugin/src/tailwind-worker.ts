@@ -15,7 +15,9 @@ const themes = new Map<string, Promise<Theme>>();
 const CLASS_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)(?![\w\\-])/g;
 
 /** The prelude of each rule or at-rule: the text before its `{`. */
-const PRELUDE = /([^{};]+)\{/g;
+// Why the lookbehind: a match starts only after a `{`, `}`, or `;`. A long run with none of them,
+// such as a data URL, then costs one scan, not one scan from each of its characters.
+const PRELUDE = /(?<=^|[{};])([^{};]+)\{/g;
 
 /** The class names that the selectors of a stylesheet name. Comments and declarations name none. */
 function selectorClasses(css: string): string[] {
