@@ -1,5 +1,5 @@
 import { supportedLanguages } from "@ngrok/mantle/highlight-utils";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { getMantleShikiHighlighter, highlightWithMantleShiki } from "./engine.js";
 
 describe("getMantleShikiHighlighter", () => {
@@ -22,6 +22,18 @@ describe("getMantleShikiHighlighter", () => {
 });
 
 describe("highlightWithMantleShiki", () => {
+	test("loads the grammar of each supported language on first use", async () => {
+		// Why a fresh module: an earlier test can load every grammar, and each language must load its own.
+		vi.resetModules();
+		const engine = await import("./engine.js");
+		const results = await Promise.all(
+			supportedLanguages.map((language) =>
+				engine.highlightWithMantleShiki({ code: "a = 1", language }),
+			),
+		);
+		expect(results.map((result) => result.language)).toEqual([...supportedLanguages]);
+	});
+
 	test("highlights Terraform tokens through the `tf` alias", async () => {
 		const result = await highlightWithMantleShiki({
 			code: 'resource "ngrok_domain" "api" {\n  domain = "api.example.com"\n}',
