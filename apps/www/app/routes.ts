@@ -32,6 +32,7 @@ const docsPages = [
 	"browser-translation",
 	"vite-plugins",
 	"for-ai-agents",
+	"lint-rules",
 	"base/breakpoints",
 	"base/colors",
 	"base/design-principles",

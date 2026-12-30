@@ -1,0 +1,137 @@
+---
+title: Lint Rules
+description: Every rule that @ngrok/oxlint-plugin and the mantle MCP check tool report, by rule ID, with what each one catches and how to fix it.
+useWhen: Look up a rule ID from an oxlint report or a check finding, and learn why it fires and how to fix it.
+aliases:
+  - oxlint rules
+  - check findings
+  - rule IDs
+  - diagnostic codes
+  - lint errors
+---
+
+# Lint Rules
+
+Two tools read your mantle code: the [`@ngrok/oxlint-plugin`](https://github.com/ngrok/mantle/tree/main/packages/oxlint-plugin) rules in your editor and CI, and the [MCP `check` tool](/for-ai-agents#connect-over-mcp) that an agent calls. A rule both tools run has one ID in both. oxlint reports it as `ngrok/<id>`, and `check` reports it as the finding's `code`. Each report links to the rule's section on this page.
+
+Turn on the shared rules in `.oxlintrc.json`:
+
+```json
+{
+	"jsPlugins": ["@ngrok/oxlint-plugin"],
+	"rules": {
+		"ngrok/mantle-no-hand-rolled-disclosure": "error",
+		"ngrok/mantle-no-important-override": "warn",
+		"ngrok/mantle-prefer-control": "error",
+		"ngrok/mantle-prefer-icon-button": "warn",
+		"ngrok/mantle-prefer-part": "error",
+		"ngrok/mantle-require-control-label": "error"
+	}
+}
+```
+
+The [plugin README](https://github.com/ngrok/mantle/blob/main/packages/oxlint-plugin/README.md#rules) lists each lint rule's options and the shapes it skips.
+
+## Rules lint and check share
+
+`check` reports each of these as a warning, because it can't read the `allow` list or the overrides in your lint config.
+
+### `mantle-no-hand-rolled-disclosure`
+
+Reports a hand-written `aria-expanded`. A toggle built that way usually has no `aria-controls`, unmounts the closed content so find-in-page misses it, and snaps open. Use [`Accordion` or `Details`](/components/data-display/accordion). An element that opens a popup, through `aria-haspopup` or `role="combobox"`, passes.
+
+### `mantle-no-important-override`
+
+Reports an important class, such as `py-2!` or `!py-2`, in the `className` of a mantle part. The `!` beats the part's own styles, so its look forks from the design system. Use the part's variant or another part. If no part fits, report the gap with the MCP `report_gap` tool.
+
+### `mantle-prefer-control`
+
+Reports a raw `<input>`, `<select>`, `<textarea>`, `<table>`, or `<dialog>`. The mantle part carries the design tokens, the [`Field`](/components/forms/field) wiring, and the keyboard and screen reader behavior. The message names the part and its import path. An input the code shows is hidden passes.
+
+### `mantle-prefer-icon-button`
+
+Reports a mantle `Button` whose only content is an icon and that has no accessible name. A screen reader announces it as "button". Use [`IconButton`](/components/actions/icon-button), which requires a `label`.
+
+### `mantle-prefer-part`
+
+Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), or [`Kbd`](/components/data-display/kbd), which render the element with the theme's tokens.
+
+### `mantle-require-control-label`
+
+Reports a mantle `Input`, `TextArea`, or `Select.Trigger` that nothing names. A placeholder isn't a label: it disappears once the user types. Wrap the control in [`Field.Control`](/components/forms/field) with a `Field.Label`, and give the label the `sr-only` class when the layout has no room for it.
+
+## Lint-only rules
+
+These rules read the JSX shapes that crash a page after a browser translates it, and the Tailwind classes your theme doesn't define. [Browser Translation](/browser-translation) explains the crash.
+
+### `jsx-no-conditional-before-text`
+
+Reports a conditional element that renders right before literal text. When the condition turns on, React inserts the element before a text node that the translation engine replaced, and the page goes blank. Wrap the text in an element, or move the conditional after it.
+
+### `jsx-no-conditional-text-with-siblings`
+
+Reports conditional text that can unmount, or turn into an element, while a sibling stays mounted. React then removes a text node that the translation engine moved. Write the text into an element that stays mounted.
+
+### `jsx-require-translate-no`
+
+Reports a `<kbd>` or `<samp>`, or another element you list, with no `translate="no"`. A reader copies or retypes its content, and a translated shortcut or flag is wrong.
+
+### `tailwind-no-empty-class`
+
+Reports a Tailwind class that generates no CSS in your theme, such as `bg-gray-150`. Tailwind gives no build error for it, so the class does nothing. Use a class the theme defines.
+
+## Check-only rules
+
+These rules read the mantle release you pass to `check`, or the whole file, so lint doesn't run them.
+
+### `parse-error`
+
+The file doesn't parse as TSX. Fix the syntax error at the reported position. `check` stops here.
+
+### `unknown-subpath`
+
+The import path doesn't exist in this release. Each part imports from its own subpath, such as `@ngrok/mantle/button`. The fix names the subpath that exports each name.
+
+### `unknown-export`
+
+The subpath doesn't export this name in this release. The fix names the subpath that does, or call the MCP `get` tool with the part's name.
+
+### `foreign-ui-library`
+
+The file imports another UI library, such as MUI, Chakra, or a shadcn `components/ui` copy. Use the mantle part for the same job. Call the MCP `find` tool with what the import does.
+
+### `clsx-classnames`
+
+The file imports `clsx` or `classnames`. Compose class names with [`cx`](/utils/cx) from `@ngrok/mantle/cx`.
+
+### `classname-construction`
+
+A `className` builds its string with a template literal, `+`, or a ternary. Compose it with [`cx`](/utils/cx): `cx("base", condition && "extra")`.
+
+### `missing-default-export`
+
+The MCP `preview` tool needs a default export to render. Add `export default function App() {}`.
+
+### `incomplete-context`
+
+`check` can't see part of the code, such as a local module or a re-export from another package, so it can't confirm what the import holds. This finding is information, not an error.
+
+### `unknown-part`
+
+The compound has no part by this name in this release, such as `Dialog.Heading`. The fix lists the parts it has.
+
+### `unknown-prop`
+
+The part has no prop by this name in this release. The fix suggests the closest prop. When the docs show a prop that no release has yet, the fix says so.
+
+### `forbidden-prop`
+
+The part's type rules out this prop, such as `children` on a part that renders its own content. Call the MCP `get` tool with the part's name for its props.
+
+### `missing-prop`
+
+The part requires a prop the code doesn't set, such as `label` on `IconButton`.
+
+### `missing-dialog-title`
+
+A `Dialog`, `AlertDialog`, `Sheet`, or `Drawer` `Content` has no `Title` and no `aria-label`, so a screen reader announces the dialog with no name. Add the `Title` part inside it.

@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkCode } from "~/utilities/mcp/check.server";
+import plugin from "../../../../../packages/oxlint-plugin/src/index.ts";
+import { CHECK_RULE_IDS, checkCode } from "~/utilities/mcp/check.server";
 import { packageFilesFixture } from "~/utilities/mcp/test-fixtures";
 import { versionDataFromFiles } from "~/utilities/mcp/version-data.server";
 import type { VersionData } from "~/utilities/mcp/version-data.server";
@@ -98,7 +101,21 @@ describe("checkCode", () => {
 			line: 1,
 			column: 10,
 			fix: "Import Dialog from @ngrok/mantle/dialog.",
+			docsUrl: "https://mantle.ngrok.com/lint-rules#unknown-export",
 		});
+	});
+
+	it("documents each lint and check rule ID under its own heading on the Lint Rules page", () => {
+		const page = readFileSync(
+			fileURLToPath(new URL("../../docs/lint-rules.mdx", import.meta.url)),
+			"utf8",
+		);
+		// Why the heading text: rehype-slug turns a heading of one kebab-case ID into that ID.
+		const headings = [...page.matchAll(/^### `([a-z-]+)`$/gm)].map(([, id]) => id ?? "");
+		const ids = [...Object.keys(plugin.rules), ...CHECK_RULE_IDS];
+		const byName = (left: string, right: string) => left.localeCompare(right);
+
+		expect(headings.toSorted(byName)).toEqual(ids.toSorted(byName));
 	});
 
 	it("reports foreign UI libraries, clsx, and local imports", () => {
@@ -178,13 +195,17 @@ describe("checkCode", () => {
 		].join("\n");
 		const found = checkCode({ code, data })
 			.filter((diagnostic) =>
-				["raw-control", "icon-only-button", "important-override"].includes(diagnostic.code),
+				[
+					"mantle-prefer-control",
+					"mantle-prefer-icon-button",
+					"mantle-no-important-override",
+				].includes(diagnostic.code),
 			)
 			.map(({ code: kind, severity, line }) => ({ kind, severity, line }));
 		expect(found).toEqual([
-			{ kind: "raw-control", severity: "warning", line: 6 },
-			{ kind: "icon-only-button", severity: "warning", line: 8 },
-			{ kind: "important-override", severity: "warning", line: 9 },
+			{ kind: "mantle-prefer-control", severity: "warning", line: 6 },
+			{ kind: "mantle-prefer-icon-button", severity: "warning", line: 8 },
+			{ kind: "mantle-no-important-override", severity: "warning", line: 9 },
 		]);
 	});
 
@@ -204,20 +225,26 @@ describe("checkCode", () => {
 		].join("\n");
 		const found = checkCode({ code, data })
 			.filter((diagnostic) =>
-				["hand-rolled-disclosure", "raw-element", "unlabeled-control"].includes(diagnostic.code),
+				[
+					"mantle-no-hand-rolled-disclosure",
+					"mantle-prefer-part",
+					"mantle-require-control-label",
+				].includes(diagnostic.code),
 			)
 			.map(({ code: kind, line }) => ({ kind, line }));
 		expect(found).toEqual([
-			{ kind: "hand-rolled-disclosure", line: 5 },
-			{ kind: "raw-element", line: 6 },
-			{ kind: "unlabeled-control", line: 7 },
+			{ kind: "mantle-no-hand-rolled-disclosure", line: 5 },
+			{ kind: "mantle-prefer-part", line: 6 },
+			{ kind: "mantle-require-control-label", line: 7 },
 		]);
 	});
 
 	it("suggests Details and Summary only in a version that exports them", () => {
 		const code = "export default () => <details><summary>More</summary></details>;";
 		const rawOf = (version: VersionData) =>
-			checkCode({ code, data: version }).filter((diagnostic) => diagnostic.code === "raw-element");
+			checkCode({ code, data: version }).filter(
+				(diagnostic) => diagnostic.code === "mantle-prefer-part",
+			);
 		expect(rawOf(data)).toEqual([]);
 
 		const files = new Map(packageFilesFixture());

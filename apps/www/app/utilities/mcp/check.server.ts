@@ -7,7 +7,9 @@ import {
 	preferControl,
 	preferIconButton,
 	preferPart,
+	ruleDocsUrl,
 	unlabeledControls,
+	type MantleRuleId,
 } from "../../../../../packages/oxlint-plugin/src/mantle-checks.ts";
 import { hasKind, isRecord, walk } from "~/utilities/mcp/ast-walk";
 import { DOM_PROP_NAMES } from "~/utilities/mcp/dom-props";
@@ -23,35 +25,35 @@ const MAX_DIAGNOSTICS = 40;
  */
 export const MAX_CHECK_CODE_BYTES = 100 * 1024;
 
+/** The IDs of the rules that only `check` runs: each reads the release data or the whole file. */
+export const CHECK_RULE_IDS = [
+	"parse-error",
+	"unknown-subpath",
+	"unknown-export",
+	"foreign-ui-library",
+	"clsx-classnames",
+	"classname-construction",
+	"missing-default-export",
+	"incomplete-context",
+	"unknown-part",
+	"unknown-prop",
+	"forbidden-prop",
+	"missing-prop",
+	"missing-dialog-title",
+] as const;
+
 /** One `check` finding. Messages name identifiers only; they never quote the code. */
 export type Diagnostic = {
-	code:
-		| "parse-error"
-		| "unknown-subpath"
-		| "unknown-export"
-		| "foreign-ui-library"
-		| "clsx-classnames"
-		| "classname-construction"
-		| "missing-default-export"
-		| "incomplete-context"
-		| "unknown-part"
-		| "unknown-prop"
-		| "forbidden-prop"
-		| "missing-prop"
-		| "missing-dialog-title"
-		| "raw-control"
-		| "icon-only-button"
-		| "important-override"
-		| "hand-rolled-disclosure"
-		| "raw-element"
-		| "unlabeled-control";
+	/** The rule ID. A `mantle-*` ID is also the `@ngrok/oxlint-plugin` rule `ngrok/<id>`. */
+	code: (typeof CHECK_RULE_IDS)[number] | MantleRuleId;
 	severity: "error" | "warning" | "info";
 	message: string;
 	/** One-based line and column of the start of the finding. */
 	line: number;
 	column: number;
 	fix?: string;
-	docsUrl?: string;
+	/** The rule's anchor on the Lint Rules docs page. */
+	docsUrl: string;
 };
 
 const FOREIGN_UI_LIBRARIES: readonly RegExp[] = [
@@ -244,8 +246,12 @@ export function checkCode({
 	for (let index = code.indexOf("\n"); index !== -1; index = code.indexOf("\n", index + 1)) {
 		lineStarts.push(index + 1);
 	}
-	const add = (offset: number, diagnostic: Omit<Diagnostic, "line" | "column">) => {
-		diagnostics.push({ ...diagnostic, ...lineAndColumn(lineStarts, offset) });
+	const add = (offset: number, diagnostic: Omit<Diagnostic, "line" | "column" | "docsUrl">) => {
+		diagnostics.push({
+			...diagnostic,
+			...lineAndColumn(lineStarts, offset),
+			docsUrl: ruleDocsUrl(diagnostic.code),
+		});
 	};
 
 	const parsed = parseSync("input.tsx", code);
@@ -259,8 +265,6 @@ export function checkCode({
 	if (parsed.errors.length > 0) {
 		return diagnostics.slice(0, MAX_DIAGNOSTICS);
 	}
-
-	const cxUrl = "https://mantle.ngrok.com/utils/cx";
 
 	if (requireDefaultExport && !hasDefaultExport(parsed.module)) {
 		add(0, {
@@ -282,7 +286,6 @@ export function checkCode({
 				severity: "error",
 				message: `Compose class names with cx, not ${specifier}.`,
 				fix: 'import { cx } from "@ngrok/mantle/cx";',
-				docsUrl: cxUrl,
 			});
 			continue;
 		}
@@ -631,7 +634,6 @@ export function checkCode({
 				severity: "error",
 				message: "Build className with cx, not a template string, `+`, or a ternary.",
 				fix: 'className={cx("base", condition && "extra")}',
-				docsUrl: cxUrl,
 			});
 		}
 	});
@@ -654,11 +656,15 @@ export function checkCode({
 			if (control != null) {
 				// Why a warning: lint lets a directory allow an element, such as `table` in a blog, and
 				// `check` cannot read that config.
-				add(offset, { code: "raw-control", severity: "warning", message: control });
+				add(offset, { code: "mantle-prefer-control", severity: "warning", message: control });
 			}
 			const important = noImportantOverride(node, imports);
 			if (important != null) {
-				add(offset, { code: "important-override", severity: "warning", message: important });
+				add(offset, {
+					code: "mantle-no-important-override",
+					severity: "warning",
+					message: important,
+				});
 			}
 		}
 		if (node.type === "JSXOpeningElement") {
@@ -666,25 +672,25 @@ export function checkCode({
 			if (disclosure != null) {
 				const start = disclosure.attribute.start;
 				add(typeof start === "number" ? start : offset, {
-					code: "hand-rolled-disclosure",
+					code: "mantle-no-hand-rolled-disclosure",
 					severity: "warning",
 					message: disclosure.message,
 				});
 			}
 			const part = preferPart(node, noDisclosureParts);
 			if (part != null) {
-				add(offset, { code: "raw-element", severity: "warning", message: part });
+				add(offset, { code: "mantle-prefer-part", severity: "warning", message: part });
 			}
 		}
 		const iconOnly = node.type === "JSXElement" ? preferIconButton(node, imports, names) : null;
 		if (iconOnly != null) {
-			add(offset, { code: "icon-only-button", severity: "warning", message: iconOnly });
+			add(offset, { code: "mantle-prefer-icon-button", severity: "warning", message: iconOnly });
 		}
 	});
 
 	for (const found of unlabeledControls(parsed.program)) {
 		add(typeof found.node.start === "number" ? found.node.start : 0, {
-			code: "unlabeled-control",
+			code: "mantle-require-control-label",
 			severity: "warning",
 			message: found.message,
 		});

@@ -50,6 +50,9 @@ after install with no build step, so a `dist` import would break `pnpm lint`. No
 
 ## Rules
 
+Each message ends with a link to its rule on the [Lint Rules](https://mantle.ngrok.com/lint-rules) page. The mantle
+MCP `check` tool reports the `mantle-*` rules under the same IDs, without the `ngrok/` namespace.
+
 ### `ngrok/jsx-no-conditional-before-text`
 
 Reports a conditional element that renders immediately before literal text.

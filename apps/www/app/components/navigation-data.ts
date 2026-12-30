@@ -309,6 +309,7 @@ export const welcomePages = [
 	"Browser Translation",
 	"Vite Plugins",
 	"For AI Agents",
+	"Lint Rules",
 	"Changelog",
 ] as const;
 
@@ -320,6 +321,7 @@ export const welcomeRoutes = {
 	"Browser Translation": "/browser-translation",
 	"Vite Plugins": "/vite-plugins",
 	"For AI Agents": "/for-ai-agents",
+	"Lint Rules": "/lint-rules",
 	Changelog: "/changelog",
 } as const satisfies Record<(typeof welcomePages)[number], Route>;
 
