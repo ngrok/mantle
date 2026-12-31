@@ -28,12 +28,21 @@ ruleTester.run("mantle-prefer-visible-options", mantlePreferVisibleOptions, {
 		`${IMPORTS}<Select.Root>${TRIGGER}<Select.Content>${items(2)}{extra.map((item) => <Select.Item key={item} value={item}>{item}</Select.Item>)}</Select.Content></Select.Root>`,
 		// A local component can render more options.
 		`${IMPORTS}<Select.Root>${TRIGGER}<Select.Content>${items(2)}<RegionItems /></Select.Content></Select.Root>`,
+		// A component under a lowercase namespace can render more options.
+		`import * as regions from "./region-items";\n${IMPORTS}<Select.Root>${TRIGGER}<Select.Content>${items(2)}<regions.RegionItems /></Select.Content></Select.Root>`,
+		// A `children` prop can hold more options.
+		`${IMPORTS}<Select.Root>${TRIGGER}<Select.Content>${items(2)}<Select.Group children={more} /></Select.Content></Select.Root>`,
 		// A Select that is not mantle's.
 		`import { Select } from "./select";\n<Select.Root><Select.Content>${items(2)}</Select.Content></Select.Root>`,
 	],
 	invalid: [
 		{
 			code: `${IMPORTS}<Select.Root>${TRIGGER}<Select.Content>${items(2)}</Select.Content></Select.Root>`,
+			errors: [few(2)],
+		},
+		// A nested Select owns its options, so only the inner one reports.
+		{
+			code: `${IMPORTS}<Select.Root>${TRIGGER}<Select.Content>${items(1)}<div><Select.Root><Select.Content>${items(2)}</Select.Content></Select.Root></div></Select.Content></Select.Root>`,
 			errors: [few(2)],
 		},
 		// Groups and an expression in the trigger do not hide the fixed options.

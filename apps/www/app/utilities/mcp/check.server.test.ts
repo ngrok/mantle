@@ -255,9 +255,18 @@ describe("checkCode", () => {
 			"\t);",
 			"}",
 		].join("\n");
-		const found = checkCode({ code, data })
-			.filter((diagnostic) => diagnostic.severity === "warning")
-			.map(({ code: kind, line, docsUrl }) => ({ kind, line, docsUrl }));
+		const files = new Map(packageFilesFixture());
+		const packageJson = JSON.parse(files.get("package.json") ?? "{}") as {
+			exports: Record<string, string>;
+		};
+		packageJson.exports["./segmented-control"] = "./dist/segmented-control.js";
+		files.set("package.json", JSON.stringify(packageJson));
+		files.set("dist/segmented-control.d.ts", "export declare const SegmentedControl: unknown;\n");
+		const warningsOf = (version: VersionData) =>
+			checkCode({ code, data: version })
+				.filter((diagnostic) => diagnostic.severity === "warning")
+				.map(({ code: kind, line, docsUrl }) => ({ kind, line, docsUrl }));
+		const found = warningsOf(versionDataFromFiles("0.94.0", files));
 		const rule = (kind: string, line: number) => ({
 			kind,
 			line,
@@ -269,6 +278,14 @@ describe("checkCode", () => {
 			rule("mantle-no-vague-destructive-label", 9),
 			rule("mantle-no-off-grid-spacing", 10),
 		]);
+		// Why: the message suggests `SegmentedControl`, which 0.93.0 does not export.
+		expect(warningsOf(data).map(({ kind }) => kind)).not.toContain("mantle-prefer-visible-options");
+	});
+
+	it("keeps an error when warnings fill the finding limit", () => {
+		const code = `export default () => <>${'<div className="p-[3px]" />'.repeat(40)}<div className={on ? "p-2" : "p-4"} /></>;`;
+
+		expect(codesOf(code)).toContain("classname-construction");
 	});
 
 	it("suggests Details and Summary only in a version that exports them", () => {

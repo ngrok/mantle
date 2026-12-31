@@ -412,15 +412,16 @@ no room, and turn the rule off for that line.
 </SegmentedControl.Root>
 ```
 
-Options from an expression, such as a `.map()`, or from a component the file imports can grow, so the rule skips
-them. It skips the trigger, which holds the chosen value.
+Options from an expression, such as a `.map()`, a `children` prop, or another component can grow, so the rule
+skips the `Select`. It skips the trigger, which holds the chosen value, and counts a nested `Select` on its own.
 
 ### `ngrok/mantle-no-vague-destructive-label`
 
 Reports a destructive mantle button whose label confirms without naming the action: `Accept`, `Confirm`,
 `Continue`, `OK`, `Okay`, `Proceed`, `Submit`, or `Yes`, in any case and with or without a trailing `.` or `!`. A
-destructive button is a `Button` with `intent="danger"`, or an `AlertDialog.Action` whose own `intent`, or whose
-`AlertDialog.Root`'s `intent`, is `"danger"`.
+destructive button is a `Button` with `intent="danger"`, or an `AlertDialog.Action` whose tone is danger: its own
+`intent`, or the `AlertDialog.Root`'s `intent` when the action sets none. A component between the root and the
+action can render its own root, so the action does not inherit the tone through it.
 
 ```tsx
 // ❌
@@ -430,14 +431,15 @@ destructive button is a `Button` with `intent="danger"`, or an `AlertDialog.Acti
 <Button appearance="filled" intent="danger">Delete endpoint</Button>
 ```
 
-A label from an expression passes, because the rule cannot read it. A single verb such as `Delete` passes too: it
-names the action.
+The rule reads text inside an HTML element, such as `<span>Confirm</span>`, and skips an icon. A label from an
+expression or a component passes, because the rule cannot read it, and so does a button with a props spread, which
+can set its `intent`. A single verb such as `Delete` passes too: it names the action.
 
 ### `ngrok/mantle-no-off-grid-spacing`
 
-Reports a padding, margin, gap, or `space-*` class whose length is off the spacing scale. The scale moves in 4px
-steps, with 2px half steps, such as `gap-1.5`, for tight space inside a control. The message names the nearest
-4px step.
+Reports a padding, margin, gap, or `space-*` class whose length is off the spacing scale, including the logical
+`pbs`, `pbe`, `mbs`, and `mbe`. The scale moves in 4px steps, with 2px half steps, such as `gap-1.5`, for tight
+space inside a control. The message names the nearest 4px step, with the token's variants and important modifier.
 
 ```tsx
 // ❌ 13px, 5px, and 4.8px
@@ -447,7 +449,10 @@ steps, with 2px half steps, such as `gap-1.5`, for tight space inside a control.
 <div className="gap-1 p-3 mt-1" />
 ```
 
-The rule reads scale steps and arbitrary `px` and `rem` lengths in the same places as `tailwind-no-empty-class`.
+The rule reads scale steps and arbitrary `px` and `rem` lengths in the `className` of a JSX element, including
+`cx` and `cva` calls there. A token that runs into an interpolation is part of a class the code builds, so it
+passes. A negative padding or gap, or a step that is not a multiple of 0.25, generates no CSS, and
+`tailwind-no-empty-class` reports it instead.
 1px passes, because a border offset needs it. A length in another unit, such as `em` or a CSS variable, passes.
 
 ## Known gaps

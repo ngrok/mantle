@@ -502,13 +502,22 @@ A destructive button says what it destroys. The user reads the label before they
 ```tsx
 import { AlertDialog } from "@ngrok/mantle/alert-dialog";
 
-// Do: the action names what it deletes.
-<AlertDialog.Footer>
-	<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
-	<AlertDialog.Action type="button" onClick={deleteEndpoint}>
-		Delete endpoint
-	</AlertDialog.Action>
-</AlertDialog.Footer>;
+// Do: the action repeats the title and names what it deletes.
+<AlertDialog.Root intent="danger">
+	<AlertDialog.Content>
+		<AlertDialog.Body>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Delete endpoint?</AlertDialog.Title>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+				<AlertDialog.Action type="button" onClick={deleteEndpoint}>
+					Delete endpoint
+				</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Body>
+	</AlertDialog.Content>
+</AlertDialog.Root>;
 ```
 
 ### Cut what doesn't earn its place

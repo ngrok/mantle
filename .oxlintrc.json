@@ -293,19 +293,6 @@
       }
     },
     {
-      // Why: each of these demos shows a `Select` itself, or needs a `Select` to open a float,
-      // so a RadioGroup or SegmentedControl would not show what the demo is for.
-      "files": [
-        "apps/www/app/docs/base/stacking-layers.examples.tsx",
-        "apps/www/app/docs/components/forms/select.examples.tsx",
-        "apps/www/app/docs/components/primitives/theme.examples.tsx",
-        "apps/www/app/examples/dialog/dialog-tanstack-form-demo.tsx"
-      ],
-      "rules": {
-        "ngrok/mantle-prefer-visible-options": "off"
-      }
-    },
-    {
       // Why: `@ngrok/mantle` depends on React alone. A router or app framework in
       // its source becomes a peer every consumer installs, pinned to that
       // framework's major (the `AutoScrollToHash` lesson). The glue that reads

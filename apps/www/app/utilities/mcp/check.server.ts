@@ -653,6 +653,8 @@ export function checkCode({
 	const noDisclosureParts = new Set(
 		accordion?.names.has("Details") === true ? [] : ["details", "summary"],
 	);
+	// Why: the visible-options message suggests `SegmentedControl`, which mantle added in 0.94.0.
+	const hasSegmentedControl = data.exportsBySpecifier.has("@ngrok/mantle/segmented-control");
 	walk(parsed.program, (node) => {
 		const offset = typeof node.start === "number" ? node.start : 0;
 		if (node.type === "JSXOpeningElement") {
@@ -694,7 +696,10 @@ export function checkCode({
 				});
 			}
 		}
-		const options = node.type === "JSXElement" ? preferVisibleOptions(node, imports) : null;
+		const options =
+			node.type === "JSXElement" && hasSegmentedControl
+				? preferVisibleOptions(node, imports)
+				: null;
 		if (options != null) {
 			add(offset, { code: "mantle-prefer-visible-options", severity: "warning", message: options });
 		}
@@ -719,7 +724,10 @@ export function checkCode({
 		}
 	}
 
+	// Why rank first: a file with many warnings must not push an error out of the first 40.
+	const rank = { error: 0, warning: 1, info: 2 } as const;
 	return diagnostics
-		.toSorted((left, right) => left.line - right.line || left.column - right.column)
-		.slice(0, MAX_DIAGNOSTICS);
+		.toSorted((left, right) => rank[left.severity] - rank[right.severity])
+		.slice(0, MAX_DIAGNOSTICS)
+		.toSorted((left, right) => left.line - right.line || left.column - right.column);
 }

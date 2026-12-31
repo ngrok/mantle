@@ -97,6 +97,7 @@ export function TanStackFormDemo() {
 								<Field.Item name={field.name}>
 									<Field.Label>Role</Field.Label>
 									<Field.Control>
+										{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 										<Select.Root
 											value={field.state.value}
 											onBlur={field.handleBlur}

@@ -58,7 +58,7 @@ Reports a padding, margin, gap, or `space-*` class whose length is off the spaci
 
 ### `mantle-no-vague-destructive-label`
 
-Reports a destructive button labeled "Confirm", "OK", "Yes", "Continue", or another word that doesn't say what happens. A destructive button is a `Button` with `intent="danger"`, or an `AlertDialog.Action` in an `AlertDialog` with `intent="danger"`. Name the action with a verb and a noun, such as **Delete endpoint**. [Design Principles](/base/design-principles#name-a-destructive-action-with-a-verb-and-a-noun) explains why.
+Reports a destructive button labeled "Confirm", "OK", "Yes", "Continue", or another word that doesn't say what happens. A destructive button is a `Button` with `intent="danger"`, or an `AlertDialog.Action` whose tone is danger: its own `intent`, or the `AlertDialog`'s `intent` when the action sets none. A label from an expression, or a button with a props spread, passes. Name the action with a verb and a noun, such as **Delete endpoint**. [Design Principles](/base/design-principles#name-a-destructive-action-with-a-verb-and-a-noun) explains why.
 
 ### `mantle-prefer-control`
 
@@ -74,7 +74,7 @@ Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Use [`Separator`](/c
 
 ### `mantle-prefer-visible-options`
 
-Reports a `Select` with two or three fixed options. A few options read faster when they all show: use [`RadioGroup`](/components/forms/radio-group) in a form, or [`SegmentedControl`](/components/forms/segmented-control) to switch a view or a mode. Keep the `Select` when the row has no room for them. Options from a `.map()` or from a local component pass, because the list can grow.
+Reports a `Select` with two or three fixed options. A few options read faster when they all show: use [`RadioGroup`](/components/forms/radio-group) in a form, or [`SegmentedControl`](/components/forms/segmented-control) to switch a view or a mode. Keep the `Select` when the row has no room for them. Options from a `.map()`, a `children` prop, or another component pass, because the list can grow.
 
 ### `mantle-require-control-label`
 
