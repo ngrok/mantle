@@ -3,9 +3,13 @@ import { jsxNoConditionalTextWithSiblings } from "./jsx-no-conditional-text-with
 import { jsxRequireTranslateNo } from "./jsx-require-translate-no.ts";
 import { mantleNoHandRolledDisclosure } from "./mantle-no-hand-rolled-disclosure.ts";
 import { mantleNoImportantOverride } from "./mantle-no-important-override.ts";
+import { mantleNoNestedDialog } from "./mantle-no-nested-dialog.ts";
+import { mantleNoOffGridSpacing } from "./mantle-no-off-grid-spacing.ts";
+import { mantleNoVagueDestructiveLabel } from "./mantle-no-vague-destructive-label.ts";
 import { mantlePreferControl } from "./mantle-prefer-control.ts";
 import { mantlePreferIconButton } from "./mantle-prefer-icon-button.ts";
 import { mantlePreferPart } from "./mantle-prefer-part.ts";
+import { mantlePreferVisibleOptions } from "./mantle-prefer-visible-options.ts";
 import { mantleRequireControlLabel } from "./mantle-require-control-label.ts";
 import { type MantleRuleId, ruleDocsUrl } from "./mantle-checks.ts";
 import { tailwindNoEmptyClass } from "./tailwind-no-empty-class.ts";
@@ -52,9 +56,13 @@ function withDocs(id: string, rule: Rule): Rule {
 const mantleRules: Record<MantleRuleId, Rule> = {
 	"mantle-no-hand-rolled-disclosure": mantleNoHandRolledDisclosure,
 	"mantle-no-important-override": mantleNoImportantOverride,
+	"mantle-no-nested-dialog": mantleNoNestedDialog,
+	"mantle-no-off-grid-spacing": mantleNoOffGridSpacing,
+	"mantle-no-vague-destructive-label": mantleNoVagueDestructiveLabel,
 	"mantle-prefer-control": mantlePreferControl,
 	"mantle-prefer-icon-button": mantlePreferIconButton,
 	"mantle-prefer-part": mantlePreferPart,
+	"mantle-prefer-visible-options": mantlePreferVisibleOptions,
 	"mantle-require-control-label": mantleRequireControlLabel,
 };
 

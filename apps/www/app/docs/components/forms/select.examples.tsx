@@ -13,6 +13,7 @@ export function CustomSelectedValueDemo() {
 	const [value, setValue] = useState("");
 
 	return (
+		// oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float.
 		<Select.Root value={value} onValueChange={setValue}>
 			<Select.Trigger aria-label="Fruit" className="w-45">
 				<Select.Value placeholder="Select a fruit">
@@ -59,6 +60,7 @@ export function TanStackFormExample() {
 					<Field.Item name={field.name}>
 						<Field.Label>Fruit</Field.Label>
 						<Field.Control>
+							{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 							<Select.Root
 								value={field.state.value}
 								onBlur={field.handleBlur}
@@ -180,6 +182,7 @@ export function WithTanstackFormExample() {
 export function RawUsageAndValidationExample() {
 	return (
 		<PreviewCanvas className="min-h-160 flex-col gap-4">
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 			<Select.Root>
 				<Select.Trigger className="max-w-64" aria-label="Fruit">
 					<Select.Value placeholder="Select a fruit" />
@@ -190,6 +193,7 @@ export function RawUsageAndValidationExample() {
 					<Select.Item value="blueberry">Blueberry</Select.Item>
 				</Select.Content>
 			</Select.Root>
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 			<Select.Root validation="error">
 				<Select.Trigger className="max-w-64" aria-label="Fruit with error">
 					<Select.Value placeholder="Select a fruit" />
@@ -200,6 +204,7 @@ export function RawUsageAndValidationExample() {
 					<Select.Item value="blueberry">Blueberry</Select.Item>
 				</Select.Content>
 			</Select.Root>
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 			<Select.Root validation="success">
 				<Select.Trigger className="max-w-64" aria-label="Fruit with success">
 					<Select.Value placeholder="Select a fruit" />
@@ -210,6 +215,7 @@ export function RawUsageAndValidationExample() {
 					<Select.Item value="blueberry">Blueberry</Select.Item>
 				</Select.Content>
 			</Select.Root>
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 			<Select.Root validation="warning">
 				<Select.Trigger className="max-w-64" aria-label="Fruit with warning">
 					<Select.Value placeholder="Select a fruit" />
@@ -246,6 +252,7 @@ export function RichItemLabelsExample() {
 export function UntranslatableLabelsExample() {
 	return (
 		<PreviewCanvas className="min-h-160">
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 			<Select.Root defaultValue="us-east-1">
 				<Select.Trigger className="w-56" aria-label="AWS region">
 					<Select.Value placeholder="Select a region" />

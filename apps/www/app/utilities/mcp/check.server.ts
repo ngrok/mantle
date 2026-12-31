@@ -2,13 +2,17 @@ import { parseSync } from "oxc-parser";
 import {
 	importedNames,
 	mantleImports,
+	nestedDialogs,
 	noHandRolledDisclosure,
 	noImportantOverride,
+	offGridSpacing,
 	preferControl,
 	preferIconButton,
 	preferPart,
+	preferVisibleOptions,
 	ruleDocsUrl,
 	unlabeledControls,
+	vagueDestructiveLabels,
 	type MantleRuleId,
 } from "../../../../../packages/oxlint-plugin/src/mantle-checks.ts";
 import { hasKind, isRecord, walk } from "~/utilities/mcp/ast-walk";
@@ -649,6 +653,8 @@ export function checkCode({
 	const noDisclosureParts = new Set(
 		accordion?.names.has("Details") === true ? [] : ["details", "summary"],
 	);
+	// Why: the visible-options message suggests `SegmentedControl`, which mantle added in 0.94.0.
+	const hasSegmentedControl = data.exportsBySpecifier.has("@ngrok/mantle/segmented-control");
 	walk(parsed.program, (node) => {
 		const offset = typeof node.start === "number" ? node.start : 0;
 		if (node.type === "JSXOpeningElement") {
@@ -681,6 +687,21 @@ export function checkCode({
 			if (part != null) {
 				add(offset, { code: "mantle-prefer-part", severity: "warning", message: part });
 			}
+			for (const spacing of offGridSpacing(node)) {
+				const start = spacing.attribute.start;
+				add(typeof start === "number" ? start : offset, {
+					code: "mantle-no-off-grid-spacing",
+					severity: "warning",
+					message: spacing.message,
+				});
+			}
+		}
+		const options =
+			node.type === "JSXElement" && hasSegmentedControl
+				? preferVisibleOptions(node, imports)
+				: null;
+		if (options != null) {
+			add(offset, { code: "mantle-prefer-visible-options", severity: "warning", message: options });
 		}
 		const iconOnly = node.type === "JSXElement" ? preferIconButton(node, imports, names) : null;
 		if (iconOnly != null) {
@@ -688,15 +709,25 @@ export function checkCode({
 		}
 	});
 
-	for (const found of unlabeledControls(parsed.program)) {
-		add(typeof found.node.start === "number" ? found.node.start : 0, {
-			code: "mantle-require-control-label",
-			severity: "warning",
-			message: found.message,
-		});
+	const programChecks = [
+		["mantle-require-control-label", unlabeledControls],
+		["mantle-no-nested-dialog", nestedDialogs],
+		["mantle-no-vague-destructive-label", vagueDestructiveLabels],
+	] as const;
+	for (const [code, findAll] of programChecks) {
+		for (const found of findAll(parsed.program)) {
+			add(typeof found.node.start === "number" ? found.node.start : 0, {
+				code,
+				severity: "warning",
+				message: found.message,
+			});
+		}
 	}
 
+	// Why rank first: a file with many warnings must not push an error out of the first 40.
+	const rank = { error: 0, warning: 1, info: 2 } as const;
 	return diagnostics
-		.toSorted((left, right) => left.line - right.line || left.column - right.column)
-		.slice(0, MAX_DIAGNOSTICS);
+		.toSorted((left, right) => rank[left.severity] - rank[right.severity])
+		.slice(0, MAX_DIAGNOSTICS)
+		.toSorted((left, right) => left.line - right.line || left.column - right.column);
 }

@@ -47,6 +47,7 @@ export function FloatsInsideADialogPaintAboveItExample() {
 								<p>This popover paints above the dialog that owns it.</p>
 							</Popover.Content>
 						</Popover.Root>
+						{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 						<Select.Root>
 							<Select.Trigger aria-label="Example select" className="w-45">
 								<Select.Value placeholder="Open select" />
@@ -138,6 +139,7 @@ export function FloatsInsideAFloatStackByMountOrderExample() {
 				</Popover.Trigger>
 				<Popover.Content className="between:mbe-2">
 					<p>Open the select. It paints above this popover.</p>
+					{/* oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float. */}
 					<Select.Root>
 						<Select.Trigger aria-label="Example select" className="w-45">
 							<Select.Value placeholder="Open select" />

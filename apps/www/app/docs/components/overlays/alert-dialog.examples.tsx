@@ -80,7 +80,7 @@ export function IntentExample() {
 					<AlertDialog.Icon />
 					<AlertDialog.Body>
 						<AlertDialog.Header>
-							<AlertDialog.Title>Are you absolutely sure?</AlertDialog.Title>
+							<AlertDialog.Title>Delete project?</AlertDialog.Title>
 							<AlertDialog.Description>
 								Proident quis nisi tempor irure sunt ut minim occaecat mollit sunt.
 							</AlertDialog.Description>
@@ -88,7 +88,7 @@ export function IntentExample() {
 						<AlertDialog.Footer>
 							<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
 							<AlertDialog.Action type="button" onClick={() => setDangerOpen(false)}>
-								Continue
+								Delete project
 							</AlertDialog.Action>
 						</AlertDialog.Footer>
 					</AlertDialog.Body>

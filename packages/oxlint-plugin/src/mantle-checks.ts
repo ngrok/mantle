@@ -11,9 +11,13 @@
 export type MantleRuleId =
 	| "mantle-no-hand-rolled-disclosure"
 	| "mantle-no-important-override"
+	| "mantle-no-nested-dialog"
+	| "mantle-no-off-grid-spacing"
+	| "mantle-no-vague-destructive-label"
 	| "mantle-prefer-control"
 	| "mantle-prefer-icon-button"
 	| "mantle-prefer-part"
+	| "mantle-prefer-visible-options"
 	| "mantle-require-control-label";
 
 /**
@@ -524,9 +528,14 @@ function classStrings(node: unknown, mode: ObjectMode = "classes"): string[] {
 			return typeof node.value === "string" ? [node.value] : [];
 		case "TemplateLiteral":
 			return [
-				...(Array.isArray(node.quasis) ? node.quasis : []).flatMap((quasi) =>
+				...(Array.isArray(node.quasis) ? node.quasis : []).flatMap((quasi, index, quasis) =>
 					isRecord(quasi) && isRecord(quasi.value) && typeof quasi.value.cooked === "string"
-						? [quasi.value.cooked]
+						? [
+								wholeTokens(quasi.value.cooked, {
+									afterExpression: index > 0,
+									beforeExpression: index < quasis.length - 1,
+								}),
+							]
 						: [],
 				),
 				...(Array.isArray(node.expressions) ? node.expressions : []).flatMap((item) =>
@@ -562,6 +571,26 @@ function classStrings(node: unknown, mode: ObjectMode = "classes"): string[] {
 		default:
 			return [];
 	}
+}
+
+/**
+ * The text of a template quasi without a token that runs into an interpolation, such as `p-` in
+ * `` `p-${size}` ``. That token is part of a class the code builds at runtime.
+ */
+function wholeTokens(
+	text: string,
+	{ afterExpression, beforeExpression }: { afterExpression: boolean; beforeExpression: boolean },
+): string {
+	let start = 0;
+	let end = text.length;
+	if (afterExpression && /^\S/.test(text)) {
+		const space = text.search(/\s/);
+		start = space === -1 ? text.length : space;
+	}
+	if (beforeExpression && /\S$/.test(text)) {
+		end = Math.max(start, text.search(/\s\S*$/));
+	}
+	return text.slice(start, end);
 }
 
 /** A Tailwind important class: `p-4!`, or the legacy `!p-4` and `hover:!p-4`. */
@@ -796,8 +825,8 @@ function scopeBindings(node: AstRecord): Set<string> {
 	return names;
 }
 
-/** One report of `unlabeledControls`: the opening element and its message. */
-export type UnlabeledControl = { node: AstRecord; message: string };
+/** One report of a check that reads a whole program: the node to underline and its message. */
+export type ProgramFinding = { node: AstRecord; message: string };
 
 /** What the walk knows about the elements around a node. */
 type LabelScope = {
@@ -834,8 +863,8 @@ const LABEL_MESSAGE = `has no label. A placeholder is not a label: it disappears
  * unlabeledControls(program); // <Input placeholder="Search" />
  * // => [{ node, message: "`Input` has no label. …" }]
  */
-export function unlabeledControls(program: unknown): UnlabeledControl[] {
-	const found: UnlabeledControl[] = [];
+export function unlabeledControls(program: unknown): ProgramFinding[] {
+	const found: ProgramFinding[] = [];
 	const all = mantleImports(program, new Set());
 	if (all.size === 0) {
 		return found;
@@ -929,4 +958,331 @@ export function unlabeledControls(program: unknown): UnlabeledControl[] {
 		external: false,
 	});
 	return found;
+}
+
+/** The mantle parts that open a modal dialog: the namespace that each module exports. */
+const DIALOG_NAMESPACES: Readonly<Record<string, string>> = {
+	"@ngrok/mantle/alert-dialog": "AlertDialog",
+	"@ngrok/mantle/dialog": "Dialog",
+	"@ngrok/mantle/drawer": "Drawer",
+	"@ngrok/mantle/sheet": "Sheet",
+};
+
+/**
+ * Walks the JSX of a program top-down. `visit` gets each element and the state its ancestors
+ * passed down, and returns the state for what the element renders: its JSX children and its
+ * `children` prop. Any other prop, such as an event handler, starts again from `initial`, because
+ * the code does not show where the part renders it.
+ */
+function walkElements<State>({
+	program,
+	initial,
+	visit,
+}: {
+	program: unknown;
+	initial: State;
+	visit: (element: AstRecord, opening: AstRecord, state: State) => State;
+}): void {
+	const walk = (node: unknown, state: State): void => {
+		if (Array.isArray(node)) {
+			node.forEach((item) => walk(item, state));
+			return;
+		}
+		if (!isRecord(node) || typeof node.type !== "string") {
+			return;
+		}
+		if (node.type === "JSXElement" && isRecord(node.openingElement)) {
+			const inner = visit(node, node.openingElement, state);
+			for (const item of attributes(node.openingElement)) {
+				walk(item, isRecord(item.name) && item.name.name === "children" ? inner : initial);
+			}
+			walk(node.children, inner);
+			return;
+		}
+		for (const key of Object.keys(node)) {
+			const value = SKIPPED_KEYS.has(key) ? undefined : node[key];
+			if (typeof value === "object") {
+				walk(value, state);
+			}
+		}
+	};
+	walk(program, initial);
+}
+
+/**
+ * Every mantle dialog `Root` that a program renders inside the `Content` of the same kind, such
+ * as a `Dialog` in a `Dialog`. A second layer of the same kind hides the task the user came from,
+ * and each Escape closes one layer. Kinds can stack: a `Sheet` over a `Dialog`, or an
+ * `AlertDialog` that confirms an action in a `Sheet`, passes.
+ *
+ * @example
+ * nestedDialogs(program); // <Dialog.Content><Dialog.Root>…</Dialog.Root></Dialog.Content>
+ * // => [{ node, message: "`Dialog.Root` opens inside another `Dialog.Content`. …" }]
+ */
+export function nestedDialogs(program: unknown): ProgramFinding[] {
+	const imports = mantleImports(program);
+	const found: ProgramFinding[] = [];
+	if (![...imports.values()].some((use) => use.specifier in DIALOG_NAMESPACES)) {
+		return found;
+	}
+	// Why a set: a `Sheet` inside a `Dialog` inside a `Sheet` still nests a sheet in a sheet.
+	walkElements<ReadonlySet<string>>({
+		program,
+		initial: new Set(),
+		visit: (_element, opening, open) => {
+			const part = partPath(opening, imports);
+			const namespace = part == null ? undefined : DIALOG_NAMESPACES[part.specifier];
+			if (part == null || namespace == null) {
+				return open;
+			}
+			if (part.path === `${namespace}.Root` && open.has(namespace)) {
+				found.push({
+					node: opening,
+					message: `\`${part.path}\` opens inside another \`${namespace}.Content\`. A second ${namespace} on top of the first hides the task the user came from, and each Escape closes one layer. Show the next step in the same ${namespace}, or close it first.${namespace === "AlertDialog" ? "" : " To confirm an action, use `AlertDialog` from `@ngrok/mantle/alert-dialog`."}`,
+				});
+			}
+			return part.path === `${namespace}.Content` ? new Set([...open, namespace]) : open;
+		},
+	});
+	return found;
+}
+
+/**
+ * The `mantle-prefer-visible-options` message for a mantle `Select.Root` with two or three fixed
+ * `Select.Item` options, or `null`. A few options read faster when they all show. Options from an
+ * expression, such as a `.map()`, or from a local component can grow, so the check passes them.
+ *
+ * @example
+ * preferVisibleOptions(elementOf("<Select.Root>…two Select.Item…</Select.Root>"), imports);
+ * // => "This `Select` has 2 fixed options. …"
+ */
+export function preferVisibleOptions(element: unknown, imports: MantleImports): string | null {
+	if (!isRecord(element) || element.type !== "JSXElement" || !isRecord(element.openingElement)) {
+		return null;
+	}
+	const root = partPath(element.openingElement, imports);
+	if (root?.specifier !== "@ngrok/mantle/select" || root.path !== "Select.Root") {
+		return null;
+	}
+	let options = 0;
+	let unknown = false;
+	const count = (children: unknown): void => {
+		for (const child of Array.isArray(children) ? children.filter(isRecord) : []) {
+			if (isBlank(child) || child.type === "JSXText") {
+				continue;
+			}
+			if (child.type === "JSXFragment") {
+				count(child.children);
+				continue;
+			}
+			if (child.type !== "JSXElement" || !isRecord(child.openingElement)) {
+				unknown = true;
+				return;
+			}
+			const opening = child.openingElement;
+			const part = partPath(opening, imports);
+			const segments = nameSegments(opening.name);
+			const host = segments.length === 1 && /^[a-z]/.test(segments[0] ?? "");
+			if (part?.path === "Select.Item") {
+				options += 1;
+				continue;
+			}
+			// Why skip the trigger: it holds the chosen value, not the options.
+			if (part?.path === "Select.Trigger") {
+				continue;
+			}
+			// Why: another component, a `children` prop, or a nested `Select` can hold options that the file does not show here.
+			if (
+				(part == null && !host) ||
+				part?.path === "Select.Root" ||
+				attribute(opening, "children") != null
+			) {
+				unknown = true;
+				return;
+			}
+			count(child.children);
+		}
+	};
+	count(element.children);
+	if (unknown || options < 2 || options > 3) {
+		return null;
+	}
+	return `This \`Select\` has ${options} fixed options. When a few options fit, show them all: use \`RadioGroup\` from \`@ngrok/mantle/radio-group\` in a form, or \`SegmentedControl\` from \`@ngrok/mantle/segmented-control\` to switch a view or a mode. Keep \`Select\` when the row has no room for them.`;
+}
+
+/** Labels that confirm without naming the action, compared in lowercase. */
+const VAGUE_LABELS = new Set([
+	"accept",
+	"confirm",
+	"continue",
+	"ok",
+	"okay",
+	"proceed",
+	"submit",
+	"yes",
+]);
+
+/**
+ * The text that an element's children render, or `null` when a child can hold text the check
+ * cannot read: an expression, or a component other than an icon. Text inside an HTML element,
+ * such as a `<span>`, counts. An icon, an `svg` or a name that ends in `Icon`, adds no text.
+ */
+function renderedText(element: AstRecord): string | null {
+	let text = "";
+	for (const child of Array.isArray(element.children) ? element.children.filter(isRecord) : []) {
+		const expression = child.type === "JSXExpressionContainer" ? child.expression : undefined;
+		const segments =
+			child.type === "JSXElement" && isRecord(child.openingElement)
+				? nameSegments(child.openingElement.name)
+				: [];
+		const [first = ""] = segments;
+		if (child.type === "JSXText" && typeof child.value === "string") {
+			text += child.value;
+		} else if (isRecord(expression) && expression.type === "Literal") {
+			text += typeof expression.value === "string" ? expression.value : "";
+		} else if (isRecord(expression) && expression.type === "JSXEmptyExpression") {
+			continue;
+		} else if (first === "svg" || segments.at(-1)?.endsWith("Icon") === true) {
+			continue;
+		} else if (child.type === "JSXFragment" || (segments.length === 1 && /^[a-z]/.test(first))) {
+			const inner = renderedText(child);
+			if (inner == null) {
+				return null;
+			}
+			text += inner;
+		} else {
+			return null;
+		}
+	}
+	return text;
+}
+
+/** The static string value of an attribute, or `undefined` when it is absent or an expression. */
+function stringAttribute(opening: AstRecord, name: string): string | undefined {
+	const item = attribute(opening, name);
+	const value = item == null ? undefined : staticValue(item);
+	return typeof value === "string" ? value : undefined;
+}
+
+/**
+ * Every destructive mantle button in a program whose label confirms without naming the action,
+ * such as "Confirm" or "OK". A destructive button is a `Button` with `intent="danger"`, or an
+ * `AlertDialog.Action` whose own `intent` or whose `AlertDialog.Root` is `"danger"`. A label from
+ * an expression passes, because the check cannot read it.
+ *
+ * @example
+ * vagueDestructiveLabels(program); // <Button appearance="filled" intent="danger">OK</Button>
+ * // => [{ node, message: "\"OK\" does not say what this destructive action does. …" }]
+ */
+export function vagueDestructiveLabels(program: unknown): ProgramFinding[] {
+	const imports = mantleImports(program);
+	const found: ProgramFinding[] = [];
+	walkElements({
+		program,
+		initial: false,
+		visit: (element, opening, dangerDialog) => {
+			const part = partPath(opening, imports);
+			const key = part == null ? "" : `${part.specifier} ${part.path}`;
+			const intent = stringAttribute(opening, "intent");
+			// Why: a spread can set or override `intent`, so the tone is unknown.
+			const spread = attributes(opening).some((item) => item.type === "JSXSpreadAttribute");
+			if (key === "@ngrok/mantle/alert-dialog AlertDialog.Root") {
+				return intent === "danger" && !spread;
+			}
+			const destructive =
+				!spread &&
+				((key === "@ngrok/mantle/button Button" && intent === "danger") ||
+					(key === "@ngrok/mantle/alert-dialog AlertDialog.Action" &&
+						(intent === "danger" || (attribute(opening, "intent") == null && dangerDialog))));
+			const label = destructive ? renderedText(element)?.replace(/\s+/g, " ").trim() : undefined;
+			if (label != null && VAGUE_LABELS.has(label.replace(/[.!]+$/, "").toLowerCase())) {
+				found.push({
+					node: opening,
+					message: `"${label}" does not say what this destructive action does. Name it with a verb and a noun, such as "Delete endpoint", so the user reads the result before they click.`,
+				});
+			}
+			// Why: another component can render its own `AlertDialog.Root` around its children.
+			const [first = ""] = nameSegments(opening.name);
+			const host = nameSegments(opening.name).length === 1 && /^[a-z]/.test(first);
+			return part != null || host ? dangerDialog : false;
+		},
+	});
+	return found;
+}
+
+/**
+ * The spacing utilities that the spacing check reads: padding, margin, gap, and `space-*`, with a
+ * scale step (`p-3`) or an arbitrary length in `px` or `rem` (`p-[13px]`).
+ */
+const SPACING_CLASS =
+	/^(-?)([pm](?:[xytrblse]|bs|be)?|gap(?:-[xy])?|space-[xy])-(?:(\d+(?:\.\d+)?)|\[(-?\d*\.?\d+)(px|rem)\])$/;
+
+/** The index where a class token's utility starts, after its variants: 3 for `md:p-[3px]!`. */
+function utilityStart(token: string): number {
+	let depth = 0;
+	let start = 0;
+	for (let index = 0; index < token.length; index += 1) {
+		const char = token[index];
+		if (char === "[" || char === "(") {
+			depth += 1;
+		} else if ((char === "]" || char === ")") && depth > 0) {
+			depth -= 1;
+		} else if (char === ":" && depth === 0) {
+			start = index + 1;
+		}
+	}
+	return start;
+}
+
+/**
+ * The `mantle-no-off-grid-spacing` messages for the `className` of a JSX opening element: one for
+ * each padding, margin, gap, or `space-*` class whose length is off the spacing scale. The scale
+ * moves in 4px steps, with 2px half steps, such as `gap-1.5`, for tight space inside a control.
+ * 1px passes, because a border offset needs it.
+ *
+ * @example
+ * offGridSpacing(openingOf('<div className="p-[13px]" />'));
+ * // => [{ attribute, message: "`p-[13px]` puts 13px of space off the spacing scale. …" }]
+ */
+export function offGridSpacing(opening: unknown): { attribute: AstRecord; message: string }[] {
+	const className = isRecord(opening) ? attribute(opening, "className") : undefined;
+	if (className == null) {
+		return [];
+	}
+	const tokens = new Set(classStrings(className.value).flatMap((text) => text.split(/\s+/)));
+	return [...tokens].flatMap((token) => {
+		const start = utilityStart(token);
+		// Why keep the marks: the suggestion keeps the token's variants and important modifier.
+		const marked = token.slice(start);
+		const base = marked.replace(/^!|!$/g, "");
+		const match = SPACING_CLASS.exec(base);
+		if (match == null) {
+			return [];
+		}
+		const [, sign = "", utility = "", step, length, unit] = match;
+		const signed = step != null ? Number(step) * 4 : Number(length) * (unit === "rem" ? 16 : 1);
+		// Why: Tailwind generates no CSS for a negative padding or gap, or for a step that is not a
+		// multiple of 0.25, and `tailwind-no-empty-class` reports those.
+		const marginLike = utility.startsWith("m") || utility.startsWith("space");
+		if (
+			(!marginLike && (sign === "-" || signed < 0)) ||
+			(step != null && (Number(step) * 4) % 1 !== 0)
+		) {
+			return [];
+		}
+		// Why hundredths: `0.3rem` is 4.8px, and a float remainder hides that.
+		const pixels = Math.round(Math.abs(signed) * 100) / 100;
+		if (pixels === 1 || pixels % 2 === 0) {
+			return [];
+		}
+		const nearest = Math.round(pixels / 4);
+		const negative = (sign === "-" || signed < 0) && nearest > 0 ? "-" : "";
+		const suggestion = `${token.slice(0, start)}${marked.replace(base, `${negative}${utility}-${nearest}`)}`;
+		return [
+			{
+				attribute: className,
+				message: `\`${token}\` puts ${Number(pixels.toFixed(2))}px of space off the spacing scale. Use a step of the scale, such as \`${suggestion}\` (${nearest * 4}px). The scale moves in 4px steps, with 2px half steps, such as \`gap-1.5\`, for tight space inside a control.`,
+			},
+		];
+	});
 }

@@ -9,6 +9,7 @@ export function ThemeSelectExample() {
 	const [currentTheme, setTheme] = useTheme();
 
 	return (
+		// oxlint-disable-next-line ngrok/mantle-prefer-visible-options -- Why: the demo shows a Select, or needs one to open a float.
 		<Select.Root
 			value={currentTheme}
 			onValueChange={(value) => {

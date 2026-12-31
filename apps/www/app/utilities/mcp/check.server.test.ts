@@ -239,6 +239,55 @@ describe("checkCode", () => {
 		]);
 	});
 
+	it("reports the product-pattern rules as warnings that link their docs", () => {
+		const code = [
+			'import { Button } from "@ngrok/mantle/button";',
+			'import { Dialog } from "@ngrok/mantle/dialog";',
+			'import { Select } from "@ngrok/mantle/select";',
+			"export default function App() {",
+			"\treturn (",
+			'\t\t<Dialog.Root><Dialog.Content aria-label="Edit">',
+			'\t\t\t<Dialog.Root><Dialog.Content aria-label="More" /></Dialog.Root>',
+			'\t\t\t<Select.Root><Select.Trigger aria-label="Range" /><Select.Content><Select.Item value="d">Day</Select.Item><Select.Item value="w">Week</Select.Item></Select.Content></Select.Root>',
+			'\t\t\t<Button appearance="filled" intent="danger">OK</Button>',
+			'\t\t\t<div className="p-[13px]" />',
+			"\t\t</Dialog.Content></Dialog.Root>",
+			"\t);",
+			"}",
+		].join("\n");
+		const files = new Map(packageFilesFixture());
+		const packageJson = JSON.parse(files.get("package.json") ?? "{}") as {
+			exports: Record<string, string>;
+		};
+		packageJson.exports["./segmented-control"] = "./dist/segmented-control.js";
+		files.set("package.json", JSON.stringify(packageJson));
+		files.set("dist/segmented-control.d.ts", "export declare const SegmentedControl: unknown;\n");
+		const warningsOf = (version: VersionData) =>
+			checkCode({ code, data: version })
+				.filter((diagnostic) => diagnostic.severity === "warning")
+				.map(({ code: kind, line, docsUrl }) => ({ kind, line, docsUrl }));
+		const found = warningsOf(versionDataFromFiles("0.94.0", files));
+		const rule = (kind: string, line: number) => ({
+			kind,
+			line,
+			docsUrl: `https://mantle.ngrok.com/lint-rules#${kind}`,
+		});
+		expect(found).toEqual([
+			rule("mantle-no-nested-dialog", 7),
+			rule("mantle-prefer-visible-options", 8),
+			rule("mantle-no-vague-destructive-label", 9),
+			rule("mantle-no-off-grid-spacing", 10),
+		]);
+		// Why: the message suggests `SegmentedControl`, which 0.93.0 does not export.
+		expect(warningsOf(data).map(({ kind }) => kind)).not.toContain("mantle-prefer-visible-options");
+	});
+
+	it("keeps an error when warnings fill the finding limit", () => {
+		const code = `export default () => <>${'<div className="p-[3px]" />'.repeat(40)}<div className={on ? "p-2" : "p-4"} /></>;`;
+
+		expect(codesOf(code)).toContain("classname-construction");
+	});
+
 	it("suggests Details and Summary only in a version that exports them", () => {
 		const code = "export default () => <details><summary>More</summary></details>;";
 		const rawOf = (version: VersionData) =>
@@ -379,6 +428,7 @@ describe("checkCode", () => {
 			),
 		).toMatchObject<Record<string, unknown>[]>([
 			{ code: "missing-dialog-title", message: expect.stringContaining("Sheet.Content") },
+			{ code: "mantle-no-nested-dialog" },
 		]);
 		expect(
 			partsOf(

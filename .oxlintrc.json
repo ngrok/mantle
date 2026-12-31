@@ -282,9 +282,13 @@
         "mantle/no-unanchored-child-variant": "error",
         "ngrok/mantle-no-hand-rolled-disclosure": "error",
         "ngrok/mantle-no-important-override": "warn",
+        "ngrok/mantle-no-nested-dialog": "warn",
+        "ngrok/mantle-no-off-grid-spacing": "warn",
+        "ngrok/mantle-no-vague-destructive-label": "warn",
         "ngrok/mantle-prefer-control": "error",
         "ngrok/mantle-prefer-icon-button": "warn",
         "ngrok/mantle-prefer-part": "error",
+        "ngrok/mantle-prefer-visible-options": "warn",
         "ngrok/mantle-require-control-label": "error"
       }
     },
