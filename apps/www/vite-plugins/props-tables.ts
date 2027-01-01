@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { threadId } from "node:worker_threads";
 import { globSync } from "tinyglobby";
+import { version as typescriptVersion } from "typescript";
 import type { Node } from "typescript/ast";
 import {
 	isArrowFunction,
@@ -531,7 +532,9 @@ function loadPropsData(): Promise<Loaded> {
 		const flat = new Set(
 			[...requests].flatMap(([part, names]) => [...names].map((name) => `${part}#${name}`)),
 		);
+		// Why the TypeScript version: a new checker can print a type differently from the same source.
 		const key = createHash("sha256")
+			.update(typescriptVersion)
 			.update(mantleSourceHash())
 			.update([...flat].toSorted().join("\n"))
 			.digest("hex");
