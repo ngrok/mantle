@@ -33,7 +33,7 @@
     "@tanstack/react-form": "1.33.6",
     "@tanstack/react-query": "5.109.0",
     "@tanstack/react-query-devtools": "5.109.0",
-    "hono": "4.13.28",
+    "hono": "5.0.6",
     "isbot": "5.2.11",
     "match-sorter": "8.4.13",
     "obscenity": "0.4.6",
