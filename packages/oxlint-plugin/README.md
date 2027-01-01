@@ -551,8 +551,10 @@ views.map((option) => (
 A pick test is an `===` or `==` between a callback parameter and a value from outside the callback, a local
 `const` set to one, or a ternary with a branch that is one. Independent toggles, such as
 `aria-pressed={visible.has(line.key)}`, pass, and so does a test of the item alone, such as
-`item.kind === "beta"`. The rule reads the innermost `.map()` or `.flatMap()` callback only, and it cannot see a
-`selected` prop that a parent passes to a child component.
+`item.kind === "beta"` or `values[item.key] === item.on`. A local `const` that reads the item counts as the item, and
+a nested function's own parameter hides the callback's. The rule reads the innermost `.map()` or `.flatMap()`
+callback only, and it cannot see a `selected` prop that a parent passes to a child component or a local in an inner
+block that shadows a callback local.
 
 ### `ngrok/mantle-no-transition-all`
 

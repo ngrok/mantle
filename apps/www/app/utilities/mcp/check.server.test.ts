@@ -319,6 +319,27 @@ describe("checkCode", () => {
 		]);
 	});
 
+	it("reads a parenthesized map callback the way lint does", () => {
+		const code = [
+			'import { Button } from "@ngrok/mantle/button";',
+			"export default () => (views.map)(((v) => (",
+			'\t<Button key={v} appearance="outlined" intent="neutral" aria-pressed={(v === view)}>{v}</Button>',
+			")));",
+		].join("\n");
+		const files = new Map(packageFilesFixture());
+		const packageJson = JSON.parse(files.get("package.json") ?? "{}") as {
+			exports: Record<string, string>;
+		};
+		packageJson.exports["./segmented-control"] = "./dist/segmented-control.js";
+		files.set("package.json", JSON.stringify(packageJson));
+		files.set("dist/segmented-control.d.ts", "export declare const SegmentedControl: unknown;\n");
+		const codes = checkCode({ code, data: versionDataFromFiles("0.94.0", files) }).map(
+			(diagnostic) => diagnostic.code,
+		);
+
+		expect(codes).toContain("mantle-no-pressed-single-select");
+	});
+
 	it("reads parenthesized JSX the way lint does", () => {
 		const code = [
 			'import { Tooltip } from "@ngrok/mantle/tooltip";',
