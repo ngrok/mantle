@@ -1234,7 +1234,11 @@ describe("Tabs keyboard, focus, and ARIA contract", () => {
 			expect(onValueChange.mock.calls).toEqual([["b"]]);
 		});
 		expect(tab("A")).toHaveAttribute("aria-selected", "true");
-		expect(panelB).toHaveAttribute("hidden", "until-found");
+		// Why wait: the reveal hides refused content again after it asks the root, in a later
+		// frame. Under load, the poll above can see the call before that frame.
+		await vi.waitFor(() => {
+			expect(panelB).toHaveAttribute("hidden", "until-found");
+		});
 		history.replaceState(null, "", window.location.pathname);
 	});
 
