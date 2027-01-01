@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { Audience } from "@ngrok/mantle/audience";
 import { Card } from "@ngrok/mantle/card";
 
@@ -23,7 +24,7 @@ export function OverviewExample() {
 					</Audience>
 					<Audience for="agents">
 						<p>
-							Send a <code>POST</code> request to <code>/v1/accounts</code> with an email address.
+							Send a <Code>POST</Code> request to <Code>/v1/accounts</Code> with an email address.
 						</p>
 					</Audience>
 				</Card.Body>

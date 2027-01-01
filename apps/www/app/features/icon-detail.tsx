@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { IconButton } from "@ngrok/mantle/button";
 import { CodeBlock } from "@ngrok/mantle/code-block";
@@ -137,7 +138,7 @@ export function IconDetail({
 
 					<h3 className="text-strong mt-4 text-sm font-medium">With mantle</h3>
 					<p className="text-body mt-1 text-sm">
-						Pass the icon to an <code>icon</code> prop. Mantle sizes it, so leave off the size
+						Pass the icon to an <Code>icon</Code> prop. Mantle sizes it, so leave off the size
 						class.
 					</p>
 					<CodeBlock.Root className="mt-2">

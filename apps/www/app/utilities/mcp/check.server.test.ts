@@ -284,6 +284,56 @@ describe("checkCode", () => {
 		expect(warningsOf(data).map(({ kind }) => kind)).not.toContain("mantle-prefer-visible-options");
 	});
 
+	it("reports the composition rules as warnings that link their docs", () => {
+		const code = [
+			'import { Anchor } from "@ngrok/mantle/anchor";',
+			'import { Button } from "@ngrok/mantle/button";',
+			'import { Tooltip } from "@ngrok/mantle/tooltip";',
+			'import { PlusIcon } from "@ngrok/mantle-icons/Plus";',
+			"export default function App() {",
+			"\treturn (",
+			"\t\t<div>",
+			'\t\t\t<Button asChild><Anchor href="/docs">Docs</Anchor></Button>',
+			"\t\t\t<Button><PlusIcon /> Add</Button>",
+			"\t\t\t<Tooltip.Root><Tooltip.Trigger asChild><span>3</span></Tooltip.Trigger></Tooltip.Root>",
+			"\t\t</div>",
+			"\t);",
+			"}",
+		].join("\n");
+		const found = checkCode({ code, data })
+			.filter((diagnostic) => diagnostic.severity === "warning")
+			.map(({ code: kind, line, docsUrl }) => ({ kind, line, docsUrl }));
+		const rule = (kind: string, line: number) => ({
+			kind,
+			line,
+			docsUrl: `https://mantle.ngrok.com/lint-rules#${kind}`,
+		});
+		expect(found).toEqual([
+			rule("mantle-no-button-anchor", 8),
+			rule("mantle-prefer-icon-prop", 9),
+			rule("mantle-require-focusable-tooltip-trigger", 10),
+		]);
+	});
+
+	it("suggests Code only in a version that exports it", () => {
+		const code = "export default () => <p>Run <code>ngrok</code><pre><code>ngrok</code></pre></p>;";
+		const rawOf = (version: VersionData) =>
+			checkCode({ code, data: version })
+				.filter((diagnostic) => diagnostic.code === "mantle-prefer-part")
+				.map(({ column }) => column);
+		expect(rawOf(data)).toEqual([]);
+
+		const files = new Map(packageFilesFixture());
+		const packageJson = JSON.parse(files.get("package.json") ?? "{}") as {
+			exports: Record<string, string>;
+		};
+		packageJson.exports["./code"] = "./dist/code.js";
+		files.set("package.json", JSON.stringify(packageJson));
+		files.set("dist/code.d.ts", "export declare const Code: unknown;\n");
+		// Why one: the `<code>` inside the `<pre>` is a code block.
+		expect(rawOf(versionDataFromFiles("0.93.0", files))).toEqual([29]);
+	});
+
 	it("keeps an error when warnings fill the finding limit", () => {
 		const code = `export default () => <>${'<div className="p-[3px]" />'.repeat(40)}<div className={on ? "p-2" : "p-4"} /></>;`;
 

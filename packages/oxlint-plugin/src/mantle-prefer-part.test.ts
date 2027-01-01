@@ -20,6 +20,13 @@ ruleTester.run("mantle-prefer-part", mantlePreferPart, {
 		{ code: '<hr className="my-4" />', options: [{ allow: ["hr"] }] },
 		// An Object.prototype key is not a tag with a part.
 		"<constructor />",
+		// CodeBlock owns a <code> inside a <pre>.
+		"<pre><code>npm install</code></pre>",
+		// DescriptionList renders a bordered card, and a plain label list may not want one.
+		"<dl><dt>Region</dt><dd>us</dd></dl>",
+		// A mantle part with asChild styles its child, as TruncatedText does a <code>.
+		'import { TruncatedText } from "@ngrok/mantle/truncated-text";\n<TruncatedText asChild value={id}><code /></TruncatedText>',
+		{ code: "<p>Run <code>ngrok http 80</code></p>", options: [{ allow: ["code"] }] },
 	],
 	invalid: [
 		{
@@ -43,6 +50,15 @@ ruleTester.run("mantle-prefer-part", mantlePreferPart, {
 					"summary",
 				),
 			],
+		},
+		{
+			code: "<p>Run <code>ngrok http 80</code></p>",
+			errors: [raw(`\`Code\` from \`@ngrok/mantle/code\` (${DOCS}/data-display/code)`, "code")],
+		},
+		{
+			// A component from another module with asChild does not style its child the mantle way.
+			code: 'import { Slot } from "./slot";\n<Slot asChild><code>id</code></Slot>',
+			errors: [raw(`\`Code\` from \`@ngrok/mantle/code\` (${DOCS}/data-display/code)`, "code")],
 		},
 		{
 			code: "<kbd>K</kbd>",

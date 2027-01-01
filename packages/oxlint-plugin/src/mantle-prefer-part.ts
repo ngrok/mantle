@@ -1,9 +1,9 @@
-import { preferPart } from "./mantle-checks.ts";
-import type { Rule } from "./types.ts";
+import { preferParts } from "./mantle-checks.ts";
+import type { ReportTarget, Rule } from "./types.ts";
 
 /**
- * Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Each mantle part renders the same
- * element with the theme's tokens, and `Kbd` adds `translate="no"`. A raw `<label>` passes: mantle
+ * Reports a raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>`. Each mantle part renders the same element with the theme's tokens, and `Kbd` and `Code` add `translate="no"`. A
+ * `<code>` inside a `<pre>` passes: `CodeBlock` owns that case. A raw `<label>` passes: mantle
  * docs teach it as the `asChild` child of `RadioGroup.ItemContent` and `Choice`. The message names
  * the part, its import path, and its docs page.
  *
@@ -36,10 +36,12 @@ export const mantlePreferPart: Rule = {
 				: [];
 		const allow = new Set(allowed);
 		return {
-			JSXOpeningElement(node) {
-				const message = preferPart(node, allow);
-				if (message != null) {
-					context.report({ node: node.name, message });
+			Program(node) {
+				for (const found of preferParts(node, allow)) {
+					// Why the cast: the check reads the tree as plain data, and the node came from it.
+					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: see above.
+					const opening = found.node as unknown as { name: ReportTarget };
+					context.report({ node: opening.name, message: found.message });
 				}
 			},
 		};

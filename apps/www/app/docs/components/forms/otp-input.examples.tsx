@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { Button } from "@ngrok/mantle/button";
 import { Field, toErrorMessages } from "@ngrok/mantle/field";
 import { OtpInput, REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS } from "@ngrok/mantle/otp-input";
@@ -232,13 +233,13 @@ export function PastedAndSuggestedCodesExample() {
 							onClick={() => suggest(text)}
 						>
 							<span>
-								{label}: <code translate="no">{text}</code>
+								{label}: <Code>{text}</Code>
 							</span>
 						</Button>
 					))}
 					<Button type="button" appearance="outlined" intent="neutral" onClick={() => void copy()}>
 						<span>
-							Copy <code translate="no">BCDF-GHJK</code> to paste
+							Copy <Code>BCDF-GHJK</Code> to paste
 						</span>
 					</Button>
 					<Button
@@ -257,7 +258,7 @@ export function PastedAndSuggestedCodesExample() {
 					<span className="text-muted">Arrived as</span>
 					<span>{arrival}</span>
 					<span className="text-muted">Value</span>
-					<code translate="no">{value === "" ? "(empty)" : value}</code>
+					<Code>{value === "" ? "(empty)" : value}</Code>
 				</output>
 			</div>
 		</PreviewCanvas>

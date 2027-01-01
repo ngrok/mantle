@@ -13,6 +13,7 @@ function PlainFence() {
 	}
 	return (
 		<Pre>
+			{/* oxlint-disable-next-line ngrok/mantle-prefer-part -- Why: MDX renders a fence as `pre > code`, and the test feeds the `pre` renderer that shape. */}
 			<code>plain text in a fence with no highlighting</code>
 		</Pre>
 	);

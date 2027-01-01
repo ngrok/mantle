@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { FocusShortcut } from "@ngrok/mantle/focus-shortcut";
 import { useIsHydrated } from "@ngrok/mantle/hooks";
 import { SearchInput } from "@ngrok/mantle/input";
@@ -245,9 +246,9 @@ export default function IconsPage({ loaderData }: Route.ComponentProps) {
 								<header className="max-w-3xl">
 									<h1 className="text-strong text-4xl font-medium sm:text-5xl">Icons</h1>
 									<p className="text-body mt-4 text-lg leading-relaxed text-pretty">
-										Every icon in <code translate="no">@ngrok/mantle-icons</code>: {names.length}{" "}
-										Phosphor icons in six weights. Each weight is its own module, with no client
-										code. Pick an icon to copy its import and its JSX for mantle.
+										Every icon in <Code>@ngrok/mantle-icons</Code>: {names.length} Phosphor icons in
+										six weights. Each weight is its own module, with no client code. Pick an icon to
+										copy its import and its JSX for mantle.
 									</p>
 								</header>
 

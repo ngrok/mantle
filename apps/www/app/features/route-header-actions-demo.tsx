@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { AppLayout } from "@ngrok/mantle/app-layout";
 import { Breadcrumb } from "@ngrok/mantle/breadcrumb";
 import { Button, IconButton } from "@ngrok/mantle/button";
@@ -211,7 +212,7 @@ export function RouteHeaderActionsDemo() {
 							<div>
 								<p className="text-muted p-6 text-sm">
 									The actions above come from the deepest matched route&rsquo;s{" "}
-									<code>handle.headerActions</code>. The page below never touches them.
+									<Code>handle.headerActions</Code>. The page below never touches them.
 								</p>
 							</div>
 						</AppLayout.Body>

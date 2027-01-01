@@ -20,6 +20,7 @@ Turn on the shared rules in `.oxlintrc.json`:
 {
 	"jsPlugins": ["@ngrok/oxlint-plugin"],
 	"rules": {
+		"ngrok/mantle-no-button-anchor": "warn",
 		"ngrok/mantle-no-hand-rolled-disclosure": "error",
 		"ngrok/mantle-no-important-override": "warn",
 		"ngrok/mantle-no-nested-dialog": "warn",
@@ -28,9 +29,11 @@ Turn on the shared rules in `.oxlintrc.json`:
 		"ngrok/mantle-no-vague-destructive-label": "warn",
 		"ngrok/mantle-prefer-control": "error",
 		"ngrok/mantle-prefer-icon-button": "warn",
+		"ngrok/mantle-prefer-icon-prop": "warn",
 		"ngrok/mantle-prefer-part": "error",
 		"ngrok/mantle-prefer-visible-options": "warn",
-		"ngrok/mantle-require-control-label": "error"
+		"ngrok/mantle-require-control-label": "error",
+		"ngrok/mantle-require-focusable-tooltip-trigger": "warn"
 	}
 }
 ```
@@ -40,6 +43,22 @@ The [plugin README](https://github.com/ngrok/mantle/blob/main/packages/oxlint-pl
 ## Rules lint and check share
 
 `check` reports each of these as a warning, because it can't read the `allow` list or the overrides in your lint config.
+
+### `mantle-no-button-anchor`
+
+Reports a `Button` or `IconButton` with `asChild` whose child is an `Anchor`. Two parts then style one link: the button's icon stacks above its text, and the link's underline and color fight the button's. Put a plain `<a>` or a router `Link` under [`Button asChild`](/components/actions/button). For a text link, use [`Anchor`](/components/navigation/anchor) alone.
+
+```tsx
+// ❌
+<Button asChild appearance="filled" intent="neutral">
+	<Anchor href="/billing">Upgrade</Anchor>
+</Button>
+
+// ✅
+<Button asChild appearance="filled" intent="neutral">
+	<Link to="/billing">Upgrade</Link>
+</Button>
+```
 
 ### `mantle-no-hand-rolled-disclosure`
 
@@ -73,9 +92,21 @@ Reports a raw `<input>`, `<select>`, `<textarea>`, `<table>`, or `<dialog>`. The
 
 Reports a mantle `Button` whose only content is an icon and that has no accessible name. A screen reader announces it as "button". Use [`IconButton`](/components/actions/icon-button), which requires a `label`.
 
+### `mantle-prefer-icon-prop`
+
+Reports a `Button` that shows text and takes its icon as a child instead of through `icon`. A child icon gets no size, and `isLoading` draws its spinner beside the icon instead of in its place. Pass the icon through [`icon`](/components/actions/button), with `iconPlacement="end"` for a trailing icon. A button with an `icon` may keep a second icon, such as a trailing caret, in its children.
+
+```tsx
+// ❌
+<Button appearance="outlined" intent="neutral"><PlusIcon /> Add model</Button>
+
+// ✅
+<Button appearance="outlined" intent="neutral" icon={<PlusIcon />}>Add model</Button>
+```
+
 ### `mantle-prefer-part`
 
-Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), or [`Kbd`](/components/data-display/kbd), which carry the theme's tokens. `Separator` is decoration by default, so set `semantic` when the `<hr>` marks a real boundary between sections. Without it, a screen reader skips the boundary.
+Reports a raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), [`Kbd`](/components/data-display/kbd), or [`Code`](/components/data-display/code), which carry the theme's tokens. `Kbd` and `Code` also set `translate="no"`, so a browser translation engine leaves a flag or a key alone. A `<code>` inside a `<pre>` passes, because it is a code block: use [`CodeBlock`](/components/data-display/code-block) for it. The child of a part with `asChild` passes too, such as the `<code>` that [`TruncatedText`](/components/data-display/truncated-text) renders its value in. `Separator` is decoration by default, so set `semantic` when the `<hr>` marks a real boundary between sections. Without it, a screen reader skips the boundary.
 
 ### `mantle-prefer-visible-options`
 
@@ -92,6 +123,22 @@ Reports a mantle `Input`, `InputCapture`, `NumberInput`, `PasswordInput`, `Searc
 		<Input placeholder="you@example.com" />
 	</Field.Control>
 </Field.Item>
+```
+
+### `mantle-require-focusable-tooltip-trigger`
+
+Reports a `Tooltip.Trigger` with `asChild` whose child takes no keyboard focus: a `<span>`, a `<div>`, a link with no `href`, an icon, or a `Badge`, `Code`, `Icon`, or `Kbd`. A tooltip opens on hover and on keyboard focus, so a keyboard user never sees this one. Put a `Button` or `IconButton` under the trigger, or drop `asChild` so the trigger renders its own button. When the text explains content rather than a control, show it in the page or in a [`Popover`](/components/overlays/popover). A child with a `tabIndex`, or one that holds a control, passes, and so does another component, which can render a control.
+
+```tsx
+// ❌
+<Tooltip.Trigger asChild>
+	<Icon svg={<InfoIcon />} />
+</Tooltip.Trigger>
+
+// ✅
+<Tooltip.Trigger asChild>
+	<IconButton appearance="ghost" intent="neutral" label="About credits" icon={<InfoIcon />} />
+</Tooltip.Trigger>
 ```
 
 ## Lint-only rules

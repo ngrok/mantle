@@ -10,6 +10,7 @@
  */
 export type MantleRuleId =
 	| "mantle-no-hand-rolled-disclosure"
+	| "mantle-no-button-anchor"
 	| "mantle-no-important-override"
 	| "mantle-no-nested-dialog"
 	| "mantle-no-off-grid-spacing"
@@ -17,9 +18,11 @@ export type MantleRuleId =
 	| "mantle-no-vague-destructive-label"
 	| "mantle-prefer-control"
 	| "mantle-prefer-icon-button"
+	| "mantle-prefer-icon-prop"
 	| "mantle-prefer-part"
 	| "mantle-prefer-visible-options"
-	| "mantle-require-control-label";
+	| "mantle-require-control-label"
+	| "mantle-require-focusable-tooltip-trigger";
 
 /**
  * The docs URL of a rule: its anchor on the Lint Rules page of the mantle docs site.
@@ -686,6 +689,7 @@ export function noHandRolledDisclosure(
 }
 
 const ELEMENT_PART_LINKS: Readonly<Record<string, string>> = {
+	code: `\`Code\` from \`@ngrok/mantle/code\` (${DOCS}/data-display/code)`,
 	details: `\`Details\` from \`@ngrok/mantle/accordion\` (${DOCS}/data-display/accordion#details-and-summary)`,
 	hr: `\`Separator\` from \`@ngrok/mantle/separator\` (${DOCS}/structure/separator), with \`semantic\` when it marks a real boundary`,
 	kbd: `\`Kbd\` from \`@ngrok/mantle/kbd\` (${DOCS}/data-display/kbd)`,
@@ -693,24 +697,41 @@ const ELEMENT_PART_LINKS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The `mantle-prefer-part` message for a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`, or
- * `null`. Each mantle part renders the element with the theme's tokens, and `Kbd` adds
- * `translate="no"`. `Separator` is decoration unless it sets `semantic`.
+ * Every raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>` in a program that is not in
+ * `allow`. Each mantle part renders the element with the theme's tokens, and `Kbd` and `Code`
+ * add `translate="no"`. `Separator` is
+ * decoration unless it sets `semantic`. A `<code>` inside a `<pre>` passes: it is a code block,
+ * and `CodeBlock` owns that case. The child of a mantle part with `asChild` passes, because the
+ * part styles it, as `TruncatedText` does a `<code>`.
  *
  * @example
- * preferPart(openingOf("<hr />"), new Set());
- * // => "Use `Separator` from `@ngrok/mantle/separator` (…) instead of a raw `<hr>`. …"
+ * preferParts(program, new Set()); // <hr />
+ * // => [{ node, message: "Use `Separator` from `@ngrok/mantle/separator` (…) instead of a raw `<hr>`. …" }]
  */
-export function preferPart(opening: unknown, allow: ReadonlySet<string>): string | null {
-	if (!isRecord(opening) || !isRecord(opening.name) || opening.name.type !== "JSXIdentifier") {
-		return null;
-	}
-	const tag = opening.name.name;
-	if (typeof tag !== "string" || allow.has(tag)) {
-		return null;
-	}
-	const part = Object.hasOwn(ELEMENT_PART_LINKS, tag) ? ELEMENT_PART_LINKS[tag] : undefined;
-	return part == null ? null : `Use ${part} instead of a raw \`<${tag}>\`. ${GAP}`;
+export function preferParts(program: unknown, allow: ReadonlySet<string>): ProgramFinding[] {
+	const imports = mantleImports(program);
+	const found: ProgramFinding[] = [];
+	walkElements<{ pre: boolean; slotted: boolean }>({
+		program,
+		initial: { pre: false, slotted: false },
+		visit: (_element, opening, state) => {
+			const [tag, ...rest] = nameSegments(opening.name);
+			// Why only a lone lowercase name: `Form.code` reads a member of a component.
+			if (tag == null || rest.length > 0 || !/^[a-z]/.test(tag)) {
+				// Why: a mantle part with `asChild` styles its child, as `TruncatedText` does a `<code>`.
+				return {
+					pre: state.pre,
+					slotted: partPath(opening, imports) != null && isOn(opening, "asChild"),
+				};
+			}
+			const part = Object.hasOwn(ELEMENT_PART_LINKS, tag) ? ELEMENT_PART_LINKS[tag] : undefined;
+			if (part != null && !allow.has(tag) && !state.slotted && !(tag === "code" && state.pre)) {
+				found.push({ node: opening, message: `Use ${part} instead of a raw \`<${tag}>\`. ${GAP}` });
+			}
+			return { pre: state.pre || tag === "pre", slotted: false };
+		},
+	});
+	return found;
 }
 
 /** The mantle text controls and triggers that need an accessible name, by module and export path. */
@@ -1323,4 +1344,225 @@ export function transitionAll(opening: unknown): { attribute: AstRecord; message
 			attribute: className,
 			message: `\`${token}\` transitions every property that changes, also a width, a padding, or a border width, which lay out the page on each frame. Name the properties that move, such as \`transition-[opacity,translate]\` or \`transition-colors\`.`,
 		}));
+}
+
+/** The non-blank children of a JSX element. */
+function filledChildren(element: AstRecord): AstRecord[] {
+	return (Array.isArray(element.children) ? element.children.filter(isRecord) : []).filter(
+		(child) => !isBlank(child),
+	);
+}
+
+/** Whether an attribute is set to `true`: bare, or `{true}`. */
+function isOn(opening: AstRecord, name: string): boolean {
+	const item = attribute(opening, name);
+	return item != null && staticValue(item) === true;
+}
+
+/**
+ * The `mantle-no-button-anchor` report for a mantle `Button` or `IconButton` with `asChild`
+ * whose child is a mantle `Anchor`, or `null`. Both parts style the same `<a>`: the button's
+ * icon stacks above its text, and the link's underline and color fight the button's.
+ *
+ * @example
+ * noButtonAnchor(elementOf('<Button asChild><Anchor href="/">Docs</Anchor></Button>'), imports);
+ * // => { node, message: "`Button asChild` wraps `Anchor`. …" }
+ */
+export function noButtonAnchor(element: unknown, imports: MantleImports): ProgramFinding | null {
+	if (!isRecord(element) || element.type !== "JSXElement" || !isRecord(element.openingElement)) {
+		return null;
+	}
+	const opening = element.openingElement;
+	const part = partPath(opening, imports);
+	if (
+		part?.specifier !== "@ngrok/mantle/button" ||
+		(part.path !== "Button" && part.path !== "IconButton") ||
+		!isOn(opening, "asChild")
+	) {
+		return null;
+	}
+	const [only, ...rest] = filledChildren(element);
+	const child =
+		only?.type === "JSXElement" && isRecord(only.openingElement) ? only.openingElement : undefined;
+	const anchor = child == null ? null : partPath(child, imports);
+	if (
+		child == null ||
+		rest.length > 0 ||
+		anchor?.specifier !== "@ngrok/mantle/anchor" ||
+		anchor.path !== "Anchor"
+	) {
+		return null;
+	}
+	const label = nameSegments(opening.name).join(".");
+	return {
+		node: child,
+		message: `\`${label} asChild\` wraps \`Anchor\`, so two parts style one link: the icon stacks above the text, and the link's underline and color fight the button's. Put a plain \`<a>\` or a router \`Link\` under \`asChild\`. For a text link, use \`Anchor\` alone.`,
+	};
+}
+
+/**
+ * The `mantle-prefer-icon-prop` report for a mantle `Button` that shows text and takes its icon
+ * as a child instead of through `icon`, or `null`. A child icon gets no size, and `isLoading`
+ * draws its spinner beside the icon instead of in its place. A button with an `icon` may keep a
+ * second icon, such as a trailing caret, in its children. A spread, `asChild`, or a `children`
+ * prop can carry content the code does not show, so the check passes them.
+ *
+ * @example
+ * preferIconProp(elementOf("<Button><PlusIcon /> Add</Button>"), imports, names);
+ * // => { node, message: "Pass the icon through the `icon` prop of `Button`. …" }
+ */
+export function preferIconProp(
+	element: unknown,
+	imports: MantleImports,
+	names: ReadonlySet<string>,
+): ProgramFinding | null {
+	if (!isRecord(element) || element.type !== "JSXElement" || !isRecord(element.openingElement)) {
+		return null;
+	}
+	const opening = element.openingElement;
+	const part = partPath(opening, imports);
+	if (
+		part?.specifier !== "@ngrok/mantle/button" ||
+		part.path !== "Button" ||
+		attributes(opening).some((item) => item.type === "JSXSpreadAttribute") ||
+		["asChild", "children", "icon"].some((name) => attribute(opening, name) != null)
+	) {
+		return null;
+	}
+	const children = filledChildren(element);
+	const icon = children.find((child) => isIcon(child, names));
+	// Why: a button with only an icon is `mantle-prefer-icon-button`'s report.
+	if (icon == null || children.every((child) => isIcon(child, names))) {
+		return null;
+	}
+	return {
+		node: isRecord(icon.openingElement) ? icon.openingElement : icon,
+		message:
+			'Pass the icon through the `icon` prop of `Button`, with `iconPlacement="end"` for a trailing icon. A child icon gets no size, and `isLoading` draws its spinner beside it instead of in its place. A second icon, such as a trailing caret, is the one icon that goes in the children.',
+	};
+}
+
+/** The DOM elements that take keyboard focus with no `tabIndex`. `a` and `area` need an `href`. */
+const FOCUSABLE_TAGS = new Set(["button", "input", "select", "textarea", "summary", "iframe"]);
+
+/** The mantle parts that render an element with no keyboard focus. */
+const UNFOCUSABLE_PARTS = new Set([
+	"@ngrok/mantle/badge Badge",
+	"@ngrok/mantle/code Code",
+	"@ngrok/mantle/icon Icon",
+	"@ngrok/mantle/kbd Kbd",
+]);
+
+/**
+ * Whether a JSX node can take keyboard focus or holds something that can: a control, a link with
+ * an `href`, a component other than an icon or an unfocusable mantle part, or a variable whose name
+ * says it holds a control, such as `{children}` or `{deleteButton}`. A
+ * focus inside the trigger bubbles to it and opens the tooltip, so a `<span>` around a `Button`
+ * passes. Other expressions count as text.
+ */
+function mayFocus(node: AstRecord, imports: MantleImports, names: ReadonlySet<string>): boolean {
+	if (node.type === "JSXExpressionContainer") {
+		return isRecord(node.expression) && mayFocus(node.expression, imports, names);
+	}
+	// Why the name: a variable such as `issueButton` holds a control, and `label` holds text.
+	if (node.type === "Identifier") {
+		return (
+			typeof node.name === "string" &&
+			/(^children|button|link|control|trigger|action)s?$/i.test(node.name)
+		);
+	}
+	if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
+		return [node.consequent, node.alternate, node.left, node.right].some(
+			(item) => isRecord(item) && mayFocus(item, imports, names),
+		);
+	}
+	if (node.type === "JSXFragment") {
+		return filledChildren(node).some((child) => mayFocus(child, imports, names));
+	}
+	if (node.type !== "JSXElement" || !isRecord(node.openingElement)) {
+		return false;
+	}
+	const opening = node.openingElement;
+	const segments = nameSegments(opening.name);
+	const [tag = ""] = segments;
+	if (segments.length === 1 && /^[a-z]/.test(tag)) {
+		return (
+			FOCUSABLE_TAGS.has(tag) ||
+			((tag === "a" || tag === "area") && attribute(opening, "href") != null) ||
+			filledChildren(node).some((child) => mayFocus(child, imports, names))
+		);
+	}
+	const part = partPath(opening, imports);
+	return !(
+		(part != null && UNFOCUSABLE_PARTS.has(`${part.specifier} ${part.path}`)) ||
+		isIcon(node, names)
+	);
+}
+
+/**
+ * The `mantle-require-focusable-tooltip-trigger` report for a mantle `Tooltip.Trigger` with
+ * `asChild` whose child takes no keyboard focus, or `null`. The tooltip opens on hover and on
+ * focus, so a keyboard user never sees it. The child fails when it is a DOM element that is not a
+ * control, a link with no `href`, an icon, or a mantle `Badge`, `Code`, `Icon`, or `Kbd`, and it
+ * sets no `tabIndex` and spreads no props. Another component can render a control, so it passes.
+ *
+ * @example
+ * unfocusableTooltipTrigger(elementOf("<Tooltip.Trigger asChild><span>3</span></Tooltip.Trigger>"), imports, names);
+ * // => { node, message: "`<span>` takes no keyboard focus, …" }
+ */
+export function unfocusableTooltipTrigger(
+	element: unknown,
+	imports: MantleImports,
+	names: ReadonlySet<string>,
+): ProgramFinding | null {
+	if (!isRecord(element) || element.type !== "JSXElement" || !isRecord(element.openingElement)) {
+		return null;
+	}
+	const trigger = partPath(element.openingElement, imports);
+	if (
+		trigger?.specifier !== "@ngrok/mantle/tooltip" ||
+		trigger.path !== "Tooltip.Trigger" ||
+		!isOn(element.openingElement, "asChild")
+	) {
+		return null;
+	}
+	const [only, ...rest] = filledChildren(element);
+	if (
+		only == null ||
+		rest.length > 0 ||
+		only.type !== "JSXElement" ||
+		!isRecord(only.openingElement)
+	) {
+		return null;
+	}
+	const child = only.openingElement;
+	const tabIndex = attribute(child, "tabIndex");
+	const tabExpression =
+		isRecord(tabIndex?.value) && tabIndex.value.type === "JSXExpressionContainer"
+			? tabIndex.value.expression
+			: undefined;
+	// Why: `tabIndex={-1}` parses as a unary minus, and it keeps the element out of the tab order.
+	const outOfTabOrder =
+		isRecord(tabExpression) &&
+		tabExpression.type === "UnaryExpression" &&
+		tabExpression.operator === "-";
+	if (
+		attributes(child).some((item) => item.type === "JSXSpreadAttribute") ||
+		(tabIndex != null && !outOfTabOrder)
+	) {
+		return null;
+	}
+	// Why: under `asChild` the child's own child renders, and the check does not follow it.
+	if (isOn(child, "asChild") || mayFocus(only, imports, names)) {
+		return null;
+	}
+	const segments = nameSegments(child.name);
+	const label =
+		segments.length === 1 && /^[a-z]/.test(segments[0] ?? "")
+			? `<${segments[0]}>`
+			: segments.join(".");
+	return {
+		node: child,
+		message: `\`${label}\` takes no keyboard focus, so a keyboard user never opens this tooltip. Put a \`Button\` or \`IconButton\` from \`@ngrok/mantle/button\` under \`Tooltip.Trigger asChild\`, or drop \`asChild\` so the trigger renders its own button. When the text explains content rather than a control, show it in the page or in a \`Popover\` from \`@ngrok/mantle/popover\`.`,
+	};
 }

@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { Alert } from "@ngrok/mantle/alert";
 import type { AlertCenterIntent } from "@ngrok/mantle/alert-center";
 import { AlertCenter } from "@ngrok/mantle/alert-center";
@@ -691,11 +692,10 @@ export function AlertCenterCustomContentExample() {
 					<Alert.Icon svg={<LightbulbIcon />} />
 					<Alert.Content>
 						<Alert.Title>
-							Tip: agent version <code translate="no">3.24</code> reconnects dropped tunnels
-							automatically.
+							Tip: agent version <Code>3.24</Code> reconnects dropped tunnels automatically.
 						</Alert.Title>
 						<p className="in-data-[placement=bar]:hidden text-sm">
-							Run <code translate="no">ngrok update</code> to get the latest agent.
+							Run <Code>ngrok update</Code> to get the latest agent.
 						</p>
 					</Alert.Content>
 				</AlertCenter.Item>
