@@ -219,7 +219,7 @@ type ButtonProps = ComponentProps<"button"> &
  *
  * **Icons.** Pass the icon through the `icon` prop, never as a child. A child
  * icon is an anti-pattern: it gets no size, no `shrink-0`, and no padding
- * adjustment, and `isLoading` adds a spinner beside it.
+ * adjustment, and `isLoading` hides it with the label.
  *
  * **Structure.** `children` render inside a `<span data-slot="button-label">`,
  * beside the `icon` slot. The span carries `display: contents`, so it lays out
