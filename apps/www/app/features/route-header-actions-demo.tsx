@@ -175,7 +175,8 @@ export function RouteHeaderActionsDemo() {
 						type="button"
 						size="sm"
 						appearance={index === routeIndex ? "filled" : "outlined"}
-						aria-pressed={index === routeIndex}
+						// Why `aria-current`: each button stands in for a link to a route, and one route is open.
+						aria-current={index === routeIndex}
 						intent={index === routeIndex ? "accent" : "neutral"}
 						onClick={() => setRouteIndex(index)}
 					>

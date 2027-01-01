@@ -286,6 +286,7 @@
         "ngrok/mantle-no-important-override": "warn",
         "ngrok/mantle-no-nested-dialog": "warn",
         "ngrok/mantle-no-off-grid-spacing": "warn",
+        "ngrok/mantle-no-pressed-single-select": "warn",
         "ngrok/mantle-no-vague-destructive-label": "warn",
         "ngrok/mantle-prefer-control": "error",
         "ngrok/mantle-prefer-icon-button": "warn",

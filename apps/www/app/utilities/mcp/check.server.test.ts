@@ -252,6 +252,7 @@ describe("checkCode", () => {
 			'\t\t\t<Button appearance="filled" intent="danger">OK</Button>',
 			'\t\t\t<div className="p-[13px]" />',
 			'\t\t\t<div className="transition-all" />',
+			'\t\t\t{views.map((option) => <Button key={option} appearance="outlined" intent="neutral" aria-pressed={option === view}>{option}</Button>)}',
 			"\t\t</Dialog.Content></Dialog.Root>",
 			"\t);",
 			"}",
@@ -279,9 +280,12 @@ describe("checkCode", () => {
 			rule("mantle-no-vague-destructive-label", 9),
 			rule("mantle-no-off-grid-spacing", 10),
 			rule("mantle-no-transition-all", 11),
+			rule("mantle-no-pressed-single-select", 12),
 		]);
-		// Why: the message suggests `SegmentedControl`, which 0.93.0 does not export.
-		expect(warningsOf(data).map(({ kind }) => kind)).not.toContain("mantle-prefer-visible-options");
+		// Why: the messages suggest `SegmentedControl`, which 0.93.0 does not export.
+		const older = warningsOf(data).map(({ kind }) => kind);
+		expect(older).not.toContain("mantle-prefer-visible-options");
+		expect(older).not.toContain("mantle-no-pressed-single-select");
 	});
 
 	it("reports the composition rules as warnings that link their docs", () => {

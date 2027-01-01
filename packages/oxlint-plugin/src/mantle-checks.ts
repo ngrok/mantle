@@ -14,6 +14,7 @@ export type MantleRuleId =
 	| "mantle-no-important-override"
 	| "mantle-no-nested-dialog"
 	| "mantle-no-off-grid-spacing"
+	| "mantle-no-pressed-single-select"
 	| "mantle-no-transition-all"
 	| "mantle-no-vague-destructive-label"
 	| "mantle-prefer-control"
@@ -1672,4 +1673,141 @@ export function unfocusableTooltipTrigger(
 		node: child,
 		message: `\`${label}\` takes no keyboard focus, so a keyboard user never opens this tooltip. Put a \`Button\` or \`IconButton\` from \`@ngrok/mantle/button\` under \`Tooltip.Trigger asChild\`, or drop \`asChild\` so the trigger renders its own button. When the text explains content rather than a control, show it in the page or in a \`Popover\` from \`@ngrok/mantle/popover\`.`,
 	};
+}
+
+/** The name an expression starts from: `option` for `option`, `option.id`, or `option?.id!`. */
+function rootName(node: unknown): string | undefined {
+	const value = unwrapped(node);
+	if (!isRecord(value)) {
+		return undefined;
+	}
+	switch (value.type) {
+		case "Identifier":
+			return typeof value.name === "string" ? value.name : undefined;
+		case "MemberExpression":
+			return rootName(value.object);
+		case "ChainExpression":
+		case "TSNonNullExpression":
+		case "TSAsExpression":
+			return rootName(value.expression);
+		default:
+			return undefined;
+	}
+}
+
+/** What a `.map()` callback binds: its parameters, and the locals it sets to a pick test. */
+type MapScope = { params: ReadonlySet<string>; picks: ReadonlySet<string> };
+
+/**
+ * Whether an expression tests if this item is the picked one: an `===` or `==` between a callback
+ * parameter and a value from outside the callback, such as `option === view`, or a local set to
+ * such a test, or a ternary with a branch that is one. Why outside: `item.a === item.b` and
+ * `item.kind === "beta"` read the item alone, so nothing else is picked.
+ */
+function isPickTest(node: unknown, scope: MapScope): boolean {
+	const value = unwrapped(node);
+	if (!isRecord(value)) {
+		return false;
+	}
+	if (value.type === "Identifier") {
+		return typeof value.name === "string" && scope.picks.has(value.name);
+	}
+	if (value.type === "ConditionalExpression") {
+		return isPickTest(value.consequent, scope) || isPickTest(value.alternate, scope);
+	}
+	if (value.type !== "BinaryExpression" || (value.operator !== "===" && value.operator !== "==")) {
+		return false;
+	}
+	const left = rootName(value.left);
+	const right = rootName(value.right);
+	if (left == null || right == null) {
+		return false;
+	}
+	return scope.params.has(left) !== scope.params.has(right);
+}
+
+/** The scope of a `.map()` or `.flatMap()` callback, or `undefined` for any other call. */
+function mapScope(call: AstRecord): MapScope | undefined {
+	const callee = call.callee;
+	const callback: unknown = Array.isArray(call.arguments) ? call.arguments[0] : undefined;
+	if (
+		!isRecord(callee) ||
+		callee.type !== "MemberExpression" ||
+		!isRecord(callee.property) ||
+		(callee.property.name !== "map" && callee.property.name !== "flatMap") ||
+		!isRecord(callback) ||
+		(callback.type !== "ArrowFunctionExpression" && callback.type !== "FunctionExpression")
+	) {
+		return undefined;
+	}
+	const params = scopeBindings(callback);
+	const picks = new Set<string>();
+	const statements =
+		isRecord(callback.body) && Array.isArray(callback.body.body) ? callback.body.body : [];
+	for (const statement of statements) {
+		if (!isRecord(statement) || statement.type !== "VariableDeclaration") {
+			continue;
+		}
+		const declarators: unknown[] = Array.isArray(statement.declarations)
+			? statement.declarations
+			: [];
+		for (const declarator of declarators) {
+			if (
+				isRecord(declarator) &&
+				isRecord(declarator.id) &&
+				declarator.id.type === "Identifier" &&
+				typeof declarator.id.name === "string" &&
+				isPickTest(declarator.init, { params, picks })
+			) {
+				picks.add(declarator.id.name);
+			}
+		}
+	}
+	return { params, picks };
+}
+
+/**
+ * Every element a `.map()` renders whose `aria-pressed` tests if its item is the picked one, such
+ * as `aria-pressed={option === view}`. The buttons then form one choice, but each announces as
+ * an on/off toggle, and arrow keys do not move between them. A set of independent toggles, such as
+ * `aria-pressed={visible.has(line.key)}`, passes. An inner `.map()` reads its own callback only.
+ *
+ * @example
+ * pressedSingleSelects(program); // views.map((option) => <button aria-pressed={option === view} />)
+ * // => [{ node, message: "`aria-pressed` marks the one picked option among the buttons this `.map()` renders. …" }]
+ */
+export function pressedSingleSelects(program: unknown): ProgramFinding[] {
+	const found: ProgramFinding[] = [];
+	const walk = (node: unknown, scope: MapScope | undefined): void => {
+		if (Array.isArray(node)) {
+			node.forEach((item) => walk(item, scope));
+			return;
+		}
+		if (!isRecord(node) || typeof node.type !== "string") {
+			return;
+		}
+		if (node.type === "JSXOpeningElement" && scope != null) {
+			const pressed = attribute(node, "aria-pressed");
+			const value =
+				isRecord(pressed?.value) && pressed.value.type === "JSXExpressionContainer"
+					? pressed.value.expression
+					: undefined;
+			if (pressed != null && isPickTest(value, scope)) {
+				found.push({
+					node: pressed,
+					message:
+						"`aria-pressed` marks the one picked option among the buttons this `.map()` renders, so each announces as an on/off toggle, and arrow keys do not move between them. For a view or mode switch, use `SegmentedControl` from `@ngrok/mantle/segmented-control`. For a choice in a form, use `RadioGroup` from `@ngrok/mantle/radio-group`. For the current item in a list, such as the open session, set `aria-current` instead.",
+				});
+			}
+		}
+		const inner = node.type === "CallExpression" ? (mapScope(node) ?? scope) : scope;
+		for (const key of Object.keys(node)) {
+			const value = SKIPPED_KEYS.has(key) ? undefined : node[key];
+			if (typeof value === "object") {
+				walk(value, inner);
+			}
+		}
+	};
+	walk(program, undefined);
+	return found;
 }
