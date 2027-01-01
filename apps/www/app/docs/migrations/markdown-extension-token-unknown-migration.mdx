@@ -1,0 +1,119 @@
+---
+title: Markdown Extension Token Unknown Migration
+description: "An extension token's own fields are unknown, not any. Narrow a field before you read it, or give the extension a token type of its own."
+---
+
+# Mantle Markdown Extension Token Unknown Migration Guide
+
+`MarkdownExtensionToken` types the fields an extension adds as `unknown`, not `any`. `type`, `raw`, and `tokens` keep their types. A read of any other field, such as `token.count + 1` in an `extension` component, no longer type-checks until the code narrows the value. The same goes for a built-in token's field read from a `MarkdownToken`, such as in `onBlockComplete`: `token.type === "code"` does not rule out an extension token, so `token.text` was `any` before and is `unknown` now. Nothing changes at runtime.
+
+**TL;DR:** Where code reads an extension's own field from a `MarkdownExtensionToken`, narrow it first (`typeof token.count === "number"`) or with a type guard for the token. Give each tokenizer a return `type` built on `MarkdownExtensionToken`, not an `interface`.
+
+## Codemod
+
+Codemod: manual: each fix depends on the type the extension's field holds, which the code does not state.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. Run your type checker. Most new errors are reads of an extension field, such as `Object is of type 'unknown'` or `'unknown' is not assignable to type 'string'`. The reads sit in `extension` components passed to `Markdown`'s `components`, in tokenizers of `extensions`, and in code that walks `MarkdownToken` trees. The other error is a tokenizer that returns an `interface` of your own: `is not assignable to type 'MarkdownExtensionToken | undefined'`.
+2. Where a tokenizer returns an `interface`, change it to a `type` built on `MarkdownExtensionToken`, such as `type CounterToken = MarkdownExtensionToken & { type: "counter"; count: number }`. An interface has no index signature, so it no longer fits the token type. Return that type from the tokenizer.
+3. In the `extension` component and in tree walks, the token is still a `MarkdownExtensionToken`; the tokenizer's return type does not reach them. Narrow each field before you use it, such as `typeof token.count === "number" ? token.count : 0`, or narrow the whole token with a guard such as `isCounterToken(token): token is CounterToken` that checks `type` and each field. Do not cast the token to `any` or assert `token as CounterToken`: both skip the field check.
+4. Where code reads a built-in token's field from a `MarkdownToken`, such as the `token` of `onBlockComplete` or a child in `tokens`, check the field as well as `type`: `token.type === "code" && typeof token.text === "string"`. The named slots in `components`, such as `code` and `math`, keep their exact token types and need no change.
+5. Leave reads of `type`, `raw`, and `tokens` alone. Their types do not change.
+6. Run your formatter, linter, type checker, and tests.
+
+> **Why unknown?** An `any` field let a typo or a wrong type pass the type checker, and it spread `any` into each value it reached. `unknown` keeps the escape hatch for fields mantle cannot know, and the type checker names each place that must check the value.
+
+## Before → after
+
+### An extension component that reads a field
+
+```tsx
+// BEFORE
+const components: MarkdownComponents = {
+	extension: ({ token }) => <span>{token.count + 1}</span>,
+};
+```
+
+```tsx
+// AFTER
+const components: MarkdownComponents = {
+	extension: ({ token }) => (
+		<span>{typeof token.count === "number" ? token.count + 1 : token.raw}</span>
+	),
+};
+```
+
+Import `MarkdownComponents` from `@ngrok/mantle/markdown`. Without the annotation, `token` has no type, and a strict project reports an implicit `any`.
+
+### A built-in token read from `onBlockComplete`
+
+```tsx
+// BEFORE
+const onBlockComplete = ({ token }: MarkdownBlockEvent) => {
+	if (token.type === "code") {
+		log(token.text.trim());
+	}
+};
+```
+
+```tsx
+// AFTER
+const onBlockComplete = ({ token }: MarkdownBlockEvent) => {
+	if (token.type === "code" && typeof token.text === "string") {
+		log(token.text.trim());
+	}
+};
+```
+
+### An extension with its own token type
+
+```ts
+// BEFORE
+interface CounterToken {
+	type: "counter";
+	raw: string;
+	count: number;
+}
+
+const counter = {
+	extensions: [
+		{
+			name: "counter",
+			level: "inline" as const,
+			tokenizer: (source: string): CounterToken | undefined =>
+				source.startsWith("{{n}}") ? { type: "counter", raw: "{{n}}", count: 42 } : undefined,
+		},
+	],
+};
+```
+
+```ts
+// AFTER
+type CounterToken = MarkdownExtensionToken & { type: "counter"; count: number };
+
+const counter = {
+	extensions: [
+		{
+			name: "counter",
+			level: "inline" as const,
+			tokenizer: (source: string): CounterToken | undefined =>
+				source.startsWith("{{n}}") ? { type: "counter", raw: "{{n}}", count: 42 } : undefined,
+		},
+	],
+};
+
+const isCounterToken = (token: MarkdownExtensionToken): token is CounterToken =>
+	token.type === "counter" && typeof token.count === "number";
+```
+
+## Edge cases & gotchas
+
+- `markdownMath()` tokens already declare `text` and `display`, so a `math` component that reads them needs no change.
+- A field you pass to a function that takes `unknown`, such as `String(token.count)` or `JSON.stringify(token)`, still type-checks.
+
+## How to verify
+
+Run your type checker, such as `pnpm exec tsc --noEmit`, after step 5. It reports no `unknown` error on a Markdown token. Then render an answer that uses each extension and check that it shows as before: with the counter example above, `{{n}}` renders as `43`.
