@@ -4,7 +4,12 @@
     "customConditions": ["@ngrok/src-live-types"],
     "types": ["@cfg/tsconfig/css.d.ts", "@cfg/tsconfig/reset.d.ts", "@cfg/tsconfig/svg.d.ts"]
   },
-  "include": ["src/**/*", "vitest.setup.ts", "vitest.setup-file-reset.ts"],
+  "include": [
+    "src/**/*",
+    "vitest.setup.ts",
+    "vitest.setup-file-reset.ts",
+    "vitest.setup-webkit.ts"
+  ],
   "exclude": ["src/**/README.*"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
