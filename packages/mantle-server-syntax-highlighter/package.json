@@ -38,9 +38,9 @@
     "typecheck": "tsrs"
   },
   "dependencies": {
-    "@babel/parser": "8.1.8",
+    "@babel/parser": "8.1.9",
     "parse5": "8.1.1",
-    "shiki": "4.6.1"
+    "shiki": "4.8.3"
   },
   "devDependencies": {
     "@cfg/tsconfig": "workspace:*",

@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { threadId } from "node:worker_threads";
 import { globSync } from "tinyglobby";
-import type { Node } from "typescript/unstable/ast";
+import { version as typescriptVersion } from "typescript";
+import type { Node } from "typescript/ast";
 import {
 	isArrowFunction,
 	isFunctionDeclaration,
@@ -21,17 +22,18 @@ import {
 	isTypeReferenceNode,
 	isUnionTypeNode,
 	isVariableDeclaration,
-} from "typescript/unstable/ast/is";
+} from "typescript/ast/is";
 import { z } from "zod";
 import {
 	API,
 	SignatureKind,
 	SymbolFlags,
 	TypeFlags,
+	TypeFormatFlags,
 	type Project,
 	type Symbol as TsSymbol,
 	type Type,
-} from "typescript/unstable/sync";
+} from "typescript/sync";
 import { escapeMdx } from "./mdx-dos-and-donts.ts";
 
 const rowSchema = z.object({
@@ -69,9 +71,6 @@ const mantleDir = path.join(repoRoot, "packages/mantle");
 const mantleSourcePrefix = `${mantleDir.replaceAll("\\", "/")}/src/`;
 const docsDir = path.join(repoRoot, "apps/www/app/docs");
 const cacheFile = path.join(repoRoot, "node_modules/.cache/mantle-props-tables.json");
-
-/** The `TypeFormatFlags.NoTruncation` bit: a long type prints in full, not as `... 4 more ...`. */
-const noTruncation = 1;
 
 /** A JavaScript literal, such as `"md"`, `0.5`, `false`, or `[]`. */
 const literalPattern =
@@ -263,7 +262,7 @@ function typeOf(project: Project, symbol: TsSymbol): string | string[] {
 	if (nonNullable.isUnionType()) {
 		// Why: two union members can each declare the prop, so its type repeats, such as `(() => void) | (() => void)`.
 		const members = nonNullable.getTypes().map((member) => {
-			const text = checker.typeToString(member, undefined, noTruncation);
+			const text = checker.typeToString(member, undefined, TypeFormatFlags.NoTruncation);
 			return text.includes("=>") ? `(${text})` : text;
 		});
 		const unique = [...new Set(members)];
@@ -271,7 +270,7 @@ function typeOf(project: Project, symbol: TsSymbol): string | string[] {
 			return unwrap(unique.join(" | "));
 		}
 	}
-	const text = checker.typeToString(type, undefined, noTruncation);
+	const text = checker.typeToString(type, undefined, TypeFormatFlags.NoTruncation);
 	return (symbol.flags & SymbolFlags.Optional) === 0
 		? text
 		: unwrap(text.replace(/ \| undefined$/, ""));
@@ -427,7 +426,7 @@ function entryFiles(): string[] {
 function extractPropsData(requests: ReadonlyMap<string, ReadonlySet<string>>): PropsData {
 	const api = new API({ cwd: repoRoot });
 	try {
-		const snapshot = api.updateSnapshot({ openProjects: [path.join(mantleDir, "tsconfig.json")] });
+		const snapshot = api.createSnapshot({ openProjects: [path.join(mantleDir, "tsconfig.json")] });
 		const [project] = snapshot.getProjects();
 		if (project == null) {
 			throw new Error("TypeScript opened no project for packages/mantle/tsconfig.json.");
@@ -533,7 +532,9 @@ function loadPropsData(): Promise<Loaded> {
 		const flat = new Set(
 			[...requests].flatMap(([part, names]) => [...names].map((name) => `${part}#${name}`)),
 		);
+		// Why the TypeScript version: a new checker can print a type differently from the same source.
 		const key = createHash("sha256")
+			.update(typescriptVersion)
 			.update(mantleSourceHash())
 			.update([...flat].toSorted().join("\n"))
 			.digest("hex");
