@@ -24,6 +24,7 @@ Turn on the shared rules in `.oxlintrc.json`:
 		"ngrok/mantle-no-important-override": "warn",
 		"ngrok/mantle-no-nested-dialog": "warn",
 		"ngrok/mantle-no-off-grid-spacing": "warn",
+		"ngrok/mantle-no-transition-all": "warn",
 		"ngrok/mantle-no-vague-destructive-label": "warn",
 		"ngrok/mantle-prefer-control": "error",
 		"ngrok/mantle-prefer-icon-button": "warn",
@@ -55,6 +56,10 @@ Reports a `Dialog`, `Sheet`, `Drawer`, or `AlertDialog` that opens inside anothe
 ### `mantle-no-off-grid-spacing`
 
 Reports a padding, margin, gap, or `space-*` class whose length is off the spacing scale, such as `p-[13px]`, `gap-1.25`, or `mt-[0.3rem]`. The scale moves in 4px steps, with 2px half steps, such as `gap-1.5`, for tight space inside a control. The message names the nearest 4px step. 1px passes, because a border offset needs it.
+
+### `mantle-no-transition-all`
+
+Reports a class that transitions every property: `transition-all`, `transition-[all]`, or `[transition:all_200ms]`. It also animates each property that another class changes later, such as a width, a padding, or a border width, and each of those lays out the page on each frame. Name the properties that move, such as `transition-[opacity,translate]` for an enter, or `transition-colors` for a hover. The browser runs `transform`, `translate`, `scale`, `opacity`, `filter`, and `clip-path` on the compositor, so they stay smooth while the page is busy.
 
 ### `mantle-no-vague-destructive-label`
 

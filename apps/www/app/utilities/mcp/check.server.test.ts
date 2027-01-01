@@ -251,6 +251,7 @@ describe("checkCode", () => {
 			'\t\t\t<Select.Root><Select.Trigger aria-label="Range" /><Select.Content><Select.Item value="d">Day</Select.Item><Select.Item value="w">Week</Select.Item></Select.Content></Select.Root>',
 			'\t\t\t<Button appearance="filled" intent="danger">OK</Button>',
 			'\t\t\t<div className="p-[13px]" />',
+			'\t\t\t<div className="transition-all" />',
 			"\t\t</Dialog.Content></Dialog.Root>",
 			"\t);",
 			"}",
@@ -277,6 +278,7 @@ describe("checkCode", () => {
 			rule("mantle-prefer-visible-options", 8),
 			rule("mantle-no-vague-destructive-label", 9),
 			rule("mantle-no-off-grid-spacing", 10),
+			rule("mantle-no-transition-all", 11),
 		]);
 		// Why: the message suggests `SegmentedControl`, which 0.93.0 does not export.
 		expect(warningsOf(data).map(({ kind }) => kind)).not.toContain("mantle-prefer-visible-options");

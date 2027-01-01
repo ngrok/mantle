@@ -129,5 +129,9 @@ const plugin = {
 	},
 };
 
-export { layoutProperties };
+export {
+	//,
+	layoutProperties,
+	utilityOf,
+};
 export default plugin;

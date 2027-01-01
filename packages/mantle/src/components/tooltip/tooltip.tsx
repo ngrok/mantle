@@ -586,6 +586,9 @@ function MountedContent({
 				className={cx(
 					floatClassName,
 					"bg-tooltip text-tooltip max-w-72 wrap-break-word rounded-md px-3 py-1.5 text-sm font-sans shadow",
+					// Why: a tooltip that opens with no delay, as the next one across a toolbar or on a
+					// keyboard focus, shows at once. Motion on each one reads as lag (docs/motion.md rule 12).
+					state.state === "instant-open" && "transition-none",
 					className,
 				)}
 				ref={composedRef}

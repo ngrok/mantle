@@ -44,7 +44,8 @@ pnpm add -D -E @ngrok/oxlint-plugin
 		"ngrok/mantle-no-nested-dialog": "warn",
 		"ngrok/mantle-prefer-visible-options": "warn",
 		"ngrok/mantle-no-vague-destructive-label": "warn",
-		"ngrok/mantle-no-off-grid-spacing": "warn"
+		"ngrok/mantle-no-off-grid-spacing": "warn",
+		"ngrok/mantle-no-transition-all": "warn"
 	}
 }
 ```
@@ -454,6 +455,23 @@ The rule reads scale steps and arbitrary `px` and `rem` lengths in the `classNam
 passes. A negative padding or gap, or a step that is not a multiple of 0.25, generates no CSS, and
 `tailwind-no-empty-class` reports it instead.
 1px passes, because a border offset needs it. A length in another unit, such as `em` or a CSS variable, passes.
+
+### `ngrok/mantle-no-transition-all`
+
+Reports a class that transitions every property. It also animates each property that another class changes
+later, such as a width, a padding, or a border width, and those lay out the page on each frame.
+
+```tsx
+// ❌
+<div className="transition-all duration-200" />
+
+// ✅
+<div className="transition-[opacity,translate] duration-200" />
+```
+
+The rule reads `transition-all`, a `transition-[…]` list that names `all`, and a `[transition:…]` shorthand that
+starts with `all`, with any variant or important modifier, in the `className` of a JSX element, including `cx`
+and `cva` calls there.
 
 ## Known gaps
 

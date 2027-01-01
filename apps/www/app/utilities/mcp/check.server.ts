@@ -11,6 +11,7 @@ import {
 	preferPart,
 	preferVisibleOptions,
 	ruleDocsUrl,
+	transitionAll,
 	unlabeledControls,
 	vagueDestructiveLabels,
 	type MantleRuleId,
@@ -693,6 +694,14 @@ export function checkCode({
 					code: "mantle-no-off-grid-spacing",
 					severity: "warning",
 					message: spacing.message,
+				});
+			}
+			for (const transition of transitionAll(node)) {
+				const start = transition.attribute.start;
+				add(typeof start === "number" ? start : offset, {
+					code: "mantle-no-transition-all",
+					severity: "warning",
+					message: transition.message,
 				});
 			}
 		}

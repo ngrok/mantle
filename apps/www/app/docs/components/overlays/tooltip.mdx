@@ -82,7 +82,7 @@ Tooltip.Root
 
 ### TooltipProvider
 
-Sets shared timing for the tooltips inside it. A tooltip with no provider uses the defaults below. A nested provider applies its own timing props to its subtree. It also tracks `skipDelayDuration` separately, so a pointer that moves from one provider's trigger to the other's waits the delay again.
+Sets shared timing for the tooltips inside it. A tooltip with no provider uses the defaults below. A tooltip that opens inside the `skipDelayDuration` window, as the next one across a toolbar, skips the delay and its fade too, and shows at once. A nested provider applies its own timing props to its subtree. It also tracks `skipDelayDuration` separately, so a pointer that moves from one provider's trigger to the other's waits the delay again.
 
 <PropsTable of="TooltipProvider" />
 
