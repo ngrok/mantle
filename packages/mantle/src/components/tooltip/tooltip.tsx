@@ -233,6 +233,7 @@ function Root({
 
 	const contentId = useId();
 	const closeFromOther = useCallbackRef(() => {
+		setOpenedAfterDelay(true);
 		if (openProp === undefined) {
 			setUncontrolledOpen(false);
 		}
@@ -267,6 +268,10 @@ function Root({
 				return;
 			}
 			requestedOpen.current = next;
+			// Why: the next opening picks its own motion. A parent that opens a controlled tooltip fades it in.
+			if (!next) {
+				setOpenedAfterDelay(true);
+			}
 			if (next && openTooltip != null && openTooltip.id !== contentId) {
 				openTooltip.close();
 			}
@@ -588,7 +593,8 @@ function MountedContent({
 					"bg-tooltip text-tooltip max-w-72 wrap-break-word rounded-md px-3 py-1.5 text-sm font-sans shadow",
 					// Why: a tooltip that opens with no delay, as the next one across a toolbar or on a
 					// keyboard focus, shows at once. Motion on each one reads as lag (docs/motion.md rule 12).
-					state.state === "instant-open" && "transition-none",
+					// Why the starting style only: the exit keeps its `display` and `overlay` transitions.
+					state.state === "instant-open" && "starting:opacity-100 starting:scale-100",
 					className,
 				)}
 				ref={composedRef}

@@ -208,6 +208,24 @@ describe("Button loading layout", () => {
 		tailwind.remove();
 	});
 
+	test("the press feedback eases on the strong curve, and reduced motion turns it off", async () => {
+		await commands.emulateMedia({ reducedMotion: "no-preference" });
+		render(
+			<Button appearance="filled" intent="neutral">
+				Save
+			</Button>,
+		);
+		const button = screen.getByRole("button", { name: "Save" });
+		expect(getComputedStyle(button).transitionProperty).toContain("scale");
+		expect(getComputedStyle(button).transitionTimingFunction).toBe(
+			"cubic-bezier(0.23, 1, 0.32, 1)",
+		);
+
+		await commands.emulateMedia({ reducedMotion: "reduce" });
+		await expect.poll(() => getComputedStyle(button).transitionProperty).toBe("none");
+		await commands.emulateMedia({ reducedMotion: "no-preference" });
+	});
+
 	test("a button with no icon keeps its width and name while it loads", () => {
 		function Actions({ isLoading }: { isLoading: boolean }) {
 			return (

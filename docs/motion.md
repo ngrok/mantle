@@ -43,7 +43,8 @@ explains nothing is noise. Leave it out. "The motion is already right" and "remo
 10. **Change state first.** `aria-expanded`, the accessible label, the icon, and focus change on the input, not
     when the motion ends. Never make the user wait for motion: no flag that drops an input while motion runs,
     no disabled trigger, no queued click. An element that exits gets `inert` at once, so keyboard and
-    screen-reader users never reach it, and a click passes through it to the page.
+    screen-reader users never reach it. A click passes through a closing non-modal layer to the page; a
+    native modal `<dialog>` keeps the page inert until its exit ends and `close()` runs.
 11. **Respect reduced motion.** Gate each movement with `motion-safe:` or `motion-reduce:transition-none`. In
     JavaScript, check `getPrefersReducedMotion()` and apply the end state at once. A color change may stay.
     An opacity fade may stay too, and so may a delay before it: neither moves anything. Gate `translate`,
@@ -55,7 +56,8 @@ explains nothing is noise. Leave it out. "The motion is already right" and "remo
       no delay, as the next one across a toolbar or on a keyboard focus, shows at once.
     - Now and then, such as `Select`, `Dialog`, or a toast: the standard motion of rules 1 to 3.
     - Data the user reads, such as a chart, a table, or a count: motion only for a real change in value. A
-      refresh or a remount plays no motion again. A chart's enter reveal plays once (§ Exceptions).
+      refresh of mounted data plays no motion again; keep the key of a chart or a row stable, because a remount
+      plays its enter again. A chart's enter reveal plays once (§ Exceptions).
 13. **Measure it.** Prove motion in a real browser, at full speed and interrupted halfway, not by reading the
     classes. See the `motion` skill.
 

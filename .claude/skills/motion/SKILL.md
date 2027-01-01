@@ -30,19 +30,20 @@ there is no point in fixing motion that you will remove.
 
 - **Too much moves.** Put each animation through rule 12. Remove motion on a keyboard chord, on an action the
   user repeats many times a day, and on data that refreshes. Reduce a hover to a color or an opacity change.
-  Before you remove one, also remove its start state (a `starting:opacity-0` leaves the element invisible), its
+  Before you remove one, also remove its start state (a persistent `opacity-0` that only the animation clears leaves the element invisible), its
   wait (a timer or an `onTransitionEnd`), and any focus move that waited for it.
 - **It jumps, restarts, or ignores a click.** Interrupt it at about 30% and 70% of its duration: close it while
   it opens, open it while it closes, toggle it five times in a second, press Escape halfway, and click the page
-  behind it while it closes. It ends in the state of the last input, and the click reaches the page.
+  behind it while it closes. It ends in the state of the last input, and the click reaches the page (a native
+  modal `<dialog>` holds the page until its exit ends).
 
-  | What you see                       | Cause                              | Fix (rule)                                 |
-  | ---------------------------------- | ---------------------------------- | ------------------------------------------ |
-  | It jumps to open, then closes      | A keyframe animation starts again  | A transition between two states (8)        |
-  | It restarts on each click          | A changing `key` remounts it       | Keep it mounted and change its state (8)   |
-  | A click does nothing until the end | A flag or a disabled trigger       | Delete the guard (10)                      |
-  | It unmounts while open             | An old exit timer fires            | Clear the timer on each input (7)          |
-  | The page stays blocked after close | The closing layer takes the clicks | `inert` as soon as it starts to close (10) |
+  | What you see                       | Cause                                      | Fix (rule)                                 |
+  | ---------------------------------- | ------------------------------------------ | ------------------------------------------ |
+  | It jumps to open, then closes      | A keyframe animation starts again          | A transition between two states (8)        |
+  | It restarts on each click          | A changing `key` remounts it               | Keep it mounted and change its state (8)   |
+  | A click does nothing until the end | A flag or a disabled trigger               | Delete the guard (10)                      |
+  | It unmounts while open             | An old exit timer fires                    | Clear the timer on each input (7)          |
+  | The page stays blocked after close | A closing non-modal layer takes the clicks | `inert` as soon as it starts to close (10) |
 
 - **It drops frames.** Look for the causes in this order: a layout or paint property, motion that plays while
   the page navigates or loads, a React render for each frame, a CSS variable that many elements read, and a
@@ -97,7 +98,8 @@ Check each of these:
 - Each element that must stay still keeps its box in every sample.
 - A second input mid-motion moves the values back without a jump: no frame changes far more than the frames
   around it.
-- With `reducedMotion: "reduce"` on the page, `transitionDuration` is `0s` and the end state shows at once.
+- With `reducedMotion: "reduce"` on the page, no `translate`, `scale`, `rotate`, size, or blur transition runs, and the
+  end state shows at once. A fade may still run (rule 11).
 - Measure positions relative to the element's own container: scroll anchoring moves an element that is far
   outside the viewport.
 - For an exit, sample the space between the last visible child and the container's bottom edge, and the top of

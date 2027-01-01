@@ -1288,21 +1288,17 @@ export function offGridSpacing(opening: unknown): { attribute: AstRecord; messag
 	});
 }
 
-/** Whether a transition utility, after its variants, transitions `all`: `transition-all`, `transition-[all]`, or `[transition:all_200ms]`. */
+/**
+ * Whether a transition utility, after its variants, names `all`: `transition-all`,
+ * `transition-[all]`, `[transition-property:all]`, or `[transition:200ms_all]`.
+ */
 function transitionsAll(utility: string): boolean {
 	if (utility === "transition-all") {
 		return true;
 	}
+	const value = /^(?:transition-\[|\[transition(?:-property)?:)(.+)\]$/.exec(utility)?.[1];
 	// Why `_`: Tailwind reads an underscore in an arbitrary value as a space.
-	const list = /^transition-\[([^\]]+)\]$/.exec(utility)?.[1];
-	if (list != null) {
-		return list.split(",").some((property) => property.replaceAll("_", " ").trim() === "all");
-	}
-	const shorthand = /^\[transition:(.+)\]$/.exec(utility)?.[1];
-	return (
-		shorthand != null &&
-		shorthand.split(",").some((part) => part.split("_").find(Boolean) === "all")
-	);
+	return value != null && value.split(/[,_]/).some((word) => word.trim().toLowerCase() === "all");
 }
 
 /**

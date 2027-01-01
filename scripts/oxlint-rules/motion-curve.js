@@ -42,19 +42,20 @@ const motionCurve = {
 		 */
 		function check(node, value) {
 			for (const token of value.split(/\s+/)) {
-				const advice = ADVICE.get(utilityOf(token));
+				const advice = ADVICE.get(utilityOf(token).toLowerCase());
 				if (advice == null) {
 					continue;
 				}
 				context.report({
-					message: `\`${token}\` ${advice}. Use \`ease-out-strong\` for an enter, an exit, or a shape change, and the default curve for a color change. If the design needs this curve, disable the rule for the line and say why (docs/motion.md rule 1).`,
+					message: `\`${token}\` ${advice}. Use \`ease-out-strong\` (in JavaScript, \`cubic-bezier(0.23, 1, 0.32, 1)\`) for an enter, an exit, or a shape change, and the default curve for a color change. If the design needs this curve, disable the rule for the line and say why (docs/motion.md rule 1).`,
 					node,
 				});
 			}
 		}
 		return {
 			Literal(node) {
-				if (typeof node.value === "string") {
+				// Why: a type literal sets no class and no easing.
+				if (typeof node.value === "string" && node.parent?.type !== "TSLiteralType") {
 					check(node, node.value);
 				}
 			},

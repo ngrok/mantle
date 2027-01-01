@@ -469,8 +469,8 @@ later, such as a width, a padding, or a border width, and those lay out the page
 <div className="transition-[opacity,translate] duration-200" />
 ```
 
-The rule reads `transition-all`, a `transition-[…]` list that names `all`, and a `[transition:…]` shorthand that
-starts with `all`, with any variant or important modifier, in the `className` of a JSX element, including `cx`
+The rule reads `transition-all`, and a `transition-[…]`, `[transition-property:…]`, or `[transition:…]` value
+that names `all`, with any variant or important modifier, in the `className` of a JSX element, including `cx`
 and `cva` calls there.
 
 ## Known gaps

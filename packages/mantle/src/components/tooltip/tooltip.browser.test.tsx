@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { commands } from "vitest/browser";
@@ -60,6 +60,16 @@ test("Tooltip.Content's label div generates no box, so a body element stays a ch
 
 test("the next tooltip across a toolbar shows at once, with no enter transition", async () => {
 	const user = userEvent.setup();
+	// Why an event log: a transition that already ended leaves no running animation, so only the
+	// `transitionrun` event shows whether a tooltip started one.
+	const started = new Set<EventTarget | null>();
+	// Why only these two: the exit keeps its `display` and `overlay` transitions.
+	const onRun = (event: TransitionEvent) => {
+		if (event.propertyName === "opacity" || event.propertyName === "scale") {
+			started.add(event.target);
+		}
+	};
+	document.addEventListener("transitionrun", onRun);
 	render(
 		<TooltipProvider>
 			<Tooltip.Root>
@@ -76,10 +86,14 @@ test("the next tooltip across a toolbar shows at once, with no enter transition"
 	await user.hover(screen.getByRole("button", { name: "Bold" }));
 	const first = await screen.findByRole("tooltip", { name: "Bold text" });
 	// The control: the first tooltip fades and scales in.
-	expect(first.getAnimations().length).toBeGreaterThan(0);
+	await waitFor(() => expect(started.has(first)).toBe(true));
 
 	await user.hover(screen.getByRole("button", { name: "Italic" }));
 	const second = await screen.findByRole("tooltip", { name: "Italic text" });
-	expect(second.getAnimations()).toEqual([]);
+	// Why two frames: the browser dispatches `transitionrun` with the animation events of the next frame.
+	await new Promise(requestAnimationFrame);
+	await new Promise(requestAnimationFrame);
+	document.removeEventListener("transitionrun", onRun);
+	expect(started.has(second)).toBe(false);
 	expect(getComputedStyle(second).opacity).toBe("1");
 });

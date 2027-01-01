@@ -629,6 +629,7 @@ describe("motion-curve", () => {
 		'const a = cx("transition-[opacity,translate] duration-200 ease-out");',
 		'const a = "motion-safe:data-open:ease-in!";',
 		'const a = el.animate(k, { duration: 200, easing: "ease-in" });',
+		'const a = el.animate(k, { duration: 200, easing: "EASE-IN" });',
 	])("flags %s", (source) => {
 		expect(lint({ rule: "motion-curve", fileName: "a.tsx", source })).toEqual(["motion-curve"]);
 	});
@@ -636,6 +637,7 @@ describe("motion-curve", () => {
 	it.each([
 		'const a = cx("ease-out-strong ease-in-out ease-linear transition-colors");',
 		'const a = "[transition-timing-function:ease-out] please-ease-out constructor toString";',
+		'type Easing = "ease-in" | "ease-out";',
 	])("allows %s", (source) => {
 		expect(lint({ rule: "motion-curve", fileName: "a.tsx", source })).toEqual([]);
 	});

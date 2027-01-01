@@ -57,7 +57,7 @@ export function DocIndexList({ label, items }: DocIndexListProps) {
 							</div>
 							<Icon
 								svg={<ArrowRightIcon />}
-								className="text-muted group-hover:text-accent-600 group-focus-visible:text-accent-600 shrink-0 transition duration-150 ease-out-strong group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transition-none"
+								className="text-muted group-hover:text-accent-600 group-focus-visible:text-accent-600 shrink-0 transition-colors duration-150"
 							/>
 						</div>
 					</Link>

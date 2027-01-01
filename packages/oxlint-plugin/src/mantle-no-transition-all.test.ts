@@ -27,5 +27,10 @@ ruleTester.run("mantle-no-transition-all", mantleNoTransitionAll, {
 				"[transition:all_150ms]",
 			),
 		},
+		// The longhand, and `all` after the duration in the shorthand.
+		{
+			code: '<div className="[transition-property:all] [transition:200ms_all] transition-[ALL]" />',
+			errors: errorsFor("[transition-property:all]", "[transition:200ms_all]", "transition-[ALL]"),
+		},
 	],
 });

@@ -105,7 +105,7 @@ Mantle components emit appropriate roles automatically. Consumers need to add:
 
 ## Reduced motion
 
-Animations across mantle (toasts, transitions, the password-input eye blink) honor `prefers-reduced-motion`. Reduced motion means no movement, not no feedback: mantle drops each slide, scale, and size change, and keeps a fade or a color change, which moves nothing. Custom animations should do the same. With Tailwind, gate the movement with `motion-safe:`:
+Animations across mantle (toasts, transitions, the password-input eye blink) honor `prefers-reduced-motion`. Under reduced motion, mantle turns off the animation of each slide, scale, and size change. A part may keep a fade or a color change, which moves nothing. Custom animations should do the same. With Tailwind, gate the movement with `motion-safe:`:
 
 ```tsx
 <div className="starting:opacity-0 motion-safe:starting:translate-y-1 transition-[opacity,translate] duration-200 ease-out-strong" />

@@ -59,7 +59,7 @@ Reports a padding, margin, gap, or `space-*` class whose length is off the spaci
 
 ### `mantle-no-transition-all`
 
-Reports a class that transitions every property: `transition-all`, `transition-[all]`, or `[transition:all_200ms]`. It also animates each property that another class changes later, such as a width, a padding, or a border width, and each of those lays out the page on each frame. Name the properties that move, such as `transition-[opacity,translate]` for an enter, or `transition-colors` for a hover. The browser runs `transform`, `translate`, `scale`, `opacity`, `filter`, and `clip-path` on the compositor, so they stay smooth while the page is busy.
+Reports a class that transitions every property: `transition-all`, or an arbitrary value that names `all`, such as `[transition:all_200ms]`. It also animates each property that another class changes later, such as a width, a padding, or a border width, and each of those lays out the page on each frame. Name the properties that move, such as `transition-[opacity,translate]` for an enter, or `transition-colors` for a hover. The browser runs `transform`, `translate`, `scale`, `opacity`, `filter`, and `clip-path` on the compositor, so they stay smooth while the page is busy.
 
 ### `mantle-no-vague-destructive-label`
 
