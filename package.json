@@ -46,18 +46,18 @@
     "@tailwindcss/oxide": "catalog:",
     "@types/node": "catalog:",
     "husky": "9.1.7",
-    "lint-staged": "17.7.0",
+    "lint-staged": "17.7.1",
     "oxc-parser": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "7.0.2009",
-    "tsrs": "7.1.0-rc.5",
-    "turbo": "2.11.16",
+    "oxlint-tsgolint": "7.1.2000",
+    "tsrs": "7.1.2",
+    "turbo": "2.11.19",
     "typescript": "catalog:",
     "vitest": "5.1.2"
   },
   "engines": {
     "node": "^26.15.1"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.31.0"
 }
