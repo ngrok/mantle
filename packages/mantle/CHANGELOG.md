@@ -1,5 +1,99 @@
 # @ngrok/mantle
 
+## 0.105.0
+
+### Minor Changes
+
+- [#2181](https://github.com/ngrok/mantle/pull/2181) [`850e9e7`](https://github.com/ngrok/mantle/commit/850e9e70c7fc5224bbf8359b7f0cec7b7ad8672e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `Audience` (`@ngrok/mantle/audience`). It writes one passage of an MDX page for one audience: `for="humans"` for people who read the HTML page, and `for="agents"` for agents that read the markdown version of the page, such as a `.md` URL, an `Accept: text/markdown` response, or `llms-full.txt`. Use a pair to give people a dashboard click path and agents the API call for the same step.
+
+  Add `mantleAudienceRemarkPlugin` from `@ngrok/mantle-vite-plugins` to remove each block from the output it is not for at build time. Without the plugin, `Audience` renders `for="humans"` children and renders nothing for `for="agents"`, but the agent text ships in the page JavaScript.
+
+  Docs: https://mantle.ngrok.com/components/primitives/audience
+
+- [#2177](https://github.com/ngrok/mantle/pull/2177) [`44f7a2e`](https://github.com/ngrok/mantle/commit/44f7a2ead0793426c5f33985708474844ee6bc82) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `ClampedText`, a new component at `@ngrok/mantle/clamped-text`. It shows the first few lines of long text, such as a rule expression or a description, with a trigger that opens the rest in place.
+
+  - `ClampedText.Root` owns the open state. Pass `open` and `onOpenChange` to control it, or `defaultOpen` to start open. `onOpenChange` fires for the trigger, find in page, and focus. `lines` sets how many lines show while closed (`3` by default), through the `--clamped-text-lines` CSS variable.
+  - `ClampedText.Text` holds the text. The whole text stays in the DOM, so copy and screen readers reach every line. Closed text carries `hidden="until-found"`, also in the server HTML, so a find-in-page match in a cut line opens the text, also before hydration. Keyboard focus that moves into a cut line opens it in every browser. A long token wraps at any character, so a narrow table cell never scrolls sideways.
+  - `ClampedText.Trigger` opens and closes the text. It renders only while the text is cut or open, and CSS decides that in the server HTML, so the trigger never appears after hydration. With no children it reads "Show all" and "Show less", and keeps one width when the label swaps. Closing text that starts above the screen closes at once and scrolls the trigger back into view. Pass children and `asChild` for your own label or a mantle `Button`; the child keeps `aria-expanded` and `aria-controls`. Children can be a function of the state, `({ open }) => …`.
+
+  The height eases open and closed where the browser supports `calc-size()`, and reduced motion opens it at once. The last line fades while text is cut below it. Each part takes `asChild` and carries a `data-slot`. The root sets `data-open` while open and `data-closing` while it closes, and `data-overflowing` in a browser without scroll-driven animations.
+
+  In development only, React logs two warnings. A server with no DOM logs ``Invalid DOM property `HIDDEN` `` once for each process, because React 19.3 renders `hidden` only as a boolean, so the part writes `HIDDEN="until-found"`. A find before hydration makes React report one attribute mismatch. A production build logs neither.
+
+  See https://mantle.ngrok.com/components/data-display/clamped-text.
+
+- [#2178](https://github.com/ngrok/mantle/pull/2178) [`da5e053`](https://github.com/ngrok/mantle/commit/da5e0539c597458650c02d77786c58d149cdc3d2) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `OverlayLink` (`@ngrok/mantle/overlay-link`), which makes a whole card or row open one real link and keeps the controls inside it working. Add `DataTable.RowAnchor` and `DataTable.RowButton`: pass one as the child of `DataTable.Row`, and it covers the row, so the row opens from the keyboard, shows its URL, and opens a new tab on a middle-click. A click on the padding of `DataTable.ActionCell` now clicks its one enabled control.
+
+  **Breaking:** `DataTable.Row` no longer takes `onClick`, and no longer sets `data-clickable` or `cursor-pointer`. Run the codemod and follow the migration guide: https://mantle.ngrok.com/migrations/data-table-row-anchor-migration
+
+- [#2193](https://github.com/ngrok/mantle/pull/2193) [`8adb8cf`](https://github.com/ngrok/mantle/commit/8adb8cf972c694160da7e09b9d0c104346811996) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Combobox` and `MultiSelect` now filter their items as the user types. An item shows while each word of the typed text appears anywhere in its text or its new `keywords`, with no regard to case or accents. Items keep their order, and a group with no match hides. A list that reopens after a pick shows each item. Pass `filter` on the root for a custom match, or `shouldFilter={false}` to render only the items you want, such as the results of a server search. Add `Combobox.Empty`, and `MultiSelect.Empty` now shows by itself while no item shows. `Command`, `Combobox`, and `MultiSelect` share one filter.
+
+  `Select`, `Combobox`, and `MultiSelect` now put their options in the server HTML, as a native `<select>` does. The closed list renders in place with `hidden`, so search engines and the first paint see each option, and a closed picker still holds no DOM listener or observer. The open list stays in the top layer.
+
+  Add `SearchSelect`, a single select with a search input. The user types to filter the list, but only a listed item can become the value, so free text never submits. `SearchSelect.Clear` removes the pick, and `value=""` means no pick. A `Select.Item` with `value=""` now works as a "no selection" item that clears the pick.
+
+  **Breaking:** a `Combobox.Root` or `MultiSelect.Root` that filters its own items needs `shouldFilter={false}`. Run the codemod and follow the migration guide: https://mantle.ngrok.com/migrations/picker-built-in-filter-migration
+
+### Patch Changes
+
+- [#2203](https://github.com/ngrok/mantle/pull/2203) [`8f41c41`](https://github.com/ngrok/mantle/commit/8f41c41332963814c3888f4e8c773d9c71b70868) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Button` docs: correct what `isLoading` does to an icon passed as a child. It hides the child icon with the label, and the spinner covers both. With the `icon` prop, the spinner replaces the icon and the label stays visible.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Button`: a button with no `icon` now shows its `isLoading` spinner over its hidden label, so the button keeps its width and the controls beside it stay still. The label stays the accessible name. Before, the spinner mounted beside the label and widened the button by the spinner and the gap.
+
+- [#2194](https://github.com/ngrok/mantle/pull/2194) [`5f62a5c`](https://github.com/ngrok/mantle/commit/5f62a5c909a176ad6241ba1348e146cc66c07452) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Fix a `ChatOutline.Item` jump that `Chat.Viewport` undid. A press in the same frame as a follow scroll, such as a streamed chunk, now stays at the message. Before, the late scroll event of the follow started the follow again, and the next content change scrolled the view back to the end.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `DropdownMenu.RadioItem`: each row now reserves the space of the check, as `DropdownMenu.CheckboxItem` does, so a new value does not change the width of the menu. In the docs example, the menu was 193 px wide with "Dark mode" checked and 205 px with "System preference" checked; it is now 205 px for each value.
+
+- [#2177](https://github.com/ngrok/mantle/pull/2177) [`44f7a2e`](https://github.com/ngrok/mantle/commit/44f7a2ead0793426c5f33985708474844ee6bc82) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Accordion.Content`, `Sidebar.DisclosureList`, `DisclosureNav.Content`, and `Tabs.Content` with `hiddenUntilFound` now share one find-in-page reveal.
+
+  - Closed content carries `hidden="until-found"` in the server HTML, so find in page and a fragment link reach it before hydration. `Accordion.Content` and `Sidebar.DisclosureList` no longer render `inert` on the server.
+  - A match opens the content at its full size at once, before the browser scrolls to it, so the highlight paints in view. This now also holds in Tailwind's important mode.
+  - A controlled root that keeps the content closed hides it again. A match before hydration opens the content when the page hydrates.
+  - `Tabs.Content` no longer keeps a `MutationObserver` on each panel.
+
+  In development only, React logs two warnings. A server with no DOM logs ``Invalid DOM property `HIDDEN` `` once for each process, because React 19.3 renders `hidden` only as a boolean, so these parts write `HIDDEN="until-found"`. A find before hydration makes React report one attribute mismatch. A production build logs neither, and a browser-side test logs neither.
+
+- [#2201](https://github.com/ngrok/mantle/pull/2201) [`1c4e678`](https://github.com/ngrok/mantle/commit/1c4e678df496e9bf5415c000ec40013ddf7ba7ef) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update `@tanstack/react-table` from 9.3.1 to 9.3.8 and Shiki from 4.6.1 to 4.8.3. `@ngrok/mantle/data-table` re-exports TanStack Table, so its filter functions change: `greaterThanOrEqualTo`, `lessThan`, `between`, and `betweenInclusive` now treat `30` and `"30"` as equal, as `greaterThan` does. The range filters (`between`, `betweenInclusive`, `inNumberRange`, and `inDateRange`) now leave the range open for a filter value that is not an array. Before, a string split into characters and a number threw.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - The hooks and behaviors no longer import component modules: the focus and tabbable helpers, the popup owner helpers, and `canUseDOM` moved to shared utilities. `@ngrok/mantle/browser-only` still exports `canUseDOM`. Bundle sizes are the same to within 20 bytes for each entry.
+
+- [#2184](https://github.com/ngrok/mantle/pull/2184) [`c5d24f9`](https://github.com/ngrok/mantle/commit/c5d24f9006663e3867d8dbff4854e16527d7db46) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Trim the JSDoc in the published type declarations. A compound component shows its full composition tree once, on the namespace. Each part shows a short snippet of itself in its parent. Each public export keeps one short example, and the docs pages hold the variants. The `@do`, `@dont`, `@useWhen`, and `@siblings` guidance does not change, so the MCP `get` and `find` tools return the same guidance.
+
+- [#2197](https://github.com/ngrok/mantle/pull/2197) [`fd54f22`](https://github.com/ngrok/mantle/commit/fd54f22763855879256644762337f27a7d310c66) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Type the values that were `any` inside the markdown parser, `cx`, the theme sync, and `Slot`. No exported type or behavior changes.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Markdown`: images now load with `referrerpolicy="no-referrer"`, so the host of an image in a model answer does not learn the page URL.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `markdownMath`: parse unclosed `\[`, `\(`, and `$` delimiters, and `$$` or `\[` blocks with text after the closer, in linear time, while the answer streams too. A 224 KB answer of `$$x$$y` lines took 9 s to parse with `createMarkdownParser` in Node 26 and now takes 31 ms. A backslash in math now escapes the character after it, as in the Markdown: `\\[4pt]` is a line break, not a `\[`, and `\\$` does not escape the `$`. While the answer streams, an open `\(` closes by the same rule.
+
+- [#2200](https://github.com/ngrok/mantle/pull/2200) [`48f72e2`](https://github.com/ngrok/mantle/commit/48f72e23987f5ba15b5dfc267a8fadff255fa67f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Motion now follows the updated motion rules in a few more places:
+
+  - `Tooltip`: a tooltip that opens with no delay, as the next one across a toolbar or one that opens on a keyboard focus, now shows at once. The first tooltip still fades and scales in. Motion on each tooltip in a row reads as lag.
+  - `Button` and `IconButton`: the press feedback now eases on `ease-out-strong`, as the other parts do, and it does not animate under reduced motion.
+  - `AlertCenter`: the banner and the list heights now ease on `ease-out-strong`, as `Accordion` does.
+  - `OtpInput`: the slot highlight now changes color on the default curve.
+
+- [#2186](https://github.com/ngrok/mantle/pull/2186) [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Set `engines.node` to `^26.15.1`. Node 26.15.1 fixes CVE-2026-143945, a memory corruption bug in `JSON.parse()` that affects Node 26.0.0 to 26.15.0.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `OtpInput.Slot`: transition only the colors and the shadow, not every property. A highlight move ran a transition of the slot's start border width, which laid out on each frame for 150 ms. The look is the same; the start border now shows at once.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Select`, `Combobox`, `MultiSelect`, and `SearchSelect`: a pick now re-renders only the items whose selection changes, not each item of the list. An open or a close of a `Select` re-renders no item for its selection; only the item that takes the highlight renders. In a list of 500 items, measured as calls to each item's function child under happy-dom: a pick went from 500 item renders to 1 or 2, a `MultiSelect` toggle from 502 to 3, and a `Select` open from 501 to 1.
+
+  A pick that a controlled root rejects now keeps the selected item's label in `Select.Value`. A named `Select` reports its change to a form after the options show the new value.
+
+- [#2196](https://github.com/ngrok/mantle/pull/2196) [`466477f`](https://github.com/ngrok/mantle/commit/466477fb318c5a131d871c9ff494b093152d694e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add the missing `@default` tags and prop descriptions to the JSDoc of component props, such as `@default false` on `asChild` and the defaults of the chart `Root`, axis, legend, and tooltip props. Your editor now shows them on hover. The docs site writes its props tables from these types, so the tables and the `.d.ts` files show the same descriptions and defaults. Types and runtime behavior do not change.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - 3D `ScatterPlot` (with `zKey`): a vertical finger drag now scrolls the page, and a pinch zooms it. A horizontal drag still turns the cube. Before, the plot took every touch gesture, so a plot as wide as the screen trapped the scroll.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Slider`: a swipe across the slider now scrolls the page, as on a native range input. A horizontal slider lets a vertical swipe pan the page, and a vertical slider lets a horizontal one. A touch press on the track moves the value on a tap or on a move along the slider, not when the browser takes the touch for a scroll, and a scroll keeps the value. Pinch zoom works on the slider too.
+
+  A swipe across the slider changes no value and moves no focus, and a canceled drag puts each value back as it was. In a `Drawer`, a drag on a vertical slider no longer closes the drawer: the drawer leaves a vertical drag to each element whose `touch-action` has no vertical pan.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `Tabs` and `SegmentedControl`: the indicator slides with a `translate` animation of its own, and animates its width and height only when they change. With the size in the same animation, the browser ran the slide on the main thread, where a heavy render of the new panel stalls it.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Buttons now set `touch-action: manipulation`, so a fast second tap, such as on a calendar's next month, presses again and does not zoom the page. The `Drawer` handle, header, and footer and a corner `Toast` now allow pinch zoom; a drag to dismiss works as before.
+- Updated dependencies [[`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d)]:
+  - @ngrok/mantle-icons@0.1.1
+
 ## 0.104.0
 
 ### Minor Changes

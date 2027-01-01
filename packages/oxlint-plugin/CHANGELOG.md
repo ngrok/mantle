@@ -1,5 +1,75 @@
 # @ngrok/oxlint-plugin
 
+## 0.2.0
+
+### Minor Changes
+
+- [#2202](https://github.com/ngrok/mantle/pull/2202) [`42601f0`](https://github.com/ngrok/mantle/commit/42601f08aee68c5ad3888a5173668215b3303274) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add three rules for mantle parts that code composes wrong, and report a raw `<code>` in `mantle-prefer-part`. Each new rule is off until your config turns it on. Start them as warnings:
+
+  - `ngrok/mantle-no-button-anchor` reports a `Button` or `IconButton` with `asChild` whose child is an `Anchor`. Put a plain `<a>` or a router `Link` under `asChild`.
+  - `ngrok/mantle-prefer-icon-prop` reports a `Button` that shows text and takes its icon as a child. Pass the icon through `icon`, with `iconPlacement="end"` for a trailing icon.
+  - `ngrok/mantle-require-focusable-tooltip-trigger` reports a `Tooltip.Trigger` with `asChild` whose child takes no keyboard focus, such as a `<span>`, an icon, or a `Badge`. Put a `Button` or `IconButton` under the trigger, or drop `asChild`.
+
+  **Breaking for configs that turn on `mantle-prefer-part`:** it now also reports a raw `<code>`. Use `Code` from `@ngrok/mantle/code`. A `<code>` inside a `<pre>` passes, and so does the child of `TruncatedText` or `ClampedText.Text` with `asChild`. Add `code` to the rule's `allow` option for a directory that renders markdown.
+
+  ```json
+  {
+  	"rules": {
+  		"ngrok/mantle-no-button-anchor": "warn",
+  		"ngrok/mantle-prefer-icon-prop": "warn",
+  		"ngrok/mantle-require-focusable-tooltip-trigger": "warn"
+  	}
+  }
+  ```
+
+  The mantle MCP `check` tool reports the same rules under the same IDs. Docs: https://mantle.ngrok.com/lint-rules
+
+### Patch Changes
+
+- [#2204](https://github.com/ngrok/mantle/pull/2204) [`45e99ca`](https://github.com/ngrok/mantle/commit/45e99ca6e717836d1d7a601b6b9904301f6b89b2) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `mantle-no-pressed-single-select`. It reports buttons that a `.map()` renders with `aria-pressed` set to a test of the picked item, such as `aria-pressed={option === view}`, and points to `SegmentedControl`, `RadioGroup`, or `aria-current`. The MCP `check` tool reports it too.
+
+- [#2186](https://github.com/ngrok/mantle/pull/2186) [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Set `engines.node` to `^26.15.1`. Node 26.15.1 fixes CVE-2026-143945, a memory corruption bug in `JSON.parse()` that affects Node 26.0.0 to 26.15.0.
+
+- [#2200](https://github.com/ngrok/mantle/pull/2200) [`48f72e2`](https://github.com/ngrok/mantle/commit/48f72e23987f5ba15b5dfc267a8fadff255fa67f) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `ngrok/mantle-no-transition-all`. It reports a class that transitions every property, such as `transition-all`. That class also animates each property that another class changes later, such as a width or a padding, and those lay out the page on each frame. Name the properties that move, such as `transition-[opacity,translate]`. The rule is off until your config turns it on:
+
+  ```json
+  {
+  	"rules": {
+  		"ngrok/mantle-no-transition-all": "warn"
+  	}
+  }
+  ```
+
+  The mantle MCP `check` tool reports the same rule under the same ID. Docs: https://mantle.ngrok.com/lint-rules#mantle-no-transition-all
+
+- [#2199](https://github.com/ngrok/mantle/pull/2199) [`6245ec4`](https://github.com/ngrok/mantle/commit/6245ec4201d0335c508d676c9e8a51f070555cab) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add four rules that report product patterns mantle's designers avoid. Each one is off until your config turns it on. Start them as warnings:
+
+  - `ngrok/mantle-no-nested-dialog` reports a `Dialog`, `Sheet`, `Drawer`, or `AlertDialog` that opens inside another of the same kind. A `Sheet` over a `Dialog`, or an `AlertDialog` that confirms an action, passes.
+  - `ngrok/mantle-prefer-visible-options` reports a `Select` with two or three fixed options. Use `RadioGroup` in a form, or `SegmentedControl` to switch a view or a mode.
+  - `ngrok/mantle-no-vague-destructive-label` reports a destructive button labeled "Confirm", "OK", "Yes", or another word that doesn't say what happens. Name the action with a verb and a noun, such as "Delete endpoint".
+  - `ngrok/mantle-no-off-grid-spacing` reports a padding, margin, gap, or `space-*` length off the spacing scale, such as `p-[13px]` or `gap-1.25`. The scale moves in 4px steps, with 2px half steps.
+
+  ```json
+  {
+  	"rules": {
+  		"ngrok/mantle-no-nested-dialog": "warn",
+  		"ngrok/mantle-prefer-visible-options": "warn",
+  		"ngrok/mantle-no-vague-destructive-label": "warn",
+  		"ngrok/mantle-no-off-grid-spacing": "warn"
+  	}
+  }
+  ```
+
+  The mantle MCP `check` tool reports the same four rules under the same IDs. Docs: https://mantle.ngrok.com/lint-rules
+
+- [#2198](https://github.com/ngrok/mantle/pull/2198) [`ca250f5`](https://github.com/ngrok/mantle/commit/ca250f5164018cbd56ac646225cd5d7aad121852) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - End each rule's message with a link to the rule's section on the new [Lint Rules](https://mantle.ngrok.com/lint-rules) page, such as `Docs: https://mantle.ngrok.com/lint-rules#mantle-prefer-control`. Each rule also sets `meta.docs.url` to the same link. The rule names do not change, so your `.oxlintrc.json` needs no edit.
+
+  The mantle MCP `check` tool now reports the `mantle-*` rules under the same IDs, so a lint report and a `check` finding for the same code name the same rule.
+
+- [#2197](https://github.com/ngrok/mantle/pull/2197) [`fd54f22`](https://github.com/ngrok/mantle/commit/fd54f22763855879256644762337f27a7d310c66) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Type a statement in the mantle checks' scope walk as `unknown` before it is narrowed. No behavior changes.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantle-no-important-override`, `mantle-prefer-icon-button`, and `mantle-require-control-label` no longer read or walk the tokens of a file, and the import rules read the names a file declares once. Measured with `oxlint --threads 1` over the 1,628 files of the mantle repo: the two import rules went from 10.0 s to 1.8 s, and `mantle-require-control-label` from 2.8 s to 1.4 s. `tailwind-no-empty-class` now reads a stylesheet with a long data URL in linear time: a 50 KB data URL took 2.4 s and now takes under 1 ms.
+
 ## 0.1.2
 
 ### Patch Changes

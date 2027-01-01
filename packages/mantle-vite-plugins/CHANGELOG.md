@@ -1,5 +1,25 @@
 # @ngrok/mantle-vite-plugins
 
+## 1.4.3
+
+### Patch Changes
+
+- [#2181](https://github.com/ngrok/mantle/pull/2181) [`850e9e7`](https://github.com/ngrok/mantle/commit/850e9e70c7fc5224bbf8359b7f0cec7b7ad8672e) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Add `mantleAudienceRemarkPlugin({ target })` for the mantle `Audience` component. With `target: "html"`, it unwraps `<Audience for="humans">` and deletes `<Audience for="agents">` before MDX compiles the page, so the page HTML and JavaScript hold no agent text and no wrapper. With `target: "markdown"`, it does the reverse for the markdown version of the page. A `for` value that is not the string literal `"humans"` or `"agents"` stops the build with the line number.
+
+  Import it from `@ngrok/mantle-vite-plugins`, or from the new `@ngrok/mantle-vite-plugins/audience` subpath in a server-side markdown renderer, which loads none of the build-time plugins.
+
+  Docs: https://mantle.ngrok.com/components/primitives/audience
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantleCodeVitePlugin`: give the transform a hook filter, so Vite sends only the modules that hold `mantleCode` to the plugin.
+
+- [#2201](https://github.com/ngrok/mantle/pull/2201) [`1c4e678`](https://github.com/ngrok/mantle/commit/1c4e678df496e9bf5415c000ec40013ddf7ba7ef) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update `magic-string` from 1.5.0 to 1.5.4 and `oxc-parser` from 0.163.0 to 0.165.1.
+
+- [#2186](https://github.com/ngrok/mantle/pull/2186) [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Set `engines.node` to `^26.15.1`. Node 26.15.1 fixes CVE-2026-143945, a memory corruption bug in `JSON.parse()` that affects Node 26.0.0 to 26.15.0.
+
+- [#2197](https://github.com/ngrok/mantle/pull/2197) [`fd54f22`](https://github.com/ngrok/mantle/commit/fd54f22763855879256644762337f27a7d310c66) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `mantleAudienceRemarkPlugin`: type the ESM nodes it reads instead of reading them as `any`. No behavior changes.
+- Updated dependencies [[`1c4e678`](https://github.com/ngrok/mantle/commit/1c4e678df496e9bf5415c000ec40013ddf7ba7ef), [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365), [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d)]:
+  - @ngrok/mantle-server-syntax-highlighter@1.2.5
+
 ## 1.4.2
 
 ### Patch Changes
