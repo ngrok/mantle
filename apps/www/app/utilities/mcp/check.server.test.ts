@@ -252,6 +252,7 @@ describe("checkCode", () => {
 			'\t\t\t<Button appearance="filled" intent="danger">OK</Button>',
 			'\t\t\t<div className="p-[13px]" />',
 			'\t\t\t<div className="transition-all" />',
+			'\t\t\t{views.map((option) => <Button key={option} appearance="outlined" intent="neutral" aria-pressed={option === view}>{option}</Button>)}',
 			"\t\t</Dialog.Content></Dialog.Root>",
 			"\t);",
 			"}",
@@ -279,9 +280,12 @@ describe("checkCode", () => {
 			rule("mantle-no-vague-destructive-label", 9),
 			rule("mantle-no-off-grid-spacing", 10),
 			rule("mantle-no-transition-all", 11),
+			rule("mantle-no-pressed-single-select", 12),
 		]);
-		// Why: the message suggests `SegmentedControl`, which 0.93.0 does not export.
-		expect(warningsOf(data).map(({ kind }) => kind)).not.toContain("mantle-prefer-visible-options");
+		// Why: the messages suggest `SegmentedControl`, which 0.93.0 does not export.
+		const older = warningsOf(data).map(({ kind }) => kind);
+		expect(older).not.toContain("mantle-prefer-visible-options");
+		expect(older).not.toContain("mantle-no-pressed-single-select");
 	});
 
 	it("reports the composition rules as warnings that link their docs", () => {
@@ -313,6 +317,27 @@ describe("checkCode", () => {
 			rule("mantle-prefer-icon-prop", 9),
 			rule("mantle-require-focusable-tooltip-trigger", 10),
 		]);
+	});
+
+	it("reads a parenthesized map callback the way lint does", () => {
+		const code = [
+			'import { Button } from "@ngrok/mantle/button";',
+			"export default () => (views.map)(((v) => (",
+			'\t<Button key={v} appearance="outlined" intent="neutral" aria-pressed={(v === view)}>{v}</Button>',
+			")));",
+		].join("\n");
+		const files = new Map(packageFilesFixture());
+		const packageJson = JSON.parse(files.get("package.json") ?? "{}") as {
+			exports: Record<string, string>;
+		};
+		packageJson.exports["./segmented-control"] = "./dist/segmented-control.js";
+		files.set("package.json", JSON.stringify(packageJson));
+		files.set("dist/segmented-control.d.ts", "export declare const SegmentedControl: unknown;\n");
+		const codes = checkCode({ code, data: versionDataFromFiles("0.94.0", files) }).map(
+			(diagnostic) => diagnostic.code,
+		);
+
+		expect(codes).toContain("mantle-no-pressed-single-select");
 	});
 
 	it("reads parenthesized JSX the way lint does", () => {

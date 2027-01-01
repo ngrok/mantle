@@ -6,6 +6,7 @@ import { mantleNoButtonAnchor } from "./mantle-no-button-anchor.ts";
 import { mantleNoImportantOverride } from "./mantle-no-important-override.ts";
 import { mantleNoNestedDialog } from "./mantle-no-nested-dialog.ts";
 import { mantleNoOffGridSpacing } from "./mantle-no-off-grid-spacing.ts";
+import { mantleNoPressedSingleSelect } from "./mantle-no-pressed-single-select.ts";
 import { mantleNoTransitionAll } from "./mantle-no-transition-all.ts";
 import { mantleNoVagueDestructiveLabel } from "./mantle-no-vague-destructive-label.ts";
 import { mantlePreferControl } from "./mantle-prefer-control.ts";
@@ -63,6 +64,7 @@ const mantleRules: Record<MantleRuleId, Rule> = {
 	"mantle-no-important-override": mantleNoImportantOverride,
 	"mantle-no-nested-dialog": mantleNoNestedDialog,
 	"mantle-no-off-grid-spacing": mantleNoOffGridSpacing,
+	"mantle-no-pressed-single-select": mantleNoPressedSingleSelect,
 	"mantle-no-transition-all": mantleNoTransitionAll,
 	"mantle-no-vague-destructive-label": mantleNoVagueDestructiveLabel,
 	"mantle-prefer-control": mantlePreferControl,

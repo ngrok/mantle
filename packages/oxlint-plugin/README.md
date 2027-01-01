@@ -529,6 +529,33 @@ passes. A negative padding or gap, or a step that is not a multiple of 0.25, gen
 `tailwind-no-empty-class` reports it instead.
 1px passes, because a border offset needs it. A length in another unit, such as `em` or a CSS variable, passes.
 
+### `ngrok/mantle-no-pressed-single-select`
+
+Reports an element that a `.map()` renders whose `aria-pressed` tests if its item is the picked one. The buttons
+then form one choice, but each announces as an on/off toggle, and arrow keys do not move between them. Use
+`SegmentedControl` for a view or mode switch, `RadioGroup` for a choice in a form, or `aria-current` for the
+current item in a list.
+
+```tsx
+// ❌
+views.map((option) => (
+	<button key={option} aria-pressed={option === view} onClick={() => setView(option)} />
+));
+
+// ✅
+<SegmentedControl.Root aria-label="View" value={view} onValueChange={setView}>
+	…
+</SegmentedControl.Root>;
+```
+
+A pick test is an `===` or `==` between a callback parameter and a value from outside the callback, a local
+`const` set to one, or a ternary with a branch that is one. Independent toggles, such as
+`aria-pressed={visible.has(line.key)}`, pass, and so does a test of the item alone, such as
+`item.kind === "beta"` or `values[item.key] === item.on`. A local `const` that reads the item counts as the item, and
+a nested function's own parameter hides the callback's. The rule reads the innermost `.map()` or `.flatMap()`
+callback only, and it cannot see a `selected` prop that a parent passes to a child component or a local in an inner
+block that shadows a callback local.
+
 ### `ngrok/mantle-no-transition-all`
 
 Reports a class that transitions every property. It also animates each property that another class changes

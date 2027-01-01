@@ -14,6 +14,7 @@ export type MantleRuleId =
 	| "mantle-no-important-override"
 	| "mantle-no-nested-dialog"
 	| "mantle-no-off-grid-spacing"
+	| "mantle-no-pressed-single-select"
 	| "mantle-no-transition-all"
 	| "mantle-no-vague-destructive-label"
 	| "mantle-prefer-control"
@@ -1672,4 +1673,225 @@ export function unfocusableTooltipTrigger(
 		node: child,
 		message: `\`${label}\` takes no keyboard focus, so a keyboard user never opens this tooltip. Put a \`Button\` or \`IconButton\` from \`@ngrok/mantle/button\` under \`Tooltip.Trigger asChild\`, or drop \`asChild\` so the trigger renders its own button. When the text explains content rather than a control, show it in the page or in a \`Popover\` from \`@ngrok/mantle/popover\`.`,
 	};
+}
+
+/**
+ * The name an expression starts from: `option` for `option`, `option.id`, or `option?.id!`,
+ * `this` for `this.state.view`, and `params` for `params.get("view")`.
+ */
+function rootName(node: unknown): string | undefined {
+	const value = unwrapped(node);
+	if (!isRecord(value)) {
+		return undefined;
+	}
+	switch (value.type) {
+		case "Identifier":
+			return typeof value.name === "string" ? value.name : undefined;
+		case "ThisExpression":
+			return "this";
+		case "MemberExpression":
+			return rootName(value.object);
+		case "CallExpression":
+			return rootName(value.callee);
+		case "ChainExpression":
+		case "TSNonNullExpression":
+		case "TSAsExpression":
+			return rootName(value.expression);
+		default:
+			return undefined;
+	}
+}
+
+/**
+ * Whether an expression reads one of `names` anywhere, such as `flag` in `values[flag.key]`. A
+ * property name after a dot, or an object key, is not a read.
+ */
+function readsAny(node: unknown, names: ReadonlySet<string>): boolean {
+	if (Array.isArray(node)) {
+		return node.some((item) => readsAny(item, names));
+	}
+	if (!isRecord(node) || typeof node.type !== "string") {
+		return false;
+	}
+	if (node.type === "Identifier") {
+		return typeof node.name === "string" && names.has(node.name);
+	}
+	return Object.keys(node).some((key) => {
+		if (SKIPPED_KEYS.has(key)) {
+			return false;
+		}
+		const plainName =
+			(key === "property" && node.type === "MemberExpression" && node.computed !== true) ||
+			(key === "key" && node.type === "Property" && node.computed !== true);
+		return !plainName && typeof node[key] === "object" && readsAny(node[key], names);
+	});
+}
+
+/** Global values that read as names: a test against one reads the item alone. */
+const GLOBAL_VALUES = new Set(["undefined", "NaN", "Infinity"]);
+
+/**
+ * What a `.map()` callback binds. `params` holds its parameters and the `const` locals that read
+ * the item, `picks` the `const` locals set to a pick test, and `locals` every other local, which is
+ * neither the item nor outside state. `callback` is the function itself, so the walk can tell it
+ * apart from a nested function.
+ */
+type MapScope = {
+	params: ReadonlySet<string>;
+	picks: ReadonlySet<string>;
+	locals: ReadonlySet<string>;
+	callback?: unknown;
+};
+
+/** Whether one side of a comparison reads the item, reads outside state, or neither. */
+function operandSource(node: unknown, scope: MapScope): "item" | "outside" | undefined {
+	if (readsAny(node, scope.params)) {
+		return "item";
+	}
+	const root = rootName(node);
+	return root == null || scope.locals.has(root) || GLOBAL_VALUES.has(root) ? undefined : "outside";
+}
+
+/**
+ * Whether an expression tests if this item is the picked one: an `===` or `==` between the item
+ * and a value from outside the callback, such as `option === view`, or a local set to such a test,
+ * or a ternary with a branch that is one. Why outside: `item.a === item.b`,
+ * `values[item.key] === item.on`, and `item.kind === "beta"` read the item alone, so nothing else
+ * is picked.
+ */
+function isPickTest(node: unknown, scope: MapScope): boolean {
+	const value = unwrapped(node);
+	if (!isRecord(value)) {
+		return false;
+	}
+	if (value.type === "Identifier") {
+		return typeof value.name === "string" && scope.picks.has(value.name);
+	}
+	if (value.type === "ConditionalExpression") {
+		return isPickTest(value.consequent, scope) || isPickTest(value.alternate, scope);
+	}
+	if (value.type !== "BinaryExpression" || (value.operator !== "===" && value.operator !== "==")) {
+		return false;
+	}
+	const sides = [operandSource(value.left, scope), operandSource(value.right, scope)];
+	return sides.includes("item") && sides.includes("outside");
+}
+
+/** The scope of a `.map()` or `.flatMap()` callback, or `undefined` for any other call. */
+function mapScope(call: AstRecord): MapScope | undefined {
+	const callee = unwrapped(call.callee);
+	const callback = unwrapped(Array.isArray(call.arguments) ? call.arguments[0] : undefined);
+	if (
+		!isRecord(callee) ||
+		callee.type !== "MemberExpression" ||
+		!isRecord(callee.property) ||
+		(callee.property.name !== "map" && callee.property.name !== "flatMap") ||
+		!isRecord(callback) ||
+		(callback.type !== "ArrowFunctionExpression" && callback.type !== "FunctionExpression")
+	) {
+		return undefined;
+	}
+	const params = scopeBindings(callback);
+	const picks = new Set<string>();
+	const locals = new Set<string>();
+	const statements =
+		isRecord(callback.body) && Array.isArray(callback.body.body) ? callback.body.body : [];
+	for (const statement of statements) {
+		if (!isRecord(statement) || statement.type !== "VariableDeclaration") {
+			continue;
+		}
+		const declarators: unknown[] = Array.isArray(statement.declarations)
+			? statement.declarations
+			: [];
+		for (const declarator of declarators) {
+			if (!isRecord(declarator)) {
+				continue;
+			}
+			// Why `const` only: a later assignment can change a `let`, and the check reads the
+			// initializer alone.
+			const fixed = statement.kind === "const";
+			if (
+				fixed &&
+				isRecord(declarator.id) &&
+				declarator.id.type === "Identifier" &&
+				typeof declarator.id.name === "string" &&
+				isPickTest(declarator.init, { params, picks, locals })
+			) {
+				picks.add(declarator.id.name);
+			} else if (fixed && readsAny(declarator.init, params)) {
+				// Why: `const id = item.id` and `const { id } = item` read the item, as `item.id` does.
+				addBindings(declarator.id, params);
+			} else {
+				addBindings(declarator.id, locals);
+			}
+		}
+	}
+	return { params, picks, locals, callback };
+}
+
+/**
+ * Every element a `.map()` renders whose `aria-pressed` tests if its item is the picked one, such
+ * as `aria-pressed={option === view}`. The buttons then form one choice, but each announces as
+ * an on/off toggle, and arrow keys do not move between them. A set of independent toggles, such as
+ * `aria-pressed={visible.has(line.key)}`, passes. An inner `.map()` reads its own callback only.
+ *
+ * @example
+ * pressedSingleSelects(program); // views.map((option) => <button aria-pressed={option === view} />)
+ * // => [{ node, message: "`aria-pressed` marks the one picked option among the buttons this callback renders. …" }]
+ */
+export function pressedSingleSelects(program: unknown): ProgramFinding[] {
+	const found: ProgramFinding[] = [];
+	const walk = (node: unknown, scope: MapScope | undefined): void => {
+		if (Array.isArray(node)) {
+			node.forEach((item) => walk(item, scope));
+			return;
+		}
+		if (!isRecord(node) || typeof node.type !== "string") {
+			return;
+		}
+		if (node.type === "JSXOpeningElement" && scope != null) {
+			const pressed = attribute(node, "aria-pressed");
+			const value =
+				isRecord(pressed?.value) && pressed.value.type === "JSXExpressionContainer"
+					? pressed.value.expression
+					: undefined;
+			if (pressed != null && isPickTest(value, scope)) {
+				found.push({
+					node: pressed,
+					message:
+						"`aria-pressed` marks the one picked option among the buttons this callback renders, so each announces as an on/off toggle, and arrow keys do not move between them. For a view or mode switch, use `SegmentedControl` from `@ngrok/mantle/segmented-control`. For a choice in a form, use `RadioGroup` from `@ngrok/mantle/radio-group`. For the current item in a list, such as the open session, set `aria-current` instead.",
+				});
+			}
+		}
+		// Why: a nested function's own parameter, such as `(item) => …` in a render prop, hides the
+		// map's `item`, so a test of it says nothing about the mapped item.
+		const own =
+			scope != null &&
+			node !== scope.callback &&
+			(node.type === "ArrowFunctionExpression" ||
+				node.type === "FunctionExpression" ||
+				node.type === "FunctionDeclaration")
+				? scopeBindings(node)
+				: undefined;
+		const visible =
+			scope != null && own != null && own.size > 0
+				? {
+						...scope,
+						params: new Set([...scope.params].filter((name) => !own.has(name))),
+						picks: new Set([...scope.picks].filter((name) => !own.has(name))),
+					}
+				: scope;
+		const map = node.type === "CallExpression" ? mapScope(node) : undefined;
+		for (const key of Object.keys(node)) {
+			const value = SKIPPED_KEYS.has(key) ? undefined : node[key];
+			if (map != null && key === "arguments" && Array.isArray(value)) {
+				// Why: only the callback sees its own bindings. The receiver and a `thisArg` run outside it.
+				value.forEach((argument, index) => walk(argument, index === 0 ? map : visible));
+			} else if (typeof value === "object") {
+				walk(value, visible);
+			}
+		}
+	};
+	walk(program, undefined);
+	return found;
 }

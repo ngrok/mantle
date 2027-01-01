@@ -12,6 +12,7 @@ import {
 	preferIconProp,
 	preferParts,
 	preferVisibleOptions,
+	pressedSingleSelects,
 	ruleDocsUrl,
 	transitionAll,
 	unfocusableTooltipTrigger,
@@ -741,6 +742,10 @@ export function checkCode({
 		["mantle-require-control-label", unlabeledControls],
 		["mantle-no-nested-dialog", nestedDialogs],
 		["mantle-no-vague-destructive-label", vagueDestructiveLabels],
+		// Why the guard: the message suggests `SegmentedControl`, as the visible-options one does.
+		...(hasSegmentedControl
+			? ([["mantle-no-pressed-single-select", pressedSingleSelects]] as const)
+			: []),
 	] as const;
 	for (const [code, findAll] of programChecks) {
 		for (const found of findAll(parsed.program)) {

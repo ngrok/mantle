@@ -25,6 +25,7 @@ Turn on the shared rules in `.oxlintrc.json`:
 		"ngrok/mantle-no-important-override": "warn",
 		"ngrok/mantle-no-nested-dialog": "warn",
 		"ngrok/mantle-no-off-grid-spacing": "warn",
+		"ngrok/mantle-no-pressed-single-select": "warn",
 		"ngrok/mantle-no-transition-all": "warn",
 		"ngrok/mantle-no-vague-destructive-label": "warn",
 		"ngrok/mantle-prefer-control": "error",
@@ -75,6 +76,34 @@ Reports a `Dialog`, `Sheet`, `Drawer`, or `AlertDialog` that opens inside anothe
 ### `mantle-no-off-grid-spacing`
 
 Reports a padding, margin, gap, or `space-*` class whose length is off the spacing scale, such as `p-[13px]`, `gap-1.25`, or `mt-[0.3rem]`. The scale moves in 4px steps, with 2px half steps, such as `gap-1.5`, for tight space inside a control. The message names the nearest 4px step. 1px passes, because a border offset needs it.
+
+### `mantle-no-pressed-single-select`
+
+Reports a button that a `.map()` renders whose `aria-pressed` tests if its item is the picked one, such as `aria-pressed={option === view}`. The buttons then form one choice, but each announces as an on/off toggle, and arrow keys don't move between them. Use [`SegmentedControl`](/components/forms/segmented-control) to switch a view or a mode, or [`RadioGroup`](/components/forms/radio-group) for a choice in a form. For the current item in a list, such as the open session, set `aria-current` instead. Independent toggles, such as `aria-pressed={visible.has(line.key)}`, pass.
+
+```tsx
+// ❌
+views.map((option) => (
+	<Button
+		key={option}
+		appearance="outlined"
+		intent="neutral"
+		aria-pressed={option === view}
+		onClick={() => setView(option)}
+	>
+		{option}
+	</Button>
+));
+
+// ✅
+<SegmentedControl.Root aria-label="View" value={view} onValueChange={setView}>
+	{views.map((option) => (
+		<SegmentedControl.Item key={option} value={option}>
+			{option}
+		</SegmentedControl.Item>
+	))}
+</SegmentedControl.Root>;
+```
 
 ### `mantle-no-transition-all`
 
