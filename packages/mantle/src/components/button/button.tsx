@@ -272,8 +272,9 @@ type ButtonProps = ComponentProps<"button"> &
  * upgrade prompt.
  * @dont Put two filled buttons side by side. One filled button carries the primary action of a view.
  * @dont Render a `Button` with only an icon. Use `IconButton`, which requires a `label`.
- * @dont Pass the button's icon as a child. A child icon gets no size, and `isLoading` draws a spinner
- * beside it. A second icon, such as a trailing caret, is the one icon that goes in `children`.
+ * @dont Pass the button's icon as a child. A child icon gets no size, and `isLoading` hides it with
+ * the label. With `icon`, the spinner replaces the icon and the label stays. A second icon, such as a
+ * trailing caret, is the one icon that goes in `children`.
  * @dont Wrap `Anchor` with `asChild`: the icon stacks above the text. Wrap a plain `<a>` or a router
  * `Link`.
  *
