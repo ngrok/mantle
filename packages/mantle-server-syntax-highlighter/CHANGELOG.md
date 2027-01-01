@@ -1,5 +1,15 @@
 # @ngrok/mantle-server-syntax-highlighter
 
+## 1.2.5
+
+### Patch Changes
+
+- [#2201](https://github.com/ngrok/mantle/pull/2201) [`1c4e678`](https://github.com/ngrok/mantle/commit/1c4e678df496e9bf5415c000ec40013ddf7ba7ef) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Update Shiki from 4.6.1 to 4.8.3 and `@babel/parser` from 8.1.8 to 8.1.9.
+
+- [#2195](https://github.com/ngrok/mantle/pull/2195) [`f49b693`](https://github.com/ngrok/mantle/commit/f49b693e68e17c3d04bb3527770c8c4ee70c6365) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - `highlightWithMantleShiki` and `createMantleServerSyntaxHighlighter` now load a Shiki grammar the first time a language is highlighted, not all 19 at start. In Node 26, the first highlight of a `tsx` block went from about 320 ms to 235 ms, and the heap it keeps from 17.7 MB to 7.4 MB. `getMantleShikiHighlighter()` still returns the shared highlighter with every grammar loaded.
+
+- [#2186](https://github.com/ngrok/mantle/pull/2186) [`7e062c2`](https://github.com/ngrok/mantle/commit/7e062c28dc3c8f74aad428e8705c06005130d52d) Thanks [@cody-dot-js](https://github.com/cody-dot-js)! - Set `engines.node` to `^26.15.1`. Node 26.15.1 fixes CVE-2026-143945, a memory corruption bug in `JSON.parse()` that affects Node 26.0.0 to 26.15.0.
+
 ## 1.2.4
 
 ### Patch Changes
