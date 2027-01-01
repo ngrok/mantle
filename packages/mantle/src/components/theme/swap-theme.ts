@@ -152,6 +152,7 @@ function swapTheme(update: () => void, { origin }: { origin?: Element | null } =
 				// Why not `ease-out-strong` in 300ms: the covered area grows with the
 				// square of the radius, so that curve flips most of the screen in about
 				// 40ms, like a flash. See `docs/motion.md` § Exceptions.
+				// oxlint-disable-next-line mantle/motion-curve -- Why: see above.
 				{ duration: 400, easing: "ease-out", pseudoElement: "::view-transition-new(root)" },
 			),
 		// A skipped transition rejects `ready`; the theme is already applied.

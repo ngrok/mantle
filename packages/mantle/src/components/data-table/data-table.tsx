@@ -922,7 +922,7 @@ function HeaderSortButton<
 				appearance={appearance}
 				data-slot={joinDataSlot(dataSlot, "data-table-header-sort-button")}
 				className={cx(
-					"flex justify-start w-full h-full rounded-none not-disabled:active:scale-none",
+					"flex justify-start w-full h-full rounded-none motion-safe:not-disabled:active:scale-none",
 					// Only mute the default ghost+neutral design; the consumer className is
 					// merged last by tw-merge, so an unconditional text-muted would strip the
 					// tone text color from every non-default appearance/intent combination.

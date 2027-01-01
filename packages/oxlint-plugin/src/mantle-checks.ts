@@ -13,6 +13,7 @@ export type MantleRuleId =
 	| "mantle-no-important-override"
 	| "mantle-no-nested-dialog"
 	| "mantle-no-off-grid-spacing"
+	| "mantle-no-transition-all"
 	| "mantle-no-vague-destructive-label"
 	| "mantle-prefer-control"
 	| "mantle-prefer-icon-button"
@@ -1285,4 +1286,41 @@ export function offGridSpacing(opening: unknown): { attribute: AstRecord; messag
 			},
 		];
 	});
+}
+
+/**
+ * Whether a transition utility, after its variants, names `all`: `transition-all`,
+ * `transition-[all]`, `[transition-property:all]`, or `[transition:200ms_all]`.
+ */
+function transitionsAll(utility: string): boolean {
+	if (utility === "transition-all") {
+		return true;
+	}
+	const value = /^(?:transition-\[|\[transition(?:-property)?:)(.+)\]$/.exec(utility)?.[1];
+	// Why `_`: Tailwind reads an underscore in an arbitrary value as a space.
+	return value != null && value.split(/[,_]/).some((word) => word.trim().toLowerCase() === "all");
+}
+
+/**
+ * The `mantle-no-transition-all` messages for the `className` of a JSX opening element: one for
+ * each class that transitions every property. Such a class also animates each property that
+ * another class changes later, such as a width or a padding, and those lay out the page on each
+ * frame.
+ *
+ * @example
+ * transitionAll(openingOf('<div className="transition-all duration-200" />'));
+ * // => [{ attribute, message: "`transition-all` transitions every property that changes. …" }]
+ */
+export function transitionAll(opening: unknown): { attribute: AstRecord; message: string }[] {
+	const className = isRecord(opening) ? attribute(opening, "className") : undefined;
+	if (className == null) {
+		return [];
+	}
+	const tokens = new Set(classStrings(className.value).flatMap((text) => text.split(/\s+/)));
+	return [...tokens]
+		.filter((token) => transitionsAll(token.slice(utilityStart(token)).replace(/^!|!$/g, "")))
+		.map((token) => ({
+			attribute: className,
+			message: `\`${token}\` transitions every property that changes, also a width, a padding, or a border width, which lay out the page on each frame. Name the properties that move, such as \`transition-[opacity,translate]\` or \`transition-colors\`.`,
+		}));
 }

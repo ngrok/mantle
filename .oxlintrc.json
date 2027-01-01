@@ -277,6 +277,7 @@
       "rules": {
         // Why in the app too: each rule a page builds costs each style pass, and the docs
         // site's `space-*`, `divide-*`, and `*:` classes were half of its selector match time.
+        "mantle/motion-curve": "error",
         "mantle/no-layout-transition": "error",
         "mantle/no-structural-combinator": "error",
         "mantle/no-unanchored-child-variant": "error",
@@ -305,6 +306,7 @@
         "import/no-cycle": "error",
         "mantle/data-attribute-contract": "error",
         "mantle/float-origin": "error",
+        "mantle/motion-curve": "error",
         "mantle/no-layout-transition": "error",
         "mantle/no-default-export": "error",
         "mantle/no-headless-component-import": "error",

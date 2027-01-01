@@ -116,6 +116,20 @@ describe("IconButton loading", () => {
 		await expect.poll(() => getComputedStyle(icon).visibility).toBe("hidden");
 	});
 
+	test("the press feedback eases on the strong curve, and reduced motion turns it off", async () => {
+		await commands.emulateMedia({ reducedMotion: "no-preference" });
+		render(<IconButton appearance="outlined" intent="neutral" label="Save" icon={<GlobeIcon />} />);
+		const button = screen.getByRole("button", { name: "Save" });
+		expect(getComputedStyle(button).transitionProperty).toContain("scale");
+		expect(getComputedStyle(button).transitionTimingFunction).toBe(
+			"cubic-bezier(0.23, 1, 0.32, 1)",
+		);
+
+		await commands.emulateMedia({ reducedMotion: "reduce" });
+		await expect.poll(() => getComputedStyle(button).transitionProperty).toBe("none");
+		await commands.emulateMedia({ reducedMotion: "no-preference" });
+	});
+
 	test("the icon keeps its own transition", async () => {
 		await commands.emulateMedia({ reducedMotion: "no-preference" });
 		render(

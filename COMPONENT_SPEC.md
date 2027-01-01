@@ -707,7 +707,8 @@ Errors are control flow. `console.error` is not error handling.
   `motion-reduce:` variant. The library publishes this promise on the Accessibility page; it is untested
   unless you test it ([§8](#8-tests)).
 - Any animation or transition follows [docs/motion.md](./docs/motion.md): a strong ease-out, a still control, an
-  exit that mirrors its enter, and motion that a second input can interrupt.
+  exit that mirrors its enter, motion that a second input can interrupt, and no motion on an action the user
+  repeats many times a day.
 - At a 320px viewport, the component wraps, truncates, or scrolls in its own box. It never makes the page scroll
   sideways or clips content ([CONVENTIONS.md § Browser code](./CONVENTIONS.md#browser-code)).
 - Interactive state is styled through Tailwind's built-in variants on the attributes the behavior layer
@@ -796,7 +797,8 @@ cure. Read the roster there rather than restating it here, because an enumerated
 - An input changes what the user sees in the next frame. `aria-expanded`, the label, the icon, and focus change
   on the input, and motion follows ([docs/motion.md](./docs/motion.md) rule 10).
 - The first paint is the final paint ([§3.7](#37-ssr-and-first-paint)). Nothing shifts the layout after it: an
-  image has its `width` and `height`, and content that loads later has its space from the start.
+  image has its `width` and `height`, and content that loads later has its space from the start
+  ([docs/motion.md § Keep the layout still](./docs/motion.md#keep-the-layout-still)).
 - Use CSS and the platform before JavaScript: a scroll-driven animation before a scroll listener, a container
   query before a `ResizeObserver`, and `@starting-style` before a "mounted" flag.
 - A handler for a scroll, a resize, or a pointer move does layout work one time for each frame at most. Do all

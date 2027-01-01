@@ -620,10 +620,10 @@ export function UseInViewDemo() {
 				<div
 					ref={ref}
 					className={cx(
-						"flex h-28 w-64 items-center justify-center rounded-xl border-2 font-mono text-sm transition-all duration-500",
+						"flex h-28 w-64 items-center justify-center rounded-xl border-2 font-mono text-sm transition-[color,background-color,border-color,opacity,scale] duration-200 ease-out-strong motion-reduce:transition-none",
 						isInView
 							? "scale-100 border-accent-600 bg-accent-600/10 text-accent-600 opacity-100"
-							: "scale-95 border-card-muted bg-gray-50 text-muted opacity-30",
+							: "motion-safe:scale-95 border-card-muted bg-gray-50 text-muted opacity-30",
 					)}
 				>
 					isInView: {String(isInView)}

@@ -340,7 +340,7 @@ const Button = ({
 			"focus-visible:focus-ring",
 			"disabled:cursor-default disabled:opacity-50",
 			"aria-disabled:cursor-default aria-disabled:opacity-50",
-			"not-disabled:active:scale-97 ease-out transition-transform duration-150",
+			"motion-safe:not-disabled:active:scale-97 transition-transform duration-150 ease-out-strong motion-reduce:transition-none",
 			appearanceClasses[appearance],
 			isLoading && "opacity-50",
 			appearance !== "link" && sizeClasses[size],

@@ -27,7 +27,7 @@ Read the files for your task before the first edit. Work is incomplete until you
 - **Hooks, utilities, and other public API:** the [Philosophy page](./apps/www/app/docs/philosophy.mdx) and [CONVENTIONS.md § JSDoc](./CONVENTIONS.md#jsdoc) (it feeds `llms.txt`).
 - **An import in `packages/mantle/src`, or a part that reads router state:** [docs/framework-boundary.md](./docs/framework-boundary.md).
 - **JSX that renders text beside an element:** [docs/browser-translation.md](./docs/browser-translation.md).
-- **Any animation or transition:** [docs/motion.md](./docs/motion.md). Load the `motion` skill.
+- **Motion or layout shift:** [docs/motion.md](./docs/motion.md). Load the `motion` skill.
 - **A performance change or claim:** [explain the number](./docs/principles/explain-the-number.md) and [COMPONENT_SPEC.md §3.9](./COMPONENT_SPEC.md#39-performance).
 - **Tests:** [docs/testing.md](./docs/testing.md).
 - **Docs site and recipes** under `apps/www`: [COMPONENT_SPEC.md §7](./COMPONENT_SPEC.md#7-the-docs-page) and the `ngrok-style` skill. The recipe-fence tests pin each recipe file.
