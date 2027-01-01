@@ -1,0 +1,87 @@
+---
+title: Markdown Extension Token Unknown Migration
+description: "An extension token's own fields are unknown, not any. Narrow a field before you read it, or give the extension a token type of its own."
+---
+
+# Mantle Markdown Extension Token Unknown Migration Guide
+
+`MarkdownExtensionToken` types the fields an extension adds as `unknown`, not `any`. `type`, `raw`, and `tokens` keep their types. A read of any other field, such as `token.count + 1` in an `extension` component, no longer type-checks until the code narrows the value. Nothing changes at runtime.
+
+**TL;DR:** Where code reads an extension's own field from a `MarkdownExtensionToken`, narrow it first (`typeof token.count === "number"`), or declare a token type for the extension and return it from the tokenizer, as `markdownMath()` does.
+
+## Codemod
+
+Codemod: manual: each fix depends on the type the extension's field holds, which the code does not state.
+
+---
+
+## You are an agent migrating a codebase. Do this:
+
+1. Run your type checker. Each new error is a read of an extension field, such as `Object is of type 'unknown'` or `'unknown' is not assignable to type 'string'`. The reads sit in `extension` components passed to `Markdown`'s `components`, in tokenizers of `extensions`, and in code that walks `MarkdownToken` trees.
+2. Where the extension is your own, declare its token type as `MarkdownExtensionToken & { type: "counter"; count: number }`, and return that type from the tokenizer. Read the field from a component for that token.
+3. Where the code handles any extension's token, narrow each field before you use it: `typeof token.count === "number" ? token.count : 0`. Do not cast the token to `any` or to a wider type; lint rejects both.
+4. Leave reads of `type`, `raw`, and `tokens` alone. Their types do not change.
+5. Run your formatter, linter, type checker, and tests.
+
+> **Why unknown?** An `any` field let a typo or a wrong type pass the type checker, and it spread `any` into each value it reached. `unknown` keeps the escape hatch for fields mantle cannot know, and the type checker names each place that must check the value.
+
+## Before → after
+
+### An extension component that reads a field
+
+```tsx
+// BEFORE
+const components = {
+	extension: ({ token }) => <span>{token.count + 1}</span>,
+};
+```
+
+```tsx
+// AFTER
+const components = {
+	extension: ({ token }) => (
+		<span>{typeof token.count === "number" ? token.count + 1 : token.raw}</span>
+	),
+};
+```
+
+### An extension with its own token type
+
+```ts
+// BEFORE
+const counter = {
+	extensions: [
+		{
+			name: "counter",
+			level: "inline" as const,
+			tokenizer: (source: string) =>
+				source.startsWith("{{n}}") ? { type: "counter", raw: "{{n}}", count: 42 } : undefined,
+		},
+	],
+};
+```
+
+```ts
+// AFTER
+type CounterToken = MarkdownExtensionToken & { type: "counter"; count: number };
+
+const counter = {
+	extensions: [
+		{
+			name: "counter",
+			level: "inline" as const,
+			tokenizer: (source: string): CounterToken | undefined =>
+				source.startsWith("{{n}}") ? { type: "counter", raw: "{{n}}", count: 42 } : undefined,
+		},
+	],
+};
+```
+
+## Edge cases & gotchas
+
+- `markdownMath()` tokens already declare `text` and `display`, so a `math` component that reads them needs no change.
+- A field you pass to a function that takes `unknown`, such as `String(token.count)` or `JSON.stringify(token)`, still type-checks.
+
+## How to verify
+
+Run your type checker after step 4. It reports no error on a `MarkdownExtensionToken`, and the Markdown renders as before.

@@ -15,8 +15,8 @@ type MarkdownExtensionToken = {
 	raw: string;
 	/** The inline tokens of its content, when it has some. */
 	tokens?: MarkdownToken[];
-	// oxlint-disable-next-line typescript/no-explicit-any -- Why: each extension adds its own fields, and a read of one must type-check as it did with marked.
-	[field: string]: any;
+	/** The extension's own fields. Narrow one before you read it, or add it to a token type of your own. */
+	[field: string]: unknown;
 };
 
 type BlockquoteToken = { type: "blockquote"; raw: string; text: string; tokens: MarkdownToken[] };
