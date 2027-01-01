@@ -3,15 +3,18 @@ import {
 	importedNames,
 	mantleImports,
 	nestedDialogs,
+	noButtonAnchor,
 	noHandRolledDisclosure,
 	noImportantOverride,
 	offGridSpacing,
 	preferControl,
 	preferIconButton,
-	preferPart,
+	preferIconProp,
+	preferParts,
 	preferVisibleOptions,
 	ruleDocsUrl,
 	transitionAll,
+	unfocusableTooltipTrigger,
 	unlabeledControls,
 	vagueDestructiveLabels,
 	type MantleRuleId,
@@ -651,9 +654,10 @@ export function checkCode({
 	// Why: mantle added `Details` and `Summary` in 0.101.0. Do not suggest an import that this
 	// version lacks.
 	const accordion = data.exportsBySpecifier.get("@ngrok/mantle/accordion");
-	const noDisclosureParts = new Set(
-		accordion?.names.has("Details") === true ? [] : ["details", "summary"],
-	);
+	const noParts = new Set([
+		...(accordion?.names.has("Details") === true ? [] : ["details", "summary"]),
+		...(data.exportsBySpecifier.has("@ngrok/mantle/code") ? [] : ["code"]),
+	]);
 	// Why: the visible-options message suggests `SegmentedControl`, which mantle added in 0.94.0.
 	const hasSegmentedControl = data.exportsBySpecifier.has("@ngrok/mantle/segmented-control");
 	walk(parsed.program, (node) => {
@@ -684,10 +688,6 @@ export function checkCode({
 					message: disclosure.message,
 				});
 			}
-			const part = preferPart(node, noDisclosureParts);
-			if (part != null) {
-				add(offset, { code: "mantle-prefer-part", severity: "warning", message: part });
-			}
 			for (const spacing of offGridSpacing(node)) {
 				const start = spacing.attribute.start;
 				add(typeof start === "number" ? start : offset, {
@@ -716,9 +716,28 @@ export function checkCode({
 		if (iconOnly != null) {
 			add(offset, { code: "mantle-prefer-icon-button", severity: "warning", message: iconOnly });
 		}
+		const elementChecks = [
+			["mantle-no-button-anchor", noButtonAnchor(node, imports)],
+			["mantle-prefer-icon-prop", preferIconProp(node, { imports, names })],
+			[
+				"mantle-require-focusable-tooltip-trigger",
+				unfocusableTooltipTrigger(node, { imports, names }),
+			],
+		] as const;
+		for (const [code, found] of elementChecks) {
+			if (found != null) {
+				const start = found.node.start;
+				add(typeof start === "number" ? start : offset, {
+					code,
+					severity: "warning",
+					message: found.message,
+				});
+			}
+		}
 	});
 
 	const programChecks = [
+		["mantle-prefer-part", (program: unknown) => preferParts(program, noParts)],
 		["mantle-require-control-label", unlabeledControls],
 		["mantle-no-nested-dialog", nestedDialogs],
 		["mantle-no-vague-destructive-label", vagueDestructiveLabels],

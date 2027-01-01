@@ -14,6 +14,7 @@ Write one passage of an MDX page for people who read the HTML page, or for agent
 
 ```tsx
 import { Audience } from "@ngrok/mantle/audience";
+import { Code } from "@ngrok/mantle/code";
 
 <>
 	<Audience for="humans">
@@ -23,7 +24,7 @@ import { Audience } from "@ngrok/mantle/audience";
 	</Audience>
 	<Audience for="agents">
 		<p>
-			Send a <code>POST</code> request to <code>/v1/accounts</code> with an email address.
+			Send a <Code>POST</Code> request to <Code>/v1/accounts</Code> with an email address.
 		</p>
 	</Audience>
 </>;

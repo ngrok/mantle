@@ -57,6 +57,7 @@ const DomTraffic = ({ rows }: { rows: readonly Row[] }) => {
 				return (
 					<Tooltip.Root key={String(row.x)}>
 						<Tooltip.Trigger asChild>
+							{/* oxlint-disable-next-line ngrok/mantle-require-focusable-tooltip-trigger -- Why: the bench measures a hover tooltip on each chart column, and a tab stop per column is not what it compares. */}
 							<span className="group/column relative flex h-full flex-1 flex-col justify-end">
 								<span
 									aria-hidden

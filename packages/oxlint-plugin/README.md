@@ -332,13 +332,86 @@ Tailwind `aria-expanded:` variant only styles the state a part sets, so the rule
 
 ### `ngrok/mantle-prefer-part`
 
-Reports a raw `<hr>`, `<details>`, `<summary>`, or `<kbd>`. Mantle's `Separator`, `Details`, `Summary`, and `Kbd`
-render the element with the theme's tokens, and `Kbd` adds `translate="no"`. `Separator` is decoration by default,
-so give it `semantic` when it marks a real boundary between sections. The message names the part,
-its import path, and its docs page. The `allow` option lists element names that a directory may still render.
+Reports a raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>`. Mantle's `Separator`, `Details`, `Summary`,
+`Kbd`, and `Code` render the element with the theme's tokens, and `Kbd` and `Code`
+add `translate="no"`. `Separator` is decoration by default, so give it `semantic` when it marks a real boundary
+between sections. The message names the part, its import path, and its docs page. The `allow` option lists
+element names that a directory may still render, such as `code` in a markdown renderer.
 
-A raw `<label>` passes, because mantle's docs teach it as the `asChild` child of `RadioGroup.ItemContent` and
+A `<code>` inside a `<pre>` passes: it is a code block, and `CodeBlock` owns that case. The child of `TruncatedText` or
+`ClampedText.Text` with `asChild` passes, because the part renders its text in it. A raw `<label>` passes, because mantle's docs teach it as the `asChild` child of `RadioGroup.ItemContent` and
 `Choice`.
+
+### `ngrok/mantle-no-button-anchor`
+
+Reports a mantle `Button` or `IconButton` with `asChild` whose child is a mantle `Anchor`. Two parts then style
+one `<a>`: the button's icon stacks above its text, and the link's underline and color fight the button's.
+
+```tsx
+// ❌
+<Button asChild appearance="filled" intent="neutral">
+	<Anchor href="/billing">Upgrade</Anchor>
+</Button>;
+
+// ✅
+<Button asChild appearance="filled" intent="neutral">
+	<Link to="/billing">Upgrade</Link>
+</Button>;
+```
+
+`Code asChild` around an `Anchor` passes, because mantle's docs teach it for code that is also a link.
+
+### `ngrok/mantle-prefer-icon-prop`
+
+Reports a mantle `Button` that shows text and takes its icon as a child instead of through `icon`. A child icon
+gets no size, and `isLoading` hides it with the label. With `icon`, the spinner replaces the icon and the
+label stays.
+
+```tsx
+// ❌
+<Button appearance="outlined" intent="neutral">
+	<PlusIcon /> Add model
+</Button>;
+
+// ✅
+<Button appearance="outlined" intent="neutral" icon={<PlusIcon />}>
+	Add model
+</Button>;
+```
+
+A button with an `icon` may keep a second icon, such as a trailing caret, in its children. An icon is an `svg`, or
+an imported component whose name ends in `Icon`. The rule skips a `Button` with a props spread, `asChild`, or a
+`children` prop, and a button with only an icon, which `mantle-prefer-icon-button` reports.
+
+### `ngrok/mantle-require-focusable-tooltip-trigger`
+
+Reports a mantle `Tooltip.Trigger` with `asChild` whose child takes no keyboard focus: a DOM element that is not a
+control, a link with no `href`, an icon, or a mantle `Badge`, `Code`, `Icon`, or `Kbd`. A tooltip opens on hover
+and on focus, so a keyboard user never sees this one.
+
+```tsx
+// ❌
+<Tooltip.Trigger asChild>
+	<span className="truncate">{name}</span>
+</Tooltip.Trigger>;
+
+// ✅
+<Tooltip.Trigger asChild>
+	<IconButton
+		appearance="ghost"
+		intent="neutral"
+		label="Copy ID"
+		icon={<CopyIcon />}
+		onClick={copy}
+	/>
+</Tooltip.Trigger>;
+```
+
+The child passes when it sets a `tabIndex` other than a negative one, spreads props, or sets `asChild`, and so
+does a trigger that sets a `tabIndex` or spreads props, because `Slot` passes them to the child. Editable content
+and media with `controls` take focus. The child also passes when it holds a control, because a focus inside the
+trigger bubbles to it, such as a `<span>` around a `Button`, `{deleteButton}`, or `{props.children}`. Another
+component can render a control, so it passes too.
 
 ### `ngrok/mantle-require-control-label`
 

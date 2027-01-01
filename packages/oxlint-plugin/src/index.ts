@@ -2,6 +2,7 @@ import { jsxNoConditionalBeforeText } from "./jsx-no-conditional-before-text.ts"
 import { jsxNoConditionalTextWithSiblings } from "./jsx-no-conditional-text-with-siblings.ts";
 import { jsxRequireTranslateNo } from "./jsx-require-translate-no.ts";
 import { mantleNoHandRolledDisclosure } from "./mantle-no-hand-rolled-disclosure.ts";
+import { mantleNoButtonAnchor } from "./mantle-no-button-anchor.ts";
 import { mantleNoImportantOverride } from "./mantle-no-important-override.ts";
 import { mantleNoNestedDialog } from "./mantle-no-nested-dialog.ts";
 import { mantleNoOffGridSpacing } from "./mantle-no-off-grid-spacing.ts";
@@ -9,9 +10,11 @@ import { mantleNoTransitionAll } from "./mantle-no-transition-all.ts";
 import { mantleNoVagueDestructiveLabel } from "./mantle-no-vague-destructive-label.ts";
 import { mantlePreferControl } from "./mantle-prefer-control.ts";
 import { mantlePreferIconButton } from "./mantle-prefer-icon-button.ts";
+import { mantlePreferIconProp } from "./mantle-prefer-icon-prop.ts";
 import { mantlePreferPart } from "./mantle-prefer-part.ts";
 import { mantlePreferVisibleOptions } from "./mantle-prefer-visible-options.ts";
 import { mantleRequireControlLabel } from "./mantle-require-control-label.ts";
+import { mantleRequireFocusableTooltipTrigger } from "./mantle-require-focusable-tooltip-trigger.ts";
 import { type MantleRuleId, ruleDocsUrl } from "./mantle-checks.ts";
 import { tailwindNoEmptyClass } from "./tailwind-no-empty-class.ts";
 import type { Rule, RuleContext } from "./types.ts";
@@ -56,6 +59,7 @@ function withDocs(id: string, rule: Rule): Rule {
 /** The rules that the mantle MCP `check` tool runs too, under the same IDs. */
 const mantleRules: Record<MantleRuleId, Rule> = {
 	"mantle-no-hand-rolled-disclosure": mantleNoHandRolledDisclosure,
+	"mantle-no-button-anchor": mantleNoButtonAnchor,
 	"mantle-no-important-override": mantleNoImportantOverride,
 	"mantle-no-nested-dialog": mantleNoNestedDialog,
 	"mantle-no-off-grid-spacing": mantleNoOffGridSpacing,
@@ -63,9 +67,11 @@ const mantleRules: Record<MantleRuleId, Rule> = {
 	"mantle-no-vague-destructive-label": mantleNoVagueDestructiveLabel,
 	"mantle-prefer-control": mantlePreferControl,
 	"mantle-prefer-icon-button": mantlePreferIconButton,
+	"mantle-prefer-icon-prop": mantlePreferIconProp,
 	"mantle-prefer-part": mantlePreferPart,
 	"mantle-prefer-visible-options": mantlePreferVisibleOptions,
 	"mantle-require-control-label": mantleRequireControlLabel,
+	"mantle-require-focusable-tooltip-trigger": mantleRequireFocusableTooltipTrigger,
 };
 
 const rules: Record<string, Rule> = {

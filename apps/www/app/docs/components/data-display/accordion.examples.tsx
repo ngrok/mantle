@@ -1,3 +1,4 @@
+import { Code } from "@ngrok/mantle/code";
 import { Accordion, Details, Summary } from "@ngrok/mantle/accordion";
 import { Badge } from "@ngrok/mantle/badge";
 import { Button } from "@ngrok/mantle/button";
@@ -34,7 +35,7 @@ export const ControlledAccordionExample = () => {
 				</Accordion.Item>
 			</Accordion.Root>
 			<p className="text-muted text-sm">
-				Open section: <code translate="no">{value || "none"}</code>
+				Open section: <Code>{value || "none"}</Code>
 			</p>
 			<div className="flex gap-2">
 				<Button
@@ -66,8 +67,7 @@ export function OverviewExample() {
 					<Accordion.Content>
 						<Accordion.Body>
 							Add a CNAME record at your DNS provider that targets the CNAME value shown on your
-							reserved domain, then start your tunnel with the matching{" "}
-							<code translate="no">--domain</code> flag.
+							reserved domain, then start your tunnel with the matching <Code>--domain</Code> flag.
 						</Accordion.Body>
 					</Accordion.Content>
 				</Accordion.Item>
@@ -113,8 +113,7 @@ export function OneSectionOpenAtATimeExample() {
 					<Accordion.Content>
 						<Accordion.Body>
 							Add a CNAME record at your DNS provider that targets the CNAME value shown on your
-							reserved domain, then start your tunnel with the matching{" "}
-							<code translate="no">--domain</code> flag.
+							reserved domain, then start your tunnel with the matching <Code>--domain</Code> flag.
 						</Accordion.Body>
 					</Accordion.Content>
 				</Accordion.Item>
@@ -356,8 +355,7 @@ export function DetailsAndSummaryExample() {
 				<Details name="faq" open>
 					<Summary>How do I point my custom domain at an ngrok endpoint?</Summary>
 					Add a CNAME record at your DNS provider that targets the CNAME value shown on your
-					reserved domain, then start your tunnel with the matching{" "}
-					<code translate="no">--domain</code> flag.
+					reserved domain, then start your tunnel with the matching <Code>--domain</Code> flag.
 				</Details>
 				<Details name="faq">
 					<Summary>Can I verify inbound webhook signatures?</Summary>

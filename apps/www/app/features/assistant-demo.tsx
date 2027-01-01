@@ -160,8 +160,7 @@ function DemoEndpointsPage() {
 			title="Endpoints"
 			description="Endpoints are the starting point for all connections in ngrok: the gateway for your HTTP/S, TLS, or TCP applications, configurable with the Traffic Policy you control."
 			action={
-				<Button type="button" appearance="filled" intent="neutral">
-					<PlusIcon />
+				<Button type="button" appearance="filled" intent="neutral" icon={<PlusIcon />}>
 					New endpoint
 				</Button>
 			}
@@ -205,8 +204,7 @@ function DemoDomainsPage() {
 			title="Domains"
 			description="Reserve a domain and ngrok serves your endpoints on it, with a managed certificate and nothing to renew."
 			action={
-				<Button type="button" appearance="filled" intent="neutral">
-					<PlusIcon />
+				<Button type="button" appearance="filled" intent="neutral" icon={<PlusIcon />}>
 					New domain
 				</Button>
 			}
