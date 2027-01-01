@@ -315,6 +315,22 @@ describe("checkCode", () => {
 		]);
 	});
 
+	it("reads parenthesized JSX the way lint does", () => {
+		const code = [
+			'import { Tooltip } from "@ngrok/mantle/tooltip";',
+			"export default () => (",
+			'\t<Tooltip.Trigger asChild><span>{(<button type="button">Save</button>)}</span></Tooltip.Trigger>',
+			");",
+		].join("\n");
+
+		expect(codesOf(code)).not.toContain("mantle-require-focusable-tooltip-trigger");
+		expect(
+			codesOf(
+				code.replace("asChild>", "asChild={(true)}>").replace(/\{\(<button.*<\/button>\)\}/, "3"),
+			),
+		).toContain("mantle-require-focusable-tooltip-trigger");
+	});
+
 	it("suggests Code only in a version that exports it", () => {
 		const code = "export default () => <p>Run <code>ngrok</code><pre><code>ngrok</code></pre></p>;";
 		const rawOf = (version: VersionData) =>

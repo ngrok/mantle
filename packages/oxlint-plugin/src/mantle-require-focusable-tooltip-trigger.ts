@@ -26,7 +26,7 @@ export const mantleRequireFocusableTooltipTrigger: Rule = {
 				names = importedNames(node);
 			},
 			JSXElement(node) {
-				const found = unfocusableTooltipTrigger(node, imports, names);
+				const found = unfocusableTooltipTrigger(node, { imports, names });
 				if (found != null) {
 					// Why the cast: the check reads the tree as plain data, and the node came from it.
 					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Why: see above.

@@ -52,12 +52,12 @@ Reports a `Button` or `IconButton` with `asChild` whose child is an `Anchor`. Tw
 // ❌
 <Button asChild appearance="filled" intent="neutral">
 	<Anchor href="/billing">Upgrade</Anchor>
-</Button>
+</Button>;
 
 // ✅
 <Button asChild appearance="filled" intent="neutral">
 	<Link to="/billing">Upgrade</Link>
-</Button>
+</Button>;
 ```
 
 ### `mantle-no-hand-rolled-disclosure`
@@ -94,19 +94,23 @@ Reports a mantle `Button` whose only content is an icon and that has no accessib
 
 ### `mantle-prefer-icon-prop`
 
-Reports a `Button` that shows text and takes its icon as a child instead of through `icon`. A child icon gets no size, and `isLoading` draws its spinner beside the icon instead of in its place. Pass the icon through [`icon`](/components/actions/button), with `iconPlacement="end"` for a trailing icon. A button with an `icon` may keep a second icon, such as a trailing caret, in its children.
+Reports a `Button` that shows text and takes its icon as a child instead of through `icon`. A child icon gets no size, and `isLoading` hides it with the label. With `icon`, the spinner replaces the icon and the label stays. Pass the icon through [`icon`](/components/actions/button), with `iconPlacement="end"` for a trailing icon. A button with an `icon` may keep a second icon, such as a trailing caret, in its children.
 
 ```tsx
 // ❌
-<Button appearance="outlined" intent="neutral"><PlusIcon /> Add model</Button>
+<Button appearance="outlined" intent="neutral">
+	<PlusIcon /> Add model
+</Button>;
 
 // ✅
-<Button appearance="outlined" intent="neutral" icon={<PlusIcon />}>Add model</Button>
+<Button appearance="outlined" intent="neutral" icon={<PlusIcon />}>
+	Add model
+</Button>;
 ```
 
 ### `mantle-prefer-part`
 
-Reports a raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), [`Kbd`](/components/data-display/kbd), or [`Code`](/components/data-display/code), which carry the theme's tokens. `Kbd` and `Code` also set `translate="no"`, so a browser translation engine leaves a flag or a key alone. A `<code>` inside a `<pre>` passes, because it is a code block: use [`CodeBlock`](/components/data-display/code-block) for it. The child of a part with `asChild` passes too, such as the `<code>` that [`TruncatedText`](/components/data-display/truncated-text) renders its value in. `Separator` is decoration by default, so set `semantic` when the `<hr>` marks a real boundary between sections. Without it, a screen reader skips the boundary.
+Reports a raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>`. Use [`Separator`](/components/structure/separator), [`Details` and `Summary`](/components/data-display/accordion#details-and-summary), [`Kbd`](/components/data-display/kbd), or [`Code`](/components/data-display/code), which carry the theme's tokens. `Kbd` and `Code` also set `translate="no"`, so a browser translation engine leaves a flag or a key alone. A `<code>` inside a `<pre>` passes, because it is a code block: use [`CodeBlock`](/components/data-display/code-block) for it. The child of [`TruncatedText`](/components/data-display/truncated-text) or [`ClampedText.Text`](/components/data-display/clamped-text) with `asChild` passes too, because the part renders its text in it. `Separator` is decoration by default, so set `semantic` when the `<hr>` marks a real boundary between sections. Without it, a screen reader skips the boundary.
 
 ### `mantle-prefer-visible-options`
 
@@ -127,18 +131,24 @@ Reports a mantle `Input`, `InputCapture`, `NumberInput`, `PasswordInput`, `Searc
 
 ### `mantle-require-focusable-tooltip-trigger`
 
-Reports a `Tooltip.Trigger` with `asChild` whose child takes no keyboard focus: a `<span>`, a `<div>`, a link with no `href`, an icon, or a `Badge`, `Code`, `Icon`, or `Kbd`. A tooltip opens on hover and on keyboard focus, so a keyboard user never sees this one. Put a `Button` or `IconButton` under the trigger, or drop `asChild` so the trigger renders its own button. When the text explains content rather than a control, show it in the page or in a [`Popover`](/components/overlays/popover). A child with a `tabIndex`, or one that holds a control, passes, and so does another component, which can render a control.
+Reports a `Tooltip.Trigger` with `asChild` whose child takes no keyboard focus: a `<span>`, a `<div>`, a link with no `href`, an icon, or a `Badge`, `Code`, `Icon`, or `Kbd`. A tooltip opens on hover and on keyboard focus, so a keyboard user never sees this one. Put a `Button` or `IconButton` under the trigger, or drop `asChild` so the trigger renders its own button. When the text explains content rather than a control, show it in the page or in a [`Popover`](/components/overlays/popover). A child with a `tabIndex` that is not negative, or one that holds a control, passes, and so does another component, which can render a control.
 
 ```tsx
 // ❌
 <Tooltip.Trigger asChild>
-	<Icon svg={<InfoIcon />} />
-</Tooltip.Trigger>
+	<Icon svg={<CopyIcon />} />
+</Tooltip.Trigger>;
 
 // ✅
 <Tooltip.Trigger asChild>
-	<IconButton appearance="ghost" intent="neutral" label="About credits" icon={<InfoIcon />} />
-</Tooltip.Trigger>
+	<IconButton
+		appearance="ghost"
+		intent="neutral"
+		label="Copy endpoint ID"
+		icon={<CopyIcon />}
+		onClick={copy}
+	/>
+</Tooltip.Trigger>;
 ```
 
 ## Lint-only rules

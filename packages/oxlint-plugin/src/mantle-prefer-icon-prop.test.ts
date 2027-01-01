@@ -9,7 +9,7 @@ import { PlusIcon } from "@ngrok/mantle-icons/Plus";
 
 const error = {
 	message:
-		'Pass the icon through the `icon` prop of `Button`, with `iconPlacement="end"` for a trailing icon. A child icon gets no size, and `isLoading` draws its spinner beside it instead of in its place. A second icon, such as a trailing caret, is the one icon that goes in the children.',
+		'Pass the icon through the `icon` prop of `Button`, with `iconPlacement="end"` for a trailing icon. A child icon gets no size, and `isLoading` hides it with the label. With `icon`, the spinner replaces the icon and the label stays. A second icon, such as a trailing caret, is the one icon that goes in the children.',
 };
 
 ruleTester.run("mantle-prefer-icon-prop", mantlePreferIconProp, {
@@ -19,6 +19,7 @@ ruleTester.run("mantle-prefer-icon-prop", mantlePreferIconProp, {
 		`${IMPORTS}<Button icon={<PlusIcon />}>Add<CaretDownIcon /></Button>`,
 		// An icon-only button is mantle-prefer-icon-button's report.
 		`${IMPORTS}<Button><PlusIcon /></Button>`,
+		`${IMPORTS}<Button><PlusIcon />{null}{false}{" "}</Button>`,
 		// asChild, a spread, or a children prop can carry content the code does not show.
 		`${IMPORTS}<Button asChild><a href="/new"><PlusIcon /> New</a></Button>`,
 		`${IMPORTS}<Button {...props}><PlusIcon /> New</Button>`,

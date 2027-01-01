@@ -26,6 +26,9 @@ ruleTester.run("mantle-prefer-part", mantlePreferPart, {
 		"<dl><dt>Region</dt><dd>us</dd></dl>",
 		// A mantle part with asChild styles its child, as TruncatedText does a <code>.
 		'import { TruncatedText } from "@ngrok/mantle/truncated-text";\n<TruncatedText asChild value={id}><code /></TruncatedText>',
+		'import { ClampedText } from "@ngrok/mantle/clamped-text";\n<ClampedText.Text asChild><code>{expression}</code></ClampedText.Text>',
+		// A parameter with the same name in another function does not drop the import.
+		'import { TruncatedText } from "@ngrok/mantle/truncated-text";\nfunction f(TruncatedText) { return TruncatedText; }\n<TruncatedText asChild value={id}><code /></TruncatedText>',
 		{ code: "<p>Run <code>ngrok http 80</code></p>", options: [{ allow: ["code"] }] },
 	],
 	invalid: [
@@ -59,6 +62,11 @@ ruleTester.run("mantle-prefer-part", mantlePreferPart, {
 			// A component from another module with asChild does not style its child the mantle way.
 			code: 'import { Slot } from "./slot";\n<Slot asChild><code>id</code></Slot>',
 			errors: [raw(`\`Code\` from \`@ngrok/mantle/code\` (${DOCS}/data-display/code)`, "code")],
+		},
+		{
+			// A trigger with asChild renders no text style, so its raw child still gets a report.
+			code: 'import { Tooltip } from "@ngrok/mantle/tooltip";\n<Tooltip.Trigger asChild><kbd>K</kbd></Tooltip.Trigger>',
+			errors: [raw(`\`Kbd\` from \`@ngrok/mantle/kbd\` (${DOCS}/data-display/kbd)`, "kbd")],
 		},
 		{
 			code: "<kbd>K</kbd>",

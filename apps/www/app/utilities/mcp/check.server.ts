@@ -718,8 +718,11 @@ export function checkCode({
 		}
 		const elementChecks = [
 			["mantle-no-button-anchor", noButtonAnchor(node, imports)],
-			["mantle-prefer-icon-prop", preferIconProp(node, imports, names)],
-			["mantle-require-focusable-tooltip-trigger", unfocusableTooltipTrigger(node, imports, names)],
+			["mantle-prefer-icon-prop", preferIconProp(node, { imports, names })],
+			[
+				"mantle-require-focusable-tooltip-trigger",
+				unfocusableTooltipTrigger(node, { imports, names }),
+			],
 		] as const;
 		for (const [code, found] of elementChecks) {
 			if (found != null) {

@@ -15,6 +15,7 @@ A vertically stacked set of disclosure sections whose collapsed content stays in
 
 ```tsx
 import { Accordion } from "@ngrok/mantle/accordion";
+import { Code } from "@ngrok/mantle/code";
 
 // `type` is optional and defaults to "multiple": any number of sections can be open at once.
 <Accordion.Root defaultValue={["dns"]} className="max-w-xl">
@@ -26,7 +27,7 @@ import { Accordion } from "@ngrok/mantle/accordion";
 		<Accordion.Content>
 			<Accordion.Body>
 				Add a CNAME record at your DNS provider that targets the CNAME value shown on your reserved
-				domain, then start your tunnel with the matching <code translate="no">--domain</code> flag.
+				domain, then start your tunnel with the matching <Code>--domain</Code> flag.
 			</Accordion.Body>
 		</Accordion.Content>
 	</Accordion.Item>
@@ -111,7 +112,7 @@ section, the section that was open closes.
 		<Accordion.Content>
 			<Accordion.Body>
 				Add a CNAME record at your DNS provider that targets the CNAME value shown on your reserved
-				domain, then start your tunnel with the matching <code translate="no">--domain</code> flag.
+				domain, then start your tunnel with the matching <Code>--domain</Code> flag.
 			</Accordion.Body>
 		</Accordion.Content>
 	</Accordion.Item>
@@ -186,6 +187,7 @@ In `type="single"` the value is a `string` (use `""` for "nothing open"); in `ty
 ```tsx
 import { Accordion } from "@ngrok/mantle/accordion";
 import { Button } from "@ngrok/mantle/button";
+import { Code } from "@ngrok/mantle/code";
 import { useState } from "react";
 
 function ControlledAccordionExample() {
@@ -214,7 +216,7 @@ function ControlledAccordionExample() {
 				</Accordion.Item>
 			</Accordion.Root>
 			<p className="text-muted text-sm">
-				Open section: <code translate="no">{value || "none"}</code>
+				Open section: <Code>{value || "none"}</Code>
 			</p>
 			<div className="flex gap-2">
 				<Button
@@ -418,12 +420,13 @@ sections, so there is no `Root`, `TriggerIcon`, or `Body` to add.
 
 ```tsx
 import { Details, Summary } from "@ngrok/mantle/accordion";
+import { Code } from "@ngrok/mantle/code";
 
 <div className="w-full max-w-xl">
 	<Details name="faq" open>
 		<Summary>How do I point my custom domain at an ngrok endpoint?</Summary>
 		Add a CNAME record at your DNS provider that targets the CNAME value shown on your reserved
-		domain, then start your tunnel with the matching <code translate="no">--domain</code> flag.
+		domain, then start your tunnel with the matching <Code>--domain</Code> flag.
 	</Details>
 	<Details name="faq">
 		<Summary>Can I verify inbound webhook signatures?</Summary>

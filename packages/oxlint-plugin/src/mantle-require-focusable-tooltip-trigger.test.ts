@@ -34,6 +34,16 @@ ruleTester.run("mantle-require-focusable-tooltip-trigger", mantleRequireFocusabl
 		// A focus inside the trigger bubbles to it.
 		trigger("<span><Button disabled>Save</Button></span>"),
 		trigger("<span>{deleteButton}</span>"),
+		trigger("<span>{props.children}</span>"),
+		trigger("<span>{renderAction()}</span>"),
+		trigger("<div><span tabIndex={0}>3</span></div>"),
+		trigger('<Badge color="info"><button type="button">New</button></Badge>'),
+		trigger("<span contentEditable>edit</span>"),
+		trigger("<video controls src={src} />"),
+		// Slot passes the trigger's tabIndex to the child.
+		`${IMPORTS}<Tooltip.Trigger asChild tabIndex={0}><span>3</span></Tooltip.Trigger>`,
+		// An IconButton renamed like an icon is still a button.
+		`${IMPORTS}import { IconButton as SaveIcon } from "@ngrok/mantle/button";\n<Tooltip.Trigger asChild><SaveIcon appearance="ghost" intent="neutral" label="Save" icon={<InfoIcon />} /></Tooltip.Trigger>`,
 		// Another component can render a control.
 		trigger("<Row />"),
 		// More than one child is not a single asChild target.
@@ -44,6 +54,20 @@ ruleTester.run("mantle-require-focusable-tooltip-trigger", mantleRequireFocusabl
 		{ code: trigger("<time dateTime={at}>{ago}</time>"), errors: [error("<time>")] },
 		{ code: trigger("<a>Docs</a>"), errors: [error("<a>")] },
 		{ code: trigger("<span tabIndex={-1}>3</span>"), errors: [error("<span>")] },
+		{ code: trigger('<span tabIndex="-1">3</span>'), errors: [error("<span>")] },
+		{
+			code: trigger('<button type="button" tabIndex={-1}>?</button>'),
+			errors: [error("<button>")],
+		},
+		{ code: trigger('<span contentEditable="false">x</span>'), errors: [error("<span>")] },
+		{ code: trigger("<span tabIndex={undefined}>3</span>"), errors: [error("<span>")] },
+		{ code: trigger('<div><input type="hidden" name="id" /></div>'), errors: [error("<div>")] },
+		{
+			// A tabIndex on the child wins over the one the trigger passes through Slot.
+			code: `${IMPORTS}<Tooltip.Trigger asChild tabIndex={0}><span tabIndex={-1}>3</span></Tooltip.Trigger>`,
+			errors: [error("<span>")],
+		},
+		{ code: trigger("<span>{props.label}</span>"), errors: [error("<span>")] },
 		{ code: trigger("<Icon svg={<InfoIcon />} />"), errors: [error("Icon")] },
 		{ code: trigger("<InfoIcon />"), errors: [error("InfoIcon")] },
 		{ code: trigger('<Badge color="danger">Revoked</Badge>'), errors: [error("Badge")] },

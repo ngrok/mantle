@@ -697,19 +697,31 @@ const ELEMENT_PART_LINKS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The mantle parts that render their text in the element passed with `asChild`, as the
+ * `TruncatedText` docs show with a `<code>`. A trigger or a button with `asChild` adds no text
+ * style, so its raw child still gets a report.
+ */
+const SLOT_TEXT_PARTS = new Set([
+	"@ngrok/mantle/clamped-text ClampedText.Text",
+	"@ngrok/mantle/truncated-text TruncatedText",
+]);
+
+/**
  * Every raw `<hr>`, `<details>`, `<summary>`, `<kbd>`, or `<code>` in a program that is not in
  * `allow`. Each mantle part renders the element with the theme's tokens, and `Kbd` and `Code`
  * add `translate="no"`. `Separator` is
  * decoration unless it sets `semantic`. A `<code>` inside a `<pre>` passes: it is a code block,
- * and `CodeBlock` owns that case. The child of a mantle part with `asChild` passes, because the
- * part styles it, as `TruncatedText` does a `<code>`.
+ * and `CodeBlock` owns that case. The child of `TruncatedText` or `ClampedText.Text` with
+ * `asChild` passes, because the part renders its text in it.
  *
  * @example
  * preferParts(program, new Set()); // <hr />
  * // => [{ node, message: "Use `Separator` from `@ngrok/mantle/separator` (…) instead of a raw `<hr>`. …" }]
  */
 export function preferParts(program: unknown, allow: ReadonlySet<string>): ProgramFinding[] {
-	const imports = mantleImports(program);
+	// Why keep shadowed names: a parameter named `TruncatedText` in one function must not drop the
+	// import for the whole file, and a local part with that name is rare.
+	const imports = mantleImports(program, new Set());
 	const found: ProgramFinding[] = [];
 	walkElements<{ pre: boolean; slotted: boolean }>({
 		program,
@@ -718,10 +730,13 @@ export function preferParts(program: unknown, allow: ReadonlySet<string>): Progr
 			const [tag, ...rest] = nameSegments(opening.name);
 			// Why only a lone lowercase name: `Form.code` reads a member of a component.
 			if (tag == null || rest.length > 0 || !/^[a-z]/.test(tag)) {
-				// Why: a mantle part with `asChild` styles its child, as `TruncatedText` does a `<code>`.
+				const part = partPath(opening, imports);
 				return {
 					pre: state.pre,
-					slotted: partPath(opening, imports) != null && isOn(opening, "asChild"),
+					slotted:
+						part != null &&
+						SLOT_TEXT_PARTS.has(`${part.specifier} ${part.path}`) &&
+						isOn(opening, "asChild"),
 				};
 			}
 			const part = Object.hasOwn(ELEMENT_PART_LINKS, tag) ? ELEMENT_PART_LINKS[tag] : undefined;
@@ -849,6 +864,9 @@ function scopeBindings(node: AstRecord): Set<string> {
 
 /** One report of a check that reads a whole program: the node to underline and its message. */
 export type ProgramFinding = { node: AstRecord; message: string };
+
+/** What a check reads about the whole file: its mantle imports and every name it imports. */
+export type FileScope = { imports: MantleImports; names: ReadonlySet<string> };
 
 /** What the walk knows about the elements around a node. */
 type LabelScope = {
@@ -1346,17 +1364,43 @@ export function transitionAll(opening: unknown): { attribute: AstRecord; message
 		}));
 }
 
-/** The non-blank children of a JSX element. */
+/** The children of a JSX element that render: not blank, and not a literal `null`, `false`, or `""`. */
 function filledChildren(element: AstRecord): AstRecord[] {
 	return (Array.isArray(element.children) ? element.children.filter(isRecord) : []).filter(
-		(child) => !isBlank(child),
+		(child) =>
+			!isBlank(child) &&
+			!(
+				child.type === "JSXExpressionContainer" &&
+				isRecord(child.expression) &&
+				child.expression.type === "Literal" &&
+				(child.expression.value == null ||
+					child.expression.value === false ||
+					(typeof child.expression.value === "string" && child.expression.value.trim() === ""))
+			),
 	);
 }
 
-/** Whether an attribute is set to `true`: bare, or `{true}`. */
+/**
+ * An expression without its parentheses. Why: oxc-parser, which `check` uses, keeps a
+ * `ParenthesizedExpression` node, and oxlint's tree drops it.
+ */
+function unwrapped(node: unknown): unknown {
+	return isRecord(node) && node.type === "ParenthesizedExpression"
+		? unwrapped(node.expression)
+		: node;
+}
+
+/** Whether an attribute is set to `true`: bare, `{true}`, or `{(true)}`. */
 function isOn(opening: AstRecord, name: string): boolean {
 	const item = attribute(opening, name);
-	return item != null && staticValue(item) === true;
+	if (item == null) {
+		return false;
+	}
+	const value =
+		isRecord(item.value) && item.value.type === "JSXExpressionContainer"
+			? unwrapped(item.value.expression)
+			: item.value;
+	return value == null || (isRecord(value) && value.type === "Literal" && value.value === true);
 }
 
 /**
@@ -1403,18 +1447,17 @@ export function noButtonAnchor(element: unknown, imports: MantleImports): Progra
 /**
  * The `mantle-prefer-icon-prop` report for a mantle `Button` that shows text and takes its icon
  * as a child instead of through `icon`, or `null`. A child icon gets no size, and `isLoading`
- * draws its spinner beside the icon instead of in its place. A button with an `icon` may keep a
+ * hides it with the label, where an `icon` gives way to the spinner and the label stays. A button with an `icon` may keep a
  * second icon, such as a trailing caret, in its children. A spread, `asChild`, or a `children`
  * prop can carry content the code does not show, so the check passes them.
  *
  * @example
- * preferIconProp(elementOf("<Button><PlusIcon /> Add</Button>"), imports, names);
+ * preferIconProp(elementOf("<Button><PlusIcon /> Add</Button>"), { imports, names });
  * // => { node, message: "Pass the icon through the `icon` prop of `Button`. …" }
  */
 export function preferIconProp(
 	element: unknown,
-	imports: MantleImports,
-	names: ReadonlySet<string>,
+	{ imports, names }: FileScope,
 ): ProgramFinding | null {
 	if (!isRecord(element) || element.type !== "JSXElement" || !isRecord(element.openingElement)) {
 		return null;
@@ -1438,7 +1481,7 @@ export function preferIconProp(
 	return {
 		node: isRecord(icon.openingElement) ? icon.openingElement : icon,
 		message:
-			'Pass the icon through the `icon` prop of `Button`, with `iconPlacement="end"` for a trailing icon. A child icon gets no size, and `isLoading` draws its spinner beside it instead of in its place. A second icon, such as a trailing caret, is the one icon that goes in the children.',
+			'Pass the icon through the `icon` prop of `Button`, with `iconPlacement="end"` for a trailing icon. A child icon gets no size, and `isLoading` hides it with the label. With `icon`, the spinner replaces the icon and the label stays. A second icon, such as a trailing caret, is the one icon that goes in the children.',
 	};
 }
 
@@ -1454,49 +1497,123 @@ const UNFOCUSABLE_PARTS = new Set([
 ]);
 
 /**
- * Whether a JSX node can take keyboard focus or holds something that can: a control, a link with
- * an `href`, a component other than an icon or an unfocusable mantle part, or a variable whose name
- * says it holds a control, such as `{children}` or `{deleteButton}`. A
- * focus inside the trigger bubbles to it and opens the tooltip, so a `<span>` around a `Button`
- * passes. Other expressions count as text.
+ * Where an element's `tabIndex` puts it: `"in"` the tab order, `"out"` of it for a negative value
+ * such as `tabIndex={-1}` or `tabIndex="-1"`, or `null` when it sets none. An expression can hold
+ * any value, so it counts as `"in"`.
  */
-function mayFocus(node: AstRecord, imports: MantleImports, names: ReadonlySet<string>): boolean {
-	if (node.type === "JSXExpressionContainer") {
-		return isRecord(node.expression) && mayFocus(node.expression, imports, names);
+function tabIndexOrder(opening: AstRecord): "in" | "out" | null {
+	const item = attribute(opening, "tabIndex");
+	if (item == null) {
+		return null;
 	}
-	// Why the name: a variable such as `issueButton` holds a control, and `label` holds text.
-	if (node.type === "Identifier") {
-		return (
-			typeof node.name === "string" &&
-			/(^children|button|link|control|trigger|action)s?$/i.test(node.name)
-		);
+	const value = unwrapped(
+		isRecord(item.value) && item.value.type === "JSXExpressionContainer"
+			? item.value.expression
+			: item.value,
+	);
+	if (isRecord(value) && value.type === "Identifier" && value.name === "undefined") {
+		return null;
+	}
+	if (isRecord(value) && value.type === "UnaryExpression" && value.operator === "-") {
+		return "out";
+	}
+	const literal = isRecord(value) && value.type === "Literal" ? Number(value.value) : Number.NaN;
+	return !Number.isNaN(literal) && literal < 0 ? "out" : "in";
+}
+
+/**
+ * Whether a DOM element takes focus with no `tabIndex`, as `packages/mantle/src/utils/tabbable.ts`
+ * lists them: a control, a link with an `href`, media with `controls`, or editable content.
+ */
+function isNativelyFocusable(tag: string, opening: AstRecord): boolean {
+	const editable = attribute(opening, "contentEditable");
+	const type = attribute(opening, "type");
+	return (
+		(FOCUSABLE_TAGS.has(tag) &&
+			!(tag === "input" && type != null && staticValue(type) === "hidden")) ||
+		((tag === "a" || tag === "area") && attribute(opening, "href") != null) ||
+		((tag === "audio" || tag === "video") && attribute(opening, "controls") != null) ||
+		(editable != null && staticValue(editable) !== false && staticValue(editable) !== "false")
+	);
+}
+
+/** A name that says its value holds a control. */
+const CONTROL_NAME = /(^children|button|link|control|trigger|action)s?$/i;
+
+/**
+ * The name that a value reads: `label` for `label`, `children` for `props.children`, and
+ * `renderAction` for `renderAction()`. A computed member has none.
+ */
+function valueName(node: AstRecord): string | undefined {
+	if (node.type === "CallExpression") {
+		return calleeName(node);
+	}
+	if (node.type === "MemberExpression") {
+		return node.computed !== true &&
+			isRecord(node.property) &&
+			typeof node.property.name === "string"
+			? node.property.name
+			: undefined;
+	}
+	return typeof node.name === "string" ? node.name : undefined;
+}
+
+/**
+ * Whether a JSX node can take keyboard focus or holds something that can: a control, a link with
+ * an `href`, media with `controls`, editable content, an element with a `tabIndex` that is not
+ * negative, a spread, or `asChild`, a component other than an icon or an unfocusable mantle part, or a value whose name says it holds a control, such as `{children}`, `{props.children}`,
+ * or `{renderAction()}`. A focus inside the trigger bubbles to it and opens the tooltip, so a
+ * `<span>` around a `Button` passes. Other expressions count as text.
+ */
+function mayFocus(node: AstRecord, scope: FileScope): boolean {
+	if (node.type === "JSXExpressionContainer" || node.type === "ParenthesizedExpression") {
+		return isRecord(node.expression) && mayFocus(node.expression, scope);
+	}
+	// Why the name: a value such as `issueButton`, `props.children`, or `renderAction()` holds a
+	// control, and `label` holds text.
+	if (
+		node.type === "Identifier" ||
+		node.type === "MemberExpression" ||
+		node.type === "CallExpression"
+	) {
+		const name = valueName(node);
+		return name != null && CONTROL_NAME.test(name);
 	}
 	if (node.type === "ConditionalExpression" || node.type === "LogicalExpression") {
 		return [node.consequent, node.alternate, node.left, node.right].some(
-			(item) => isRecord(item) && mayFocus(item, imports, names),
+			(item) => isRecord(item) && mayFocus(item, scope),
 		);
 	}
 	if (node.type === "JSXFragment") {
-		return filledChildren(node).some((child) => mayFocus(child, imports, names));
+		return filledChildren(node).some((child) => mayFocus(child, scope));
 	}
 	if (node.type !== "JSXElement" || !isRecord(node.openingElement)) {
 		return false;
 	}
 	const opening = node.openingElement;
+	const order = tabIndexOrder(opening);
+	// Why: a spread can set `tabIndex`, and under `asChild` the element's own child renders.
+	if (
+		order === "in" ||
+		isOn(opening, "asChild") ||
+		attributes(opening).some((item) => item.type === "JSXSpreadAttribute")
+	) {
+		return true;
+	}
+	const inner = () => filledChildren(node).some((child) => mayFocus(child, scope));
 	const segments = nameSegments(opening.name);
 	const [tag = ""] = segments;
 	if (segments.length === 1 && /^[a-z]/.test(tag)) {
-		return (
-			FOCUSABLE_TAGS.has(tag) ||
-			((tag === "a" || tag === "area") && attribute(opening, "href") != null) ||
-			filledChildren(node).some((child) => mayFocus(child, imports, names))
-		);
+		return (order == null && isNativelyFocusable(tag, opening)) || inner();
 	}
-	const part = partPath(opening, imports);
-	return !(
-		(part != null && UNFOCUSABLE_PARTS.has(`${part.specifier} ${part.path}`)) ||
-		isIcon(node, names)
-	);
+	// Why the import first: an `IconButton` renamed `SaveIcon` is still a button. The name suffix
+	// decides only for a component that is not a mantle part.
+	const part = partPath(opening, scope.imports);
+	const unfocusable =
+		part == null
+			? isIcon(node, scope.names)
+			: UNFOCUSABLE_PARTS.has(`${part.specifier} ${part.path}`);
+	return unfocusable ? inner() : true;
 }
 
 /**
@@ -1507,14 +1624,14 @@ function mayFocus(node: AstRecord, imports: MantleImports, names: ReadonlySet<st
  * sets no `tabIndex` and spreads no props. Another component can render a control, so it passes.
  *
  * @example
- * unfocusableTooltipTrigger(elementOf("<Tooltip.Trigger asChild><span>3</span></Tooltip.Trigger>"), imports, names);
+ * unfocusableTooltipTrigger(elementOf("<Tooltip.Trigger asChild><span>3</span></Tooltip.Trigger>"), { imports, names });
  * // => { node, message: "`<span>` takes no keyboard focus, …" }
  */
 export function unfocusableTooltipTrigger(
 	element: unknown,
-	imports: MantleImports,
-	names: ReadonlySet<string>,
+	scope: FileScope,
 ): ProgramFinding | null {
+	const { imports } = scope;
 	if (!isRecord(element) || element.type !== "JSXElement" || !isRecord(element.openingElement)) {
 		return null;
 	}
@@ -1536,24 +1653,14 @@ export function unfocusableTooltipTrigger(
 		return null;
 	}
 	const child = only.openingElement;
-	const tabIndex = attribute(child, "tabIndex");
-	const tabExpression =
-		isRecord(tabIndex?.value) && tabIndex.value.type === "JSXExpressionContainer"
-			? tabIndex.value.expression
-			: undefined;
-	// Why: `tabIndex={-1}` parses as a unary minus, and it keeps the element out of the tab order.
-	const outOfTabOrder =
-		isRecord(tabExpression) &&
-		tabExpression.type === "UnaryExpression" &&
-		tabExpression.operator === "-";
+	// Why the trigger's own props: `Slot` passes a `tabIndex` or a spread on it to the child, and
+	// a `tabIndex` on the child wins.
+	const triggerProps = element.openingElement;
 	if (
-		attributes(child).some((item) => item.type === "JSXSpreadAttribute") ||
-		(tabIndex != null && !outOfTabOrder)
+		(tabIndexOrder(child) == null && tabIndexOrder(triggerProps) === "in") ||
+		attributes(triggerProps).some((item) => item.type === "JSXSpreadAttribute") ||
+		mayFocus(only, scope)
 	) {
-		return null;
-	}
-	// Why: under `asChild` the child's own child renders, and the check does not follow it.
-	if (isOn(child, "asChild") || mayFocus(only, imports, names)) {
 		return null;
 	}
 	const segments = nameSegments(child.name);
